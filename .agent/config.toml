@@ -6,9 +6,8 @@ decisions = "docs/decisions"
 default_branch = "main"
 
 [verification]
-# SETUP GAP: no simulator workspace yet. Replace the placeholder when M0-001 lands,
-# e.g. ["cargo", "test", "--workspace"].
-command = ["true"]
+# Includes GPU tests (crates/particlesimulation/tests/gpu_fill.rs) that need CUDA device 0.
+command = ["cargo", "test", "--workspace"]
 environment = "offline local workspace tests; M0 device acceptance on a designated CUDA host"
 
 [policy]

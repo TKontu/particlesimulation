@@ -1,0 +1,10 @@
+[package]
+name = "particlesimulation"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+cudarc = { version = "0.19", default-features = false, features = ["std", "driver", "cuda-12080", "dynamic-loading", "nvrtc"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
