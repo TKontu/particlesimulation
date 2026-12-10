@@ -16,6 +16,12 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="m0-gpu-neighbours">
+      <small><time datetime="2026-12-10">10 Dec 2026</time> · Run · <a href="#m0-gpu-neighbours">Entry link</a></small>
+      <h2>GPU neighbour search matches the host oracle with 0 mismatches</h2>
+      <p>The fixed-radius neighbour search runs on the same device buffers as the tank fill. It uses CUB radix sort from CUDA 12.8 plus our own 27-cell traversal. cuNSearch was evaluated and rejected because it owns both the position and the list buffers. On GPU 1 (RTX 3090), all 32 tank neighbour sets match an exhaustive host search. The cutoff is inclusive (r &le; h). A cutoff fixture and a moved particle (neighbour 1 lost, neighbour 18 gained, on the live buffers) also match. The coordinator re-ran the tests at head 7683c6b: 9 host tests and 17 with the GPU tests included, all passing. <a href="https://github.com/TKontu/particlesimulation/pull/4">PR #4</a>, reviewed and ready, waiting for the operator to merge. <a href="runs/m0-002/run_record.json">Run record</a>.</p>
+      <p>Untested so far: throughput at 10<sup>6</sup> particles and non-default CUDA streams. Feedback wanted: is CUB with our own traversal acceptable as the M1 basis?</p>
+    </article>
     <article id="m0-tank-cuda-run">
       <small><time datetime="2026-12-10">10 Dec 2026</time> · Run · <a href="#m0-tank-cuda-run">Entry link</a></small>
       <h2>The CUDA tank fill gives 32 particles and 0.032 kg</h2>
