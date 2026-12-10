@@ -6,10 +6,10 @@ decisions = "docs/decisions"
 default_branch = "main"
 
 [verification]
-# SETUP GAP: no code or toolchain yet (cargo/nvcc/maturin absent). Replace once M0-001 lands,
+# SETUP GAP: no simulator workspace yet. Replace the placeholder when M0-001 lands,
 # e.g. ["cargo", "test", "--workspace"].
 command = ["true"]
-environment = "offline; local checkout; no GPU assumed until GPU CI exists"
+environment = "offline local workspace tests; M0 device acceptance on a designated CUDA host"
 
 [policy]
 merge_authority = "operator (TKontu); executor never self-merges"

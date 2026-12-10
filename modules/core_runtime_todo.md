@@ -3,8 +3,8 @@
 Acceptance criteria: see [core_runtime_architecture.md](core_runtime_architecture.md#verification-and-acceptance).
 
 ## Cluster A — Project foundations
-- [ ] Cargo workspace and crate skeleton per architecture §10 — item: [M0-001](../backlog/items/M0-001.md) (ready)
-- [ ] CUDA build integration (`cudarc`, kernel compilation, PTX embedding)
+- [ ] Rust CLI, CUDA tank fill and run record — [M0-001](../backlog/items/M0-001.md)
+- [ ] Uniform-grid neighbour kernel on the existing device buffers — [M0-002](../backlog/items/M0-002.md)
 - [ ] Python package skeleton with PyO3 + maturin
 - [ ] Logging, error types, configuration loading
 - [ ] Licence and attribution files
@@ -61,5 +61,5 @@ Acceptance criteria: see [core_runtime_architecture.md](core_runtime_architectur
 - [ ] Memory accounting per particle and per body
 - [ ] Performance regression thresholds in CI
 
-## Done when
+## Full module completion (after the CLI MVP)
 - All acceptance checks pass in CI; a minimal case runs from Python end-to-end on single and multi-GPU.

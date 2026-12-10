@@ -63,10 +63,14 @@ interval = 5.0e-3
 filter = { type = "ema", tau = 2.0e-2 }
 
 [[coupling.outlet]]
-name = "trough_A_out"; region = "trough_A_outlet"; network_node = "N12"
+name = "trough_A_out"
+region = "trough_A_outlet"
+network_node = "N12"
 
 [[coupling.inlet]]
-name = "spray_bar_1"; region = "spray_bar_1_nozzles"; network_node = "N03"
+name = "spray_bar_1"
+region = "spray_bar_1_nozzles"
+network_node = "N03"
 ```
 
 ## Verification and acceptance

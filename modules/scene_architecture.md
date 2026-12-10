@@ -9,11 +9,11 @@
 
 ## Purpose
 
-Describe a gearbox as an engineer thinks about it — housing, shafts, gears, carriers, planets, bearings, troughs, oil fill — and turn that into a simulation case: body meshes, a kinematic tree with time-dependent motion, named regions and run settings.
+Describe rigid bodies, prescribed motions, fluid fill and observation regions. A tank or rotating cylinder can use the core case schema directly. The gearbox application translates gear data into this same representation.
 
 ## Scope
 
-**In scope:** CAD import and conversion, body roles and tagging, kinematic tree, gear-train speed derivation, motion profiles, named regions, oil fill specification, case schema and Python case API, case validation.
+**In scope:** CAD import and conversion, optional body labels, kinematic tree, gearbox adapter for gear-train speed derivation, motion profiles, named regions, oil fill specification, case schema and Python case API, case validation.
 
 **Non-goals:** SDF generation (geometry), material properties (materials), run phase logic (sector_phases).
 
@@ -32,7 +32,7 @@ Describe a gearbox as an engineer thinks about it — housing, shafts, gears, ca
 
 ### Kinematic tree
 - Nodes: bodies; edges: joints (`fixed`, `revolute{axis, origin}`).
-- Body speeds defined either explicitly (rpm, profile) or **derived from gear data**:
+- Body speeds defined by joint profiles. The optional gearbox adapter derives those profiles from gear data:
   - Each gear declares `z`, module, helix angle, pressure angle, and the shaft or carrier it sits on.
   - Mesh pairs and fixed members (e.g. ring gear) define constraints.
   - A linear solver computes all angular velocities from one or more input speeds (Willis equation for planetary stages).
@@ -52,33 +52,39 @@ Describe a gearbox as an engineer thinks about it — housing, shafts, gears, ca
 - Optional initial settling phase to remove lattice artefacts.
 
 ### Case schema
-- Declarative TOML/YAML case file, versioned, plus an equivalent Python API (`gearflow.Case`).
+- Declarative TOML/YAML case file, versioned, plus an equivalent Python API (`particlesimulation.Case`).
 - Case hash computed from normalized content for the run database.
 - Validation pass: references resolve, kinematics consistent, units sane, regions inside the domain.
 
 ## Interfaces
 
-- `Scene::bodies()` → body list with role, wall material, surface mesh (body frame).
+- `Scene::bodies()` → body list with optional labels, wall material, surface mesh (body frame).
 - `KinematicTree::state(t)` → transforms, angular velocities, point-velocity function per body.
 - `Scene::regions()` → named region objects.
 - `Scene::fill()` → fill specification for geometry particle generation.
 
-## Configuration (case keys, excerpt)
+## Configuration (gearbox application input, translated before core validation)
 
 ```toml
 [[body]]
-name = "pinion"; role = "gear"; mesh = "cad/pinion.stl"; wall = "steel_ground"
+name = "pinion"
+labels = ["gear"]
+mesh = "cad/pinion.stl"
+wall = "steel_ground"
 gear = { z = 23, module = 8.0e-3, helix_deg = 12.0, pressure_angle_deg = 20.0 }
 parent = "input_shaft"
 
 [[mesh_pair]]
-a = "pinion"; b = "wheel"
+a = "pinion"
+b = "wheel"
 
 [[input]]
-body = "input_shaft"; profile = { type = "constant", rpm = 1480 }
+body = "input_shaft"
+profile = { type = "constant", rpm = 1480 }
 
 [fill]
-mode = "level"; z = 0.215
+mode = "level"
+z = 0.215
 ```
 
 ## Verification and acceptance

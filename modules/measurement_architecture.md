@@ -9,7 +9,7 @@
 
 ## Purpose
 
-Turn particle motion into engineering answers — computed in-kernel every step, statistically summarised, and stored compactly — including the "who feeds whom" provenance view that no current tool provides directly.
+Turn particle motion into engineering answers — computed in-kernel every step, statistically summarised, and stored compactly — including flux attributed to the last qualifying interaction.
 
 ## Scope
 
@@ -41,8 +41,9 @@ Turn particle motion into engineering answers — computed in-kernel every step,
 
 ### Provenance
 - Per-particle `tag_src`: updated when a body or emitter imparts momentum above a threshold (e.g. relative velocity change ≥ fraction of local tip speed), or when emitted by mesh_zone, bearings, network inlets or film emission.
-- Per-particle `age`: time since leaving the sump region or since emission.
+- Per-particle `age`: time since leaving a case-selected region or since emission.
 - **Source→sink matrix:** each flux and region gauge accumulates mass by source tag → table of shares (e.g. "collector A: 41% wheel, 22% pinion, 5% flinger").
+- Report untagged mass and threshold sensitivity. Last qualifying contact measures transport history. A causal claim about removing or changing a component requires a separate controlled comparison.
 - Residence-time distributions per region.
 
 ### Storage
@@ -67,13 +68,18 @@ Turn particle motion into engineering answers — computed in-kernel every step,
 
 ```toml
 [[gauge]]
-type = "region_mass"; name = "collector_A"; region = "collector_A_volume"
+type = "region_mass"
+name = "collector_A"
+region = "collector_A_volume"
 
 [[gauge]]
-type = "flux"; name = "drain_1"; surface = "drain_1_section"
+type = "flux"
+name = "drain_1"
+surface = "drain_1_section"
 
 [[gauge]]
-type = "body_load"; bodies = ["pinion", "wheel"]
+type = "body_load"
+bodies = ["pinion", "wheel"]
 
 [provenance]
 enabled = true

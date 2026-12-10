@@ -9,7 +9,7 @@
 
 ## Purpose
 
-Provide physically traceable properties for oils and wall surfaces, including the calibrated adhesion parameters that control wetting. Calibrate once, reuse everywhere, and record where every number came from.
+Provide liquid and wall properties with units and provenance. A constant-property liquid supports analytic cases. The gearbox application supplies oil presets. Reuse an adhesion calibration within its tested material, surface, temperature and resolution range.
 
 ## Scope
 
@@ -45,11 +45,11 @@ Provide physically traceable properties for oils and wall surfaces, including th
 ### Database
 - Versioned TOML/JSON files in the repository: `oils/*.toml`, `walls/*.toml`, `calibrations/*.toml`.
 - Every entry carries provenance: source (datasheet, lab report, literature), date of measurement, method, uncertainty.
-- Python API: `gearflow.materials.oil("ISO VG 320 PAO").nu(T)`.
+- Python API: `particlesimulation.materials.oil("ISO VG 320 PAO").nu(T)`.
 
 ## Interfaces
 
-- `Oil::properties(T) -> {rho, nu, mu, sigma, cp, k}` (device-evaluable table or polynomial).
+- `Liquid::properties(T) -> {rho, nu, mu, sigma, cp, k}` (device-evaluable table or polynomial).
 - `Wall::properties()`.
 - `Calibration::adhesion(model, kernel, ratio, oil, wall) -> f32` with fallback and warning.
 
@@ -62,7 +62,8 @@ temperature_mode = "field"   # or "fixed"
 T_fixed = 333.15
 
 [[wall_assignment]]
-role = "housing"; wall = "cast_iron_painted"
+label = "housing"
+wall = "cast_iron_painted"
 ```
 
 ## Verification and acceptance

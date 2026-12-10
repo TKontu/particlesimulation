@@ -59,8 +59,13 @@ Treat each rolling or plain bearing as a lumped element that takes oil in, holds
 ```toml
 [[bearing]]
 name = "B3_output_TRB"
-type = "TRB"; bore = 0.200; od = 0.310; width = 0.070
-body = "output_shaft"; axis = [1, 0, 0]; small_end = "-x"
+type = "TRB"
+bore = 0.200
+od = 0.310
+width = 0.070
+body = "output_shaft"
+axis = [1, 0, 0]
+small_end = "-x"
 model = "correlation:trb_default"
 capacity_factor = 0.3
 ```

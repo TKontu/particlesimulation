@@ -1,4 +1,4 @@
-# gearflow agent contract
+# particlesimulation agent contract
 
 Workflow: Reconcile-loop (see SPEC.md, .agent/commands/). Pack files are MIT, see LICENSE.reconcile-loop.
 
@@ -38,6 +38,15 @@ safe environments. A skipped check is not a pass. Review relevant callers, data 
 Before publication inspect the diff for defects, secrets and private material. PRs record assignment
 identity, head, actual verification and residuals. The designated reviewer checks the current head and
 merge authority; executors do not self-merge. Existing user authorization remains valid within scope.
+
+Keep the [project review page](https://particlesimulation.review.lan.tuomovendelin.fi/)
+current as soon as a significant increment is available, including partial runs and findings that
+change direction. Add a short newest-first entry in `review/index.html` with a stable anchor,
+what changed since the previous result, and what feedback or next check matters. For a run,
+identify the revision or run ID and link the actual output (for example a snapshot, short
+simulation clip, CSV or run record). Keep earlier entries and their artifacts accessible.
+Verify the served entry and its links, then share its URL in the project conversation.
+The coordinator maintains the stable project page; worktree previews follow the shared hub naming convention.
 
 After integration, verify combined state, reconcile observed outcomes into canonical records and
 write a bounded handoff. Start the next round with fresh context only after reconciliation closes the

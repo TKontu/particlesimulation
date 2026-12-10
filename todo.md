@@ -1,34 +1,31 @@
-# gearflow — High-Level TODO
+# particlesimulation roadmap
 
-Organised by **milestones** (capability levels, ordered by dependency) and **cross-cutting task clusters**. Detailed tasks live in each module's `*_todo.md`. No milestone is complete until its exit criteria pass in the validation suite.
+## First usable release
 
-Legend: `[ ]` open · `[~]` in progress · `[x]` done · **(R)** research item with uncertain outcome
+An engineer runs a bundled single-rotor sump case, changes the fill height, and sees how the simulated mass reaching a collector changes over the same number of revolutions. Deliver the case, one documented run command and a time series in kilograms. Keep both runs reproducible on one CUDA GPU. The collector result is a simulation baseline until compared with measurements. [Delivery decision](docs/decisions/0003-mvp-delivery.md)
 
----
+### M0 — Run a case and count its particles
 
-## Milestones
+- [ ] **M0-001.** Run a small rectangular tank case from the Rust CLI. Launch a CUDA kernel to generate device-resident particle positions and write a run record with particle count and initial liquid mass. Use the same entry point for later simulation steps. [Item and acceptance](backlog/items/M0-001.md)
+- [ ] **M0-002.** Pass the same device buffers to the fixed-radius GPU neighbour search described in M0-002 on one CUDA device. Compare neighbour identities with an exhaustive host calculation on a small fixture containing occupied and empty neighbour sets. Record device and revision. [Item and acceptance](backlog/items/M0-002.md)
 
-### M0 — Foundations
-Goal: an empty but working pipeline with tests, CI and a case format.
-- [ ] Repository skeleton, crate layout, Python package, licensing and attribution file → core_runtime
-- [ ] Particle store, kernel launch path, scheduler with pluggable stages → core_runtime
-- [ ] Uniform-grid neighbour search verified against brute force → core_runtime
-- [ ] Case schema v0 and Python case API → scene
-- [ ] Validation harness, benchmark runner, GPU CI runner → validation
-- [ ] Mass ledger and run record → core_runtime, measurement
+M0 is complete when a fresh checkout can reproduce the tank record and a real GPU run matches the neighbour reference. The current host exposes CUDA devices and a CUDA 12.8 compiler. M0-001 still needs a working Rust toolchain and a reproducible build invocation. The GPU run can be performed there before dedicated GPU CI exists.
 
-**Exit criteria:** neighbour search correct; empty case runs end-to-end; CI runs on GPU; run record written.
+### M1 — Measure the first splash
 
-### M1 — Minimal splash
-Goal: oil splashed by a rotating body in a static housing, measured.
-- [ ] Body-frame SDF generation and query from STL → geometry
-- [ ] Initial fill by level with relaxation → geometry
-- [ ] Kinematic tree with constant-speed revolute joints → scene
-- [ ] Riemann WCSPH with SDF no-slip walls → fluid_solver
-- [ ] Basic gauges: region mass, flux plane, body torque → measurement
-- [ ] Zarr output and VTK export → measurement
+1. **Advance a liquid.** Use one constant-property liquid, fixed spacing, stationary walls and one WCSPH solver. Start from the pressure update, wall treatment and time-step sequence in the [SPHinXsys worked example](https://www.sphinxsys.org/html/examples/example1_2D_dambreak.html). Record which operators and conventions carry over to the 3D tank. Run the hydrostatic tank through the CLI and check the pressure profile against the existing 2% criterion, using a declared pressure scale and sample depths. Check final mass against initial mass.
+2. **Move one body.** Add prescribed rotation and no-slip moving-wall interaction. Use the rotating-cylinder Couette case to check velocity profile and torque against the existing 3% criterion. Reuse that motion path for one bundled, simplified gear in a sump. Initialise the liquid outside the rotor and housing solids. Check the initial particle positions against the body geometry and report the realised initial liquid mass for each requested fill height.
+3. **Run the comparison.** Supply a collector that removes each captured particle once. Write cumulative collected mass against simulated time to CSV. Run a dry-collector control and an exercised collector with nonzero capture, then rerun the bundled case with only fill height changed. Retain the two inputs, both curves and their endpoint difference. Bundle the rotor and collector geometry, starting angle, speed ramp, settling time and observation window. Define capture as crossing the collector opening in the collection direction. Exercise a crossing that traverses the opening in one step and a nearby miss. Report captured particle count and mass per particle alongside kilograms so the scale of a small difference is visible.
 
-**Exit criteria:** hydrostatic tank at rest; dam break within acceptance; rotating cylinder Couette profile and torque within acceptance; single gear in sump runs stably.
+**MVP acceptance.** From a fresh checkout with the documented GPU prerequisites, a user can reproduce the comparison without editing code or supplying CAD or rig data. For each run, check remaining liquid plus captured mass against initial mass using a declared tolerance, and report particle count, revolutions, device, elapsed time and peak device memory. Record the observed direction and magnitude of the change, including a negligible difference if that is what the runs show.
+
+## Improve the running case
+
+Keep the first two runs as a regression case. Choose the next change from a specific observation. Before using a small fill-height difference to rank the cases, repeat the pair at finer spacing over the same physical window. Report whether the direction survives and how much the difference moves. If refinement reverses the ranking or shifts it by an amount comparable to the effect, report the ranking as unresolved. If the run is too slow for a user to try another fill level, profile that case. If the curves are repeatable and a catch-pot measurement is available, compare a held-out fill level using the [engineering comparison proposal](docs/decisions/0002-first-engineering-comparison.md). Keep a change when it improves the intended quantity or run cost while the existing checks still pass. Record the result either way.
+
+## Later capabilities
+
+The module plans describe the longer-term design. M2–M7 and the research topics below are options to draw from when a run exposes a need. Their module-wide completion criteria apply when delivering those capabilities. Python bindings, general CAD import, rich output formats and permanently hosted GPU CI can follow the CLI release.
 
 ### M2 — Engineering core
 Goal: credible oil physics and first gearbox validation.
@@ -37,10 +34,10 @@ Goal: credible oil physics and first gearbox validation.
 - [ ] Oil library with viscosity–temperature model; contact-angle calibration workflow → materials
 - [ ] Thermal transport with viscous heating → thermal
 - [ ] Provenance tags and source→sink matrix → measurement
-- [ ] Gear-data kinematics (ratios, planetary) → scene
+- [ ] Gear-data kinematics (ratios, planetary). Compare adapter-generated joint motion with an equivalent prescribed core motion → gearbox adapter for scene
 - [ ] FZG C-PT churning torque comparison → validation
 
-**Exit criteria:** Couette viscous heating analytic; droplet contact angle calibrated; FZG C-PT within the module acceptance band; provenance matrix rows sum to 100%.
+**Exit criteria:** Couette viscous heating analytic; droplet contact angle calibrated; FZG C-PT within the module acceptance band; known labelled inputs yield the expected source shares, including untagged mass. Record which engineering quantities have independent experimental support.
 
 ### M3 — Gearbox models
 Goal: the gearbox-specific capabilities that make results usable in design.
@@ -51,7 +48,7 @@ Goal: the gearbox-specific capabilities that make results usable in design.
 - [ ] Network coupling one-way, then two-way → network_coupling
 - [ ] Mesh-zone sub-model v1 **(R)** → mesh_zone
 
-**Exit criteria:** closed-loop network test converges to analytic steady state; sector vs full model agree within CI; mesh-zone v1 meets acceptance against resolved reference for spur gears.
+**Exit criteria:** demonstrate bearing hold-up mass balance and a restart across an operate/shutdown/drain cycle; closed-loop network test converges to analytic steady state; sector vs full-model gauge differences meet the declared equivalence margins; mesh-zone v1 meets acceptance against resolved reference for spur gears.
 
 ### M4 — Scale
 Goal: industrial-size cases.
@@ -88,24 +85,30 @@ Goal: believable drainage on housing walls, ribs and troughs.
 
 ---
 
-## Research spikes (run alongside milestones, integrated only when passing)
+## Research spikes
 
-- [ ] **S1 — SDF fidelity at tooth tips and backlash gaps** → geometry. Determines SDF resolution policy before M1 exit.
+Schedule each spike when its inputs exist and its result would change an upcoming decision. Record a negative result and the operating range it rules out.
+
+- [ ] **S1 — SDF fidelity at tooth tips and backlash gaps** → geometry. Investigate when a tooth feature or gap falls outside the measured resolution of the baseline.
 - [ ] **S2 — Standalone wall film** → wall_film. De-risks M5 early.
 - [ ] **S3 — Resolved mesh-zone references** → mesh_zone. Produces calibration data for M3.
-- [ ] **S4 — Scheme handoff WCSPH ↔ DFSPH** → fluid_solver. Confirms phase switching without transients.
+- [ ] **S4 — Scheme handoff WCSPH ↔ DFSPH** → fluid_solver. Measures transients against a single-scheme control once both schemes pass their own benchmarks.
+- [ ] **S5 — Learned implicit solver acceleration** → [learned_solver](modules/learned_solver_todo.md). Start only for a measured classical bottleneck. A documented no-go closes the investigation.
 
 ---
 
 ## Cross-cutting task clusters
 
 ### C1 — Verification and validation
+- [ ] Before attempting dam-break validation, source the measurements, document channels and uncertainty, and agree on the metric.
+- [ ] For physical validation, establish access to reference geometry, operating conditions, measured gearbox output and uncertainty for the first engineering comparison. Record missing inputs and an owner. Compare an independent operating point before claiming predictive use for that quantity.
 - [ ] Benchmark catalogue with references and acceptance criteria → validation
 - [ ] Experiment ladder E1–E7 planned, instrumented and archived → validation
 - [ ] Resolution-convergence procedure for particle spacing → validation
 - [ ] Automated validation report → validation
 
 ### C2 — Performance
+- [ ] At M1, record device, peak memory, particle count, simulated duration and wall time for the single-gear baseline. Set the affordable run budget before selecting an M4 scaling technique.
 - [ ] Throughput benchmarks per stage (particles·steps per second) → core_runtime
 - [ ] Memory model per particle and per body → core_runtime
 - [ ] Profiling hooks and regression thresholds in CI → validation
@@ -144,5 +147,5 @@ core_runtime ─┬─> scene ──> geometry ──> fluid_solver ──┬─
               │                                          ├─> bearings
               │                                          └─> sector_phases
               └─> measurement ──> network_coupling ──> learning
-validation: depends on all, gates all
+validation harness: starts in M0; registers benchmarks as their modules become runnable
 ```

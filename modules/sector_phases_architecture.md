@@ -64,20 +64,26 @@ Make runs efficient and meaningful: exploit symmetry where it is genuinely valid
 
 ```toml
 [symmetry]
-type = "rotational"; n_sectors = 3; axis = [0, 0, 1]
+type = "rotational"
+n_sectors = 3
+axis = [0, 0, 1]
 
 [[phase]]
-name = "operate"; template = "operate"; scheme = "riemann_wcsph"
+name = "operate"
+template = "operate"
+scheme = "riemann_wcsph"
 end = { steady_state = ["collector_A.mass", "B3_output_TRB.outflow"], ci_rel = 0.05, max_time = 20.0 }
 
 [[phase]]
-name = "drain"; template = "drain"; scheme = "dfsph"
+name = "drain"
+template = "drain"
+scheme = "dfsph"
 end = { event = "sump_level_recovered", tolerance = 0.002 }
 ```
 
 ## Verification and acceptance
 
-- Sector vs full 360° model (vertical-axis planetary test case): gauge statistics agree within CI.
+- Sector vs full 360° model (vertical-axis planetary test case): the interval on each gauge difference fits within the predeclared equivalence margin.
 - Validity checks trigger on deliberately invalid configurations (horizontal axis with gravity, asymmetric housing).
 - Steady-state detector: correct truncation and CI coverage on synthetic signals with known statistics.
 - Deterministic restart reproduces uninterrupted run bitwise.

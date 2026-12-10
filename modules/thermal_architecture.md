@@ -63,7 +63,10 @@ substeps = 1
 accelerated = false
 
 [[thermal.wall]]
-body = "housing"; mode = "htc"; htc = 15.0; T_ambient = 298.15
+body = "housing"
+mode = "htc"
+htc = 15.0
+T_ambient = 298.15
 ```
 
 ## Verification and acceptance

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>particlesimulation · Increment review</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font: 1rem/1.55 "Source Sans 3", system-ui, sans-serif; max-width: 46rem; margin: 3rem auto; padding: 0 1.2rem; }
+    article { border-top: 1px solid GrayText; margin-top: 2rem; padding-top: 1rem; }
+    h1, h2 { line-height: 1.2; }
+    small, time { font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>particlesimulation</h1>
+    <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="fixture-checks">
+      <small><time datetime="2026-12-10">10 Dec 2026</time> · Acceptance criteria · <a href="#fixture-checks">Entry link</a></small>
+      <h2>What the first fixtures need to catch</h2>
+      <p>The CUDA fill will also exercise a partial final thread block. The neighbour test will move one particle and check which neighbours it gains and loses. For the sump, the initial fill must exclude the rotor and housing solids. A small difference in collected mass will need a finer-spacing repeat before it can support a ranking.</p>
+    </article>
+    <article id="upstream-reuse">
+      <small><time datetime="2026-12-10">10 Dec 2026</time> · Implementation plan · <a href="#upstream-reuse">Entry link</a></small>
+      <h2>Reuse the GPU neighbour search</h2>
+      <p>The tank will use cudarc for CUDA calls. For the next increment, the first candidate is cuNSearch’s device-side fixed-radius search. Its fit with our buffers and its result on the tank fixture still need a GPU run. The first fluid step will follow the SPHinXsys pressure and time-stepping example.</p>
+    </article>
+    <article id="cuda-host-check">
+      <small><time datetime="2026-12-10">10 Dec 2026</time> · Host check · <a href="#cuda-host-check">Entry link</a></small>
+      <h2>CUDA is available on the development host</h2>
+      <p>The CUDA driver initialized and enumerated five devices. The host reports two RTX 3090s, three RTX A2000s and CUDA compiler 12.8.61. Cargo and rustc were unavailable on the shell path. The next runnable increment is the Rust CLI launching the tank kernel on one device.</p>
+    </article>
+    <article id="m0-tank-plan">
+      <small><time datetime="2026-12-10">10 Dec 2026</time> · Planning baseline · <a href="#m0-tank-plan">Entry link</a></small>
+      <h2>First CUDA tank run</h2>
+      <p>The Rust CLI will fill a rectangular tank on one GPU. For a 4 × 4 cm base filled to 2 cm, with 1 cm particle spacing and liquid density of 1000 kg/m³, the expected result is <strong>32 particles and 0.032 kg</strong>. The CUDA run is pending.</p>
+      <p>The first simulation entry should show the measured count, mass and particle positions from the device. After that, the same buffers feed the neighbour search. The first moving case will compare how much liquid a collector receives at two sump fill heights.</p>
+    </article>
+  </main>
+</body>
+</html>

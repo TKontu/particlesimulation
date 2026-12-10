@@ -9,7 +9,7 @@
 
 ## Purpose
 
-Represent every solid body as a precomputed field in its own frame so that particles can query distance, normal, boundary volume and wall velocity cheaply each step — regardless of how fast or how close the bodies move. Generate the initial oil particle distribution.
+Represent every solid body as a precomputed field in its own frame so that particles can query distance, normal, boundary volume and wall velocity cheaply each step — within the resolved gap and time-step range. Generate the initial liquid particle distribution.
 
 ## Scope
 
@@ -38,7 +38,7 @@ Represent every solid body as a precomputed field in its own frame so that parti
 
 ### Wall boundary support
 - **Volume-map boundaries** (default for DFSPH): boundary contribution to density and pressure from V_b.
-- **SDF-mirrored ghost nodes** (mDBC-style, for Riemann WCSPH): mirror point `x_g = x − 2φn`; fluid state interpolated at the mirror point provides the wall state; wall velocity imposed for no-slip.
+- **SDF-mirrored ghost nodes** (mDBC-style, for Riemann WCSPH): with distance positive in fluid and the normal pointing into fluid, reflecting a fluid point across a planar wall places its ghost in solid. Reconstruct the ghost state from fluid-side samples and the prescribed wall velocity. Check the sign, sample side and no-slip velocity on a translating plane before testing curved walls.
 - **Free-slip** option for symmetry planes.
 
 ### Surface meshes

@@ -51,11 +51,17 @@ Make every result defensible: verify that the code solves its models correctly, 
 | V-RAT | Planetary ratios | scene | Analytic | Exact |
 | V-LOOP | Closed coupling loop | network_coupling | Analytic | ±2% |
 | V-MZ | Mesh zone coarse vs resolved | mesh_zone | Resolved reference | See module |
-| V-SEC | Sector vs full | sector_phases | Full model | Within CI |
+| V-SEC | Sector vs full | sector_phases | Full model | Gauge difference interval within agreed margin |
 | X-FZG | FZG C-PT churning torque | all core | Literature data | Within experimental uncertainty band |
 
+### Comparing results
+
+Record the case version, reference provenance and units, sensor locations, sampling window, error norm and acceptance band before tuning. Identify the smallest discrepancy that matters for the intended use. Keep calibration cases and held-out comparisons distinct. A dam-break comparison uses experimental observations. One available reference includes the geometry and measurements for [SPHERIC Test 02](https://www.spheric-sph.org/tests/test-02).
+
+For stochastic gauge comparisons, report an interval for the difference against a predeclared equivalence margin. Account for autocorrelation using independent runs or sufficiently long batches. An interval crossing the margin is inconclusive. Keep measurement uncertainty, sampling variability and resolution sensitivity visible separately.
+
 ### Resolution convergence
-- At least three particle spacings with constant refinement ratio; grid convergence index (GCI) adapted to particle spacing for key outputs; reported in validation reports.
+- At least three particle spacings with constant refinement ratio; repeat at smaller time steps to separate temporal and spatial error. Report the observed trend and sampling variability. Use a convergence index only where a credible asymptotic trend exists.
 
 ### Experiment ladder
 | Id | Experiment | Supports |

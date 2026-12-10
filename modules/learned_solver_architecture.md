@@ -9,13 +9,11 @@
 
 ## Purpose
 
-Speed up the iterative implicit solves in gearflow with small learned networks that are trained without simulation data — the energy of the solve itself is the training loss — while **guaranteeing the same answer** as the classical solver through residual checks and classical fallback.
-
-The learned part can only change how fast a solve converges, never what it converges to.
+Investigate acceleration only after profiling a validated classical solver. Training uses sampled simulation states and an energy loss. A small residual measures how closely an iterate satisfies the discrete equations. The error in the solution also depends on conditioning. Check constraints, solution differences and downstream gauges against a classical reference on held-out cases. [Iterative solver stopping criteria](https://www.netlib.org/linalg/html_templates/node84.html)
 
 ## What NeDO contributes (and what it does not)
 
-| NeDO idea | Transfer to gearflow |
+| NeDO idea | Transfer to particlesimulation |
 |---|---|
 | Learned iterative optimiser minimising the implicit-Euler incremental potential | Learned iterations for quadratic energies behind our implicit solves |
 | Unsupervised training: the energy is the loss, no teacher solver, no dataset of solutions | Train on particle/film states sampled from runs; no solved references needed |
@@ -52,17 +50,17 @@ Every target is expressed as an `ImplicitProblem`:
 
 Formulations:
 - **Implicit viscosity:** E(v) = ½ Σᵢ mᵢ |vᵢ − vᵢ*|² + Δt · D(v), with D the discrete viscous dissipation (quadratic, SPD).
-- **DFSPH pressure:** the pressure Poisson system with boundary contributions, symmetrised where needed so that the quadratic form is SPD; free-surface particles handled by clamping (projected iterations).
+- **DFSPH pressure:** first establish the actual discrete operator, null space, constraints and boundary terms. Demonstrate that any energy formulation has the same admissible solutions as the classical update before using it.
 - **Film capillary:** semi-implicit discretisation of −σ∇ₛ²h on the film mesh as a quadratic energy in the thickness update.
 
 ### Three acceleration strategies (increasing ambition)
-| Strategy | What the network does | Guarantee mechanism |
+| Strategy | What the network does | Convergence check |
 |---|---|---|
 | **S-a Warm start** | Predicts the initial iterate from state features | Classical solver runs to tolerance from the predicted start |
 | **S-b Learned preconditioner / directions** | Produces preconditioned residuals or search directions inside CG | Krylov method with energy-decrease check; classical preconditioner as fallback |
 | **S-c NeDO-style learned iteration** | Produces the update directly, iterated K times, interleaved with classical steps | Energy line search on every learned step; residual check; classical completion |
 
-All three are implemented behind the same interface; the cheapest that beats the baseline wins per target.
+Start with the least expensive strategy to evaluate. Further strategies depend on the measured benefit and correctness of this target.
 
 ### Network
 - Message-passing graph network on the neighbour graph or film mesh; ~10⁵ parameters (NeDO scale).
@@ -86,7 +84,7 @@ All three are implemented behind the same interface; the cheapest that beats the
 ### Safeguards (always on)
 1. **Energy line search:** a learned step is accepted only if it decreases the energy.
 2. **Stagnation detection:** if the residual reduction per iteration falls below the classical rate, switch to classical iterations.
-3. **Classical completion:** the solve always terminates on the owning module's classical residual tolerance.
+3. **Classical completion:** apply the owning solver’s tolerance and iteration cap. Record failure if classical fallback exhausts the cap.
 4. **Out-of-distribution guard:** feature statistics outside the training envelope → classical solver, with a logged warning.
 5. **Telemetry:** iterations, fallbacks, time per solve recorded in the run record for every solve type.
 
@@ -124,7 +122,7 @@ ood_guard = true
 
 ## Verification and acceptance
 
-- **Equivalence:** solutions match the classical solver within the owning module's tolerance on every reference case; gauge statistics agree within CI over full runs.
+- **Equivalence:** solutions match the classical solver within the owning module's tolerance on every reference case; the interval on each full-run gauge difference lies within its predeclared equivalence margin.
 - **Speed:** wall-clock time per solve at least 1.5× lower than the classical baseline on reference cases before a strategy is enabled by default for a target.
 - **Robustness:** no failed solves (all terminate at tolerance); fallback rate below 5% on in-distribution cases, reported for out-of-distribution cases.
 - **Generalisation tests:** spacing ×0.5 and ×2, viscosity across ISO VG 68–460 at relevant temperatures, unseen gearbox geometries, adaptive-resolution interfaces.
@@ -134,6 +132,6 @@ ood_guard = true
 
 - **Cost per iteration:** a Jacobi iteration is extremely cheap; the learned iteration must cut iteration counts by more than its cost ratio. Measured first, on classical baselines.
 - **Changing graphs:** unlike NeDO's fixed cloth meshes, particle neighbour graphs change every step; network must be graph-agnostic (message passing on current neighbours).
-- **Scale:** NeDO's showcase is ~45k triangles; gearflow targets millions of particles. Memory for activations during inference must stay small.
+- **Scale:** NeDO's showcase is ~45k triangles; particlesimulation targets millions of particles. Memory for activations during inference must stay small.
 - **Pressure system conditioning:** free surfaces and moving boundaries make the PPE harder than elastic energies; clamping/projection complicates the quadratic form.
 - **Upstream evolution:** `SolverNeDO` in Newton may provide reusable components; track, but do not depend on it.

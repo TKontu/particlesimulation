@@ -22,7 +22,7 @@ Acceptance criteria: see [scene_architecture.md](scene_architecture.md#verificat
 - [ ] Nested motion (carrier → planet)
 - [ ] Unit tests for transform composition
 
-## Cluster D — Gear-train kinematics
+## Cluster D — Gearbox application adapter for gear-train kinematics
 - [ ] Gear data model (z, module, helix, pressure angle, face width, backlash)
 - [ ] Mesh-pair and fixed-member constraints
 - [ ] Speed solver for multi-stage and planetary trains

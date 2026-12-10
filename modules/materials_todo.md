@@ -2,7 +2,8 @@
 
 Acceptance criteria: see [materials_architecture.md](materials_architecture.md#verification-and-acceptance).
 
-## Cluster A — Oil models
+## Cluster A — Liquid properties and gearbox oil models
+- [ ] Constant-property liquid for analytic cases, usable independently of the oil library
 - [ ] Walther viscosity fit from two or more points
 - [ ] Density, surface tension, thermal property models
 - [ ] Device-evaluable property tables

@@ -35,7 +35,7 @@ Provide the host runtime, device memory management, particle storage, neighbour 
 ### Reordering and neighbour search
 - Periodic reorder by Morton (Z-order) code of cell index to keep memory access coherent.
 - Uniform cell grid with cell edge = maximum kernel support radius in the region.
-- On-the-fly neighbour iteration over the 27 surrounding cells (no stored neighbour lists by default); optional stored lists for implicit solvers that iterate many times per step.
+- For M0 evaluate cuNSearch’s stored GPU lists first. If list storage exceeds the case budget, use on-the-fly iteration over the 27 adjacent cells including the home cell. Keep the same neighbour-set acceptance test for either representation.
 - Variable smoothing length: cell size set by the largest support in each resolution level; multi-level grids when adaptive_resolution is active.
 - Periodic and rotated (sector) halos supplied by sector_phases through a halo-provider interface.
 
@@ -62,7 +62,7 @@ Provide the host runtime, device memory management, particle storage, neighbour 
 - Deterministic mode: stable sort, fixed reduction order (no atomics in reductions), fixed seeds. Slower; used for regression tests and restarts.
 
 ### Python API
-- PyO3 + maturin wheel; `gearflow.Simulation`, `gearflow.Case`.
+- PyO3 + maturin wheel; `particlesimulation.Simulation`, `particlesimulation.Case`.
 - Zero-copy device arrays via DLPack (interoperable with CuPy, PyTorch, Warp).
 - Python callbacks at phase boundaries and output intervals (not per step).
 
@@ -89,8 +89,8 @@ ledger_check_interval = 100
 ## Verification and acceptance
 
 - Neighbour search: identical neighbour sets vs brute force on random, clustered and multi-resolution particle sets.
-- Reorder invariance: physics results unchanged (deterministic mode, bitwise) with and without reordering.
-- Ledger: synthetic emit/delete/transfer sequences balance to round-off.
+- Reorder invariance: compare neighbour sets by stable particle identity and physical outputs within a specified numerical tolerance. Test bitwise repeatability for the same ordering, build, device and deterministic settings.
+- Ledger: synthetic emit/delete/transfer sequences balance to round-off. Insert a particle inside kernel support and delete one after grid construction. At the next interaction, compare live neighbour identities to brute force.
 - Multi-GPU: gauge statistics statistically equivalent to single GPU on reference cases.
 - Restart: deterministic restart reproduces uninterrupted run bitwise.
 - Performance: throughput reported per stage; regressions beyond threshold fail CI.

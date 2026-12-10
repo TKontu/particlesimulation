@@ -5,7 +5,7 @@ Acceptance criteria: see [learned_solver_architecture.md](learned_solver_archite
 ## Cluster A — Problem formulations
 - [ ] `ImplicitProblem` trait with matrix-free apply, energy, residual, tolerance
 - [ ] Implicit viscosity energy formulation
-- [ ] DFSPH pressure system as SPD quadratic form (boundary contributions, free-surface clamping)
+- [ ] Establish feasibility of an equivalent constrained pressure formulation for the implemented DFSPH operator
 - [ ] Film capillary semi-implicit energy
 - [ ] Optional implicit conduction formulation
 - [ ] Energy/gradient consistency tests (finite-difference checks)
@@ -65,4 +65,4 @@ Acceptance criteria: see [learned_solver_architecture.md](learned_solver_archite
 - [ ] Re-evaluate strategies when upstream publishes fluid or particle extensions
 
 ## Done when
-- At least one target has a strategy that passes equivalence, robustness and speed acceptance, with a recorded decision; all other targets have a documented go/no-go result.
+- Record the decision for each investigated target, including an all-classical outcome. Enable a learned strategy only where equivalence, robustness and speed criteria pass.
