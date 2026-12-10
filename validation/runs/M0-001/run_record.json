@@ -1,0 +1,39 @@
+{
+  "case": {
+    "density_kg_m3": 1000.0,
+    "fill_height_m": 0.02,
+    "max_particles": 1000000,
+    "spacing_m": 0.01,
+    "tank_height_m": 0.04,
+    "tank_length_x_m": 0.04,
+    "tank_width_y_m": 0.04
+  },
+  "case_path": "cases/tank/tank.json",
+  "code_revision": "70de925b4334bc783f0c4577434263cd59a0ad38",
+  "device": {
+    "backend": "cuda",
+    "name": "NVIDIA GeForce RTX 3090",
+    "ordinal": 0
+  },
+  "first_position_m": [
+    0.005,
+    0.005,
+    0.005
+  ],
+  "initial_mass_kg": 0.03200000000000001,
+  "last_position_m": [
+    0.035,
+    0.035,
+    0.015
+  ],
+  "lattice": {
+    "count": 32,
+    "nx": 4,
+    "ny": 4,
+    "nz": 2
+  },
+  "particle_count": 32,
+  "schema": "particlesimulation.run_record.v1",
+  "stage": "tank_fill",
+  "unix_time_s": 1796936977
+}
