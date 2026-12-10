@@ -1,0 +1,9 @@
+{
+  "tank_length_x_m": 0.04,
+  "tank_width_y_m": 0.04,
+  "tank_height_m": 0.04,
+  "fill_height_m": 0.02,
+  "spacing_m": 0.01,
+  "density_kg_m3": 1000.0,
+  "max_particles": 1000000
+}
