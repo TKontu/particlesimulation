@@ -1,0 +1,306 @@
+//! Fixed-radius GPU neighbour search on device-resident positions (M0-002).
+//!
+//! Upstream: CUB `DeviceRadixSort::SortPairs` from the CUDA 12.8 toolkit (CCCL) sorts particle
+//! indices by grid cell; `kernels/neighbours.cu` marks cell ranges and traverses the 27 adjacent
+//! cells. cuNSearch 9575b429 was evaluated and not used (see validation/runs/M0-002/README.md).
+//!
+//! Cutoff convention: j is a neighbour of i iff `j != i` and `((dx*dx + dy*dy) + dz*dz) <= h*h`
+//! with `dx = x[j] - x[i]` evaluated in f64 without FMA (r <= h, inclusive). [`oracle_neighbours`]
+//! evaluates the identical expression on the host.
+//!
+//! Identity: a particle's id is its index in the SoA buffers of [`DeviceParticles`]; only an index
+//! array is sorted, positions stay in place, so ids are stable across updates.
+use std::ffi::c_void;
+
+use cudarc::driver::{CudaFunction, CudaSlice, DevicePtr, DevicePtrMut, LaunchConfig, PushKernelArg};
+use cudarc::nvrtc::Ptx;
+
+use crate::{DeviceParticles, Gpu, BLOCK_SIZE};
+
+pub const NEIGHBOURS_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/neighbours.ptx"));
+/// Upstream used for the grid sort, recorded in run records.
+pub const UPSTREAM: &str = "CUB DeviceRadixSort (CUDA 12.8 toolkit CCCL); cuNSearch 9575b429 evaluated, not used";
+/// Cell edge = radius * (1 + CELL_PAD): rounding in the cell computation can then never place two
+/// particles within the radius more than one cell apart.
+const CELL_PAD: f64 = 1e-6;
+/// Upper bound on grid cells (cell_start/cell_end memory: 8 bytes per cell).
+pub const MAX_CELLS: u64 = 1 << 26;
+/// Upper bound on list entries (capacity * max_neighbours, 4 bytes each = 2 GiB).
+pub const MAX_LIST_ENTRIES: u64 = 1 << 29;
+/// The exhaustive host oracle is O(n^2): only for small verification cases.
+pub const ORACLE_MAX_PARTICLES: usize = 20_000;
+
+extern "C" {
+    fn ps_cub_sort_pairs_temp_bytes(n: u32, end_bit: i32, bytes: *mut usize) -> i32;
+    fn ps_cub_sort_pairs(
+        temp: *mut c_void, bytes: usize, keys_in: *const u32, keys_out: *mut u32, vals_in: *const u32,
+        vals_out: *mut u32, n: u32, end_bit: i32, stream: *mut c_void,
+    ) -> i32;
+}
+
+/// Axis-aligned grid domain. Particles outside are clamped into boundary cells (still correct).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Domain {
+    pub min: [f64; 3],
+    pub max: [f64; 3],
+}
+
+#[derive(Debug)]
+pub enum NeighbourError {
+    InvalidRadius(f64),
+    InvalidDomain(Domain),
+    TooManyCells { cells: u64, limit: u64 },
+    ListTooLarge { entries: u64, limit: u64 },
+    CapacityExceeded { count: u32, capacity: u32 },
+    /// Some particle has more neighbours than `max_neighbours`: lists would be truncated.
+    Overflow { max_count: u32, max_neighbours: u32 },
+    Cuda(String),
+}
+
+impl std::fmt::Display for NeighbourError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        use NeighbourError::*;
+        match self {
+            InvalidRadius(h) => write!(f, "support radius must be finite and > 0 (got {h})"),
+            InvalidDomain(d) => write!(f, "invalid neighbour grid domain {d:?}"),
+            TooManyCells { cells, limit } => write!(f, "neighbour grid needs {cells} cells, above {limit}; increase the radius"),
+            ListTooLarge { entries, limit } => write!(f, "neighbour lists need {entries} entries, above {limit}; lower max_neighbours or capacity"),
+            CapacityExceeded { count, capacity } => write!(f, "{count} particles exceed search capacity {capacity}"),
+            Overflow { max_count, max_neighbours } => write!(f, "a particle has {max_count} neighbours, above max_neighbours = {max_neighbours}; raise it (lists were not truncated silently)"),
+            Cuda(e) => write!(f, "CUDA error in neighbour search: {e}"),
+        }
+    }
+}
+impl std::error::Error for NeighbourError {}
+impl From<cudarc::driver::DriverError> for NeighbourError {
+    fn from(e: cudarc::driver::DriverError) -> Self { NeighbourError::Cuda(e.to_string()) }
+}
+
+/// Device-resident neighbour lists, rebuilt in place by [`NeighbourSearch::update`].
+pub struct NeighbourSearch {
+    pub radius: f64,
+    pub max_neighbours: u32,
+    pub capacity: u32,
+    origin: [f64; 3],
+    cell: f64,
+    dims: [u32; 3],
+    end_bit: i32,
+    keys: CudaSlice<u32>,
+    vals: CudaSlice<u32>,
+    sorted_keys: CudaSlice<u32>,
+    sorted_vals: CudaSlice<u32>,
+    cell_start: CudaSlice<u32>,
+    cell_end: CudaSlice<u32>,
+    temp: CudaSlice<u8>,
+    temp_bytes: usize,
+    /// True neighbour count per particle id.
+    pub counts: CudaSlice<u32>,
+    /// `max_neighbours` slots per particle id; first `counts[i]` are valid (unordered).
+    pub list: CudaSlice<u32>,
+    max_count: CudaSlice<u32>,
+    n: u32,
+    f_hash: CudaFunction,
+    f_fill: CudaFunction,
+    f_bounds: CudaFunction,
+    f_nb: CudaFunction,
+}
+
+fn cfg(n: u32) -> LaunchConfig {
+    LaunchConfig { grid_dim: (n.div_ceil(BLOCK_SIZE).max(1), 1, 1), block_dim: (BLOCK_SIZE, 1, 1), shared_mem_bytes: 0 }
+}
+
+impl NeighbourSearch {
+    /// Allocate all search memory up front for at most `capacity` particles.
+    pub fn new(gpu: &Gpu, domain: Domain, radius: f64, max_neighbours: u32, capacity: u32) -> Result<Self, NeighbourError> {
+        if !(radius.is_finite() && radius > 0.0) {
+            return Err(NeighbourError::InvalidRadius(radius));
+        }
+        if !(0..3).all(|d| domain.min[d].is_finite() && domain.max[d].is_finite() && domain.max[d] >= domain.min[d]) {
+            return Err(NeighbourError::InvalidDomain(domain));
+        }
+        let cell = radius * (1.0 + CELL_PAD);
+        let mut dims = [0u32; 3];
+        let mut cells: u64 = 1;
+        for d in 0..3 {
+            let k = ((domain.max[d] - domain.min[d]) / cell).floor() + 1.0;
+            if k > MAX_CELLS as f64 {
+                return Err(NeighbourError::TooManyCells { cells: u64::MAX, limit: MAX_CELLS });
+            }
+            dims[d] = k as u32;
+            cells = cells.saturating_mul(k as u64);
+        }
+        if cells > MAX_CELLS {
+            return Err(NeighbourError::TooManyCells { cells, limit: MAX_CELLS });
+        }
+        let entries = capacity as u64 * max_neighbours as u64;
+        if entries > MAX_LIST_ENTRIES {
+            return Err(NeighbourError::ListTooLarge { entries, limit: MAX_LIST_ENTRIES });
+        }
+        let end_bit = (64 - (cells.max(2) - 1).leading_zeros()) as i32;
+        let cap = (capacity as usize).max(1);
+        let s = &gpu.stream;
+        let mut temp_bytes = 0usize;
+        gpu.ctx.bind_to_thread()?;
+        // SAFETY: size query only; no device memory is touched.
+        cub_check(unsafe { ps_cub_sort_pairs_temp_bytes(cap as u32, end_bit, &mut temp_bytes) })?;
+        let module = gpu.ctx.load_module(Ptx::from_src(NEIGHBOURS_PTX))?;
+        Ok(Self {
+            radius,
+            max_neighbours,
+            capacity,
+            origin: domain.min,
+            cell,
+            dims,
+            end_bit,
+            keys: s.alloc_zeros(cap)?,
+            vals: s.alloc_zeros(cap)?,
+            sorted_keys: s.alloc_zeros(cap)?,
+            sorted_vals: s.alloc_zeros(cap)?,
+            cell_start: s.alloc_zeros(cells as usize)?,
+            cell_end: s.alloc_zeros(cells as usize)?,
+            temp: s.alloc_zeros(temp_bytes.max(1))?,
+            temp_bytes,
+            counts: s.alloc_zeros(cap)?,
+            list: s.alloc_zeros((entries as usize).max(1))?,
+            max_count: s.alloc_zeros(1)?,
+            n: 0,
+            f_hash: module.load_function("ps_cell_hash")?,
+            f_fill: module.load_function("ps_fill_u32")?,
+            f_bounds: module.load_function("ps_cell_bounds")?,
+            f_nb: module.load_function("ps_neighbours")?,
+        })
+    }
+
+    pub fn grid_dims(&self) -> [u32; 3] { self.dims }
+
+    /// Rebuild the lists from the current positions on the same live device buffers. This is the
+    /// seam the M1 time stepper will call each step (unwired beyond the CLI by design until M1).
+    /// All work is enqueued on `gpu.stream`; only the 4-byte max count is read back.
+    pub fn update(&mut self, gpu: &Gpu, p: &DeviceParticles) -> Result<(), NeighbourError> {
+        if p.count > self.capacity {
+            return Err(NeighbourError::CapacityExceeded { count: p.count, capacity: self.capacity });
+        }
+        let n = p.count;
+        self.n = n;
+        if n == 0 {
+            return Ok(());
+        }
+        let s = gpu.stream.clone();
+        let [nx, ny, nz] = self.dims;
+        let [ox, oy, oz] = self.origin;
+        let cells = (nx as u64 * ny as u64 * nz as u64) as u32;
+        // SAFETY (all launches): argument types/order match kernels/neighbours.cu; every buffer holds
+        // at least the element count the kernel indexes (n <= capacity, cells, capacity*max_nb).
+        unsafe {
+            let mut b = s.launch_builder(&self.f_hash);
+            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&n).arg(&ox).arg(&oy).arg(&oz).arg(&self.cell)
+                .arg(&nx).arg(&ny).arg(&nz).arg(&mut self.keys).arg(&mut self.vals);
+            b.launch(cfg(n))?;
+            let empty = u32::MAX;
+            let mut b = s.launch_builder(&self.f_fill);
+            b.arg(&mut self.cell_start).arg(&cells).arg(&empty);
+            b.launch(cfg(cells))?;
+        }
+        {
+            let (kin, _a) = self.keys.device_ptr(&s);
+            let (vin, _b) = self.vals.device_ptr(&s);
+            let (kout, _c) = self.sorted_keys.device_ptr_mut(&s);
+            let (vout, _d) = self.sorted_vals.device_ptr_mut(&s);
+            let (tmp, _e) = self.temp.device_ptr_mut(&s);
+            gpu.ctx.bind_to_thread()?;
+            // SAFETY: pointers are live device allocations of >= n elements (temp: temp_bytes,
+            // queried for capacity >= n); the sort is ordered on the same stream as the kernels.
+            cub_check(unsafe {
+                ps_cub_sort_pairs(tmp as *mut c_void, self.temp_bytes, kin as *const u32, kout as *mut u32,
+                    vin as *const u32, vout as *mut u32, n, self.end_bit, s.cu_stream() as *mut c_void)
+            })?;
+        }
+        s.memset_zeros(&mut self.max_count)?;
+        let h2 = self.radius * self.radius;
+        unsafe {
+            let mut b = s.launch_builder(&self.f_bounds);
+            b.arg(&self.sorted_keys).arg(&n).arg(&mut self.cell_start).arg(&mut self.cell_end);
+            b.launch(cfg(n))?;
+            let mut b = s.launch_builder(&self.f_nb);
+            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&n).arg(&self.sorted_vals).arg(&self.cell_start).arg(&self.cell_end)
+                .arg(&ox).arg(&oy).arg(&oz).arg(&self.cell).arg(&nx).arg(&ny).arg(&nz).arg(&h2)
+                .arg(&self.max_neighbours).arg(&mut self.counts).arg(&mut self.list).arg(&mut self.max_count);
+            b.launch(cfg(n))?;
+        }
+        let max_count = s.clone_dtoh(&self.max_count)?[0];
+        if max_count > self.max_neighbours {
+            return Err(NeighbourError::Overflow { max_count, max_neighbours: self.max_neighbours });
+        }
+        Ok(())
+    }
+
+    /// Copy the lists of the last update to the host, each sorted ascending (verification only).
+    pub fn read_lists(&self, gpu: &Gpu) -> Result<Vec<Vec<u32>>, NeighbourError> {
+        let n = self.n as usize;
+        if n == 0 {
+            return Ok(Vec::new());
+        }
+        let counts = gpu.stream.clone_dtoh(&self.counts)?;
+        let list = gpu.stream.clone_dtoh(&self.list)?;
+        let m = self.max_neighbours as usize;
+        Ok((0..n).map(|i| {
+            let mut v = list[i * m..i * m + counts[i] as usize].to_vec();
+            v.sort_unstable();
+            v
+        }).collect())
+    }
+}
+
+fn cub_check(code: i32) -> Result<(), NeighbourError> {
+    if code == 0 { Ok(()) } else { Err(NeighbourError::Cuda(format!("CUB SortPairs returned cudaError {code}"))) }
+}
+
+/// The distance test shared by the kernel and the oracle (same f64 expression, no FMA).
+#[inline]
+pub fn within(pi: [f64; 3], pj: [f64; 3], h: f64) -> bool {
+    let (dx, dy, dz) = (pj[0] - pi[0], pj[1] - pi[1], pj[2] - pi[2]);
+    // Separate multiplies and adds: Rust never contracts these into FMA.
+    (dx * dx + dy * dy) + dz * dz <= h * h
+}
+
+/// Exhaustive host oracle, ascending ids, self excluded. Panics above [`ORACLE_MAX_PARTICLES`].
+pub fn oracle_neighbours(pos: &[[f64; 3]], h: f64) -> Vec<Vec<u32>> {
+    assert!(pos.len() <= ORACLE_MAX_PARTICLES, "exhaustive oracle is confined to <= {ORACLE_MAX_PARTICLES} particles");
+    (0..pos.len())
+        .map(|i| (0..pos.len()).filter(|&j| j != i && within(pos[i], pos[j], h)).map(|j| j as u32).collect())
+        .collect()
+}
+
+/// Number of particles whose neighbour set differs.
+pub fn count_mismatches(got: &[Vec<u32>], want: &[Vec<u32>]) -> usize {
+    let len_diff = got.len().abs_diff(want.len());
+    len_diff + got.iter().zip(want).filter(|(g, w)| g != w).count()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cutoff_is_inclusive_and_self_excluded() {
+        // Dyadic values: 0.5 is exact, so r == h exactly.
+        let pos = [[0.0, 0.0, 0.0], [0.5, 0.0, 0.0], [0.0, 0.5 + 1e-12, 0.0]];
+        let nb = oracle_neighbours(&pos, 0.5);
+        assert_eq!(nb[0], vec![1]);
+        assert_eq!(nb[1], vec![0]);
+        assert!(nb[2].is_empty());
+    }
+
+    #[test]
+    fn mismatch_counting() {
+        assert_eq!(count_mismatches(&[vec![1], vec![0]], &[vec![1], vec![0]]), 0);
+        assert_eq!(count_mismatches(&[vec![1], vec![]], &[vec![1], vec![0]]), 1);
+        assert_eq!(count_mismatches(&[vec![1]], &[vec![1], vec![0]]), 1);
+    }
+
+    #[test]
+    #[should_panic(expected = "confined")]
+    fn oracle_refuses_large_inputs() {
+        oracle_neighbours(&vec![[0.0; 3]; ORACLE_MAX_PARTICLES + 1], 1.0);
+    }
+}

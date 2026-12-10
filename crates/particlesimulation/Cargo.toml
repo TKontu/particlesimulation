@@ -8,3 +8,7 @@ license = "MIT"
 cudarc = { version = "0.19", default-features = false, features = ["std", "driver", "cuda-12080", "dynamic-loading", "nvrtc"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+[features]
+# Enables tests that need a CUDA device (tests/gpu_*.rs). Host-only: `cargo test --workspace`.
+gpu = []

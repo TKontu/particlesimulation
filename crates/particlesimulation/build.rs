@@ -1,21 +1,57 @@
-//! Compiles kernels/*.cu to PTX with nvcc at build time (embedded via include_str!).
+//! Compiles kernels/{tank_fill,neighbours}.cu to PTX with nvcc (embedded via include_str!) and
+//! kernels/cub_sort.cu to a static library (CUB grid sort, C ABI).
 //! compute_80 PTX is JIT-compiled by the driver for sm_86 (RTX 3090) and newer.
 use std::{env, path::PathBuf, process::Command};
 
 fn main() {
     let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
-    let src = manifest.join("../../kernels/tank_fill.cu");
-    let out = PathBuf::from(env::var("OUT_DIR").unwrap()).join("tank_fill.ptx");
-    println!("cargo:rerun-if-changed={}", src.display());
+    let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
     println!("cargo:rerun-if-env-changed=NVCC");
     let nvcc = env::var("NVCC").unwrap_or_else(|_| "nvcc".into());
-    let status = Command::new(&nvcc)
-        .args(["-ptx", "-arch=compute_80", "-o"])
-        .arg(&out)
-        .arg(&src)
-        .status()
-        .unwrap_or_else(|e| panic!("failed to run {nvcc} (set NVCC or add CUDA bin to PATH): {e}"));
-    assert!(status.success(), "nvcc failed compiling {}", src.display());
+    let run = |args: &[&str], src: &PathBuf| {
+        println!("cargo:rerun-if-changed={}", src.display());
+        let status = Command::new(&nvcc)
+            .args(args)
+            .arg(src)
+            .status()
+            .unwrap_or_else(|e| panic!("failed to run {nvcc} (set NVCC or add CUDA bin to PATH): {e}"));
+        assert!(status.success(), "nvcc failed compiling {}", src.display());
+    };
+    let kernels = manifest.join("../../kernels");
+    let ptx = |name: &str, extra: &[&str]| {
+        let out = out_dir.join(format!("{name}.ptx"));
+        let mut a = vec!["-ptx", "-arch=compute_80"];
+        a.extend_from_slice(extra);
+        a.extend_from_slice(&["-o", out.to_str().unwrap()]);
+        run(&a, &kernels.join(format!("{name}.cu")));
+    };
+    ptx("tank_fill", &[]);
+    // No FMA contraction: the distance test must match the host oracle bit for bit.
+    ptx("neighbours", &["-fmad=false"]);
+    // CUB grid sort: static library with a C ABI, linked against the static CUDA runtime.
+    let lib = out_dir.join("libps_cub.a");
+    run(
+        &["-lib", "-O3", "-gencode", "arch=compute_80,code=[sm_80,compute_80]", "-gencode", "arch=compute_86,code=sm_86",
+          "-o", lib.to_str().unwrap()],
+        &kernels.join("cub_sort.cu"),
+    );
+    let cuda_lib = env::var("CUDA_LIB_DIR").map(PathBuf::from).unwrap_or_else(|_| {
+        let which = Command::new("sh").args(["-c", &format!("command -v {nvcc}")]).output().expect("locate nvcc");
+        let bin = PathBuf::from(String::from_utf8_lossy(&which.stdout).trim().to_string());
+        let root = std::fs::canonicalize(&bin).unwrap_or(bin).parent().unwrap().parent().unwrap().to_path_buf();
+        for d in ["lib64", "targets/x86_64-linux/lib"] {
+            if root.join(d).join("libcudart_static.a").exists() { return root.join(d); }
+        }
+        panic!("libcudart_static.a not found under {}; set CUDA_LIB_DIR", root.display())
+    });
+    println!("cargo:rerun-if-env-changed=CUDA_LIB_DIR");
+    println!("cargo:rustc-link-search=native={}", out_dir.display());
+    println!("cargo:rustc-link-search=native={}", cuda_lib.display());
+    println!("cargo:rustc-link-lib=static=ps_cub");
+    println!("cargo:rustc-link-lib=static=cudart_static");
+    for l in ["stdc++", "dl", "rt", "pthread"] {
+        println!("cargo:rustc-link-lib=dylib={l}");
+    }
     // Code revision for run records.
     let rev = Command::new("git")
         .args(["rev-parse", "HEAD"])

@@ -1,4 +1,6 @@
-//! Tank case parsing, fill planning and the CUDA fill launch (M0-001).
+//! Tank case parsing, fill planning and the CUDA fill launch (M0-001); GPU neighbour search (M0-002).
+pub mod neighbours;
+
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
@@ -90,6 +92,10 @@ impl TankCase {
         }
         Ok(FillPlan { nx: nx as u32, ny: ny as u32, nz: nz as u32, count: count as u32 })
     }
+    /// Tank interior as the neighbour-grid domain.
+    pub fn domain(&self) -> neighbours::Domain {
+        neighbours::Domain { min: [0.0; 3], max: [self.tank_length_x_m, self.tank_width_y_m, self.tank_height_m] }
+    }
     /// Total initial mass: count * density * spacing^3.
     pub fn mass_kg(&self, plan: &FillPlan) -> f64 {
         plan.count as f64 * self.density_kg_m3 * self.spacing_m.powi(3)
@@ -110,7 +116,7 @@ pub fn expected_positions(plan: &FillPlan, spacing: f64) -> Vec<[f64; 3]> {
     v
 }
 
-/// Particle positions resident on the device (SoA). Consumed by M0-002 (unwired by design until then).
+/// Particle positions resident on the device (SoA). Consumed by `neighbours::NeighbourSearch`.
 pub struct DeviceParticles {
     pub x: CudaSlice<f64>,
     pub y: CudaSlice<f64>,
@@ -155,6 +161,34 @@ impl Gpu {
             self.stream.synchronize()?;
         }
         Ok(DeviceParticles { x, y, z, count: plan.count })
+    }
+    /// Upload host positions into fresh device buffers (verification fixtures).
+    pub fn upload(&self, pos: &[[f64; 3]]) -> Result<DeviceParticles, Box<dyn std::error::Error>> {
+        let col = |d: usize| -> Vec<f64> { if pos.is_empty() { vec![0.0] } else { pos.iter().map(|p| p[d]).collect() } };
+        let count = u32::try_from(pos.len())?;
+        Ok(DeviceParticles {
+            x: self.stream.clone_htod(&col(0))?,
+            y: self.stream.clone_htod(&col(1))?,
+            z: self.stream.clone_htod(&col(2))?,
+            count,
+        })
+    }
+    /// Overwrite one particle's position in place on the live device buffers.
+    pub fn set_position(&self, p: &mut DeviceParticles, id: u32, v: [f64; 3]) -> Result<(), Box<dyn std::error::Error>> {
+        if id >= p.count {
+            return Err(format!("particle id {id} out of range (count {})", p.count).into());
+        }
+        let i = id as usize;
+        self.stream.memcpy_htod(&[v[0]], &mut p.x.slice_mut(i..i + 1))?;
+        self.stream.memcpy_htod(&[v[1]], &mut p.y.slice_mut(i..i + 1))?;
+        self.stream.memcpy_htod(&[v[2]], &mut p.z.slice_mut(i..i + 1))?;
+        Ok(())
+    }
+    /// PCI bus id (domain:bus:device) for run records.
+    pub fn pci_bus_id(&self) -> String {
+        use cudarc::driver::sys::CUdevice_attribute::*;
+        let a = |k| self.ctx.attribute(k).unwrap_or(-1);
+        format!("{:08x}:{:02x}:{:02x}.0", a(CU_DEVICE_ATTRIBUTE_PCI_DOMAIN_ID), a(CU_DEVICE_ATTRIBUTE_PCI_BUS_ID), a(CU_DEVICE_ATTRIBUTE_PCI_DEVICE_ID))
     }
     pub fn read_back(&self, p: &DeviceParticles) -> Result<Vec<[f64; 3]>, Box<dyn std::error::Error>> {
         let n = p.count as usize;
