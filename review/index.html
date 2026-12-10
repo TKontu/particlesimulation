@@ -16,6 +16,12 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="m0-tank-cuda-run">
+      <small><time datetime="2026-12-10">10 Dec 2026</time> · Run · <a href="#m0-tank-cuda-run">Entry link</a></small>
+      <h2>The CUDA tank fill gives 32 particles and 0.032 kg</h2>
+      <p>The Rust CLI filled the 4 × 4 cm tank to 2 cm on an RTX 3090. It produced <strong>32 particles and 0.032 kg</strong>, and the 32 positions read back from the device match the expected cell centres. A 1001-particle launch with a partial final thread block placed every particle exactly once, and invalid spacing or fill height is rejected. Revision 70de925, PR #1 (<a href="https://github.com/TKontu/particlesimulation/pull/1">PR</a>, reviewed, waiting for merge). <a href="runs/m0-001/run_record.json">Run record</a>.</p>
+      <p>Next: neighbour search on the same device buffers (M0-002), once PR #1 is merged.</p>
+    </article>
     <article id="fixture-checks">
       <small><time datetime="2026-12-10">10 Dec 2026</time> · Acceptance criteria · <a href="#fixture-checks">Entry link</a></small>
       <h2>What the first fixtures need to catch</h2>
