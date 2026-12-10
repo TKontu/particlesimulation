@@ -1,0 +1,15 @@
+[project]
+architecture = "architecture.md"          # module detail: modules/*_architecture.md
+backlog = "todo.md"                       # module detail: modules/*_todo.md
+item_details = "backlog/items"
+decisions = "docs/decisions"
+default_branch = "main"
+
+[verification]
+# SETUP GAP: no code or toolchain yet (cargo/nvcc/maturin absent). Replace once M0-001 lands,
+# e.g. ["cargo", "test", "--workspace"].
+command = ["true"]
+environment = "offline; local checkout; no GPU assumed until GPU CI exists"
+
+[policy]
+merge_authority = "operator (TKontu); executor never self-merges"
