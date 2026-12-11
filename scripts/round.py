@@ -72,8 +72,24 @@ def bound_packet(root, assignment):
     )
 
 
-def validate_result(data, manifest, assignment):
-    require(data["base_sha"] == manifest["base_sha"], "Result base mismatch")
+def later_base(repo, round_base, base):
+    # An assignment made after the round opened may be pinned at a later main revision;
+    # accept it only when the round base is its ancestor (R16 defect, R14/A3).
+    if repo is None or not isinstance(base, str) or not FULL_SHA.fullmatch(base):
+        return False
+    try:
+        git(repo, "merge-base", "--is-ancestor", round_base, base)
+    except ValueError:
+        return False
+    return True
+
+
+def validate_result(data, manifest, assignment, repo=None):
+    require(
+        data["base_sha"] == manifest["base_sha"]
+        or later_base(repo, manifest["base_sha"], data["base_sha"]),
+        "Result base mismatch",
+    )
     require(
         data["packet_sha256"] == assignment["packet_sha256"], "Result packet mismatch"
     )
@@ -173,14 +189,14 @@ def assign(repo, root, manifest, args):
     }
 
 
-def record(root, manifest, args):
+def record(repo, root, manifest, args):
     data = read(Path(args.result))
     assignment = manifest["assignments"][data["assignment"]]
     require(
         assignment["state"] not in {"merged", "cancelled"}, "Assignment is terminal"
     )
     bound_packet(root, assignment)
-    status = validate_result(data, manifest, assignment)
+    status = validate_result(data, manifest, assignment, repo)
     path = f"results/{data['assignment']}-{len(assignment['results']) + 1}.json"
     target = inside(root, path)
     require(
@@ -201,22 +217,66 @@ def resolve(repo, root, manifest, args):
         bound_packet(root, assignment)
         require(assignment["state"] == "result-ready", "No candidate result to resolve")
         result = read(inside(root, assignment["results"][-1]))
-        validate_result(result, manifest, assignment)
+        validate_result(result, manifest, assignment, repo)
         require(text(args.head), "Merged resolution needs the reviewed --head")
         require(
             args.head == result["head_sha"],
             "Review does not match the current result head",
         )
+        # Operator ruling R8/A3 (2026-12-11): a required check must pass; an optional
+        # check (result "required": false, or named with --optional) may instead be
+        # skipped/unavailable with a stated reason. It is recorded as skipped, never a pass.
+        optional = set(args.optional or [])
+        # Operator ruling R14/A1 (2026-12-11): a ruling may accept a merge whose named
+        # required check failed. The check stays recorded as failed, never a pass, and the
+        # resolution must name the ruling and a follow-up item.
+        accepted = set(args.accept_failed or [])
         require(
-            all(c["status"] == "passed" for c in result["checks"]),
-            "Not all checks passed",
+            not accepted or (text(args.ruling) and text(args.follow_up)),
+            "--accept-failed needs --ruling and --follow-up",
         )
+        skipped = []
+        failed = []
+        for check in result["checks"]:
+            is_optional = check.get("required", True) is False or check["command"][0] in optional
+            if check["status"] == "passed":
+                continue
+            if check["status"] == "failed" and check["command"][0] in accepted:
+                failed.append(
+                    {
+                        "command": check["command"],
+                        "status": "failed",
+                        "evidence": check["evidence"],
+                        "accepted_by_ruling": args.ruling,
+                        "follow_up": args.follow_up,
+                    }
+                )
+                continue
+            require(
+                is_optional and check["status"] in {"skipped", "unavailable"},
+                "Not all required checks passed",
+            )
+            skipped.append(
+                {
+                    "command": check["command"],
+                    "status": check["status"],
+                    "reason": check["evidence"],
+                    "waived_by": "result required:false"
+                    if check.get("required", True) is False
+                    else f"resolve --optional {check['command'][0]}",
+                }
+            )
         require(
             args.merge and FULL_SHA.fullmatch(args.merge),
             "Supply the actual full merge SHA",
         )
         assignment["merge_sha"] = commit(repo, args.merge)
         assignment["reviewed_head"] = args.head
+        if skipped:
+            assignment["optional_skipped"] = skipped
+        if failed:
+            assignment["failed_accepted"] = failed
+            assignment["partial"] = True
     assignment["state"] = args.outcome
     assignment["resolution"] = args.evidence
 
@@ -344,6 +404,18 @@ def parser():
             )
             sub.add_argument("--head")
             sub.add_argument("--merge")
+            sub.add_argument(
+                "--optional",
+                action="append",
+                help="argv[0] of a check the assignment made optional; may be skipped with reason",
+            )
+            sub.add_argument(
+                "--accept-failed",
+                action="append",
+                help="argv[0] of a failed required check an operator ruling accepts; kept as failed",
+            )
+            sub.add_argument("--ruling", help="Ruling reference accepting the failed check")
+            sub.add_argument("--follow-up", help="Backlog item that follows up the failed check")
             sub.add_argument("--evidence", required=True)
         elif name == "close":
             sub.add_argument(
@@ -388,7 +460,7 @@ def main():
             if args.action == "assign":
                 assign(repo, root, manifest, args)
             elif args.action == "record":
-                record(root, manifest, args)
+                record(repo, root, manifest, args)
             elif args.action == "resolve":
                 resolve(repo, root, manifest, args)
             elif args.action == "close":

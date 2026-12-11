@@ -1,0 +1,840 @@
+{
+  "case": {
+    "density_kg_m3": 1000.0,
+    "emitters": [
+      {
+        "axis_u": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "centre_m": [
+          0.03,
+          0.02,
+          0.09
+        ],
+        "flow_m3_s": 0.00016,
+        "half_extents_m": [
+          0.006,
+          0.006
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "ramp_s": 0.05
+      }
+    ],
+    "gauges": [
+      {
+        "max_m": [
+          0.04,
+          0.008,
+          0.095
+        ],
+        "min_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "name": "side_y_low"
+      },
+      {
+        "max_m": [
+          0.04,
+          0.04,
+          0.095
+        ],
+        "min_m": [
+          0.0,
+          0.032,
+          0.0
+        ],
+        "name": "side_y_high"
+      }
+    ],
+    "head_reference_z_m": -0.006,
+    "initial_fill_m": 0.03,
+    "ledger_interval_steps": 200,
+    "ledger_tolerance_kg": 1e-12,
+    "max_holdup_m3": 0.000112,
+    "max_particles": 100000,
+    "outlets": [
+      {
+        "axis_u": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "capture_half_extents_m": [
+          0.04,
+          0.04
+        ],
+        "centre_m": [
+          0.012,
+          0.02,
+          -0.006
+        ],
+        "half_extents_m": [
+          0.006,
+          0.006
+        ],
+        "hole_depth_m": 0.006,
+        "normal": [
+          0.0,
+          0.0,
+          -1.0
+        ]
+      }
+    ],
+    "pool_capacity": 18000,
+    "sound_speed_m_s": 15.0,
+    "spacing_m": 0.002,
+    "steady": {
+      "inventory_drift_tolerance": 0.02,
+      "outflow_tolerance": 0.05,
+      "window_s": 1.5
+    },
+    "tank_size_m": [
+      0.04,
+      0.04,
+      0.1
+    ],
+    "wcsph": {
+      "cfl": 0.25,
+      "damping_end_s": 1.0,
+      "damping_time_s": 0.0,
+      "end_time_s": 4.0,
+      "gravity_m_s2": 9.81,
+      "guard_interval_steps": 50,
+      "h_ratio": 1.5,
+      "hydrostatic_init": true,
+      "max_neighbours": 512,
+      "precision": "f64",
+      "pressure_tolerance": 0.02,
+      "residual_velocity_fraction": 0.01,
+      "riemann_dissipation_limiter": false,
+      "sample_depth_fractions": [
+        0.25,
+        0.5,
+        0.75
+      ],
+      "sound_speed_factor": 10.0,
+      "viscosity_form": "morris",
+      "viscosity_pa_s": 0.001,
+      "viscous_cfl": 0.125,
+      "wall_acceleration_pressure": false,
+      "wall_layers": 3,
+      "wall_velocity": "mirror"
+    }
+  },
+  "case_fnv1a64": "48275983d6662203",
+  "case_path": "cases/tank_drain/tank_drain_flood.json",
+  "code_revision": "0d7d413f1a376885b63cac81211455ec235512cc",
+  "device": {
+    "backend": "cuda",
+    "cuda_device_order": "PCI_BUS_ID",
+    "cuda_visible_devices": "3",
+    "name": "NVIDIA RTX A2000 12GB",
+    "ordinal": 0,
+    "pci_bus_id": "00000000:06:1c.0"
+  },
+  "elapsed_wall_time_s": 68.201472857,
+  "schema": "particlesimulation.run_record.v4",
+  "stage": "tank_drain",
+  "tank_drain": {
+    "acceptance": {
+      "ids_unique": true,
+      "ledger_closes_every_step": true,
+      "no_emit_deficit": true,
+      "no_escaped": true,
+      "no_non_finite": true,
+      "note": "run integrity only; the Torricelli comparison is validation/runs/M1-011/compare.py against TOLERANCES.md",
+      "pass": true
+    },
+    "case_kind": "tank_drain",
+    "derived": {
+      "c0_m_s": 15.0,
+      "depth_m": 0.03,
+      "dt_acoustic_s": 0.00004545454545454546,
+      "dt_body_force_s": 0.004371858854891681,
+      "dt_s": 0.00004545454545454545,
+      "dt_viscous_s": 1.125,
+      "h_m": 0.003,
+      "particle_mass_kg": 8.000000000000001e-6,
+      "pressure_scale_pa": 981.0,
+      "residual_velocity_threshold_m_s": 0.0,
+      "steps": 88000,
+      "support_m": 0.006,
+      "wall_volume_m3": 8e-9
+    },
+    "device_memory": {
+      "after_allocation_bytes": 102760448,
+      "measured_bytes_per_slot_or_wall_particle": 3047.4628706998815,
+      "method": "cuMemGetInfo free at context start minus minimum free observed (after allocation and at every ledger sample); includes CUDA module/context overhead",
+      "model_bytes_per_particle": {
+        "every_particle_fluid_or_wall": 2100,
+        "neighbour_list_part": 2048,
+        "note": "M1-007 model plus the pool's id and free stack (12 B per slot); the stored neighbour list (4 * max_neighbours) dominates and is the M1-014 target",
+        "per_fluid_slot_extra": 176,
+        "per_fluid_slot_extra_terms": "state and rates 64, removal flag 4, wall loads 96, id 8, free-stack entry 4 (no collector)"
+      },
+      "peak_used_bytes": 102760448,
+      "slots_plus_walls": 33720
+    },
+    "drain_model": "outflow not prescribed: liquid leaves through the hole under its own head; a particle whose step segment (x - dt u, x) crosses the outlet plane in the outflow direction inside the rectangle leaves the pool (M1-004 collector rule, -fmad=false, host mirror Outlet::drains)",
+    "emitter_model": "lattice layer of the emitter rectangle emitted each time the accumulated travel Q(t)/A_in dt reaches dp, offset by the overshoot, velocity Q(t)/A_in along the normal, density rho0; supply = rho0 Q exactly per layer period",
+    "emitters": [
+      {
+        "area_m2": 0.00014400000000000003,
+        "definition": {
+          "axis_u": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "centre_m": [
+            0.03,
+            0.02,
+            0.09
+          ],
+          "flow_m3_s": 0.00016,
+          "half_extents_m": [
+            0.006,
+            0.006
+          ],
+          "normal": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "ramp_s": 0.05
+        },
+        "lattice": [
+          6,
+          6
+        ],
+        "speed_m_s": 1.111111111111111
+      }
+    ],
+    "flooding": {
+      "flagged": true,
+      "flagged_at_s": 0.4727272727272727,
+      "max_holdup_m3": 0.000112,
+      "max_inventory_m3": 0.000113104,
+      "rule": "flagged (and the run stopped) when the inventory at a ledger sample exceeds max_holdup_m3; its numbers are not to be used"
+    },
+    "gauges": [
+      {
+        "max_m": [
+          0.04,
+          0.008,
+          0.095
+        ],
+        "min_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "name": "side_y_low"
+      },
+      {
+        "max_m": [
+          0.04,
+          0.04,
+          0.095
+        ],
+        "min_m": [
+          0.0,
+          0.032,
+          0.0
+        ],
+        "name": "side_y_high"
+      }
+    ],
+    "ids": {
+      "activations_exceed_capacity": false,
+      "active_slots": 14138,
+      "duplicate_ids_among_active": 0,
+      "next_id": 14928,
+      "note": "next_id = initial particles + emitted; above the capacity, slots have necessarily been reused"
+    },
+    "initial_liquid_particles": 6000,
+    "ledger": {
+      "closes_every_step": true,
+      "interval_steps": 200,
+      "max_abs_residual_kg": 0.0,
+      "max_abs_residual_particles": 0,
+      "state": {
+        "active": 14138,
+        "captured": 0,
+        "drained": 790,
+        "emit_deficit": 0,
+        "emitted": 8928,
+        "free_slots": 3862,
+        "max_abs_residual": 0,
+        "max_active": 14138,
+        "max_escaped": 0,
+        "min_active": 6000,
+        "next_id": 14928,
+        "steps_checked": 10400,
+        "steps_not_closing": 0
+      },
+      "steps_checked": 10400,
+      "tolerance_kg": 1e-12,
+      "tolerance_particles": 0
+    },
+    "ledger_definition": "every step on the device: residual = (active_after - active_before) - (emitted - drained - captured) in particles; active counted by an independent block reduction over the removal flags; kg = particles * particle mass",
+    "outlet_area_m2": 0.000144,
+    "outlet_hole_wall_particles_removed": 108,
+    "params": {
+      "cfl": 0.25,
+      "damping_end_s": 1.0,
+      "damping_time_s": 0.0,
+      "end_time_s": 4.0,
+      "gravity_m_s2": 9.81,
+      "guard_interval_steps": 50,
+      "h_ratio": 1.5,
+      "hydrostatic_init": true,
+      "max_neighbours": 512,
+      "precision": "f64",
+      "pressure_tolerance": 0.02,
+      "residual_velocity_fraction": 0.01,
+      "riemann_dissipation_limiter": false,
+      "sample_depth_fractions": [
+        0.25,
+        0.5,
+        0.75
+      ],
+      "sound_speed_factor": 10.0,
+      "viscosity_form": "morris",
+      "viscosity_pa_s": 0.001,
+      "viscous_cfl": 0.125,
+      "wall_acceleration_pressure": false,
+      "wall_layers": 3,
+      "wall_velocity": "mirror"
+    },
+    "particle_mass_kg": 8.000000000000001e-6,
+    "particle_volume_m3": 8e-9,
+    "performance": {
+      "all_particle_steps_per_second": 5144321.61210767,
+      "all_particles": 33720,
+      "fluid_particles": 18000,
+      "gpu_stage_sum_s_estimate": 68.42630239639547,
+      "guard_interval_steps": 50,
+      "method": "GPU stages: CUDA event intervals on the steps that read the guard back (every guard_interval_steps, load-recording and last steps), mean per sampled step x steps; the sample over-represents load-recording steps (wall-load writes add to rates). Host stages: wall clock.",
+      "particle_steps_per_second": 2746079.152370642,
+      "particle_steps_per_second_definition": "fluid particles * steps / wall_time_s of the step loop (the M1-003 basis: 38 248 particles * 11 264 steps / 204 s ~ 2.1e6)",
+      "precision": "f64",
+      "stages": {
+        "collector": {
+          "fraction_of_wall": 0.002241223069727896,
+          "kind": "gpu (CUDA events, sampled)",
+          "mean_ms_per_step": 0.014690769281095037,
+          "total_s_estimate": 0.1527840005233884
+        },
+        "guard_readback": {
+          "kind": "host wall clock, every readback (includes the wait for the stream)",
+          "readbacks": 208,
+          "total_s": 67.65149678999997
+        },
+        "integration": {
+          "fraction_of_wall": 0.0017755396818176202,
+          "kind": "gpu (CUDA events, sampled)",
+          "mean_ms_per_step": 0.011638307746929618,
+          "total_s_estimate": 0.12103840056806803
+        },
+        "io": {
+          "kind": "host wall clock, run loop outside Solver::step (CSV rows, frames, wall-load readback, history)",
+          "total_s": 0.005238403000000001
+        },
+        "neighbour_hash": {
+          "fraction_of_wall": 0.003833526521900255,
+          "kind": "gpu (CUDA events, sampled)",
+          "mean_ms_per_step": 0.025128000165120914,
+          "total_s_estimate": 0.2613312017172575
+        },
+        "neighbour_list": {
+          "fraction_of_wall": 0.4582677771689117,
+          "kind": "gpu (CUDA events, sampled)",
+          "mean_ms_per_step": 3.0038536878732534,
+          "total_s_estimate": 31.240078353881835
+        },
+        "neighbour_sort": {
+          "fraction_of_wall": 0.00546643449109916,
+          "kind": "gpu (CUDA events, sampled)",
+          "mean_ms_per_step": 0.03583138554285352,
+          "total_s_estimate": 0.37264640964567664
+        },
+        "rates": {
+          "fraction_of_wall": 0.5318654691200103,
+          "kind": "gpu (CUDA events, sampled)",
+          "mean_ms_per_step": 3.486271849045387,
+          "total_s_estimate": 36.25722723007202
+        },
+        "wall_kinematics": {
+          "fraction_of_wall": 0.0003109406546041597,
+          "kind": "gpu (CUDA events, sampled)",
+          "mean_ms_per_step": 0.0020381538449258255,
+          "total_s_estimate": 0.021196799987228582
+        }
+      },
+      "steps": 10400,
+      "timed_gpu_steps": 208,
+      "wall_time_s": 68.169921409
+    },
+    "pool_capacity": 18000,
+    "pool_model": "fluid slots = pool; inactive slots parked outside the neighbour grid (x clamped into an empty padded cell column, y/z spread over the cells), skipped by the integrator; free-slot stack on the device (LIFO); ids from a monotone u64 counter at every activation (ids never reused; separate from the buffer index)",
+    "samples": [
+      [
+        0.0,
+        6000,
+        0,
+        0,
+        1200,
+        1200
+      ],
+      [
+        0.00909090909090909,
+        6000,
+        0,
+        0,
+        1200,
+        1200
+      ],
+      [
+        0.01818181818181818,
+        6036,
+        36,
+        0,
+        1200,
+        1200
+      ],
+      [
+        0.02727272727272727,
+        6144,
+        144,
+        0,
+        1200,
+        1200
+      ],
+      [
+        0.03636363636363636,
+        6252,
+        252,
+        0,
+        1200,
+        1200
+      ],
+      [
+        0.04545454545454545,
+        6396,
+        396,
+        0,
+        1200,
+        1200
+      ],
+      [
+        0.05454545454545454,
+        6576,
+        576,
+        0,
+        1200,
+        1200
+      ],
+      [
+        0.06363636363636363,
+        6752,
+        756,
+        4,
+        1200,
+        1200
+      ],
+      [
+        0.07272727272727272,
+        6924,
+        936,
+        12,
+        1200,
+        1200
+      ],
+      [
+        0.08181818181818182,
+        7100,
+        1116,
+        16,
+        1200,
+        1200
+      ],
+      [
+        0.0909090909090909,
+        7276,
+        1296,
+        20,
+        1200,
+        1200
+      ],
+      [
+        0.09999999999999999,
+        7436,
+        1476,
+        40,
+        1234,
+        1234
+      ],
+      [
+        0.10909090909090909,
+        7602,
+        1656,
+        54,
+        1254,
+        1254
+      ],
+      [
+        0.11818181818181818,
+        7764,
+        1836,
+        72,
+        1275,
+        1275
+      ],
+      [
+        0.12727272727272726,
+        7936,
+        2016,
+        80,
+        1307,
+        1307
+      ],
+      [
+        0.13636363636363635,
+        8102,
+        2196,
+        94,
+        1340,
+        1340
+      ],
+      [
+        0.14545454545454545,
+        8270,
+        2376,
+        106,
+        1376,
+        1376
+      ],
+      [
+        0.15454545454545454,
+        8430,
+        2556,
+        126,
+        1408,
+        1408
+      ],
+      [
+        0.16363636363636364,
+        8630,
+        2772,
+        142,
+        1438,
+        1438
+      ],
+      [
+        0.17272727272727273,
+        8794,
+        2952,
+        158,
+        1471,
+        1471
+      ],
+      [
+        0.1818181818181818,
+        8958,
+        3132,
+        174,
+        1503,
+        1503
+      ],
+      [
+        0.1909090909090909,
+        9124,
+        3312,
+        188,
+        1538,
+        1538
+      ],
+      [
+        0.19999999999999998,
+        9286,
+        3492,
+        206,
+        1575,
+        1575
+      ],
+      [
+        0.20909090909090908,
+        9450,
+        3672,
+        222,
+        1606,
+        1606
+      ],
+      [
+        0.21818181818181817,
+        9612,
+        3852,
+        240,
+        1635,
+        1635
+      ],
+      [
+        0.22727272727272727,
+        9772,
+        4032,
+        260,
+        1667,
+        1667
+      ],
+      [
+        0.23636363636363636,
+        9938,
+        4212,
+        274,
+        1688,
+        1688
+      ],
+      [
+        0.24545454545454545,
+        10098,
+        4392,
+        294,
+        1718,
+        1718
+      ],
+      [
+        0.2545454545454545,
+        10262,
+        4572,
+        310,
+        1753,
+        1753
+      ],
+      [
+        0.2636363636363636,
+        10426,
+        4752,
+        326,
+        1779,
+        1779
+      ],
+      [
+        0.2727272727272727,
+        10582,
+        4932,
+        350,
+        1813,
+        1813
+      ],
+      [
+        0.2818181818181818,
+        10748,
+        5112,
+        364,
+        1842,
+        1842
+      ],
+      [
+        0.2909090909090909,
+        10910,
+        5292,
+        382,
+        1871,
+        1871
+      ],
+      [
+        0.3,
+        11080,
+        5472,
+        392,
+        1895,
+        1895
+      ],
+      [
+        0.3090909090909091,
+        11230,
+        5652,
+        422,
+        1923,
+        1923
+      ],
+      [
+        0.3181818181818182,
+        11394,
+        5832,
+        438,
+        1939,
+        1939
+      ],
+      [
+        0.32727272727272727,
+        11554,
+        6012,
+        458,
+        1970,
+        1970
+      ],
+      [
+        0.33636363636363636,
+        11722,
+        6192,
+        470,
+        1997,
+        1997
+      ],
+      [
+        0.34545454545454546,
+        11914,
+        6408,
+        494,
+        2021,
+        2021
+      ],
+      [
+        0.3545454545454545,
+        12070,
+        6588,
+        518,
+        2039,
+        2039
+      ],
+      [
+        0.3636363636363636,
+        12234,
+        6768,
+        534,
+        2057,
+        2057
+      ],
+      [
+        0.3727272727272727,
+        12396,
+        6948,
+        552,
+        2084,
+        2084
+      ],
+      [
+        0.3818181818181818,
+        12550,
+        7128,
+        578,
+        2107,
+        2107
+      ],
+      [
+        0.3909090909090909,
+        12710,
+        7308,
+        598,
+        2124,
+        2124
+      ],
+      [
+        0.39999999999999997,
+        12868,
+        7488,
+        620,
+        2147,
+        2147
+      ],
+      [
+        0.40909090909090906,
+        13030,
+        7668,
+        638,
+        2170,
+        2170
+      ],
+      [
+        0.41818181818181815,
+        13184,
+        7848,
+        664,
+        2192,
+        2192
+      ],
+      [
+        0.42727272727272725,
+        13354,
+        8028,
+        674,
+        2209,
+        2209
+      ],
+      [
+        0.43636363636363634,
+        13506,
+        8208,
+        702,
+        2232,
+        2232
+      ],
+      [
+        0.44545454545454544,
+        13666,
+        8388,
+        722,
+        2249,
+        2249
+      ],
+      [
+        0.45454545454545453,
+        13828,
+        8568,
+        740,
+        2266,
+        2266
+      ],
+      [
+        0.4636363636363636,
+        13980,
+        8748,
+        768,
+        2283,
+        2283
+      ],
+      [
+        0.4727272727272727,
+        14138,
+        8928,
+        790,
+        2298,
+        2298
+      ]
+    ],
+    "samples_columns": [
+      "t_s",
+      "active",
+      "emitted",
+      "drained",
+      "gauge counts..."
+    ],
+    "simulated_time_s": 0.4727272727272727,
+    "solver": "Riemann WCSPH (acoustic Riemann p*/u*, limiter per params), Wendland C2, linear EOS, viscosity per params.viscosity_form, symplectic Euler; gravity -z",
+    "stability": {
+      "finite_active": 14138,
+      "max_escaped_active": 0,
+      "max_speed_over_run_m_s": 1.295922048119344,
+      "speed_limit_0_1_c0_m_s": 1.5
+    },
+    "steady_window": null,
+    "steps": 10400,
+    "supply_m3_s": 0.00016,
+    "tank_area_m2": 0.0016,
+    "verdict": "flooding",
+    "wall_model": "dummy particles on the fluid lattice: open-top box, wall_layers thick (floor and sides up to the tank top), stationary, ghost velocity per params.wall_velocity; outlet holes = wall particles inside the outlet rectangle within hole_depth_m on the inflow side of the outlet plane, removed",
+    "wall_particles": 15720,
+    "wall_time_s": 68.169921409
+  },
+  "unix_time_s": 1797001039
+}

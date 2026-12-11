@@ -1,3 +1,7 @@
+# M1-006 records (closed R13 as not converged, start-up dominated; decision 0007)
+
+M1-006 was closed in R13 by operator ruling (decision 0007, PR #27). The 27 mm rerun at c0 = 16.5 m/s below finished afterwards in lane m1-006 and is an **addendum, not an acceptance input**. Do not quote capture magnitudes or ratios from the gear-sump case (decision 0007; M1-009). The executor's notes follow unchanged.
+
 # M1-006: the fill-height pair at a third spacing (0.5 mm) (run notes)
 
 The executor (R8/A1) produced these records with LLM-built analysis. No expert has reviewed them. The figures are a simulation baseline,

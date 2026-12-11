@@ -567,6 +567,7 @@ pub fn run(gpu: &Gpu, case: &GearSumpCase, fill: f64, mem_free_at_start: usize, 
             }
         }
         umax = solver.step(gpu)?;
+        let t_io = std::time::Instant::now();
         if let (Some((c, _)), Some(dc)) = (window, solver.collector.as_ref()) {
             if dc.active && (solver.time_s >= next_row - 0.5 * d.dt_s || k == d.steps) {
                 rows.push((solver.time_s, dc.captured_count(gpu)?));
@@ -598,6 +599,7 @@ pub fn run(gpu: &Gpu, case: &GearSumpCase, fill: f64, mem_free_at_start: usize, 
                 write_frame(dir, "frame_1_mid", solver.time_s, a, &s.pos, &s.vel, &gw, &s.captured)?;
             }
         }
+        solver.timers.io_s += t_io.elapsed().as_secs_f64();
     }
     gpu.stream.synchronize()?;
     let wall_s = wall.elapsed().as_secs_f64();
@@ -686,6 +688,7 @@ pub fn run(gpu: &Gpu, case: &GearSumpCase, fill: f64, mem_free_at_start: usize, 
         "steps": solver.steps_done,
         "simulated_time_s": t_end,
         "wall_time_s": wall_s,
+        "performance": solver.timers.report(solver.steps_done, nf as u64, solver.particles.count as u64, wall_s, case.wcsph.guard_interval_steps, &format!("{:?}", case.wcsph.precision).to_lowercase()),
         "device_memory": {
             "method": "cuMemGetInfo free at context start minus minimum free observed (after allocation and every history sample); includes CUDA module/context overhead",
             "peak_used_bytes": peak,

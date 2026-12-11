@@ -214,6 +214,7 @@ pub fn run(gpu: &Gpu, case: &CouetteCase, mem_free_at_start: usize) -> Result<se
         let hist = k % every_hist == 0 || k == d.steps;
         solver.record_loads = sample || hist;
         umax = solver.step(gpu)?;
+        let t_io = std::time::Instant::now();
         if solver.record_loads {
             let l = solver.wall_loads(gpu)?;
             let (ti, to) = (l[1].torque_about(body.origin_m, axis), l[0].torque_about(body.origin_m, axis));
@@ -233,6 +234,7 @@ pub fn run(gpu: &Gpu, case: &CouetteCase, mem_free_at_start: usize) -> Result<se
                 }
             }
         }
+        solver.timers.io_s += t_io.elapsed().as_secs_f64();
     }
     gpu.stream.synchronize()?;
     let wall_s = wall.elapsed().as_secs_f64();
@@ -281,6 +283,7 @@ pub fn run(gpu: &Gpu, case: &CouetteCase, mem_free_at_start: usize) -> Result<se
         "averaging_window_s": [case.average_from_s, case.wcsph.end_time_s],
         "averaging_samples": n_tq as u64,
         "wall_time_s": wall_s,
+        "performance": solver.timers.report(solver.steps_done, solver.n_fluid as u64, solver.particles.count as u64, wall_s, case.wcsph.guard_interval_steps, &format!("{:?}", case.wcsph.precision).to_lowercase()),
         "device_memory": {
             "method": "cuMemGetInfo free at context start minus minimum free observed (after allocation and every history sample); includes CUDA module/context overhead",
             "peak_used_bytes": peak,

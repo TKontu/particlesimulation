@@ -2,7 +2,8 @@
 //!  [--advance] [--end-time <s>] [--damping-time <s>] [--no-damping]`
 //! A case file with a top-level `"couette"` block runs the rotating-cylinder Couette case (M1-002);
 //! one with a `"gear_sump"` block runs the gear-in-sump case (M1-003; `--init-only`, `--fill-height`, `--frames`;
-//! M1-004: `--csv` for a collector case's capture curve, `--fill-pair <a> <b> --out-dir <dir>` for the fill comparison).
+//! M1-004: `--csv` for a collector case's capture curve, `--fill-pair <a> <b> --out-dir <dir>` for the fill comparison);
+//! one with a `"tank_drain"` block runs the filling and draining tank (M1-011; `--frames <dir>` for CSV frames).
 use particlesimulation::neighbours::{count_mismatches, oracle_neighbours, NeighbourSearch, ORACLE_MAX_PARTICLES, UPSTREAM};
 use particlesimulation::*;
 use particlesimulation::wcsph::{sample_pressure, Solver, WcsphParams};
@@ -19,7 +20,10 @@ const USAGE: &str = "usage: particlesimulation run <case.json> [--out <record.js
   --fill-height <m> overrides fill_height_m, --end-time wcsph.end_time_s, --frames <dir> writes start/mid/end CSV frames
   Collector (M1-004): a gear_sump case with a \"collector\" block writes the cumulative capture curve to --csv <path>
   (default: the --out path with extension .csv); --fill-pair <a_m> <b_m> --out-dir <dir> runs the case at both fill
-  heights (only the fill changed) and writes run_record_fill<mm>.json, collected_fill<mm>.csv and comparison.json";
+  heights (only the fill changed) and writes run_record_fill<mm>.json, collected_fill<mm>.csv and comparison.json
+  Tank drain (M1-011): a case with a \"tank_drain\" block (emitters, outlets, gauges, ledger); --end-time, --frames <dir>
+  Performance (M1-007, every solver case): --precision f64|f32 overrides wcsph.precision, --guard-interval <N>
+  wcsph.guard_interval_steps (guard readback every N steps); records carry a \"performance\" block";
 
 fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     let mut it = args.iter();
@@ -33,6 +37,7 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     let (mut average_from, mut spacing) = (None, None);
     let (mut init_only, mut fill_height, mut frames) = (false, None, None);
     let (mut csv, mut fill_pair, mut out_dir) = (None, None, None);
+    let (mut precision, mut guard_interval) = (None, None);
     while let Some(a) = it.next() {
         match a.as_str() {
             "--out" => out = Some(PathBuf::from(it.next().ok_or(USAGE)?)),
@@ -53,6 +58,9 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
                 let a = it.next().ok_or(USAGE)?.parse::<f64>()?;
                 fill_pair = Some((a, it.next().ok_or(USAGE)?.parse::<f64>()?));
             }
+            "--precision" => precision = Some(serde_json::from_value::<wcsph::Precision>(json!(it.next().ok_or(USAGE)?))
+                .map_err(|_| "--precision takes f64 or f32")?),
+            "--guard-interval" => guard_interval = Some(it.next().ok_or(USAGE)?.parse::<u32>()?),
             "--out-dir" => out_dir = Some(PathBuf::from(it.next().ok_or(USAGE)?)),
             _ => return Err(format!("unknown argument {a}\n{USAGE}").into()),
         }
@@ -62,13 +70,27 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     if let Some(c) = value.get("couette") {
         let mut case: couette::CouetteCase = serde_json::from_value(c.clone()).map_err(|e| format!("invalid couette case {}: {e}", case_path.display()))?;
         if let Some(t) = end_time { case.wcsph.end_time_s = t; }
+        if let Some(p) = precision { case.wcsph.precision = p; }
+        if let Some(g) = guard_interval { case.wcsph.guard_interval_steps = g; }
         if let Some(t) = average_from { case.average_from_s = t; }
         if let Some(dp) = spacing { case.spacing_m = dp; }
         return run_couette(&case_path, case, out, device);
     }
+    if let Some(c) = value.get("tank_drain") {
+        let mut case: tank_drain::TankDrainCase = serde_json::from_value(c.clone()).map_err(|e| format!("invalid tank_drain case {}: {e}", case_path.display()))?;
+        if let Some(t) = end_time { case.wcsph.end_time_s = t; }
+        if let Some(p) = precision { case.wcsph.precision = p; }
+        if let Some(g) = guard_interval { case.wcsph.guard_interval_steps = g; }
+        if init_only || fill_height.is_some() || csv.is_some() || fill_pair.is_some() || out_dir.is_some() {
+            return Err("tank_drain cases take --out, --device, --end-time, --frames, --precision and --guard-interval".into());
+        }
+        return run_tank_drain(&case_path, &text, case, out, device, frames);
+    }
     if let Some(c) = value.get("gear_sump") {
         let mut case: gear_sump::GearSumpCase = serde_json::from_value(c.clone()).map_err(|e| format!("invalid gear_sump case {}: {e}", case_path.display()))?;
         if let Some(t) = end_time { case.wcsph.end_time_s = t; }
+        if let Some(p) = precision { case.wcsph.precision = p; }
+        if let Some(g) = guard_interval { case.wcsph.guard_interval_steps = g; }
         if let Some(f) = fill_height { case.fill_height_m = f; case.report_fill_heights_m = vec![f]; }
         if let Some((a, b)) = fill_pair {
             if init_only || fill_height.is_some() || out.is_some() || csv.is_some() { return Err("--fill-pair takes --out-dir (not --init-only, --fill-height, --out or --csv)".into()); }
@@ -112,6 +134,8 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         if let Some(t) = end_time { prm.end_time_s = t; }
         if let Some(t) = damping_time { prm.damping_time_s = t; }
         if no_damping { prm.damping_time_s = 0.0; }
+        if let Some(p) = precision { prm.precision = p; }
+        if let Some(g) = guard_interval { prm.guard_interval_steps = g; }
         Some(advance_wcsph(&gpu, &case, &plan, prm, mem_free_at_start)?)
     } else {
         None
@@ -262,6 +286,40 @@ fn gear_sump_device_run(gpu: &Gpu, device: usize, case_path: &std::path::Path, t
     Ok((record, pass))
 }
 
+/// Filling and draining tank (M1-011): one device run, record written before the integrity verdict is enforced.
+fn run_tank_drain(case_path: &std::path::Path, text: &str, case: tank_drain::TankDrainCase, out: Option<PathBuf>, device: usize,
+                  frames: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
+    case.derive()?; // validation + allocation limit before any device work
+    case.initial_state()?;
+    let gpu = Gpu::new(device)?;
+    let mem_free_at_start = gpu.ctx.mem_get_info()?.0;
+    let started = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_secs();
+    let t0 = std::time::Instant::now();
+    let result = tank_drain::run(&gpu, &case, mem_free_at_start, frames.as_deref())?;
+    let pass = result["acceptance"]["pass"].as_bool().unwrap_or(false);
+    let verdict = result["verdict"].clone();
+    let record = json!({
+        "schema": "particlesimulation.run_record.v4",
+        "stage": "tank_drain",
+        "case_path": case_path.display().to_string(),
+        "case_fnv1a64": fnv1a64(text.as_bytes()),
+        "case": case,
+        "code_revision": CODE_REVISION,
+        "unix_time_s": started,
+        "elapsed_wall_time_s": t0.elapsed().as_secs_f64(),
+        "device": {
+            "backend": "cuda", "ordinal": device, "name": gpu.device_name(), "pci_bus_id": gpu.pci_bus_id(),
+            "cuda_visible_devices": std::env::var("CUDA_VISIBLE_DEVICES").ok(),
+            "cuda_device_order": std::env::var("CUDA_DEVICE_ORDER").ok(),
+        },
+        "tank_drain": result,
+    });
+    write_record(&record, out)?;
+    eprintln!("tank_drain verdict {verdict}, integrity {}", record["tank_drain"]["acceptance"]);
+    if !pass { return Err("tank_drain integrity checks not met (record written)".into()); }
+    Ok(())
+}
+
 /// Fill-height pair (M1-004): the same case at fills a and b, only the fill changed; per-fill records and
 /// curves plus comparison.json with the endpoint difference (b − a) in kg and particles.
 fn run_fill_pair(case_path: &std::path::Path, text: &str, case: gear_sump::GearSumpCase, fills: (f64, f64), dir: &std::path::Path,
@@ -381,10 +439,14 @@ fn advance_wcsph(gpu: &Gpu, case: &TankCase, plan: &FillPlan, prm: WcsphParams, 
     let wall = std::time::Instant::now();
     let mut umax = 0.0;
     for k in 1..=d.steps {
+        let hist = k % every == 0 || k == d.steps;
+        solver.force_guard = hist;
         umax = solver.step(gpu)?;
-        if k % every == 0 || k == d.steps {
+        if hist {
+            let t_io = std::time::Instant::now();
             history.push(json!([solver.time_s, umax]));
             min_free = min_free.min(gpu.ctx.mem_get_info()?.0);
+            solver.timers.io_s += t_io.elapsed().as_secs_f64();
         }
     }
     gpu.stream.synchronize()?;
@@ -435,6 +497,7 @@ fn advance_wcsph(gpu: &Gpu, case: &TankCase, plan: &FillPlan, prm: WcsphParams, 
         "steps": solver.steps_done,
         "simulated_time_s": solver.time_s,
         "wall_time_s": wall_s,
+        "performance": solver.timers.report(solver.steps_done, solver.n_fluid as u64, solver.particles.count as u64, wall_s, prm.guard_interval_steps, &format!("{:?}", prm.precision).to_lowercase()),
         "device_memory": {
             "method": "cuMemGetInfo free at context start minus minimum free observed (sampled after allocation and every history sample); includes the CUDA module/context overhead after context creation",
             "peak_used_bytes": peak_bytes,
