@@ -1,0 +1,266 @@
+{
+  "basis": "LLM-built comparison of simulation records (decision 0002: simulation baseline, not a margin); population: one geometry, one opening, omega 25 rad/s, window 0.10-0.6027 s; metric: endpoint captured mass at the collector (kg and fraction of the realised initial liquid); reference: the same case at the other spacings.",
+  "spacings": {
+    "1mm": {
+      "spacing_m": 0.001,
+      "runs": {
+        "19": {
+          "record": "validation/runs/M1-004/fill_pair/run_record_fill19.json",
+          "code_revision": "81788d70d2b336b044fad822bde79d92b1d69b7e",
+          "case_fnv1a64": "cbb13d13801bf6d2",
+          "device": "NVIDIA RTX A2000 12GB",
+          "elapsed_wall_time_s": 439.91332932,
+          "peak_device_memory_bytes": 102760448,
+          "c0_m_s": 15.0,
+          "dt_s": 2.2727101323579323e-05,
+          "steps": 26519,
+          "revolutions_in_window": 2.0001797473073943,
+          "particle_count": 29000,
+          "initial_mass_kg": 0.0261,
+          "captured_count": 242,
+          "captured_mass_kg": 0.0002178,
+          "fraction_of_initial_liquid": 0.008344827586206896,
+          "count_balance_error": 0,
+          "mass_balance_error_kg": 0.0,
+          "acceptance_pass": true,
+          "no_non_finite": true,
+          "csv": "validation/runs/M1-004/fill_pair/collected_fill19.csv",
+          "csv_rows": 102
+        },
+        "27": {
+          "record": "validation/runs/M1-004/fill_pair/run_record_fill27.json",
+          "code_revision": "81788d70d2b336b044fad822bde79d92b1d69b7e",
+          "case_fnv1a64": "cbb13d13801bf6d2",
+          "device": "NVIDIA RTX A2000 12GB",
+          "elapsed_wall_time_s": 595.711268509,
+          "peak_device_memory_bytes": 33554432,
+          "c0_m_s": 15.0,
+          "dt_s": 2.2727101323579323e-05,
+          "steps": 26519,
+          "revolutions_in_window": 2.0001797473073943,
+          "particle_count": 38248,
+          "initial_mass_kg": 0.0344232,
+          "captured_count": 4486,
+          "captured_mass_kg": 0.0040374,
+          "fraction_of_initial_liquid": 0.11728717841455762,
+          "count_balance_error": 0,
+          "mass_balance_error_kg": 0.0,
+          "acceptance_pass": true,
+          "no_non_finite": true,
+          "csv": "validation/runs/M1-004/fill_pair/collected_fill27.csv",
+          "csv_rows": 102
+        }
+      },
+      "difference_27_minus_19_kg": 0.0038196,
+      "difference_27_minus_19_fraction": 0.10894235082835071
+    },
+    "0.75mm": {
+      "spacing_m": 0.00075,
+      "runs": {
+        "19": {
+          "record": "validation/runs/M1-005/dp075/run_record_fill19.json",
+          "code_revision": "20a1ae5cbf60167969557a6374ae6841e968ea81",
+          "case_fnv1a64": "88cd529620c3dd7b",
+          "device": "NVIDIA RTX A2000 12GB",
+          "elapsed_wall_time_s": 1122.806407224,
+          "peak_device_memory_bytes": 203423744,
+          "c0_m_s": 15.0,
+          "dt_s": 1.7045165304448654e-05,
+          "steps": 35359,
+          "revolutions_in_window": 2.0001797473073943,
+          "particle_count": 66460,
+          "initial_mass_kg": 0.02523403125,
+          "captured_count": 646,
+          "captured_mass_kg": 0.000245278125,
+          "fraction_of_initial_liquid": 0.009720132410472466,
+          "count_balance_error": 0,
+          "mass_balance_error_kg": 3.469446951953614e-18,
+          "acceptance_pass": true,
+          "no_non_finite": true,
+          "csv": "validation/runs/M1-005/dp075/collected_fill19.csv",
+          "csv_rows": 102
+        },
+        "27": {
+          "record": "validation/runs/M1-005/dp075/run_record_fill27.json",
+          "code_revision": "20a1ae5cbf60167969557a6374ae6841e968ea81",
+          "case_fnv1a64": "88cd529620c3dd7b",
+          "device": "NVIDIA RTX A2000 12GB",
+          "elapsed_wall_time_s": 2176.088202974,
+          "peak_device_memory_bytes": 236978176,
+          "c0_m_s": 15.0,
+          "dt_s": 1.7045165304448654e-05,
+          "steps": 35359,
+          "revolutions_in_window": 2.0001797473073943,
+          "particle_count": 88972,
+          "initial_mass_kg": 0.033781556250000004,
+          "captured_count": 13542,
+          "captured_mass_kg": 0.005141728125,
+          "fraction_of_initial_liquid": 0.1522051881490806,
+          "count_balance_error": 0,
+          "mass_balance_error_kg": 0.0,
+          "acceptance_pass": true,
+          "no_non_finite": true,
+          "csv": "validation/runs/M1-005/dp075/collected_fill27.csv",
+          "csv_rows": 102
+        }
+      },
+      "difference_27_minus_19_kg": 0.00489645,
+      "difference_27_minus_19_fraction": 0.14248505573860815
+    },
+    "0.5mm": {
+      "spacing_m": 0.0005,
+      "runs": {
+        "19": {
+          "record": "validation/runs/M1-006/dp05/run_record_fill19.json",
+          "code_revision": "2b12989bac34258944cb0c4a5c9c94498a5b42e2",
+          "case_fnv1a64": "67a1de09bfed66c0",
+          "device": "NVIDIA RTX A2000 12GB",
+          "elapsed_wall_time_s": 6226.146018084,
+          "peak_device_memory_bytes": 538968064,
+          "c0_m_s": 15.0,
+          "dt_s": 1.1363550661789661e-05,
+          "steps": 53038,
+          "revolutions_in_window": 2.0001797473073943,
+          "particle_count": 234564,
+          "initial_mass_kg": 0.02638845,
+          "captured_count": 9944,
+          "captured_mass_kg": 0.0011187,
+          "fraction_of_initial_liquid": 0.04239354717688989,
+          "count_balance_error": 0,
+          "mass_balance_error_kg": 0.0,
+          "acceptance_pass": true,
+          "no_non_finite": true,
+          "csv": "validation/runs/M1-006/dp05/collected_fill19.csv",
+          "csv_rows": 102
+        },
+        "27": {
+          "record": "validation/runs/M1-006/dp05/run_record_fill27.json",
+          "code_revision": "2b12989bac34258944cb0c4a5c9c94498a5b42e2",
+          "case_fnv1a64": "492be6814b97b312",
+          "device": "NVIDIA RTX A2000 12GB",
+          "elapsed_wall_time_s": 15940.844944826,
+          "peak_device_memory_bytes": 606076928,
+          "c0_m_s": 16.5,
+          "dt_s": 1.0330465188029206e-05,
+          "steps": 58342,
+          "revolutions_in_window": 2.0001797473073943,
+          "particle_count": 312660,
+          "initial_mass_kg": 0.035174250000000004,
+          "captured_count": 59050,
+          "captured_mass_kg": 0.006643125000000001,
+          "fraction_of_initial_liquid": 0.18886330198938142,
+          "count_balance_error": 0,
+          "mass_balance_error_kg": 0.0,
+          "acceptance_pass": true,
+          "no_non_finite": true,
+          "csv": "validation/runs/M1-006/dp05/collected_fill27.csv",
+          "csv_rows": 102
+        }
+      },
+      "difference_27_minus_19_kg": 0.005524425,
+      "difference_27_minus_19_fraction": 0.14646975481249153
+    }
+  },
+  "comparison": {
+    "difference_kg": {
+      "1mm": 0.0038196,
+      "0.75mm": 0.00489645,
+      "0.5mm": 0.005524425
+    },
+    "direction_survives_all_three": true,
+    "convergence": {
+      "capture27_fraction": {
+        "values": {
+          "1mm": 0.11728717841455762,
+          "0.75mm": 0.1522051881490806,
+          "0.5mm": 0.18886330198938142
+        },
+        "change_1_to_075": 0.034918009734522984,
+        "change_075_to_05": 0.03665811384030082,
+        "change_per_mm_1_to_075": 0.13967203893809194,
+        "change_per_mm_075_to_05": 0.14663245536120328,
+        "richardson": {
+          "applicable": true,
+          "observed_order_p": 0.8570817411433111,
+          "extrapolated_h0": 0.27707961670263714,
+          "relative_gap_finest_to_extrapolated": -0.31837894018718016
+        }
+      },
+      "capture19_fraction": {
+        "values": {
+          "1mm": 0.008344827586206896,
+          "0.75mm": 0.009720132410472466,
+          "0.5mm": 0.04239354717688989
+        },
+        "change_1_to_075": 0.0013753048242655698,
+        "change_075_to_05": 0.03267341476641742,
+        "change_per_mm_1_to_075": 0.005501219297062279,
+        "change_per_mm_075_to_05": 0.13069365906566968,
+        "richardson": {
+          "applicable": false,
+          "reason": "no order p in [0.01, 12.0] fits ratio 0.042 (divergent or too slow)"
+        }
+      },
+      "capture27_kg": {
+        "values": {
+          "1mm": 0.0040374,
+          "0.75mm": 0.005141728125,
+          "0.5mm": 0.006643125000000001
+        },
+        "change_1_to_075": 0.0011043281249999998,
+        "change_075_to_05": 0.0015013968750000007,
+        "change_per_mm_1_to_075": 0.004417312499999999,
+        "change_per_mm_075_to_05": 0.006005587500000003,
+        "richardson": {
+          "applicable": true,
+          "observed_order_p": 0.10403816581079142,
+          "extrapolated_h0": 0.04148945355918388,
+          "relative_gap_finest_to_extrapolated": -0.839884008341452
+        }
+      },
+      "difference_kg": {
+        "values": {
+          "1mm": 0.0038196,
+          "0.75mm": 0.00489645,
+          "0.5mm": 0.005524425
+        },
+        "change_1_to_075": 0.0010768500000000003,
+        "change_075_to_05": 0.0006279750000000002,
+        "change_per_mm_1_to_075": 0.004307400000000001,
+        "change_per_mm_075_to_05": 0.002511900000000001,
+        "richardson": {
+          "applicable": true,
+          "observed_order_p": 2.6123416138057296,
+          "extrapolated_h0": 0.005857727126581191,
+          "relative_gap_finest_to_extrapolated": -0.05689956520315403
+        }
+      },
+      "difference_fraction": {
+        "values": {
+          "1mm": 0.10894235082835071,
+          "0.75mm": 0.14248505573860815,
+          "0.5mm": 0.14646975481249153
+        },
+        "change_1_to_075": 0.03354270491025743,
+        "change_075_to_05": 0.00398469907388338,
+        "change_per_mm_1_to_075": 0.13417081964102973,
+        "change_per_mm_075_to_05": 0.01593879629553352,
+        "richardson": {
+          "applicable": true,
+          "observed_order_p": 7.653023996381046,
+          "extrapolated_h0": 0.1466571342095651,
+          "relative_gap_finest_to_extrapolated": -0.0012776698391353313
+        }
+      }
+    },
+    "converging_rule": "same-sign change and |change 0.75->0.5| < |change 1->0.75| (equal 0.25 mm steps; executor choice, LLM-built)",
+    "magnitude_converging": {
+      "capture27_fraction": false,
+      "capture19_fraction": false,
+      "capture27_kg": false,
+      "difference_kg": true,
+      "difference_fraction": true
+    },
+    "richardson_assumptions": "monotone asymptotic f(h)=f0+C*h^p with one p over 1, 0.75, 0.5 mm; same realised-mass effects folded in; one run per spacing (no run-to-run variance); LLM-built"
+  }
+}
