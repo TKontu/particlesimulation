@@ -7,7 +7,7 @@ An engineer runs a bundled single-rotor sump case, changes the fill height, and 
 ### M0 — Run a case and count its particles
 
 - [x] **M0-001.** Run a small rectangular tank case from the Rust CLI. Launch a CUDA kernel to generate device-resident particle positions and write a run record with particle count and initial liquid mass. Use the same entry point for later simulation steps. [Item and acceptance](backlog/items/M0-001.md)
-- [ ] **M0-002** (partial: PR #4 reviewed ready, merge owed to operator). Pass the same device buffers to the fixed-radius GPU neighbour search described in M0-002 on one CUDA device. Compare neighbour identities with an exhaustive host calculation on a small fixture containing occupied and empty neighbour sets. Record device and revision. [Item and acceptance](backlog/items/M0-002.md)
+- [x] **M0-002.** Pass the same device buffers to the fixed-radius GPU neighbour search described in M0-002 on one CUDA device. Compare neighbour identities with an exhaustive host calculation on a small fixture containing occupied and empty neighbour sets. Record device and revision. [Item and acceptance](backlog/items/M0-002.md)
 
 M0 is complete when a fresh checkout can reproduce the tank record and a real GPU run matches the neighbour reference. The current host exposes CUDA devices and a CUDA 12.8 compiler. M0-001 still needs a working Rust toolchain and a reproducible build invocation. The GPU run can be performed there before dedicated GPU CI exists.
 
