@@ -110,7 +110,8 @@
       "damping_time_s": 0.0,
       "hydrostatic_init": true,
       "guard_interval_steps": 50,
-      "precision": "f64"
+      "precision": "f64",
+      "max_neighbours": 256
     }
   }
 }
