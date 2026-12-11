@@ -16,6 +16,11 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r3-m1-001-wcsph">
+      <small><time datetime="2026-12-11">11 Dec 2026</time> · Result · <a href="#r3-m1-001-wcsph">Entry link</a></small>
+      <h2>M1-001: the WCSPH liquid holds hydrostatic pressure in a tank</h2>
+      <p>Since the last entry, PR #7 was merged: a WCSPH solver on one GPU, run from the CLI. The test tank holds 16 000 particles, 0.1 m deep. After 1.5 s simulated, pressure at 0.25, 0.5 and 0.75 of the depth is +0.28%, +0.42% and +0.56% of ρgh, against a tolerance of 2%. Residual velocity is 3.3e-5 m/s against a threshold of 9.9e-3 m/s. Mass is conserved. The run took 60 s of wall time and 66 MiB on an RTX 3090 (<a href="runs/m1-001/run_record.json">run record</a>, <a href="runs/m1-001/NOTES.md">notes and the SPHinXsys mapping</a>). Caveat: the run starts at hydrostatic density, so it shows the liquid stays at rest, not that it settles. Dissipation is set high. Next: M1 step 2, a rotating body with a Couette check. Feedback wanted: should a disturbed-start settling run be required before dam-break work?</p>
+    </article>
     <article id="r2-close-m0-done">
       <small><time datetime="2026-12-11">11 Dec 2026</time> · Result · <a href="#r2-close-m0-done">Entry link</a></small>
       <h2>M0 is complete: the neighbour search is merged and passes on main</h2>
