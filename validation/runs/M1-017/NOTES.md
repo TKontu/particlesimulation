@@ -42,7 +42,7 @@ plot `front_and_pressure.png`; command `cmd.txt`; probe CSVs one row per step; f
 - **Adami walls with fluid tensile control still stop at the far-wall corner (0.45 s)**, the same place as M1-016's
   `shift_adami_nn`: the Adami failure there is a wall-corner problem, not a bulk tensile one.
 - **The impact peak fails in every scheme and grows with c0** (1208 mb at c0 = 50, 2120 mb at c0 = 80 with the same
-  floor; the 1 ms mean follows: 1160 vs 1817 mb). A peak that scales with c0 is the acoustic water-hammer ρ c0 u of
+  floor; the 1 ms mean follows: 1160 vs 1817 mb). In the floored runs the peak grows with c0 (the unfloored c0 80 run, 792 mb, does not follow; cause untested). A peak that scales with c0 would be the acoustic water-hammer ρ c0 u of
   the first contact (997 × 50 × ~2.4 m/s ≈ 120 kPa), not the physical incompressible impact. Raising c0 makes it worse;
   the metric needs either a much finer resolution/ incompressible treatment of the first contact, or a pressure-noise
   treatment at the probe (e.g. Shepard filter / longer averaging), which would be a metric change (operator-owned).
