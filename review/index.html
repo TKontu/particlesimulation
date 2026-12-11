@@ -18,6 +18,13 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r21-m1-012-result">
+      <small><time datetime="2026-12-11">11 Dec 2026</time> · Result · <a href="#r21-m1-012-result">Entry link</a></small>
+      <h2>Dam break (M1-012): front speed matches with limiter + &delta;-SPH, impact peak does not; particle shifting next</h2>
+      <p>What changed since the last entry: the Lobovsk&yacute; H=300&nbsp;mm 2-D dam break ran and is merged partial (<a href="https://github.com/TKontu/particlesimulation/pull/43">PR #43</a>, revision 78e0cc6). Against your accepted metric (LLM-built analysis): the default scheme stalls (front v/&radic;gH 0.29, target 1.56&nbsp;&plusmn;10&nbsp;%), which also supports the M1-011 Torricelli diagnosis (too much numerical dissipation). Limiter + &delta;-SPH 0.1 gives 1.52 (pass) but the sensor 1 peak is 476&nbsp;mb against 75&ndash;131&nbsp;mb (fail) and the run stops after about 15&ndash;19&nbsp;k steps. The default scheme is unchanged.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/78e0cc67de309e4f992f4f1f77199efa3fc7396a/validation/runs/M1-012/front_and_pressure.png" alt="Dam-break front position and sensor 1 pressure per scheme, M1-012" style="max-width:100%;width:640px">
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-012/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-012/comparison.json">comparison.json</a>. Next: lane m1-015 adds opt-in particle shifting and reruns the dam break (round R21). Feedback welcome: should the impact metric use a filtered (e.g. 1&nbsp;ms mean) peak? Until you say, the raw peak stays the metric.</p>
+    </article>
     <article id="r19-m1-006-addendum">
       <small><time datetime="2026-12-11">11 Dec 2026</time> · Result · <a href="#r19-m1-006-addendum">Entry link</a></small>
       <h2>M1-006 addendum: the 0.5&nbsp;mm 27&nbsp;mm run finished; the capture still grows with refinement</h2>
