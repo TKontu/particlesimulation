@@ -1,0 +1,4 @@
+dam_break: 72000 fluid + 26880 wall particles (10 z layers), c0 = 50 m/s, dt = 3.409e-5 s, 14667 steps to t = 0.5 s, probes at 29334 Hz
+dam_break t = 0.170 s, max |u| 2.508 m/s, peak p [0.0, 0.0, 0.0, 0.0]
+dam_break t = 0.341 s, max |u| 2.963 m/s, peak p [0.0, 0.0, 0.0, 0.0]
+error: max |u| = 5.490518649154804 m/s exceeds 0.1 c0 = 5 m/s at step 13120; first exceeding particle 8279 at step 13105: sound speed assumption broken
