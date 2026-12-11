@@ -59,3 +59,8 @@ python3 -I validation/runs/M1-004/render.py curves validation/runs/M1-004/curves
 A single exercised run is `run cases/gear_sump/gear_sump_collector.json --out <record.json> [--csv <curve.csv>] [--fill-height <m>]`.
 The run exits non-zero after writing its record if the M1-003 end checks fail, if the mass balance fails, or if the collector's
 counter and its removal flags disagree.
+
+## Third spacing (M1-006)
+
+`gear_sump_collector_dp05.json` is `gear_sump_collector_dp075.json` with `spacing_m` = 0.0005 and `max_particles` = 600 000 (the 27 mm fill needs 591 172).
+`gear_sump_collector_dp05_c165.json` also sets c0 = 16.5 m/s: at 15 m/s the 0.5 mm 27 mm run tripped |u| > 0.1·c0. Commands and results are in validation/runs/M1-006/NOTES.md.
