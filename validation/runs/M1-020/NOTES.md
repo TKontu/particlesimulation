@@ -9,14 +9,14 @@ Lobovský et al. 2014 Tables 1-2, 100 repetitions), applied by `score.py` throug
 ## Outcome
 
 DualSPHysics v5.4.0 ran with its standard 2-D validation settings on our geometry, dp and probe heights. Its
-front speed is **in band**, and its sensor 1 first peak **overshoots by 2.3-6.6x at every probe offset**. Our
+front speed is **in band**, and its sensor 1 first peak **overshoots by 2.3-6.6x the band midpoint (~103 mb; 1.8-5.1x the band top 131 mb) at every probe offset**. Our
 best scheme (M1-012, limiter + δ) shows the same pattern. **The established reference code fails the same metric
 in the same way, so the probe/metric is the suspect, not only our scheme.**
 
 | quantity | DualSPHysics 5.4 | band | ours, M1-012 limiter + δ, c0 = 50 |
 | --- | --- | --- | --- |
 | front v/√gH | **1.695 (+8.7 %), pass** (fit t* 1.01-2.44, 126 samples, rms 6 mm) | 1.40-1.72 | 1.520 (−2.6 %), pass |
-| far-wall arrival t* | 2.45 | (experiment ≈ 2.6) | 2.65 |
+| far-wall arrival t* (ours: sensor-impact arrival) | 2.45 | (experiment ≈ 2.6) | 2.65 |
 | sensor 1 first peak, offset 10 mm ≈ 1.5 h (DualSPHysics practice) | **530 mb, fail** | 75.06-130.98 mb | — |
 | sensor 1 first peak, offset 5 mm | 501 mb, fail | | 476 mb at the wall, fail |
 | sensor 1, range over offsets 2.5-20 mm | 233-664 mb, all fail | | |
