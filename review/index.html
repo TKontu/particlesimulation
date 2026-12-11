@@ -18,6 +18,13 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r24-m1-017-tensile-control">
+      <small><time datetime="2026-12-11">11 Dec 2026</time> · Result (PR open, not merged) · <a href="#r24-m1-017-tensile-control">Entry link</a></small>
+      <h2>Dam break (M1-017): fluid tensile cut-off reaches the full 1.2&nbsp;s window; impact peak still fails and grows with c0</h2>
+      <p>What changed since the last entry: opt-in negative-pressure cut-off in the momentum flux (<code>tensile_pressure_floor_pa</code>, default off) and a speed guard that names the first exceeding particle, revision c289b70; five Lobovsk&yacute; reruns on the M1-016 best scheme (LLM-built analysis). With the floor at 0 or &minus;10&nbsp;kPa the run reaches 1.2&nbsp;s for the first time (also at c0&nbsp;=&nbsp;80 with the floor); c0&nbsp;=&nbsp;80 alone stops at 0.53&nbsp;s, Adami walls with the floor still stop at the far-wall corner (0.45&nbsp;s). The front passes everywhere (1.60&ndash;1.64); the sensor 1 peak fails everywhere (1111&ndash;1208&nbsp;mb at c0&nbsp;50, 2120&nbsp;mb at c0&nbsp;80): it scales with c0, so it is the acoustic first-contact water hammer.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/c45f144123158e5befd3dfb6631762a7c0100f33/validation/runs/M1-017/front_and_pressure.png" alt="Front position and sensor 1 pressure per tensile control / c0 variant, M1-017" style="max-width:100%;width:800px">
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/c45f144123158e5befd3dfb6631762a7c0100f33/validation/runs/M1-017/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/c45f144123158e5befd3dfb6631762a7c0100f33/validation/runs/M1-017/comparison.json">comparison.json</a>. Proposal: floor&nbsp;0 for full-window dam-break runs, keep c0&nbsp;50, no global default change. Feedback wanted: may the impact metric be read with filtering/averaging, or should the next item be a resolution study of the first impact?</p>
+    </article>
     <article id="r23-m1-016-wall-treatment">
       <small><time datetime="2026-12-11">11 Dec 2026</time> · Result (PR open, not merged) · <a href="#r23-m1-016-wall-treatment">Entry link</a></small>
       <h2>Dam break (M1-016): wall pressure treatment moves the blow-up off the walls but no run reaches 1.2&nbsp;s</h2>
