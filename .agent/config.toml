@@ -11,4 +11,8 @@ command = ["cargo", "test", "--workspace"]
 environment = "offline local workspace tests; M0 device acceptance on a designated CUDA host"
 
 [policy]
-merge_authority = "operator (TKontu); executor never self-merges"
+# Decision 0004: standing delegation for unattended rounds.
+merge_authority = """planner, through python3 scripts/merge_guard.py only, at the reviewed head
+(raw gh pr merge is not used); executors never self-merge. PRs touching operator-owned paths
+(.agent/config.toml, .claude/*, scripts/merge_guard.py) stay with the operator (TKontu); keep such
+changes in their own small PR so code and records PRs are not held behind them"""
