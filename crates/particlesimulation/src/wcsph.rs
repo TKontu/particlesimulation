@@ -62,6 +62,10 @@ pub struct WcsphParams {
     pub viscous_cfl: f64,
     /// Initialise density hydrostatically (rho = rho0 + rho0 g (H - z) / c0^2) instead of rho0.
     pub hydrostatic_init: bool,
+    /// Wall pressure extrapolation with the prescribed wall acceleration, p_w = p_i + ρ_i (g − a_w)·(r_w − r_i)
+    /// (Adami et al. 2012; M1-002 residual). Default off keeps M1-001/M1-002 unchanged. Removed with the
+    /// dummy-particle wall model (SDF ghost walls, geometry_architecture.md).
+    pub wall_acceleration_pressure: bool,
 }
 
 /// Viscous pair force form. Both approximate μ∇²u for divergence-free flow.
@@ -122,6 +126,7 @@ impl Default for WcsphParams {
             wall_velocity: WallVelocity::Mirror,
             viscosity_form: ViscosityForm::Morris,
             viscous_cfl: 0.125,
+            wall_acceleration_pressure: false,
         }
     }
 }
@@ -321,6 +326,10 @@ pub struct Solver {
     gvx: CudaSlice<f64>,
     gvy: CudaSlice<f64>,
     gvz: CudaSlice<f64>,
+    /// Prescribed wall-particle acceleration (group 1; zero for group 0).
+    wax: CudaSlice<f64>,
+    way: CudaSlice<f64>,
+    waz: CudaSlice<f64>,
     f_ghost: CudaFunction,
     f_rates: CudaFunction,
     f_int: CudaFunction,
@@ -331,6 +340,9 @@ pub struct Solver {
     pub period_z: f64,
     /// When true, the next steps write per-fluid wall loads for [`Solver::wall_loads`].
     pub record_loads: bool,
+    /// Gravity vector [m/s²]; `from_particles` sets (0, 0, −prm.gravity_m_s2) (M1-001 convention),
+    /// a case may point it elsewhere (M1-003 gear sump: −y).
+    pub gravity: [f64; 3],
     pub steps_done: u64,
     pub time_s: f64,
 }
@@ -436,10 +448,12 @@ impl Solver {
             wnx: s.clone_htod(&ncol(0))?, wny: s.clone_htod(&ncol(1))?, wnz: s.clone_htod(&ncol(2))?,
             wnx0: s.clone_htod(&ncol(0))?, wny0: s.clone_htod(&ncol(1))?, wnz0: s.clone_htod(&ncol(2))?, wdepth: s.clone_htod(&dep)?,
             gvx: s.alloc_zeros(nw)?, gvy: s.alloc_zeros(nw)?, gvz: s.alloc_zeros(nw)?,
+            wax: s.alloc_zeros(nw)?, way: s.alloc_zeros(nw)?, waz: s.alloc_zeros(nw)?,
             f_ghost: module.load_function("ps_wall_ghost_velocity")?,
             f_rates: module.load_function("ps_wcsph_rates")?,
             f_int: module.load_function("ps_wcsph_integrate")?,
             f_kin: module.load_function("ps_wall_kinematics")?,
+            gravity: [0.0, 0.0, -prm.gravity_m_s2],
             body, period_z, record_loads: false,
             prm, steps_done: 0, time_s: 0.0,
         })
@@ -479,6 +493,7 @@ impl Solver {
             let r = b.rotation_matrix(t);
             let o = b.origin_m;
             let w = b.angular_velocity(t);
+            let al = b.angular_acceleration(t);
             let p = &mut self.particles;
             // SAFETY: argument order/types match ps_wall_kinematics; wall buffers hold n_wall entries,
             // positions hold n_fluid + n_wall.
@@ -489,13 +504,16 @@ impl Solver {
                     .arg(&mut self.wnx).arg(&mut self.wny).arg(&mut self.wnz).arg(&self.wnx0).arg(&self.wny0).arg(&self.wnz0)
                     .arg(&n).arg(&nw);
                 for row in &r { for v in row { k.arg(v); } }
-                k.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&w[0]).arg(&w[1]).arg(&w[2]);
+                k.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&w[0]).arg(&w[1]).arg(&w[2])
+                    .arg(&al[0]).arg(&al[1]).arg(&al[2]).arg(&mut self.wax).arg(&mut self.way).arg(&mut self.waz);
                 k.launch(cfg(nw))?;
             }
         }
         self.search.update(gpu, &self.particles)?;
-        let (h, alpha, m, vw, rho0, c0, mu, gz) = (self.d.h_m, wendland_alpha(self.d.h_m), self.d.particle_mass_kg,
-            self.d.wall_volume_m3, self.rho0, self.d.c0_m_s, self.prm.viscosity_pa_s, -self.prm.gravity_m_s2);
+        let (h, alpha, m, vw, rho0, c0, mu) = (self.d.h_m, wendland_alpha(self.d.h_m), self.d.particle_mass_kg,
+            self.d.wall_volume_m3, self.rho0, self.d.c0_m_s, self.prm.viscosity_pa_s);
+        let [gx, gy, gz] = self.gravity;
+        let wall_accel: i32 = self.prm.wall_acceleration_pressure.into();
         let (dt, damp) = (self.d.dt_s, self.damping_factor());
         let max_nb = self.search.max_neighbours;
         let limiter: i32 = self.prm.riemann_dissipation_limiter.into();
@@ -523,11 +541,12 @@ impl Solver {
             let mut b = s.launch_builder(&self.f_rates);
             b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho)
                 .arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&max_nb)
-                .arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&rho0).arg(&c0).arg(&mu).arg(&gz).arg(&limiter).arg(&visc_form)
+                .arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&rho0).arg(&c0).arg(&mu).arg(&gx).arg(&gy).arg(&gz).arg(&limiter).arg(&visc_form)
                 .arg(&self.wvx).arg(&self.wvy).arg(&self.wvz).arg(&self.wall_group)
                 .arg(&self.gvx).arg(&self.gvy).arg(&self.gvz).arg(&wall_mode)
                 .arg(&self.wnx).arg(&self.wny).arg(&self.wnz).arg(&self.wdepth).arg(&d_floor)
                 .arg(&self.period_z).arg(&loads)
+                .arg(&wall_accel).arg(&self.wax).arg(&self.way).arg(&self.waz)
                 .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
             b.launch(cfg(n))?;
             let mut b = s.launch_builder(&self.f_int);
