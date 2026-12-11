@@ -48,3 +48,17 @@ fn gpu_f32_rates_follow_f64() {
     assert!(dpos < 1e-3 * c.spacing_m, "{dpos}");
     assert_ne!(a.rho, b.rho, "the f32 kernel must actually run");
 }
+
+/// M1-010: with a guard interval N > 1, an overflow in the initial neighbour build is raised by the
+/// constructor, before any step runs on truncated lists.
+#[test]
+fn gpu_initial_build_overflow_raised_before_first_step() {
+    let c = hydro();
+    let plan = c.plan().unwrap();
+    let gpu = Gpu::new(0).unwrap();
+    let prm = WcsphParams { max_neighbours: 3, guard_interval_steps: 50, ..Default::default() };
+    match Solver::new(&gpu, &c, &plan, prm) {
+        Err(e) => assert!(e.to_string().contains("above max_neighbours = 3"), "unexpected error: {e}"),
+        Ok(_) => panic!("initial-build overflow not raised before the first step"),
+    }
+}

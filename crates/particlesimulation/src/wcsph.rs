@@ -478,6 +478,7 @@ impl Solver {
         search.use_f32 = prm.precision == Precision::F32;
         search.defer_overflow_check = true; // enforced at every guard readback in `step`
         search.update(gpu, &particles)?;
+        search.check_overflow(gpu)?; // M1-010: the initial build is checked before any step runs (N > 1)
         let nf = fluid.len().max(1);
         let nw = walls.len().max(1);
         let s = &gpu.stream;
