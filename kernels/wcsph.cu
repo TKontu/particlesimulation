@@ -17,8 +17,10 @@
 //         (Riemann interface velocity; dP is the jump net of the hydrostatic difference, so a fluid
 //          at hydrostatic rest has dP = 0 and the density dissipation does not drift it)
 //   drho_i/dt += 2 rho_i V_j (u_L - u*) (-dW)            (continuity with Riemann dissipation)
+// Gravity is a vector g = (gx, gy, gz) (M1-003; M1-001/M1-002 pass (0, 0, -g) or 0).
 // Wall particle j seen from fluid i: rho_j = rho_i, p_j = p_i + rho_i g.(r_j - r_i) (hydrostatic
-// extrapolation as in SPHinXsys' Riemann wall), V_j = dp^3, and the no-slip ghost velocity
+// extrapolation as in SPHinXsys' Riemann wall; with wall_accel = 1, g -> g - a_w for the prescribed wall
+// acceleration a_w, Adami et al. 2012, also in dP), V_j = dp^3, and the no-slip ghost velocity
 // u_j = 2 v_w - u_i (M1-002; v_w = prescribed wall-particle velocity, 0 for stationary walls, which
 // reproduces the M1-001 rule u_j = -u_i exactly).
 // With adami = 1 the ghost velocity is per wall particle instead of per pair (Adami et al. 2012):
@@ -82,11 +84,12 @@ extern "C" __global__ void ps_wcsph_rates(
     unsigned int n_fluid,
     const unsigned int *counts, const unsigned int *list, unsigned int max_nb,
     double h, double alpha, double mass, double wall_volume, double rho0, double c0, double mu,
-    double gz, int limiter, int visc_form,
+    double gx, double gy, double gz, int limiter, int visc_form,
     const double *wvx, const double *wvy, const double *wvz, const unsigned int *wall_group,
     const double *gvx, const double *gvy, const double *gvz, int wall_mode,
     const double *wnx, const double *wny, const double *wnz, const double *wdepth, double d_floor,
     double period_z, int loads,
+    int wall_accel, const double *wax, const double *way, const double *waz,
     double *ax, double *ay, double *az, double *drho, double *wall_load) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid) return;
@@ -109,6 +112,7 @@ extern "C" __global__ void ps_wcsph_rates(
         double ex = dx / r, ey = dy / r, ez = dz / r;
         double uL = ui * ex + vi * ey + wi * ez;
         double rj, pj, uR, Vj, uj, vj, wj;
+        double gdx = gx * dx + gy * dy + gz * dz;  // g.(r_j - r_i)
         if (j < n_fluid) {
             rj = rho[j];
             pj = c0 * c0 * (rj - rho0);
@@ -117,8 +121,11 @@ extern "C" __global__ void ps_wcsph_rates(
             Vj = mass / rj;
         } else {
             rj = ri;
-            pj = pi + ri * gz * dz;  // g = (0, 0, gz): g.(r_j - r_i) = gz * dz
             unsigned int w = j - n_fluid;
+            // Wall-acceleration term (Adami et al. 2012): (g - a_w).(r_j - r_i), a_w = prescribed wall
+            // acceleration; off (wall_accel = 0) reproduces M1-001/M1-002 exactly.
+            if (wall_accel) gdx -= wax[w] * dx + way[w] * dy + waz[w] * dz;
+            pj = pi + ri * gdx;
             if (wall_mode == 1) { uj = gvx[w]; vj = gvy[w]; wj = gvz[w]; }
             else if (wall_mode == 2) {
                 double dj = wdepth[w];
@@ -150,18 +157,19 @@ extern "C" __global__ void ps_wcsph_rates(
             g[0] += Fx; g[1] += Fy; g[2] += Fz;
             g[3] += Y * Fz - Z * Fy; g[4] += Z * Fx - X * Fz; g[5] += X * Fy - Y * Fx;
         }
-        double dP = (pi - pj) + rbar * gz * dz;
+        double dP = (pi - pj) + rbar * gdx;
         double ustar = 0.5 * (uL + uR) + 0.5 * dP / (rbar * c0);
         dr += 2.0 * ri * Vj * (uL - ustar) * (-dw);
     }
-    ax[i] = fx;
-    ay[i] = fy;
+    ax[i] = fx + gx;
+    ay[i] = fy + gy;
     az[i] = fz + gz;
     drho[i] = dr;
     if (loads) for (int q = 0; q < 12; ++q) wall_load[(size_t)q * n_fluid + i] = L[q];
 }
 
-// Rigid prescribed motion of wall group 1 (M1-002): p = o + R (p0 - o), n = R n0, v = w x (p - o).
+// Rigid prescribed motion of wall group 1 (M1-002): p = o + R (p0 - o), n = R n0, v = w x (p - o),
+// a = alpha x (p - o) + w x v (M1-003).
 // Group 0 walls keep their positions and zero velocity. R is row-major.
 extern "C" __global__ void ps_wall_kinematics(
     double *x, double *y, double *z, double *wvx, double *wvy, double *wvz,
@@ -169,7 +177,8 @@ extern "C" __global__ void ps_wall_kinematics(
     double *wnx, double *wny, double *wnz, const double *nx0, const double *ny0, const double *nz0,
     unsigned int n_fluid, unsigned int n_wall,
     double r00, double r01, double r02, double r10, double r11, double r12, double r20, double r21, double r22,
-    double ox, double oy, double oz, double wx, double wy, double wz) {
+    double ox, double oy, double oz, double wx, double wy, double wz,
+    double alx, double aly, double alz, double *wax, double *way, double *waz) {
     unsigned int k = blockIdx.x * blockDim.x + threadIdx.x;
     if (k >= n_wall || wall_group[k] == 0) return;
     double a = x0[k] - ox, b = y0[k] - oy, c = z0[k] - oz;
@@ -178,7 +187,12 @@ extern "C" __global__ void ps_wall_kinematics(
     x[j] = ox + px; y[j] = oy + py; z[j] = oz + pz;
     double na = nx0[k], nb = ny0[k], nc = nz0[k];
     wnx[k] = r00 * na + r01 * nb + r02 * nc; wny[k] = r10 * na + r11 * nb + r12 * nc; wnz[k] = r20 * na + r21 * nb + r22 * nc;
-    wvx[k] = wy * pz - wz * py; wvy[k] = wz * px - wx * pz; wvz[k] = wx * py - wy * px;
+    double vxk = wy * pz - wz * py, vyk = wz * px - wx * pz, vzk = wx * py - wy * px;
+    wvx[k] = vxk; wvy[k] = vyk; wvz[k] = vzk;
+    // a = alpha x p + w x (w x p) (M1-003: wall-acceleration pressure term).
+    wax[k] = aly * pz - alz * py + wy * vzk - wz * vyk;
+    way[k] = alz * px - alx * pz + wz * vxk - wx * vzk;
+    waz[k] = alx * py - aly * px + wx * vyk - wy * vxk;
 }
 
 // Symplectic Euler (kick, then drift) with optional velocity relaxation u *= damp (damp = 1: off).

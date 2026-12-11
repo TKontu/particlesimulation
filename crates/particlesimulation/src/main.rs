@@ -1,6 +1,7 @@
 //! `particlesimulation run <case.json> [--out <record.json>] [--device <ordinal>] [--radius <m>] [--max-neighbours <n>]
 //!  [--advance] [--end-time <s>] [--damping-time <s>] [--no-damping]`
-//! A case file with a top-level `"couette"` block runs the rotating-cylinder Couette case (M1-002).
+//! A case file with a top-level `"couette"` block runs the rotating-cylinder Couette case (M1-002);
+//! one with a `"gear_sump"` block runs the gear-in-sump case (M1-003; `--init-only`, `--fill-height`, `--frames`).
 use particlesimulation::neighbours::{count_mismatches, oracle_neighbours, NeighbourSearch, ORACLE_MAX_PARTICLES, UPSTREAM};
 use particlesimulation::*;
 use particlesimulation::wcsph::{sample_pressure, Solver, WcsphParams};
@@ -11,7 +12,10 @@ const USAGE: &str = "usage: particlesimulation run <case.json> [--out <record.js
   WCSPH (M1-001): the run advances the liquid when the case has a \"wcsph\" block or --advance is given;
   --end-time overrides wcsph.end_time_s, --damping-time wcsph.damping_time_s, --no-damping switches relaxation off
   Couette (M1-002): a case with a \"couette\" block runs the rotating-cylinder case; --end-time and
-  --average-from override wcsph.end_time_s and couette.average_from_s, --spacing overrides spacing_m";
+  --average-from override wcsph.end_time_s and couette.average_from_s, --spacing overrides spacing_m
+  Gear sump (M1-003): a case with a \"gear_sump\" block; --init-only builds the initial state for every
+  report_fill_heights_m (or --fill-height) and writes masses and the geometry check without a device;
+  --fill-height <m> overrides fill_height_m, --end-time wcsph.end_time_s, --frames <dir> writes start/mid/end CSV frames";
 
 fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     let mut it = args.iter();
@@ -23,6 +27,7 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     let (mut out, mut device, mut radius, mut max_nb) = (None, 0usize, None, 128u32);
     let (mut advance, mut end_time, mut damping_time, mut no_damping) = (false, None, None, false);
     let (mut average_from, mut spacing) = (None, None);
+    let (mut init_only, mut fill_height, mut frames) = (false, None, None);
     while let Some(a) = it.next() {
         match a.as_str() {
             "--out" => out = Some(PathBuf::from(it.next().ok_or(USAGE)?)),
@@ -35,6 +40,9 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
             "--no-damping" => no_damping = true,
             "--average-from" => average_from = Some(it.next().ok_or(USAGE)?.parse::<f64>()?),
             "--spacing" => spacing = Some(it.next().ok_or(USAGE)?.parse::<f64>()?),
+            "--init-only" => init_only = true,
+            "--fill-height" => fill_height = Some(it.next().ok_or(USAGE)?.parse::<f64>()?),
+            "--frames" => frames = Some(PathBuf::from(it.next().ok_or(USAGE)?)),
             _ => return Err(format!("unknown argument {a}\n{USAGE}").into()),
         }
     }
@@ -47,6 +55,13 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         if let Some(dp) = spacing { case.spacing_m = dp; }
         return run_couette(&case_path, case, out, device);
     }
+    if let Some(c) = value.get("gear_sump") {
+        let mut case: gear_sump::GearSumpCase = serde_json::from_value(c.clone()).map_err(|e| format!("invalid gear_sump case {}: {e}", case_path.display()))?;
+        if let Some(t) = end_time { case.wcsph.end_time_s = t; }
+        if let Some(f) = fill_height { case.fill_height_m = f; case.report_fill_heights_m = vec![f]; }
+        return run_gear_sump(&case_path, &text, case, out, device, init_only, frames);
+    }
+    if init_only || fill_height.is_some() || frames.is_some() { return Err("--init-only, --fill-height and --frames apply to gear_sump cases".into()); }
     let case: TankCase = serde_json::from_str(&text).map_err(|e| format!("invalid case {}: {e}", case_path.display()))?;
     let plan = case.plan()?; // validation + allocation limit before any device work
     let gpu = Gpu::new(device)?;
@@ -169,6 +184,89 @@ fn run_couette(case_path: &std::path::Path, case: couette::CouetteCase, out: Opt
     }
     eprintln!("couette acceptance: {acc}");
     if !pass { return Err(format!("Couette acceptance not met (record written): {acc}").into()); }
+    Ok(())
+}
+
+fn write_record(record: &serde_json::Value, out: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
+    let text = serde_json::to_string_pretty(record)? + "\n";
+    match out {
+        Some(p) => {
+            if let Some(d) = p.parent() { std::fs::create_dir_all(d)?; }
+            std::fs::write(&p, &text)?;
+            eprintln!("wrote run record {}", p.display());
+        }
+        None => print!("{text}"),
+    }
+    Ok(())
+}
+
+/// FNV-1a 64-bit of the case file bytes (identifies the case text in the record; not cryptographic).
+fn fnv1a64(b: &[u8]) -> String {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for &x in b { h ^= x as u64; h = h.wrapping_mul(0x100000001b3); }
+    format!("{h:016x}")
+}
+
+fn run_gear_sump(case_path: &std::path::Path, text: &str, case: gear_sump::GearSumpCase, out: Option<PathBuf>, device: usize,
+                 init_only: bool, frames: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
+    case.validate()?; // before any device work
+    let started = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_secs();
+    let base = json!({
+        "case_path": case_path.display().to_string(),
+        "case_fnv1a64": fnv1a64(text.as_bytes()),
+        "case": case,
+        "code_revision": CODE_REVISION,
+        "unix_time_s": started,
+        "wall_acceleration_ratio_omega2_rtip_over_g": case.wall_acceleration_ratio(),
+    });
+    if init_only {
+        let cell = 3.0 * case.spacing_m;
+        let mut fills = Vec::new();
+        let mut ok = true;
+        let t0 = std::time::Instant::now();
+        for &f in &case.report_fill_heights_m {
+            let st = case.initial_state(f)?;
+            let chk = gear_sump::check_geometry(&st.fluid, &st.walls, &case.housing, &case.gear, 0.0, cell);
+            ok &= chk.pass;
+            let mut r = case.mass_report(f, &st);
+            r["wall_particles"] = json!(st.walls.len());
+            r["housing_wall_particles"] = json!(st.housing_walls);
+            r["gear_wall_particles"] = json!(st.gear_walls);
+            r["geometry_check"] = serde_json::to_value(&chk)?;
+            eprintln!("gear_sump init: fill {f} m: {} fluid, realised {:.6} kg, nominal {:.6} kg ({:+.3} %), inside solids {}, min fluid-wall distance {:?} m",
+                st.fluid.len(), r["realised_mass_kg"].as_f64().unwrap_or(0.0), r["nominal_mass_kg"].as_f64().unwrap_or(0.0),
+                r["difference_percent"].as_f64().unwrap_or(0.0), chk.inside_gear + chk.inside_housing_solid, chk.min_fluid_wall_particle_distance_m);
+            fills.push(r);
+        }
+        let mut record = base;
+        record["schema"] = json!("particlesimulation.run_record.v4");
+        record["stage"] = json!("gear_sump_init_only");
+        record["host_time_s"] = json!(t0.elapsed().as_secs_f64());
+        record["geometry_check_method"] = json!("per fluid particle: gear point-in-solid predicate and housing box predicate; minimum distance to wall particles via a uniform cell grid (edge 3 dp, 27 cells); minimum distance to the true gear surface via the boundary polygon (8192 + corner vertices)");
+        record["fills"] = json!(fills);
+        record["pass"] = json!(ok);
+        write_record(&record, out)?;
+        if !ok { return Err("geometry check failed: a fluid particle is inside a solid (record written)".into()); }
+        return Ok(());
+    }
+    let gpu = Gpu::new(device)?;
+    let mem_free_at_start = gpu.ctx.mem_get_info()?.0;
+    let result = gear_sump::run(&gpu, &case, case.fill_height_m, mem_free_at_start, frames.as_deref())?;
+    let pass = result["acceptance"]["pass"].as_bool().unwrap_or(false);
+    let acc = result["acceptance"].to_string();
+    let mut record = base;
+    record["schema"] = json!("particlesimulation.run_record.v4");
+    record["stage"] = json!("gear_sump");
+    record["particle_count"] = json!(result["fluid_particles"].as_u64().unwrap_or(0) + result["wall_particles"].as_u64().unwrap_or(0));
+    record["device"] = json!({
+        "backend": "cuda", "ordinal": device, "name": gpu.device_name(), "pci_bus_id": gpu.pci_bus_id(),
+        "cuda_visible_devices": std::env::var("CUDA_VISIBLE_DEVICES").ok(),
+        "cuda_device_order": std::env::var("CUDA_DEVICE_ORDER").ok(),
+    });
+    record["gear_sump"] = result;
+    write_record(&record, out)?;
+    eprintln!("gear_sump acceptance: {acc}");
+    if !pass { return Err(format!("gear_sump end-state check not met (record written): {acc}").into()); }
     Ok(())
 }
 

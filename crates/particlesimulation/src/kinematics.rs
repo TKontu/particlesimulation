@@ -58,6 +58,22 @@ impl RotatingBody {
         [a[0] * w, a[1] * w, a[2] * w]
     }
 
+    /// Angular acceleration vector at time t (ω/ramp_s along the axis during the ramp, else 0).
+    pub fn angular_acceleration(&self, t: f64) -> [f64; 3] {
+        let a = self.unit_axis();
+        let al = if t > 0.0 && t < self.ramp_s { self.omega_rad_s / self.ramp_s } else { 0.0 };
+        [a[0] * al, a[1] * al, a[2] * al]
+    }
+
+    /// Rigid point acceleration a(x) = α × (x − x_o) + ω × (ω × (x − x_o)) at time t.
+    pub fn point_acceleration(&self, x: [f64; 3], t: f64) -> [f64; 3] {
+        let o = self.origin_m;
+        let d = [x[0] - o[0], x[1] - o[1], x[2] - o[2]];
+        let (al, w) = (self.angular_acceleration(t), self.angular_velocity(t));
+        let (a, b) = (cross(al, d), cross(w, cross(w, d)));
+        [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+    }
+
     /// Rodrigues rotation matrix (row-major) for the angle at time t.
     pub fn rotation_matrix(&self, t: f64) -> [[f64; 3]; 3] {
         let [x, y, z] = self.unit_axis();
@@ -127,6 +143,19 @@ mod tests {
         let (a, c) = (b.position(p0, t - e), b.position(p0, t + e));
         let v = b.point_velocity(b.position(p0, t), t);
         for i in 0..3 { assert!(((c[i] - a[i]) / (2.0 * e) - v[i]).abs() < 1e-7, "{i}"); }
+    }
+
+    #[test]
+    fn point_acceleration_is_centripetal_plus_tangential() {
+        let b = RotatingBody { origin_m: [0.0; 3], axis: [0.0, 0.0, 1.0], omega_rad_s: 4.0, ramp_s: 0.5 };
+        // After the ramp: purely centripetal, -w^2 r.
+        let a = b.point_acceleration([0.02, 0.0, 0.3], 1.0);
+        assert!((a[0] + 16.0 * 0.02).abs() < 1e-14 && a[1].abs() < 1e-14 && a[2] == 0.0, "{a:?}");
+        // During the ramp: matches the second time derivative of position.
+        let (p0, t, e) = ([0.02, 0.01, 0.0], 0.3, 1e-5);
+        let (m, c, p) = (b.position(p0, t - e), b.position(p0, t + e), b.position(p0, t));
+        let a = b.point_acceleration(p, t);
+        for i in 0..3 { assert!(((m[i] - 2.0 * p[i] + c[i]) / (e * e) - a[i]).abs() < 1e-4, "{i}: {a:?}"); }
     }
 
     #[test]
