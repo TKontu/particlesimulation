@@ -1,0 +1,126 @@
+{
+  "item": "M1-020",
+  "assignment": "R24/A5",
+  "base_sha": "96043bf39fa11eccf06150b6da4eea9029e9f0a3",
+  "built_by": "LLM-built (R24/A5 executor); no expert review",
+  "solver": {
+    "name": "DualSPHysics",
+    "version": "v5.4.0 (git tag v5.4.0, commit c00d28bc206f0ac552e6ffa5b69755f78eba00fd; main.cpp \\version 5.4.354; GenCase v5.4.354)",
+    "source": "https://github.com/DualSPHysics/DualSPHysics (official repository, tag v5.4.0)",
+    "licence": "LGPL-2.1 (LICENSE in the release). Used as an external reference only, installed at /work/tools/DualSPHysics-5.4.0; no DualSPHysics code or binaries are in this repo. The case XML here is written for this repo from the parameter set of the official example examples/main/01_DamBreak/CaseDambreakVal2D_Def.xml.",
+    "build": "GPU binary built from src/source/Makefile with DIRTOOLKIT=/usr/local/cuda (CUDA 12.8, gencode 61/70/86 as shipped for CUDAVER=12), and CC='g++ -include cstdint' in Makefile and Source_DSphMoorDynPlus/Makefile_MoorDynPlus (GCC 13 needs <cstdint>; no source change). Bundled GenCase/PartVTK binaries used as shipped."
+  },
+  "device": "NVIDIA GeForce RTX 3090 (GPU 0), driver 595.112.07; gq lease a2901d8005",
+  "run": {
+    "command": "gq run -c gpu.3090#0 -e 10m -- validation/runs/M1-020/run.sh /work/tools/m1020_out",
+    "wall_s": 225.7,
+    "steps": 30929,
+    "particles": {
+      "fluid": 7200,
+      "boundary": 563
+    },
+    "end_time_s": 1.2,
+    "exit": "Finished execution (code=0)",
+    "output_dir": "/work/tools/m1020_out (outside the repo; not committed)"
+  },
+  "settings": {
+    "dimension": "2-D x-z",
+    "dp_m": 0.005,
+    "kernel": "quintic Wendland, h = coefh*sqrt(2)*dp = 7.07 mm (support 2h)",
+    "speed_of_sound_m_s": 34.02322767336958,
+    "coefsound": 20,
+    "eos": "Tait, gamma 7, B = 164872.5 Pa",
+    "rho0": 997,
+    "viscosity": "artificial (Monaghan) alpha = 0.02, ViscoBoundFactor 1",
+    "density_diffusion": "Fourtakas DDT, delta = 0.1",
+    "boundary": "dynamic boundary condition (DBC), one particle line at x = 0, x = 1.61, z = 0",
+    "shifting": "none",
+    "time_integration": "Verlet (VerletSteps 40), variable dt, CFL 0.2",
+    "precision": "FP32 (SavePosDouble 0)",
+    "gate": "instant (no gate)",
+    "initial": "hydrostatic density (rhopgradient 2)"
+  },
+  "probes": {
+    "pressure": "mesh gauges, Shepard-normalised density (kclimit 0.05, dummy 0) at every step, 17 points per sensor on a line from the right-wall particle line x = 1.61 into the fluid (offset 0-20 mm every 1.25 mm); p = B((rho/rho0)^7 - 1)",
+    "sensor_heights_m": {
+      "s1": 0.003,
+      "s2": 0.015,
+      "s3": 0.03,
+      "s4": 0.08
+    },
+    "rate_hz_mean": 25773.50233938072,
+    "raw": "validation/runs/M1-020/probes_raw.csv.gz (all offsets, all sensors, every step) for re-scoring under M1-019",
+    "front": "max x of fluid with z < 12.5 mm from parts saved every ~2 ms (front.csv)"
+  },
+  "scores": {
+    "front": {
+      "v_over_sqrt_gH": 1.6954782356527147,
+      "fit_t_star": [
+        1.006488348789344,
+        2.4361490966441277
+      ],
+      "samples": 126,
+      "fit_rms_m": 0.006143446522653068,
+      "far_wall_t_star": 2.4475973161912887,
+      "sample_interval_s": 0.00203029,
+      "reach_threshold_m": 1.6,
+      "reference": 1.56,
+      "tolerance": [
+        1.4,
+        1.72
+      ],
+      "pass": true,
+      "rel_error": 0.08684502285430429
+    },
+    "sensor1_at_wall_line_offset_0": "no value: z = 3 mm lies below the first fluid row (z = 5 mm) and next to the boundary line, kernel sum < 0.05",
+    "sensor1_offset_5mm": {
+      "offset_m": 0.005,
+      "arrival_s": 0.4288877124196,
+      "arrival_t_star": 2.4525477986309916,
+      "peak_pa": 50056.609631108615,
+      "peak_mb": 500.56609631108614,
+      "peak_time_s": 0.4303318029182,
+      "peak_t_star": 2.4608056732933004,
+      "peak_1ms_mean_mb": 224.07639898192983,
+      "band_mb": [
+        75.06,
+        130.98
+      ],
+      "pass": false
+    },
+    "sensor1_offset_10mm_about_1.5h": {
+      "offset_m": 0.01,
+      "arrival_s": 0.4268285558877,
+      "arrival_t_star": 2.4407727356643774,
+      "peak_pa": 52995.850074317765,
+      "peak_mb": 529.9585007431776,
+      "peak_time_s": 0.4303318029182,
+      "peak_t_star": 2.4608056732933004,
+      "peak_1ms_mean_mb": 365.4803824272588,
+      "band_mb": [
+        75.06,
+        130.98
+      ],
+      "pass": false
+    },
+    "sensor1_max_over_offsets_mb": 663.6353611862364,
+    "sensor1_min_over_offsets_mb": 233.4972835735919,
+    "sensor3_offset_10mm": {
+      "offset_m": 0.01,
+      "arrival_s": 0.433879868523,
+      "arrival_t_star": 2.4810949010712626,
+      "peak_pa": 48427.80010873927,
+      "peak_mb": 484.2780010873927,
+      "peak_time_s": 0.4351589718968,
+      "peak_t_star": 2.488409314780941,
+      "peak_1ms_mean_mb": 133.75786036744472,
+      "band_mb": [
+        39.79,
+        49.62
+      ],
+      "pass": false
+    },
+    "primary_pass": false
+  },
+  "scores_file": "validation/runs/M1-020/scores.json"
+}
