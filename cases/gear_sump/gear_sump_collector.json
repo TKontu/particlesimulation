@@ -26,7 +26,7 @@
     ],
     "spacing_m": 0.001,
     "density_kg_m3": 900.0,
-    "sound_speed_m_s": 12.0,
+    "sound_speed_m_s": 15.0,
     "omega_rad_s": 25.0,
     "ramp_s": 0.05,
     "clearance_spacings": 0.5,
