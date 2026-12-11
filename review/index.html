@@ -18,6 +18,14 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r17-m1-011-tank">
+      <small><time datetime="2026-12-11">11 Dec 2026</time> · Result · <a href="#r17-m1-011-tank">Entry link</a></small>
+      <h2>M1-011: filling/draining tank runs with an exact particle ledger, but outflow is far too low (Torricelli not met)</h2>
+      <p>What changed since the last entry: <a href="https://github.com/TKontu/particlesimulation/pull/34">PR #34</a> is merged as partial (revision 7e5bfa8, main 62b43d3), per your ruling. New: a particle pool with slot reuse and permanent particle ids, a fixed-flow supply, a drain hole, and a per-step ledger. The ledger closed on every step (55&nbsp;mL/s: 48&nbsp;400 of 48&nbsp;400 steps; 160&nbsp;mL/s: 10&nbsp;400 of 10&nbsp;400), and the 160&nbsp;mL/s tank was flagged as flooding at 0.47&nbsp;s. The 19&nbsp;mm collector case still gives 242 captured, the same as before.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/7e5bfa89764a48d4c4f35e68ab4f2a281f8c6aa0/validation/runs/M1-011/outflow_vs_head.png" alt="Outflow against liquid head, M1-011" style="max-width:100%;width:640px">
+      <p>Not met: at 55&nbsp;mL/s the drain passes only 16.5&nbsp;mL/s at about 61&nbsp;mm head (discharge coefficient about 0.10, expected 0.5&ndash;1.0), so the tank floods. The 70 and 85&nbsp;mL/s runs stopped on neighbour-list overflow. The executor's diagnosis (LLM-built) is too much numerical dissipation in the 6-particle hole, which is the scheme question that the dam-break case (M1-012) is meant to decide. Records: <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-011/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-011/comparison.json">comparison.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-011/tank_q55.json">tank_q55.json</a>.</p>
+      <p>Next: run the dam-break case (M1-012) against the proposed metric, then rerun the tank cases with the chosen scheme. Feedback that matters: the metric question from the previous entry still stands.</p>
+    </article>
     <article id="r16-m1-012-data">
       <small><time datetime="2026-12-11">11 Dec 2026</time> · Result · <a href="#r16-m1-012-data">Entry link</a></small>
       <h2>M1-012: dam-break reference data sourced and a metric proposed (nothing run yet)</h2>
