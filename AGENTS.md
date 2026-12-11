@@ -43,8 +43,9 @@ Keep the [project review page](https://particlesimulation.review.lan.tuomovendel
 current as soon as a significant increment is available, including partial runs and findings that
 change direction. Add a short newest-first entry in `review/index.html` with a stable anchor,
 what changed since the previous result, and what feedback or next check matters. For a run,
-identify the revision or run ID and link the actual output (for example a snapshot, short
-simulation clip, CSV or run record). Keep earlier entries and their artifacts accessible.
+identify the revision or run ID. Embed pictures, plots and short clips inline in the entry
+text (`<img>`/`<video>`, sensible max-width); link JSON, CSV and run records (operator ruling
+2026-12-11). Keep earlier entries and their artifacts accessible.
 Verify the served entry and its links, then share its URL in the project conversation.
 The coordinator maintains the stable project page; worktree previews follow the shared hub naming convention.
 
