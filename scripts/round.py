@@ -72,8 +72,24 @@ def bound_packet(root, assignment):
     )
 
 
-def validate_result(data, manifest, assignment):
-    require(data["base_sha"] == manifest["base_sha"], "Result base mismatch")
+def later_base(repo, round_base, base):
+    # An assignment made after the round opened may be pinned at a later main revision;
+    # accept it only when the round base is its ancestor (R16 defect, R14/A3).
+    if repo is None or not isinstance(base, str) or not FULL_SHA.fullmatch(base):
+        return False
+    try:
+        git(repo, "merge-base", "--is-ancestor", round_base, base)
+    except ValueError:
+        return False
+    return True
+
+
+def validate_result(data, manifest, assignment, repo=None):
+    require(
+        data["base_sha"] == manifest["base_sha"]
+        or later_base(repo, manifest["base_sha"], data["base_sha"]),
+        "Result base mismatch",
+    )
     require(
         data["packet_sha256"] == assignment["packet_sha256"], "Result packet mismatch"
     )
@@ -173,14 +189,14 @@ def assign(repo, root, manifest, args):
     }
 
 
-def record(root, manifest, args):
+def record(repo, root, manifest, args):
     data = read(Path(args.result))
     assignment = manifest["assignments"][data["assignment"]]
     require(
         assignment["state"] not in {"merged", "cancelled"}, "Assignment is terminal"
     )
     bound_packet(root, assignment)
-    status = validate_result(data, manifest, assignment)
+    status = validate_result(data, manifest, assignment, repo)
     path = f"results/{data['assignment']}-{len(assignment['results']) + 1}.json"
     target = inside(root, path)
     require(
@@ -201,7 +217,7 @@ def resolve(repo, root, manifest, args):
         bound_packet(root, assignment)
         require(assignment["state"] == "result-ready", "No candidate result to resolve")
         result = read(inside(root, assignment["results"][-1]))
-        validate_result(result, manifest, assignment)
+        validate_result(result, manifest, assignment, repo)
         require(text(args.head), "Merged resolution needs the reviewed --head")
         require(
             args.head == result["head_sha"],
@@ -414,7 +430,7 @@ def main():
             if args.action == "assign":
                 assign(repo, root, manifest, args)
             elif args.action == "record":
-                record(root, manifest, args)
+                record(repo, root, manifest, args)
             elif args.action == "resolve":
                 resolve(repo, root, manifest, args)
             elif args.action == "close":
