@@ -1,0 +1,6 @@
+gq: granted fa5dd413c2 until 18:22, CUDA_VISIBLE_DEVICES=2
+dam_break: 72000 fluid + 26880 wall particles (10 z layers), c0 = 50 m/s, dt = 3.125e-5 s, 38400 steps to t = 1.2 s, probes at 32000 Hz
+dam_break t = 0.156 s, max |u| 2.402 m/s, peak p [0.0, 0.0, 0.0, 0.0]
+dam_break t = 0.312 s, max |u| 3.591 m/s, peak p [0.0, 0.0, 0.0, 0.0]
+dam_break t = 0.469 s, max |u| 4.650 m/s, peak p [29392.014601252064, 25838.793842890682, 8164.198215699137, 0.0]
+error: max |u| = 10.279250343560573 m/s exceeds 0.2 c0 = 10 m/s at step 16440: sound speed assumption broken
