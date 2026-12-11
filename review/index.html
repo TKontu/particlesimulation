@@ -18,6 +18,12 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r15-m1-010-overflow">
+      <small><time datetime="2026-12-11">11 Dec 2026</time> · Result · <a href="#r15-m1-010-overflow">Entry link</a></small>
+      <h2>M1-010: neighbour overflow is now checked before the first step</h2>
+      <p>What changed since the last entry: the round-8 ledger issue is fixed (PR #29) and M1-010 is merged (<a href="https://github.com/TKontu/particlesimulation/pull/30">PR #30</a>, revision d5b95fb). The solver now checks the initial neighbour build for overflow when it is built, so no step runs on truncated neighbour lists. A new GPU test fails on the old code and passes now (GPU tests 18/18 on RTX A2000).</p>
+      <p>Still running: M1-011 (filling/draining tank against Torricelli), the main path, and the 27 mm 0.5 mm addendum run for M1-006. Feedback that matters: none needed for this item.</p>
+    </article>
     <article id="r13-m1-006-unconverged">
       <small><time datetime="2026-12-11">11 Dec 2026</time> · Direction · <a href="#r13-m1-006-unconverged">Entry link</a></small>
       <h2>M1-006 closed as not converged; the plan now follows decision 0007</h2>
