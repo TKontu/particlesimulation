@@ -1,0 +1,5 @@
+gq: granted aa2fa1c69e until 12:19, CUDA_VISIBLE_DEVICES=2
+gear_sump: fill 0.019 m, 234564 fluid + 278512 wall (221088 housing, 57424 gear) particles, dt = 1.136e-5 s, 53038 steps to t = 0.6027 s (2.20 rev at full speed)
+collector: captured 9944 particles = 0.0011187 kg; mass balance {"captured_count":9944,"captured_mass_kg":0.0011187,"count_balance_error":0,"initial_count":234564,"initial_mass_kg":0.02638845,"mass_balance_error_kg":0.0,"mass_per_particle_kg":1.1250000000000001e-7,"pass":true,"remaining_count":224620,"remaining_mass_kg":0.02526975,"tolerance_kg":1e-12}
+wrote run record validation/runs/M1-006/dp05/run_record_fill19.json
+gear_sump acceptance: {"collector_mass_balance_and_count":true,"no_fluid_inside_solids_at_end_strict":false,"no_fluid_past_wall_layer_at_end":true,"no_non_finite":true,"pass":true}

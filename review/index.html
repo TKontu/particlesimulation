@@ -18,6 +18,14 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r13-m1-006-unconverged">
+      <small><time datetime="2026-12-11">11 Dec 2026</time> · Direction · <a href="#r13-m1-006-unconverged">Entry link</a></small>
+      <h2>M1-006 closed as not converged; the plan now follows decision 0007</h2>
+      <figure><img src="runs/m1-006/curves_19mm_spacing.png" alt="19 mm fill: captured mass against time at 1, 0.75 and 0.5 mm spacing; the 0.5 mm curve is about four times higher, half of it in the first 50 ms" loading="lazy" style="max-width:100%"><figcaption>19 mm fill, captured mass at three spacings. Grey: first 50 ms after the collector starts.</figcaption></figure>
+      <p>What changed since the last entry: per your ruling on decision 0007 (PR #27), M1-006 is recorded as <em>not converged, start-up dominated</em>. The 19 mm capture share went 0.83 % → 0.97 % → 4.24 % of the liquid at 1 → 0.75 → 0.5 mm (run at revision 2b12989, RTX A2000). The 27 mm run at 0.5 mm tripped the velocity guard at 15 m/s; a rerun at 16.5 m/s is still running and will be an addendum only. Gear-sump capture magnitudes are no longer quoted.</p>
+      <p>New items: M1-010 initial overflow check, M1-011 filling/draining tank against Torricelli, M1-012 dam-break validation, M1-013 general case schema, M1-014 performance round 2; M1-009 now asks for a steady capture rate per revolution. Records: <a href="https://github.com/TKontu/particlesimulation/tree/main/validation/runs/M1-006">validation/runs/M1-006</a>.</p>
+      <p>Feedback that matters: the ledger for round 8 cannot close (see the open dashboard item), which holds the start of M1-011.</p>
+    </article>
     <article id="r12-m1-007-perf">
       <small><time datetime="2026-12-11">11 Dec 2026</time> · Result · <a href="#r12-m1-007-perf">Entry link</a></small>
       <h2>M1-007: the 1 mm collector case now runs about 3.2× faster with the same captured counts</h2>

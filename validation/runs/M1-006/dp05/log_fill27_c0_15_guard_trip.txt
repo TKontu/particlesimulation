@@ -1,0 +1,3 @@
+gq: granted 5a52d388c2 until 13:49, CUDA_VISIBLE_DEVICES=4
+gear_sump: fill 0.027 m, 312660 fluid + 278512 wall (221088 housing, 57424 gear) particles, dt = 1.136e-5 s, 53038 steps to t = 0.6027 s (2.20 rev at full speed)
+error: max |u| = 1.5000281219458593 m/s exceeds 0.1 c0 = 1.5 m/s at step 32939: sound speed assumption broken
