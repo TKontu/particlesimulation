@@ -368,6 +368,11 @@ mod tests {
         // c0 = 80 m/s: the impact run-up jet passes 0.1 c0 = 5 m/s at c0 = 50 (R18 run log); only c0 differs.
         let c80 = bundled("lobovsky_h300_limiter_c80.json");
         assert_eq!(DamBreakCase { sound_speed_m_s: lim.sound_speed_m_s, ..c80.clone() }, lim);
+        let dl = bundled("lobovsky_h300_limiter_delta.json");
+        assert_eq!(dl.wcsph.density_diffusion_delta, 0.1);
+        let mut d2 = dl.clone();
+        d2.wcsph.density_diffusion_delta = 0.0;
+        assert_eq!(d2, lim);
         assert!(1.0 / (c80.probe_interval_steps as f64 * c80.derive().unwrap().dt_s) >= 20_000.0);
     }
 
