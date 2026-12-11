@@ -1,0 +1,385 @@
+//! Dam break (M1-012, decision 0007 item 3): the Lobovský et al. (2014) H = 300 mm tank as a quasi-2-D slab.
+//!
+//! Geometry (validation/data/dam_break/README.md, draft geometry): x horizontal along the tank, y vertical
+//! (gravity −y), z the periodic slab axis (`slab_layers` lattice layers, no walls in z), so the flow is 2-D in
+//! x–y. A closed box [0, Lx] × [0, Ly] of dummy wall particles (`wall_layers` thick, floor, lid and both end
+//! walls) holds a water column [0, a] × [0, H] released at t = 0 (instant gate removal).
+//!
+//! Probes: wall pressure gauges on the x–y plane (Shepard mean of the fluid pressure over the gauge line along
+//! z, kernels/probes.cu) and the surge front (max x of fluid with y < `front_band_m`), both read back every
+//! `probe_interval_steps` steps and streamed to a CSV (bounded: one row of 1 + 1 + n_probes numbers per
+//! sample). The comparison against the accepted metric is validation/runs/M1-012/compare.py.
+//!
+//! Production caller: the CLI `run` path (`main.rs`) for a case file with a `"dam_break"` block.
+use cudarc::driver::{CudaFunction, CudaSlice, LaunchConfig, PushKernelArg};
+use cudarc::nvrtc::Ptx;
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+use std::io::Write;
+
+use crate::neighbours::Domain;
+use crate::wcsph::{eos_density, Derived, Solver, WallGeometry, WcsphParams};
+use crate::{Gpu, BLOCK_SIZE};
+
+pub const PROBES_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/probes.ptx"));
+
+/// A wall pressure gauge at (x, y) on the slab plane.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PressureProbe {
+    pub name: String,
+    pub x_m: f64,
+    pub y_m: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DamBreakCase {
+    /// Tank interior [0, Lx] × [0, Ly] (x along the tank, y up).
+    pub tank_size_m: [f64; 2],
+    /// Water column [0, a] × [0, H] at t = 0.
+    pub column_m: [f64; 2],
+    pub spacing_m: f64,
+    /// Lattice layers along the periodic z axis (slab thickness = slab_layers × spacing_m).
+    pub slab_layers: u32,
+    pub density_kg_m3: f64,
+    pub sound_speed_m_s: f64,
+    pub probes: Vec<PressureProbe>,
+    /// Front tracker band: fluid with y below this counts towards the front [m].
+    pub front_band_m: f64,
+    /// Probe readback interval [steps]; the output rate is 1 / (interval × dt).
+    pub probe_interval_steps: u32,
+    /// Times [s] at which a frame CSV (one z layer) is written when frames are requested.
+    #[serde(default)]
+    pub frame_times_s: Vec<f64>,
+    /// Allocation limit on fluid + wall particles, checked before any device work.
+    pub max_particles: u64,
+    /// Solver controls; gravity acts along −y; end_time_s is the run end.
+    pub wcsph: WcsphParams,
+}
+
+pub struct InitialState {
+    pub fluid: Vec<[f64; 3]>,
+    pub walls: Vec<[f64; 3]>,
+    pub domain: Domain,
+    pub period_z_m: f64,
+}
+
+impl DamBreakCase {
+    pub fn validate(&self) -> Result<(), String> {
+        for (n, v) in [("spacing_m", self.spacing_m), ("density_kg_m3", self.density_kg_m3), ("sound_speed_m_s", self.sound_speed_m_s),
+                       ("front_band_m", self.front_band_m), ("wcsph.end_time_s", self.wcsph.end_time_s), ("wcsph.cfl", self.wcsph.cfl),
+                       ("wcsph.h_ratio", self.wcsph.h_ratio), ("wcsph.gravity_m_s2", self.wcsph.gravity_m_s2), ("wcsph.viscous_cfl", self.wcsph.viscous_cfl)] {
+            if !(v.is_finite() && v > 0.0) { return Err(format!("dam_break.{n} must be finite and > 0 (got {v})")); }
+        }
+        if !(self.wcsph.viscosity_pa_s.is_finite() && self.wcsph.viscosity_pa_s >= 0.0) { return Err("dam_break.wcsph.viscosity_pa_s must be >= 0".into()); }
+        crate::wcsph::validate_run_controls(&self.wcsph)?;
+        let (t, c) = (self.tank_size_m, self.column_m);
+        if !(t.iter().chain(c.iter()).all(|v| v.is_finite() && *v > 0.0)) { return Err("dam_break: tank_size_m and column_m must be positive".into()); }
+        if c[0] > t[0] || c[1] > t[1] { return Err("dam_break: the water column must fit in the tank".into()); }
+        if (self.wcsph.wall_layers as f64) * self.spacing_m < 2.0 * self.wcsph.h_ratio * self.spacing_m - 1e-12 {
+            return Err("dam_break: wall_layers do not cover the support 2h".into());
+        }
+        // The neighbour grid needs at least 3 cells of edge >= support along the period.
+        if (self.slab_layers as f64) < 3.0 * 2.0 * self.wcsph.h_ratio * (1.0 + 1e-9) {
+            return Err(format!("dam_break: slab_layers = {} must be >= 3 supports (6 h_ratio = {})", self.slab_layers, 6.0 * self.wcsph.h_ratio));
+        }
+        if self.probe_interval_steps == 0 { return Err("dam_break.probe_interval_steps must be >= 1".into()); }
+        if self.probes.is_empty() { return Err("dam_break needs at least one pressure probe".into()); }
+        for p in &self.probes {
+            if !(p.x_m >= 0.0 && p.x_m <= t[0] && p.y_m >= 0.0 && p.y_m <= t[1]) { return Err(format!("dam_break: probe {} lies outside the tank", p.name)); }
+        }
+        Ok(())
+    }
+
+    /// Speed scale: free fall from the column height, sqrt(2 g H).
+    pub fn speed_scale(&self) -> f64 { (2.0 * self.wcsph.gravity_m_s2 * self.column_m[1]).sqrt() }
+
+    /// Time step from acoustic (u_max = 0.1 c0), viscous and body-force criteria (as tank_drain).
+    pub fn derive(&self) -> Result<Derived, String> {
+        self.validate()?;
+        let prm = &self.wcsph;
+        let dp = self.spacing_m;
+        let h = prm.h_ratio * dp;
+        let c0 = self.sound_speed_m_s;
+        let u = self.speed_scale();
+        // The surge front runs at about 2 sqrt(g H) = 1.41 sqrt(2 g H): the guard u <= 0.1 c0 needs c0 >= 15 sqrt(2 g H).
+        if c0 < 15.0 * u { return Err(format!("dam_break: sound_speed_m_s = {c0} is below 15 x sqrt(2 g H) = {} m/s", 15.0 * u)); }
+        let g = prm.gravity_m_s2;
+        let dt_acoustic = prm.cfl * h / (c0 + 0.1 * c0);
+        let dt_viscous = if prm.viscosity_pa_s > 0.0 { prm.viscous_cfl * h * h * self.density_kg_m3 / prm.viscosity_pa_s } else { f64::INFINITY };
+        let dt_body = 0.25 * (h / g).sqrt();
+        let dt = dt_acoustic.min(dt_viscous).min(dt_body);
+        let steps = (prm.end_time_s / dt).ceil() as u64;
+        Ok(Derived {
+            h_m: h, support_m: 2.0 * h, c0_m_s: c0, particle_mass_kg: self.density_kg_m3 * dp.powi(3), wall_volume_m3: dp.powi(3),
+            dt_s: prm.end_time_s / steps as f64, dt_acoustic_s: dt_acoustic, dt_viscous_s: dt_viscous, dt_body_force_s: dt_body,
+            steps, depth_m: self.column_m[1], pressure_scale_pa: self.density_kg_m3 * g * self.column_m[1], residual_velocity_threshold_m_s: 0.0,
+        })
+    }
+
+    /// Water column lattice, closed box of wall particles, z-periodic domain.
+    pub fn initial_state(&self) -> Result<InitialState, String> {
+        self.validate()?;
+        let dp = self.spacing_m;
+        let n = |e: f64| (e / dp * (1.0 + 1e-9)).floor() as i64;
+        let (nx, ny) = (n(self.tank_size_m[0]), n(self.tank_size_m[1]));
+        let (ax, ay) = (n(self.column_m[0]), n(self.column_m[1]));
+        let nz = self.slab_layers as i64;
+        let l = self.wcsph.wall_layers as i64;
+        let (mut fluid, mut walls) = (Vec::new(), Vec::new());
+        for k in 0..nz {
+            for j in -l..ny + l {
+                for i in -l..nx + l {
+                    let p = [(i as f64 + 0.5) * dp, (j as f64 + 0.5) * dp, (k as f64 + 0.5) * dp];
+                    let interior = i >= 0 && i < nx && j >= 0 && j < ny;
+                    if !interior { walls.push(p); } else if i < ax && j < ay { fluid.push(p); }
+                }
+            }
+        }
+        let total = fluid.len() as u64 + walls.len() as u64;
+        if total > self.max_particles.min(u32::MAX as u64) { return Err(format!("dam_break needs {total} particles, above max_particles = {}", self.max_particles)); }
+        let pad = l as f64 * dp;
+        let period = nz as f64 * dp;
+        let t = self.tank_size_m;
+        Ok(InitialState { fluid, walls, domain: Domain { min: [-pad, -pad, 0.0], max: [t[0] + pad, t[1] + pad, period] }, period_z_m: period })
+    }
+}
+
+/// Probe kernel and its small device buffers.
+pub struct DeviceProbes {
+    f: CudaFunction,
+    px: CudaSlice<f64>,
+    py: CudaSlice<f64>,
+    out: CudaSlice<f64>,
+    front: CudaSlice<u64>,
+    n: u32,
+}
+
+/// One probe reading: pressures [Pa] (None: no fluid in the gauge support) and the front x [m] (None: no fluid in the band).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Reading {
+    pub pressure_pa: Vec<Option<f64>>,
+    pub front_x_m: Option<f64>,
+}
+
+impl DeviceProbes {
+    pub fn new(gpu: &Gpu, probes: &[PressureProbe]) -> Result<Self, DynErr> {
+        let module = gpu.ctx.load_module(Ptx::from_src(PROBES_PTX))?;
+        let s = &gpu.stream;
+        let xs: Vec<f64> = probes.iter().map(|p| p.x_m).collect();
+        let ys: Vec<f64> = probes.iter().map(|p| p.y_m).collect();
+        Ok(Self { f: module.load_function("ps_dam_break_probes")?, px: s.clone_htod(&xs)?, py: s.clone_htod(&ys)?,
+                  out: s.alloc_zeros(2 * probes.len())?, front: s.alloc_zeros(1)?, n: u32::try_from(probes.len())? })
+    }
+
+    /// Sample the solver's current state (one launch, one readback of 2 n_probes + 1 numbers).
+    pub fn read(&mut self, gpu: &Gpu, solver: &Solver, rho0: f64, front_band: f64) -> Result<Reading, DynErr> {
+        let s = &gpu.stream;
+        s.memset_zeros(&mut self.out)?;
+        s.memset_zeros(&mut self.front)?;
+        let (p, rho, removed) = solver.fluid_buffers();
+        let nf = solver.n_fluid;
+        let (c0, m, h) = (solver.d.c0_m_s, solver.d.particle_mass_kg, solver.d.h_m);
+        let cfg = LaunchConfig { grid_dim: (nf.div_ceil(BLOCK_SIZE).max(1), 1, 1), block_dim: (BLOCK_SIZE, 1, 1), shared_mem_bytes: 0 };
+        // SAFETY: argument order/types match ps_dam_break_probes; fluid buffers hold >= n_fluid entries, probe buffers n.
+        unsafe {
+            let mut b = s.launch_builder(&self.f);
+            b.arg(&p.x).arg(&p.y).arg(rho).arg(removed).arg(&nf).arg(&rho0).arg(&c0).arg(&m).arg(&h)
+                .arg(&self.px).arg(&self.py).arg(&self.n).arg(&front_band).arg(&mut self.out).arg(&mut self.front);
+            b.launch(cfg)?;
+        }
+        let out = s.clone_dtoh(&self.out)?;
+        let bits = s.clone_dtoh(&self.front)?[0];
+        Ok(reading_from(&out, bits))
+    }
+}
+
+/// Shepard ratio per probe and the front from the raw kernel output (host side, tested).
+pub fn reading_from(out: &[f64], front_bits: u64) -> Reading {
+    let pressure_pa = out.chunks(2).map(|c| (c[1] > 0.0).then(|| c[0] / c[1])).collect();
+    Reading { pressure_pa, front_x_m: (front_bits != 0).then(|| f64::from_bits(front_bits)) }
+}
+
+type DynErr = Box<dyn std::error::Error>;
+
+pub fn build_solver(gpu: &Gpu, case: &DamBreakCase) -> Result<(Solver, InitialState, Derived), DynErr> {
+    let st = case.initial_state()?;
+    let d = case.derive()?;
+    let (rho0, g, hcol) = (case.density_kg_m3, case.wcsph.gravity_m_s2, case.column_m[1]);
+    let rho_init: Vec<f64> = st.fluid.iter().map(|p| {
+        if case.wcsph.hydrostatic_init { eos_density(rho0 * g * (hcol - p[1]), rho0, d.c0_m_s) } else { rho0 }
+    }).collect();
+    let nw = st.walls.len();
+    let wg = WallGeometry { groups: vec![0; nw], normals: vec![[0.0; 3]; nw], depths: vec![0.0; nw] };
+    let mut solver = Solver::from_particles(gpu, &st.fluid, &rho_init, &st.walls, &wg, st.domain, st.period_z_m, None, rho0, d, case.wcsph.clone())?;
+    solver.gravity = [0.0, -g, 0.0];
+    Ok((solver, st, d))
+}
+
+/// Fluid of the first z layer (x, y, |u|, p) for a frame CSV.
+fn write_frame(dir: &std::path::Path, t: f64, solver: &Solver, gpu: &Gpu, dp: f64) -> Result<(), DynErr> {
+    std::fs::create_dir_all(dir)?;
+    let snap = solver.snapshot(gpu)?;
+    let mut f = std::io::BufWriter::new(std::fs::File::create(dir.join(format!("frame_t{:.3}.csv", t)))?);
+    writeln!(f, "# t_s={t}; fluid of the first z layer (z < spacing)")?;
+    writeln!(f, "x,y,speed,p")?;
+    for i in 0..snap.pos.len() {
+        let (p, v) = (snap.pos[i], snap.vel[i]);
+        if p[2] >= dp { continue; }
+        writeln!(f, "{:.5e},{:.5e},{:.4e},{:.4e}", p[0], p[1], (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt(), solver.pressure(snap.rho[i]))?;
+    }
+    Ok(())
+}
+
+/// Run the case. `probe_csv`: where the probe history is streamed; `frames`: directory for frame CSVs.
+pub fn run(gpu: &Gpu, case: &DamBreakCase, mem_free_at_start: usize, probe_csv: &std::path::Path, frames: Option<&std::path::Path>) -> Result<serde_json::Value, DynErr> {
+    let (mut solver, st, d) = build_solver(gpu, case)?;
+    let mem_after_alloc = gpu.ctx.mem_get_info()?.0;
+    let mut probes = DeviceProbes::new(gpu, &case.probes)?;
+    let rho0 = case.density_kg_m3;
+    let every = case.probe_interval_steps as u64;
+    let rate_hz = 1.0 / (every as f64 * d.dt_s);
+    eprintln!("dam_break: {} fluid + {} wall particles ({} z layers), c0 = {} m/s, dt = {:.3e} s, {} steps to t = {} s, probes at {:.0} Hz",
+        st.fluid.len(), st.walls.len(), case.slab_layers, d.c0_m_s, d.dt_s, d.steps, case.wcsph.end_time_s, rate_hz);
+    if let Some(dir) = probe_csv.parent() { if !dir.as_os_str().is_empty() { std::fs::create_dir_all(dir)?; } }
+    let mut csv = std::io::BufWriter::new(std::fs::File::create(probe_csv)?);
+    write!(csv, "t_s,front_x_m")?;
+    for p in &case.probes { write!(csv, ",p_{}_pa", p.name)?; }
+    writeln!(csv)?;
+    let fmt = |v: Option<f64>| v.map(|x| format!("{x:.6e}")).unwrap_or_default();
+    let write_row = |csv: &mut std::io::BufWriter<std::fs::File>, t: f64, r: &Reading| -> std::io::Result<()> {
+        write!(csv, "{t:.7e},{}", fmt(r.front_x_m))?;
+        for p in &r.pressure_pa { write!(csv, ",{}", fmt(*p))?; }
+        writeln!(csv)
+    };
+    let r0 = probes.read(gpu, &solver, rho0, case.front_band_m)?;
+    write_row(&mut csv, 0.0, &r0)?;
+    let mut rows = 1u64;
+    let mut frame_times: Vec<f64> = case.frame_times_s.clone();
+    frame_times.sort_by(f64::total_cmp);
+    let mut next_frame = 0usize;
+    if let Some(dir) = frames { if frame_times.first().is_some_and(|t| *t <= 0.0) { write_frame(dir, 0.0, &solver, gpu, case.spacing_m)?; next_frame = 1; } }
+    let (mut umax_seen, mut min_free) = (0f64, mem_after_alloc);
+    let mut peak_p = vec![0f64; case.probes.len()];
+    let mut front_reached_wall_s: Option<f64> = None;
+    let wall = std::time::Instant::now();
+    for k in 1..=d.steps {
+        let umax = solver.step(gpu)?;
+        umax_seen = umax_seen.max(umax);
+        if k % every == 0 || k == d.steps {
+            let t_io = std::time::Instant::now();
+            let r = probes.read(gpu, &solver, rho0, case.front_band_m)?;
+            write_row(&mut csv, solver.time_s, &r)?;
+            rows += 1;
+            for (pk, v) in peak_p.iter_mut().zip(&r.pressure_pa) { if let Some(v) = v { *pk = pk.max(*v); } }
+            if front_reached_wall_s.is_none() && r.front_x_m.is_some_and(|x| x >= case.tank_size_m[0] - case.spacing_m) { front_reached_wall_s = Some(solver.time_s); }
+            solver.timers.io_s += t_io.elapsed().as_secs_f64();
+        }
+        if let Some(dir) = frames {
+            while next_frame < frame_times.len() && solver.time_s >= frame_times[next_frame] - 0.5 * d.dt_s {
+                write_frame(dir, frame_times[next_frame], &solver, gpu, case.spacing_m)?;
+                next_frame += 1;
+            }
+        }
+        if k % 5000 == 0 {
+            min_free = min_free.min(gpu.ctx.mem_get_info()?.0);
+            eprintln!("dam_break t = {:.3} s, max |u| {:.3} m/s, peak p {:?}", solver.time_s, umax_seen, peak_p);
+        }
+    }
+    gpu.stream.synchronize()?;
+    csv.flush()?;
+    let wall_s = wall.elapsed().as_secs_f64();
+    let n_total = st.fluid.len() + st.walls.len();
+    let bytes_per_row = 16 + 14 * (1 + case.probes.len());
+    Ok(json!({
+        "case_kind": "dam_break",
+        "solver": "Riemann WCSPH (acoustic Riemann p*/u*, limiter per params), Wendland C2, linear EOS, viscosity per params.viscosity_form, symplectic Euler; gravity -y; periodic z slab (quasi-2-D)",
+        "wall_model": "dummy particles on the fluid lattice: closed box (floor, lid, end walls), wall_layers thick, stationary, ghost velocity per params.wall_velocity; none along z (periodic)",
+        "gate_model": "instant removal at t = 0 (the experiment's gate takes ~0.1 s: known bias, delays the real front)",
+        "probe_model": "pressure: Shepard mean of fluid p = c0^2 (rho - rho0) with weight W(r_xy) V_j over the gauge line along z (kernels/probes.cu); a gauge on the wall sees fluid on one side only. front: max x of fluid with y < front_band_m",
+        "derived": d,
+        "params": case.wcsph,
+        "fluid_particles": st.fluid.len(),
+        "wall_particles": st.walls.len(),
+        "slab_thickness_m": st.period_z_m,
+        "probe_output": {
+            "path": probe_csv.display().to_string(),
+            "interval_steps": every,
+            "rate_hz": rate_hz,
+            "rows": rows,
+            "approx_bytes": rows as usize * bytes_per_row,
+            "bound": "one row of (2 + n_probes) numbers per sample; rows = steps / interval + 1",
+        },
+        "front_reached_far_wall_s": front_reached_wall_s,
+        "max_probe_pressure_pa": case.probes.iter().zip(&peak_p).map(|(p, v)| json!({"name": p.name, "max_pa": v})).collect::<Vec<_>>(),
+        "steps": solver.steps_done,
+        "simulated_time_s": solver.time_s,
+        "wall_time_s": wall_s,
+        "performance": solver.timers.report(solver.steps_done, st.fluid.len() as u64, n_total as u64, wall_s, case.wcsph.guard_interval_steps, &format!("{:?}", case.wcsph.precision).to_lowercase()),
+        "device_memory": {
+            "method": "cuMemGetInfo free at context start minus minimum free observed (after allocation and every 5000 steps)",
+            "peak_used_bytes": mem_free_at_start.saturating_sub(min_free),
+            "after_allocation_bytes": mem_free_at_start.saturating_sub(mem_after_alloc),
+            "particles": n_total,
+        },
+        "stability": { "max_speed_over_run_m_s": umax_seen, "speed_limit_0_1_c0_m_s": 0.1 * d.c0_m_s },
+        "note": "run integrity only (the run errors on non-finite state, neighbour overflow or |u| > 0.1 c0); the metric comparison is validation/runs/M1-012/compare.py",
+    }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    pub(crate) fn bundled(name: &str) -> DamBreakCase {
+        let text = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../cases/dam_break").join(name)).unwrap();
+        let v: serde_json::Value = serde_json::from_str(&text).unwrap();
+        serde_json::from_value(v["dam_break"].clone()).unwrap()
+    }
+
+    #[test]
+    fn lobovsky_case_geometry() {
+        let c = bundled("lobovsky_h300.json");
+        let st = c.initial_state().unwrap();
+        let d = c.derive().unwrap();
+        let dp = c.spacing_m;
+        // 600 x 300 mm column at 5 mm: 120 x 60 per layer.
+        let per_layer = ((c.column_m[0] / dp).round() * (c.column_m[1] / dp).round()) as usize;
+        assert_eq!(st.fluid.len(), per_layer * c.slab_layers as usize);
+        assert!(st.fluid.iter().all(|p| p[0] < c.column_m[0] && p[1] < c.column_m[1] && p[0] > 0.0 && p[1] > 0.0));
+        // No wall particle inside the tank; every fluid particle inside.
+        assert!(st.walls.iter().all(|w| w[0] < 0.0 || w[0] > c.tank_size_m[0] || w[1] < 0.0 || w[1] > c.tank_size_m[1]));
+        assert!(st.walls.iter().chain(&st.fluid).all(|p| p[2] >= 0.0 && p[2] < st.period_z_m));
+        // Probe output at >= 20 kHz (the experiment's sampling rate).
+        assert!(1.0 / (c.probe_interval_steps as f64 * d.dt_s) >= 20_000.0, "dt = {}", d.dt_s);
+        assert_eq!(c.probes[0].name, "s1");
+        assert!((c.probes[0].x_m - 1.61).abs() < 1e-12 && (c.probes[0].y_m - 0.003).abs() < 1e-12);
+    }
+
+    #[test]
+    fn variants_differ_only_in_the_scheme_option() {
+        let base = bundled("lobovsky_h300.json");
+        let lim = bundled("lobovsky_h300_limiter.json");
+        assert!(lim.wcsph.riemann_dissipation_limiter && !base.wcsph.riemann_dissipation_limiter);
+        let mut l2 = lim.clone();
+        l2.wcsph.riemann_dissipation_limiter = false;
+        assert_eq!(l2, base);
+    }
+
+    #[test]
+    fn validation_rejects_thin_slab_and_slow_sound() {
+        let c = bundled("lobovsky_h300.json");
+        assert!(DamBreakCase { slab_layers: 8, ..c.clone() }.validate().is_err());
+        assert!(DamBreakCase { sound_speed_m_s: 20.0, ..c.clone() }.derive().is_err());
+        assert!(DamBreakCase { probe_interval_steps: 0, ..c }.validate().is_err());
+    }
+
+    #[test]
+    fn reading_is_the_shepard_ratio() {
+        let r = reading_from(&[200.0, 2.0, 0.0, 0.0], 1.25f64.to_bits());
+        assert_eq!(r.pressure_pa, vec![Some(100.0), None]);
+        assert_eq!(r.front_x_m, Some(1.25));
+        assert_eq!(reading_from(&[1.0, 1.0], 0).front_x_m, None);
+    }
+}

@@ -728,6 +728,10 @@ impl Solver {
         })
     }
 
+    /// Device positions, densities and removal flags of the fluid (read-only; M1-012 probes,
+    /// [`crate::dam_break`]).
+    pub fn fluid_buffers(&self) -> (&DeviceParticles, &CudaSlice<f64>, &CudaSlice<u32>) { (&self.particles, &self.rho, &self.removed) }
+
     pub fn pressure(&self, rho: f64) -> f64 { eos_pressure(rho, self.rho0, self.d.c0_m_s) }
 }
 
