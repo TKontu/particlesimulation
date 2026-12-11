@@ -38,6 +38,13 @@
 // 1 = all moving bodies together), F_b = -m_i * sum a_ij, and its moment about the global origin, r_j x F_ij, are
 // written per fluid particle (f64); the host sums them (Solver::wall_loads).
 
+// Neighbour ids of particle i in either list layout (M1-014): pooled = 0: max_nb slots per particle; pooled = 1:
+// counts[i] ids from offsets[i] in the shared pool (kernels/neighbours.cu). Same ids in the same order.
+__device__ __forceinline__ const unsigned int *neighbour_ids(const unsigned int *list, const unsigned int *offsets, int pooled,
+                                                             unsigned int max_nb, unsigned int i) {
+    return list + (pooled ? (size_t)offsets[i] : (size_t)i * max_nb);
+}
+
 __device__ __forceinline__ double wendland_w(double r, double h, double alpha) {
     double q = r / h;
     if (q >= 2.0) return 0.0;
@@ -49,7 +56,7 @@ __device__ __forceinline__ double wendland_w(double r, double h, double alpha) {
 extern "C" __global__ void ps_wall_ghost_velocity(
     const double *x, const double *y, const double *z, const double *vx, const double *vy, const double *vz,
     unsigned int n_fluid, unsigned int n_wall,
-    const unsigned int *counts, const unsigned int *list, unsigned int max_nb,
+    const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb,
     double h, double alpha, double period_z,
     const double *wvx, const double *wvy, const double *wvz, double *gvx, double *gvy, double *gvz) {
     unsigned int k = blockIdx.x * blockDim.x + threadIdx.x;
@@ -59,8 +66,9 @@ extern "C" __global__ void ps_wall_ghost_velocity(
     double su = 0.0, sv = 0.0, sw = 0.0, sW = 0.0;
     unsigned int c = counts[j];
     if (c > max_nb) c = max_nb;
+    const unsigned int *ids = neighbour_ids(list, offsets, pooled, max_nb, j);
     for (unsigned int q = 0; q < c; ++q) {
-        unsigned int i = list[(size_t)j * max_nb + q];
+        unsigned int i = ids[q];
         if (i >= n_fluid) continue;
         double dx = x[i] - xj, dy = y[i] - yj, dz = z[i] - zj;
         if (period_z > 0.0) dz -= period_z * rint(dz / period_z);
@@ -80,7 +88,7 @@ extern "C" __global__ void ps_wall_ghost_velocity(
 extern "C" __global__ void ps_wall_pressure(
     const double *x, const double *y, const double *z, const double *rho,
     unsigned int n_fluid, unsigned int n_wall,
-    const unsigned int *counts, const unsigned int *list, unsigned int max_nb,
+    const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb,
     double h, double alpha, double period_z, double rho0, double c0, double gx, double gy, double gz,
     int wall_accel, const double *wax, const double *way, const double *waz, int clamp,
     const unsigned int *removed, double *pw) {
@@ -93,8 +101,9 @@ extern "C" __global__ void ps_wall_pressure(
     double sp = 0.0, sW = 0.0, sh = 0.0;
     unsigned int c = counts[j];
     if (c > max_nb) c = max_nb;
+    const unsigned int *ids = neighbour_ids(list, offsets, pooled, max_nb, j);
     for (unsigned int q = 0; q < c; ++q) {
-        unsigned int i = list[(size_t)j * max_nb + q];
+        unsigned int i = ids[q];
         if (i >= n_fluid || removed[i]) continue;
         double dx = xj - x[i], dy = yj - y[i], dz = zj - z[i];  // r_w - r_f
         if (period_z > 0.0) dz -= period_z * rint(dz / period_z);
@@ -128,7 +137,7 @@ __device__ __forceinline__ void wcsph_rates_impl(
     const double *x, const double *y, const double *z,
     const double *vx, const double *vy, const double *vz, const double *rho,
     unsigned int n_fluid,
-    const unsigned int *counts, const unsigned int *list, unsigned int max_nb,
+    const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb,
     double h_d, double alpha_d, double mass_d, double wall_volume_d, double rho0, double c0_d, double mu_d,
     double gx_d, double gy_d, double gz_d, int limiter, int visc_form,
     const double *wvx, const double *wvy, const double *wvz, const unsigned int *wall_group,
@@ -151,8 +160,9 @@ __device__ __forceinline__ void wcsph_rates_impl(
     double L[12] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};  // F0, M0, F1, M1
     unsigned int c = counts[i];
     if (c > max_nb) c = max_nb;  // reached only on overflow, which the host guard turns into an error
+    const unsigned int *ids = neighbour_ids(list, offsets, pooled, max_nb, i);
     for (unsigned int k = 0; k < c; ++k) {
-        unsigned int j = list[(size_t)i * max_nb + k];
+        unsigned int j = ids[k];
         double dxd = x[j] - xi, dyd = y[j] - yi, dzd = z[j] - zi;
         if (period_z > 0.0) dzd -= period_z * rint(dzd / period_z);
         R dx = (R)dxd, dy = (R)dyd, dz = (R)dzd;
@@ -242,7 +252,7 @@ __device__ __forceinline__ void wcsph_rates_impl(
     const double *x, const double *y, const double *z, \
     const double *vx, const double *vy, const double *vz, const double *rho, \
     unsigned int n_fluid, \
-    const unsigned int *counts, const unsigned int *list, unsigned int max_nb, \
+    const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb, \
     double h, double alpha, double mass, double wall_volume, double rho0, double c0, double mu, \
     double gx, double gy, double gz, int limiter, int visc_form, \
     const double *wvx, const double *wvy, const double *wvz, const unsigned int *wall_group, \
@@ -252,7 +262,7 @@ __device__ __forceinline__ void wcsph_rates_impl(
     int wall_accel, const double *wax, const double *way, const double *waz, \
     double delta, int wall_pmode, int wall_pclamp, const double *pw, int pfloor_on, double pfloor, \
     double *ax, double *ay, double *az, double *drho, double *wall_load
-#define PS_RATES_ARGS x, y, z, vx, vy, vz, rho, n_fluid, counts, list, max_nb, h, alpha, mass, wall_volume, rho0, c0, mu, \
+#define PS_RATES_ARGS x, y, z, vx, vy, vz, rho, n_fluid, counts, list, offsets, pooled, max_nb, h, alpha, mass, wall_volume, rho0, c0, mu, \
     gx, gy, gz, limiter, visc_form, wvx, wvy, wvz, wall_group, gvx, gvy, gvz, wall_mode, wnx, wny, wnz, wdepth, d_floor, \
     period_z, loads, wall_accel, wax, way, waz, delta, wall_pmode, wall_pclamp, pw, pfloor_on, pfloor, ax, ay, az, drho, wall_load
 
@@ -331,7 +341,7 @@ extern "C" __global__ void ps_wcsph_integrate(
 // Density and velocity are not Taylor-corrected for the shift (first-order, as in most WCSPH shifting codes).
 extern "C" __global__ void ps_particle_shift(
     const double *x, const double *y, const double *z, const double *vx, const double *vy, const double *vz,
-    const double *rho, unsigned int n_fluid, const unsigned int *counts, const unsigned int *list, unsigned int max_nb,
+    const double *rho, unsigned int n_fluid, const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb,
     double h, double alpha, double mass, double wall_volume, double period_z,
     double coef, double dt, double w_dp, double surf_lo, double surf_hi, double max_shift,
     const unsigned int *removed, double *sx, double *sy, double *sz) {
@@ -344,8 +354,9 @@ extern "C" __global__ void ps_particle_shift(
     double ggx = 0.0, ggy = 0.0, ggz = 0.0, gcx = 0.0, gcy = 0.0, gcz = 0.0;
     unsigned int c = counts[i];
     if (c > max_nb) c = max_nb;
+    const unsigned int *ids = neighbour_ids(list, offsets, pooled, max_nb, i);
     for (unsigned int k = 0; k < c; ++k) {
-        unsigned int j = list[(size_t)i * max_nb + k];
+        unsigned int j = ids[k];
         if (j < n_fluid && removed[j]) continue;
         double dx = x[j] - xi, dy = y[j] - yi, dz = z[j] - zi;
         if (period_z > 0.0) dz -= period_z * rint(dz / period_z);

@@ -49,7 +49,15 @@ extern "C" __global__ void ps_cell_bounds(const unsigned int *sorted_keys, unsig
 // ~1e-21 of a bulk pair. Cell assignment (cell_axis, double) is shared, so candidates are the same.
 // Writes up to max_nb ids per particle into list[i*max_nb ..]; counts[i] is the TRUE count, and
 // max_count receives the largest true count so the host can report overflow (never silent truncation).
-template <typename R>
+//
+// Pooled layout (M1-014 step 3, POOLED = true): a compact list, counts[i] entries from list[offsets[i]], as in the
+// count/offset lists of cuNSearch, but filled in ONE traversal: the ids are gathered in a per-thread buffer, then the
+// particle claims its slots from the shared pool with an atomic bump allocation (pool_state[0], reset per build).
+// Order within a particle is the stored layout's, so every sum over neighbours is bit-identical; only the place of
+// each particle's block in the pool varies between builds. A claim past pool_cap stores nothing (counts[i] = 0) and
+// raises pool_state[1] to the demand, which the host turns into an error.
+#define PS_POOLED_MAX_NB 256  // = POOLED_MAX_NEIGHBOURS in neighbours.rs (per-thread buffer, 1 KiB)
+template <typename R, bool POOLED>
 __device__ __forceinline__ void neighbours_impl(const double *x, const double *y, const double *z, unsigned int n,
                                          const unsigned int *sorted_vals,
                                          const unsigned int *cell_start, const unsigned int *cell_end,
@@ -58,7 +66,9 @@ __device__ __forceinline__ void neighbours_impl(const double *x, const double *y
                                          unsigned int nx, unsigned int ny, unsigned int nz,
                                          double h2, unsigned int max_nb,
                                          unsigned int *counts, unsigned int *list, unsigned int *max_count,
-                                         unsigned int wall_from, unsigned int wall_mode) {
+                                         unsigned int wall_from, unsigned int wall_mode,
+                                         unsigned int *offsets, unsigned long long *pool_state, unsigned long long pool_cap) {
+    unsigned int buf[POOLED ? PS_POOLED_MAX_NB : 1];
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n) return;
     // M1-014: ids >= wall_from are walls. wall_mode 0: full list; 1: fluid neighbours only (the only ones the
@@ -94,15 +104,22 @@ __device__ __forceinline__ void neighbours_impl(const double *x, const double *y
                     if (per) ddz -= (R)period_z * rint(ddz / (R)period_z);
                     R r2 = (ddx * ddx + ddy * ddy) + ddz * ddz;
                     if (r2 <= h2_r) {
-                        if (c < max_nb) list[(size_t)i * max_nb + c] = j;
+                        if (c < max_nb) { if (POOLED) buf[c] = j; else list[(size_t)i * max_nb + c] = j; }
                         ++c;
                     }
                 }
             }
         }
     }
-    counts[i] = c;
     atomicMax(max_count, c);
+    if (POOLED) {
+        unsigned int m = c < max_nb ? c : max_nb;
+        unsigned long long o = m ? atomicAdd(&pool_state[0], (unsigned long long)m) : 0ull;
+        if (o + m > pool_cap) { atomicMax(&pool_state[1], o + m); counts[i] = 0; return; }
+        offsets[i] = (unsigned int)o;  // pool_cap <= 2^32 - 1
+        for (unsigned int k = 0; k < m; ++k) list[o + k] = buf[k];
+    }
+    counts[i] = c;
 }
 
 #define PS_NB_PARAMS const double *x, const double *y, const double *z, unsigned int n, const unsigned int *sorted_vals, \
@@ -111,5 +128,8 @@ __device__ __forceinline__ void neighbours_impl(const double *x, const double *y
     unsigned int *counts, unsigned int *list, unsigned int *max_count, unsigned int wall_from, unsigned int wall_mode
 #define PS_NB_ARGS x, y, z, n, sorted_vals, cell_start, cell_end, ox, oy, oz, cell, cell_z, period_z, nx, ny, nz, h2, max_nb, \
     counts, list, max_count, wall_from, wall_mode
-extern "C" __global__ void ps_neighbours(PS_NB_PARAMS) { neighbours_impl<double>(PS_NB_ARGS); }
-extern "C" __global__ void ps_neighbours_f32(PS_NB_PARAMS) { neighbours_impl<float>(PS_NB_ARGS); }
+extern "C" __global__ void ps_neighbours(PS_NB_PARAMS) { neighbours_impl<double, false>(PS_NB_ARGS, nullptr, nullptr, 0); }
+extern "C" __global__ void ps_neighbours_f32(PS_NB_PARAMS) { neighbours_impl<float, false>(PS_NB_ARGS, nullptr, nullptr, 0); }
+#define PS_POOL_PARAMS unsigned int *offsets, unsigned long long *pool_state, unsigned long long pool_cap
+extern "C" __global__ void ps_neighbours_pooled(PS_NB_PARAMS, PS_POOL_PARAMS) { neighbours_impl<double, true>(PS_NB_ARGS, offsets, pool_state, pool_cap); }
+extern "C" __global__ void ps_neighbours_pooled_f32(PS_NB_PARAMS, PS_POOL_PARAMS) { neighbours_impl<float, true>(PS_NB_ARGS, offsets, pool_state, pool_cap); }

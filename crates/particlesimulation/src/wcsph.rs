@@ -51,6 +51,12 @@ pub struct WcsphParams {
     /// Relative pressure tolerance against rho0 g d.
     pub pressure_tolerance: f64,
     pub max_neighbours: u32,
+    /// Neighbour-list layout (M1-014 step 3). None (default): `max_neighbours` slots per particle. Some(k): one shared
+    /// pool of k entries per particle (all particles, walls included), so k must cover the mean list length (about
+    /// 122 in a full lattice at h_ratio 1.5); a build that needs more is an error, not a truncation. Results are
+    /// bit-identical in both. Remove the option (pooled only, k derived from h_ratio) once the pool has run a
+    /// full-length dam-break and a tank-drain case without exhausting.
+    pub neighbour_pool_entries: Option<u32>,
     /// Zhang et al. low-dissipation limiter on the Riemann pressure dissipation (false: full
     /// acoustic dissipation, beta = 1; see kernels/wcsph.cu and validation/runs/M1-001/NOTES.md).
     pub riemann_dissipation_limiter: bool,
@@ -265,6 +271,7 @@ impl Default for WcsphParams {
             residual_velocity_fraction: 0.01,
             pressure_tolerance: 0.02,
             max_neighbours: 192,
+            neighbour_pool_entries: None,
             hydrostatic_init: true,
             riemann_dissipation_limiter: false,
             wall_velocity: WallVelocity::Mirror,
@@ -637,7 +644,7 @@ impl Solver {
         pos.extend_from_slice(walls);
         let particles = gpu.upload(&pos)?;
         let n = particles.count;
-        let mut search = NeighbourSearch::new(gpu, domain, d.support_m, prm.max_neighbours, n)?;
+        let mut search = NeighbourSearch::with_layout(gpu, domain, d.support_m, prm.max_neighbours, n, prm.neighbour_pool_entries)?;
         if period_z > 0.0 { search.set_periodic_z(period_z)?; }
         search.use_f32 = prm.precision == Precision::F32;
         search.defer_overflow_check = true; // enforced at every guard readback in `step`
@@ -802,6 +809,7 @@ impl Solver {
         let (h, alpha, c0) = (self.d.h_m, wendland_alpha(self.d.h_m), self.d.c0_m_s);
         let (dt, damp) = (self.d.dt_s, self.damping_factor());
         let max_nb = self.search.max_neighbours;
+        let pooled: i32 = self.search.pool_entries().is_some().into();
         let wall_mode: i32 = match self.prm.wall_velocity { WallVelocity::Mirror => 0, WallVelocity::Shepard => 1, WallVelocity::Extrapolated => 2 };
         if wall_mode == 1 && nw > 0 {
             // SAFETY: argument order/types match ps_wall_ghost_velocity; lists cover all n_fluid + n_wall ids.
@@ -809,7 +817,7 @@ impl Solver {
                 let p = &self.particles;
                 let mut b = s.launch_builder(&self.f_ghost);
                 b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&n).arg(&nw)
-                    .arg(&self.search.counts).arg(&self.search.list).arg(&max_nb).arg(&h).arg(&alpha).arg(&self.period_z)
+                    .arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb).arg(&h).arg(&alpha).arg(&self.period_z)
                     .arg(&self.wvx).arg(&self.wvy).arg(&self.wvz).arg(&mut self.gvx).arg(&mut self.gvy).arg(&mut self.gvz);
                 b.launch(cfg(nw))?;
             }
@@ -870,6 +878,7 @@ impl Solver {
         s.memset_zeros(&mut self.max_u2)?;
         s.memset_zeros(&mut self.non_finite)?;
         let overflow = self.search.check_overflow(gpu);
+        self.timers.neighbour_pool = self.search.pool_entries().map(|e| (e, self.search.pool_used));
         self.timers.guard_readback_s += t_guard.elapsed().as_secs_f64();
         self.timers.guard_readbacks += 1;
         self.timers.collect()?;
@@ -898,6 +907,7 @@ impl Solver {
         let [gx, gy, gz] = self.gravity;
         let wall_accel: i32 = self.prm.wall_acceleration_pressure.into();
         let max_nb = self.search.max_neighbours;
+        let pooled: i32 = self.search.pool_entries().is_some().into();
         let limiter: i32 = self.prm.riemann_dissipation_limiter.into();
         let visc_form: i32 = match self.prm.viscosity_form { ViscosityForm::Morris => 0, ViscosityForm::MonaghanCentral => 1 };
         let loads: i32 = self.record_loads.into();
@@ -913,7 +923,7 @@ impl Solver {
         unsafe {
             let mut b = s.launch_builder(&self.f_rates);
             b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho)
-                .arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&max_nb)
+                .arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb)
                 .arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&rho0).arg(&c0).arg(&mu).arg(&gx).arg(&gy).arg(&gz).arg(&limiter).arg(&visc_form)
                 .arg(&self.wvx).arg(&self.wvy).arg(&self.wvz).arg(&self.wall_group)
                 .arg(&self.gvx).arg(&self.gvy).arg(&self.gvz).arg(&wall_mode)
@@ -949,13 +959,14 @@ impl Solver {
         let w_dp = wendland(dp, h);
         let max_shift = SHIFT_MAX_FRACTION * dp;
         let max_nb = self.search.max_neighbours;
+        let pooled: i32 = self.search.pool_entries().is_some().into();
         let p = &self.particles;
         // SAFETY: argument order/types match ps_particle_shift; fluid buffers hold n_fluid entries, positions and
         // neighbour lists cover fluid + wall ids.
         unsafe {
             let mut b = s.launch_builder(&self.f_shift);
             b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho).arg(&n)
-                .arg(&self.search.counts).arg(&self.search.list).arg(&max_nb).arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&self.period_z)
+                .arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb).arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&self.period_z)
                 .arg(&self.prm.particle_shifting).arg(&self.d.dt_s).arg(&w_dp).arg(&SHIFT_SURFACE_LO).arg(&SHIFT_SURFACE_HI).arg(&max_shift)
                 .arg(&self.removed).arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
             b.launch(cfg(n))?;
@@ -973,13 +984,14 @@ impl Solver {
         let wall_accel: i32 = self.prm.wall_acceleration_pressure.into();
         let clamp: i32 = self.prm.wall_pressure_non_negative.into();
         let max_nb = self.search.max_neighbours;
+        let pooled: i32 = self.search.pool_entries().is_some().into();
         let p = &self.particles;
         // SAFETY: argument order/types match ps_wall_pressure; wall buffers hold n_wall entries, positions and
         // neighbour lists cover fluid + wall ids, rho/removed hold n_fluid.
         unsafe {
             let mut b = s.launch_builder(&self.f_wall_p);
             b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.rho).arg(&n).arg(&nw)
-                .arg(&self.search.counts).arg(&self.search.list).arg(&max_nb).arg(&h).arg(&alpha).arg(&self.period_z)
+                .arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb).arg(&h).arg(&alpha).arg(&self.period_z)
                 .arg(&rho0).arg(&c0).arg(&gx).arg(&gy).arg(&gz).arg(&wall_accel).arg(&self.wax).arg(&self.way).arg(&self.waz)
                 .arg(&clamp).arg(&self.removed).arg(&mut self.pw);
             b.launch(cfg(nw))?;
