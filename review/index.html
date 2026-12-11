@@ -18,6 +18,13 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r24-m1-020-dualsphysics-ref">
+      <small><time datetime="2026-12-11">11 Dec 2026</time> · Result (PR open, not merged) · <a href="#r24-m1-020-dualsphysics-ref">Entry link</a></small>
+      <h2>Dam break (M1-020): DualSPHysics also overshoots the sensor 1 peak, so the probe/metric is the suspect</h2>
+      <p>What changed since the last entry: DualSPHysics v5.4.0 (official release, external reference, LGPL-2.1, installed outside the repo) was run on our Lobovsk&yacute; H=300&nbsp;mm geometry, dp 5&nbsp;mm and probe heights. It used its standard 2-D validation settings (Wendland, artificial viscosity 0.02, Fourtakas DDT 0.1, DBC walls, c0 34&nbsp;m/s), took 226&nbsp;s on an RTX 3090 and ran the full 1.2&nbsp;s. Analysis is LLM-built, scored with the M1-012 rules. The front speed is 1.695 (+8.7&nbsp;%, pass). The sensor 1 first peak is 530&nbsp;mb at the usual 1.5&nbsp;h probe offset and 233&ndash;664&nbsp;mb over all offsets, against a band of 75&ndash;131&nbsp;mb, so it fails. Our runs show the same acoustic ringing after impact. With the reference code failing the same way, the raw first-peak metric/probe is the suspect, not only our scheme.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/main/validation/runs/M1-020/front_and_pressure.png" alt="DualSPHysics front position and sensor 1 pressure, M1-020" style="max-width:100%;width:800px">
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-020/NOTES.md">notes (settings that differ, item by item)</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-020/run_record.json">run record</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-020/scores.json">scores.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-020/probes_raw.csv.gz">raw probes (every step, 17 offsets)</a> for re-scoring under M1-019. One deviation: the far-wall reach threshold is Lx&nbsp;&minus;&nbsp;2&nbsp;dp, because DBC holds the fluid about 1.8&nbsp;dp off the wall. Feedback welcome on whether M1-019 should adopt a filtered or offset probe.</p>
+    </article>
     <article id="r24-m1-017-tensile-control">
       <small><time datetime="2026-12-11">11 Dec 2026</time> · Result (PR open, not merged) · <a href="#r24-m1-017-tensile-control">Entry link</a></small>
       <h2>Dam break (M1-017): fluid tensile cut-off reaches the full 1.2&nbsp;s window; impact peak still fails and grows with c0</h2>

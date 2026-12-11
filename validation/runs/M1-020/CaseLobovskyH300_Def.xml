@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- M1-020 (R24/A5): Lobovsky H = 300 mm dam break, 2-D x-z, for DualSPHysics v5.4.0 (external reference solver).
+     Written for this repo (LLM-built); numerical settings are those of the official 2-D validation example
+     examples/main/01_DamBreak/CaseDambreakVal2D_Def.xml (v5.4.0). Changed from that example: geometry, dp,
+     rhop0 = 997 (our water), TimeMax = 1.2, TimeOut, and the gauges (probe positions of cases/dam_break/lobovsky_h300.json).
+     Geometry: boundary particle lines at x = 0, x = 1.61 and z = 0; fluid 0..0.6 x 0..0.3 on the dp grid (7200 particles). -->
+<case>
+    <casedef>
+        <constantsdef>
+            <gravity x="0" y="0" z="-9.81" />
+            <rhop0 value="997" />
+            <rhopgradient value="2" />
+            <hswl value="0" auto="true" />
+            <gamma value="7" />
+            <speedsystem value="0" auto="true" />
+            <coefsound value="20" />
+            <speedsound value="0" auto="true" />
+            <coefh value="1.0" />
+            <cflnumber value="0.2" />
+        </constantsdef>
+        <mkconfig boundcount="240" fluidcount="9" />
+        <geometry>
+            <definition dp="0.005">
+                <pointref x="0" y="0" z="0" />
+                <pointmin x="-0.05" y="0" z="-0.05" />
+                <pointmax x="1.7" y="0" z="0.7" />
+            </definition>
+            <commands>
+                <mainlist>
+                    <setdrawmode mode="full" />
+                    <setmkfluid mk="0" />
+                    <drawbox>
+                        <boxfill>solid</boxfill>
+                        <point x="0" y="-1" z="0" />
+                        <size x="0.6" y="2" z="0.3" />
+                    </drawbox>
+                    <setmkbound mk="0" />
+                    <drawbox>
+                        <boxfill>bottom | left | right | front | back</boxfill>
+                        <point x="0" y="-1" z="0" />
+                        <size x="1.61" y="2" z="0.6" />
+                    </drawbox>
+                </mainlist>
+            </commands>
+        </geometry>
+    </casedef>
+    <execution>
+        <special>
+            <gauges>
+                <default>
+                    <savevtkpart value="false" />
+                    <output value="true" />
+                </default>
+                <!-- Pressure probes: Shepard-normalised density (sum V W rho / sum V W, kept when sum V W >= kclimit = 0.05; the DualSPHysics default 0.5 would drop the points nearest the wall, where ours keeps a one-sided Shepard mean) at points on a line from the right-wall particle line
+                     (x = 1.61) into the fluid, 0..20 mm every 1.25 mm, at every step. p = B((rho/rho0)^7 - 1) in score.py.
+                     Offset 0 is the at-wall probe (as ours); DualSPHysics practice puts the probe about 1.5 h inside the fluid. -->
+                <mesh name="P_s1">
+                    <point x="1.61" y="0" z="0.003" />
+                    <vec1 x="-1" y="0" z="0" />
+                    <size1 length="0.02" distpt="0.00125" />
+                    <outputdata value="rhop" />
+                    <kclimit value="0.05" />
+                    <kcdummy value="0" />
+                    <computedt value="0" />
+                    <outputdt value="0" />
+                </mesh>
+                <mesh name="P_s2">
+                    <point x="1.61" y="0" z="0.015" />
+                    <vec1 x="-1" y="0" z="0" />
+                    <size1 length="0.02" distpt="0.00125" />
+                    <outputdata value="rhop" />
+                    <kclimit value="0.05" />
+                    <kcdummy value="0" />
+                    <computedt value="0" />
+                    <outputdt value="0" />
+                </mesh>
+                <mesh name="P_s3">
+                    <point x="1.61" y="0" z="0.03" />
+                    <vec1 x="-1" y="0" z="0" />
+                    <size1 length="0.02" distpt="0.00125" />
+                    <outputdata value="rhop" />
+                    <kclimit value="0.05" />
+                    <kcdummy value="0" />
+                    <computedt value="0" />
+                    <outputdt value="0" />
+                </mesh>
+                <mesh name="P_s4">
+                    <point x="1.61" y="0" z="0.08" />
+                    <vec1 x="-1" y="0" z="0" />
+                    <size1 length="0.02" distpt="0.00125" />
+                    <outputdata value="rhop" />
+                    <kclimit value="0.05" />
+                    <kcdummy value="0" />
+                    <computedt value="0" />
+                    <outputdt value="0" />
+                </mesh>
+            </gauges>
+        </special>
+        <parameters>
+            <parameter key="SavePosDouble" value="0" />
+            <parameter key="StepAlgorithm" value="1" />
+            <parameter key="VerletSteps" value="40" />
+            <parameter key="Kernel" value="2" />
+            <parameter key="ViscoTreatment" value="1" />
+            <parameter key="Visco" value="0.02" />
+            <parameter key="ViscoBoundFactor" value="1" />
+            <parameter key="DensityDT" value="2" />
+            <parameter key="DensityDTvalue" value="0.1" />
+            <parameter key="Shifting" value="0" />
+            <parameter key="ShiftCoef" value="-2" />
+            <parameter key="ShiftTFS" value="0" />
+            <parameter key="RigidAlgorithm" value="1" />
+            <parameter key="FtPause" value="0.0" />
+            <parameter key="CoefDtMin" value="0.05" />
+            <parameter key="DtIni" value="0" />
+            <parameter key="DtMin" value="0" />
+            <parameter key="DtFixed" value="0" />
+            <parameter key="DtFixedFile" value="NONE" />
+            <parameter key="DtAllParticles" value="0" />
+            <parameter key="TimeMax" value="1.2" />
+            <parameter key="TimeOut" value="0.002" />
+            <parameter key="PartsOutMax" value="1" />
+            <parameter key="RhopOutMin" value="700" />
+            <parameter key="RhopOutMax" value="1300" />
+            <simulationdomain>
+                <posmin x="default" y="default" z="default" />
+                <posmax x="default" y="default" z="default + 50%" />
+            </simulationdomain>
+        </parameters>
+    </execution>
+</case>
