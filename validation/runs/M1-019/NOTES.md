@@ -52,7 +52,7 @@ no impact (M1-012 without limiter, `_limiter`, `_c80`, `_limiter_delta_c80`; M1-
 | --- | --- | --- | --- | --- |
 | limiter_delta | 476 (M1-012) | 0.500 | 388 / 388 / 336 | 390 / 390 / 338 |
 | limiter_delta_shift | 1055 (M1-015) | 0.500 | 1079 / 1079 / 885 | 1064 / 1064 / 856 |
-| limiter_delta_adami_nn | 816 (M1-016) | 0.492 stop | 1053 / 1053 / 891 | 1053 / 1053 / 891 |
+| limiter_delta_adami_nn | 816 (M1-016) | 0.492 stop | 1053 / 1053 / 890 | 1053 / 1053 / 891 |
 | limiter_delta_shift_adami_nn | 1034 (M1-016) | 0.500 | 1133 / 1132 / 1083 | 1166 / 1166 / 1049 |
 | limiter_delta_shift_pairnn | 1080 (M1-016) | 0.500 | 864 / 864 / 811 | 953 / 953 / 887 |
 | …_pairnn_tc0 | 1208 (M1-017) | 0.447 stop | 1336 / 1336 / 1268 † | 1048 / 1048 / 1011 † |
@@ -69,29 +69,31 @@ line-probe CSVs reproduces every recorded raw peak exactly (`<scheme>@M1-0xx` ro
 
 ## Findings (LLM-built)
 
-- **The probe definition does not explain the failure.** The area probe moves the peak by −33 % to +10 % against the
-  line probe in the same run. The lowest value with either probe and any time treatment is limiter_delta at 336 mb
-  (line, 1 ms), 2.6x the band top (131 mb).
+- **No probe definition tried here brings a scheme into the band.** The area probe moves the peak by −33 % to +10 % against
+  the line probe in the same run. The lowest value with either probe and any time treatment is limiter_delta at 336 mb
+  (line, 1 ms), 2.6x the band top (131 mb). The −33 % to +10 % is not a measured sensor-area effect: the disk (±2.1 mm)
+  is small against the 15 mm kernel support, so the area probe acts as a point probe at the slab mid-plane, while the line
+  probe averages the whole z period. This run set cannot separate sensor area from z sampling.
 - **The DualSPHysics reference fails the same way under these time treatments** (`rescore_m1020.py`,
   `rescore_m1020.json`; sensor 1, 15 gauge offsets of 2.5–20 mm): raw 233–664 mb, 20 kHz 233–661 mb, 1 ms 168–567 mb,
   none in band. The area probe cannot be applied to it, because M1-020 stored point gauges only.
-- **The 20 kHz sampling is not the issue.** The solver step is 21–34 µs, so 50 µs bins hold one or two samples and
-  change the peak by < 0.2 %. The spike is a 1–2 ms pulse, wider than a sample, so a 1 ms mean only lowers it by
-  5–20 %. After the pulse, sensor 1 settles at about 60–100 mb, near the band (plot).
+- **The 20 kHz sampling is not the issue.** The solver step is 21–34 µs, so 50 µs bins hold one to three samples and
+  change the peak by < 0.2 %. A 1 ms mean lowers it by 3–20 %: the pulse is wider than a sample (full width at half
+  maximum about 1–4 ms in most runs, about 7 ms for limiter_delta; reviewer's measurement). 10–30 ms after the peak the
+  line-probe mean is 56–137 mb, around the band, with excursions up to 367 mb in five runs.
 - **The probe cannot resolve the sensor.** The 2h = 15 mm kernel support is 3.6× the 4.2 mm sensor, so any
   kernel-interpolated probe at dp = 5 mm averages over the whole corner. A probe that matches the sensor's area needs
   2h ≲ 4 mm (dp ≲ 1.4 mm), which is a resolution study (not in scope).
-- **The impact peak is very sensitive to tiny perturbations.** The reruns are not exact repeats: dt = end_time / steps,
-  so the shorter end time changed dt (c0 = 50: 3.4090909e-5 → 3.4090134e-5 s, 2e-5 relative). The histories differ from
-  step 1 on. The line peak then moves by −20 % to +29 % against the recorded run (e.g. shift_pairnn 1080 → 864 mb,
-  adami_nn 816 → 1053 mb), and the stops move too: tc0 reached 1.2 s in M1-017 but stopped at 0.447 s here, and c80
-  stopped at 0.363 s here against 0.527 s before. Some recorded runs also came from earlier code revisions. This is
-  **not** evidence of run-to-run nondeterminism: no exact repeat was made, and the only floating-point atomics are in
-  the probe readout, not the dynamics. One run per scheme is therefore not enough to rank schemes by peak, and a single
-  run that reaches 1.2 s does not show stability; a small ensemble is needed, as the experiment used 100 runs.
+- **Single runs do not give a stable peak.** The line peak of the reruns differs from the recorded runs by −20 % to +29 %
+  (e.g. shift_pairnn 1080 → 864 mb, adami_nn 816 → 1053 mb), and the stops move: tc0 reached 1.2 s in M1-017 but stopped
+  at 0.447 s here, and c80 stopped at 0.363 s here against 0.527 s before. **The cause is not isolated.** The reruns are
+  not exact repeats: dt = end_time / steps, so the shorter end time changed dt by 2e-5 relative (c0 = 50: 3.4090909e-5 →
+  3.4090134e-5 s); the code revision differs too, and in some cases the device. So this shows neither sensitivity to dt
+  alone nor run-to-run nondeterminism (the only floating-point atomics are in the probe readout). Until it is isolated,
+  one run per scheme should not be used to rank schemes by peak or to claim stability to 1.2 s.
 - Proposal for the operator (not a decision): keep the accepted metric. The failure is a ~10× acoustic first-contact
-  pulse, not a probe artefact. If the operator rules that a filter may be used, add a published filter first
-  (residual above). The next informative item is a first-impact resolution / c0 study with an ensemble of slightly perturbed runs.
+  pulse that the DualSPHysics reference shows too. If the operator rules that a filter may be used, add a published filter first
+  (residual above). The next informative item is a first-impact resolution / c0 study, after an exact-repeat and perturbed-dt check of one scheme.
 
 ## Run facts
 
@@ -104,3 +106,6 @@ line-probe CSVs reproduces every recorded raw peak exactly (`<scheme>@M1-0xx` ro
 - GPU gate: `cargo test --workspace --features gpu` passed (all suites, including gpu_dam_break_probes). **The gq
   broker was unreachable when it started, so it ran without a lease** on the default device; the stale lease
   52239971b7 was released afterwards.
+- Merged head 3f24557 (main with M1-014 and M1-020): GPU gate rerun under a gq lease; result in PR #62.
+- Test limit: the area-probe GPU test does not reach the periodic z wrap (sensors sit at mid-slab, 25 mm from the
+  boundary, reach 17 mm). No current case reaches it either; a thinner slab would need that test first.
