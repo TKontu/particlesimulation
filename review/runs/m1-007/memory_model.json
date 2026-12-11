@@ -1,0 +1,91 @@
+{
+ "bytes_per_particle": {
+  "every_particle": 820,
+  "fluid_extra": 196,
+  "wall_extra": 156,
+  "breakdown_every": {
+   "positions_f64x3": 24,
+   "sort_keys_vals_u32x4": 16,
+   "neighbour_counts_u32": 4,
+   "neighbour_list_u32xmax_nb": 768
+  },
+  "breakdown_fluid": {
+   "state_and_rates_f64x8": 64,
+   "removed_u32": 4,
+   "wall_load_f64x12": 96,
+   "collector_prev_pos_cap_x_f64x4": 32
+  },
+  "breakdown_wall": {
+   "wall_vectors_f64x19": 152,
+   "group_u32": 4
+  },
+  "neighbour_list_share_of_fluid_particle": 0.7559055118110236
+ },
+ "checks": [
+  {
+   "record": "validation/runs/M1-007/full/collector_fill19_f32_n50.json",
+   "fluid": 29000,
+   "wall": 70318,
+   "model_bytes_excl_cells": 98094368,
+   "measured_after_allocation_bytes": 102760448,
+   "measured_minus_model_bytes": 4666080,
+   "note": "difference = CUDA context/module overhead + cell table + allocation granularity"
+  },
+  {
+   "record": "validation/runs/M1-007/full/collector_fill27_f32_n50.json",
+   "fluid": 38248,
+   "wall": 70318,
+   "model_bytes_excl_cells": 107490336,
+   "measured_after_allocation_bytes": 136314880,
+   "measured_minus_model_bytes": 28824544,
+   "note": "difference = CUDA context/module overhead + cell table + allocation granularity"
+  },
+  {
+   "record": "validation/runs/M1-007/full/collector_fill27_f64_n1.json",
+   "fluid": 38248,
+   "wall": 70318,
+   "model_bytes_excl_cells": 107490336,
+   "measured_after_allocation_bytes": 136314880,
+   "measured_minus_model_bytes": 28824544,
+   "note": "difference = CUDA context/module overhead + cell table + allocation granularity"
+  }
+ ],
+ "projection": [
+  {
+   "particles": 1000000,
+   "wall_share": 0.3,
+   "bytes": 1004000000,
+   "GiB": 0.9350478649139404,
+   "fits_6GB_lane_cap": true,
+   "fits_12GB_A2000": true,
+   "fits_24GB_3090": true
+  },
+  {
+   "particles": 1000000,
+   "wall_share": 0.7,
+   "bytes": 988000000,
+   "GiB": 0.9201467037200928,
+   "fits_6GB_lane_cap": true,
+   "fits_12GB_A2000": true,
+   "fits_24GB_3090": true
+  },
+  {
+   "particles": 10000000,
+   "wall_share": 0.3,
+   "bytes": 10040000000,
+   "GiB": 9.350478649139404,
+   "fits_6GB_lane_cap": false,
+   "fits_12GB_A2000": true,
+   "fits_24GB_3090": true
+  },
+  {
+   "particles": 10000000,
+   "wall_share": 0.7,
+   "bytes": 9880000000,
+   "GiB": 9.201467037200928,
+   "fits_6GB_lane_cap": false,
+   "fits_12GB_A2000": true,
+   "fits_24GB_3090": true
+  }
+ ]
+}

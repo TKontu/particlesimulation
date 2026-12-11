@@ -1,0 +1,320 @@
+{
+ "basis": "LLM-built; tolerances declared in TOLERANCES.md (commit 078ccdf) before these runs",
+ "collector": {
+  "fill_19mm": {
+   "captured_count_f64": 242,
+   "captured_count_f32": 242,
+   "captured_mass_kg_f64": 0.0002178,
+   "captured_mass_kg_f32": 0.0002178,
+   "relative_difference": 0.0,
+   "tolerance": 0.063,
+   "pass": true,
+   "mass_balance_pass": [
+    true,
+    true
+   ],
+   "acceptance_pass": [
+    true,
+    true
+   ],
+   "max_speed_over_run_m_s": [
+    1.399810373013127,
+    1.3998118088893863
+   ],
+   "torque_mean_nm": [
+    -0.0018565419858439839,
+    -0.0018565420746750004
+   ]
+  },
+  "fill_27mm": {
+   "captured_count_f64": 4486,
+   "captured_count_f32": 4486,
+   "captured_mass_kg_f64": 0.0040374,
+   "captured_mass_kg_f32": 0.0040374,
+   "relative_difference": 0.0,
+   "tolerance": 0.137,
+   "pass": true,
+   "mass_balance_pass": [
+    true,
+    true
+   ],
+   "acceptance_pass": [
+    true,
+    true
+   ],
+   "max_speed_over_run_m_s": [
+    1.3592154901587605,
+    1.3592184412325736
+   ],
+   "torque_mean_nm": [
+    -0.003527980364948074,
+    -0.003528027039638873
+   ]
+  },
+  "difference_27_minus_19": {
+   "f64_kg": 0.0038196,
+   "f32_kg": 0.0038196,
+   "relative_difference": 0.0,
+   "tolerance": 0.14,
+   "pass": true
+  }
+ },
+ "regressions": {
+  "hydrostatic": {
+   "acceptance_f64": {
+    "final_count": 16000,
+    "final_count_inside_tank": 16000,
+    "final_mass_kg": 0.25000000000000006,
+    "initial_count": 16000,
+    "initial_mass_kg": 0.25000000000000006,
+    "mass_conserved": true,
+    "pass": true,
+    "pressure_within_tolerance": true,
+    "residual_velocity_m_s": 3.259545590513417e-05,
+    "residual_velocity_ok": true,
+    "residual_velocity_threshold_m_s": 0.009904544411531508
+   },
+   "acceptance_f32": {
+    "final_count": 16000,
+    "final_count_inside_tank": 16000,
+    "final_mass_kg": 0.25000000000000006,
+    "initial_count": 16000,
+    "initial_mass_kg": 0.25000000000000006,
+    "mass_conserved": true,
+    "pass": true,
+    "pressure_within_tolerance": true,
+    "residual_velocity_m_s": 3.259307111938046e-05,
+    "residual_velocity_ok": true,
+    "residual_velocity_threshold_m_s": 0.009904544411531508
+   }
+  },
+  "couette": {
+   "acceptance_f64": {
+    "fluid_conserved_inside_gap": true,
+    "pass": true,
+    "profile_max_abs_error_over_omega_r1": 0.0022949607453920905,
+    "profile_ok": true,
+    "profile_tolerance": 0.03,
+    "torque_ok": true,
+    "torque_relative_error": -0.005191706965280728,
+    "torque_tolerance": 0.03
+   },
+   "acceptance_f32": {
+    "fluid_conserved_inside_gap": true,
+    "pass": true,
+    "profile_max_abs_error_over_omega_r1": 0.0022949619162710225,
+    "profile_ok": true,
+    "profile_tolerance": 0.03,
+    "torque_ok": true,
+    "torque_relative_error": -0.005191729315990208,
+    "torque_tolerance": 0.03
+   }
+  }
+ },
+ "speed": {
+  "collector_fill19": {
+   "wall_s": [
+    429.831690753,
+    131.718680546
+   ],
+   "speedup_wall": 3.263255363409826,
+   "particle_steps_per_second": [
+    1789191.0171926578,
+    5838587.183018623
+   ],
+   "stage_ms_per_step": {
+    "collector": [
+     0.010655973739081998,
+     0.01388548465530026
+    ],
+    "integration": [
+     0.028975894877857705,
+     0.03690421044436084
+    ],
+    "neighbour_hash": [
+     0.06507463023322749,
+     0.08084010324688978
+    ],
+    "neighbour_list": [
+     7.562680745557259,
+     3.027729889711438
+    ],
+    "neighbour_sort": [
+     0.05358333334721763,
+     0.052704698149944496
+    ],
+    "rates": [
+     7.77168006246781,
+     1.9319973783201525
+    ],
+    "wall_kinematics": [
+     0.05210192375193568,
+     0.028543441318479818
+    ]
+   },
+   "host_s": {
+    "guard_readback": [
+     423.34920228800416,
+     119.28069239600003
+    ],
+    "io": [
+     0.7327264030000088,
+     7.2535089899990055
+    ]
+   }
+  },
+  "collector_fill27": {
+   "wall_s": [
+    591.433589617,
+    189.351171498
+   ],
+   "speedup_wall": 3.1234746790211805,
+   "particle_steps_per_second": [
+    1714983.2708298466,
+    5356706.821381949
+   ],
+   "stage_ms_per_step": {
+    "collector": [
+     0.012474409484864918,
+     0.01569984296482162
+    ],
+    "integration": [
+     0.03763958194113869,
+     0.04683793909587454
+    ],
+    "neighbour_hash": [
+     0.07055761536598125,
+     0.08875039326409326
+    ],
+    "neighbour_list": [
+     12.25239677160204,
+     5.0015245420964005
+    ],
+    "neighbour_sort": [
+     0.04949248296803351,
+     0.05361355423894772
+    ],
+    "rates": [
+     9.498183053823396,
+     2.3177166798489583
+    ],
+    "wall_kinematics": [
+     0.04915918839239268,
+     0.02820583420712094
+    ]
+   },
+   "host_s": {
+    "guard_readback": [
+     585.6056457310011,
+     177.55724428399975
+    ],
+    "io": [
+     0.7196427600000022,
+     9.887209888998845
+    ]
+   }
+  },
+  "hydrostatic": {
+   "wall_s": [
+    192.363344912,
+    50.40841004
+   ],
+   "speedup_wall": 3.8160962577346944,
+   "particle_steps_per_second": [
+    2050536.1880687154,
+    7825043.47363859
+   ],
+   "stage_ms_per_step": {
+    "collector": [
+     0.0019283021096911483,
+     0.002044985505104389
+    ],
+    "integration": [
+     0.0166719364544375,
+     0.019697947060500366
+    ],
+    "neighbour_hash": [
+     0.03698085253290684,
+     0.028265368309465872
+    ],
+    "neighbour_list": [
+     2.888536024242561,
+     1.0243740752123405
+    ],
+    "neighbour_sort": [
+     0.04828133429750629,
+     0.04559768167310867
+    ],
+    "rates": [
+     4.59691758413651,
+     0.9353066656036654
+    ],
+    "wall_kinematics": [
+     0.0035735795820201486,
+     0.0020628405783824836
+    ]
+   },
+   "host_s": {
+    "guard_readback": [
+     189.57331512399946,
+     49.40801141300005
+    ],
+    "io": [
+     0.016016225000000012,
+     0.012354584
+    ]
+   }
+  },
+  "couette": {
+   "wall_s": [
+    383.769146532,
+    82.607839874
+   ],
+   "speedup_wall": 4.645674637145275,
+   "particle_steps_per_second": [
+    1257461.899584367,
+    5841758.8540756125
+   ],
+   "stage_ms_per_step": {
+    "collector": [
+     0.001999002528478854,
+     0.0023539253400399105
+    ],
+    "integration": [
+     0.04691772176848755,
+     0.0646734601543652
+    ],
+    "neighbour_hash": [
+     0.050763779580090214,
+     0.055104796708990426
+    ],
+    "neighbour_list": [
+     18.387554756801823,
+     3.7949185035040762
+    ],
+    "neighbour_sort": [
+     0.08400453829910322,
+     0.0557973778563169
+    ],
+    "rates": [
+     14.75171318243736,
+     4.096985761060754
+    ],
+    "wall_kinematics": [
+     0.043836003938607586,
+     0.013007402677027146
+    ]
+   },
+   "host_s": {
+    "guard_readback": [
+     379.4687069970014,
+     81.48032850000011
+    ],
+    "io": [
+     1.520226739999989,
+     0.632025696999993
+    ]
+   }
+  }
+ }
+}
