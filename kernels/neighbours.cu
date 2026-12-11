@@ -57,9 +57,15 @@ __device__ __forceinline__ void neighbours_impl(const double *x, const double *y
                                          double period_z,
                                          unsigned int nx, unsigned int ny, unsigned int nz,
                                          double h2, unsigned int max_nb,
-                                         unsigned int *counts, unsigned int *list, unsigned int *max_count) {
+                                         unsigned int *counts, unsigned int *list, unsigned int *max_count,
+                                         unsigned int wall_from, unsigned int wall_mode) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n) return;
+    // M1-014: ids >= wall_from are walls. wall_mode 0: full list; 1: fluid neighbours only (the only ones the
+    // wall kernels read); 2: no list (count 0) when no wall kernel runs this step.
+    bool wall = i >= wall_from;
+    if (wall && wall_mode == 2) { counts[i] = 0; return; }
+    unsigned int j_end = (wall && wall_mode == 1) ? wall_from : 0xFFFFFFFFu;
     double xi = x[i], yi = y[i], zi = z[i];
     int cx = (int)cell_axis(xi, ox, cell, nx);
     int cy = (int)cell_axis(yi, oy, cell, ny);
@@ -83,7 +89,7 @@ __device__ __forceinline__ void neighbours_impl(const double *x, const double *y
                 unsigned int s1 = cell_end[key];
                 for (unsigned int s = s0; s < s1; ++s) {
                     unsigned int j = sorted_vals[s];
-                    if (j == i) continue;
+                    if (j == i || j >= j_end) continue;
                     R ddx = (R)x[j] - xi_r, ddy = (R)y[j] - yi_r, ddz = (R)z[j] - zi_r;
                     if (per) ddz -= (R)period_z * rint(ddz / (R)period_z);
                     R r2 = (ddx * ddx + ddy * ddy) + ddz * ddz;
@@ -102,8 +108,8 @@ __device__ __forceinline__ void neighbours_impl(const double *x, const double *y
 #define PS_NB_PARAMS const double *x, const double *y, const double *z, unsigned int n, const unsigned int *sorted_vals, \
     const unsigned int *cell_start, const unsigned int *cell_end, double ox, double oy, double oz, double cell, double cell_z, \
     double period_z, unsigned int nx, unsigned int ny, unsigned int nz, double h2, unsigned int max_nb, \
-    unsigned int *counts, unsigned int *list, unsigned int *max_count
+    unsigned int *counts, unsigned int *list, unsigned int *max_count, unsigned int wall_from, unsigned int wall_mode
 #define PS_NB_ARGS x, y, z, n, sorted_vals, cell_start, cell_end, ox, oy, oz, cell, cell_z, period_z, nx, ny, nz, h2, max_nb, \
-    counts, list, max_count
+    counts, list, max_count, wall_from, wall_mode
 extern "C" __global__ void ps_neighbours(PS_NB_PARAMS) { neighbours_impl<double>(PS_NB_ARGS); }
 extern "C" __global__ void ps_neighbours_f32(PS_NB_PARAMS) { neighbours_impl<float>(PS_NB_ARGS); }

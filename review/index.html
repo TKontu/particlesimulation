@@ -18,6 +18,21 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r24-m1-014-performance">
+      <small><time datetime="2026-12-11">11 Dec 2026</time> · Result (PR open, not merged) · <a href="#r24-m1-014-performance">Entry link</a></small>
+      <h2>Performance (M1-014): wall particles no longer build full neighbour lists, 1.03&ndash;1.46&times; faster with identical results; 10<sup>7</sup> particles is blocked by the stored list</h2>
+      <p>What changed since the last entry: code revision cac04b8, RTX 3090, 2 interleaved repeats against base 1fa1f1e (LLM-built). Wall particles now get fluid-only lists when a wall kernel needs them, and no list otherwise. Run records are identical to the base apart from timing, path and memory fields, and CSVs are byte-identical. Evidence is from cac04b8, before main (M1-013) was merged in; the gates were rerun on the merged head. The sorted traversal (step 2) was slower and is reverted (negative result). Step 3 (no stored list) was not attempted.</p>
+      <table>
+        <tr><th>case</th><th>particles</th><th>particle-steps/s base &rarr; final</th><th>neighbour list ms/step</th></tr>
+        <tr><td>gear 19&nbsp;mm f32</td><td>99&nbsp;318</td><td>6.78e7 &rarr; 9.89e7 (1.46&times;)</td><td>0.825 &rarr; 0.394</td></tr>
+        <tr><td>gear 19&nbsp;mm f64</td><td>99&nbsp;318</td><td>1.83e7 &rarr; 2.37e7 (1.29&times;)</td><td>2.44 &rarr; 1.27</td></tr>
+        <tr><td>dam break Adami</td><td>98&nbsp;880</td><td>5.16e6 &rarr; 5.52e6 (1.07&times;)</td><td>7.27 &rarr; 6.26</td></tr>
+        <tr><td>hydrostatic</td><td>31&nbsp;276</td><td>1.22e7 &rarr; 1.50e7 (1.23&times;)</td><td>1.01 &rarr; 0.533</td></tr>
+        <tr><td>dam break dp&nbsp;2&nbsp;mm</td><td>1&nbsp;291&nbsp;650</td><td>5.95e6 &rarr; 6.11e6 (1.03&times;)</td><td>73.8 &rarr; 69.1</td></tr>
+      </table>
+      <p>Budget, on the 1.29M dam break in f64: 0.211&nbsp;s per step at dt&nbsp;=&nbsp;1.36e-5&nbsp;s. That extrapolates to about 4.3&nbsp;h per simulated second, or 13&nbsp;h for 3&nbsp;s. At 10<sup>7</sup> particles the extrapolation is about 66&nbsp;h per simulated second (untested). The stored neighbour list (768&nbsp;B/particle) caps a run at 2.8M particles, so 10<sup>7</sup> needs step&nbsp;3.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/a4a0898f72e490a035648b3cedbe2ddd478fa722/validation/runs/M1-014/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/a4a0898f72e490a035648b3cedbe2ddd478fa722/validation/runs/M1-014/final_vs_base/comparison.json">comparison.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/a4a0898f72e490a035648b3cedbe2ddd478fa722/validation/runs/M1-014/step2_vs_step1/comparison.json">step 2 (reverted)</a>. Next check: step 3 after M1-017 lands in wcsph.cu, and f32 at target scale. Feedback welcome on whether 10<sup>7</sup> should run in f32 by default.</p>
+    </article>
     <article id="r24-m1-013-case-schema">
       <small><time datetime="2026-12-11">11 Dec 2026</time> · Result (PR open, not merged) · <a href="#r24-m1-013-case-schema">Entry link</a></small>
       <h2>Case schema (M1-013): N moving bodies and data-driven cases; old runs reproduce bit for bit</h2>

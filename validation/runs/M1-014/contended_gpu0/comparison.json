@@ -1,0 +1,862 @@
+{
+ "gear19_f32": {
+  "base": {
+   "identical_record": true,
+   "identical_csv": true,
+   "performance": {
+    "all_particle_steps_per_second": 33778620.26694956,
+    "all_particles": 99318,
+    "fluid_particles": 29000,
+    "gpu_stage_sum_s_estimate": 15.407483186598846,
+    "guard_interval_steps": 50,
+    "method": "GPU stages: CUDA event intervals on the steps that read the guard back (every guard_interval_steps, load-recording and last steps), mean per sampled step x steps; the sample over-represents load-recording steps (wall-load writes add to rates). Host stages: wall clock.",
+    "particle_steps_per_second": 9863065.987449778,
+    "particle_steps_per_second_definition": "fluid particles * steps / wall_time_s of the step loop (the M1-003 basis: 38 248 particles * 11 264 steps / 204 s ~ 2.1e6)",
+    "precision": "f32",
+    "stages": {
+     "collector": {
+      "fraction_of_wall": 0.0008945536405595046,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.0026302222462300773,
+      "total_s_estimate": 0.013887573460094808
+     },
+     "guard_readback": {
+      "kind": "host wall clock, every readback (includes the wait for the stream)",
+      "readbacks": 504,
+      "total_s": 14.138455448000013
+     },
+     "integration": {
+      "fraction_of_wall": 0.012004198747520135,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.035295491698124105,
+      "total_s_estimate": 0.18636019616609528
+     },
+     "io": {
+      "kind": "host wall clock, run loop outside Solver::step (CSV rows, frames, wall-load readback, history)",
+      "total_s": 1.091971687999995
+     },
+     "neighbour_hash": {
+      "fraction_of_wall": 0.008924028558271737,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.026238983752028572,
+      "total_s_estimate": 0.13854183421071084
+     },
+     "neighbour_list": {
+      "fraction_of_wall": 0.6213020698559305,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 1.826790984542597,
+      "total_s_estimate": 9.645456398384912
+     },
+     "neighbour_sort": {
+      "fraction_of_wall": 0.01213305060808141,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.03567434995183869,
+      "total_s_estimate": 0.1883605677457083
+     },
+     "rates": {
+      "fraction_of_wall": 0.32486142943155266,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.9551777779346421,
+      "total_s_estimate": 5.04333866749491
+     },
+     "wall_kinematics": {
+      "fraction_of_wall": 0.012337718334856652,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.036276126730381435,
+      "total_s_estimate": 0.19153794913641398
+     }
+    },
+    "steps": 5280,
+    "timed_gpu_steps": 504,
+    "wall_time_s": 15.524584363
+   }
+  },
+  "step1": {
+   "identical_record": true,
+   "identical_csv": true,
+   "performance": {
+    "all_particle_steps_per_second": 50771385.17839283,
+    "all_particles": 99318,
+    "fluid_particles": 29000,
+    "gpu_stage_sum_s_estimate": 8.233696031857148,
+    "guard_interval_steps": 50,
+    "method": "GPU stages: CUDA event intervals on the steps that read the guard back (every guard_interval_steps, load-recording and last steps), mean per sampled step x steps; the sample over-represents load-recording steps (wall-load writes add to rates). Host stages: wall clock.",
+    "particle_steps_per_second": 14824806.884687489,
+    "particle_steps_per_second_definition": "fluid particles * steps / wall_time_s of the step loop (the M1-003 basis: 38 248 particles * 11 264 steps / 204 s ~ 2.1e6)",
+    "precision": "f32",
+    "stages": {
+     "collector": {
+      "fraction_of_wall": 0.0013305162847973965,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.0026027301778196402,
+      "total_s_estimate": 0.013742415338887702
+     },
+     "guard_readback": {
+      "kind": "host wall clock, every readback (includes the wait for the stream)",
+      "readbacks": 504,
+      "total_s": 8.850153649999998
+     },
+     "integration": {
+      "fraction_of_wall": 0.018061077472352378,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.03533072982146035,
+      "total_s_estimate": 0.18654625345731066
+     },
+     "io": {
+      "kind": "host wall clock, run loop outside Solver::step (CSV rows, frames, wall-load readback, history)",
+      "total_s": 0.997896827999997
+     },
+     "neighbour_hash": {
+      "fraction_of_wall": 0.01720005410714645,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.033646412596609145,
+      "total_s_estimate": 0.17765305851009627
+     },
+     "neighbour_list": {
+      "fraction_of_wall": 0.28750479080880265,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.5624113014293095,
+      "total_s_estimate": 2.969531671546754
+     },
+     "neighbour_sort": {
+      "fraction_of_wall": 0.023646046184211008,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.04625593740788717,
+      "total_s_estimate": 0.24423134951364425
+     },
+     "rates": {
+      "fraction_of_wall": 0.4324598861915978,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.8459696505396139,
+      "total_s_estimate": 4.466719754849161
+     },
+     "wall_kinematics": {
+      "fraction_of_wall": 0.016969478608223343,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.03319536527297238,
+      "total_s_estimate": 0.17527152864129417
+     }
+    },
+    "steps": 5280,
+    "timed_gpu_steps": 504,
+    "wall_time_s": 10.328633701
+   }
+  },
+  "step12": {
+   "identical_record": true,
+   "identical_csv": true,
+   "performance": {
+    "all_particle_steps_per_second": 85516920.8820249,
+    "all_particles": 99318,
+    "fluid_particles": 29000,
+    "gpu_stage_sum_s_estimate": 6.384704402321174,
+    "guard_interval_steps": 50,
+    "method": "GPU stages: CUDA event intervals on the steps that read the guard back (every guard_interval_steps, load-recording and last steps), mean per sampled step x steps; the sample over-represents load-recording steps (wall-load writes add to rates). Host stages: wall clock.",
+    "particle_steps_per_second": 24970203.846017055,
+    "particle_steps_per_second_definition": "fluid particles * steps / wall_time_s of the step loop (the M1-003 basis: 38 248 particles * 11 264 steps / 204 s ~ 2.1e6)",
+    "precision": "f32",
+    "stages": {
+     "collector": {
+      "fraction_of_wall": 0.0021829999319842924,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.0025353016105890717,
+      "total_s_estimate": 0.0133863925039103
+     },
+     "guard_readback": {
+      "kind": "host wall clock, every readback (includes the wait for the stream)",
+      "readbacks": 504,
+      "total_s": 5.198099205000001
+     },
+     "integration": {
+      "fraction_of_wall": 0.018288576175912032,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.021240063251868363,
+      "total_s_estimate": 0.11214753396986495
+     },
+     "io": {
+      "kind": "host wall clock, run loop outside Solver::step (CSV rows, frames, wall-load readback, history)",
+      "total_s": 0.44534005000000765
+     },
+     "neighbour_hash": {
+      "fraction_of_wall": 0.01819028070917545,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.021125904450725232,
+      "total_s_estimate": 0.11154477549982923
+     },
+     "neighbour_list": {
+      "fraction_of_wall": 0.4137350386222015,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.4805053332377048,
+      "total_s_estimate": 2.5370681594950812
+     },
+     "neighbour_sort": {
+      "fraction_of_wall": 0.03129341997658717,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.03634368325214064,
+      "total_s_estimate": 0.1918946475713026
+     },
+     "rates": {
+      "fraction_of_wall": 0.5498395707093826,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.6385749851663908,
+      "total_s_estimate": 3.371675921678543
+     },
+     "wall_kinematics": {
+      "fraction_of_wall": 0.007662449445043026,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.008899047652015551,
+      "total_s_estimate": 0.046986971602642105
+     }
+    },
+    "steps": 5280,
+    "timed_gpu_steps": 504,
+    "wall_time_s": 6.13210853
+   }
+  }
+ },
+ "gear19_f64": {
+  "base": {
+   "identical_record": true,
+   "identical_csv": true,
+   "performance": {
+    "all_particle_steps_per_second": 18734890.51959925,
+    "all_particles": 99318,
+    "fluid_particles": 29000,
+    "gpu_stage_sum_s_estimate": 27.393063972497355,
+    "guard_interval_steps": 1,
+    "method": "GPU stages: CUDA event intervals on the steps that read the guard back (every guard_interval_steps, load-recording and last steps), mean per sampled step x steps; the sample over-represents load-recording steps (wall-load writes add to rates). Host stages: wall clock.",
+    "particle_steps_per_second": 5470426.559821768,
+    "particle_steps_per_second_definition": "fluid particles * steps / wall_time_s of the step loop (the M1-003 basis: 38 248 particles * 11 264 steps / 204 s ~ 2.1e6)",
+    "precision": "f64",
+    "stages": {
+     "collector": {
+      "fraction_of_wall": 0.00046892931345175103,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.002485903053699682,
+      "total_s_estimate": 0.013125568123534322
+     },
+     "guard_readback": {
+      "kind": "host wall clock, every readback (includes the wait for the stream)",
+      "readbacks": 5280,
+      "total_s": 27.21325722800003
+     },
+     "integration": {
+      "fraction_of_wall": 0.003935374497681092,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.020862332979838052,
+      "total_s_estimate": 0.1101531181335449
+     },
+     "io": {
+      "kind": "host wall clock, run loop outside Solver::step (CSV rows, frames, wall-load readback, history)",
+      "total_s": 0.2718381840000062
+     },
+     "neighbour_hash": {
+      "fraction_of_wall": 0.004011189935618763,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.02126424820091801,
+      "total_s_estimate": 0.1122752305008471
+     },
+     "neighbour_list": {
+      "fraction_of_wall": 0.45173799302611495,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 2.3947678767822005,
+      "total_s_estimate": 12.64437438941002
+     },
+     "neighbour_sort": {
+      "fraction_of_wall": 0.007334809766378139,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.03888352780151322,
+      "total_s_estimate": 0.2053050267919898
+     },
+     "rates": {
+      "fraction_of_wall": 0.5080807683508054,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 2.6934539968768756,
+      "total_s_estimate": 14.221437103509903
+     },
+     "wall_kinematics": {
+      "fraction_of_wall": 0.0030865301337635125,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.016362412126424412,
+      "total_s_estimate": 0.0863935360275209
+     }
+    },
+    "steps": 5280,
+    "timed_gpu_steps": 5280,
+    "wall_time_s": 27.990504639
+   }
+  },
+  "step1": {
+   "identical_record": true,
+   "identical_csv": true,
+   "performance": {
+    "all_particle_steps_per_second": 24056656.488111675,
+    "all_particles": 99318,
+    "fluid_particles": 29000,
+    "gpu_stage_sum_s_estimate": 21.28575887989753,
+    "guard_interval_steps": 1,
+    "method": "GPU stages: CUDA event intervals on the steps that read the guard back (every guard_interval_steps, load-recording and last steps), mean per sampled step x steps; the sample over-represents load-recording steps (wall-load writes add to rates). Host stages: wall clock.",
+    "particle_steps_per_second": 7024336.355496875,
+    "particle_steps_per_second_definition": "fluid particles * steps / wall_time_s of the step loop (the M1-003 basis: 38 248 particles * 11 264 steps / 204 s ~ 2.1e6)",
+    "precision": "f64",
+    "stages": {
+     "collector": {
+      "fraction_of_wall": 0.0005993527899527492,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.0024744303275039065,
+      "total_s_estimate": 0.013064992129220625
+     },
+     "guard_readback": {
+      "kind": "host wall clock, every readback (includes the wait for the stream)",
+      "readbacks": 5280,
+      "total_s": 21.070191175000012
+     },
+     "integration": {
+      "fraction_of_wall": 0.00505614071136458,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.020874296618046972,
+      "total_s_estimate": 0.11021628614328802
+     },
+     "io": {
+      "kind": "host wall clock, run loop outside Solver::step (CSV rows, frames, wall-load readback, history)",
+      "total_s": 0.2595595330000071
+     },
+     "neighbour_hash": {
+      "fraction_of_wall": 0.005155481138232756,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.021284423957254286,
+      "total_s_estimate": 0.11238175849430262
+     },
+     "neighbour_list": {
+      "fraction_of_wall": 0.3014827786532814,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 1.2446728257970376,
+      "total_s_estimate": 6.571872520208359
+     },
+     "neighbour_sort": {
+      "fraction_of_wall": 0.00892560784055561,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.03684940673058119,
+      "total_s_estimate": 0.19456486753746868
+     },
+     "rates": {
+      "fraction_of_wall": 0.6519763297643061,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 2.6916868165586934,
+      "total_s_estimate": 14.2121063914299
+     },
+     "wall_kinematics": {
+      "fraction_of_wall": 0.0032824305391190075,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.013551527264203425,
+      "total_s_estimate": 0.07155206395499408
+     }
+    },
+    "steps": 5280,
+    "timed_gpu_steps": 5280,
+    "wall_time_s": 21.798500563
+   }
+  },
+  "step12": {
+   "identical_record": true,
+   "identical_csv": true,
+   "performance": {
+    "all_particle_steps_per_second": 22148343.957118083,
+    "all_particles": 99318,
+    "fluid_particles": 29000,
+    "gpu_stage_sum_s_estimate": 23.08610470995342,
+    "guard_interval_steps": 1,
+    "method": "GPU stages: CUDA event intervals on the steps that read the guard back (every guard_interval_steps, load-recording and last steps), mean per sampled step x steps; the sample over-represents load-recording steps (wall-load writes add to rates). Host stages: wall clock.",
+    "particle_steps_per_second": 6467125.543772774,
+    "particle_steps_per_second_definition": "fluid particles * steps / wall_time_s of the step loop (the M1-003 basis: 38 248 particles * 11 264 steps / 204 s ~ 2.1e6)",
+    "precision": "f64",
+    "stages": {
+     "collector": {
+      "fraction_of_wall": 0.0005544347200104265,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.0024862060851415717,
+      "total_s_estimate": 0.0131271681295475
+     },
+     "guard_readback": {
+      "kind": "host wall clock, every readback (includes the wait for the stream)",
+      "readbacks": 5280,
+      "total_s": 22.85241855699993
+     },
+     "integration": {
+      "fraction_of_wall": 0.0046483399958229706,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.020844169324757814,
+      "total_s_estimate": 0.11005721403472125
+     },
+     "io": {
+      "kind": "host wall clock, run loop outside Solver::step (CSV rows, frames, wall-load readback, history)",
+      "total_s": 0.3125223130000042
+     },
+     "neighbour_hash": {
+      "fraction_of_wall": 0.004759555655984902,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.02134288457666778,
+      "total_s_estimate": 0.11269043056480588
+     },
+     "neighbour_list": {
+      "fraction_of_wall": 0.3526484246139908,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 1.581352371248332,
+      "total_s_estimate": 8.349540520191193
+     },
+     "neighbour_sort": {
+      "fraction_of_wall": 0.008457444701502573,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.03792502475535554,
+      "total_s_estimate": 0.20024413070827723
+     },
+     "rates": {
+      "fraction_of_wall": 0.6004486114047644,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 2.692542399691813,
+      "total_s_estimate": 14.216623870372771
+     },
+     "wall_kinematics": {
+      "fraction_of_wall": 0.003540251838649565,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.01587526059698906,
+      "total_s_estimate": 0.08382137595210225
+     }
+    },
+    "steps": 5280,
+    "timed_gpu_steps": 5280,
+    "wall_time_s": 23.67667041
+   }
+  }
+ },
+ "dam_adami": {
+  "base": {
+   "identical_record": true,
+   "identical_csv": true,
+   "performance": {
+    "all_particle_steps_per_second": 2711081.9877579547,
+    "all_particles": 98880,
+    "fluid_particles": 72000,
+    "gpu_stage_sum_s_estimate": 106.82216877892242,
+    "guard_interval_steps": 20,
+    "method": "GPU stages: CUDA event intervals on the steps that read the guard back (every guard_interval_steps, load-recording and last steps), mean per sampled step x steps; the sample over-represents load-recording steps (wall-load writes add to rates). Host stages: wall clock.",
+    "particle_steps_per_second": 1974088.826037346,
+    "particle_steps_per_second_definition": "fluid particles * steps / wall_time_s of the step loop (the M1-003 basis: 38 248 particles * 11 264 steps / 204 s ~ 2.1e6)",
+    "precision": "f64",
+    "stages": {
+     "collector": {
+      "fraction_of_wall": 4.915675143847007e-05,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.0017928707446636899,
+      "total_s_estimate": 0.005260282764843266
+     },
+     "guard_readback": {
+      "kind": "host wall clock, every readback (includes the wait for the stream)",
+      "readbacks": 147,
+      "total_s": 5.588994880000001
+     },
+     "integration": {
+      "fraction_of_wall": 0.19076214511396286,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 6.9575767144053975,
+      "total_s_estimate": 20.41353008006544
+     },
+     "io": {
+      "kind": "host wall clock, run loop outside Solver::step (CSV rows, frames, wall-load readback, history)",
+      "total_s": 101.15742148300022
+     },
+     "neighbour_hash": {
+      "fraction_of_wall": 0.044821879213796476,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 1.6347670179924794,
+      "total_s_estimate": 4.796406430789935
+     },
+     "neighbour_list": {
+      "fraction_of_wall": 0.35486294727717943,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 12.94274698633726,
+      "total_s_estimate": 37.97401965791352
+     },
+     "neighbour_sort": {
+      "fraction_of_wall": 0.0009843287575637477,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.035900953194113815,
+      "total_s_estimate": 0.10533339667152992
+     },
+     "rates": {
+      "fraction_of_wall": 0.40666879328121963,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 14.832236893323003,
+      "total_s_estimate": 43.517783045009686
+     },
+     "wall_kinematics": {
+      "fraction_of_wall": 9.191524686282141e-05,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.0033523809500545466,
+      "total_s_estimate": 0.00983588570746004
+     }
+    },
+    "steps": 2934,
+    "timed_gpu_steps": 147,
+    "wall_time_s": 107.010382316
+   }
+  },
+  "step1": {
+   "identical_record": false,
+   "identical_csv": true,
+   "performance": {
+    "all_particle_steps_per_second": 3079613.7692501848,
+    "all_particles": 98880,
+    "fluid_particles": 72000,
+    "gpu_stage_sum_s_estimate": 92.08634105333525,
+    "guard_interval_steps": 20,
+    "method": "GPU stages: CUDA event intervals on the steps that read the guard back (every guard_interval_steps, load-recording and last steps), mean per sampled step x steps; the sample over-represents load-recording steps (wall-load writes add to rates). Host stages: wall clock.",
+    "particle_steps_per_second": 2242437.2106190664,
+    "particle_steps_per_second_definition": "fluid particles * steps / wall_time_s of the step loop (the M1-003 basis: 38 248 particles * 11 264 steps / 204 s ~ 2.1e6)",
+    "precision": "f64",
+    "stages": {
+     "collector": {
+      "fraction_of_wall": 5.737791711318215e-05,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.0018422857115399979,
+      "total_s_estimate": 0.0054052662776583535
+     },
+     "guard_readback": {
+      "kind": "host wall clock, every readback (includes the wait for the stream)",
+      "readbacks": 147,
+      "total_s": 4.903213783999999
+     },
+     "integration": {
+      "fraction_of_wall": 0.1936967295111714,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 6.219199564992165,
+      "total_s_estimate": 18.24713152368701
+     },
+     "io": {
+      "kind": "host wall clock, run loop outside Solver::step (CSV rows, frames, wall-load readback, history)",
+      "total_s": 88.76973073600023
+     },
+     "neighbour_hash": {
+      "fraction_of_wall": 0.03943150420920695,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 1.2660636782240706,
+      "total_s_estimate": 3.7146308319094232
+     },
+     "neighbour_list": {
+      "fraction_of_wall": 0.313668334168969,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 10.071238540467762,
+      "total_s_estimate": 29.549013877732413
+     },
+     "neighbour_sort": {
+      "fraction_of_wall": 0.003512717750475934,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.11278606903086714,
+      "total_s_estimate": 0.3309143265365642
+     },
+     "rates": {
+      "fraction_of_wall": 0.42698260139854577,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 13.709524242245422,
+      "total_s_estimate": 40.223744126748066
+     },
+     "wall_kinematics": {
+      "fraction_of_wall": 0.00016454709365962473,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.005283265318373078,
+      "total_s_estimate": 0.015501100444106613
+     }
+    },
+    "steps": 2934,
+    "timed_gpu_steps": 147,
+    "wall_time_s": 94.204644393
+   }
+  },
+  "step12": {
+   "identical_record": false,
+   "identical_csv": true,
+   "performance": {
+    "all_particle_steps_per_second": 5455427.722224275,
+    "all_particles": 98880,
+    "fluid_particles": 72000,
+    "gpu_stage_sum_s_estimate": 51.6866041192686,
+    "guard_interval_steps": 20,
+    "method": "GPU stages: CUDA event intervals on the steps that read the guard back (every guard_interval_steps, load-recording and last steps), mean per sampled step x steps; the sample over-represents load-recording steps (wall-load writes add to rates). Host stages: wall clock.",
+    "particle_steps_per_second": 3972398.8268623357,
+    "particle_steps_per_second_definition": "fluid particles * steps / wall_time_s of the step loop (the M1-003 basis: 38 248 particles * 11 264 steps / 204 s ~ 2.1e6)",
+    "precision": "f64",
+    "stages": {
+     "collector": {
+      "fraction_of_wall": 9.96372503896663e-05,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.0018059319672396495,
+      "total_s_estimate": 0.005298604391881131
+     },
+     "guard_readback": {
+      "kind": "host wall clock, every readback (includes the wait for the stream)",
+      "readbacks": 147,
+      "total_s": 2.623160207999999
+     },
+     "integration": {
+      "fraction_of_wall": 0.19814895866960955,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 3.5914634068806968,
+      "total_s_estimate": 10.537353635787964
+     },
+     "io": {
+      "kind": "host wall clock, run loop outside Solver::step (CSV rows, frames, wall-load readback, history)",
+      "total_s": 50.041817992000034
+     },
+     "neighbour_hash": {
+      "fraction_of_wall": 0.0023811693537285693,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.0431588571391949,
+      "total_s_estimate": 0.12662808684639784
+     },
+     "neighbour_list": {
+      "fraction_of_wall": 0.339559954906817,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 6.154547370209986,
+      "total_s_estimate": 18.0574419841961
+     },
+     "neighbour_sort": {
+      "fraction_of_wall": 0.00392456188753303,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.0711329522080162,
+      "total_s_estimate": 0.20870408177831953
+     },
+     "rates": {
+      "fraction_of_wall": 0.4275914833153421,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 7.750124834021744,
+      "total_s_estimate": 22.738866263019798
+     },
+     "wall_kinematics": {
+      "fraction_of_wall": 0.00023151008371153687,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.004196136076396116,
+      "total_s_estimate": 0.012311463248146203
+     }
+    },
+    "steps": 2934,
+    "timed_gpu_steps": 147,
+    "wall_time_s": 53.178950354
+   }
+  }
+ },
+ "hydro": {
+  "base": {
+   "identical_record": true,
+   "identical_csv": null,
+   "performance": {
+    "all_particle_steps_per_second": 5104044.421721179,
+    "all_particles": 31276,
+    "fluid_particles": 16000,
+    "gpu_stage_sum_s_estimate": 17.60233675526944,
+    "guard_interval_steps": 1,
+    "method": "GPU stages: CUDA event intervals on the steps that read the guard back (every guard_interval_steps, load-recording and last steps), mean per sampled step x steps; the sample over-represents load-recording steps (wall-load writes add to rates). Host stages: wall clock.",
+    "particle_steps_per_second": 2611098.310127218,
+    "particle_steps_per_second_definition": "fluid particles * steps / wall_time_s of the step loop (the M1-003 basis: 38 248 particles * 11 264 steps / 204 s ~ 2.1e6)",
+    "precision": "f64",
+    "stages": {
+     "collector": {
+      "fraction_of_wall": 0.00037299468097063093,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.0022855956332181633,
+      "total_s_estimate": 0.011270272067398763
+     },
+     "guard_readback": {
+      "kind": "host wall clock, every readback (includes the wait for the stream)",
+      "readbacks": 4931,
+      "total_s": 29.308559556000024
+     },
+     "integration": {
+      "fraction_of_wall": 0.002201138385474781,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.013487892826938637,
+      "total_s_estimate": 0.06650879952963441
+     },
+     "io": {
+      "kind": "host wall clock, run loop outside Solver::step (CSV rows, frames, wall-load readback, history)",
+      "total_s": 0.04767918499999997
+     },
+     "neighbour_hash": {
+      "fraction_of_wall": 0.0045006396457391825,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.027578522820275748,
+      "total_s_estimate": 0.1359896960267797
+     },
+     "neighbour_list": {
+      "fraction_of_wall": 0.16263923669963948,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.9966027617962214,
+      "total_s_estimate": 4.914248218417168
+     },
+     "neighbour_sort": {
+      "fraction_of_wall": 0.009935223344973414,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.06087996491860531,
+      "total_s_estimate": 0.3001991070136428
+     },
+     "rates": {
+      "fraction_of_wall": 0.4024392985417274,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 2.4660231105407577,
+      "total_s_estimate": 12.159959958076477
+     },
+     "wall_kinematics": {
+      "fraction_of_wall": 0.000468654819583119,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.0028717712712106056,
+      "total_s_estimate": 0.014160704138339496
+     }
+    },
+    "steps": 4931,
+    "timed_gpu_steps": 4931,
+    "wall_time_s": 30.215637494
+   }
+  },
+  "step1": {
+   "identical_record": true,
+   "identical_csv": null,
+   "performance": {
+    "all_particle_steps_per_second": 6876836.029422047,
+    "all_particles": 31276,
+    "fluid_particles": 16000,
+    "gpu_stage_sum_s_estimate": 10.160602159275903,
+    "guard_interval_steps": 1,
+    "method": "GPU stages: CUDA event intervals on the steps that read the guard back (every guard_interval_steps, load-recording and last steps), mean per sampled step x steps; the sample over-represents load-recording steps (wall-load writes add to rates). Host stages: wall clock.",
+    "particle_steps_per_second": 3518013.060198003,
+    "particle_steps_per_second_definition": "fluid particles * steps / wall_time_s of the step loop (the M1-003 basis: 38 248 particles * 11 264 steps / 204 s ~ 2.1e6)",
+    "precision": "f64",
+    "stages": {
+     "collector": {
+      "fraction_of_wall": 0.0003944740686430201,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.0017940766535793047,
+      "total_s_estimate": 0.008846591978799551
+     },
+     "guard_readback": {
+      "kind": "host wall clock, every readback (includes the wait for the stream)",
+      "readbacks": 4931,
+      "total_s": 21.481868880000025
+     },
+     "integration": {
+      "fraction_of_wall": 0.003572453418012533,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.016247595932740357,
+      "total_s_estimate": 0.0801168955443427
+     },
+     "io": {
+      "kind": "host wall clock, run loop outside Solver::step (CSV rows, frames, wall-load readback, history)",
+      "total_s": 0.07127763900000003
+     },
+     "neighbour_hash": {
+      "fraction_of_wall": 0.006117534422492788,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.027822679758436043,
+      "total_s_estimate": 0.13719363388884812
+     },
+     "neighbour_list": {
+      "fraction_of_wall": 0.11653919735952598,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.5300228071488369,
+      "total_s_estimate": 2.6135424620509147
+     },
+     "neighbour_sort": {
+      "fraction_of_wall": 0.014499596175504913,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.06594447912453782,
+      "total_s_estimate": 0.32517222656309597
+     },
+     "rates": {
+      "fraction_of_wall": 0.3112298805628162,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 1.41548027360785,
+      "total_s_estimate": 6.979733229160308
+     },
+     "wall_kinematics": {
+      "fraction_of_wall": 0.0007133197804800631,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.00324419389365162,
+      "total_s_estimate": 0.015997120089596136
+     }
+    },
+    "steps": 4931,
+    "timed_gpu_steps": 4931,
+    "wall_time_s": 22.426295369
+   }
+  },
+  "step12": {
+   "identical_record": true,
+   "identical_csv": null,
+   "performance": {
+    "all_particle_steps_per_second": 10300195.098882712,
+    "all_particles": 31276,
+    "fluid_particles": 16000,
+    "gpu_stage_sum_s_estimate": 12.325336496361416,
+    "guard_interval_steps": 1,
+    "method": "GPU stages: CUDA event intervals on the steps that read the guard back (every guard_interval_steps, load-recording and last steps), mean per sampled step x steps; the sample over-represents load-recording steps (wall-load writes add to rates). Host stages: wall clock.",
+    "particle_steps_per_second": 5269315.819865821,
+    "particle_steps_per_second_definition": "fluid particles * steps / wall_time_s of the step loop (the M1-003 basis: 38 248 particles * 11 264 steps / 204 s ~ 2.1e6)",
+    "precision": "f64",
+    "stages": {
+     "collector": {
+      "fraction_of_wall": 0.0005655019890988655,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.0017171170100432982,
+      "total_s_estimate": 0.008467103976523503
+     },
+     "guard_readback": {
+      "kind": "host wall clock, every readback (includes the wait for the stream)",
+      "readbacks": 4931,
+      "total_s": 14.21673664500006
+     },
+     "integration": {
+      "fraction_of_wall": 0.004583565267833625,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.013917754561009682,
+      "total_s_estimate": 0.06862844774033874
+     },
+     "io": {
+      "kind": "host wall clock, run loop outside Solver::step (CSV rows, frames, wall-load readback, history)",
+      "total_s": 0.02413852299999999
+     },
+     "neighbour_hash": {
+      "fraction_of_wall": 0.009917348208190326,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.03011350557748232,
+      "total_s_estimate": 0.1484896960025653
+     },
+     "neighbour_list": {
+      "fraction_of_wall": 0.31894396393558894,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.9684565506076214,
+      "total_s_estimate": 4.775459251046181
+     },
+     "neighbour_sort": {
+      "fraction_of_wall": 0.019275869024619065,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.05853016120824556,
+      "total_s_estimate": 0.2886122249178588
+     },
+     "rates": {
+      "fraction_of_wall": 0.46891881253366885,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 1.4238472805620812,
+      "total_s_estimate": 7.020990940451622
+     },
+     "wall_kinematics": {
+      "fraction_of_wall": 0.00098103954605472,
+      "kind": "gpu (CUDA events, sampled)",
+      "mean_ms_per_step": 0.0029788749191494135,
+      "total_s_estimate": 0.014688832226325757
+     }
+    },
+    "steps": 4931,
+    "timed_gpu_steps": 4931,
+    "wall_time_s": 14.972721829
+   }
+  }
+ }
+}
