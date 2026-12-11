@@ -1,0 +1,7 @@
+gq: granted 425c1e843e until 18:49, CUDA_VISIBLE_DEVICES=4
+dam_break: 72000 fluid + 26880 wall particles (10 z layers), c0 = 50 m/s, dt = 3.409e-5 s, 35200 steps to t = 1.2 s, probes at 29333 Hz
+dam_break t = 0.170 s, max |u| 2.502 m/s, peak p [0.0, 0.0, 0.0, 0.0]
+dam_break t = 0.341 s, max |u| 3.026 m/s, peak p [0.0, 0.0, 0.0, 0.0]
+dam_break stop at t = 0.4486 s: fastest particle 58919 at (1.6025, 0.0178, 0.0485) m, |u| 5.876 m/s, u (-1.063, 5.659, 1.174), p -51391 Pa, nearest wall (x = 0, x = 1.61, y = 0) 0.0075 m, ceiling 0.600 m
+error: max |u| = 5.907950281173536 m/s exceeds 0.1 c0 = 5 m/s at step 13160: sound speed assumption broken
+exit 1

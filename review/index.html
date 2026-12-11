@@ -18,6 +18,13 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r23-m1-016-wall-treatment">
+      <small><time datetime="2026-12-11">11 Dec 2026</time> · Result (PR open, not merged) · <a href="#r23-m1-016-wall-treatment">Entry link</a></small>
+      <h2>Dam break (M1-016): wall pressure treatment moves the blow-up off the walls but no run reaches 1.2&nbsp;s</h2>
+      <p>What changed since the last entry: opt-in Adami 2012 wall pressure and a no-suction floor on wall pressure (DualSPHysics mDBC rule), defaults off, revision 3e84b76; six Lobovsk&yacute; reruns with limiter + &delta;&nbsp;0.1 (LLM-built analysis). Adami without the floor is worse (stops at 0.33&nbsp;s on floor suction under the front). The floor with shifting runs longest (0.74&nbsp;s, was 0.52) and its stop particle is in the bulk run-up sheet, not at a wall. The front passes everywhere; the sensor 1 peak still fails (816&ndash;1080&nbsp;mb).</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/add268560f21cb1f70e86af03a53d8e010b04866/validation/runs/M1-016/front_and_pressure.png" alt="Front position and sensor 1 pressure per wall treatment, M1-016" style="max-width:100%;width:800px">
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/add268560f21cb1f70e86af03a53d8e010b04866/validation/runs/M1-016/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/add268560f21cb1f70e86af03a53d8e010b04866/validation/runs/M1-016/comparison.json">comparison.json</a>. Proposal: keep defaults; next, bulk tensile control and the impact overshoot (c0). Feedback welcome on whether to try c0&nbsp;=&nbsp;80 with the floor + shifting.</p>
+    </article>
     <article id="r22-m1-015-shifting">
       <small><time datetime="2026-12-11">11 Dec 2026</time> · Result (PR open, not merged) · <a href="#r22-m1-015-shifting">Entry link</a></small>
       <h2>Dam break (M1-015): particle shifting does not stabilise the run and doubles the impact peak; the 0.1&nbsp;c0 guard was right</h2>
