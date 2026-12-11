@@ -1,0 +1,76 @@
+{
+  "gear_sump": {
+    "housing": {
+      "size_m": [
+        0.081,
+        0.07,
+        0.02
+      ]
+    },
+    "gear": {
+      "centre_m": [
+        0.0405,
+        0.0355,
+        0.01
+      ],
+      "tip_radius_m": 0.025,
+      "root_radius_m": 0.02,
+      "teeth": 12,
+      "tooth_width_m": 0.005,
+      "face_width_m": 0.01
+    },
+    "fill_height_m": 0.027,
+    "report_fill_heights_m": [
+      0.019,
+      0.027
+    ],
+    "spacing_m": 0.0005,
+    "density_kg_m3": 900.0,
+    "sound_speed_m_s": 16.5,
+    "omega_rad_s": 25.0,
+    "ramp_s": 0.05,
+    "clearance_spacings": 0.5,
+    "max_particles": 600000,
+    "wcsph": {
+      "h_ratio": 1.5,
+      "viscosity_pa_s": 0.09,
+      "gravity_m_s2": 9.81,
+      "wall_layers": 3,
+      "cfl": 0.25,
+      "damping_time_s": 0.0,
+      "end_time_s": 0.6027,
+      "max_neighbours": 192,
+      "riemann_dissipation_limiter": false,
+      "hydrostatic_init": true,
+      "wall_velocity": "mirror",
+      "viscosity_form": "monaghan_central",
+      "viscous_cfl": 0.05,
+      "wall_acceleration_pressure": true
+    },
+    "start_angle_rad": 0.0,
+    "collector": {
+      "centre_m": [
+        0.072,
+        0.045,
+        0.01
+      ],
+      "normal": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "axis_u": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "half_extents_m": [
+        0.0085,
+        0.01
+      ],
+      "observation_start_s": 0.1,
+      "csv_interval_s": 0.005,
+      "mass_balance_tolerance_kg": 1e-12
+    }
+  }
+}
