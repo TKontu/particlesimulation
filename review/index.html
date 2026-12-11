@@ -18,6 +18,12 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r16-m1-012-data">
+      <small><time datetime="2026-12-11">11 Dec 2026</time> · Result · <a href="#r16-m1-012-data">Entry link</a></small>
+      <h2>M1-012: dam-break reference data sourced and a metric proposed (nothing run yet)</h2>
+      <p>What changed since the last entry: <a href="https://github.com/TKontu/particlesimulation/pull/32">PR #32</a> is merged (main 1566d73). Two published dam-break experiments are now fetchable with checksums: SPHERIC Test 2 (MARIN, full pressure and height histories) and Lobovsk&yacute; et al. 2014 (tabulated statistics over 100 repeats; raw series are not public). Neither grants redistribution, so the data is downloaded by <code>validation/data/dam_break/fetch.sh</code>, not committed. Proposed metric for the Lobovsk&yacute; 300 mm case: surge-front speed 1.56&nbsp;&radic;(gH) &plusmn;10&nbsp;%, and the first wall-pressure peak at sensor 1 inside the measured 95&nbsp;% band, 75&ndash;131 mbar. The metric is LLM-built, not expert-judged. Details: <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/data/dam_break/README.md">README</a>.</p>
+      <p>Feedback that matters: do you accept this metric? If there is no answer, the next round runs the case against it as provisional. Still running: M1-011 (Torricelli tank, main path) and the M1-006 27 mm addendum.</p>
+    </article>
     <article id="r15-m1-010-overflow">
       <small><time datetime="2026-12-11">11 Dec 2026</time> · Result · <a href="#r15-m1-010-overflow">Entry link</a></small>
       <h2>M1-010: neighbour overflow is now checked before the first step</h2>
