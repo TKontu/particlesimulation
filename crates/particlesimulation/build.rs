@@ -1,4 +1,4 @@
-//! Compiles kernels/{tank_fill,neighbours}.cu to PTX with nvcc (embedded via include_str!) and
+//! Compiles kernels/{tank_fill,neighbours,wcsph}.cu to PTX with nvcc (embedded via include_str!) and
 //! kernels/cub_sort.cu to a static library (CUB grid sort, C ABI).
 //! compute_80 PTX is JIT-compiled by the driver for sm_86 (RTX 3090) and newer.
 use std::{env, path::PathBuf, process::Command};
@@ -28,6 +28,7 @@ fn main() {
     ptx("tank_fill", &[]);
     // No FMA contraction: the distance test must match the host oracle bit for bit.
     ptx("neighbours", &["-fmad=false"]);
+    ptx("wcsph", &[]);
     // CUB grid sort: static library with a C ABI, linked against the static CUDA runtime.
     let lib = out_dir.join("libps_cub.a");
     run(

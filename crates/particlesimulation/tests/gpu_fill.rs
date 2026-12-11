@@ -52,6 +52,7 @@ fn gpu_multi_block_partial_tail_visits_every_cell_once() {
         spacing_m: s,
         density_kg_m3: 1000.0,
         max_particles: 10_000,
+        wcsph: None,
     };
     let plan = c.plan().unwrap();
     assert_eq!(plan.count, 1001);

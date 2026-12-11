@@ -1,5 +1,7 @@
-//! Tank case parsing, fill planning and the CUDA fill launch (M0-001); GPU neighbour search (M0-002).
+//! Tank case parsing, fill planning and the CUDA fill launch (M0-001); GPU neighbour search (M0-002);
+//! WCSPH solver (M1-001).
 pub mod neighbours;
+pub mod wcsph;
 
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -26,6 +28,9 @@ pub struct TankCase {
     pub density_kg_m3: f64,
     /// Explicit allocation limit, checked before any device allocation.
     pub max_particles: u64,
+    /// Liquid and solver controls (M1-001); absent = defaults, used only when the run advances.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wcsph: Option<wcsph::WcsphParams>,
 }
 
 /// Lattice dimensions derived from a validated case.
@@ -210,6 +215,7 @@ mod tests {
             spacing_m: 0.01,
             density_kg_m3: 1000.0,
             max_particles: 1_000_000,
+            wcsph: None,
         }
     }
 
