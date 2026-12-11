@@ -2,6 +2,7 @@
 //! WCSPH solver (M1-001).
 pub mod collector;
 pub mod couette;
+pub mod dam_break;
 pub mod gear_sump;
 pub mod kinematics;
 pub mod neighbours;

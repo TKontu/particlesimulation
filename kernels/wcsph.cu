@@ -17,6 +17,7 @@
 //         (Riemann interface velocity; dP is the jump net of the hydrostatic difference, so a fluid
 //          at hydrostatic rest has dP = 0 and the density dissipation does not drift it)
 //   drho_i/dt += 2 rho_i V_j (u_L - u*) (-dW)            (continuity with Riemann dissipation)
+//            += delta h c 2 psi V_j (-dW)/r, psi = rho_j - rho_i - rho0 g.(r_j - r_i)/c^2 (delta-SPH, fluid j, delta > 0)
 // Gravity is a vector g = (gx, gy, gz) (M1-003; M1-001/M1-002 pass (0, 0, -g) or 0).
 // Wall particle j seen from fluid i: rho_j = rho_i, p_j = p_i + rho_i g.(r_j - r_i) (hydrostatic
 // extrapolation as in SPHinXsys' Riemann wall; with wall_accel = 1, g -> g - a_w for the prescribed wall
@@ -98,6 +99,7 @@ __device__ __forceinline__ void wcsph_rates_impl(
     const double *wnx, const double *wny, const double *wnz, const double *wdepth, double d_floor_d,
     double period_z, int loads,
     int wall_accel, const double *wax, const double *way, const double *waz,
+    double delta,
     double *ax, double *ay, double *az, double *drho, double *wall_load) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid) return;
@@ -173,6 +175,12 @@ __device__ __forceinline__ void wcsph_rates_impl(
         R dP = (pi - pj) + rbar * gdx;
         R ustar = R(0.5) * (uL + uR) + R(0.5) * dP / (rbar * c0);
         dr += R(2) * ri * Vj * (uL - ustar) * (-dw);
+        // delta-SPH density diffusion (Molteni & Colagrossi 2009), fluid pairs only, with the hydrostatic density
+        // difference removed (rho0 g.(r_j - r_i) / c0^2) so a fluid at rest does not drift (M1-012, opt-in).
+        if (delta > 0.0 && j < n_fluid) {
+            R psi = (rj - ri) - (R)rho0 * gdx / c02;
+            dr += (R)delta * h * c0 * R(2) * psi * Vj * (-dw) / r;
+        }
     }
     ax[i] = (double)fx + gx_d;
     ay[i] = (double)fy + gy_d;
@@ -193,10 +201,11 @@ __device__ __forceinline__ void wcsph_rates_impl(
     const double *wnx, const double *wny, const double *wnz, const double *wdepth, double d_floor, \
     double period_z, int loads, \
     int wall_accel, const double *wax, const double *way, const double *waz, \
+    double delta, \
     double *ax, double *ay, double *az, double *drho, double *wall_load
 #define PS_RATES_ARGS x, y, z, vx, vy, vz, rho, n_fluid, counts, list, max_nb, h, alpha, mass, wall_volume, rho0, c0, mu, \
     gx, gy, gz, limiter, visc_form, wvx, wvy, wvz, wall_group, gvx, gvy, gvz, wall_mode, wnx, wny, wnz, wdepth, d_floor, \
-    period_z, loads, wall_accel, wax, way, waz, ax, ay, az, drho, wall_load
+    period_z, loads, wall_accel, wax, way, waz, delta, ax, ay, az, drho, wall_load
 
 extern "C" __global__ void ps_wcsph_rates(PS_RATES_PARAMS) { wcsph_rates_impl<double>(PS_RATES_ARGS); }
 extern "C" __global__ void ps_wcsph_rates_f32(PS_RATES_PARAMS) { wcsph_rates_impl<float>(PS_RATES_ARGS); }

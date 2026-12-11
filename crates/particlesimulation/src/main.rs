@@ -3,6 +3,7 @@
 //! A case file with a top-level `"couette"` block runs the rotating-cylinder Couette case (M1-002);
 //! one with a `"gear_sump"` block runs the gear-in-sump case (M1-003; `--init-only`, `--fill-height`, `--frames`;
 //! M1-004: `--csv` for a collector case's capture curve, `--fill-pair <a> <b> --out-dir <dir>` for the fill comparison);
+//! one with a `"dam_break"` block runs the quasi-2-D dam break (M1-012; `--csv` probe history, `--frames`);
 //! one with a `"tank_drain"` block runs the filling and draining tank (M1-011; `--frames <dir>` for CSV frames).
 use particlesimulation::neighbours::{count_mismatches, oracle_neighbours, NeighbourSearch, ORACLE_MAX_PARTICLES, UPSTREAM};
 use particlesimulation::*;
@@ -21,6 +22,8 @@ const USAGE: &str = "usage: particlesimulation run <case.json> [--out <record.js
   Collector (M1-004): a gear_sump case with a \"collector\" block writes the cumulative capture curve to --csv <path>
   (default: the --out path with extension .csv); --fill-pair <a_m> <b_m> --out-dir <dir> runs the case at both fill
   heights (only the fill changed) and writes run_record_fill<mm>.json, collected_fill<mm>.csv and comparison.json
+  Dam break (M1-012): a case with a \"dam_break\" block (quasi-2-D slab, wall pressure probes, front tracker);
+  --csv <path> for the probe history, --frames <dir> for frame CSVs, --end-time
   Tank drain (M1-011): a case with a \"tank_drain\" block (emitters, outlets, gauges, ledger); --end-time, --frames <dir>
   Performance (M1-007, every solver case): --precision f64|f32 overrides wcsph.precision, --guard-interval <N>
   wcsph.guard_interval_steps (guard readback every N steps); records carry a \"performance\" block";
@@ -75,6 +78,16 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         if let Some(t) = average_from { case.average_from_s = t; }
         if let Some(dp) = spacing { case.spacing_m = dp; }
         return run_couette(&case_path, case, out, device);
+    }
+    if let Some(c) = value.get("dam_break") {
+        let mut case: dam_break::DamBreakCase = serde_json::from_value(c.clone()).map_err(|e| format!("invalid dam_break case {}: {e}", case_path.display()))?;
+        if let Some(t) = end_time { case.wcsph.end_time_s = t; }
+        if let Some(p) = precision { case.wcsph.precision = p; }
+        if let Some(g) = guard_interval { case.wcsph.guard_interval_steps = g; }
+        if init_only || fill_height.is_some() || fill_pair.is_some() || out_dir.is_some() || spacing.is_some() {
+            return Err("dam_break cases take --out, --device, --end-time, --csv, --frames, --precision and --guard-interval".into());
+        }
+        return run_dam_break(&case_path, &text, case, out, device, csv, frames);
     }
     if let Some(c) = value.get("tank_drain") {
         let mut case: tank_drain::TankDrainCase = serde_json::from_value(c.clone()).map_err(|e| format!("invalid tank_drain case {}: {e}", case_path.display()))?;
@@ -318,6 +331,40 @@ fn run_tank_drain(case_path: &std::path::Path, text: &str, case: tank_drain::Tan
     eprintln!("tank_drain verdict {verdict}, integrity {}", record["tank_drain"]["acceptance"]);
     if !pass { return Err("tank_drain integrity checks not met (record written)".into()); }
     Ok(())
+}
+
+/// Dam break (M1-012): one device run; the probe history goes to `--csv` (default: the record path with
+/// `_probes.csv`, or `dam_break_probes.csv`).
+fn run_dam_break(case_path: &std::path::Path, text: &str, case: dam_break::DamBreakCase, out: Option<PathBuf>, device: usize,
+                 csv: Option<PathBuf>, frames: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
+    case.derive()?; // validation + allocation limit before any device work
+    case.initial_state()?;
+    let csv = csv.unwrap_or_else(|| match &out {
+        Some(o) => o.with_file_name(format!("{}_probes.csv", o.file_stem().and_then(|s| s.to_str()).unwrap_or("dam_break"))),
+        None => PathBuf::from("dam_break_probes.csv"),
+    });
+    let gpu = Gpu::new(device)?;
+    let mem_free_at_start = gpu.ctx.mem_get_info()?.0;
+    let started = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_secs();
+    let t0 = std::time::Instant::now();
+    let result = dam_break::run(&gpu, &case, mem_free_at_start, &csv, frames.as_deref())?;
+    let record = json!({
+        "schema": "particlesimulation.run_record.v4",
+        "stage": "dam_break",
+        "case_path": case_path.display().to_string(),
+        "case_fnv1a64": fnv1a64(text.as_bytes()),
+        "case": case,
+        "code_revision": CODE_REVISION,
+        "unix_time_s": started,
+        "elapsed_wall_time_s": t0.elapsed().as_secs_f64(),
+        "device": {
+            "backend": "cuda", "ordinal": device, "name": gpu.device_name(), "pci_bus_id": gpu.pci_bus_id(),
+            "cuda_visible_devices": std::env::var("CUDA_VISIBLE_DEVICES").ok(),
+            "cuda_device_order": std::env::var("CUDA_DEVICE_ORDER").ok(),
+        },
+        "dam_break": result,
+    });
+    write_record(&record, out)
 }
 
 /// Fill-height pair (M1-004): the same case at fills a and b, only the fill changed; per-fill records and

@@ -78,6 +78,10 @@ pub struct WcsphParams {
     /// wall loads and on the last step. 1 = every step (the earlier behaviour). A fault is detected at most
     /// N - 1 steps late; the run still stops with an error.
     pub guard_interval_steps: u32,
+    /// δ-SPH density diffusion coefficient δ (Molteni & Colagrossi 2009, hydrostatic part removed; fluid pairs
+    /// only; M1-012). 0 (default) keeps every earlier case unchanged. Remove the option, or make it the default,
+    /// when a recorded scheme decision (M1-012 proposal) settles the density treatment.
+    pub density_diffusion_delta: f64,
 }
 
 /// Arithmetic of the particle maths in the rates and neighbour kernels (kernels/wcsph.cu, neighbours.cu).
@@ -155,6 +159,7 @@ impl Default for WcsphParams {
             wall_acceleration_pressure: false,
             precision: Precision::F64,
             guard_interval_steps: 1,
+            density_diffusion_delta: 0.0,
         }
     }
 }
@@ -672,7 +677,7 @@ impl Solver {
                 .arg(&self.gvx).arg(&self.gvy).arg(&self.gvz).arg(&wall_mode)
                 .arg(&self.wnx).arg(&self.wny).arg(&self.wnz).arg(&self.wdepth).arg(&d_floor)
                 .arg(&self.period_z).arg(&loads)
-                .arg(&wall_accel).arg(&self.wax).arg(&self.way).arg(&self.waz)
+                .arg(&wall_accel).arg(&self.wax).arg(&self.way).arg(&self.waz).arg(&self.prm.density_diffusion_delta)
                 .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
             b.launch(cfg(n))?;
             self.timers.mark(&s, 4)?;
@@ -727,6 +732,10 @@ impl Solver {
             rho: rho[..n].to_vec(),
         })
     }
+
+    /// Device positions, densities and removal flags of the fluid (read-only; M1-012 probes,
+    /// [`crate::dam_break`]).
+    pub fn fluid_buffers(&self) -> (&DeviceParticles, &CudaSlice<f64>, &CudaSlice<u32>) { (&self.particles, &self.rho, &self.removed) }
 
     pub fn pressure(&self, rho: f64) -> f64 { eos_pressure(rho, self.rho0, self.d.c0_m_s) }
 }
