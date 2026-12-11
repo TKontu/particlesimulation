@@ -16,6 +16,7 @@ use cudarc::driver::{CudaFunction, CudaSlice, LaunchConfig, PushKernelArg};
 use cudarc::nvrtc::Ptx;
 
 use crate::collector::{Collector, DeviceCollector};
+use crate::pool::{DevicePool, PoolLayout};
 use crate::kinematics::RotatingBody;
 use crate::neighbours::{Domain, NeighbourSearch};
 use crate::{DeviceParticles, FillPlan, Gpu, TankCase, BLOCK_SIZE};
@@ -345,6 +346,10 @@ pub struct Solver {
     removed: CudaSlice<u32>,
     /// Optional planar collector (M1-004), tested after every step while `collector.active`.
     pub collector: Option<DeviceCollector>,
+    /// Optional particle pool with emitters, drains and the per-step ledger (M1-011). When present the fluid
+    /// slots [0, n_fluid) are the pool: emission runs before the neighbour rebuild, drain and ledger after the
+    /// integrator (and after the collector).
+    pub pool: Option<DevicePool>,
     /// Wall particle velocity (index j - n_fluid), group (0 stationary, 1 moving body), rest positions.
     wvx: CudaSlice<f64>,
     wvy: CudaSlice<f64>,
@@ -492,7 +497,7 @@ impl Solver {
             particles, n_fluid, search, d, rho0,
             vx: s.alloc_zeros(nf)?, vy: s.alloc_zeros(nf)?, vz: s.alloc_zeros(nf)?, rho,
             ax: s.alloc_zeros(nf)?, ay: s.alloc_zeros(nf)?, az: s.alloc_zeros(nf)?, drho: s.alloc_zeros(nf)?,
-            max_u2: s.alloc_zeros(1)?, non_finite: s.alloc_zeros(1)?, removed: s.alloc_zeros(nf)?, collector: None,
+            max_u2: s.alloc_zeros(1)?, non_finite: s.alloc_zeros(1)?, removed: s.alloc_zeros(nf)?, collector: None, pool: None,
             wvx: s.alloc_zeros(nw)?, wvy: s.alloc_zeros(nw)?, wvz: s.alloc_zeros(nw)?, wall_group: s.clone_htod(&grp)?,
             wx0: s.clone_htod(&col(0))?, wy0: s.clone_htod(&col(1))?, wz0: s.clone_htod(&col(2))?,
             wall_load: s.alloc_zeros(12 * nf)?,
@@ -516,6 +521,36 @@ impl Solver {
     pub fn attach_collector(&mut self, gpu: &Gpu, c: Collector, domain_max_x: f64) -> Result<(), DynErr> {
         self.collector = Some(DeviceCollector::new(gpu, c, self.n_fluid, domain_max_x + 1.0, 10.0 * self.d.support_m)?);
         Ok(())
+    }
+
+    /// Attach a particle pool (M1-011): the fluid slots become pool slots with the layout's removal flags (the
+    /// caller placed inactive slots at their parking positions) and ids.
+    pub fn attach_pool(&mut self, gpu: &Gpu, layout: &PoolLayout, pool: DevicePool) -> Result<(), DynErr> {
+        if layout.removed.len() != self.n_fluid as usize || pool.capacity != self.n_fluid {
+            return Err(format!("pool capacity {} must equal the solver's fluid slots {}", pool.capacity, self.n_fluid).into());
+        }
+        if self.n_fluid > 0 { gpu.stream.memcpy_htod(&layout.removed, &mut self.removed)?; }
+        self.pool = Some(pool);
+        Ok(())
+    }
+
+    /// Particle ids of the fluid slots and their removal flags (pool runs; verification and frames).
+    pub fn pool_ids(&self, gpu: &Gpu) -> Result<Option<(Vec<u64>, Vec<u32>)>, DynErr> {
+        let Some(p) = &self.pool else { return Ok(None) };
+        Ok(Some((gpu.stream.clone_dtoh(&p.ids)?, self.removed_flags(gpu)?)))
+    }
+
+    /// Active-particle counts in the pool's gauge boxes.
+    pub fn gauge_counts(&mut self, gpu: &Gpu) -> Result<Vec<u64>, DynErr> {
+        let p = self.pool.as_mut().ok_or("no pool attached")?;
+        let q = &self.particles;
+        p.gauge_counts(gpu, &q.x, &q.y, &q.z, &self.removed)
+    }
+
+    /// Ledger state of the pool (one small readback).
+    pub fn ledger(&self, gpu: &Gpu) -> Result<crate::pool::LedgerState, DynErr> {
+        let p = self.pool.as_ref().ok_or("no pool attached")?;
+        p.ledger(gpu, self.collector.as_ref().map(|c| &c.captured))
     }
 
     /// Removal flags of the fluid particles (1 = removed by the collector).
@@ -588,6 +623,10 @@ impl Solver {
                 k.launch(cfg(nw))?;
             }
         }
+        if let Some(pool) = self.pool.as_mut() {
+            let p = &mut self.particles;
+            pool.emit(gpu, self.time_s, self.d.dt_s, &mut p.x, &mut p.y, &mut p.z, &mut self.vx, &mut self.vy, &mut self.vz, &mut self.rho, &mut self.removed)?;
+        }
         self.timers.mark(&s, 0)?;
         self.search.update_timed(gpu, &self.particles, Some(&mut self.timers))?;
         let (h, alpha, m, vw, rho0, c0, mu) = (self.d.h_m, wendland_alpha(self.d.h_m), self.d.particle_mass_kg,
@@ -647,6 +686,10 @@ impl Solver {
         if collect {
             let c = self.collector.as_mut().expect("collector");
             c.capture(gpu, &mut p.x, &mut p.y, &mut p.z, &mut self.vx, &mut self.vy, &mut self.vz, &mut self.removed, n)?;
+        }
+        if let Some(pool) = self.pool.as_mut() {
+            let cap = self.collector.as_ref().map(|c| &c.captured);
+            pool.drain_and_ledger(gpu, dt, &mut p.x, &mut p.y, &mut p.z, &mut self.vx, &mut self.vy, &mut self.vz, &mut self.removed, cap)?;
         }
         self.timers.mark(&s, 6)?;
         self.steps_done += 1;

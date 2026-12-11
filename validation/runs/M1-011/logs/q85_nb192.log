@@ -1,0 +1,3 @@
+tank_drain: 6800 initial liquid in 18000 slots + 15720 wall particles (108 cut for outlets), dt = 4.545e-5 s, 132000 steps to t = 6 s
+tank_drain t = 0.455 s: inventory 10766 (8.6128e-5 m3), emitted 4536, drained 570, ledger max |res| 0
+error: a particle has 193 neighbours, above max_neighbours = 192; raise it (lists were not truncated silently)

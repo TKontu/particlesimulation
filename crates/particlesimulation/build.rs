@@ -1,4 +1,4 @@
-//! Compiles kernels/{tank_fill,neighbours,wcsph,collector}.cu to PTX with nvcc (embedded via include_str!) and
+//! Compiles kernels/{tank_fill,neighbours,wcsph,collector,pool}.cu to PTX with nvcc (embedded via include_str!) and
 //! kernels/cub_sort.cu to a static library (CUB grid sort, C ABI).
 //! compute_80 PTX is JIT-compiled by the driver for sm_86 (RTX 3090) and newer.
 use std::{env, path::PathBuf, process::Command};
@@ -31,6 +31,8 @@ fn main() {
     ptx("wcsph", &[]);
     // Collector crossing test: no FMA, so the host mirror decides bit for bit like the device.
     ptx("collector", &["-fmad=false"]);
+    // Pool, emitters, drains, ledger (M1-011): the drain crossing test mirrors the collector rule, no FMA.
+    ptx("pool", &["-fmad=false"]);
     // CUB grid sort: static library with a C ABI, linked against the static CUDA runtime.
     let lib = out_dir.join("libps_cub.a");
     run(

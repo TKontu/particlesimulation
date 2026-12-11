@@ -1,0 +1,154 @@
+// Particle pool, emitters, drains, per-step ledger and gauges (M1-011).
+// Compiled with -fmad=false so the drain crossing decision is bit-identical to the host mirror
+// `collector::Collector::captures` (same operations and order; crates/particlesimulation/src/pool.rs).
+//
+// Pool: fluid slots [0, cap). A slot is active when removed[slot] == 0. Inactive slots are parked outside the
+// neighbour grid (park_x0 + slot * park_dx, y/z spread over the grid's y/z cells so parked slots are not
+// concentrated in one cell) with zero velocity; the integrator skips them. Free slots are kept on a device
+// stack free_stack[0, *free_top). Every slot activation draws a fresh id from *next_id, so ids are unique
+// over the run even though slots are reused: the id array is separate from the buffer index.
+//
+// Counters (unsigned long long, cnt[]):
+//   0 free_top   1 next_id   2 emitted   3 drained   4 emit_deficit (requested but no free slot)
+
+#define C_FREE_TOP 0
+#define C_NEXT_ID 1
+#define C_EMITTED 2
+#define C_DRAINED 3
+#define C_DEFICIT 4
+
+__device__ __forceinline__ void park(unsigned int i, double *x, double *y, double *z,
+                                     double park_x0, double park_dx, double py0, double pz0, double pcell,
+                                     unsigned int pny, unsigned int pnz) {
+    x[i] = park_x0 + (double)i * park_dx;
+    y[i] = py0 + ((double)(i % pny) + 0.5) * pcell;
+    z[i] = pz0 + ((double)((i / pny) % pnz) + 0.5) * pcell;
+}
+
+// Emission of one layer of n_emit points: thread k takes the slot stack[top - 1 - k] (LIFO, so drained
+// slots are reused first) and activates it at (px + ox, py + oy, pz + oz) with velocity (u, v, w), density rho0
+// and id next_id + k. ps_pool_emit_commit must follow (it moves the counters).
+extern "C" __global__ void ps_pool_emit(
+    const double *px, const double *py, const double *pz, unsigned int n_emit, double ox, double oy, double oz,
+    double u, double v, double w, double rho0,
+    double *x, double *y, double *z, double *vx, double *vy, double *vz, double *rho,
+    unsigned int *removed, unsigned long long *ids, const unsigned int *free_stack, const unsigned long long *cnt) {
+    unsigned int k = blockIdx.x * blockDim.x + threadIdx.x;
+    if (k >= n_emit) return;
+    unsigned long long top = cnt[C_FREE_TOP];
+    if ((unsigned long long)k >= top) return;
+    unsigned int s = free_stack[top - 1 - k];
+    x[s] = px[k] + ox; y[s] = py[k] + oy; z[s] = pz[k] + oz;
+    vx[s] = u; vy[s] = v; vz[s] = w;
+    rho[s] = rho0;
+    removed[s] = 0u;
+    ids[s] = cnt[C_NEXT_ID] + (unsigned long long)k;
+}
+
+extern "C" __global__ void ps_pool_emit_commit(unsigned int n_emit, unsigned long long *cnt) {
+    if (blockIdx.x != 0 || threadIdx.x != 0) return;
+    unsigned long long top = cnt[C_FREE_TOP];
+    unsigned long long e = (unsigned long long)n_emit < top ? (unsigned long long)n_emit : top;
+    cnt[C_FREE_TOP] = top - e;
+    cnt[C_NEXT_ID] += e;
+    cnt[C_EMITTED] += e;
+    cnt[C_DEFICIT] += (unsigned long long)n_emit - e;
+}
+
+// Drain: an active particle whose step segment (x - dt u, x) crosses the outlet plane in the outflow direction
+// (d0 < 0 <= d1) inside the rectangle leaves the pool: flagged, parked, its slot pushed on the free stack.
+// The start point x - dt u is the position before the drift of ps_wcsph_integrate (x += dt u) up to rounding.
+extern "C" __global__ void ps_pool_drain(
+    double *x, double *y, double *z, double *vx, double *vy, double *vz,
+    unsigned int *removed, unsigned int cap, double dt,
+    double cx, double cy, double cz, double nx, double ny, double nz,
+    double ux, double uy, double uz, double wx, double wy, double wz, double ha, double hb,
+    double park_x0, double park_dx, double py0, double pz0, double pcell, unsigned int pny, unsigned int pnz,
+    unsigned int *free_stack, unsigned long long *cnt) {
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= cap || removed[i]) return;
+    double bx = x[i], by = y[i], bz = z[i];
+    double ax = bx - dt * vx[i], ay = by - dt * vy[i], az = bz - dt * vz[i];
+    double d0 = ((ax - cx) * nx + (ay - cy) * ny) + (az - cz) * nz;
+    double d1 = ((bx - cx) * nx + (by - cy) * ny) + (bz - cz) * nz;
+    if (!(d0 < 0.0 && d1 >= 0.0)) return;
+    double t = d0 / (d0 - d1);
+    double rx = (ax + t * (bx - ax)) - cx, ry = (ay + t * (by - ay)) - cy, rz = (az + t * (bz - az)) - cz;
+    double su = (rx * ux + ry * uy) + rz * uz;
+    double sv = (rx * wx + ry * wy) + rz * wz;
+    if (!(fabs(su) <= ha && fabs(sv) <= hb)) return;
+    removed[i] = 1u;
+    park(i, x, y, z, park_x0, park_dx, py0, pz0, pcell, pny, pnz);
+    vx[i] = 0.0; vy[i] = 0.0; vz[i] = 0.0;
+    unsigned long long pos = atomicAdd(&cnt[C_FREE_TOP], 1ull);
+    free_stack[pos] = i;
+    atomicAdd(&cnt[C_DRAINED], 1ull);
+}
+
+// Block-reduced count of active slots, and of active slots outside the box [lo, hi] (escaped).
+// out[0] += active, out[1] += escaped.
+extern "C" __global__ void ps_pool_count(
+    const double *x, const double *y, const double *z, const unsigned int *removed, unsigned int cap,
+    double lx, double ly, double lz, double hx, double hy, double hz, unsigned long long *out) {
+    __shared__ unsigned int sa[256], se[256];
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    unsigned int a = 0, e = 0;
+    if (i < cap && !removed[i]) {
+        a = 1;
+        double px = x[i], py = y[i], pz = z[i];
+        if (!(px >= lx && px <= hx && py >= ly && py <= hy && pz >= lz && pz <= hz)) e = 1;
+    }
+    sa[threadIdx.x] = a; se[threadIdx.x] = e;
+    __syncthreads();
+    for (unsigned int s = blockDim.x / 2; s > 0; s >>= 1) {
+        if (threadIdx.x < s) { sa[threadIdx.x] += sa[threadIdx.x + s]; se[threadIdx.x] += se[threadIdx.x + s]; }
+        __syncthreads();
+    }
+    if (threadIdx.x == 0) {
+        if (sa[0]) atomicAdd(&out[0], (unsigned long long)sa[0]);
+        if (se[0]) atomicAdd(&out[1], (unsigned long long)se[0]);
+    }
+}
+
+// Per-step ledger, one thread. Inventory = active slots counted by ps_pool_count (independent of the counters).
+// residual = (active - prev_active) - ((E - prev_E) - (D - prev_D) - (C - prev_C)), in particles.
+// led: 0 prev_active 1 prev_E 2 prev_D 3 prev_C 4 max |residual| 5 steps with residual != 0 6 steps checked
+//      7 min active 8 max active 9 max escaped (any step)
+// count[0..2) is the ps_pool_count output of this step; it is zeroed here for the next step.
+extern "C" __global__ void ps_pool_ledger(unsigned long long *count, const unsigned long long *cnt,
+                                          const unsigned int *captured, unsigned long long *led) {
+    if (blockIdx.x != 0 || threadIdx.x != 0) return;
+    long long a = (long long)count[0];
+    long long e = (long long)cnt[C_EMITTED], d = (long long)cnt[C_DRAINED];
+    long long c = captured ? (long long)captured[0] : 0;
+    long long res = (a - (long long)led[0]) - ((e - (long long)led[1]) - (d - (long long)led[2]) - (c - (long long)led[3]));
+    unsigned long long r = (unsigned long long)(res < 0 ? -res : res);
+    if (r > led[4]) led[4] = r;
+    if (r) led[5] += 1;
+    led[6] += 1;
+    if ((unsigned long long)a < led[7]) led[7] = (unsigned long long)a;
+    if ((unsigned long long)a > led[8]) led[8] = (unsigned long long)a;
+    if (count[1] > led[9]) led[9] = count[1];
+    led[0] = (unsigned long long)a; led[1] = (unsigned long long)e; led[2] = (unsigned long long)d; led[3] = (unsigned long long)c;
+    count[0] = 0; count[1] = 0;
+}
+
+// Gauge: block-reduced count of active slots inside the box [lo, hi] into *out.
+extern "C" __global__ void ps_pool_gauge(
+    const double *x, const double *y, const double *z, const unsigned int *removed, unsigned int cap,
+    double lx, double ly, double lz, double hx, double hy, double hz, unsigned long long *out) {
+    __shared__ unsigned int sa[256];
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    unsigned int a = 0;
+    if (i < cap && !removed[i]) {
+        double px = x[i], py = y[i], pz = z[i];
+        if (px >= lx && px < hx && py >= ly && py < hy && pz >= lz && pz < hz) a = 1;
+    }
+    sa[threadIdx.x] = a;
+    __syncthreads();
+    for (unsigned int s = blockDim.x / 2; s > 0; s >>= 1) {
+        if (threadIdx.x < s) sa[threadIdx.x] += sa[threadIdx.x + s];
+        __syncthreads();
+    }
+    if (threadIdx.x == 0 && sa[0]) atomicAdd(out, (unsigned long long)sa[0]);
+}
