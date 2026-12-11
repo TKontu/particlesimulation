@@ -232,7 +232,8 @@ fn write_frame(dir: &std::path::Path, t: f64, solver: &Solver, gpu: &Gpu, dp: f6
     Ok(())
 }
 
-/// Stop diagnosis (M1-016): the fastest fluid particle (all z layers) and every fluid particle within a box of
+/// Stop diagnosis (M1-016; M1-017: centred on the first guard-exceeding particle when recorded, else the fastest
+/// fluid particle, all z layers) and every fluid particle within a box of
 /// +/- `STOP_BOX_DP` spacings around it in x and y (all z), as `stop_box_t*.csv` (x, y, z, u, v, w, speed, p).
 /// Bounded: about (2 * 12 + 1)^2 * slab_layers rows. Returns a one-line summary of the fast particle.
 pub const STOP_BOX_DP: f64 = 12.0;
@@ -240,15 +241,20 @@ pub fn write_stop_box(dir: &std::path::Path, t: f64, solver: &Solver, gpu: &Gpu,
     std::fs::create_dir_all(dir)?;
     let snap = solver.snapshot(gpu)?;
     let sp = |v: [f64; 3]| (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
-    let Some(k) = (0..snap.pos.len()).filter(|&i| snap.pos[i].iter().all(|c| c.is_finite()))
-        .max_by(|&a, &b| sp(snap.vel[a]).total_cmp(&sp(snap.vel[b]))) else { return Ok("no finite particle".into()); };
+    // M1-017: centre on the first particle that crossed the speed guard (recorded on the device every step) when
+    // known and finite; otherwise on the fastest particle at the snapshot (M1-016 behaviour).
+    let finite = |i: usize| snap.pos[i].iter().all(|c| c.is_finite());
+    let first = solver.first_exceed.filter(|&(i, _)| (i as usize) < snap.pos.len() && finite(i as usize));
+    let Some(k) = first.map(|(i, _)| i as usize).or_else(|| (0..snap.pos.len()).filter(|&i| finite(i))
+        .max_by(|&a, &b| sp(snap.vel[a]).total_cmp(&sp(snap.vel[b])))) else { return Ok("no finite particle".into()); };
+    let who = match first { Some((_, step)) => format!("first guard-exceeding particle (crossed at step {step})"), None => "fastest particle".into() };
     let (c, half) = (snap.pos[k], STOP_BOX_DP * case.spacing_m);
     let [lx, ly] = case.tank_size_m;
     let wall_dist = [c[0], lx - c[0], c[1]].into_iter().fold(f64::INFINITY, f64::min);
-    let summary = format!("fastest particle {k} at ({:.4}, {:.4}, {:.4}) m, |u| {:.3} m/s, u ({:.3}, {:.3}, {:.3}), p {:.0} Pa, nearest wall (x = 0, x = {lx}, y = 0) {:.4} m, ceiling {:.3} m",
+    let summary = format!("{who} {k} at ({:.4}, {:.4}, {:.4}) m, |u| {:.3} m/s, u ({:.3}, {:.3}, {:.3}), p {:.0} Pa, nearest wall (x = 0, x = {lx}, y = 0) {:.4} m, ceiling {:.3} m",
         c[0], c[1], c[2], sp(snap.vel[k]), snap.vel[k][0], snap.vel[k][1], snap.vel[k][2], solver.pressure(snap.rho[k]), wall_dist, ly);
     let mut f = std::io::BufWriter::new(std::fs::File::create(dir.join(format!("stop_box_t{:.4}.csv", t)))?);
-    writeln!(f, "# t_s={t}; {summary}; fluid within +/-{STOP_BOX_DP} dp in x and y of it, all z")?;
+    writeln!(f, "# t_s={t}; {summary}; fluid within +/-{STOP_BOX_DP} dp in x and y of it, all z; column `fastest` marks that particle")?;
     writeln!(f, "x,y,z,u,v,w,speed,p,fastest")?;
     for i in 0..snap.pos.len() {
         let (p, v) = (snap.pos[i], snap.vel[i]);
@@ -438,6 +444,21 @@ mod tests {
                 v2.wcsph.wall_pressure_non_negative = false;
                 assert_eq!(&v2, base, "{name}");
             }
+        }
+        // M1-017: tensile control / sound speed variants differ from their M1-016 base only in those options.
+        for (name, base, floor, c0) in [
+            ("lobovsky_h300_limiter_delta_shift_pairnn_tc0.json", "lobovsky_h300_limiter_delta_shift_pairnn.json", Some(0.0), 50.0),
+            ("lobovsky_h300_limiter_delta_shift_pairnn_tc10k.json", "lobovsky_h300_limiter_delta_shift_pairnn.json", Some(-1.0e4), 50.0),
+            ("lobovsky_h300_limiter_delta_shift_pairnn_c80.json", "lobovsky_h300_limiter_delta_shift_pairnn.json", None, 80.0),
+            ("lobovsky_h300_limiter_delta_shift_pairnn_tc0_c80.json", "lobovsky_h300_limiter_delta_shift_pairnn.json", Some(0.0), 80.0),
+            ("lobovsky_h300_limiter_delta_shift_adami_nn_tc0.json", "lobovsky_h300_limiter_delta_shift_adami_nn.json", Some(0.0), 50.0)] {
+            let v = bundled(name);
+            assert_eq!((v.wcsph.tensile_pressure_floor_pa, v.sound_speed_m_s), (floor, c0), "{name}");
+            v.validate().unwrap();
+            let mut v2 = v.clone();
+            v2.wcsph.tensile_pressure_floor_pa = None;
+            v2.sound_speed_m_s = 50.0;
+            assert_eq!(v2, bundled(base), "{name}");
         }
         // The default guard keeps the M1-012 time step; a 0.2 guard shortens it by (1.1 / 1.2).
         let (d1, d2) = (dl.derive().unwrap(), bundled("lobovsky_h300_limiter_delta_g02.json").derive().unwrap());

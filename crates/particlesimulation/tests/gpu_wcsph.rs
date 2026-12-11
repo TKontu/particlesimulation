@@ -142,3 +142,60 @@ fn gpu_adami_wall_pressure_matches_oracle() {
         assert!(s.snapshot(&gpu).unwrap().pos.iter().flatten().all(|v| v.is_finite()));
     }
 }
+
+/// M1-017: the device Riemann pressure acceleration with the tensile cut-off (`tensile_pressure_floor_pa`) matches
+/// the host oracle `rest_pressure_acceleration` on a fluid block at rest with a partly negative pressure field, for
+/// the option off, a partial floor and a floor at 0; the speed guard names the first exceeding particle.
+#[test]
+fn gpu_tensile_cutoff_matches_oracle_and_guard_names_particle() {
+    let (dp, n) = (0.005f64, 6i32);
+    let h = 1.5 * dp;
+    let mut fluid = Vec::new();
+    for i in 0..n { for j in 0..n { for k in 0..n {
+        fluid.push([(i as f64 + 0.5) * dp, (j as f64 + 0.5) * dp, (k as f64 + 0.5) * dp]);
+    }}}
+    let (rho0, c0) = (1000.0, 50.0);
+    // p from +2.5 kPa to about -45 kPa: exercises both sides of every floor.
+    let rho: Vec<f64> = fluid.iter().enumerate().map(|(i, p)| rho0 + 1.0 - 600.0 * p[0] - 0.3 * (i % 5) as f64).collect();
+    let dt = 3.4e-5;
+    let m = rho0 * dp.powi(3);
+    let d = Derived { h_m: h, support_m: 2.0 * h, c0_m_s: c0, particle_mass_kg: m, wall_volume_m3: dp.powi(3), dt_s: dt,
+        dt_acoustic_s: dt, dt_viscous_s: f64::INFINITY, dt_body_force_s: 1.0, steps: 10, depth_m: 0.03, pressure_scale_pa: 1.0,
+        residual_velocity_threshold_m_s: 0.0 };
+    let gpu = Gpu::new(0).unwrap();
+    let dom = particlesimulation::neighbours::Domain { min: [-0.03; 3], max: [0.06; 3] };
+    let wg = WallGeometry::default();
+    let mut differs = 0;
+    for floor in [None, Some(-2.0e4), Some(0.0)] {
+        let prm = WcsphParams { tensile_pressure_floor_pa: floor, viscosity_pa_s: 0.0, riemann_dissipation_limiter: true,
+                                density_diffusion_delta: 0.1, ..Default::default() };
+        let mut s = Solver::from_particles(&gpu, &fluid, &rho, &[], &wg, dom, 0.0, None, rho0, d.clone(), prm).unwrap();
+        s.gravity = [0.0; 3];
+        let dev = s.rates_preview(&gpu).unwrap();
+        for (i, p) in fluid.iter().enumerate() {
+            let nb: Vec<([f64; 3], f64)> = fluid.iter().zip(&rho).enumerate().filter(|(j, _)| *j != i)
+                .map(|(_, (q, &r))| ([q[0] - p[0], q[1] - p[1], q[2] - p[2]], r)).collect();
+            let want = rest_pressure_acceleration(rho[i], &nb, m, h, rho0, c0, floor);
+            let raw = rest_pressure_acceleration(rho[i], &nb, m, h, rho0, c0, None);
+            let scale = want.iter().chain(raw.iter()).fold(1.0f64, |a, v| a.max(v.abs()));
+            for k in 0..3 { assert!((dev[i][k] - want[k]).abs() <= 1e-9 * scale, "floor {floor:?} particle {i}: device {:?} host {want:?}", dev[i]); }
+            if floor.is_some() && (0..3).any(|k| (want[k] - raw[k]).abs() > 1e-6 * scale) { differs += 1; }
+        }
+        // Step path runs the treatment (stays finite).
+        s.step(&gpu).unwrap();
+        assert!(s.snapshot(&gpu).unwrap().pos.iter().flatten().all(|v| v.is_finite()));
+    }
+    assert!(differs > 0, "the floors must change some accelerations");
+    // Speed guard: one particle above 0.1 c0 is named in the error and in `first_exceed`.
+    let prm = WcsphParams { viscosity_pa_s: 0.0, guard_interval_steps: 5, ..Default::default() };
+    let mut s = Solver::from_particles(&gpu, &fluid, &vec![rho0; fluid.len()], &[], &wg, dom, 0.0, None, rho0, d, prm).unwrap();
+    s.gravity = [0.0; 3];
+    let mut vel = vec![[0.0; 3]; fluid.len()];
+    vel[77] = [6.0, 0.0, 0.0];
+    s.set_velocities(&gpu, &vel).unwrap();
+    let mut err = None;
+    for _ in 0..5 { if let Err(e) = s.step(&gpu) { err = Some(e.to_string()); break; } }
+    let e = err.expect("guard trips at the readback");
+    assert_eq!(s.first_exceed, Some((77, 1)), "{e}");
+    assert!(e.contains("first exceeding particle 77 at step 1"), "{e}");
+}
