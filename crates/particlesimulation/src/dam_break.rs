@@ -373,6 +373,8 @@ mod tests {
         let mut d2 = dl.clone();
         d2.wcsph.density_diffusion_delta = 0.0;
         assert_eq!(d2, lim);
+        let dc = bundled("lobovsky_h300_limiter_delta_c80.json");
+        assert_eq!(DamBreakCase { sound_speed_m_s: dl.sound_speed_m_s, ..dc }, dl);
         assert!(1.0 / (c80.probe_interval_steps as f64 * c80.derive().unwrap().dt_s) >= 20_000.0);
     }
 
