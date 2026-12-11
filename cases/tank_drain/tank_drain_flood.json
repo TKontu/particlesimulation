@@ -111,7 +111,7 @@
       "hydrostatic_init": true,
       "guard_interval_steps": 50,
       "precision": "f64",
-      "max_neighbours": 256
+      "max_neighbours": 512
     }
   }
 }

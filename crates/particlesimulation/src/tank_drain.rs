@@ -327,7 +327,10 @@ pub fn run(gpu: &Gpu, case: &TankDrainCase, mem_free_at_start: usize, frames: Op
     for k in 1..=d.steps {
         let sample = k % every == 0 || k == d.steps;
         if sample { solver.force_guard = true; }
-        let umax = solver.step(gpu)?;
+        let umax = match solver.step(gpu) {
+            Ok(u) => u,
+            Err(e) => { let _ = frame_at("frame_error", &solver); return Err(e); }
+        };
         umax_seen = umax_seen.max(umax);
         if let Some(pos) = frame_marks.iter().position(|f| f.0 == k) { let (_, nm) = frame_marks.remove(pos); frame_at(nm, &solver)?; }
         if sample {
