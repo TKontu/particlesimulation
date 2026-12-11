@@ -5,6 +5,8 @@ pub mod couette;
 pub mod gear_sump;
 pub mod kinematics;
 pub mod neighbours;
+pub mod pool;
+pub mod tank_drain;
 pub mod timing;
 pub mod wcsph;
 

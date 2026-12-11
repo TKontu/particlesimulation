@@ -1,0 +1,566 @@
+//! Particle pool with slot reuse, explicit particle ids, fixed-flow emitters, drains, a per-step mass ledger
+//! and level gauges (M1-011; decisions 0006 and 0007 item 2).
+//!
+//! - **Pool.** The fluid part of the solver buffers is a pool of `capacity` slots. A slot is active when its
+//!   removal flag (`Solver::removed`) is 0. Inactive slots are parked outside the neighbour grid and skipped by
+//!   the integrator (the M1-004 removal path). Free slots sit on a device stack; emission pops (LIFO: drained
+//!   slots are reused first), a drain pushes.
+//! - **Identity.** `ids[slot]` is a u64 drawn from a monotone counter at every activation, so an id is never
+//!   reused even when its slot is. The buffer index is storage, the id is identity.
+//! - **Emitter** ([`Emitter`]): a rectangle on the fluid lattice with a prescribed volume flow Q (and linear
+//!   ramp). Particles leave the plane along its normal at u = Q / (n_u n_v dp²); a whole lattice layer is
+//!   emitted each time the accumulated travel reaches dp, offset by the overshoot. The supply therefore
+//!   equals ρ0 Q exactly per layer period, independent of the time step. The schedule is host-side (no
+//!   readback); the device counts what it actually activated (and any deficit when the pool is empty).
+//! - **Drain** ([`Outlet`]): a rectangular outlet plane with an outflow normal. The case cuts the wall
+//!   particles of the hole; liquid leaves through it driven by its own head (no prescribed outflow).
+//!   A particle whose step segment crosses the plane inside the rectangle leaves the pool. The decision is
+//!   the M1-004 collector rule ([`crate::collector::Collector::captures`]), mirrored bit for bit.
+//! - **Ledger.** After every step a block-reduced count of active slots (independent of the counters) is
+//!   compared on the device with the counters: (Δ active) − (emitted − drained − captured) per step. The
+//!   maximum |residual| and the number of non-closing steps accumulate on the device and are read every
+//!   `ledger_interval_steps` (bounded readback: a few dozen bytes).
+//!
+//! Production caller: `wcsph::Solver::step` (emit before the neighbour rebuild, drain and ledger after the
+//! integrator) driven by `tank_drain::run`, the CLI `run` path for a case with a `"tank_drain"` block.
+use serde::{Deserialize, Serialize};
+
+use cudarc::driver::{CudaFunction, CudaSlice, LaunchConfig, PushKernelArg};
+use cudarc::nvrtc::Ptx;
+
+use crate::collector::{Collector, Frame};
+use crate::neighbours::Domain;
+use crate::{Gpu, BLOCK_SIZE};
+
+pub const POOL_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/pool.ptx"));
+
+const C_FREE_TOP: usize = 0;
+const C_NEXT_ID: usize = 1;
+const C_EMITTED: usize = 2;
+const C_DRAINED: usize = 3;
+const C_DEFICIT: usize = 4;
+
+/// Relative tolerance for "extent is a whole number of lattice spacings".
+const LATTICE_EPS: f64 = 1e-6;
+
+/// Fixed-flow emitter: rectangle (centre, normal = emission direction, in-plane axis u, half extents) with a
+/// prescribed volume flow and a linear ramp from 0 over `ramp_s`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Emitter {
+    pub centre_m: [f64; 3],
+    pub normal: [f64; 3],
+    pub axis_u: [f64; 3],
+    /// Half extents along u and v = n × u [m]; 2·half / spacing must be a whole number.
+    pub half_extents_m: [f64; 2],
+    /// Prescribed volume flow at full rate [m³/s].
+    pub flow_m3_s: f64,
+    #[serde(default)]
+    pub ramp_s: f64,
+}
+
+/// Drain outlet: rectangle in the outlet plane, normal = outflow direction. `hole_depth_m`: wall particles
+/// on the inflow side of the plane within this depth and inside the rectangle are removed (the hole).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Outlet {
+    pub centre_m: [f64; 3],
+    pub normal: [f64; 3],
+    pub axis_u: [f64; 3],
+    pub half_extents_m: [f64; 2],
+    pub hole_depth_m: f64,
+    /// Half extents of the capture rectangle in the outlet plane [m] (default: the hole). Liquid that clings to
+    /// the outer face of the wall and creeps sideways before it crosses the plane is still outflow, so a case
+    /// may capture over the whole footprint below the hole's wall; it must cover the hole.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capture_half_extents_m: Option<[f64; 2]>,
+}
+
+/// Level gauge: an axis-aligned box; level = min z + (active particles in the box) · dp³ / (box x·y area).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LevelGauge {
+    pub name: String,
+    pub min_m: [f64; 3],
+    pub max_m: [f64; 3],
+}
+
+fn as_collector(c: [f64; 3], n: [f64; 3], u: [f64; 3], h: [f64; 2]) -> Collector {
+    Collector { centre_m: c, normal: n, axis_u: u, half_extents_m: h, observation_start_s: 0.0, csv_interval_s: 1.0, mass_balance_tolerance_kg: 0.0 }
+}
+
+fn whole(extent: f64, dp: f64) -> Option<u32> {
+    let k = extent / dp;
+    let r = k.round();
+    (r >= 1.0 && (k - r).abs() <= LATTICE_EPS * r.max(1.0)).then_some(r as u32)
+}
+
+impl Emitter {
+    fn collector(&self) -> Collector { as_collector(self.centre_m, self.normal, self.axis_u, self.half_extents_m) }
+    pub fn frame(&self) -> Result<Frame, String> { self.collector().frame().map_err(|e| e.replace("collector", "emitter")) }
+
+    pub fn validate(&self, dp: f64) -> Result<(), String> {
+        if !self.centre_m.iter().all(|v| v.is_finite()) { return Err("emitter.centre_m must be finite".into()); }
+        if !(self.flow_m3_s.is_finite() && self.flow_m3_s > 0.0) { return Err("emitter.flow_m3_s must be finite and > 0".into()); }
+        if !(self.ramp_s.is_finite() && self.ramp_s >= 0.0) { return Err("emitter.ramp_s must be finite and >= 0".into()); }
+        self.frame()?;
+        self.lattice(dp).map(|_| ())
+    }
+
+    /// Lattice counts (n_u, n_v) across the rectangle.
+    pub fn lattice(&self, dp: f64) -> Result<(u32, u32), String> {
+        match (whole(2.0 * self.half_extents_m[0], dp), whole(2.0 * self.half_extents_m[1], dp)) {
+            (Some(a), Some(b)) => Ok((a, b)),
+            _ => Err(format!("emitter: 2 * half_extents_m {:?} must be whole multiples of spacing {dp}", self.half_extents_m)),
+        }
+    }
+
+    /// Inlet area n_u n_v dp² [m²].
+    pub fn area(&self, dp: f64) -> Result<f64, String> { let (a, b) = self.lattice(dp)?; Ok(a as f64 * b as f64 * dp * dp) }
+
+    /// Emission speed at full flow [m/s].
+    pub fn speed(&self, dp: f64) -> Result<f64, String> { Ok(self.flow_m3_s / self.area(dp)?) }
+
+    /// Flow at time t (linear ramp).
+    pub fn flow_at(&self, t: f64) -> f64 {
+        if self.ramp_s > 0.0 && t < self.ramp_s { self.flow_m3_s * (t / self.ramp_s).max(0.0) } else { self.flow_m3_s }
+    }
+
+    /// Lattice points of one layer, in the emitter plane.
+    pub fn points(&self, dp: f64) -> Result<Vec<[f64; 3]>, String> {
+        let f = self.frame()?;
+        let (nu, nv) = self.lattice(dp)?;
+        let (a, b, c) = (self.half_extents_m[0], self.half_extents_m[1], self.centre_m);
+        let mut v = Vec::with_capacity((nu * nv) as usize);
+        for j in 0..nv {
+            for i in 0..nu {
+                let (s, t) = (-a + (i as f64 + 0.5) * dp, -b + (j as f64 + 0.5) * dp);
+                v.push(std::array::from_fn(|k| c[k] + s * f.u[k] + t * f.v[k]));
+            }
+        }
+        Ok(v)
+    }
+}
+
+/// Host-side emission schedule (one per emitter). Deterministic: depends only on t, dt and the emitter.
+#[derive(Debug, Clone, PartialEq)]
+pub struct EmissionSchedule {
+    /// Travel since the last emitted layer [m].
+    pub travel_m: f64,
+    pub layers: u64,
+}
+
+impl EmissionSchedule {
+    pub fn new() -> Self { EmissionSchedule { travel_m: 0.0, layers: 0 } }
+
+    /// Advance over the step [t, t + dt]; returns the offsets along the normal of the layers to emit this step
+    /// (overshoot beyond dp, so a layer sits where a continuous stream would be).
+    pub fn advance(&mut self, e: &Emitter, dp: f64, area: f64, t: f64, dt: f64) -> Vec<f64> {
+        // Mid-step flow (exact for the linear ramp except across its end).
+        self.travel_m += e.flow_at(t + 0.5 * dt) / area * dt;
+        let mut out = Vec::new();
+        while self.travel_m >= dp {
+            self.travel_m -= dp;
+            out.push(self.travel_m);
+            self.layers += 1;
+        }
+        out
+    }
+}
+
+impl Default for EmissionSchedule { fn default() -> Self { Self::new() } }
+
+impl Outlet {
+    fn collector(&self) -> Collector { as_collector(self.centre_m, self.normal, self.axis_u, self.capture()) }
+    /// Capture rectangle half extents.
+    pub fn capture(&self) -> [f64; 2] { self.capture_half_extents_m.unwrap_or(self.half_extents_m) }
+    pub fn frame(&self) -> Result<Frame, String> { self.collector().frame().map_err(|e| e.replace("collector", "outlet")) }
+    pub fn validate(&self) -> Result<(), String> {
+        let c = self.collector();
+        c.validate().map_err(|e| e.replace("collector", "outlet"))?;
+        if !(self.hole_depth_m.is_finite() && self.hole_depth_m >= 0.0) { return Err("outlet.hole_depth_m must be finite and >= 0".into()); }
+        if !self.half_extents_m.iter().all(|v| v.is_finite() && *v > 0.0) { return Err("outlet.half_extents_m must be finite and > 0".into()); }
+        let c = self.capture();
+        if !(c[0] >= self.half_extents_m[0] && c[1] >= self.half_extents_m[1]) { return Err("outlet.capture_half_extents_m must cover the hole".into()); }
+        Ok(())
+    }
+    /// Geometric hole area [m²].
+    pub fn area(&self) -> f64 { 4.0 * self.half_extents_m[0] * self.half_extents_m[1] }
+    /// Drain decision for one step segment p0 → p1 (the device rule of ps_pool_drain with p0 = x − dt u).
+    pub fn drains(&self, f: &Frame, p0: [f64; 3], p1: [f64; 3]) -> bool { self.collector().captures(f, p0, p1) }
+    /// Whether a wall particle at p belongs to the hole: inside the rectangle (projected) and within
+    /// hole_depth on the inflow side of the plane (signed distance d in [−hole_depth, 0]).
+    pub fn in_hole(&self, f: &Frame, p: [f64; 3]) -> bool {
+        let c = self.centre_m;
+        let r = [p[0] - c[0], p[1] - c[1], p[2] - c[2]];
+        let d = (r[0] * f.n[0] + r[1] * f.n[1]) + r[2] * f.n[2];
+        let su = (r[0] * f.u[0] + r[1] * f.u[1]) + r[2] * f.u[2];
+        let sv = (r[0] * f.v[0] + r[1] * f.v[1]) + r[2] * f.v[2];
+        d <= 0.0 && d >= -self.hole_depth_m && su.abs() <= self.half_extents_m[0] && sv.abs() <= self.half_extents_m[1]
+    }
+}
+
+impl LevelGauge {
+    pub fn validate(&self) -> Result<(), String> {
+        if !(0..3).all(|d| self.min_m[d].is_finite() && self.max_m[d].is_finite() && self.max_m[d] > self.min_m[d]) {
+            return Err(format!("gauge {}: max_m must exceed min_m on every axis", self.name));
+        }
+        Ok(())
+    }
+    pub fn area(&self) -> f64 { (self.max_m[0] - self.min_m[0]) * (self.max_m[1] - self.min_m[1]) }
+    pub fn level(&self, count: u64, particle_volume: f64) -> f64 { self.min_m[2] + count as f64 * particle_volume / self.area() }
+}
+
+/// Parking of inactive slots: x beyond the grid (clamped into the last x cell column, which must hold no
+/// real particle: the domain is padded by [`PARK_PAD_CELLS`] cells), spaced park_dx > support apart along x,
+/// spread over the y/z cells so a parked slot has O(P / (ny nz)) candidates in its own cell column.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct Parking {
+    pub x0: f64,
+    pub dx: f64,
+    pub y0: f64,
+    pub z0: f64,
+    pub cell: f64,
+    pub ny: u32,
+    pub nz: u32,
+}
+
+/// Empty grid cells added beyond the real particles along +x so parked slots are never in a real particle's
+/// 27-cell neighbourhood.
+pub const PARK_PAD_CELLS: f64 = 3.0;
+
+impl Parking {
+    /// For a neighbour-grid domain (already padded) and support radius.
+    pub fn new(domain: &Domain, support: f64) -> Self {
+        let cell = support * (1.0 + 1e-6);
+        let n = |d: usize| (((domain.max[d] - domain.min[d]) / cell).floor() as u32).max(1);
+        Parking { x0: domain.max[0] + 1.0, dx: 10.0 * support, y0: domain.min[1], z0: domain.min[2], cell, ny: n(1), nz: n(2) }
+    }
+    /// Same formula as `park` in kernels/pool.cu.
+    pub fn position(&self, i: u32) -> [f64; 3] {
+        [self.x0 + i as f64 * self.dx, self.y0 + ((i % self.ny) as f64 + 0.5) * self.cell, self.z0 + (((i / self.ny) % self.nz) as f64 + 0.5) * self.cell]
+    }
+}
+
+/// Initial pool layout for `n_active` particles in `capacity` slots: active slots [0, n_active), the rest
+/// parked; ids 0..n_active; the free stack pops the lowest free index first.
+pub struct PoolLayout {
+    pub removed: Vec<u32>,
+    pub ids: Vec<u64>,
+    pub free_stack: Vec<u32>,
+}
+
+impl PoolLayout {
+    pub fn new(n_active: u32, capacity: u32) -> Result<Self, String> {
+        if n_active > capacity { return Err(format!("pool: {n_active} initial particles exceed capacity {capacity}")); }
+        let removed = (0..capacity).map(|i| u32::from(i >= n_active)).collect();
+        let ids = (0..capacity as u64).map(|i| if i < n_active as u64 { i } else { u64::MAX }).collect();
+        let free_stack = (n_active..capacity).rev().collect();
+        Ok(PoolLayout { removed, ids, free_stack })
+    }
+}
+
+/// Ledger state read back from the device.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct LedgerState {
+    pub active: u64,
+    pub emitted: u64,
+    pub drained: u64,
+    pub captured: u64,
+    pub emit_deficit: u64,
+    pub free_slots: u64,
+    pub next_id: u64,
+    /// Largest per-step |Δ active − (emitted − drained − captured)| [particles] so far.
+    pub max_abs_residual: u64,
+    pub steps_not_closing: u64,
+    pub steps_checked: u64,
+    pub min_active: u64,
+    pub max_active: u64,
+    /// Largest number of active particles outside the domain box seen on any step.
+    pub max_escaped: u64,
+}
+
+fn cfg(n: u32) -> LaunchConfig {
+    LaunchConfig { grid_dim: (n.div_ceil(BLOCK_SIZE).max(1), 1, 1), block_dim: (BLOCK_SIZE, 1, 1), shared_mem_bytes: 0 }
+}
+
+type DynErr = Box<dyn std::error::Error>;
+
+struct DeviceEmitter {
+    e: Emitter,
+    frame: Frame,
+    area: f64,
+    n: u32,
+    px: CudaSlice<f64>,
+    py: CudaSlice<f64>,
+    pz: CudaSlice<f64>,
+    sched: EmissionSchedule,
+}
+
+struct DeviceOutlet { o: Outlet, frame: Frame }
+
+/// Device side of the pool (ids, free stack, counters, ledger) with its emitters, outlets and gauges.
+pub struct DevicePool {
+    pub capacity: u32,
+    pub ids: CudaSlice<u64>,
+    pub free_stack: CudaSlice<u32>,
+    cnt: CudaSlice<u64>,
+    count: CudaSlice<u64>,
+    led: CudaSlice<u64>,
+    gauge_out: CudaSlice<u64>,
+    pub parking: Parking,
+    /// Box outside which an active particle counts as escaped.
+    pub bounds: Domain,
+    pub spacing: f64,
+    pub rho0: f64,
+    emitters: Vec<DeviceEmitter>,
+    outlets: Vec<DeviceOutlet>,
+    pub gauges: Vec<LevelGauge>,
+    f_emit: CudaFunction,
+    f_commit: CudaFunction,
+    f_drain: CudaFunction,
+    f_count: CudaFunction,
+    f_ledger: CudaFunction,
+    f_gauge: CudaFunction,
+}
+
+impl DevicePool {
+    /// `layout` must match the solver's removal flags (set by the caller with [`crate::wcsph::Solver::attach_pool`]).
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(gpu: &Gpu, layout: &PoolLayout, n_active: u32, parking: Parking, bounds: Domain, spacing: f64, rho0: f64,
+               emitters: &[Emitter], outlets: &[Outlet], gauges: &[LevelGauge]) -> Result<Self, DynErr> {
+        let s = &gpu.stream;
+        let capacity = u32::try_from(layout.removed.len())?;
+        let module = gpu.ctx.load_module(Ptx::from_src(POOL_PTX))?;
+        let mut cnt = vec![0u64; 8];
+        cnt[C_FREE_TOP] = layout.free_stack.len() as u64;
+        cnt[C_NEXT_ID] = n_active as u64;
+        let mut led = vec![0u64; 16];
+        led[0] = n_active as u64;
+        led[7] = u64::MAX;
+        let stack: Vec<u32> = { let mut v = layout.free_stack.clone(); v.resize(capacity.max(1) as usize, 0); v };
+        let mut em = Vec::new();
+        for e in emitters {
+            e.validate(spacing)?;
+            let pts = e.points(spacing)?;
+            em.push(DeviceEmitter {
+                e: e.clone(), frame: e.frame()?, area: e.area(spacing)?, n: u32::try_from(pts.len())?,
+                px: s.clone_htod(&pts.iter().map(|p| p[0]).collect::<Vec<_>>())?,
+                py: s.clone_htod(&pts.iter().map(|p| p[1]).collect::<Vec<_>>())?,
+                pz: s.clone_htod(&pts.iter().map(|p| p[2]).collect::<Vec<_>>())?,
+                sched: EmissionSchedule::new(),
+            });
+        }
+        let mut ou = Vec::new();
+        for o in outlets { o.validate()?; ou.push(DeviceOutlet { o: o.clone(), frame: o.frame()? }); }
+        for g in gauges { g.validate()?; }
+        Ok(DevicePool {
+            capacity,
+            ids: s.clone_htod(&layout.ids)?, free_stack: s.clone_htod(&stack)?,
+            cnt: s.clone_htod(&cnt)?, count: s.alloc_zeros(2)?, led: s.clone_htod(&led)?, gauge_out: s.alloc_zeros(gauges.len().max(1))?,
+            parking, bounds, spacing, rho0, emitters: em, outlets: ou, gauges: gauges.to_vec(),
+            f_emit: module.load_function("ps_pool_emit")?, f_commit: module.load_function("ps_pool_emit_commit")?,
+            f_drain: module.load_function("ps_pool_drain")?, f_count: module.load_function("ps_pool_count")?,
+            f_ledger: module.load_function("ps_pool_ledger")?, f_gauge: module.load_function("ps_pool_gauge")?,
+        })
+    }
+
+    /// Emit the layers due over [t, t + dt] (before the neighbour rebuild of the step).
+    #[allow(clippy::too_many_arguments)]
+    pub fn emit(&mut self, gpu: &Gpu, t: f64, dt: f64, x: &mut CudaSlice<f64>, y: &mut CudaSlice<f64>, z: &mut CudaSlice<f64>,
+                vx: &mut CudaSlice<f64>, vy: &mut CudaSlice<f64>, vz: &mut CudaSlice<f64>, rho: &mut CudaSlice<f64>,
+                removed: &mut CudaSlice<u32>) -> Result<u64, DynErr> {
+        let s = gpu.stream.clone();
+        let mut requested = 0u64;
+        for de in &mut self.emitters {
+            let offs = de.sched.advance(&de.e, self.spacing, de.area, t, dt);
+            if offs.is_empty() { continue; }
+            let speed = de.e.flow_at(t + 0.5 * dt) / de.area;
+            let n = de.frame.n;
+            let (u, v, w) = (speed * n[0], speed * n[1], speed * n[2]);
+            for off in offs {
+                let (ox, oy, oz) = (off * n[0], off * n[1], off * n[2]);
+                // SAFETY: argument order/types match ps_pool_emit; px/py/pz hold n entries, slot buffers >= capacity,
+                // the free stack never holds an index >= capacity.
+                unsafe {
+                    let mut b = s.launch_builder(&self.f_emit);
+                    b.arg(&de.px).arg(&de.py).arg(&de.pz).arg(&de.n).arg(&ox).arg(&oy).arg(&oz).arg(&u).arg(&v).arg(&w).arg(&self.rho0)
+                        .arg(&mut *x).arg(&mut *y).arg(&mut *z).arg(&mut *vx).arg(&mut *vy).arg(&mut *vz).arg(&mut *rho)
+                        .arg(&mut *removed).arg(&mut self.ids).arg(&self.free_stack).arg(&self.cnt);
+                    b.launch(cfg(de.n))?;
+                    let mut c = s.launch_builder(&self.f_commit);
+                    c.arg(&de.n).arg(&mut self.cnt);
+                    c.launch(cfg(1))?;
+                }
+                requested += de.n as u64;
+            }
+        }
+        Ok(requested)
+    }
+
+    /// Drain test after the integrator, then count active slots and close the step's ledger on the device.
+    /// `captured`: the collector's counter, if the solver has one.
+    #[allow(clippy::too_many_arguments)]
+    pub fn drain_and_ledger(&mut self, gpu: &Gpu, dt: f64, x: &mut CudaSlice<f64>, y: &mut CudaSlice<f64>, z: &mut CudaSlice<f64>,
+                            vx: &mut CudaSlice<f64>, vy: &mut CudaSlice<f64>, vz: &mut CudaSlice<f64>, removed: &mut CudaSlice<u32>,
+                            captured: Option<&CudaSlice<u32>>) -> Result<(), DynErr> {
+        let s = gpu.stream.clone();
+        let cap = self.capacity;
+        let pk = self.parking;
+        for o in &self.outlets {
+            let (c, f, h) = (o.o.centre_m, o.frame, o.o.capture());
+            let geo = [c, f.n, f.u, f.v];
+            // SAFETY: argument order/types match ps_pool_drain; slot buffers hold >= capacity entries, the free
+            // stack has capacity entries and can never overflow (each slot is pushed at most once while inactive).
+            unsafe {
+                let mut b = s.launch_builder(&self.f_drain);
+                b.arg(&mut *x).arg(&mut *y).arg(&mut *z).arg(&mut *vx).arg(&mut *vy).arg(&mut *vz).arg(&mut *removed).arg(&cap).arg(&dt);
+                for v in &geo { for k in v { b.arg(k); } }
+                b.arg(&h[0]).arg(&h[1]).arg(&pk.x0).arg(&pk.dx).arg(&pk.y0).arg(&pk.z0).arg(&pk.cell).arg(&pk.ny).arg(&pk.nz)
+                    .arg(&mut self.free_stack).arg(&mut self.cnt);
+                b.launch(cfg(cap))?;
+            }
+        }
+        let (lo, hi) = (self.bounds.min, self.bounds.max);
+        // SAFETY: ps_pool_count / ps_pool_ledger argument order/types match; count has 2 entries, led 16, cnt 8.
+        unsafe {
+            let mut b = s.launch_builder(&self.f_count);
+            b.arg(&*x).arg(&*y).arg(&*z).arg(&*removed).arg(&cap).arg(&lo[0]).arg(&lo[1]).arg(&lo[2]).arg(&hi[0]).arg(&hi[1]).arg(&hi[2]).arg(&mut self.count);
+            b.launch(cfg(cap))?;
+            let mut l = s.launch_builder(&self.f_ledger);
+            let null: u64 = 0;
+            l.arg(&mut self.count).arg(&self.cnt);
+            match captured { Some(c) => { l.arg(c); } None => { l.arg(&null); } }
+            l.arg(&mut self.led);
+            l.launch(cfg(1))?;
+        }
+        Ok(())
+    }
+
+    /// Ledger and counters (one small readback).
+    pub fn ledger(&self, gpu: &Gpu, captured: Option<&CudaSlice<u32>>) -> Result<LedgerState, DynErr> {
+        let c = gpu.stream.clone_dtoh(&self.cnt)?;
+        let l = gpu.stream.clone_dtoh(&self.led)?;
+        let cap = match captured { Some(v) => gpu.stream.clone_dtoh(v)?[0] as u64, None => 0 };
+        Ok(LedgerState {
+            active: l[0], emitted: c[C_EMITTED], drained: c[C_DRAINED], captured: cap, emit_deficit: c[C_DEFICIT],
+            free_slots: c[C_FREE_TOP], next_id: c[C_NEXT_ID], max_abs_residual: l[4], steps_not_closing: l[5], steps_checked: l[6],
+            min_active: l[7], max_active: l[8], max_escaped: l[9],
+        })
+    }
+
+    /// Active-particle counts in each gauge box (one launch per gauge, one readback).
+    pub fn gauge_counts(&mut self, gpu: &Gpu, x: &CudaSlice<f64>, y: &CudaSlice<f64>, z: &CudaSlice<f64>, removed: &CudaSlice<u32>) -> Result<Vec<u64>, DynErr> {
+        let s = gpu.stream.clone();
+        s.memset_zeros(&mut self.gauge_out)?;
+        let cap = self.capacity;
+        for (k, g) in self.gauges.iter().enumerate() {
+            let (lo, hi) = (g.min_m, g.max_m);
+            let mut out = self.gauge_out.slice_mut(k..k + 1);
+            // SAFETY: ps_pool_gauge argument order/types match; out is one element.
+            unsafe {
+                let mut b = s.launch_builder(&self.f_gauge);
+                b.arg(x).arg(y).arg(z).arg(removed).arg(&cap).arg(&lo[0]).arg(&lo[1]).arg(&lo[2]).arg(&hi[0]).arg(&hi[1]).arg(&hi[2]).arg(&mut out);
+                b.launch(cfg(cap))?;
+            }
+        }
+        let mut v = s.clone_dtoh(&self.gauge_out)?;
+        v.truncate(self.gauges.len());
+        Ok(v)
+    }
+
+    pub fn emitters(&self) -> impl Iterator<Item = (&Emitter, &EmissionSchedule)> { self.emitters.iter().map(|d| (&d.e, &d.sched)) }
+    pub fn outlets(&self) -> impl Iterator<Item = &Outlet> { self.outlets.iter().map(|d| &d.o) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn emitter() -> Emitter {
+        Emitter { centre_m: [0.045, 0.03, 0.13], normal: [0.0, 0.0, -1.0], axis_u: [1.0, 0.0, 0.0], half_extents_m: [0.006, 0.006], flow_m3_s: 9.0e-5, ramp_s: 0.0 }
+    }
+
+    #[test]
+    fn emitter_lattice_area_and_points() {
+        let e = emitter();
+        assert_eq!(e.lattice(0.002).unwrap(), (6, 6));
+        assert!((e.area(0.002).unwrap() - 1.44e-4).abs() < 1e-18);
+        let p = e.points(0.002).unwrap();
+        assert_eq!(p.len(), 36);
+        assert!(p.iter().all(|q| (q[2] - 0.13).abs() < 1e-15 && (q[0] - 0.045).abs() < 0.006 && (q[1] - 0.03).abs() < 0.006));
+        // Not a whole number of spacings.
+        assert!(Emitter { half_extents_m: [0.0055, 0.006], ..e.clone() }.validate(0.002).is_err());
+        assert!(Emitter { flow_m3_s: 0.0, ..e }.validate(0.002).is_err());
+    }
+
+    /// The schedule delivers exactly Q·t (within one layer) for any dt, and ramps linearly.
+    #[test]
+    fn schedule_supplies_prescribed_flow() {
+        let (e, dp) = (emitter(), 0.002);
+        let area = e.area(dp).unwrap();
+        let n_layer = 36.0;
+        for dt in [3.3e-5f64, 1.0e-4, 7.7e-4] {
+            let mut s = EmissionSchedule::new();
+            let steps = (1.0 / dt).round() as u64;
+            let mut emitted = 0.0;
+            for k in 0..steps {
+                for off in s.advance(&e, dp, area, k as f64 * dt, dt) { assert!((0.0..dp).contains(&off)); emitted += n_layer; }
+            }
+            let t = steps as f64 * dt;
+            let expected = e.flow_m3_s * t / dp.powi(3);
+            assert!((emitted - expected).abs() <= n_layer + 1e-9, "dt {dt}: {emitted} vs {expected}");
+        }
+        // Ramp: half the flow at half the ramp time.
+        let r = Emitter { ramp_s: 0.2, ..emitter() };
+        assert!((r.flow_at(0.1) - 0.5 * r.flow_m3_s).abs() < 1e-18 && r.flow_at(0.3) == r.flow_m3_s && r.flow_at(0.0) == 0.0);
+    }
+
+    #[test]
+    fn outlet_hole_and_drain_decision() {
+        let o = Outlet { centre_m: [0.02, 0.03, -0.006], normal: [0.0, 0.0, -1.0], axis_u: [1.0, 0.0, 0.0], half_extents_m: [0.006, 0.006], hole_depth_m: 0.006, capture_half_extents_m: None };
+        let f = o.frame().unwrap();
+        // Floor wall particles (z in (-0.006, 0)) inside the rectangle are cut; outside it or below the plane are not.
+        assert!(o.in_hole(&f, [0.021, 0.031, -0.001]));
+        assert!(o.in_hole(&f, [0.015, 0.025, -0.005]));
+        assert!(!o.in_hole(&f, [0.027, 0.031, -0.001]));
+        assert!(!o.in_hole(&f, [0.021, 0.031, -0.007]));
+        assert!(!o.in_hole(&f, [0.021, 0.031, 0.001]));
+        // Downward crossing of the outlet plane inside the rectangle drains; upward or outside does not.
+        assert!(o.drains(&f, [0.02, 0.03, -0.0059], [0.02, 0.03, -0.0061]));
+        assert!(!o.drains(&f, [0.02, 0.03, -0.0061], [0.02, 0.03, -0.0059]));
+        assert!(!o.drains(&f, [0.03, 0.03, -0.0059], [0.03, 0.03, -0.0061]));
+        assert_eq!(o.area(), 1.44e-4);
+        // A wider capture rectangle drains a particle creeping under the floor; the hole is unchanged.
+        let w = Outlet { capture_half_extents_m: Some([0.04, 0.04]), ..o.clone() };
+        let wf = w.frame().unwrap();
+        assert!(w.drains(&wf, [0.03, 0.03, -0.0059], [0.03, 0.03, -0.0061]));
+        assert!(!w.in_hole(&wf, [0.027, 0.031, -0.001]) && w.in_hole(&wf, [0.021, 0.031, -0.001]));
+        assert_eq!(w.area(), 1.44e-4);
+        assert!(Outlet { capture_half_extents_m: Some([0.005, 0.04]), ..o }.validate().is_err());
+    }
+
+    #[test]
+    fn pool_layout_and_parking() {
+        let l = PoolLayout::new(3, 6).unwrap();
+        assert_eq!(l.removed, vec![0, 0, 0, 1, 1, 1]);
+        assert_eq!(&l.ids[..3], &[0, 1, 2]);
+        assert_eq!(l.free_stack, vec![5, 4, 3]); // top (last) = lowest free index
+        assert!(PoolLayout::new(7, 6).is_err());
+        let d = Domain { min: [-0.006, -0.006, -0.006], max: [0.08, 0.066, 0.15] };
+        let p = Parking::new(&d, 0.006);
+        let a = p.position(0);
+        let b = p.position(1);
+        assert!(a[0] > d.max[0] + 0.5 && (b[0] - a[0] - 0.06).abs() < 1e-12);
+        assert!(a[1] > d.min[1] && a[1] < d.max[1] && a[2] > d.min[2] && a[2] < d.max[2]);
+        assert!((0..10_000).all(|i| { let q = p.position(i); q[1] < d.max[1] && q[2] < d.max[2] }));
+    }
+
+    #[test]
+    fn gauge_level() {
+        let g = LevelGauge { name: "side".into(), min_m: [0.0, 0.0, 0.0], max_m: [0.06, 0.012, 0.14] };
+        // 180 particles of 8e-9 m³ fill one 2 mm layer of a 60 x 12 mm box.
+        assert!((g.level(180, 8e-9) - 0.002).abs() < 1e-15);
+        assert!(LevelGauge { max_m: [0.0, 0.012, 0.14], ..g }.validate().is_err());
+    }
+}

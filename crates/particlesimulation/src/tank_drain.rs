@@ -1,0 +1,498 @@
+//! Filling and draining tank (M1-011, decision 0007 item 2): an open-top box tank with fixed-flow emitters
+//! ([`crate::pool::Emitter`]) and gravity drains through holes in its walls ([`crate::pool::Outlet`]), checked
+//! against Torricelli (steady head h = (Q / (Cd A))² / 2g; the comparison lives in validation/runs/M1-011).
+//!
+//! The emitters, outlets, gauges, maximum hold-up and steady-state controls are general case data
+//! (decision 0006); only the housing (a box with an open top) is specific to this case kind until the
+//! general case schema (M1-013) replaces the `"tank_drain"` block.
+//!
+//! Outflow is not prescribed: the outlet is a hole cut out of the dummy-particle wall, and liquid leaves through
+//! it under its own head. A run reports the inventory over time, the per-step ledger closure, the outflow
+//! against the supply, the time-averaged head in the steady window and a verdict: `steady`, `flooding` (the
+//! inventory exceeded the declared maximum hold-up: the run stops, its numbers are not to be used) or
+//! `not_steady`.
+//!
+//! Production caller: the CLI `run` path (`main.rs`) for a case file with a `"tank_drain"` block.
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+use std::collections::HashSet;
+
+use crate::neighbours::Domain;
+use crate::pool::{DevicePool, Emitter, LevelGauge, Outlet, Parking, PoolLayout, PARK_PAD_CELLS};
+use crate::wcsph::{eos_density, Derived, Solver, WallGeometry, WcsphParams};
+use crate::Gpu;
+
+/// Steady-state test over the last `window_s` of the run.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SteadyControls {
+    pub window_s: f64,
+    /// Steady when |Q_out − Q_in| / Q_in ≤ this over the window.
+    pub outflow_tolerance: f64,
+    /// and |V_end − V_start| over the window ≤ this × mean inventory.
+    pub inventory_drift_tolerance: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TankDrainCase {
+    /// Interior [0, x] × [0, y] × [0, z]; the floor is z = 0, the top is open.
+    pub tank_size_m: [f64; 3],
+    pub spacing_m: f64,
+    pub density_kg_m3: f64,
+    pub sound_speed_m_s: f64,
+    /// Initial liquid level above the floor [m] (0 = start empty).
+    pub initial_fill_m: f64,
+    /// Fluid slots of the pool (initial liquid + room for the hold-up).
+    pub pool_capacity: u32,
+    /// Allocation limit on fluid slots + wall particles, checked before any device work.
+    pub max_particles: u64,
+    pub emitters: Vec<Emitter>,
+    pub outlets: Vec<Outlet>,
+    pub gauges: Vec<LevelGauge>,
+    /// Declared maximum realistic hold-up [m³] (decision 0006): exceeding it flags flooding and stops the run.
+    pub max_holdup_m3: f64,
+    /// z of the head reference: head = gauge level − this (the outlet plane for a free discharge) [m].
+    pub head_reference_z_m: f64,
+    pub steady: SteadyControls,
+    /// Ledger and gauge readback interval [steps] (the ledger itself closes on the device every step).
+    pub ledger_interval_steps: u32,
+    /// Declared tolerance on the per-step ledger residual in kg (the particle-count residual must be 0).
+    pub ledger_tolerance_kg: f64,
+    /// Solver controls; gravity acts along −z; end_time_s is the run end.
+    pub wcsph: WcsphParams,
+}
+
+/// Initial state: active liquid, wall particles, the wall particles cut for the outlets.
+pub struct InitialState {
+    pub fluid: Vec<[f64; 3]>,
+    pub walls: Vec<[f64; 3]>,
+    pub hole_particles: usize,
+    pub domain: Domain,
+    pub bounds: Domain,
+}
+
+impl TankDrainCase {
+    pub fn validate(&self) -> Result<(), String> {
+        for (n, v) in [("spacing_m", self.spacing_m), ("density_kg_m3", self.density_kg_m3), ("sound_speed_m_s", self.sound_speed_m_s),
+                       ("max_holdup_m3", self.max_holdup_m3), ("steady.window_s", self.steady.window_s),
+                       ("steady.outflow_tolerance", self.steady.outflow_tolerance), ("steady.inventory_drift_tolerance", self.steady.inventory_drift_tolerance),
+                       ("wcsph.end_time_s", self.wcsph.end_time_s), ("wcsph.cfl", self.wcsph.cfl), ("wcsph.h_ratio", self.wcsph.h_ratio),
+                       ("wcsph.viscosity_pa_s", self.wcsph.viscosity_pa_s), ("wcsph.viscous_cfl", self.wcsph.viscous_cfl), ("wcsph.gravity_m_s2", self.wcsph.gravity_m_s2)] {
+            if !(v.is_finite() && v > 0.0) { return Err(format!("tank_drain.{n} must be finite and > 0 (got {v})")); }
+        }
+        if !self.tank_size_m.iter().all(|v| v.is_finite() && *v > 0.0) { return Err("tank_drain.tank_size_m must be positive".into()); }
+        if !(self.initial_fill_m >= 0.0 && self.initial_fill_m < self.tank_size_m[2]) { return Err("tank_drain.initial_fill_m must lie in [0, tank height)".into()); }
+        if self.ledger_interval_steps == 0 { return Err("tank_drain.ledger_interval_steps must be >= 1".into()); }
+        if !(self.ledger_tolerance_kg >= 0.0 && self.ledger_tolerance_kg.is_finite()) { return Err("tank_drain.ledger_tolerance_kg must be finite and >= 0".into()); }
+        if !self.head_reference_z_m.is_finite() { return Err("tank_drain.head_reference_z_m must be finite".into()); }
+        if self.emitters.is_empty() || self.outlets.is_empty() { return Err("tank_drain needs at least one emitter and one outlet".into()); }
+        if self.gauges.is_empty() { return Err("tank_drain needs at least one level gauge".into()); }
+        if (self.wcsph.wall_layers as f64) * self.spacing_m < 2.0 * self.wcsph.h_ratio * self.spacing_m - 1e-12 {
+            return Err("tank_drain: wall_layers do not cover the support 2h".into());
+        }
+        let (dp, t) = (self.spacing_m, self.tank_size_m);
+        for e in &self.emitters {
+            e.validate(dp)?;
+            if !(0..3).all(|d| e.centre_m[d] > 0.0 && e.centre_m[d] < t[d]) { return Err("tank_drain: an emitter centre lies outside the tank interior".into()); }
+        }
+        for o in &self.outlets { o.validate()?; }
+        for g in &self.gauges { g.validate()?; }
+        if !(self.steady.window_s < self.wcsph.end_time_s) { return Err("tank_drain: steady.window_s must be shorter than wcsph.end_time_s".into()); }
+        Ok(())
+    }
+
+    pub fn particle_volume_m3(&self) -> f64 { self.spacing_m.powi(3) }
+    pub fn particle_mass_kg(&self) -> f64 { self.density_kg_m3 * self.particle_volume_m3() }
+    pub fn tank_area_m2(&self) -> f64 { self.tank_size_m[0] * self.tank_size_m[1] }
+    pub fn supply_m3_s(&self) -> f64 { self.emitters.iter().map(|e| e.flow_m3_s).sum() }
+
+    /// Speed scale: free fall over the tank height, or the fastest emitter.
+    pub fn speed_scale(&self) -> f64 {
+        let fall = (2.0 * self.wcsph.gravity_m_s2 * (self.tank_size_m[2] - self.head_reference_z_m.min(0.0))).sqrt();
+        self.emitters.iter().filter_map(|e| e.speed(self.spacing_m).ok()).fold(fall, f64::max)
+    }
+
+    /// Time step from acoustic (u_max = 0.1 c0), viscous and body-force criteria (as gear_sump).
+    pub fn derive(&self) -> Result<Derived, String> {
+        self.validate()?;
+        let prm = &self.wcsph;
+        let dp = self.spacing_m;
+        let h = prm.h_ratio * dp;
+        let c0 = self.sound_speed_m_s;
+        let u = self.speed_scale();
+        if c0 < 10.0 * u { return Err(format!("tank_drain: sound_speed_m_s = {c0} is below 10 x the speed scale {u} m/s")); }
+        let g = prm.gravity_m_s2;
+        let dt_acoustic = prm.cfl * h / (c0 + 0.1 * c0);
+        let dt_viscous = prm.viscous_cfl * h * h * self.density_kg_m3 / prm.viscosity_pa_s;
+        let dt_body = 0.25 * (h / g).sqrt();
+        let dt = dt_acoustic.min(dt_viscous).min(dt_body);
+        let steps = (prm.end_time_s / dt).ceil() as u64;
+        Ok(Derived {
+            h_m: h, support_m: 2.0 * h, c0_m_s: c0, particle_mass_kg: self.particle_mass_kg(), wall_volume_m3: dp.powi(3),
+            dt_s: prm.end_time_s / steps as f64, dt_acoustic_s: dt_acoustic, dt_viscous_s: dt_viscous, dt_body_force_s: dt_body,
+            steps, depth_m: self.initial_fill_m, pressure_scale_pa: self.density_kg_m3 * g * self.tank_size_m[2], residual_velocity_threshold_m_s: 0.0,
+        })
+    }
+
+    /// Liquid lattice below the initial fill, box walls (floor and sides, `wall_layers` thick, up to the tank top)
+    /// without the outlet holes, and the neighbour-grid domain (padded along +x for parking).
+    pub fn initial_state(&self) -> Result<InitialState, String> {
+        self.validate()?;
+        let dp = self.spacing_m;
+        let n = |e: f64| (e / dp * (1.0 + 1e-9)).floor() as i64;
+        let (nx, ny, nz) = (n(self.tank_size_m[0]), n(self.tank_size_m[1]), n(self.tank_size_m[2]));
+        let nfill = n(self.initial_fill_m);
+        let l = self.wcsph.wall_layers as i64;
+        let at = |i: i64, j: i64, k: i64| [(i as f64 + 0.5) * dp, (j as f64 + 0.5) * dp, (k as f64 + 0.5) * dp];
+        let frames: Vec<_> = self.outlets.iter().map(|o| o.frame()).collect::<Result<_, _>>()?;
+        let (mut fluid, mut walls, mut holes) = (Vec::new(), Vec::new(), 0usize);
+        for k in -l..nz {
+            for j in -l..ny + l {
+                for i in -l..nx + l {
+                    let p = at(i, j, k);
+                    let interior = i >= 0 && i < nx && j >= 0 && j < ny && k >= 0;
+                    if interior { if k < nfill { fluid.push(p); } continue; }
+                    if self.outlets.iter().zip(&frames).any(|(o, f)| o.in_hole(f, p)) { holes += 1; continue; }
+                    walls.push(p);
+                }
+            }
+        }
+        if holes == 0 { return Err("tank_drain: the outlets cut no wall particle (check centre, normal and hole_depth_m)".into()); }
+        if fluid.len() as u64 > self.pool_capacity as u64 { return Err(format!("tank_drain: initial liquid {} exceeds pool_capacity {}", fluid.len(), self.pool_capacity)); }
+        let total = self.pool_capacity as u64 + walls.len() as u64;
+        if total > self.max_particles.min(u32::MAX as u64) { return Err(format!("tank_drain needs {total} slots, above max_particles = {}", self.max_particles)); }
+        let pad = l as f64 * dp;
+        let support = 2.0 * self.wcsph.h_ratio * dp;
+        let t = self.tank_size_m;
+        let bounds = Domain { min: [-pad; 3], max: [t[0] + pad, t[1] + pad, t[2] + pad] };
+        let mut domain = bounds;
+        domain.max[0] += PARK_PAD_CELLS * support * (1.0 + 1e-6);
+        Ok(InitialState { fluid, walls, hole_particles: holes, domain, bounds })
+    }
+
+    /// Wall particles removed for the outlets that a fluid particle at the hole's centre line would see
+    /// (diagnostic: the realised hole is whole lattice columns).
+    pub fn outlet_area_m2(&self) -> f64 { self.outlets.iter().map(|o| o.area()).sum() }
+}
+
+/// Steady-window statistics from the ledger samples.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SteadyWindow {
+    pub window_s: [f64; 2],
+    pub samples: usize,
+    pub supply_m3_s: f64,
+    pub outflow_m3_s: f64,
+    pub outflow_over_supply: f64,
+    pub inventory_start_m3: f64,
+    pub inventory_end_m3: f64,
+    pub inventory_mean_m3: f64,
+    pub inventory_drift_over_mean: f64,
+    /// Per gauge: mean level over the window [m] and its sample standard deviation.
+    pub gauge_mean_level_m: Vec<f64>,
+    pub gauge_level_std_m: Vec<f64>,
+    /// Mean of the gauge means minus head_reference_z_m [m].
+    pub head_m: f64,
+    /// Q_in / (A_outlet sqrt(2 g head)): the discharge coefficient this run implies (information).
+    pub implied_cd: f64,
+    pub steady: bool,
+}
+
+/// One ledger sample: t, ledger counters, gauge counts.
+#[derive(Debug, Clone, Serialize)]
+pub struct Sample {
+    pub t_s: f64,
+    pub active: u64,
+    pub emitted: u64,
+    pub drained: u64,
+    pub gauges: Vec<u64>,
+}
+
+pub fn steady_window(case: &TankDrainCase, samples: &[Sample]) -> Option<SteadyWindow> {
+    let last = samples.last()?;
+    let t0 = last.t_s - case.steady.window_s;
+    let w: Vec<&Sample> = samples.iter().filter(|s| s.t_s >= t0 - 1e-12).collect();
+    if w.len() < 2 { return None; }
+    let (a, b) = (w[0], w[w.len() - 1]);
+    let vp = case.particle_volume_m3();
+    let dt = b.t_s - a.t_s;
+    let q_in = (b.emitted - a.emitted) as f64 * vp / dt;
+    let q_out = (b.drained - a.drained) as f64 * vp / dt;
+    let inv: Vec<f64> = w.iter().map(|s| s.active as f64 * vp).collect();
+    let inv_mean = inv.iter().sum::<f64>() / inv.len() as f64;
+    let ng = case.gauges.len();
+    let mut means = Vec::with_capacity(ng);
+    let mut stds = Vec::with_capacity(ng);
+    for k in 0..ng {
+        let lv: Vec<f64> = w.iter().map(|s| case.gauges[k].level(s.gauges[k], vp)).collect();
+        let m = lv.iter().sum::<f64>() / lv.len() as f64;
+        let var = lv.iter().map(|x| (x - m).powi(2)).sum::<f64>() / (lv.len() as f64 - 1.0).max(1.0);
+        means.push(m);
+        stds.push(var.sqrt());
+    }
+    let head = means.iter().sum::<f64>() / ng as f64 - case.head_reference_z_m;
+    let drift = (inv[inv.len() - 1] - inv[0]) / inv_mean;
+    let ratio = q_out / q_in;
+    let g = case.wcsph.gravity_m_s2;
+    Some(SteadyWindow {
+        window_s: [a.t_s, b.t_s], samples: w.len(), supply_m3_s: q_in, outflow_m3_s: q_out, outflow_over_supply: ratio,
+        inventory_start_m3: inv[0], inventory_end_m3: inv[inv.len() - 1], inventory_mean_m3: inv_mean, inventory_drift_over_mean: drift,
+        gauge_mean_level_m: means, gauge_level_std_m: stds, head_m: head,
+        implied_cd: q_in / (case.outlet_area_m2() * (2.0 * g * head).sqrt()),
+        steady: (ratio - 1.0).abs() <= case.steady.outflow_tolerance && drift.abs() <= case.steady.inventory_drift_tolerance,
+    })
+}
+
+type DynErr = Box<dyn std::error::Error>;
+
+/// Active fluid (x, y, z, speed, id) for a frame CSV.
+fn write_frame(dir: &std::path::Path, name: &str, t: f64, pos: &[[f64; 3]], vel: &[[f64; 3]], ids: &[u64], removed: &[u32]) -> Result<(), DynErr> {
+    use std::io::Write;
+    std::fs::create_dir_all(dir)?;
+    let mut f = std::io::BufWriter::new(std::fs::File::create(dir.join(format!("{name}.csv")))?);
+    writeln!(f, "# t_s={t}")?;
+    writeln!(f, "id,x,y,z,speed")?;
+    for i in 0..pos.len() {
+        if removed[i] != 0 { continue; }
+        let (p, v) = (pos[i], vel[i]);
+        writeln!(f, "{},{:.6e},{:.6e},{:.6e},{:.4e}", ids[i], p[0], p[1], p[2], (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt())?;
+    }
+    Ok(())
+}
+
+/// Build the solver with the pool attached (also used by the GPU tests).
+pub fn build_solver(gpu: &Gpu, case: &TankDrainCase) -> Result<(Solver, InitialState, Derived), DynErr> {
+    let st = case.initial_state()?;
+    let d = case.derive()?;
+    let rho0 = case.density_kg_m3;
+    let g = case.wcsph.gravity_m_s2;
+    let n0 = u32::try_from(st.fluid.len())?;
+    let cap = case.pool_capacity;
+    let parking = Parking::new(&st.domain, d.support_m);
+    let mut slots = st.fluid.clone();
+    slots.extend((n0..cap).map(|i| parking.position(i)));
+    let rho_init: Vec<f64> = (0..cap as usize).map(|i| {
+        if i < st.fluid.len() && case.wcsph.hydrostatic_init { eos_density(rho0 * g * (case.initial_fill_m - st.fluid[i][2]), rho0, d.c0_m_s) } else { rho0 }
+    }).collect();
+    let wg = WallGeometry { groups: vec![0; st.walls.len()], normals: vec![[0.0; 3]; st.walls.len()], depths: vec![0.0; st.walls.len()] };
+    let mut solver = Solver::from_particles(gpu, &slots, &rho_init, &st.walls, &wg, st.domain, 0.0, None, rho0, d, case.wcsph.clone())?;
+    solver.gravity = [0.0, 0.0, -g];
+    let layout = PoolLayout::new(n0, cap)?;
+    let pool = DevicePool::new(gpu, &layout, n0, parking, st.bounds, case.spacing_m, rho0, &case.emitters, &case.outlets, &case.gauges)?;
+    solver.attach_pool(gpu, &layout, pool)?;
+    Ok((solver, st, d))
+}
+
+/// Ids of the active slots are unique; returns (active, unique, duplicates).
+pub fn id_check(ids: &[u64], removed: &[u32]) -> (usize, usize) {
+    let mut seen = HashSet::new();
+    let mut dup = 0usize;
+    let mut act = 0usize;
+    for (i, &r) in removed.iter().enumerate() {
+        if r != 0 { continue; }
+        act += 1;
+        if !seen.insert(ids[i]) { dup += 1; }
+    }
+    (act, dup)
+}
+
+/// Run the case on the device. `frames`: directory for start/mid/end CSV frames of the active liquid.
+pub fn run(gpu: &Gpu, case: &TankDrainCase, mem_free_at_start: usize, frames: Option<&std::path::Path>) -> Result<serde_json::Value, DynErr> {
+    let (mut solver, st, d) = build_solver(gpu, case)?;
+    let mem_after_alloc = gpu.ctx.mem_get_info()?.0;
+    let n0 = st.fluid.len();
+    let cap = case.pool_capacity as usize;
+    let vp = case.particle_volume_m3();
+    let m = case.particle_mass_kg();
+    eprintln!("tank_drain: {} initial liquid in {} slots + {} wall particles ({} cut for outlets), dt = {:.3e} s, {} steps to t = {} s",
+        n0, cap, st.walls.len(), st.hole_particles, d.dt_s, d.steps, case.wcsph.end_time_s);
+    let frame_at = |name: &str, solver: &Solver| -> Result<(), DynErr> {
+        if let Some(dir) = frames {
+            let snap = solver.snapshot(gpu)?;
+            let (ids, rem) = solver.pool_ids(gpu)?.ok_or("pool")?;
+            write_frame(dir, name, solver.time_s, &snap.pos, &snap.vel, &ids, &rem)?;
+        }
+        Ok(())
+    };
+    frame_at("frame_0_start", &solver)?;
+    let every = case.ledger_interval_steps as u64;
+    let mut samples: Vec<Sample> = Vec::new();
+    let g0 = solver.gauge_counts(gpu)?;
+    samples.push(Sample { t_s: 0.0, active: n0 as u64, emitted: 0, drained: 0, gauges: g0 });
+    let mut min_free = mem_after_alloc;
+    let mut flooding_at: Option<f64> = None;
+    let mut umax_seen: f64 = 0.0;
+    let mut frame_marks: Vec<(u64, &str)> = vec![(d.steps / 4, "frame_1_q1"), (d.steps / 2, "frame_2_mid"), (3 * d.steps / 4, "frame_3_q3")];
+    let wall = std::time::Instant::now();
+    for k in 1..=d.steps {
+        let sample = k % every == 0 || k == d.steps;
+        if sample { solver.force_guard = true; }
+        let umax = solver.step(gpu)?;
+        umax_seen = umax_seen.max(umax);
+        if let Some(pos) = frame_marks.iter().position(|f| f.0 == k) { let (_, nm) = frame_marks.remove(pos); frame_at(nm, &solver)?; }
+        if sample {
+            let t_io = std::time::Instant::now();
+            let l = solver.ledger(gpu)?;
+            let gc = solver.gauge_counts(gpu)?;
+            samples.push(Sample { t_s: solver.time_s, active: l.active, emitted: l.emitted, drained: l.drained, gauges: gc });
+            min_free = min_free.min(gpu.ctx.mem_get_info()?.0);
+            solver.timers.io_s += t_io.elapsed().as_secs_f64();
+            if l.emit_deficit > 0 { return Err(format!("pool exhausted at t = {} s: {} particles could not be emitted (raise pool_capacity)", solver.time_s, l.emit_deficit).into()); }
+            if l.active as f64 * vp > case.max_holdup_m3 { flooding_at = Some(solver.time_s); break; }
+            if k % (every * 50) == 0 {
+                eprintln!("tank_drain t = {:.3} s: inventory {} ({:.4e} m3), emitted {}, drained {}, ledger max |res| {}", solver.time_s, l.active, l.active as f64 * vp, l.emitted, l.drained, l.max_abs_residual);
+            }
+        }
+    }
+    gpu.stream.synchronize()?;
+    let wall_s = wall.elapsed().as_secs_f64();
+    frame_at("frame_4_end", &solver)?;
+    let led = solver.ledger(gpu)?;
+    let (ids, rem) = solver.pool_ids(gpu)?.ok_or("pool")?;
+    let (act, dup) = id_check(&ids, &rem);
+    let snap = solver.snapshot(gpu)?;
+    let finite = (0..cap).filter(|&i| rem[i] == 0 && snap.pos[i].iter().chain(snap.vel[i].iter()).all(|x| x.is_finite()) && snap.rho[i].is_finite()).count();
+    let window = if flooding_at.is_none() { steady_window(case, &samples) } else { None };
+    let steady = window.as_ref().is_some_and(|w| w.steady);
+    let verdict = if flooding_at.is_some() { "flooding" } else if steady { "steady" } else { "not_steady" };
+    let ledger_kg = led.max_abs_residual as f64 * m;
+    let ledger_ok = led.max_abs_residual == 0 && led.steps_checked == solver.steps_done && ledger_kg <= case.ledger_tolerance_kg;
+    let ids_ok = dup == 0 && act as u64 == led.active;
+    let peak = mem_free_at_start.saturating_sub(min_free);
+    let after_alloc = mem_free_at_start.saturating_sub(mem_after_alloc);
+    let n_total = cap + st.walls.len();
+    let pass = ledger_ok && ids_ok && finite == act && led.max_escaped == 0 && led.emit_deficit == 0;
+    let max_nb = case.wcsph.max_neighbours as usize;
+    Ok(json!({
+        "case_kind": "tank_drain",
+        "solver": "Riemann WCSPH (acoustic Riemann p*/u*, limiter per params), Wendland C2, linear EOS, viscosity per params.viscosity_form, symplectic Euler; gravity -z",
+        "wall_model": "dummy particles on the fluid lattice: open-top box, wall_layers thick (floor and sides up to the tank top), stationary, ghost velocity per params.wall_velocity; outlet holes = wall particles inside the outlet rectangle within hole_depth_m on the inflow side of the outlet plane, removed",
+        "pool_model": "fluid slots = pool; inactive slots parked outside the neighbour grid (x clamped into an empty padded cell column, y/z spread over the cells), skipped by the integrator; free-slot stack on the device (LIFO); ids from a monotone u64 counter at every activation (ids never reused; separate from the buffer index)",
+        "emitter_model": "lattice layer of the emitter rectangle emitted each time the accumulated travel Q(t)/A_in dt reaches dp, offset by the overshoot, velocity Q(t)/A_in along the normal, density rho0; supply = rho0 Q exactly per layer period",
+        "drain_model": "outflow not prescribed: liquid leaves through the hole under its own head; a particle whose step segment (x - dt u, x) crosses the outlet plane in the outflow direction inside the rectangle leaves the pool (M1-004 collector rule, -fmad=false, host mirror Outlet::drains)",
+        "ledger_definition": "every step on the device: residual = (active_after - active_before) - (emitted - drained - captured) in particles; active counted by an independent block reduction over the removal flags; kg = particles * particle mass",
+        "derived": d,
+        "params": case.wcsph,
+        "initial_liquid_particles": n0,
+        "pool_capacity": cap,
+        "wall_particles": st.walls.len(),
+        "outlet_hole_wall_particles_removed": st.hole_particles,
+        "outlet_area_m2": case.outlet_area_m2(),
+        "tank_area_m2": case.tank_area_m2(),
+        "particle_volume_m3": vp,
+        "particle_mass_kg": m,
+        "supply_m3_s": case.supply_m3_s(),
+        "emitters": case.emitters.iter().map(|e| json!({"definition": e, "lattice": e.lattice(case.spacing_m).ok(), "area_m2": e.area(case.spacing_m).ok(), "speed_m_s": e.speed(case.spacing_m).ok()})).collect::<Vec<_>>(),
+        "steps": solver.steps_done,
+        "simulated_time_s": solver.time_s,
+        "wall_time_s": wall_s,
+        "performance": solver.timers.report(solver.steps_done, cap as u64, n_total as u64, wall_s, case.wcsph.guard_interval_steps, &format!("{:?}", case.wcsph.precision).to_lowercase()),
+        "device_memory": {
+            "method": "cuMemGetInfo free at context start minus minimum free observed (after allocation and at every ledger sample); includes CUDA module/context overhead",
+            "peak_used_bytes": peak,
+            "after_allocation_bytes": after_alloc,
+            "slots_plus_walls": n_total,
+            "measured_bytes_per_slot_or_wall_particle": after_alloc as f64 / n_total as f64,
+            "model_bytes_per_particle": {
+                "every_particle_fluid_or_wall": 24 + 16 + 4 + 4 * max_nb + 8,
+                "neighbour_list_part": 4 * max_nb,
+                "per_fluid_slot_extra": 64 + 4 + 96 + 8 + 4,
+                "per_fluid_slot_extra_terms": "state and rates 64, removal flag 4, wall loads 96, id 8, free-stack entry 4 (no collector)",
+                "note": "M1-007 model plus the pool's id and free stack (12 B per slot); the stored neighbour list (4 * max_neighbours) dominates and is the M1-014 target",
+            },
+        },
+        "ledger": {
+            "state": led,
+            "interval_steps": every,
+            "max_abs_residual_particles": led.max_abs_residual,
+            "max_abs_residual_kg": ledger_kg,
+            "tolerance_kg": case.ledger_tolerance_kg,
+            "tolerance_particles": 0,
+            "steps_checked": led.steps_checked,
+            "closes_every_step": ledger_ok,
+        },
+        "samples_columns": ["t_s", "active", "emitted", "drained", "gauge counts..."],
+        "samples": samples.iter().map(|s| { let mut v = vec![json!(s.t_s), json!(s.active), json!(s.emitted), json!(s.drained)]; v.extend(s.gauges.iter().map(|g| json!(g))); v }).collect::<Vec<_>>(),
+        "gauges": case.gauges,
+        "ids": {
+            "active_slots": act,
+            "duplicate_ids_among_active": dup,
+            "next_id": led.next_id,
+            "activations_exceed_capacity": led.next_id > cap as u64,
+            "note": "next_id = initial particles + emitted; above the capacity, slots have necessarily been reused",
+        },
+        "steady_window": window,
+        "flooding": {
+            "max_holdup_m3": case.max_holdup_m3,
+            "flagged": flooding_at.is_some(),
+            "flagged_at_s": flooding_at,
+            "max_inventory_m3": led.max_active as f64 * vp,
+            "rule": "flagged (and the run stopped) when the inventory at a ledger sample exceeds max_holdup_m3; its numbers are not to be used",
+        },
+        "verdict": verdict,
+        "stability": {
+            "max_speed_over_run_m_s": umax_seen,
+            "speed_limit_0_1_c0_m_s": 0.1 * d.c0_m_s,
+            "finite_active": finite,
+            "max_escaped_active": led.max_escaped,
+        },
+        "acceptance": {
+            "ledger_closes_every_step": ledger_ok,
+            "ids_unique": ids_ok,
+            "no_non_finite": finite == act,
+            "no_escaped": led.max_escaped == 0,
+            "no_emit_deficit": led.emit_deficit == 0,
+            "pass": pass,
+            "note": "run integrity only; the Torricelli comparison is validation/runs/M1-011/compare.py against TOLERANCES.md",
+        },
+    }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    pub(crate) fn bundled(name: &str) -> TankDrainCase {
+        let text = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../cases/tank_drain").join(name)).unwrap();
+        let v: serde_json::Value = serde_json::from_str(&text).unwrap();
+        serde_json::from_value(v["tank_drain"].clone()).unwrap()
+    }
+
+    #[test]
+    fn bundled_cases_validate_and_cut_the_hole() {
+        for name in ["tank_drain_q55.json", "tank_drain_q70.json", "tank_drain_q85.json", "tank_drain_flood.json"] {
+            let c = bundled(name);
+            let st = c.initial_state().unwrap_or_else(|e| panic!("{name}: {e}"));
+            let d = c.derive().unwrap();
+            assert!(d.steps > 0);
+            // The hole: whole lattice columns through all floor layers (6 x 6 x 3 at 2 mm, 12 mm square, 3 layers).
+            assert_eq!(st.hole_particles, 6 * 6 * 3, "{name}");
+            assert!(st.walls.iter().all(|w| !(w[2] < 0.0 && (w[0] - 0.012).abs() < 0.006 && (w[1] - 0.02).abs() < 0.006)));
+            // The parking column is beyond every real particle by the pad.
+            let xmax = st.walls.iter().chain(&st.fluid).map(|p| p[0]).fold(f64::MIN, f64::max);
+            assert!(st.domain.max[0] - xmax >= PARK_PAD_CELLS * d.support_m);
+        }
+    }
+
+    #[test]
+    fn steady_window_statistics() {
+        let c = bundled("tank_drain_q70.json");
+        let vp = c.particle_volume_m3();
+        // Constant inventory 1000, supply and drain both 100 per 0.1 s: outflow = supply, no drift.
+        let s: Vec<Sample> = (0..=40).map(|k| Sample { t_s: 0.1 * k as f64, active: 1000, emitted: 100 * k, drained: 100 * k, gauges: vec![80 * 20; c.gauges.len()] }).collect();
+        let w = steady_window(&c, &s).unwrap();
+        assert!((w.outflow_over_supply - 1.0).abs() < 1e-12 && w.inventory_drift_over_mean == 0.0 && w.steady);
+        assert!((w.supply_m3_s - 1000.0 * vp).abs() < 1e-15);
+        let lvl = c.gauges[0].level(1600, vp);
+        assert!((w.head_m - (lvl - c.head_reference_z_m)).abs() < 1e-12, "{} {}", w.head_m, lvl);
+        // Outflow 10 % short: not steady.
+        let s2: Vec<Sample> = s.iter().map(|x| Sample { drained: x.drained * 9 / 10, ..x.clone() }).collect();
+        assert!(!steady_window(&c, &s2).unwrap().steady);
+    }
+
+    #[test]
+    fn duplicate_ids_are_detected() {
+        assert_eq!(id_check(&[5, 6, 7, 6], &[0, 0, 0, 1]), (3, 0)); // the inactive slot's stale id does not count
+        assert_eq!(id_check(&[5, 6, 7, 6], &[0, 0, 0, 0]), (4, 1));
+    }
+}

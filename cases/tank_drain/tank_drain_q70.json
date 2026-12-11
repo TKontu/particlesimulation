@@ -1,0 +1,116 @@
+{
+  "tank_drain": {
+    "tank_size_m": [
+      0.04,
+      0.04,
+      0.1
+    ],
+    "spacing_m": 0.002,
+    "density_kg_m3": 1000.0,
+    "sound_speed_m_s": 15.0,
+    "initial_fill_m": 0.022,
+    "pool_capacity": 18000,
+    "max_particles": 100000,
+    "emitters": [
+      {
+        "centre_m": [
+          0.03,
+          0.02,
+          0.09
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "axis_u": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "half_extents_m": [
+          0.006,
+          0.006
+        ],
+        "flow_m3_s": 7e-05,
+        "ramp_s": 0.05
+      }
+    ],
+    "outlets": [
+      {
+        "centre_m": [
+          0.012,
+          0.02,
+          -0.006
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "axis_u": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "half_extents_m": [
+          0.006,
+          0.006
+        ],
+        "hole_depth_m": 0.006,
+        "capture_half_extents_m": [
+          0.04,
+          0.04
+        ]
+      }
+    ],
+    "gauges": [
+      {
+        "name": "side_y_low",
+        "min_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max_m": [
+          0.04,
+          0.008,
+          0.095
+        ]
+      },
+      {
+        "name": "side_y_high",
+        "min_m": [
+          0.0,
+          0.032,
+          0.0
+        ],
+        "max_m": [
+          0.04,
+          0.04,
+          0.095
+        ]
+      }
+    ],
+    "max_holdup_m3": 0.000112,
+    "head_reference_z_m": -0.006,
+    "steady": {
+      "window_s": 1.5,
+      "outflow_tolerance": 0.05,
+      "inventory_drift_tolerance": 0.02
+    },
+    "ledger_interval_steps": 200,
+    "ledger_tolerance_kg": 1e-12,
+    "wcsph": {
+      "end_time_s": 6.0,
+      "wall_layers": 3,
+      "h_ratio": 1.5,
+      "cfl": 0.25,
+      "viscosity_pa_s": 0.001,
+      "damping_time_s": 0.0,
+      "hydrostatic_init": true,
+      "guard_interval_steps": 50,
+      "precision": "f64"
+    }
+  }
+}
