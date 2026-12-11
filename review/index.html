@@ -16,6 +16,11 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r6-m1-004-collector">
+      <small><time datetime="2026-12-11">11 Dec 2026</time> · Result · <a href="#r6-m1-004-collector">Entry link</a></small>
+      <h2>M1-004: raising the fill from 19 to 27 mm sends 18 times more oil to the collector (MVP comparison)</h2>
+      <p>Since the last entry, PR #15 was merged (main 59906a1). A collector opening sits 45 mm up on the rising side of the gear. A particle that crosses it upward is counted once and removed. Over 2 revolutions at 25 rad/s, the 19 mm fill sent 242 particles (0.22 g, 0.8% of the liquid) through the opening and the 27 mm fill 4 486 (4.04 g, 11.7%). The difference is +4 244 particles, or +3.82 g. With the gear stopped (the dry control), nothing was captured. In every run the remaining plus captured mass equals the initial mass exactly. Each run took 7 to 10 minutes on an RTX A2000 (<a href="runs/m1-004/curves.png">both curves</a>, <a href="runs/m1-004/comparison.json">comparison</a>, CSVs for <a href="runs/m1-004/collected_fill19.csv">19 mm</a> and <a href="runs/m1-004/collected_fill27.csv">27 mm</a>, run records for <a href="runs/m1-004/run_record_fill19.json">19 mm</a>, <a href="runs/m1-004/run_record_fill27.json">27 mm</a> and the <a href="runs/m1-004/dry_control_run_record.json">dry control</a>, <a href="runs/m1-004/NOTES.md">notes</a>; snapshots at <a href="runs/m1-004/frame_w0.png">window start</a> and <a href="runs/m1-004/frame_w3.png">three-quarters</a>). Caveat: this is one resolution (1 mm) and one opening position, and the 19 mm capture is small. These are LLM-built measurements and an LLM-built review, not expert-reviewed, and the result is a simulation baseline. Next: M1-005, which repeats the pair at 0.75 mm spacing to see whether the direction holds. Feedback wanted: is the opening position representative, or should it move to a catch-pot location you can measure?</p>
+    </article>
     <article id="r5-m1-003-gear-sump">
       <small><time datetime="2026-12-11">11 Dec 2026</time> · Result · <a href="#r5-m1-003-gear-sump">Entry link</a></small>
       <h2>M1-003: a simplified gear turns in an oil sump on the GPU</h2>
