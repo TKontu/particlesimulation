@@ -1,7 +1,7 @@
 # Dam-break reference data (M1-012, step 1: sourcing)
 
-Status: data sourced and metric **proposed**; nothing has been run. The metric, tolerance and
-reasoning below are **LLM-built** (Claude, R14/A3, 2026-12-11) and await planner/operator acceptance.
+Status: data sourced; metric **operator-accepted** 2026-12-11 as proposed (LLM-built proposal, accepted by the operator, not an expert judgement); nothing has been run. The metric, tolerance and
+reasoning below are **LLM-built** (Claude, R14/A3, 2026-12-11) and were accepted by the operator 2026-12-11 (ruling on this README).
 
 ## Files and how to get them
 
@@ -32,7 +32,7 @@ Full digests are in `SHA256SUMS`.
   publicly available** from either source; only tabulated statistics (Tables 1–2) and figures are.
   Nothing was digitised from figures.
 
-## Proposed metric (before any run)
+## Metric (proposed before any run; operator-accepted 2026-12-11)
 
 Primary case: Lobovský H = 300 mm (tank 1610 × 600 × 150 mm, water column 600 mm long × 300 mm
 high, quasi-2-D, 100 repetitions, water at 25 °C).
