@@ -1,5 +1,7 @@
 //! Tank case parsing, fill planning and the CUDA fill launch (M0-001); GPU neighbour search (M0-002);
 //! WCSPH solver (M1-001).
+pub mod couette;
+pub mod kinematics;
 pub mod neighbours;
 pub mod wcsph;
 

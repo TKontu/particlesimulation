@@ -83,6 +83,10 @@ pub struct NeighbourSearch {
     pub capacity: u32,
     origin: [f64; 3],
     cell: f64,
+    /// z cell edge (= cell unless periodic in z).
+    cell_z: f64,
+    /// Periodic length along z (0 = not periodic). See kernels/neighbours.cu.
+    pub period_z: f64,
     dims: [u32; 3],
     end_bit: i32,
     keys: CudaSlice<u32>,
@@ -150,6 +154,8 @@ impl NeighbourSearch {
             capacity,
             origin: domain.min,
             cell,
+            cell_z: cell,
+            period_z: 0.0,
             dims,
             end_bit,
             keys: s.alloc_zeros(cap)?,
@@ -173,6 +179,25 @@ impl NeighbourSearch {
 
     pub fn grid_dims(&self) -> [u32; 3] { self.dims }
 
+    /// Make z periodic over [domain.min z, + period) (M1-002 Couette; production caller:
+    /// `wcsph::Solver::from_particles`). Needs at least 3 cells of edge >= radius along the period, and
+    /// must be called before the first update. The z cell count is re-derived so cells tile the period.
+    pub fn set_periodic_z(&mut self, period: f64) -> Result<(), NeighbourError> {
+        let nz = (period / self.cell).floor();
+        if !(period.is_finite() && nz >= 3.0) {
+            return Err(NeighbourError::InvalidDomain(Domain { min: self.origin, max: [self.origin[0], self.origin[1], self.origin[2] + period] }));
+        }
+        let nz = nz as u32;
+        let cells = self.dims[0] as u64 * self.dims[1] as u64 * nz as u64;
+        if cells > self.cell_start.len() as u64 {
+            return Err(NeighbourError::TooManyCells { cells, limit: self.cell_start.len() as u64 });
+        }
+        self.dims[2] = nz;
+        self.cell_z = period / nz as f64;
+        self.period_z = period;
+        Ok(())
+    }
+
     /// Rebuild the lists from the current positions on the same live device buffers. This is the
     /// seam the M1 time stepper will call each step (unwired beyond the CLI by design until M1).
     /// All work is enqueued on `gpu.stream`; only the 4-byte max count is read back.
@@ -193,7 +218,7 @@ impl NeighbourSearch {
         // at least the element count the kernel indexes (n <= capacity, cells, capacity*max_nb).
         unsafe {
             let mut b = s.launch_builder(&self.f_hash);
-            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&n).arg(&ox).arg(&oy).arg(&oz).arg(&self.cell)
+            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&n).arg(&ox).arg(&oy).arg(&oz).arg(&self.cell).arg(&self.cell_z)
                 .arg(&nx).arg(&ny).arg(&nz).arg(&mut self.keys).arg(&mut self.vals);
             b.launch(cfg(n))?;
             let empty = u32::MAX;
@@ -223,7 +248,7 @@ impl NeighbourSearch {
             b.launch(cfg(n))?;
             let mut b = s.launch_builder(&self.f_nb);
             b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&n).arg(&self.sorted_vals).arg(&self.cell_start).arg(&self.cell_end)
-                .arg(&ox).arg(&oy).arg(&oz).arg(&self.cell).arg(&nx).arg(&ny).arg(&nz).arg(&h2)
+                .arg(&ox).arg(&oy).arg(&oz).arg(&self.cell).arg(&self.cell_z).arg(&self.period_z).arg(&nx).arg(&ny).arg(&nz).arg(&h2)
                 .arg(&self.max_neighbours).arg(&mut self.counts).arg(&mut self.list).arg(&mut self.max_count);
             b.launch(cfg(n))?;
         }

@@ -1,0 +1,138 @@
+//! Prescribed rigid-body kinematics (M1-002): a minimal one-body `KinematicTree` (architecture.md
+//! §5.3) with rotation about a fixed axis through a fixed origin. Constant angular speed ω, reached
+//! through an optional linear spin-up ramp of duration `ramp_s`.
+//!
+//! Production caller: `wcsph::Solver::step` updates the wall particles of group 1 from
+//! [`RotatingBody::rotation_matrix`] and [`RotatingBody::angular_velocity`] at the start of every
+//! step, before the neighbour search (architecture.md §6). M1-003 reuses it for a gear.
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RotatingBody {
+    /// A point on the rotation axis [m].
+    pub origin_m: [f64; 3],
+    /// Axis direction (normalised on use).
+    pub axis: [f64; 3],
+    /// Final angular speed [rad/s] (right-handed about `axis`).
+    pub omega_rad_s: f64,
+    /// Linear spin-up from 0 to ω over [0, ramp_s]; 0 = impulsive start.
+    #[serde(default)]
+    pub ramp_s: f64,
+}
+
+fn unit(a: [f64; 3]) -> [f64; 3] {
+    let n = (a[0] * a[0] + a[1] * a[1] + a[2] * a[2]).sqrt();
+    [a[0] / n, a[1] / n, a[2] / n]
+}
+
+fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
+    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+}
+
+impl RotatingBody {
+    pub fn validate(&self) -> Result<(), String> {
+        let n2: f64 = self.axis.iter().map(|v| v * v).sum();
+        if !(n2.is_finite() && n2 > 0.0) { return Err("body axis must be a finite nonzero vector".into()); }
+        if !self.omega_rad_s.is_finite() || !(self.ramp_s >= 0.0 && self.ramp_s.is_finite()) || !self.origin_m.iter().all(|v| v.is_finite()) {
+            return Err("body omega_rad_s, ramp_s (>= 0) and origin_m must be finite".into());
+        }
+        Ok(())
+    }
+    pub fn unit_axis(&self) -> [f64; 3] { unit(self.axis) }
+
+    /// Angular speed at time t.
+    pub fn omega(&self, t: f64) -> f64 {
+        if t <= 0.0 { 0.0 } else if t < self.ramp_s { self.omega_rad_s * t / self.ramp_s } else { self.omega_rad_s }
+    }
+
+    /// Rotation angle at time t (integral of [`Self::omega`]).
+    pub fn angle(&self, t: f64) -> f64 {
+        let (w, tr) = (self.omega_rad_s, self.ramp_s);
+        if t <= 0.0 { 0.0 } else if t < tr { 0.5 * w * t * t / tr } else { 0.5 * w * tr + w * (t - tr) }
+    }
+
+    pub fn angular_velocity(&self, t: f64) -> [f64; 3] {
+        let a = self.unit_axis();
+        let w = self.omega(t);
+        [a[0] * w, a[1] * w, a[2] * w]
+    }
+
+    /// Rodrigues rotation matrix (row-major) for the angle at time t.
+    pub fn rotation_matrix(&self, t: f64) -> [[f64; 3]; 3] {
+        let [x, y, z] = self.unit_axis();
+        let th = self.angle(t);
+        let (s, c) = th.sin_cos();
+        let k = 1.0 - c;
+        [[c + x * x * k, x * y * k - z * s, x * z * k + y * s],
+         [y * x * k + z * s, c + y * y * k, y * z * k - x * s],
+         [z * x * k - y * s, z * y * k + x * s, c + z * z * k]]
+    }
+
+    /// Position at time t of the body point that was at `p0` at t = 0.
+    pub fn position(&self, p0: [f64; 3], t: f64) -> [f64; 3] {
+        let r = self.rotation_matrix(t);
+        let o = self.origin_m;
+        let d = [p0[0] - o[0], p0[1] - o[1], p0[2] - o[2]];
+        std::array::from_fn(|i| o[i] + r[i][0] * d[0] + r[i][1] * d[1] + r[i][2] * d[2])
+    }
+
+    /// Rigid point velocity v(x) = ω × (x − x_o) at time t.
+    pub fn point_velocity(&self, x: [f64; 3], t: f64) -> [f64; 3] {
+        let o = self.origin_m;
+        cross(self.angular_velocity(t), [x[0] - o[0], x[1] - o[1], x[2] - o[2]])
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::f64::consts::PI;
+
+    fn body(ramp: f64) -> RotatingBody {
+        RotatingBody { origin_m: [0.1, -0.2, 0.0], axis: [0.0, 0.0, 2.0], omega_rad_s: 3.0, ramp_s: ramp }
+    }
+
+    #[test]
+    fn ramp_omega_and_angle() {
+        let b = body(0.5);
+        assert_eq!(b.omega(0.0), 0.0);
+        assert!((b.omega(0.25) - 1.5).abs() < 1e-15);
+        assert_eq!(b.omega(0.7), 3.0);
+        assert!((b.angle(0.5) - 0.75).abs() < 1e-15);
+        assert!((b.angle(1.5) - (0.75 + 3.0)).abs() < 1e-12);
+        // angle is the integral of omega (midpoint rule).
+        let n = 100_000; let t = 1.2; let dt = t / n as f64;
+        let s: f64 = (0..n).map(|k| b.omega((k as f64 + 0.5) * dt) * dt).sum();
+        assert!((s - b.angle(t)).abs() < 1e-8);
+        assert_eq!(body(0.0).angle(2.0), 6.0);
+    }
+
+    #[test]
+    fn position_after_rotation_and_point_velocity() {
+        let b = RotatingBody { ramp_s: 0.0, omega_rad_s: PI / 2.0, ..body(0.0) };
+        // Quarter turn about z through (0.1, -0.2): (0.2, -0.2, 0.3) -> (0.1, -0.1, 0.3).
+        let p = b.position([0.2, -0.2, 0.3], 1.0);
+        for (g, w) in p.iter().zip([0.1, -0.1, 0.3]) { assert!((g - w).abs() < 1e-14, "{p:?}"); }
+        let v = b.point_velocity([0.2, -0.2, 0.3], 1.0);
+        for (g, w) in v.iter().zip([0.0, 0.1 * PI / 2.0, 0.0]) { assert!((g - w).abs() < 1e-14, "{v:?}"); }
+        // Rotation is orthonormal; velocity is the time derivative of position.
+        let b = RotatingBody { axis: [1.0, 2.0, -0.5], ..body(0.3) };
+        let r = b.rotation_matrix(0.9);
+        for i in 0..3 { for j in 0..3 {
+            let d: f64 = (0..3).map(|k| r[i][k] * r[j][k]).sum();
+            assert!((d - if i == j { 1.0 } else { 0.0 }).abs() < 1e-14);
+        }}
+        let (p0, t, e) = ([0.3, 0.05, -0.1], 0.9, 1e-6);
+        let (a, c) = (b.position(p0, t - e), b.position(p0, t + e));
+        let v = b.point_velocity(b.position(p0, t), t);
+        for i in 0..3 { assert!(((c[i] - a[i]) / (2.0 * e) - v[i]).abs() < 1e-7, "{i}"); }
+    }
+
+    #[test]
+    fn validation_rejects_bad_axis() {
+        assert!(RotatingBody { axis: [0.0; 3], ..body(0.0) }.validate().is_err());
+        assert!(RotatingBody { ramp_s: -1.0, ..body(0.0) }.validate().is_err());
+        assert!(body(0.1).validate().is_ok());
+    }
+}
