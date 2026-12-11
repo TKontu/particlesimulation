@@ -6,8 +6,10 @@ decisions = "docs/decisions"
 default_branch = "main"
 
 [verification]
-# Includes GPU tests (crates/particlesimulation/tests/gpu_fill.rs) that need CUDA device 0.
+# Host-only: no GPU needed (build still needs the CUDA toolkit).
 command = ["cargo", "test", "--workspace"]
+# GPU tests (tests/gpu_*.rs); run with CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=<free device>.
+gpu_command = ["cargo", "test", "--workspace", "--features", "gpu"]
 environment = "offline local workspace tests; M0 device acceptance on a designated CUDA host"
 
 [policy]

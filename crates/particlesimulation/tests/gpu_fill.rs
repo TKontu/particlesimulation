@@ -1,4 +1,6 @@
-//! GPU tests: require CUDA device 0 (designated host). They run under `cargo test --workspace`.
+//! GPU tests: need a CUDA device; built only with `--features gpu` (see README). Ordinal 0 is the
+//! first device visible under CUDA_VISIBLE_DEVICES.
+#![cfg(feature = "gpu")]
 use particlesimulation::*;
 
 fn reference() -> TankCase {

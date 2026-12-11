@@ -1,4 +1,4 @@
-# Tank fill case (M0-001)
+# Tank fill case (M0-001, neighbours M0-002)
 
 `tank.json`: 0.04 m x 0.04 m base, 0.04 m tank height, 0.02 m fill, 0.01 m spacing,
 1000 kg/m³ density, allocation limit `max_particles` (checked before any device allocation).
@@ -17,8 +17,23 @@ Omit `--out` to print the JSON run record to stdout; `--device N` selects a CUDA
 The record holds the case inputs, lattice, particle count, initial mass, device name and code revision
 (`-dirty` suffix if tracked files were modified at build time).
 
-Tests (GPU tests in `crates/particlesimulation/tests/gpu_fill.rs` need CUDA device 0):
+`run` also builds fixed-radius GPU neighbour lists on the same device-resident positions (M0-002):
+`--radius <m>` (default `2 * spacing_m`), `--max-neighbours <n>` (default 128; exceeding it is an
+error, never a silent truncation). Cutoff convention: `j != i` and `r^2 <= h^2` in f64 without FMA.
+Up to 20 000 particles the record carries an exhaustive host-oracle comparison and the command fails
+on any mismatch. On a shared host, select the device by PCI bus order:
+
+```sh
+CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=1 cargo run --release -p particlesimulation -- run cases/tank/tank.json --out validation/runs/M0-002/run_record.json
+```
+
+Tests. Host-only (no GPU needed), then GPU tests (`tests/gpu_*.rs`, behind the `gpu` feature; ordinal 0 is
+the first visible device):
 
 ```sh
 cargo test --workspace
+CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=1 cargo test --workspace --features gpu
 ```
+
+The build always needs the CUDA toolkit (nvcc, CUB headers, `libcudart_static.a`; set `CUDA_LIB_DIR` if
+it is not found next to nvcc), even for host-only tests.
