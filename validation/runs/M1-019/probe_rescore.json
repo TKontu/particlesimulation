@@ -1,0 +1,36 @@
+{
+ "basis": "LLM-built (R24/A4, M1-019); metric rule and band: validation/data/dam_break/README.md (operator-accepted, unchanged); sensor geometry and 20 kHz sampling: Lobovsky et al. 2014 s.2.5.2 (arXiv:1308.0115); peaks in mb",
+ "band_mb": [
+  75.06,
+  130.98
+ ],
+ "reference_median_mb": 91.44,
+ "runs": [
+  {
+   "label": "tc0",
+   "csv": "validation/runs/M1-017/lobovsky_h300_limiter_delta_shift_pairnn_tc0_probes.csv",
+   "rate_hz": 29333.333411555555,
+   "end_s": 1.2,
+   "line": {
+    "raw": {
+     "arrival_s": 0.44331818,
+     "peak_mb": 1207.58,
+     "peak_time_s": 0.44635227,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.443325,
+     "peak_mb": 1207.246,
+     "peak_time_s": 0.446375,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.443625,
+     "peak_mb": 1160.1752000000006,
+     "peak_time_s": 0.44676136,
+     "in_band": false
+    }
+   }
+  }
+ ]
+}

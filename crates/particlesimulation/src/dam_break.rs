@@ -30,6 +30,20 @@ pub struct PressureProbe {
     pub name: String,
     pub x_m: f64,
     pub y_m: f64,
+    /// M1-019: sensing-face diameter [m]. When set, an additional area-averaged reading of this gauge is written
+    /// (column `pa_<name>_pa`): kernel interpolation at equal-area quadrature points on a disk of this diameter on
+    /// the wall plane x = x_m, centred at (y_m, slab mid-plane), averaged. Lobovský et al. (2014) §2.5.2: 4.2 mm.
+    /// Absent (default): no area column, output unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sensor_diameter_m: Option<f64>,
+}
+
+/// Equal-area quadrature on a disk of radius r in the (y, z) plane: points of a square grid of pitch r/2 inside the
+/// disk (13 points, symmetric). Offsets (dy, dz) [m].
+pub fn disk_quadrature(r: f64) -> Vec<[f64; 2]> {
+    let mut v = Vec::new();
+    for i in -2i32..=2 { for j in -2i32..=2 { if i * i + j * j <= 4 { v.push([i as f64 * 0.5 * r, j as f64 * 0.5 * r]); } } }
+    v
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -87,6 +101,7 @@ impl DamBreakCase {
         if self.probe_interval_steps == 0 { return Err("dam_break.probe_interval_steps must be >= 1".into()); }
         if self.probes.is_empty() { return Err("dam_break needs at least one pressure probe".into()); }
         for p in &self.probes {
+            if let Some(dm) = p.sensor_diameter_m { if !(dm.is_finite() && dm > 0.0) { return Err(format!("dam_break: probe {} sensor_diameter_m must be > 0", p.name)); } }
             if !(p.x_m >= 0.0 && p.x_m <= t[0] && p.y_m >= 0.0 && p.y_m <= t[1]) { return Err(format!("dam_break: probe {} lies outside the tank", p.name)); }
         }
         Ok(())
@@ -154,6 +169,72 @@ pub struct DeviceProbes {
     out: CudaSlice<f64>,
     front: CudaSlice<u64>,
     n: u32,
+}
+
+/// Area-averaged sensors (M1-019): quadrature points and the device kernel.
+pub struct DeviceAreaProbes {
+    f: CudaFunction,
+    qx: CudaSlice<f64>,
+    qy: CudaSlice<f64>,
+    qz: CudaSlice<f64>,
+    out: CudaSlice<f64>,
+    /// Quadrature points per sensor, in case.probes order (0 for a gauge without a diameter).
+    counts: Vec<usize>,
+    period_z: f64,
+}
+
+impl DeviceAreaProbes {
+    pub fn new(gpu: &Gpu, probes: &[PressureProbe], period_z: f64) -> Result<Self, DynErr> {
+        let module = gpu.ctx.load_module(Ptx::from_src(PROBES_PTX))?;
+        let (mut qx, mut qy, mut qz, mut counts) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        for p in probes {
+            let pts = p.sensor_diameter_m.map(|d| disk_quadrature(0.5 * d)).unwrap_or_default();
+            counts.push(pts.len());
+            for o in pts { qx.push(p.x_m); qy.push(p.y_m + o[0]); qz.push(0.5 * period_z + o[1]); }
+        }
+        let s = &gpu.stream;
+        let n = qx.len().max(1);
+        Ok(Self { f: module.load_function("ps_dam_break_area_probes")?, qx: s.clone_htod(&pad(qx, n))?, qy: s.clone_htod(&pad(qy, n))?,
+                  qz: s.clone_htod(&pad(qz, n))?, out: s.alloc_zeros(2 * n)?, counts, period_z })
+    }
+
+    pub fn any(&self) -> bool { self.counts.iter().any(|&c| c > 0) }
+
+    /// Area-averaged pressure per gauge (None: no diameter, or no fluid near any point of the face).
+    pub fn read(&mut self, gpu: &Gpu, solver: &Solver, rho0: f64) -> Result<Vec<Option<f64>>, DynErr> {
+        let np: usize = self.counts.iter().sum();
+        if np == 0 { return Ok(vec![None; self.counts.len()]); }
+        let s = &gpu.stream;
+        s.memset_zeros(&mut self.out)?;
+        let (p, rho, removed) = solver.fluid_buffers();
+        let nf = solver.n_fluid;
+        let (c0, m, h) = (solver.d.c0_m_s, solver.d.particle_mass_kg, solver.d.h_m);
+        let npu = u32::try_from(np)?;
+        let cfg = LaunchConfig { grid_dim: (nf.div_ceil(BLOCK_SIZE).max(1), 1, 1), block_dim: (BLOCK_SIZE, 1, 1), shared_mem_bytes: 0 };
+        // SAFETY: argument order/types match ps_dam_break_area_probes; fluid buffers hold >= n_fluid entries, point buffers np.
+        unsafe {
+            let mut b = s.launch_builder(&self.f);
+            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(rho).arg(removed).arg(&nf).arg(&rho0).arg(&c0).arg(&m).arg(&h).arg(&self.period_z)
+                .arg(&self.qx).arg(&self.qy).arg(&self.qz).arg(&npu).arg(&mut self.out);
+            b.launch(cfg)?;
+        }
+        let out = s.clone_dtoh(&self.out)?;
+        Ok(area_average(&out, &self.counts))
+    }
+}
+
+fn pad(mut v: Vec<f64>, n: usize) -> Vec<f64> { v.resize(n, 0.0); v }
+
+/// Per-gauge mean over its quadrature points of the Shepard ratio (host side, tested). A point with no fluid in its
+/// support reads 0 Pa gauge (air); a gauge with no wet point reads None.
+pub fn area_average(out: &[f64], counts: &[usize]) -> Vec<Option<f64>> {
+    let mut k = 0;
+    counts.iter().map(|&c| {
+        let pts = &out[2 * k..2 * (k + c)];
+        k += c;
+        let wet = pts.chunks(2).any(|q| q[1] > 0.0);
+        (c > 0 && wet).then(|| pts.chunks(2).map(|q| if q[1] > 0.0 { q[0] / q[1] } else { 0.0 }).sum::<f64>() / c as f64)
+    }).collect()
 }
 
 /// One probe reading: pressures [Pa] (None: no fluid in the gauge support) and the front x [m] (None: no fluid in the band).
@@ -269,6 +350,8 @@ pub fn run(gpu: &Gpu, case: &DamBreakCase, mem_free_at_start: usize, probe_csv: 
     let (mut solver, st, d) = build_solver(gpu, case)?;
     let mem_after_alloc = gpu.ctx.mem_get_info()?.0;
     let mut probes = DeviceProbes::new(gpu, &case.probes)?;
+    let mut area = DeviceAreaProbes::new(gpu, &case.probes, st.period_z_m)?;
+    let area_on = area.any();
     let rho0 = case.density_kg_m3;
     let every = case.probe_interval_steps as u64;
     let rate_hz = 1.0 / (every as f64 * d.dt_s);
@@ -278,15 +361,19 @@ pub fn run(gpu: &Gpu, case: &DamBreakCase, mem_free_at_start: usize, probe_csv: 
     let mut csv = std::io::BufWriter::new(std::fs::File::create(probe_csv)?);
     write!(csv, "t_s,front_x_m")?;
     for p in &case.probes { write!(csv, ",p_{}_pa", p.name)?; }
+    for p in case.probes.iter().filter(|p| p.sensor_diameter_m.is_some()) { write!(csv, ",pa_{}_pa", p.name)?; }
     writeln!(csv)?;
     let fmt = |v: Option<f64>| v.map(|x| format!("{x:.6e}")).unwrap_or_default();
-    let write_row = |csv: &mut std::io::BufWriter<std::fs::File>, t: f64, r: &Reading| -> std::io::Result<()> {
+    let has_area: Vec<bool> = case.probes.iter().map(|p| p.sensor_diameter_m.is_some()).collect();
+    let write_row = |csv: &mut std::io::BufWriter<std::fs::File>, t: f64, r: &Reading, a: &[Option<f64>]| -> std::io::Result<()> {
         write!(csv, "{t:.7e},{}", fmt(r.front_x_m))?;
         for p in &r.pressure_pa { write!(csv, ",{}", fmt(*p))?; }
+        for (v, on) in a.iter().zip(&has_area) { if *on { write!(csv, ",{}", fmt(*v))?; } }
         writeln!(csv)
     };
+    let mut read_area = |solver: &Solver| -> Result<Vec<Option<f64>>, DynErr> { if area_on { area.read(gpu, solver, rho0) } else { Ok(Vec::new()) } };
     let r0 = probes.read(gpu, &solver, rho0, case.front_band_m)?;
-    write_row(&mut csv, 0.0, &r0)?;
+    write_row(&mut csv, 0.0, &r0, &read_area(&solver)?)?;
     let mut rows = 1u64;
     let mut frame_times: Vec<f64> = case.frame_times_s.clone();
     frame_times.sort_by(f64::total_cmp);
@@ -294,6 +381,7 @@ pub fn run(gpu: &Gpu, case: &DamBreakCase, mem_free_at_start: usize, probe_csv: 
     if let Some(dir) = frames { if frame_times.first().is_some_and(|t| *t <= 0.0) { write_frame(dir, 0.0, &solver, gpu, case.spacing_m)?; next_frame = 1; } }
     let (mut umax_seen, mut min_free) = (0f64, mem_after_alloc);
     let mut peak_p = vec![0f64; case.probes.len()];
+    let mut peak_area = vec![0f64; case.probes.len()];
     let mut front_reached_wall_s: Option<f64> = None;
     let wall = std::time::Instant::now();
     for k in 1..=d.steps {
@@ -316,9 +404,11 @@ pub fn run(gpu: &Gpu, case: &DamBreakCase, mem_free_at_start: usize, probe_csv: 
         if k % every == 0 || k == d.steps {
             let t_io = std::time::Instant::now();
             let r = probes.read(gpu, &solver, rho0, case.front_band_m)?;
-            write_row(&mut csv, solver.time_s, &r)?;
+            let a = read_area(&solver)?;
+            write_row(&mut csv, solver.time_s, &r, &a)?;
             rows += 1;
             for (pk, v) in peak_p.iter_mut().zip(&r.pressure_pa) { if let Some(v) = v { *pk = pk.max(*v); } }
+            for (pk, v) in peak_area.iter_mut().zip(&a) { if let Some(v) = v { *pk = pk.max(*v); } }
             if front_reached_wall_s.is_none() && r.front_x_m.is_some_and(|x| x >= case.tank_size_m[0] - case.spacing_m) { front_reached_wall_s = Some(solver.time_s); }
             solver.timers.io_s += t_io.elapsed().as_secs_f64();
         }
@@ -337,8 +427,9 @@ pub fn run(gpu: &Gpu, case: &DamBreakCase, mem_free_at_start: usize, probe_csv: 
     csv.flush()?;
     let wall_s = wall.elapsed().as_secs_f64();
     let n_total = st.fluid.len() + st.walls.len();
-    let bytes_per_row = 16 + 14 * (1 + case.probes.len());
-    Ok(json!({
+    let n_area = has_area.iter().filter(|b| **b).count();
+    let bytes_per_row = 16 + 14 * (1 + case.probes.len() + n_area);
+    let mut rec = json!({
         "case_kind": "dam_break",
         "solver": "Riemann WCSPH (acoustic Riemann p*/u*, limiter per params), Wendland C2, linear EOS, viscosity per params.viscosity_form, symplectic Euler; gravity -y; periodic z slab (quasi-2-D)",
         "wall_model": "dummy particles on the fluid lattice: closed box (floor, lid, end walls), wall_layers thick, stationary, ghost velocity per params.wall_velocity; none along z (periodic)",
@@ -371,7 +462,14 @@ pub fn run(gpu: &Gpu, case: &DamBreakCase, mem_free_at_start: usize, probe_csv: 
         },
         "stability": { "max_speed_over_run_m_s": umax_seen, "speed_guard_m_s": case.wcsph.speed_guard_fraction * d.c0_m_s },
         "note": "run integrity only (the run errors on non-finite state, neighbour overflow or |u| > speed_guard_fraction c0); the metric comparison is validation/runs/M1-012/compare.py",
-    }))
+    });
+    if area_on {
+        // Additive (M1-019): present only when a gauge has sensor_diameter_m.
+        rec["area_probe_model"] = json!("pa_<name>: mean over 13 equal-area points (square grid of pitch r/2 inside the disk) on the sensing face (disk of sensor_diameter_m on the wall plane x = x_m, centred at y_m and the slab mid-plane) of the Shepard interpolation of fluid p with weight W(r) V_j, r 3-D (z periodic); a point with no fluid in its 2h support reads 0 Pa (kernels/probes.cu ps_dam_break_area_probes). Sensor geometry: Lobovsky et al. 2014 section 2.5.2");
+        rec["max_area_probe_pressure_pa"] = json!(case.probes.iter().zip(&peak_area).zip(&has_area).filter(|(_, on)| **on)
+            .map(|((p, v), _)| json!({"name": p.name, "diameter_m": p.sensor_diameter_m, "max_pa": v})).collect::<Vec<_>>());
+    }
+    Ok(rec)
 }
 
 #[cfg(test)]
@@ -471,6 +569,35 @@ mod tests {
         assert!(DamBreakCase { slab_layers: 8, ..c.clone() }.validate().is_err());
         assert!(DamBreakCase { sound_speed_m_s: 20.0, ..c.clone() }.derive().is_err());
         assert!(DamBreakCase { probe_interval_steps: 0, ..c }.validate().is_err());
+    }
+
+    #[test]
+    fn disk_quadrature_is_symmetric_and_inside() {
+        let q = disk_quadrature(2.1e-3);
+        assert_eq!(q.len(), 13);
+        assert!(q.iter().all(|o| (o[0] * o[0] + o[1] * o[1]).sqrt() <= 2.1e-3 + 1e-15));
+        let (sy, sz): (f64, f64) = (q.iter().map(|o| o[0]).sum(), q.iter().map(|o| o[1]).sum());
+        assert!(sy.abs() < 1e-15 && sz.abs() < 1e-15);
+    }
+
+    #[test]
+    fn area_average_means_point_ratios_and_dry_points_read_zero() {
+        // Gauge 0: two points, ratios 100 and 300 -> 200. Gauge 1: none. Gauge 2: one wet (50), one dry -> 25. Gauge 3: all dry.
+        let out = [200.0, 2.0, 300.0, 1.0, 50.0, 1.0, 0.0, 0.0, 0.0, 0.0];
+        assert_eq!(area_average(&out, &[2, 0, 2, 1]), vec![Some(200.0), None, Some(25.0), None]);
+    }
+
+    #[test]
+    fn sensor_diameter_is_additive() {
+        let c = bundled("lobovsky_h300.json");
+        assert!(c.probes.iter().all(|p| p.sensor_diameter_m.is_none()));
+        let txt = serde_json::to_string(&c.probes[0]).unwrap();
+        assert!(!txt.contains("sensor_diameter_m"), "default serialisation unchanged: {txt}");
+        let mut c2 = c.clone();
+        c2.probes[0].sensor_diameter_m = Some(-1.0);
+        assert!(c2.validate().is_err());
+        c2.probes[0].sensor_diameter_m = Some(4.2e-3);
+        c2.validate().unwrap();
     }
 
     #[test]

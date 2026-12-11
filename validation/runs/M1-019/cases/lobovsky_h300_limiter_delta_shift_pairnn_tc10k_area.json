@@ -1,0 +1,65 @@
+{
+  "dam_break": {
+    "tank_size_m": [
+      1.61,
+      0.6
+    ],
+    "column_m": [
+      0.6,
+      0.3
+    ],
+    "spacing_m": 0.005,
+    "slab_layers": 10,
+    "density_kg_m3": 997.0,
+    "sound_speed_m_s": 50.0,
+    "probes": [
+      {
+        "name": "s1",
+        "x_m": 1.61,
+        "y_m": 0.003,
+        "sensor_diameter_m": 0.0042
+      },
+      {
+        "name": "s2",
+        "x_m": 1.61,
+        "y_m": 0.015,
+        "sensor_diameter_m": 0.0042
+      },
+      {
+        "name": "s3",
+        "x_m": 1.61,
+        "y_m": 0.03,
+        "sensor_diameter_m": 0.0042
+      },
+      {
+        "name": "s4",
+        "x_m": 1.61,
+        "y_m": 0.08,
+        "sensor_diameter_m": 0.0042
+      }
+    ],
+    "front_band_m": 0.01,
+    "probe_interval_steps": 1,
+    "frame_times_s": [],
+    "max_particles": 2000000,
+    "wcsph": {
+      "h_ratio": 1.5,
+      "viscosity_pa_s": 0.00089,
+      "gravity_m_s2": 9.81,
+      "wall_layers": 3,
+      "cfl": 0.25,
+      "damping_time_s": 0.0,
+      "damping_end_s": 0.0,
+      "end_time_s": 0.5,
+      "max_neighbours": 192,
+      "hydrostatic_init": true,
+      "riemann_dissipation_limiter": true,
+      "guard_interval_steps": 20,
+      "density_diffusion_delta": 0.1,
+      "particle_shifting": 2.0,
+      "wall_pressure": "pair",
+      "wall_pressure_non_negative": true,
+      "tensile_pressure_floor_pa": -10000.0
+    }
+  }
+}
