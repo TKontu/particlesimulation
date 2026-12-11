@@ -261,3 +261,71 @@ extern "C" __global__ void ps_wcsph_integrate(
         atomicMax(max_u2_bits, (unsigned long long)__double_as_longlong(u2));
     }
 }
+
+// Particle shifting (M1-015, opt-in; Lind et al. 2012 with the tensile-instability term, free-surface
+// treatment after Sun et al. 2017). For fluid i, with V_j = m/rho_j (fluid) or dp^3 (wall), W_dp = W(dp):
+//   Gamma_i = V_i W(0) + sum_j V_j W_ij                       (kernel completeness, ~1 in the bulk)
+//   gG_i    = sum_j V_j grad_i W_ij                           (gradient of Gamma; points into the fluid)
+//   gC_i    = sum_j V_j grad_i W_ij (1 + 0.2 (W_ij / W_dp)^4) (concentration gradient, tensile term)
+//   dr_i    = -A h |u_i| dt gC_i                              (Lind 2012, D = A h |u| dt)
+// Free surface: Gamma_i < surf_lo: no shift (isolated or splash particle); surf_lo <= Gamma_i < surf_hi:
+// the component along the outward normal n = -gG/|gG| is removed (shift tangential to the surface only).
+// |dr_i| is capped at max_shift (a fraction of dp). Evaluated in FP64 on the post-drift positions with the
+// step's neighbour lists; written to sx/sy/sz and applied by ps_apply_shift (two passes: no read/write race).
+// Density and velocity are not Taylor-corrected for the shift (first-order, as in most WCSPH shifting codes).
+extern "C" __global__ void ps_particle_shift(
+    const double *x, const double *y, const double *z, const double *vx, const double *vy, const double *vz,
+    const double *rho, unsigned int n_fluid, const unsigned int *counts, const unsigned int *list, unsigned int max_nb,
+    double h, double alpha, double mass, double wall_volume, double period_z,
+    double coef, double dt, double w_dp, double surf_lo, double surf_hi, double max_shift,
+    const unsigned int *removed, double *sx, double *sy, double *sz) {
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n_fluid) return;
+    sx[i] = 0.0; sy[i] = 0.0; sz[i] = 0.0;
+    if (removed[i]) return;
+    double xi = x[i], yi = y[i], zi = z[i];
+    double gam = mass / rho[i] * alpha;  // V_i W(0), W(0) = alpha
+    double ggx = 0.0, ggy = 0.0, ggz = 0.0, gcx = 0.0, gcy = 0.0, gcz = 0.0;
+    unsigned int c = counts[i];
+    if (c > max_nb) c = max_nb;
+    for (unsigned int k = 0; k < c; ++k) {
+        unsigned int j = list[(size_t)i * max_nb + k];
+        if (j < n_fluid && removed[j]) continue;
+        double dx = x[j] - xi, dy = y[j] - yi, dz = z[j] - zi;
+        if (period_z > 0.0) dz -= period_z * rint(dz / period_z);
+        double r = sqrt(dx * dx + dy * dy + dz * dz);
+        if (r <= 1e-12 * h || r >= 2.0 * h) continue;
+        double Vj = j < n_fluid ? mass / rho[j] : wall_volume;
+        double W = wendland_w(r, h, alpha);
+        double dw = wendland_dw_t<double>(r, h, alpha);
+        gam += Vj * W;
+        // grad_i W_ij = dW/dr (r_i - r_j)/r = -dw e, e = (r_j - r_i)/r
+        double g = -Vj * dw / r;
+        double q = W / w_dp, t = 1.0 + 0.2 * q * q * q * q;
+        ggx += g * dx; ggy += g * dy; ggz += g * dz;
+        gcx += g * t * dx; gcy += g * t * dy; gcz += g * t * dz;
+    }
+    if (gam < surf_lo) return;
+    double u = sqrt(vx[i] * vx[i] + vy[i] * vy[i] + vz[i] * vz[i]);
+    double D = coef * h * u * dt;
+    double ex = -D * gcx, ey = -D * gcy, ez = -D * gcz;
+    if (gam < surf_hi) {
+        double gn = sqrt(ggx * ggx + ggy * ggy + ggz * ggz);
+        if (gn > 0.0) {
+            double nx = -ggx / gn, ny = -ggy / gn, nz = -ggz / gn;
+            double d = ex * nx + ey * ny + ez * nz;
+            ex -= d * nx; ey -= d * ny; ez -= d * nz;
+        } else { return; }
+    }
+    double m = sqrt(ex * ex + ey * ey + ez * ez);
+    if (m > max_shift) { double f = max_shift / m; ex *= f; ey *= f; ez *= f; }
+    sx[i] = ex; sy[i] = ey; sz[i] = ez;
+}
+
+extern "C" __global__ void ps_apply_shift(double *x, double *y, double *z, const double *sx, const double *sy, const double *sz,
+                                          unsigned int n_fluid, double period_z) {
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n_fluid) return;
+    x[i] += sx[i]; y[i] += sy[i]; z[i] += sz[i];
+    if (period_z > 0.0) z[i] -= period_z * floor(z[i] / period_z);
+}

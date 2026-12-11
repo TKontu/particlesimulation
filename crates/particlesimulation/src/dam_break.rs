@@ -106,7 +106,7 @@ impl DamBreakCase {
         // The surge front runs at about 2 sqrt(g H) = 1.41 sqrt(2 g H): the guard u <= 0.1 c0 needs c0 >= 15 sqrt(2 g H).
         if c0 < 15.0 * u { return Err(format!("dam_break: sound_speed_m_s = {c0} is below 15 x sqrt(2 g H) = {} m/s", 15.0 * u)); }
         let g = prm.gravity_m_s2;
-        let dt_acoustic = prm.cfl * h / (c0 + 0.1 * c0);
+        let dt_acoustic = prm.cfl * h / (c0 + prm.speed_guard_fraction * c0); // u_max = guard speed (0.1 c0 default)
         let dt_viscous = if prm.viscosity_pa_s > 0.0 { prm.viscous_cfl * h * h * self.density_kg_m3 / prm.viscosity_pa_s } else { f64::INFINITY };
         let dt_body = 0.25 * (h / g).sqrt();
         let dt = dt_acoustic.min(dt_viscous).min(dt_body);
@@ -265,7 +265,15 @@ pub fn run(gpu: &Gpu, case: &DamBreakCase, mem_free_at_start: usize, probe_csv: 
     let mut front_reached_wall_s: Option<f64> = None;
     let wall = std::time::Instant::now();
     for k in 1..=d.steps {
-        let umax = solver.step(gpu)?;
+        let umax = match solver.step(gpu) {
+            Ok(u) => u,
+            Err(e) => {
+                // M1-015: a stop leaves the state of the failing step as a frame (one z layer) for diagnosis
+                // (where the fast particles are: a run-up jet or a scattered bulk instability).
+                if let Some(dir) = frames { let _ = write_frame(&dir.join("at_stop"), solver.time_s, &solver, gpu, case.spacing_m); }
+                return Err(e);
+            }
+        };
         umax_seen = umax_seen.max(umax);
         if k % every == 0 || k == d.steps {
             let t_io = std::time::Instant::now();
@@ -323,8 +331,8 @@ pub fn run(gpu: &Gpu, case: &DamBreakCase, mem_free_at_start: usize, probe_csv: 
             "after_allocation_bytes": mem_free_at_start.saturating_sub(mem_after_alloc),
             "particles": n_total,
         },
-        "stability": { "max_speed_over_run_m_s": umax_seen, "speed_limit_0_1_c0_m_s": 0.1 * d.c0_m_s },
-        "note": "run integrity only (the run errors on non-finite state, neighbour overflow or |u| > 0.1 c0); the metric comparison is validation/runs/M1-012/compare.py",
+        "stability": { "max_speed_over_run_m_s": umax_seen, "speed_guard_m_s": case.wcsph.speed_guard_fraction * d.c0_m_s },
+        "note": "run integrity only (the run errors on non-finite state, neighbour overflow or |u| > speed_guard_fraction c0); the metric comparison is validation/runs/M1-012/compare.py",
     }))
 }
 
@@ -376,6 +384,19 @@ mod tests {
         let dc = bundled("lobovsky_h300_limiter_delta_c80.json");
         assert_eq!(DamBreakCase { sound_speed_m_s: dl.sound_speed_m_s, ..dc }, dl);
         assert!(1.0 / (c80.probe_interval_steps as f64 * c80.derive().unwrap().dt_s) >= 20_000.0);
+        // M1-015: shifting and guard variants differ from limiter + delta only in those options.
+        for (name, a, g) in [("lobovsky_h300_limiter_delta_shift.json", 2.0, 0.1), ("lobovsky_h300_limiter_delta_shift_g02.json", 2.0, 0.2),
+                             ("lobovsky_h300_limiter_delta_g02.json", 0.0, 0.2)] {
+            let v = bundled(name);
+            assert_eq!((v.wcsph.particle_shifting, v.wcsph.speed_guard_fraction), (a, g), "{name}");
+            let mut v2 = v.clone();
+            v2.wcsph.particle_shifting = 0.0;
+            v2.wcsph.speed_guard_fraction = 0.1;
+            assert_eq!(v2, dl, "{name}");
+        }
+        // The default guard keeps the M1-012 time step; a 0.2 guard shortens it by (1.1 / 1.2).
+        let (d1, d2) = (dl.derive().unwrap(), bundled("lobovsky_h300_limiter_delta_g02.json").derive().unwrap());
+        assert!((d1.dt_acoustic_s / d2.dt_acoustic_s - 1.2 / 1.1).abs() < 1e-12);
     }
 
     #[test]
