@@ -5,6 +5,7 @@ pub mod couette;
 pub mod gear_sump;
 pub mod kinematics;
 pub mod neighbours;
+pub mod timing;
 pub mod wcsph;
 
 use serde::{Deserialize, Serialize};

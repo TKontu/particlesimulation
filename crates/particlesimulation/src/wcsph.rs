@@ -67,7 +67,31 @@ pub struct WcsphParams {
     /// (Adami et al. 2012; M1-002 residual). Default off keeps M1-001/M1-002 unchanged. Removed with the
     /// dummy-particle wall model (SDF ghost walls, geometry_architecture.md).
     pub wall_acceleration_pressure: bool,
+    /// Arithmetic of the per-step particle maths (M1-007, [`Precision`]). Default `f64` keeps every earlier
+    /// case and record reproducible. Remove the option (keep only `f32`) once FP32 has passed the hydrostatic,
+    /// Couette and collector comparisons at the next resolution in use (0.5 mm, M1-006) and a decision makes it
+    /// the default.
+    pub precision: Precision,
+    /// Guard readback interval N [steps] (M1-007): the non-finite count, maximum speed and neighbour-overflow
+    /// flag accumulate on the device and are read (and enforced) every N steps, on every step that records
+    /// wall loads and on the last step. 1 = every step (the earlier behaviour). A fault is detected at most
+    /// N - 1 steps late; the run still stops with an error.
+    pub guard_interval_steps: u32,
 }
+
+/// Arithmetic of the particle maths in the rates and neighbour kernels (kernels/wcsph.cu, neighbours.cu).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Precision {
+    /// Everything in FP64 (the M1-001..M1-005 path).
+    F64,
+    /// Pair maths and per-particle sums in FP32; stored state, pair separations, density offsets, the
+    /// integrator and the wall-load sums stay FP64.
+    F32,
+}
+
+/// Upper bound on `guard_interval_steps` (bounds the detection latency).
+pub const MAX_GUARD_INTERVAL: u32 = 10_000;
 
 /// Viscous pair force form. Both approximate μ∇²u for divergence-free flow.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -128,6 +152,8 @@ impl Default for WcsphParams {
             viscosity_form: ViscosityForm::Morris,
             viscous_cfl: 0.125,
             wall_acceleration_pressure: false,
+            precision: Precision::F64,
+            guard_interval_steps: 1,
         }
     }
 }
@@ -205,6 +231,7 @@ pub fn derive(case: &TankCase, prm: &WcsphParams) -> Result<Derived, String> {
                    ("cfl", prm.cfl), ("end_time_s", prm.end_time_s)] {
         if !(v.is_finite() && v > 0.0) { return Err(format!("wcsph.{n} must be finite and > 0 (got {v})")); }
     }
+    validate_run_controls(prm)?;
     if !(prm.viscosity_pa_s >= 0.0 && prm.damping_time_s >= 0.0) {
         return Err("wcsph.viscosity_pa_s and damping_time_s must be >= 0".into());
     }
@@ -239,6 +266,14 @@ pub fn derive(case: &TankCase, prm: &WcsphParams) -> Result<Derived, String> {
         pressure_scale_pa: rho0 * g * depth,
         residual_velocity_threshold_m_s: prm.residual_velocity_fraction * (g * depth).sqrt(),
     })
+}
+
+/// Checks the M1-007 run controls (guard interval).
+pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
+    if prm.guard_interval_steps == 0 || prm.guard_interval_steps > MAX_GUARD_INTERVAL {
+        return Err(format!("wcsph.guard_interval_steps must be in 1..={MAX_GUARD_INTERVAL} (got {})", prm.guard_interval_steps));
+    }
+    Ok(())
 }
 
 /// Dummy wall particles: `layers` lattice layers below the floor and outside the four side walls,
@@ -351,6 +386,12 @@ pub struct Solver {
     pub gravity: [f64; 3],
     pub steps_done: u64,
     pub time_s: f64,
+    /// Per-stage timers (M1-007); written into the run record's `performance` block by the run loops.
+    pub timers: crate::timing::StepTimers,
+    /// Set by the run loop to force a guard readback on the next step (e.g. a history sample); cleared by `step`.
+    pub force_guard: bool,
+    /// Max |u| over the steps up to the last guard readback since the one before (see [`Solver::step`]).
+    last_umax: f64,
 }
 
 /// Per-wall-particle data beside positions: group (0 stationary, 1 moved by the body), unit normal
@@ -418,6 +459,7 @@ impl Solver {
     pub fn from_particles(gpu: &Gpu, fluid: &[[f64; 3]], rho_init: &[f64], walls: &[[f64; 3]], wg: &WallGeometry,
                           domain: Domain, period_z: f64, body: Option<RotatingBody>, rho0: f64, d: Derived,
                           prm: WcsphParams) -> Result<Self, DynErr> {
+        validate_run_controls(&prm)?;
         let groups = &wg.groups[..];
         if rho_init.len() != fluid.len() || groups.len() != walls.len() || wg.normals.len() != walls.len() || wg.depths.len() != walls.len() {
             return Err("from_particles: rho_init/fluid or wall geometry/walls length mismatch".into());
@@ -433,6 +475,8 @@ impl Solver {
         let n = particles.count;
         let mut search = NeighbourSearch::new(gpu, domain, d.support_m, prm.max_neighbours, n)?;
         if period_z > 0.0 { search.set_periodic_z(period_z)?; }
+        search.use_f32 = prm.precision == Precision::F32;
+        search.defer_overflow_check = true; // enforced at every guard readback in `step`
         search.update(gpu, &particles)?;
         let nf = fluid.len().max(1);
         let nw = walls.len().max(1);
@@ -456,12 +500,13 @@ impl Solver {
             gvx: s.alloc_zeros(nw)?, gvy: s.alloc_zeros(nw)?, gvz: s.alloc_zeros(nw)?,
             wax: s.alloc_zeros(nw)?, way: s.alloc_zeros(nw)?, waz: s.alloc_zeros(nw)?,
             f_ghost: module.load_function("ps_wall_ghost_velocity")?,
-            f_rates: module.load_function("ps_wcsph_rates")?,
+            f_rates: module.load_function(match prm.precision { Precision::F64 => "ps_wcsph_rates", Precision::F32 => "ps_wcsph_rates_f32" })?,
             f_int: module.load_function("ps_wcsph_integrate")?,
             f_kin: module.load_function("ps_wall_kinematics")?,
             gravity: [0.0, 0.0, -prm.gravity_m_s2],
             body, period_z, record_loads: false,
             prm, steps_done: 0, time_s: 0.0,
+            timers: crate::timing::StepTimers::new(&gpu.ctx)?, force_guard: false, last_umax: 0.0,
         })
     }
 
@@ -500,14 +545,27 @@ impl Solver {
         }
     }
 
+    /// Whether the step about to run reads the guard back: every `guard_interval_steps`, when loads are
+    /// recorded or `force_guard` is set, and on the case's last step.
+    pub fn guard_due(&self) -> bool {
+        let k = self.steps_done + 1;
+        self.force_guard || self.record_loads || k % self.prm.guard_interval_steps as u64 == 0 || k >= self.d.steps
+    }
+
     /// Advance one step: moving-wall kinematics at the step start time t (pose and velocity of wall
-    /// group 1), neighbour rebuild on the live buffers, rates, kick-drift. Returns max |u| over fluid
-    /// after the step. Neighbour overflow and non-finite state are errors.
+    /// group 1), neighbour rebuild on the live buffers, rates, kick-drift. Returns max |u| over the fluid
+    /// across the steps since the previous guard readback, read on the steps where [`Solver::guard_due`]
+    /// holds; on other steps it returns the value of the last readback. With `guard_interval_steps` = 1 this is
+    /// max |u| after every step (the earlier behaviour). Neighbour overflow, non-finite state and
+    /// max |u| > 0.1 c0 are errors when read back (at most `guard_interval_steps` - 1 steps late).
     pub fn step(&mut self, gpu: &Gpu) -> Result<f64, DynErr> {
         let n = self.n_fluid;
         if n == 0 { return Ok(0.0); }
         let s = gpu.stream.clone();
         let nw = self.n_wall();
+        let guard = self.guard_due();
+        self.force_guard = false;
+        self.timers.begin(&s, guard)?;
         if let (Some(b), true) = (self.body, nw > 0) {
             let t = self.time_s;
             let r = b.rotation_matrix(t);
@@ -529,7 +587,8 @@ impl Solver {
                 k.launch(cfg(nw))?;
             }
         }
-        self.search.update(gpu, &self.particles)?;
+        self.timers.mark(&s, 0)?;
+        self.search.update_timed(gpu, &self.particles, Some(&mut self.timers))?;
         let (h, alpha, m, vw, rho0, c0, mu) = (self.d.h_m, wendland_alpha(self.d.h_m), self.d.particle_mass_kg,
             self.d.wall_volume_m3, self.rho0, self.d.c0_m_s, self.prm.viscosity_pa_s);
         let [gx, gy, gz] = self.gravity;
@@ -552,8 +611,6 @@ impl Solver {
                 b.launch(cfg(nw))?;
             }
         }
-        s.memset_zeros(&mut self.max_u2)?;
-        s.memset_zeros(&mut self.non_finite)?;
         let collect = self.collector.as_ref().is_some_and(|c| c.active);
         if collect {
             let c = self.collector.as_mut().expect("collector");
@@ -578,20 +635,34 @@ impl Solver {
                 .arg(&wall_accel).arg(&self.wax).arg(&self.way).arg(&self.waz)
                 .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
             b.launch(cfg(n))?;
+            self.timers.mark(&s, 4)?;
             let mut b = s.launch_builder(&self.f_int);
             b.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz)
                 .arg(&mut self.rho).arg(&self.ax).arg(&self.ay).arg(&self.az).arg(&self.drho)
                 .arg(&n).arg(&dt).arg(&damp).arg(&self.period_z).arg(&mut self.max_u2).arg(&mut self.non_finite).arg(&self.removed);
             b.launch(cfg(n))?;
         }
+        self.timers.mark(&s, 5)?;
         if collect {
             let c = self.collector.as_mut().expect("collector");
             c.capture(gpu, &mut p.x, &mut p.y, &mut p.z, &mut self.vx, &mut self.vy, &mut self.vz, &mut self.removed, n)?;
         }
-        let bad = s.clone_dtoh(&self.non_finite)?[0];
-        let umax = f64::from_bits(s.clone_dtoh(&self.max_u2)?[0]).sqrt();
+        self.timers.mark(&s, 6)?;
         self.steps_done += 1;
         self.time_s = self.steps_done as f64 * dt;
+        if !guard { return Ok(self.last_umax); }
+        // Guard readback: max |u|^2 and the non-finite count accumulate on the device since the last one.
+        let t_guard = std::time::Instant::now();
+        let bad = s.clone_dtoh(&self.non_finite)?[0];
+        let umax = f64::from_bits(s.clone_dtoh(&self.max_u2)?[0]).sqrt();
+        s.memset_zeros(&mut self.max_u2)?;
+        s.memset_zeros(&mut self.non_finite)?;
+        let overflow = self.search.check_overflow(gpu);
+        self.timers.guard_readback_s += t_guard.elapsed().as_secs_f64();
+        self.timers.guard_readbacks += 1;
+        self.timers.collect()?;
+        self.last_umax = umax;
+        overflow?;
         if bad > 0 {
             return Err(format!("{bad} fluid particles became non-finite at step {}", self.steps_done).into());
         }
@@ -777,6 +848,18 @@ mod tests {
         let pi = [rw[0] + dp, rw[1], 0.0];
         assert!((ghost_velocity(vel(pi), vel(rw))[1] - vel(rw)[1]).abs() > 1e-4);
         assert_eq!(shepard_ghost_velocity(&[], [1.0, 2.0, 3.0]), [1.0, 2.0, 3.0]);
+    }
+
+    #[test]
+    fn performance_controls_default_parse_and_validate() {
+        let d = WcsphParams::default();
+        assert_eq!((d.precision, d.guard_interval_steps), (Precision::F64, 1), "defaults keep earlier cases unchanged");
+        let p: WcsphParams = serde_json::from_str(r#"{"precision": "f32", "guard_interval_steps": 50}"#).unwrap();
+        assert_eq!((p.precision, p.guard_interval_steps), (Precision::F32, 50));
+        assert!(serde_json::from_str::<WcsphParams>(r#"{"precision": "f16"}"#).is_err());
+        assert!(validate_run_controls(&p).is_ok());
+        assert!(validate_run_controls(&WcsphParams { guard_interval_steps: 0, ..d.clone() }).is_err());
+        assert!(validate_run_controls(&WcsphParams { guard_interval_steps: MAX_GUARD_INTERVAL + 1, ..d }).is_err());
     }
 
     #[test]

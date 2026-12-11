@@ -107,6 +107,12 @@ pub struct NeighbourSearch {
     f_fill: CudaFunction,
     f_bounds: CudaFunction,
     f_nb: CudaFunction,
+    f_nb32: CudaFunction,
+    /// FP32 distance test (`ps_neighbours_f32`, M1-007); false: the FP64 oracle-identical test.
+    pub use_f32: bool,
+    /// When true, `update` does not read the overflow flag back; the device keeps the largest count since the
+    /// last [`NeighbourSearch::check_overflow`], which the caller must run (Solver: every guard readback).
+    pub defer_overflow_check: bool,
 }
 
 fn cfg(n: u32) -> LaunchConfig {
@@ -174,6 +180,9 @@ impl NeighbourSearch {
             f_fill: module.load_function("ps_fill_u32")?,
             f_bounds: module.load_function("ps_cell_bounds")?,
             f_nb: module.load_function("ps_neighbours")?,
+            f_nb32: module.load_function("ps_neighbours_f32")?,
+            use_f32: false,
+            defer_overflow_check: false,
         })
     }
 
@@ -202,6 +211,21 @@ impl NeighbourSearch {
     /// seam the M1 time stepper will call each step (unwired beyond the CLI by design until M1).
     /// All work is enqueued on `gpu.stream`; only the 4-byte max count is read back.
     pub fn update(&mut self, gpu: &Gpu, p: &DeviceParticles) -> Result<(), NeighbourError> {
+        self.update_timed(gpu, p, None)
+    }
+
+    /// Read the largest neighbour count since the last check back, reset it, and fail on overflow.
+    pub fn check_overflow(&mut self, gpu: &Gpu) -> Result<(), NeighbourError> {
+        let max_count = gpu.stream.clone_dtoh(&self.max_count)?[0];
+        gpu.stream.memset_zeros(&mut self.max_count)?;
+        if max_count > self.max_neighbours {
+            return Err(NeighbourError::Overflow { max_count, max_neighbours: self.max_neighbours });
+        }
+        Ok(())
+    }
+
+    /// [`NeighbourSearch::update`] with stage marks 1 (hash), 2 (sort), 3 (list) on `timers` (M1-007).
+    pub fn update_timed(&mut self, gpu: &Gpu, p: &DeviceParticles, mut timers: Option<&mut crate::timing::StepTimers>) -> Result<(), NeighbourError> {
         if p.count > self.capacity {
             return Err(NeighbourError::CapacityExceeded { count: p.count, capacity: self.capacity });
         }
@@ -226,6 +250,7 @@ impl NeighbourSearch {
             b.arg(&mut self.cell_start).arg(&cells).arg(&empty);
             b.launch(cfg(cells))?;
         }
+        if let Some(t) = timers.as_deref_mut() { t.mark(&s, 1)?; }
         {
             let (kin, _a) = self.keys.device_ptr(&s);
             let (vin, _b) = self.vals.device_ptr(&s);
@@ -240,18 +265,21 @@ impl NeighbourSearch {
                     vin as *const u32, vout as *mut u32, n, self.end_bit, s.cu_stream() as *mut c_void)
             })?;
         }
-        s.memset_zeros(&mut self.max_count)?;
+        if let Some(t) = timers.as_deref_mut() { t.mark(&s, 2)?; }
+        if !self.defer_overflow_check { s.memset_zeros(&mut self.max_count)?; }
         let h2 = self.radius * self.radius;
         unsafe {
             let mut b = s.launch_builder(&self.f_bounds);
             b.arg(&self.sorted_keys).arg(&n).arg(&mut self.cell_start).arg(&mut self.cell_end);
             b.launch(cfg(n))?;
-            let mut b = s.launch_builder(&self.f_nb);
+            let mut b = s.launch_builder(if self.use_f32 { &self.f_nb32 } else { &self.f_nb });
             b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&n).arg(&self.sorted_vals).arg(&self.cell_start).arg(&self.cell_end)
                 .arg(&ox).arg(&oy).arg(&oz).arg(&self.cell).arg(&self.cell_z).arg(&self.period_z).arg(&nx).arg(&ny).arg(&nz).arg(&h2)
                 .arg(&self.max_neighbours).arg(&mut self.counts).arg(&mut self.list).arg(&mut self.max_count);
             b.launch(cfg(n))?;
         }
+        if let Some(t) = timers.as_deref_mut() { t.mark(&s, 3)?; }
+        if self.defer_overflow_check { return Ok(()); }
         let max_count = s.clone_dtoh(&self.max_count)?[0];
         if max_count > self.max_neighbours {
             return Err(NeighbourError::Overflow { max_count, max_neighbours: self.max_neighbours });
