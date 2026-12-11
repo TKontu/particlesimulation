@@ -92,6 +92,44 @@ pub struct WcsphParams {
     /// compressibility error (Ma² ~ fraction²) for not stopping on a legitimate fast jet (M1-015 diagnosis).
     /// Remove the option (keep 0.1) if no recorded scheme decision adopts another value.
     pub speed_guard_fraction: f64,
+    /// Wall pressure model at dummy wall particles (M1-016, see [`WallPressure`]). `pair` (default) keeps every
+    /// earlier case unchanged. Remove the option, or make `adami` the default, when a recorded scheme decision
+    /// (M1-016 proposal) settles the wall model.
+    pub wall_pressure: WallPressure,
+    /// Tensile control at walls (M1-016): wall pressures are floored at 0 (no wall suction), as DualSPHysics mDBC
+    /// keeps boundary density >= rho0 (English et al. 2022). Default off; removal condition as `wall_pressure`.
+    pub wall_pressure_non_negative: bool,
+}
+
+/// Wall pressure model at dummy wall particles (M1-016).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum WallPressure {
+    /// Per pair p_w = p_i + rho_i (g - a_w).(r_w - r_i), rho_w = rho_i (SPHinXsys Riemann wall; M1-001 rule).
+    #[default]
+    Pair,
+    /// Per wall particle, Adami et al. 2012 eq. 27 ([`adami_wall_pressure`], `ps_wall_pressure`):
+    /// Shepard mean of fluid pressures plus the hydrostatic term; rho_w = rho0 + p_w / c0^2.
+    Adami,
+}
+
+/// Host oracle of `ps_wall_pressure` (Adami et al. 2012 eq. 27). `nb`: (W_wf, p_f, rho_f, r_w - r_f) of the fluid
+/// neighbours of wall particle w; `g_eff` = g - a_w. No neighbour: 0. `non_negative` floors the result at 0.
+pub fn adami_wall_pressure(nb: &[(f64, f64, f64, [f64; 3])], g_eff: [f64; 3], non_negative: bool) -> f64 {
+    let (mut sp, mut sw) = (0.0, 0.0);
+    for &(w, p, rho, d) in nb {
+        if w <= 0.0 { continue; }
+        sp += w * p + w * rho * (g_eff[0] * d[0] + g_eff[1] * d[1] + g_eff[2] * d[2]);
+        sw += w;
+    }
+    let p = if sw > 0.0 { sp / sw } else { 0.0 };
+    if non_negative && p < 0.0 { 0.0 } else { p }
+}
+
+/// Wall pressure seen by fluid i in `pair` mode: p_i + rho_i g_eff.(r_w - r_i), floored at 0 if `non_negative`.
+pub fn pair_wall_pressure(p_i: f64, rho_i: f64, g_eff: [f64; 3], r_wi: [f64; 3], non_negative: bool) -> f64 {
+    let p = p_i + rho_i * (g_eff[0] * r_wi[0] + g_eff[1] * r_wi[1] + g_eff[2] * r_wi[2]);
+    if non_negative && p < 0.0 { 0.0 } else { p }
 }
 
 /// Free-surface thresholds of particle shifting on the kernel completeness Gamma (bulk ~1): below
@@ -211,6 +249,8 @@ impl Default for WcsphParams {
             density_diffusion_delta: 0.0,
             particle_shifting: 0.0,
             speed_guard_fraction: 0.1,
+            wall_pressure: WallPressure::Pair,
+            wall_pressure_non_negative: false,
         }
     }
 }
@@ -444,6 +484,9 @@ pub struct Solver {
     f_kin: CudaFunction,
     f_shift: CudaFunction,
     f_apply_shift: CudaFunction,
+    f_wall_p: CudaFunction,
+    /// Per-wall pressure (Adami mode, M1-016).
+    pw: CudaSlice<f64>,
     /// The prescribed motion of wall group 1 (None: all walls stationary).
     pub body: Option<RotatingBody>,
     /// Periodic length along z (0 = not periodic).
@@ -575,6 +618,7 @@ impl Solver {
             f_kin: module.load_function("ps_wall_kinematics")?,
             f_shift: module.load_function("ps_particle_shift")?,
             f_apply_shift: module.load_function("ps_apply_shift")?,
+            f_wall_p: module.load_function("ps_wall_pressure")?, pw: s.alloc_zeros(nw)?,
             gravity: [0.0, 0.0, -prm.gravity_m_s2],
             body, period_z, record_loads: false,
             prm, steps_done: 0, time_s: 0.0,
@@ -717,6 +761,9 @@ impl Solver {
                 b.launch(cfg(nw))?;
             }
         }
+        let wall_pmode: i32 = (self.prm.wall_pressure == WallPressure::Adami).into();
+        let wall_pclamp: i32 = self.prm.wall_pressure_non_negative.into();
+        if wall_pmode == 1 && nw > 0 { self.launch_wall_pressure(gpu)?; }
         let collect = self.collector.as_ref().is_some_and(|c| c.active);
         if collect {
             let c = self.collector.as_mut().expect("collector");
@@ -739,6 +786,7 @@ impl Solver {
                 .arg(&self.wnx).arg(&self.wny).arg(&self.wnz).arg(&self.wdepth).arg(&d_floor)
                 .arg(&self.period_z).arg(&loads)
                 .arg(&wall_accel).arg(&self.wax).arg(&self.way).arg(&self.waz).arg(&self.prm.density_diffusion_delta)
+                .arg(&wall_pmode).arg(&wall_pclamp).arg(&self.pw)
                 .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
             b.launch(cfg(n))?;
             self.timers.mark(&s, 4)?;
@@ -817,6 +865,39 @@ impl Solver {
             b.launch(cfg(n))?;
         }
         Ok(())
+    }
+
+    /// Adami et al. 2012 per-wall pressure (`ps_wall_pressure`, M1-016) from the current state and neighbour lists.
+    fn launch_wall_pressure(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        let s = &gpu.stream;
+        let (n, nw) = (self.n_fluid, self.n_wall());
+        let (h, c0, rho0) = (self.d.h_m, self.d.c0_m_s, self.rho0);
+        let alpha = wendland_alpha(h);
+        let [gx, gy, gz] = self.gravity;
+        let wall_accel: i32 = self.prm.wall_acceleration_pressure.into();
+        let clamp: i32 = self.prm.wall_pressure_non_negative.into();
+        let max_nb = self.search.max_neighbours;
+        let p = &self.particles;
+        // SAFETY: argument order/types match ps_wall_pressure; wall buffers hold n_wall entries, positions and
+        // neighbour lists cover fluid + wall ids, rho/removed hold n_fluid.
+        unsafe {
+            let mut b = s.launch_builder(&self.f_wall_p);
+            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.rho).arg(&n).arg(&nw)
+                .arg(&self.search.counts).arg(&self.search.list).arg(&max_nb).arg(&h).arg(&alpha).arg(&self.period_z)
+                .arg(&rho0).arg(&c0).arg(&gx).arg(&gy).arg(&gz).arg(&wall_accel).arg(&self.wax).arg(&self.way).arg(&self.waz)
+                .arg(&clamp).arg(&self.removed).arg(&mut self.pw);
+            b.launch(cfg(nw))?;
+        }
+        Ok(())
+    }
+
+    /// Wall pressures the next step would use in Adami mode (verification, tests/gpu_wcsph.rs): rebuilds the
+    /// neighbour lists, runs `ps_wall_pressure` and reads back (index = wall id - n_fluid). No time advance.
+    pub fn wall_pressure_preview(&mut self, gpu: &Gpu) -> Result<Vec<f64>, DynErr> {
+        self.search.update(gpu, &self.particles)?;
+        if self.n_wall() == 0 { return Ok(Vec::new()); }
+        self.launch_wall_pressure(gpu)?;
+        Ok(gpu.stream.clone_dtoh(&self.pw)?)
     }
 
     /// Shifts the next step would apply to the current state (verification, tests/gpu_wcsph.rs): rebuilds the
@@ -900,6 +981,38 @@ mod tests {
         // Cap: a huge coefficient is limited to SHIFT_MAX_FRACTION dp.
         let (s, _) = shift_displacement(&lattice_nb(dp, h, [0.2 * dp, 0.0, 0.0], 1.0), v, 3.0, h, dp, 1e9, dt);
         assert!(((s[0] * s[0] + s[1] * s[1] + s[2] * s[2]).sqrt() - SHIFT_MAX_FRACTION * dp).abs() < 1e-15);
+    }
+
+    /// M1-016 wall pressure oracle: Adami eq. 27 reproduces a hydrostatic field exactly at the wall, a suction
+    /// neighbourhood gives a negative wall pressure that the non-negative option floors at 0; pair mode matches.
+    #[test]
+    fn adami_wall_pressure_oracle() {
+        let (rho0, g, hgt, dp, h) = (1000.0, 9.81, 0.3, 0.005, 0.0075);
+        let gv = [0.0, -g, 0.0];
+        let yw = -0.5 * dp;
+        let mut nb = Vec::new();
+        for ix in -3i32..=3 { for iy in 0..3 { for iz in -3i32..=3 {
+            let r = [ix as f64 * dp, iy as f64 * dp + 0.5 * dp, iz as f64 * dp];
+            let d = [-r[0], yw - r[1], -r[2]];
+            let dist = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+            nb.push((wendland(dist, h), rho0 * g * (hgt - r[1]), rho0, d));
+        } } }
+        let p = adami_wall_pressure(&nb, gv, false);
+        assert!((p - rho0 * g * (hgt - yw)).abs() < 1e-9 * p, "hydrostatic: {p}");
+        // Default defaults: off.
+        let d = WcsphParams::default();
+        assert_eq!((d.wall_pressure, d.wall_pressure_non_negative), (WallPressure::Pair, false));
+        // Suction: fluid at -40 kPa near the wall.
+        let suck: Vec<_> = nb.iter().map(|&(w, _, r, d)| (w, -4.0e4, r, d)).collect();
+        assert!(adami_wall_pressure(&suck, gv, false) < -3.9e4);
+        assert_eq!(adami_wall_pressure(&suck, gv, true), 0.0);
+        assert_eq!(adami_wall_pressure(&[], gv, false), 0.0, "no fluid neighbour");
+        // Pair mode: same hydrostatic extrapolation per pair, floored if asked.
+        let pp = pair_wall_pressure(1000.0, rho0, gv, [0.0, -dp, 0.0], false);
+        assert!((pp - (1000.0 + rho0 * g * dp)).abs() < 1e-9);
+        assert_eq!(pair_wall_pressure(-4.0e4, rho0, gv, [0.0, -dp, 0.0], true), 0.0);
+        let j: WcsphParams = serde_json::from_str(r#"{"wall_pressure":"adami","wall_pressure_non_negative":true}"#).unwrap();
+        assert_eq!((j.wall_pressure, j.wall_pressure_non_negative), (WallPressure::Adami, true));
     }
 
     #[test]

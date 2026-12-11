@@ -92,3 +92,53 @@ fn gpu_particle_shift_matches_oracle() {
     s.step(&gpu).unwrap();
     assert!(s.snapshot(&gpu).unwrap().pos.iter().flatten().all(|v| v.is_finite()));
 }
+
+/// M1-016: the device Adami wall pressure (`ps_wall_pressure`) matches the host oracle `adami_wall_pressure` on a
+/// fluid block over a floor of wall particles, with a perturbed (partly negative) pressure field, with and without
+/// the non-negative floor; the solver step path runs the treatment (stays finite).
+#[test]
+fn gpu_adami_wall_pressure_matches_oracle() {
+    let (dp, n) = (0.005f64, 6i32);
+    let h = 1.5 * dp;
+    let mut fluid = Vec::new();
+    for i in 0..n { for j in 0..n { for k in 0..n {
+        fluid.push([(i as f64 + 0.5) * dp, (j as f64 + 0.5) * dp, (k as f64 + 0.5) * dp]);
+    }}}
+    let mut walls = Vec::new();
+    for i in -2..n + 2 { for j in 1..=3 { for k in -2..n + 2 {
+        walls.push([(i as f64 + 0.5) * dp, -(j as f64 - 0.5) * dp, (k as f64 + 0.5) * dp]);
+    }}}
+    let (rho0, c0, g) = (1000.0, 50.0, 9.81);
+    let rho: Vec<f64> = fluid.iter().enumerate().map(|(i, p)| rho0 + rho0 * g * (0.03 - p[1]) / (c0 * c0) - 0.2 * (i % 7) as f64).collect();
+    let dt = 3.4e-5;
+    let d = Derived { h_m: h, support_m: 2.0 * h, c0_m_s: c0, particle_mass_kg: rho0 * dp.powi(3), wall_volume_m3: dp.powi(3), dt_s: dt,
+        dt_acoustic_s: dt, dt_viscous_s: f64::INFINITY, dt_body_force_s: 1.0, steps: 10, depth_m: 0.03, pressure_scale_pa: 1.0,
+        residual_velocity_threshold_m_s: 0.0 };
+    let gpu = Gpu::new(0).unwrap();
+    let dom = particlesimulation::neighbours::Domain { min: [-0.03; 3], max: [0.06; 3] };
+    let nw = walls.len();
+    let wg = WallGeometry { groups: vec![0; nw], normals: vec![[0.0; 3]; nw], depths: vec![0.0; nw] };
+    for clamp in [false, true] {
+        let prm = WcsphParams { wall_pressure: WallPressure::Adami, wall_pressure_non_negative: clamp, density_diffusion_delta: 0.1,
+                                riemann_dissipation_limiter: true, ..Default::default() };
+        let mut s = Solver::from_particles(&gpu, &fluid, &rho, &walls, &wg, dom, 0.0, None, rho0, d, prm).unwrap();
+        s.gravity = [0.0, -g, 0.0];
+        let dev = s.wall_pressure_preview(&gpu).unwrap();
+        let (mut seen, mut neg) = (0, 0);
+        for (k, w) in walls.iter().enumerate() {
+            let nb: Vec<(f64, f64, f64, [f64; 3])> = fluid.iter().zip(&rho).filter_map(|(p, &r)| {
+                let dv = [w[0] - p[0], w[1] - p[1], w[2] - p[2]];
+                let dist = (dv[0] * dv[0] + dv[1] * dv[1] + dv[2] * dv[2]).sqrt();
+                (dist < 2.0 * h).then(|| (wendland(dist, h), eos_pressure(r, rho0, c0), r, dv))
+            }).collect();
+            let want = adami_wall_pressure(&nb, [0.0, -g, 0.0], clamp);
+            assert!((dev[k] - want).abs() <= 1e-9 * want.abs().max(1.0), "wall {k}: device {} host {want}", dev[k]);
+            if !nb.is_empty() { seen += 1; }
+            if want < 0.0 { neg += 1; }
+        }
+        assert!(seen > 0);
+        if !clamp { assert!(neg > 0, "the perturbed field must exercise negative wall pressures"); } else { assert_eq!(neg, 0); }
+        s.step(&gpu).unwrap();
+        assert!(s.snapshot(&gpu).unwrap().pos.iter().flatten().all(|v| v.is_finite()));
+    }
+}

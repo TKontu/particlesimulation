@@ -72,6 +72,43 @@ extern "C" __global__ void ps_wall_ghost_velocity(
     else { gvx[k] = a; gvy[k] = b; gvz[k] = e; }
 }
 
+// Wall pressure (M1-016, opt-in; Adami et al. 2012 generalised wall boundary, eq. 27, as in SPHinXsys and
+// DualSPHysics mDBC's Shepard-weighted boundary extrapolation): per wall particle w,
+//   p_w = (sum_f p_f W_wf + (g - a_w).sum_f rho_f (r_w - r_f) W_wf) / sum_f W_wf     (no fluid neighbour: p_w = 0)
+// clamp = 1: p_w = max(p_w, 0) (no wall suction; DualSPHysics mDBC keeps boundary density >= rho0, English et al. 2022).
+// The rates kernel then uses p_j = p_w, rho_j = rho0 + p_w / c0^2 for every fluid i seeing w (wall_pmode = 1).
+extern "C" __global__ void ps_wall_pressure(
+    const double *x, const double *y, const double *z, const double *rho,
+    unsigned int n_fluid, unsigned int n_wall,
+    const unsigned int *counts, const unsigned int *list, unsigned int max_nb,
+    double h, double alpha, double period_z, double rho0, double c0, double gx, double gy, double gz,
+    int wall_accel, const double *wax, const double *way, const double *waz, int clamp,
+    const unsigned int *removed, double *pw) {
+    unsigned int k = blockIdx.x * blockDim.x + threadIdx.x;
+    if (k >= n_wall) return;
+    unsigned int j = n_fluid + k;
+    double xj = x[j], yj = y[j], zj = z[j];
+    double ax = gx, ay = gy, az = gz;
+    if (wall_accel) { ax -= wax[k]; ay -= way[k]; az -= waz[k]; }
+    double sp = 0.0, sW = 0.0, sh = 0.0;
+    unsigned int c = counts[j];
+    if (c > max_nb) c = max_nb;
+    for (unsigned int q = 0; q < c; ++q) {
+        unsigned int i = list[(size_t)j * max_nb + q];
+        if (i >= n_fluid || removed[i]) continue;
+        double dx = xj - x[i], dy = yj - y[i], dz = zj - z[i];  // r_w - r_f
+        if (period_z > 0.0) dz -= period_z * rint(dz / period_z);
+        double W = wendland_w(sqrt(dx * dx + dy * dy + dz * dz), h, alpha);
+        if (W <= 0.0) continue;
+        sp += W * c0 * c0 * (rho[i] - rho0);
+        sh += W * rho[i] * (ax * dx + ay * dy + az * dz);
+        sW += W;
+    }
+    double p = sW > 0.0 ? (sp + sh) / sW : 0.0;
+    if (clamp && p < 0.0) p = 0.0;
+    pw[k] = p;
+}
+
 // Precision (M1-007): the pair maths is a template on R. ps_wcsph_rates (R = double) is the FP64 path,
 // unchanged in its arithmetic; ps_wcsph_rates_f32 (R = float) evaluates the kernel, Riemann flux and
 // viscous term in FP32 and sums them per particle in FP32. Kept in FP64 in both: stored state (positions,
@@ -99,7 +136,7 @@ __device__ __forceinline__ void wcsph_rates_impl(
     const double *wnx, const double *wny, const double *wnz, const double *wdepth, double d_floor_d,
     double period_z, int loads,
     int wall_accel, const double *wax, const double *way, const double *waz,
-    double delta,
+    double delta, int wall_pmode, int wall_pclamp, const double *pw,
     double *ax, double *ay, double *az, double *drho, double *wall_load) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid) return;
@@ -139,7 +176,14 @@ __device__ __forceinline__ void wcsph_rates_impl(
             // Wall-acceleration term (Adami et al. 2012): (g - a_w).(r_j - r_i), a_w = prescribed wall
             // acceleration; off (wall_accel = 0) reproduces M1-001/M1-002 exactly.
             if (wall_accel) gdx -= (R)wax[w] * dx + (R)way[w] * dy + (R)waz[w] * dz;
-            pj = pi + ri * gdx;
+            if (wall_pmode == 1) {
+                // Adami 2012 per-wall pressure (ps_wall_pressure, M1-016); wall density from the EOS.
+                pj = (R)pw[w];
+                rj = (R)rho0 + pj / c02;
+            } else {
+                pj = pi + ri * gdx;
+                if (wall_pclamp && pj < R(0)) pj = R(0);  // M1-016 tensile control at walls (no suction)
+            }
             if (wall_mode == 1) { uj = (R)gvx[w]; vj = (R)gvy[w]; wj = (R)gvz[w]; }
             else if (wall_mode == 2) {
                 R dj = (R)wdepth[w];
@@ -201,11 +245,11 @@ __device__ __forceinline__ void wcsph_rates_impl(
     const double *wnx, const double *wny, const double *wnz, const double *wdepth, double d_floor, \
     double period_z, int loads, \
     int wall_accel, const double *wax, const double *way, const double *waz, \
-    double delta, \
+    double delta, int wall_pmode, int wall_pclamp, const double *pw, \
     double *ax, double *ay, double *az, double *drho, double *wall_load
 #define PS_RATES_ARGS x, y, z, vx, vy, vz, rho, n_fluid, counts, list, max_nb, h, alpha, mass, wall_volume, rho0, c0, mu, \
     gx, gy, gz, limiter, visc_form, wvx, wvy, wvz, wall_group, gvx, gvy, gvz, wall_mode, wnx, wny, wnz, wdepth, d_floor, \
-    period_z, loads, wall_accel, wax, way, waz, delta, ax, ay, az, drho, wall_load
+    period_z, loads, wall_accel, wax, way, waz, delta, wall_pmode, wall_pclamp, pw, ax, ay, az, drho, wall_load
 
 extern "C" __global__ void ps_wcsph_rates(PS_RATES_PARAMS) { wcsph_rates_impl<double>(PS_RATES_ARGS); }
 extern "C" __global__ void ps_wcsph_rates_f32(PS_RATES_PARAMS) { wcsph_rates_impl<float>(PS_RATES_ARGS); }
