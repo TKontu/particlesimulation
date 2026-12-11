@@ -4,7 +4,9 @@
 //! one with a `"gear_sump"` block runs the gear-in-sump case (M1-003; `--init-only`, `--fill-height`, `--frames`;
 //! M1-004: `--csv` for a collector case's capture curve, `--fill-pair <a> <b> --out-dir <dir>` for the fill comparison);
 //! one with a `"dam_break"` block runs the quasi-2-D dam break (M1-012; `--csv` probe history, `--frames`);
-//! one with a `"tank_drain"` block runs the filling and draining tank (M1-011; `--frames <dir>` for CSV frames).
+//! one with a `"tank_drain"` block runs the filling and draining tank (M1-011; `--frames <dir>` for CSV frames);
+//! one with a `"scene"` block runs a data-driven N-body case (M1-013, `crate::scene`; `--init-only`).
+//! Every case file is parsed by `case::CaseFile::parse` (M1-013).
 use particlesimulation::neighbours::{count_mismatches, oracle_neighbours, NeighbourSearch, ORACLE_MAX_PARTICLES, UPSTREAM};
 use particlesimulation::*;
 use particlesimulation::wcsph::{sample_pressure, Solver, WcsphParams};
@@ -69,9 +71,19 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     let text = std::fs::read_to_string(&case_path).map_err(|e| format!("cannot read {}: {e}", case_path.display()))?;
-    let value: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("invalid case {}: {e}", case_path.display()))?;
-    if let Some(c) = value.get("couette") {
-        let mut case: couette::CouetteCase = serde_json::from_value(c.clone()).map_err(|e| format!("invalid couette case {}: {e}", case_path.display()))?;
+    // M1-013: one loader for every case block (crate::case::CaseFile).
+    let parsed = case::CaseFile::parse(&text).map_err(|e| format!("{}: {e}", case_path.display()))?;
+    if let case::CaseFile::Scene(mut case) = parsed.clone() {
+        if let Some(t) = end_time { case.wcsph.end_time_s = t; }
+        if let Some(p) = precision { case.wcsph.precision = p; }
+        if let Some(g) = guard_interval { case.wcsph.guard_interval_steps = g; }
+        if fill_height.is_some() || frames.is_some() || csv.is_some() || fill_pair.is_some() || out_dir.is_some() || spacing.is_some() {
+            return Err("scene cases take --out, --device, --end-time, --init-only, --precision and --guard-interval".into());
+        }
+        return run_scene(&case_path, &text, case, out, device, init_only);
+    }
+    if let case::CaseFile::Couette(parsed_case) = parsed.clone() {
+        let mut case: couette::CouetteCase = parsed_case;
         if let Some(t) = end_time { case.wcsph.end_time_s = t; }
         if let Some(p) = precision { case.wcsph.precision = p; }
         if let Some(g) = guard_interval { case.wcsph.guard_interval_steps = g; }
@@ -79,8 +91,8 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         if let Some(dp) = spacing { case.spacing_m = dp; }
         return run_couette(&case_path, case, out, device);
     }
-    if let Some(c) = value.get("dam_break") {
-        let mut case: dam_break::DamBreakCase = serde_json::from_value(c.clone()).map_err(|e| format!("invalid dam_break case {}: {e}", case_path.display()))?;
+    if let case::CaseFile::DamBreak(parsed_case) = parsed.clone() {
+        let mut case: dam_break::DamBreakCase = parsed_case;
         if let Some(t) = end_time { case.wcsph.end_time_s = t; }
         if let Some(p) = precision { case.wcsph.precision = p; }
         if let Some(g) = guard_interval { case.wcsph.guard_interval_steps = g; }
@@ -89,8 +101,8 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         }
         return run_dam_break(&case_path, &text, case, out, device, csv, frames);
     }
-    if let Some(c) = value.get("tank_drain") {
-        let mut case: tank_drain::TankDrainCase = serde_json::from_value(c.clone()).map_err(|e| format!("invalid tank_drain case {}: {e}", case_path.display()))?;
+    if let case::CaseFile::TankDrain(parsed_case) = parsed.clone() {
+        let mut case: tank_drain::TankDrainCase = parsed_case;
         if let Some(t) = end_time { case.wcsph.end_time_s = t; }
         if let Some(p) = precision { case.wcsph.precision = p; }
         if let Some(g) = guard_interval { case.wcsph.guard_interval_steps = g; }
@@ -99,8 +111,8 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         }
         return run_tank_drain(&case_path, &text, case, out, device, frames);
     }
-    if let Some(c) = value.get("gear_sump") {
-        let mut case: gear_sump::GearSumpCase = serde_json::from_value(c.clone()).map_err(|e| format!("invalid gear_sump case {}: {e}", case_path.display()))?;
+    if let case::CaseFile::GearSump(parsed_case) = parsed.clone() {
+        let mut case: gear_sump::GearSumpCase = parsed_case;
         if let Some(t) = end_time { case.wcsph.end_time_s = t; }
         if let Some(p) = precision { case.wcsph.precision = p; }
         if let Some(g) = guard_interval { case.wcsph.guard_interval_steps = g; }
@@ -117,7 +129,7 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     if init_only || fill_height.is_some() || frames.is_some() || csv.is_some() || fill_pair.is_some() || out_dir.is_some() {
         return Err("--init-only, --fill-height, --frames, --csv, --fill-pair and --out-dir apply to gear_sump cases".into());
     }
-    let case: TankCase = serde_json::from_str(&text).map_err(|e| format!("invalid case {}: {e}", case_path.display()))?;
+    let case::CaseFile::Tank(case) = parsed else { unreachable!("all other case blocks returned above") };
     let plan = case.plan()?; // validation + allocation limit before any device work
     let gpu = Gpu::new(device)?;
     let mem_free_at_start = gpu.ctx.mem_get_info()?.0;
@@ -241,6 +253,47 @@ fn run_couette(case_path: &std::path::Path, case: couette::CouetteCase, out: Opt
     }
     eprintln!("couette acceptance: {acc}");
     if !pass { return Err(format!("Couette acceptance not met (record written): {acc}").into()); }
+    Ok(())
+}
+
+fn run_scene(case_path: &std::path::Path, text: &str, case: scene::SceneCase, out: Option<PathBuf>, device: usize, init_only: bool)
+    -> Result<(), Box<dyn std::error::Error>> {
+    case.validate()?; // before any device work
+    let started = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_secs();
+    let mut record = json!({
+        "schema": "particlesimulation.run_record.v4",
+        "case_path": case_path.display().to_string(),
+        "case_fnv1a64": fnv1a64(text.as_bytes()),
+        "case": case,
+        "code_revision": CODE_REVISION,
+        "unix_time_s": started,
+    });
+    if init_only {
+        let st = case.initial_state()?;
+        let r = case.init_report(&st);
+        let ok = r["fluid_inside_bodies"].as_u64() == Some(0);
+        record["stage"] = json!("scene_init_only");
+        record["scene"] = r;
+        record["pass"] = json!(ok);
+        write_record(&record, out)?;
+        if !ok { return Err("scene init: fluid inside a body (record written)".into()); }
+        return Ok(());
+    }
+    let gpu = Gpu::new(device)?;
+    let mem_free_at_start = gpu.ctx.mem_get_info()?.0;
+    let (result, pass) = scene::run(&gpu, &case, mem_free_at_start)?;
+    record["stage"] = json!("scene");
+    record["particle_count"] = json!(result["initial_state"]["fluid_particles"].as_u64().unwrap_or(0) + result["initial_state"]["wall_particles"].as_u64().unwrap_or(0));
+    record["device"] = json!({
+        "backend": "cuda", "ordinal": device, "name": gpu.device_name(), "pci_bus_id": gpu.pci_bus_id(),
+        "cuda_visible_devices": std::env::var("CUDA_VISIBLE_DEVICES").ok(),
+        "cuda_device_order": std::env::var("CUDA_DEVICE_ORDER").ok(),
+    });
+    let acc = result["acceptance"].to_string();
+    record["scene"] = result;
+    write_record(&record, out)?;
+    eprintln!("scene acceptance: {acc}");
+    if !pass { return Err(format!("scene checks not met (record written): {acc}").into()); }
     Ok(())
 }
 

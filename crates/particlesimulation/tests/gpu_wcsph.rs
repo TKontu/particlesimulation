@@ -72,7 +72,7 @@ fn gpu_particle_shift_matches_oracle() {
     let dom = particlesimulation::neighbours::Domain { min: [-0.02; 3], max: [0.06; 3] };
     let wg = WallGeometry::default();
     let rho = vec![rho0; fluid.len()];
-    let mut s = Solver::from_particles(&gpu, &fluid, &rho, &[], &wg, dom, 0.0, None, rho0, d, prm).unwrap();
+    let mut s = Solver::from_particles(&gpu, &fluid, &rho, &[], &wg, dom, 0.0, &[], rho0, d, prm).unwrap();
     assert!(s.shift_preview(&gpu).unwrap().iter().all(|v| *v == [0.0; 3]), "at rest: no shift");
     let vel: Vec<[f64; 3]> = (0..fluid.len()).map(|i| [3.0, -1.0 + 0.001 * i as f64, 0.5]).collect();
     s.set_velocities(&gpu, &vel).unwrap();
@@ -121,7 +121,7 @@ fn gpu_adami_wall_pressure_matches_oracle() {
     for clamp in [false, true] {
         let prm = WcsphParams { wall_pressure: WallPressure::Adami, wall_pressure_non_negative: clamp, density_diffusion_delta: 0.1,
                                 riemann_dissipation_limiter: true, ..Default::default() };
-        let mut s = Solver::from_particles(&gpu, &fluid, &rho, &walls, &wg, dom, 0.0, None, rho0, d, prm).unwrap();
+        let mut s = Solver::from_particles(&gpu, &fluid, &rho, &walls, &wg, dom, 0.0, &[], rho0, d, prm).unwrap();
         s.gravity = [0.0, -g, 0.0];
         let dev = s.wall_pressure_preview(&gpu).unwrap();
         let (mut seen, mut neg) = (0, 0);
@@ -169,7 +169,7 @@ fn gpu_tensile_cutoff_matches_oracle_and_guard_names_particle() {
     for floor in [None, Some(-2.0e4), Some(0.0)] {
         let prm = WcsphParams { tensile_pressure_floor_pa: floor, viscosity_pa_s: 0.0, riemann_dissipation_limiter: true,
                                 density_diffusion_delta: 0.1, ..Default::default() };
-        let mut s = Solver::from_particles(&gpu, &fluid, &rho, &[], &wg, dom, 0.0, None, rho0, d.clone(), prm).unwrap();
+        let mut s = Solver::from_particles(&gpu, &fluid, &rho, &[], &wg, dom, 0.0, &[], rho0, d.clone(), prm).unwrap();
         s.gravity = [0.0; 3];
         let dev = s.rates_preview(&gpu).unwrap();
         for (i, p) in fluid.iter().enumerate() {
@@ -188,7 +188,7 @@ fn gpu_tensile_cutoff_matches_oracle_and_guard_names_particle() {
     assert!(differs > 0, "the floors must change some accelerations");
     // Speed guard: one particle above 0.1 c0 is named in the error and in `first_exceed`.
     let prm = WcsphParams { viscosity_pa_s: 0.0, guard_interval_steps: 5, ..Default::default() };
-    let mut s = Solver::from_particles(&gpu, &fluid, &vec![rho0; fluid.len()], &[], &wg, dom, 0.0, None, rho0, d, prm).unwrap();
+    let mut s = Solver::from_particles(&gpu, &fluid, &vec![rho0; fluid.len()], &[], &wg, dom, 0.0, &[], rho0, d, prm).unwrap();
     s.gravity = [0.0; 3];
     let mut vel = vec![[0.0; 3]; fluid.len()];
     vel[77] = [6.0, 0.0, 0.0];

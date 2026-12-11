@@ -35,7 +35,7 @@
 // at d_floor. wall_mode: 0 mirror (2 v_w - u_i), 1 Shepard (adami), 2 extrapolated.
 // Optional periodic z (period_z > 0): dz is the minimum image, positions wrap into [0, period_z).
 // Wall loads: for each fluid i the force its wall pairs exert on wall group b (0 = stationary,
-// 1 = moving body), F_b = -m_i * sum a_ij, and its moment about the global origin, r_j x F_ij, are
+// 1 = all moving bodies together), F_b = -m_i * sum a_ij, and its moment about the global origin, r_j x F_ij, are
 // written per fluid particle (f64); the host sums them (Solver::wall_loads).
 
 __device__ __forceinline__ double wendland_w(double r, double h, double alpha) {
@@ -259,19 +259,20 @@ __device__ __forceinline__ void wcsph_rates_impl(
 extern "C" __global__ void ps_wcsph_rates(PS_RATES_PARAMS) { wcsph_rates_impl<double>(PS_RATES_ARGS); }
 extern "C" __global__ void ps_wcsph_rates_f32(PS_RATES_PARAMS) { wcsph_rates_impl<float>(PS_RATES_ARGS); }
 
-// Rigid prescribed motion of wall group 1 (M1-002): p = o + R (p0 - o), n = R n0, v = w x (p - o),
-// a = alpha x (p - o) + w x v (M1-003).
+// Rigid prescribed motion of one moving wall group (M1-002; N bodies M1-013): p = o + R (p0 - o), n = R n0,
+// v = w x (p - o), a = alpha x (p - o) + w x v (M1-003). One launch per body over the wall index span
+// [k_begin, k_end) that holds its group; walls of other groups in the span are skipped.
 // Group 0 walls keep their positions and zero velocity. R is row-major.
 extern "C" __global__ void ps_wall_kinematics(
     double *x, double *y, double *z, double *wvx, double *wvy, double *wvz,
     const double *x0, const double *y0, const double *z0, const unsigned int *wall_group,
     double *wnx, double *wny, double *wnz, const double *nx0, const double *ny0, const double *nz0,
-    unsigned int n_fluid, unsigned int n_wall,
+    unsigned int n_fluid, unsigned int k_begin, unsigned int k_end, unsigned int group,
     double r00, double r01, double r02, double r10, double r11, double r12, double r20, double r21, double r22,
     double ox, double oy, double oz, double wx, double wy, double wz,
     double alx, double aly, double alz, double *wax, double *way, double *waz) {
-    unsigned int k = blockIdx.x * blockDim.x + threadIdx.x;
-    if (k >= n_wall || wall_group[k] == 0) return;
+    unsigned int k = k_begin + blockIdx.x * blockDim.x + threadIdx.x;
+    if (k >= k_end || wall_group[k] != group) return;
     double a = x0[k] - ox, b = y0[k] - oy, c = z0[k] - oz;
     double px = r00 * a + r01 * b + r02 * c, py = r10 * a + r11 * b + r12 * c, pz = r20 * a + r21 * b + r22 * c;
     unsigned int j = n_fluid + k;

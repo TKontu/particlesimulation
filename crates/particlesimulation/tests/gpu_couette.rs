@@ -23,7 +23,7 @@ fn gpu_moving_walls_follow_prescribed_rotation() {
     let gpu = Gpu::new(0).unwrap();
     let body = c.body();
     let mut s = Solver::from_particles(&gpu, &geo.fluid, &vec![c.density_kg_m3; geo.fluid.len()], &geo.walls, &geo.wall,
-        geo.domain, geo.length_z_m, Some(body), c.density_kg_m3, d, c.wcsph.clone()).unwrap();
+        geo.domain, geo.length_z_m, &[body], c.density_kg_m3, d, c.wcsph.clone()).unwrap();
     let steps = 40;
     for _ in 0..steps { s.step(&gpu).unwrap(); }
     // Walls were last placed at the start of the last step, t = (steps - 1) dt.

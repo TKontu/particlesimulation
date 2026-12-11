@@ -360,6 +360,7 @@ impl GearSumpCase {
     }
 
     /// Lattice point counts per axis inside the housing (cell-centred, spacing dp).
+    #[cfg(test)]
     fn cells(&self) -> [i64; 3] { std::array::from_fn(|d| (self.housing.size_m[d] / self.spacing_m * (1.0 + 1e-9)).floor() as i64) }
 
     /// Free-fall speed from the fill height and tip speed: the expected speed scale.
@@ -369,60 +370,28 @@ impl GearSumpCase {
     /// (ρ ω² R_tip h) / (ρ g h) = ω² R_tip / g.
     pub fn wall_acceleration_ratio(&self) -> f64 { self.omega_rad_s.powi(2) * self.gear.tip_radius_m / self.wcsph.gravity_m_s2 }
 
-    /// Build fluid and wall particles at fill height `fill` (no device work).
+    /// The gear as a data-driven body (M1-013 schema): shape, starting angle and motion.
+    pub fn body_spec(&self) -> crate::case::BodySpec {
+        crate::case::BodySpec { label: "gear".into(), shape: crate::case::Shape::Gear(self.gear), start_angle_rad: self.start_angle_rad,
+            omega_rad_s: Some(self.omega_rad_s), ramp_s: self.ramp_s }
+    }
+
+    /// Build fluid and wall particles at fill height `fill` (no device work) through the general
+    /// N-body lattice builder [`crate::case::lattice_state`] with the gear as its one body.
     pub fn initial_state(&self, fill: f64) -> Result<InitialState, String> {
         self.validate()?;
         let dp = self.spacing_m;
-        let [nx, ny, nz] = self.cells();
-        let l = self.wcsph.wall_layers as i64;
-        let at = |i: i64, j: i64, k: i64| [(i as f64 + 0.5) * dp, (j as f64 + 0.5) * dp, (k as f64 + 0.5) * dp];
-        let g = &self.gear;
-        let clearance = self.clearance_spacings * dp;
-        let shell = l as f64 * dp;
-        let gd = GearDistance::new(g, shell.max(clearance) + dp);
-        let tip = g.tip_radius_m;
-        let c = g.centre_m;
-        // Fluid: lattice points below the fill height, outside the gear and >= clearance from any surface.
         let nfill = ((fill / dp) * (1.0 + 1e-9)).floor() as i64;
-        let (mut fluid, mut ex_in, mut ex_cl) = (Vec::new(), 0usize, 0usize);
-        let mut walls = Vec::new();
-        let mut gear_walls = Vec::new();
-        for k in -l..nz + l {
-            for j in -l..ny + l {
-                for i in -l..nx + l {
-                    let p = at(i, j, k);
-                    let interior = i >= 0 && i < nx && j >= 0 && j < ny && k >= 0 && k < nz;
-                    if !interior { walls.push(p); continue; }
-                    let r = ((p[0] - c[0]).powi(2) + (p[1] - c[1]).powi(2)).sqrt();
-                    let near_gear = r <= tip + clearance.max(shell) + dp && (p[2] - c[2]).abs() <= 0.5 * g.face_width_m + clearance.max(shell) + dp;
-                    let pr = self.to_rest(p);
-                    let inside = near_gear && g.contains(pr);
-                    if inside {
-                        if gd.distance(pr) < shell { gear_walls.push(p); }
-                        if j < nfill { ex_in += 1; }
-                        continue;
-                    }
-                    if j >= nfill { continue; }
-                    let dist = if near_gear { gd.distance(pr) } else { f64::INFINITY };
-                    if dist < clearance || self.housing.interior_distance(p) < clearance { ex_cl += 1; continue; }
-                    fluid.push(p);
-                }
-            }
-        }
-        let housing_walls = walls.len();
-        let gear_n = gear_walls.len();
-        let mut groups = vec![0u32; housing_walls];
-        groups.extend(std::iter::repeat_n(1u32, gear_n));
-        walls.extend(gear_walls);
-        let total = (fluid.len() + walls.len()) as u64;
+        let spec = self.body_spec();
+        let st = crate::case::lattice_state(&self.housing, dp, self.wcsph.wall_layers, self.clearance_spacings * dp, &[&spec],
+            |p| ((p[1] / dp - 0.5).round() as i64) < nfill)?;
+        let total = (st.fluid.len() + st.walls.len()) as u64;
         if total > self.max_particles.min(u32::MAX as u64) {
             return Err(format!("gear_sump needs {total} particles, above max_particles = {}", self.max_particles));
         }
-        let pad = l as f64 * dp;
-        let h = self.housing.size_m;
         Ok(InitialState {
-            fluid, walls, groups, housing_walls, gear_walls: gear_n, excluded_inside_gear: ex_in, excluded_clearance: ex_cl,
-            domain: Domain { min: [-pad; 3], max: [h[0] + pad, h[1] + pad, h[2] + pad] },
+            gear_walls: st.body_walls[0], fluid: st.fluid, walls: st.walls, groups: st.groups, housing_walls: st.housing_walls,
+            excluded_inside_gear: st.excluded_inside, excluded_clearance: st.excluded_clearance, domain: st.domain,
         })
     }
 
@@ -528,7 +497,7 @@ pub fn run(gpu: &Gpu, case: &GearSumpCase, fill: f64, mem_free_at_start: usize, 
     let rho_init: Vec<f64> = st.fluid.iter().map(|x| if case.wcsph.hydrostatic_init { eos_density(rho0 * g * (fill - x[1]), rho0, d.c0_m_s) } else { rho0 }).collect();
     let wg = WallGeometry { groups: st.groups.clone(), normals: vec![[0.0; 3]; st.walls.len()], depths: vec![0.0; st.walls.len()] };
     let body = case.body();
-    let mut solver = Solver::from_particles(gpu, &st.fluid, &rho_init, &st.walls, &wg, st.domain, 0.0, Some(body), rho0, d, case.wcsph.clone())?;
+    let mut solver = Solver::from_particles(gpu, &st.fluid, &rho_init, &st.walls, &wg, st.domain, 0.0, &[body], rho0, d, case.wcsph.clone())?;
     solver.gravity = [0.0, -g, 0.0];
     if let Some(c) = &case.collector { solver.attach_collector(gpu, c.clone(), st.domain.max[0])?; }
     let mem_after_alloc = gpu.ctx.mem_get_info()?.0;
@@ -731,6 +700,67 @@ pub fn run(gpu: &Gpu, case: &GearSumpCase, fill: f64, mem_free_at_start: usize, 
 }
 
 #[cfg(test)]
+impl GearSumpCase {
+    /// M1-003 builder kept verbatim as the oracle for the M1-013 refactor.
+    pub(crate) fn initial_state_legacy(&self, fill: f64) -> Result<InitialState, String> {
+        self.validate()?;
+        let dp = self.spacing_m;
+        let [nx, ny, nz] = self.cells();
+        let l = self.wcsph.wall_layers as i64;
+        let at = |i: i64, j: i64, k: i64| [(i as f64 + 0.5) * dp, (j as f64 + 0.5) * dp, (k as f64 + 0.5) * dp];
+        let g = &self.gear;
+        let clearance = self.clearance_spacings * dp;
+        let shell = l as f64 * dp;
+        let gd = GearDistance::new(g, shell.max(clearance) + dp);
+        let tip = g.tip_radius_m;
+        let c = g.centre_m;
+        // Fluid: lattice points below the fill height, outside the gear and >= clearance from any surface.
+        let nfill = ((fill / dp) * (1.0 + 1e-9)).floor() as i64;
+        let (mut fluid, mut ex_in, mut ex_cl) = (Vec::new(), 0usize, 0usize);
+        let mut walls = Vec::new();
+        let mut gear_walls = Vec::new();
+        for k in -l..nz + l {
+            for j in -l..ny + l {
+                for i in -l..nx + l {
+                    let p = at(i, j, k);
+                    let interior = i >= 0 && i < nx && j >= 0 && j < ny && k >= 0 && k < nz;
+                    if !interior { walls.push(p); continue; }
+                    let r = ((p[0] - c[0]).powi(2) + (p[1] - c[1]).powi(2)).sqrt();
+                    let near_gear = r <= tip + clearance.max(shell) + dp && (p[2] - c[2]).abs() <= 0.5 * g.face_width_m + clearance.max(shell) + dp;
+                    let pr = self.to_rest(p);
+                    let inside = near_gear && g.contains(pr);
+                    if inside {
+                        if gd.distance(pr) < shell { gear_walls.push(p); }
+                        if j < nfill { ex_in += 1; }
+                        continue;
+                    }
+                    if j >= nfill { continue; }
+                    let dist = if near_gear { gd.distance(pr) } else { f64::INFINITY };
+                    if dist < clearance || self.housing.interior_distance(p) < clearance { ex_cl += 1; continue; }
+                    fluid.push(p);
+                }
+            }
+        }
+        let housing_walls = walls.len();
+        let gear_n = gear_walls.len();
+        let mut groups = vec![0u32; housing_walls];
+        groups.extend(std::iter::repeat_n(1u32, gear_n));
+        walls.extend(gear_walls);
+        let total = (fluid.len() + walls.len()) as u64;
+        if total > self.max_particles.min(u32::MAX as u64) {
+            return Err(format!("gear_sump needs {total} particles, above max_particles = {}", self.max_particles));
+        }
+        let pad = l as f64 * dp;
+        let h = self.housing.size_m;
+        Ok(InitialState {
+            fluid, walls, groups, housing_walls, gear_walls: gear_n, excluded_inside_gear: ex_in, excluded_clearance: ex_cl,
+            domain: Domain { min: [-pad; 3], max: [h[0] + pad, h[1] + pad, h[2] + pad] },
+        })
+    }
+
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -863,5 +893,20 @@ mod tests {
         let d = c.derive(c.fill_height_m).unwrap();
         assert!(d.dt_s <= d.dt_acoustic_s && d.dt_s <= d.dt_viscous_s && d.dt_s <= d.dt_body_force_s);
         assert!(c.full_speed_revolutions(c.wcsph.end_time_s) >= 1.0);
+    }
+
+    #[test]
+    fn general_lattice_builder_reproduces_m1_003_builder() {
+        for f in ["gear_sump.json", "gear_sump_collector.json", "gear_sump_collector_dp075.json"] {
+            let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{}/../../cases/gear_sump/{f}", env!("CARGO_MANIFEST_DIR"))).unwrap()).unwrap();
+            let mut c: GearSumpCase = serde_json::from_value(v["gear_sump"].clone()).unwrap();
+            for (fill, a0) in c.report_fill_heights_m.clone().into_iter().flat_map(|f| [(f, 0.0), (f, 0.37)]) {
+                c.start_angle_rad = a0;
+                let (a, b) = (c.initial_state(fill).unwrap(), c.initial_state_legacy(fill).unwrap());
+                assert_eq!((a.fluid, a.walls, a.groups), (b.fluid, b.walls, b.groups), "{f} fill {fill} angle {a0}");
+                assert_eq!((a.housing_walls, a.gear_walls, a.excluded_inside_gear, a.excluded_clearance), (b.housing_walls, b.gear_walls, b.excluded_inside_gear, b.excluded_clearance));
+                assert_eq!((a.domain.min, a.domain.max), (b.domain.min, b.domain.max));
+            }
+        }
     }
 }

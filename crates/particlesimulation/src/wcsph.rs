@@ -522,8 +522,12 @@ pub struct Solver {
     f_wall_p: CudaFunction,
     /// Per-wall pressure (Adami mode, M1-016).
     pw: CudaSlice<f64>,
-    /// The prescribed motion of wall group 1 (None: all walls stationary).
-    pub body: Option<RotatingBody>,
+    /// Prescribed motions of the moving wall groups: `bodies[k]` moves group k + 1 (empty: all walls
+    /// stationary). M1-013: N bodies, one kinematics launch each over `body_spans[k]`.
+    pub bodies: Vec<RotatingBody>,
+    /// Wall index span [first, last + 1) holding each body's group (bounds the per-body launch; a case
+    /// builder that appends bodies one after another makes the total work O(n_wall)).
+    body_spans: Vec<(u32, u32)>,
     /// Periodic length along z (0 = not periodic).
     pub period_z: f64,
     /// When true, the next steps write per-fluid wall loads for [`Solver::wall_loads`].
@@ -541,7 +545,7 @@ pub struct Solver {
     last_umax: f64,
 }
 
-/// Per-wall-particle data beside positions: group (0 stationary, 1 moved by the body), unit normal
+/// Per-wall-particle data beside positions: group (0 stationary, k >= 1 moved by body k - 1), unit normal
 /// into the fluid at the rest pose and depth below the wall surface (both used by
 /// [`WallVelocity::Extrapolated`]; zeros otherwise).
 #[derive(Debug, Clone, Default)]
@@ -565,6 +569,21 @@ impl WallLoad {
         let oxf = [o[1] * f[2] - o[2] * f[1], o[2] * f[0] - o[0] * f[2], o[0] * f[1] - o[1] * f[0]];
         (0..3).map(|d| (self.moment_origin_nm[d] - oxf[d]) * a[d]).sum()
     }
+}
+
+/// Wall index span [first, last + 1) of each moving group k = 1..=n_bodies (empty span (0, 0) for a body without
+/// walls). Errors on a group above `n_bodies` (M1-013; the M1-002 rule "group 1 needs a body" generalised).
+pub fn body_spans(groups: &[u32], n_bodies: usize) -> Result<Vec<(u32, u32)>, String> {
+    let mut spans = vec![(u32::MAX, 0u32); n_bodies];
+    for (k, &g) in groups.iter().enumerate() {
+        if g == 0 { continue; }
+        let b = g as usize - 1;
+        if b >= n_bodies { return Err(format!("wall group {g} particles need a body (have {n_bodies})")); }
+        let s = &mut spans[b];
+        s.0 = s.0.min(k as u32);
+        s.1 = s.1.max(k as u32 + 1);
+    }
+    Ok(spans.into_iter().map(|s| if s.0 == u32::MAX { (0, 0) } else { s }).collect())
 }
 
 fn cfg(n: u32) -> LaunchConfig {
@@ -595,26 +614,24 @@ impl Solver {
             return Err("wcsph.wall_velocity = extrapolated needs wall normals; the tank walls provide none (use mirror)".into());
         }
         let geo = WallGeometry { groups, normals: vec![[0.0; 3]; walls.len()], depths: vec![0.0; walls.len()] };
-        Self::from_particles(gpu, &pos, &rho_init, &walls, &geo, solver_domain(case, prm.wall_layers), 0.0, None, rho0, d, prm)
+        Self::from_particles(gpu, &pos, &rho_init, &walls, &geo, solver_domain(case, prm.wall_layers), 0.0, &[], rho0, d, prm)
     }
 
     /// General constructor: fluid positions and initial density, wall particles with their group
-    /// (0 = stationary, 1 = moved by `body`), normals and depths, neighbour-grid domain and optional z period
+    /// (0 = stationary, k >= 1 = moved by `bodies[k - 1]`), normals and depths, neighbour-grid domain and optional z period
     /// (`period_z` > 0: positions must lie in [domain.min z, + period_z)). Wall positions are the
-    /// body's rest pose at t = 0.
+    /// bodies' rest poses at t = 0.
     #[allow(clippy::too_many_arguments)]
     pub fn from_particles(gpu: &Gpu, fluid: &[[f64; 3]], rho_init: &[f64], walls: &[[f64; 3]], wg: &WallGeometry,
-                          domain: Domain, period_z: f64, body: Option<RotatingBody>, rho0: f64, d: Derived,
+                          domain: Domain, period_z: f64, bodies: &[RotatingBody], rho0: f64, d: Derived,
                           prm: WcsphParams) -> Result<Self, DynErr> {
         validate_run_controls(&prm)?;
         let groups = &wg.groups[..];
         if rho_init.len() != fluid.len() || groups.len() != walls.len() || wg.normals.len() != walls.len() || wg.depths.len() != walls.len() {
             return Err("from_particles: rho_init/fluid or wall geometry/walls length mismatch".into());
         }
-        if let Some(b) = &body { b.validate()?; }
-        if body.is_none() && groups.iter().any(|&g| g != 0) {
-            return Err("wall group 1 particles need a body".into());
-        }
+        for b in bodies { b.validate()?; }
+        let body_spans = body_spans(groups, bodies.len())?;
         let n_fluid = u32::try_from(fluid.len())?;
         let mut pos = fluid.to_vec();
         pos.extend_from_slice(walls);
@@ -656,7 +673,7 @@ impl Solver {
             f_apply_shift: module.load_function("ps_apply_shift")?,
             f_wall_p: module.load_function("ps_wall_pressure")?, pw: s.alloc_zeros(nw)?,
             gravity: [0.0, 0.0, -prm.gravity_m_s2],
-            body, period_z, record_loads: false,
+            bodies: bodies.to_vec(), body_spans, period_z, record_loads: false,
             prm, steps_done: 0, time_s: 0.0,
             timers: crate::timing::StepTimers::new(&gpu.ctx)?, force_guard: false, last_umax: 0.0,
         })
@@ -709,7 +726,7 @@ impl Solver {
     /// Number of wall particles (all groups).
     pub fn n_wall(&self) -> u32 { self.particles.count - self.n_fluid }
 
-    /// Fluid loads of the last step taken with `record_loads` set, per wall group [stationary, body].
+    /// Fluid loads of the last step taken with `record_loads` set: [stationary, all moving bodies together].
     pub fn wall_loads(&self, gpu: &Gpu) -> Result<[WallLoad; 2], DynErr> {
         let n = self.n_fluid as usize;
         let v = gpu.stream.clone_dtoh(&self.wall_load)?;
@@ -734,8 +751,8 @@ impl Solver {
         self.force_guard || self.record_loads || k % self.prm.guard_interval_steps as u64 == 0 || k >= self.d.steps
     }
 
-    /// Advance one step: moving-wall kinematics at the step start time t (pose and velocity of wall
-    /// group 1), neighbour rebuild on the live buffers, rates, kick-drift. Returns max |u| over the fluid
+    /// Advance one step: moving-wall kinematics at the step start time t (pose and velocity of each
+    /// moving wall group), neighbour rebuild on the live buffers, rates, kick-drift. Returns max |u| over the fluid
     /// across the steps since the previous guard readback, read on the steps where [`Solver::guard_due`]
     /// holds; on other steps it returns the value of the last readback. With `guard_interval_steps` = 1 this is
     /// max |u| after every step (the earlier behaviour). Neighbour overflow, non-finite state and
@@ -748,7 +765,10 @@ impl Solver {
         let guard = self.guard_due();
         self.force_guard = false;
         self.timers.begin(&s, guard)?;
-        if let (Some(b), true) = (self.body, nw > 0) {
+        for (bi, b) in self.bodies.iter().enumerate() {
+            let (k0, k1) = self.body_spans[bi];
+            if k1 <= k0 { continue; }
+            let group = bi as u32 + 1;
             let t = self.time_s;
             let r = b.rotation_matrix(t);
             let o = b.origin_m;
@@ -756,17 +776,17 @@ impl Solver {
             let al = b.angular_acceleration(t);
             let p = &mut self.particles;
             // SAFETY: argument order/types match ps_wall_kinematics; wall buffers hold n_wall entries,
-            // positions hold n_fluid + n_wall.
+            // positions hold n_fluid + n_wall; [k0, k1) lies within [0, n_wall).
             unsafe {
                 let mut k = s.launch_builder(&self.f_kin);
                 k.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&mut self.wvx).arg(&mut self.wvy).arg(&mut self.wvz)
                     .arg(&self.wx0).arg(&self.wy0).arg(&self.wz0).arg(&self.wall_group)
                     .arg(&mut self.wnx).arg(&mut self.wny).arg(&mut self.wnz).arg(&self.wnx0).arg(&self.wny0).arg(&self.wnz0)
-                    .arg(&n).arg(&nw);
+                    .arg(&n).arg(&k0).arg(&k1).arg(&group);
                 for row in &r { for v in row { k.arg(v); } }
                 k.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&w[0]).arg(&w[1]).arg(&w[2])
                     .arg(&al[0]).arg(&al[1]).arg(&al[2]).arg(&mut self.wax).arg(&mut self.way).arg(&mut self.waz);
-                k.launch(cfg(nw))?;
+                k.launch(cfg(k1 - k0))?;
             }
         }
         if let Some(pool) = self.pool.as_mut() {

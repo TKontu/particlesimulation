@@ -212,7 +212,7 @@ pub fn build_solver(gpu: &Gpu, case: &DamBreakCase) -> Result<(Solver, InitialSt
     }).collect();
     let nw = st.walls.len();
     let wg = WallGeometry { groups: vec![0; nw], normals: vec![[0.0; 3]; nw], depths: vec![0.0; nw] };
-    let mut solver = Solver::from_particles(gpu, &st.fluid, &rho_init, &st.walls, &wg, st.domain, st.period_z_m, None, rho0, d, case.wcsph.clone())?;
+    let mut solver = Solver::from_particles(gpu, &st.fluid, &rho_init, &st.walls, &wg, st.domain, st.period_z_m, &[], rho0, d, case.wcsph.clone())?;
     solver.gravity = [0.0, -g, 0.0];
     Ok((solver, st, d))
 }
