@@ -1,5 +1,6 @@
 //! `particlesimulation run <case.json> [--out <record.json>] [--device <ordinal>] [--radius <m>] [--max-neighbours <n>]
 //!  [--advance] [--end-time <s>] [--damping-time <s>] [--no-damping]`
+//! A case file with a top-level `"couette"` block runs the rotating-cylinder Couette case (M1-002).
 use particlesimulation::neighbours::{count_mismatches, oracle_neighbours, NeighbourSearch, ORACLE_MAX_PARTICLES, UPSTREAM};
 use particlesimulation::*;
 use particlesimulation::wcsph::{sample_pressure, Solver, WcsphParams};
@@ -8,7 +9,9 @@ use std::{path::PathBuf, process::ExitCode};
 
 const USAGE: &str = "usage: particlesimulation run <case.json> [--out <record.json>] [--device <ordinal>] [--radius <m>] [--max-neighbours <n>]\n  --radius defaults to 2 * spacing_m; --max-neighbours defaults to 128 (overflow is an error)
   WCSPH (M1-001): the run advances the liquid when the case has a \"wcsph\" block or --advance is given;
-  --end-time overrides wcsph.end_time_s, --damping-time wcsph.damping_time_s, --no-damping switches relaxation off";
+  --end-time overrides wcsph.end_time_s, --damping-time wcsph.damping_time_s, --no-damping switches relaxation off
+  Couette (M1-002): a case with a \"couette\" block runs the rotating-cylinder case; --end-time and
+  --average-from override wcsph.end_time_s and couette.average_from_s, --spacing overrides spacing_m";
 
 fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     let mut it = args.iter();
@@ -19,6 +22,7 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     let case_path = PathBuf::from(it.next().ok_or(USAGE)?);
     let (mut out, mut device, mut radius, mut max_nb) = (None, 0usize, None, 128u32);
     let (mut advance, mut end_time, mut damping_time, mut no_damping) = (false, None, None, false);
+    let (mut average_from, mut spacing) = (None, None);
     while let Some(a) = it.next() {
         match a.as_str() {
             "--out" => out = Some(PathBuf::from(it.next().ok_or(USAGE)?)),
@@ -29,10 +33,20 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
             "--end-time" => end_time = Some(it.next().ok_or(USAGE)?.parse::<f64>()?),
             "--damping-time" => damping_time = Some(it.next().ok_or(USAGE)?.parse::<f64>()?),
             "--no-damping" => no_damping = true,
+            "--average-from" => average_from = Some(it.next().ok_or(USAGE)?.parse::<f64>()?),
+            "--spacing" => spacing = Some(it.next().ok_or(USAGE)?.parse::<f64>()?),
             _ => return Err(format!("unknown argument {a}\n{USAGE}").into()),
         }
     }
     let text = std::fs::read_to_string(&case_path).map_err(|e| format!("cannot read {}: {e}", case_path.display()))?;
+    let value: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("invalid case {}: {e}", case_path.display()))?;
+    if let Some(c) = value.get("couette") {
+        let mut case: couette::CouetteCase = serde_json::from_value(c.clone()).map_err(|e| format!("invalid couette case {}: {e}", case_path.display()))?;
+        if let Some(t) = end_time { case.wcsph.end_time_s = t; }
+        if let Some(t) = average_from { case.average_from_s = t; }
+        if let Some(dp) = spacing { case.spacing_m = dp; }
+        return run_couette(&case_path, case, out, device);
+    }
     let case: TankCase = serde_json::from_str(&text).map_err(|e| format!("invalid case {}: {e}", case_path.display()))?;
     let plan = case.plan()?; // validation + allocation limit before any device work
     let gpu = Gpu::new(device)?;
@@ -117,6 +131,44 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     if let Some(a) = wcsph_failed {
         return Err(format!("WCSPH acceptance not met (record written): {a}").into());
     }
+    Ok(())
+}
+
+fn run_couette(case_path: &std::path::Path, case: couette::CouetteCase, out: Option<PathBuf>, device: usize)
+    -> Result<(), Box<dyn std::error::Error>> {
+    case.validate()?; // before any device work
+    let gpu = Gpu::new(device)?;
+    let mem_free_at_start = gpu.ctx.mem_get_info()?.0;
+    let started = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_secs();
+    let result = couette::run(&gpu, &case, mem_free_at_start)?;
+    let pass = result["acceptance"]["pass"].as_bool().unwrap_or(false);
+    let acc = result["acceptance"].to_string();
+    let record = json!({
+        "schema": "particlesimulation.run_record.v3",
+        "stage": "couette",
+        "case_path": case_path.display().to_string(),
+        "case": case,
+        "particle_count": result["fluid_particles"].as_u64().unwrap_or(0) + result["wall_particles"].as_u64().unwrap_or(0),
+        "device": {
+            "backend": "cuda", "ordinal": device, "name": gpu.device_name(), "pci_bus_id": gpu.pci_bus_id(),
+            "cuda_visible_devices": std::env::var("CUDA_VISIBLE_DEVICES").ok(),
+            "cuda_device_order": std::env::var("CUDA_DEVICE_ORDER").ok(),
+        },
+        "code_revision": CODE_REVISION,
+        "unix_time_s": started,
+        "couette": result,
+    });
+    let text = serde_json::to_string_pretty(&record)? + "\n";
+    match out {
+        Some(p) => {
+            if let Some(d) = p.parent() { std::fs::create_dir_all(d)?; }
+            std::fs::write(&p, &text)?;
+            eprintln!("wrote run record {}", p.display());
+        }
+        None => print!("{text}"),
+    }
+    eprintln!("couette acceptance: {acc}");
+    if !pass { return Err(format!("Couette acceptance not met (record written): {acc}").into()); }
     Ok(())
 }
 

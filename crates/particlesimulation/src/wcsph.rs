@@ -4,14 +4,18 @@
 //! criteria, optional velocity relaxation to reach rest. See kernels/wcsph.cu for the pair formulas
 //! and validation/runs/M1-001/NOTES.md for what carries over from the SPHinXsys 2D dam break.
 //!
-//! [`Solver::step`] is the seam M1 step 2 (moving bodies) extends; the CLI `run` path is its
-//! production caller. Every step rebuilds the M0-002 neighbour lists on the same device buffers.
+//! [`Solver::step`] is extended by M1-002 with one prescribed rotating wall body (wall group 1,
+//! [`crate::kinematics::RotatingBody`]), the moving-wall ghost velocity [`ghost_velocity`], an
+//! optional periodic z axis and f64 wall loads per group; the CLI `run` path is its production
+//! caller. Every step updates the moving walls, then rebuilds the M0-002 neighbour lists on the same
+//! device buffers.
 use serde::{Deserialize, Serialize};
 use std::f64::consts::PI;
 
 use cudarc::driver::{CudaFunction, CudaSlice, LaunchConfig, PushKernelArg};
 use cudarc::nvrtc::Ptx;
 
+use crate::kinematics::RotatingBody;
 use crate::neighbours::{Domain, NeighbourSearch};
 use crate::{DeviceParticles, FillPlan, Gpu, TankCase, BLOCK_SIZE};
 
@@ -48,8 +52,53 @@ pub struct WcsphParams {
     /// Zhang et al. low-dissipation limiter on the Riemann pressure dissipation (false: full
     /// acoustic dissipation, beta = 1; see kernels/wcsph.cu and validation/runs/M1-001/NOTES.md).
     pub riemann_dissipation_limiter: bool,
+    /// No-slip ghost velocity rule at dummy wall particles (see [`WallVelocity`]). `mirror` keeps the
+    /// M1-001 rule. Remove the option when the SDF ghost wall model (geometry_architecture.md)
+    /// replaces dummy particles.
+    pub wall_velocity: WallVelocity,
+    /// Viscous pair force (see [`ViscosityForm`]).
+    pub viscosity_form: ViscosityForm,
+    /// Viscous time-step coefficient: dt <= viscous_cfl h² ρ0 / μ (0.125 for M1-001 Morris).
+    pub viscous_cfl: f64,
     /// Initialise density hydrostatically (rho = rho0 + rho0 g (H - z) / c0^2) instead of rho0.
     pub hydrostatic_init: bool,
+}
+
+/// Viscous pair force form. Both approximate μ∇²u for divergence-free flow.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ViscosityForm {
+    /// Morris et al. (1997): 2 μ V_j (dW/dr)/r (u_i − u_j)/ρ_i. Non-central, so pair forces do not
+    /// conserve angular momentum and wall torques carry μ ∂u/∂n instead of the shear stress.
+    Morris,
+    /// Monaghan (2005) central form: 2(d+2) μ V_j (dW/dr)/r ((u_i − u_j)·e) e/ρ_i, d = 3.
+    MonaghanCentral,
+}
+
+/// Viscous acceleration of i from one pair (kernels/wcsph.cu `ps_wcsph_rates`, verification).
+/// `e` = unit vector from i to j, `dw` = dW/dr at r, `vj` = V_j.
+pub fn viscous_pair_acceleration(form: ViscosityForm, mu: f64, vj: f64, rho_i: f64, dw: f64, r: f64, u_ij: [f64; 3], e: [f64; 3]) -> [f64; 3] {
+    let fv = 2.0 * mu * vj * dw / (r * rho_i);
+    match form {
+        ViscosityForm::Morris => std::array::from_fn(|k| fv * u_ij[k]),
+        ViscosityForm::MonaghanCentral => {
+            let c = 5.0 * fv * (0..3).map(|k| u_ij[k] * e[k]).sum::<f64>();
+            std::array::from_fn(|k| c * e[k])
+        }
+    }
+}
+
+/// Ghost velocity at a wall particle j seen by fluid particle i (v_w = wall velocity at j).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WallVelocity {
+    /// Per pair 2 v_w − u_i ([`ghost_velocity`]; M1-001 rule for stationary walls).
+    Mirror,
+    /// Per wall particle 2 v_w − ũ, ũ = Shepard mean of fluid neighbours ([`shepard_ghost_velocity`]).
+    Shepard,
+    /// Per pair linear extrapolation through the surface, v_w − (d_j/d_i)(u_i − v_w)
+    /// ([`extrapolated_ghost_velocity`]); needs wall normals and depths.
+    Extrapolated,
 }
 
 impl Default for WcsphParams {
@@ -70,6 +119,9 @@ impl Default for WcsphParams {
             max_neighbours: 192,
             hydrostatic_init: true,
             riemann_dissipation_limiter: false,
+            wall_velocity: WallVelocity::Mirror,
+            viscosity_form: ViscosityForm::Morris,
+            viscous_cfl: 0.125,
         }
     }
 }
@@ -96,6 +148,33 @@ pub fn wendland_dw(r: f64, h: f64) -> f64 {
 /// Linear (Tait gamma = 1) equation of state, zero background pressure.
 pub fn eos_pressure(rho: f64, rho0: f64, c0: f64) -> f64 { c0 * c0 * (rho - rho0) }
 pub fn eos_density(p: f64, rho0: f64, c0: f64) -> f64 { rho0 + p / (c0 * c0) }
+
+/// No-slip ghost velocity a fluid particle with velocity `u_i` sees at a wall particle moving with
+/// `v_w`: u_ghost = 2 v_w − u_i (the mean of the pair is the wall velocity). With v_w = 0 this is the
+/// M1-001 stationary rule −u_i. Mirrors the wall branch of `ps_wcsph_rates` in kernels/wcsph.cu.
+pub fn ghost_velocity(u_i: [f64; 3], v_w: [f64; 3]) -> [f64; 3] {
+    std::array::from_fn(|d| 2.0 * v_w[d] - u_i[d])
+}
+
+/// Per-wall-particle variant (Adami et al. 2012): u_ghost = 2 v_w − ũ with ũ the W-weighted mean of
+/// the fluid neighbour velocities (`(W_i, u_i)` pairs); without fluid neighbours the wall velocity.
+/// Mirrors `ps_wall_ghost_velocity` in kernels/wcsph.cu.
+pub fn shepard_ghost_velocity(neighbours: &[(f64, [f64; 3])], v_w: [f64; 3]) -> [f64; 3] {
+    let sw: f64 = neighbours.iter().map(|n| n.0).sum();
+    if sw <= 0.0 { return v_w; }
+    let mean: [f64; 3] = std::array::from_fn(|d| neighbours.iter().map(|n| n.0 * n.1[d]).sum::<f64>() / sw);
+    ghost_velocity(mean, v_w)
+}
+
+/// Morris et al. (1997) extrapolated ghost velocity: v_w − (d_j / max(d_i, d_floor)) (u_i − v_w), with
+/// d_j the wall particle's depth below the surface and d_i = (r_i − r_j)·n_j − d_j the fluid particle's
+/// height above the local tangent plane (n_j: unit normal into the fluid). Mirrors wall_mode 2 of
+/// `ps_wcsph_rates`. A linear velocity profile u = v_w + γ·(height) is continued exactly.
+pub fn extrapolated_ghost_velocity(u_i: [f64; 3], v_w: [f64; 3], r_i: [f64; 3], r_j: [f64; 3], n_j: [f64; 3], d_j: f64, d_floor: f64) -> [f64; 3] {
+    let di = (0..3).map(|k| (r_i[k] - r_j[k]) * n_j[k]).sum::<f64>() - d_j;
+    let ratio = d_j / di.max(d_floor);
+    std::array::from_fn(|k| v_w[k] - ratio * (u_i[k] - v_w[k]))
+}
 
 /// Derived constants for one case.
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -135,7 +214,7 @@ pub fn derive(case: &TankCase, prm: &WcsphParams) -> Result<Derived, String> {
     let rho0 = case.density_kg_m3;
     let u_max = 0.1 * c0;
     let dt_acoustic = prm.cfl * h / (c0 + u_max);
-    let dt_viscous = if prm.viscosity_pa_s > 0.0 { 0.125 * h * h * rho0 / prm.viscosity_pa_s } else { f64::INFINITY };
+    let dt_viscous = if prm.viscosity_pa_s > 0.0 { prm.viscous_cfl * h * h * rho0 / prm.viscosity_pa_s } else { f64::INFINITY };
     let dt_body = 0.25 * (h / g).sqrt();
     let dt = dt_acoustic.min(dt_viscous).min(dt_body);
     let steps = (prm.end_time_s / dt).ceil() as u64;
@@ -220,10 +299,66 @@ pub struct Solver {
     drho: CudaSlice<f64>,
     max_u2: CudaSlice<u64>,
     non_finite: CudaSlice<u32>,
+    /// Wall particle velocity (index j - n_fluid), group (0 stationary, 1 moving body), rest positions.
+    wvx: CudaSlice<f64>,
+    wvy: CudaSlice<f64>,
+    wvz: CudaSlice<f64>,
+    wall_group: CudaSlice<u32>,
+    wx0: CudaSlice<f64>,
+    wy0: CudaSlice<f64>,
+    wz0: CudaSlice<f64>,
+    /// 12 * n_fluid per-fluid wall loads (written only when `record_loads`).
+    wall_load: CudaSlice<f64>,
+    /// Wall normals into the fluid (current and rest) and depths below the surface (extrapolated mode).
+    wnx: CudaSlice<f64>,
+    wny: CudaSlice<f64>,
+    wnz: CudaSlice<f64>,
+    wnx0: CudaSlice<f64>,
+    wny0: CudaSlice<f64>,
+    wnz0: CudaSlice<f64>,
+    wdepth: CudaSlice<f64>,
+    /// Per-wall ghost velocity (Shepard mode).
+    gvx: CudaSlice<f64>,
+    gvy: CudaSlice<f64>,
+    gvz: CudaSlice<f64>,
+    f_ghost: CudaFunction,
     f_rates: CudaFunction,
     f_int: CudaFunction,
+    f_kin: CudaFunction,
+    /// The prescribed motion of wall group 1 (None: all walls stationary).
+    pub body: Option<RotatingBody>,
+    /// Periodic length along z (0 = not periodic).
+    pub period_z: f64,
+    /// When true, the next steps write per-fluid wall loads for [`Solver::wall_loads`].
+    pub record_loads: bool,
     pub steps_done: u64,
     pub time_s: f64,
+}
+
+/// Per-wall-particle data beside positions: group (0 stationary, 1 moved by the body), unit normal
+/// into the fluid at the rest pose and depth below the wall surface (both used by
+/// [`WallVelocity::Extrapolated`]; zeros otherwise).
+#[derive(Debug, Clone, Default)]
+pub struct WallGeometry {
+    pub groups: Vec<u32>,
+    pub normals: Vec<[f64; 3]>,
+    pub depths: Vec<f64>,
+}
+
+/// Summed fluid loads on one wall group: force [N] and moment about the global origin [N m] (f64).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize)]
+pub struct WallLoad {
+    pub force_n: [f64; 3],
+    pub moment_origin_nm: [f64; 3],
+}
+
+impl WallLoad {
+    /// Moment about the axis through `o` along unit `a`: ((M_0 − o × F) · a).
+    pub fn torque_about(&self, o: [f64; 3], a: [f64; 3]) -> f64 {
+        let f = self.force_n;
+        let oxf = [o[1] * f[2] - o[2] * f[1], o[2] * f[0] - o[0] * f[2], o[0] * f[1] - o[1] * f[0]];
+        (0..3).map(|d| (self.moment_origin_nm[d] - oxf[d]) * a[d]).sum()
+    }
 }
 
 fn cfg(n: u32) -> LaunchConfig {
@@ -237,7 +372,7 @@ impl Solver {
     pub fn new(gpu: &Gpu, case: &TankCase, plan: &FillPlan, prm: WcsphParams) -> Result<Self, DynErr> {
         let d = derive(case, &prm)?;
         let fluid = gpu.fill(plan, case.spacing_m)?;
-        let mut pos = gpu.read_back(&fluid)?;
+        let pos = gpu.read_back(&fluid)?;
         drop(fluid);
         let walls = wall_positions(case, prm.wall_layers);
         let total = plan.count as u64 + walls.len() as u64;
@@ -249,24 +384,77 @@ impl Solver {
         let rho_init: Vec<f64> = pos.iter().map(|x| {
             if prm.hydrostatic_init { eos_density(rho0 * g * (d.depth_m - x[2]), rho0, d.c0_m_s) } else { rho0 }
         }).collect();
-        pos.extend_from_slice(&walls);
+        let groups = vec![0u32; walls.len()];
+        if prm.wall_velocity == WallVelocity::Extrapolated {
+            return Err("wcsph.wall_velocity = extrapolated needs wall normals; the tank walls provide none (use mirror)".into());
+        }
+        let geo = WallGeometry { groups, normals: vec![[0.0; 3]; walls.len()], depths: vec![0.0; walls.len()] };
+        Self::from_particles(gpu, &pos, &rho_init, &walls, &geo, solver_domain(case, prm.wall_layers), 0.0, None, rho0, d, prm)
+    }
+
+    /// General constructor: fluid positions and initial density, wall particles with their group
+    /// (0 = stationary, 1 = moved by `body`), normals and depths, neighbour-grid domain and optional z period
+    /// (`period_z` > 0: positions must lie in [domain.min z, + period_z)). Wall positions are the
+    /// body's rest pose at t = 0.
+    #[allow(clippy::too_many_arguments)]
+    pub fn from_particles(gpu: &Gpu, fluid: &[[f64; 3]], rho_init: &[f64], walls: &[[f64; 3]], wg: &WallGeometry,
+                          domain: Domain, period_z: f64, body: Option<RotatingBody>, rho0: f64, d: Derived,
+                          prm: WcsphParams) -> Result<Self, DynErr> {
+        let groups = &wg.groups[..];
+        if rho_init.len() != fluid.len() || groups.len() != walls.len() || wg.normals.len() != walls.len() || wg.depths.len() != walls.len() {
+            return Err("from_particles: rho_init/fluid or wall geometry/walls length mismatch".into());
+        }
+        if let Some(b) = &body { b.validate()?; }
+        if body.is_none() && groups.iter().any(|&g| g != 0) {
+            return Err("wall group 1 particles need a body".into());
+        }
+        let n_fluid = u32::try_from(fluid.len())?;
+        let mut pos = fluid.to_vec();
+        pos.extend_from_slice(walls);
         let particles = gpu.upload(&pos)?;
         let n = particles.count;
-        let mut search = NeighbourSearch::new(gpu, solver_domain(case, prm.wall_layers), d.support_m, prm.max_neighbours, n)?;
+        let mut search = NeighbourSearch::new(gpu, domain, d.support_m, prm.max_neighbours, n)?;
+        if period_z > 0.0 { search.set_periodic_z(period_z)?; }
         search.update(gpu, &particles)?;
-        let nf = (plan.count as usize).max(1);
+        let nf = fluid.len().max(1);
+        let nw = walls.len().max(1);
         let s = &gpu.stream;
         let module = gpu.ctx.load_module(Ptx::from_src(WCSPH_PTX))?;
-        let rho = if plan.count > 0 { s.clone_htod(&rho_init)? } else { s.alloc_zeros(1)? };
+        let rho = if !fluid.is_empty() { s.clone_htod(rho_init)? } else { s.alloc_zeros(1)? };
+        let col = |k: usize| -> Vec<f64> { if walls.is_empty() { vec![0.0] } else { walls.iter().map(|p| p[k]).collect() } };
+        let grp: Vec<u32> = if groups.is_empty() { vec![0] } else { groups.to_vec() };
+        let ncol = |k: usize| -> Vec<f64> { if walls.is_empty() { vec![0.0] } else { wg.normals.iter().map(|p| p[k]).collect() } };
+        let dep: Vec<f64> = if walls.is_empty() { vec![0.0] } else { wg.depths.clone() };
         Ok(Self {
-            particles, n_fluid: plan.count, search, d, rho0,
+            particles, n_fluid, search, d, rho0,
             vx: s.alloc_zeros(nf)?, vy: s.alloc_zeros(nf)?, vz: s.alloc_zeros(nf)?, rho,
             ax: s.alloc_zeros(nf)?, ay: s.alloc_zeros(nf)?, az: s.alloc_zeros(nf)?, drho: s.alloc_zeros(nf)?,
             max_u2: s.alloc_zeros(1)?, non_finite: s.alloc_zeros(1)?,
+            wvx: s.alloc_zeros(nw)?, wvy: s.alloc_zeros(nw)?, wvz: s.alloc_zeros(nw)?, wall_group: s.clone_htod(&grp)?,
+            wx0: s.clone_htod(&col(0))?, wy0: s.clone_htod(&col(1))?, wz0: s.clone_htod(&col(2))?,
+            wall_load: s.alloc_zeros(12 * nf)?,
+            wnx: s.clone_htod(&ncol(0))?, wny: s.clone_htod(&ncol(1))?, wnz: s.clone_htod(&ncol(2))?,
+            wnx0: s.clone_htod(&ncol(0))?, wny0: s.clone_htod(&ncol(1))?, wnz0: s.clone_htod(&ncol(2))?, wdepth: s.clone_htod(&dep)?,
+            gvx: s.alloc_zeros(nw)?, gvy: s.alloc_zeros(nw)?, gvz: s.alloc_zeros(nw)?,
+            f_ghost: module.load_function("ps_wall_ghost_velocity")?,
             f_rates: module.load_function("ps_wcsph_rates")?,
             f_int: module.load_function("ps_wcsph_integrate")?,
+            f_kin: module.load_function("ps_wall_kinematics")?,
+            body, period_z, record_loads: false,
             prm, steps_done: 0, time_s: 0.0,
         })
+    }
+
+    /// Number of wall particles (all groups).
+    pub fn n_wall(&self) -> u32 { self.particles.count - self.n_fluid }
+
+    /// Fluid loads of the last step taken with `record_loads` set, per wall group [stationary, body].
+    pub fn wall_loads(&self, gpu: &Gpu) -> Result<[WallLoad; 2], DynErr> {
+        let n = self.n_fluid as usize;
+        let v = gpu.stream.clone_dtoh(&self.wall_load)?;
+        let sum = |q: usize| -> f64 { v[q * n..(q + 1) * n].iter().sum() };
+        let g = |b: usize| WallLoad { force_n: std::array::from_fn(|k| sum(6 * b + k)), moment_origin_nm: std::array::from_fn(|k| sum(6 * b + 3 + k)) };
+        Ok([g(0), g(1)])
     }
 
     /// Velocity factor for the step starting at `self.time_s` (1.0 = relaxation off).
@@ -278,18 +466,54 @@ impl Solver {
         }
     }
 
-    /// Advance one step: neighbour rebuild on the live buffers, rates, kick-drift. Returns max |u|
-    /// over fluid after the step. Neighbour overflow and non-finite state are errors.
+    /// Advance one step: moving-wall kinematics at the step start time t (pose and velocity of wall
+    /// group 1), neighbour rebuild on the live buffers, rates, kick-drift. Returns max |u| over fluid
+    /// after the step. Neighbour overflow and non-finite state are errors.
     pub fn step(&mut self, gpu: &Gpu) -> Result<f64, DynErr> {
         let n = self.n_fluid;
         if n == 0 { return Ok(0.0); }
-        self.search.update(gpu, &self.particles)?;
         let s = gpu.stream.clone();
+        let nw = self.n_wall();
+        if let (Some(b), true) = (self.body, nw > 0) {
+            let t = self.time_s;
+            let r = b.rotation_matrix(t);
+            let o = b.origin_m;
+            let w = b.angular_velocity(t);
+            let p = &mut self.particles;
+            // SAFETY: argument order/types match ps_wall_kinematics; wall buffers hold n_wall entries,
+            // positions hold n_fluid + n_wall.
+            unsafe {
+                let mut k = s.launch_builder(&self.f_kin);
+                k.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&mut self.wvx).arg(&mut self.wvy).arg(&mut self.wvz)
+                    .arg(&self.wx0).arg(&self.wy0).arg(&self.wz0).arg(&self.wall_group)
+                    .arg(&mut self.wnx).arg(&mut self.wny).arg(&mut self.wnz).arg(&self.wnx0).arg(&self.wny0).arg(&self.wnz0)
+                    .arg(&n).arg(&nw);
+                for row in &r { for v in row { k.arg(v); } }
+                k.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&w[0]).arg(&w[1]).arg(&w[2]);
+                k.launch(cfg(nw))?;
+            }
+        }
+        self.search.update(gpu, &self.particles)?;
         let (h, alpha, m, vw, rho0, c0, mu, gz) = (self.d.h_m, wendland_alpha(self.d.h_m), self.d.particle_mass_kg,
             self.d.wall_volume_m3, self.rho0, self.d.c0_m_s, self.prm.viscosity_pa_s, -self.prm.gravity_m_s2);
         let (dt, damp) = (self.d.dt_s, self.damping_factor());
         let max_nb = self.search.max_neighbours;
         let limiter: i32 = self.prm.riemann_dissipation_limiter.into();
+        let visc_form: i32 = match self.prm.viscosity_form { ViscosityForm::Morris => 0, ViscosityForm::MonaghanCentral => 1 };
+        let loads: i32 = self.record_loads.into();
+        let wall_mode: i32 = match self.prm.wall_velocity { WallVelocity::Mirror => 0, WallVelocity::Shepard => 1, WallVelocity::Extrapolated => 2 };
+        let d_floor = 0.5 * self.d.wall_volume_m3.cbrt();
+        if wall_mode == 1 && nw > 0 {
+            // SAFETY: argument order/types match ps_wall_ghost_velocity; lists cover all n_fluid + n_wall ids.
+            unsafe {
+                let p = &self.particles;
+                let mut b = s.launch_builder(&self.f_ghost);
+                b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&n).arg(&nw)
+                    .arg(&self.search.counts).arg(&self.search.list).arg(&max_nb).arg(&h).arg(&alpha).arg(&self.period_z)
+                    .arg(&self.wvx).arg(&self.wvy).arg(&self.wvz).arg(&mut self.gvx).arg(&mut self.gvy).arg(&mut self.gvz);
+                b.launch(cfg(nw))?;
+            }
+        }
         s.memset_zeros(&mut self.max_u2)?;
         s.memset_zeros(&mut self.non_finite)?;
         let p = &mut self.particles;
@@ -299,13 +523,17 @@ impl Solver {
             let mut b = s.launch_builder(&self.f_rates);
             b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho)
                 .arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&max_nb)
-                .arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&rho0).arg(&c0).arg(&mu).arg(&gz).arg(&limiter)
-                .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho);
+                .arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&rho0).arg(&c0).arg(&mu).arg(&gz).arg(&limiter).arg(&visc_form)
+                .arg(&self.wvx).arg(&self.wvy).arg(&self.wvz).arg(&self.wall_group)
+                .arg(&self.gvx).arg(&self.gvy).arg(&self.gvz).arg(&wall_mode)
+                .arg(&self.wnx).arg(&self.wny).arg(&self.wnz).arg(&self.wdepth).arg(&d_floor)
+                .arg(&self.period_z).arg(&loads)
+                .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
             b.launch(cfg(n))?;
             let mut b = s.launch_builder(&self.f_int);
             b.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz)
                 .arg(&mut self.rho).arg(&self.ax).arg(&self.ay).arg(&self.az).arg(&self.drho)
-                .arg(&n).arg(&dt).arg(&damp).arg(&mut self.max_u2).arg(&mut self.non_finite);
+                .arg(&n).arg(&dt).arg(&damp).arg(&self.period_z).arg(&mut self.max_u2).arg(&mut self.non_finite);
             b.launch(cfg(n))?;
         }
         let bad = s.clone_dtoh(&self.non_finite)?[0];
@@ -416,6 +644,95 @@ mod tests {
         assert!(fluid.iter().all(|f| w.iter().all(|x| (0..3).any(|d| (x[d] - f[d]).abs() > 1e-9))));
         let dom = solver_domain(&c, 3);
         assert!(w.iter().all(|x| (0..3).all(|d| x[d] >= dom.min[d] && x[d] <= dom.max[d])));
+    }
+
+    #[test]
+    fn ghost_velocity_rule() {
+        // Stationary wall: the M1-001 rule u_w = -u_i.
+        assert_eq!(ghost_velocity([0.3, -0.2, 0.1], [0.0; 3]), [-0.3, 0.2, -0.1]);
+        // Moving wall: the pair mean equals the wall velocity; a fluid moving with the wall sees it.
+        let (u, v) = ([0.01, 0.02, -0.03], [0.5, -0.25, 0.125]);
+        let g = ghost_velocity(u, v);
+        for d in 0..3 { assert!((0.5 * (g[d] + u[d]) - v[d]).abs() < 1e-15); }
+        assert_eq!(ghost_velocity(v, v), v);
+    }
+
+    /// Both viscosity forms reproduce the Laplacian of a divergence-free field on a lattice
+    /// (simple shear u = (γ z, 0, 0) with a parabolic term: ∇²u = (2 κ, 0, 0) for u_x = γ z + κ z²);
+    /// only the central form gives zero net pair moment (angular momentum) for a rigid rotation.
+    #[test]
+    fn viscosity_forms_laplacian_and_angular_momentum() {
+        let (dp, h, mu, rho) = (1e-3, 1.5e-3, 1.0, 1000.0);
+        let (g, kap) = (2.0, 300.0);
+        let u = |p: [f64; 3]| [g * p[2] + kap * p[2] * p[2], 0.0, 0.0];
+        for form in [ViscosityForm::Morris, ViscosityForm::MonaghanCentral] {
+            let mut a = [0.0; 3];
+            for i in -3i32..=3 { for j in -3i32..=3 { for k in -3i32..=3 {
+                let rv = [i as f64 * dp, j as f64 * dp, k as f64 * dp];
+                let r = (rv[0] * rv[0] + rv[1] * rv[1] + rv[2] * rv[2]).sqrt();
+                if r == 0.0 { continue; }
+                let e = [rv[0] / r, rv[1] / r, rv[2] / r];
+                let uj = u(rv);
+                let pa = viscous_pair_acceleration(form, mu, dp.powi(3), rho, wendland_dw(r, h), r, [-uj[0], -uj[1], -uj[2]], e);
+                for d in 0..3 { a[d] += pa[d]; }
+            }}}
+            let want = mu / rho * 2.0 * kap;
+            eprintln!("{form:?}: lattice Laplacian ratio {}", a[0] / want);
+            assert!((a[0] / want - 1.0).abs() < 0.08, "{form:?}: {a:?} vs {want}");
+            assert!(a[1].abs() < 1e-12 && a[2].abs() < 1e-12 * want.abs().max(1.0) + 1e-9, "{form:?}: {a:?}");
+        }
+        // Rigid rotation about z: pair (i at 0, j at r) with u_ij = -(w x r_j); moment r_j x F about i.
+        let rj: [f64; 3] = [1e-3, 5e-4, 0.0];
+        let r = (rj[0] * rj[0] + rj[1] * rj[1]).sqrt();
+        let e = [rj[0] / r, rj[1] / r, 0.0];
+        let uij = [5e-4, -1e-3, 0.0]; // -(w x r_j), w = 1 z
+        let mz = |f: [f64; 3]| rj[0] * f[1] - rj[1] * f[0];
+        let m_central = mz(viscous_pair_acceleration(ViscosityForm::MonaghanCentral, mu, 1e-9, rho, wendland_dw(r, h), r, uij, e));
+        let m_morris = mz(viscous_pair_acceleration(ViscosityForm::Morris, mu, 1e-9, rho, wendland_dw(r, h), r, uij, e));
+        assert!(m_central.abs() < 1e-30 && m_morris.abs() > 1e-20, "{m_central} {m_morris}");
+    }
+
+    #[test]
+    fn extrapolated_ghost_velocity_continues_linear_shear() {
+        // Plane wall z = 0 moving with v_w = (0.2, 0, 0); fluid shear u = v_w + g z x̂.
+        let (g, vw) = (5.0, [0.2, 0.0, 0.0]);
+        let u = |z: f64| [vw[0] + g * z, 0.0, 0.0];
+        let (ri, rj, n) = ([0.3, 0.1, 0.0015], [0.1, -0.2, -0.002], [0.0, 0.0, 1.0]);
+        let gh = extrapolated_ghost_velocity(u(ri[2]), vw, ri, rj, n, 0.002, 1e-4);
+        for k in 0..3 { assert!((gh[k] - u(rj[2])[k]).abs() < 1e-13, "{gh:?}"); }
+        // Floor: a fluid particle on the surface uses d_floor.
+        let gh = extrapolated_ghost_velocity([1.0, 0.0, 0.0], [0.0; 3], [0.0; 3], [0.0, 0.0, -0.001], n, 0.001, 0.0005);
+        assert!((gh[0] + 2.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn shepard_ghost_velocity_rigid_rotation_is_stress_free() {
+        // Fluid in rigid rotation w x r around a wall particle at r_w moving with w x r_w: the
+        // Shepard mean of a linear field over a symmetric stencil is exact, so the ghost equals v_w
+        // (no spurious shear), whereas the per-pair mirror differs by 2 w x (r_w - r_i).
+        let w = 3.0;
+        let vel = |p: [f64; 3]| [-w * p[1], w * p[0], 0.0];
+        let rw = [0.01, 0.002, 0.0];
+        let (h, dp) = (7.5e-4, 5e-4);
+        let mut nb = Vec::new();
+        for i in -3i32..=3 { for j in -3i32..=3 { for k in -3i32..=3 {
+            let p = [rw[0] + i as f64 * dp, rw[1] + j as f64 * dp, k as f64 * dp];
+            let r = ((i * i + j * j + k * k) as f64).sqrt() * dp;
+            if r > 0.0 { nb.push((wendland(r, h), vel(p))); }
+        }}}
+        let g = shepard_ghost_velocity(&nb, vel(rw));
+        for d in 0..3 { assert!((g[d] - vel(rw)[d]).abs() < 1e-15, "{g:?}"); }
+        let pi = [rw[0] + dp, rw[1], 0.0];
+        assert!((ghost_velocity(vel(pi), vel(rw))[1] - vel(rw)[1]).abs() > 1e-4);
+        assert_eq!(shepard_ghost_velocity(&[], [1.0, 2.0, 3.0]), [1.0, 2.0, 3.0]);
+    }
+
+    #[test]
+    fn wall_load_torque_about_offset_axis() {
+        // Force (0, 1, 0) N applied at (2, 0, 0): moment about origin (0, 0, 2); about x = 1: 1.
+        let l = WallLoad { force_n: [0.0, 1.0, 0.0], moment_origin_nm: [0.0, 0.0, 2.0] };
+        assert!((l.torque_about([0.0; 3], [0.0, 0.0, 1.0]) - 2.0).abs() < 1e-15);
+        assert!((l.torque_about([1.0, 0.0, 5.0], [0.0, 0.0, 1.0]) - 1.0).abs() < 1e-15);
     }
 
     #[test]
