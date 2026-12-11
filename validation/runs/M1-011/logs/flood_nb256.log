@@ -1,0 +1,2 @@
+tank_drain: 6000 initial liquid in 18000 slots + 15720 wall particles (108 cut for outlets), dt = 4.545e-5 s, 88000 steps to t = 4 s
+error: a particle has 258 neighbours, above max_neighbours = 256; raise it (lists were not truncated silently)

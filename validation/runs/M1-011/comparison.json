@@ -1,0 +1,86 @@
+{
+  "tolerances": "TOLERANCES.md",
+  "area_m2": 0.000144,
+  "g_m_s2": 9.81,
+  "runs": {
+    "55": {
+      "record": "tank_q55.json",
+      "code_revision": "25cc134f9abfad7aa98f2a4f6e8512dd1647bd8f",
+      "Q_case_m3_s": 5.5e-05,
+      "Q_in_window_m3_s": null,
+      "Q_out_window_m3_s": null,
+      "outflow_over_supply": null,
+      "inventory_drift_over_mean": null,
+      "head_m": null,
+      "gauge_mean_level_m": null,
+      "gauge_level_std_m": null,
+      "verdict": "flooding",
+      "steady": false,
+      "ledger_closes_every_step": true,
+      "ledger_steps_checked": 48400,
+      "ids_unique": true,
+      "integrity_pass": true,
+      "activations_exceed_capacity": false,
+      "next_id": 17340,
+      "wall_time_s": 333.860031759,
+      "steps": 48400
+    },
+    "70": null,
+    "85": null
+  },
+  "flood": {
+    "record": "tank_flood.json",
+    "verdict": "flooding",
+    "flooding": {
+      "flagged": true,
+      "flagged_at_s": 0.4727272727272727,
+      "max_holdup_m3": 0.000112,
+      "max_inventory_m3": 0.000113104,
+      "rule": "flagged (and the run stopped) when the inventory at a ledger sample exceeds max_holdup_m3; its numbers are not to be used"
+    },
+    "ledger_closes_every_step": true,
+    "ids_unique": true
+  },
+  "checks": [
+    {
+      "check": "steady 55 mL/s",
+      "pass": false
+    },
+    {
+      "check": "ledger/ids/integrity 55 mL/s",
+      "pass": true
+    },
+    {
+      "check": "steady 70 mL/s",
+      "pass": false
+    },
+    {
+      "check": "ledger/ids/integrity 70 mL/s",
+      "pass": false
+    },
+    {
+      "check": "steady 85 mL/s",
+      "pass": false
+    },
+    {
+      "check": "ledger/ids/integrity 85 mL/s",
+      "pass": false
+    },
+    {
+      "check": "flooding flagged at 160 mL/s",
+      "pass": true
+    },
+    {
+      "check": "ledger/ids flood run",
+      "pass": true
+    },
+    {
+      "check": "collector 1 mm 19 mm reproduces M1-007",
+      "captured_count": 242,
+      "m1_007": 242,
+      "mass_balance_pass": true,
+      "pass": true
+    }
+  ],
+  "all_pass": false
+}
