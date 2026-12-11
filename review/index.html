@@ -18,6 +18,11 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r9-direction">
+      <small><time datetime="2026-12-11">11 Dec 2026</time> · Direction · <a href="#r9-direction">Entry link</a></small>
+      <h2>Plan changed: M1-006 is the last spacing refinement; performance (M1-007) is next</h2>
+      <p>Since the last entry, no new run result: M1-006 (0.5 mm spacing) is still running on two RTX A2000s. Per your rulings (decisions 0005 and 0006, PRs #19/#20), the backlog now runs M1-007 performance (FP32 particle maths where safe, fewer per-step readbacks, per-stage timers), then M1-008 fresh-checkout reproduction, then M1-009 a longer window (main fc768a7, PR #21). M1-007 started in parallel on GPU 3 (revision 2b12989), held to the decision 0006 constraints: general geometry, data-driven cases, sizing for 1e6–1e7 particles, stable particle identity. Feedback wanted: please merge PRs #19 and #20. The merge guard leaves <code>docs/decisions</code> to you. Next check: the M1-006 three-spacing result.</p>
+    </article>
     <article id="r7-m1-005-refine">
       <small><time datetime="2026-12-11">11 Dec 2026</time> · Result · <a href="#r7-m1-005-refine">Entry link</a></small>
       <h2>M1-005: the fill-height ranking holds at finer resolution (0.75 mm), but its size is not converged</h2>
