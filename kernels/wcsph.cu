@@ -197,13 +197,14 @@ extern "C" __global__ void ps_wall_kinematics(
 
 // Symplectic Euler (kick, then drift) with optional velocity relaxation u *= damp (damp = 1: off).
 // Also folds max |u|^2 (non-negative doubles order like their bit patterns) and a non-finite flag.
+// Particles removed by the collector (removed[i] != 0, M1-004; parked outside the grid) are not advanced.
 extern "C" __global__ void ps_wcsph_integrate(
     double *x, double *y, double *z, double *vx, double *vy, double *vz, double *rho,
     const double *ax, const double *ay, const double *az, const double *drho,
     unsigned int n_fluid, double dt, double damp, double period_z,
-    unsigned long long *max_u2_bits, unsigned int *non_finite) {
+    unsigned long long *max_u2_bits, unsigned int *non_finite, const unsigned int *removed) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i >= n_fluid) return;
+    if (i >= n_fluid || removed[i]) return;
     double u = (vx[i] + dt * ax[i]) * damp;
     double v = (vy[i] + dt * ay[i]) * damp;
     double w = (vz[i] + dt * az[i]) * damp;

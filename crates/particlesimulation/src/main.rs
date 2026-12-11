@@ -1,7 +1,8 @@
 //! `particlesimulation run <case.json> [--out <record.json>] [--device <ordinal>] [--radius <m>] [--max-neighbours <n>]
 //!  [--advance] [--end-time <s>] [--damping-time <s>] [--no-damping]`
 //! A case file with a top-level `"couette"` block runs the rotating-cylinder Couette case (M1-002);
-//! one with a `"gear_sump"` block runs the gear-in-sump case (M1-003; `--init-only`, `--fill-height`, `--frames`).
+//! one with a `"gear_sump"` block runs the gear-in-sump case (M1-003; `--init-only`, `--fill-height`, `--frames`;
+//! M1-004: `--csv` for a collector case's capture curve, `--fill-pair <a> <b> --out-dir <dir>` for the fill comparison).
 use particlesimulation::neighbours::{count_mismatches, oracle_neighbours, NeighbourSearch, ORACLE_MAX_PARTICLES, UPSTREAM};
 use particlesimulation::*;
 use particlesimulation::wcsph::{sample_pressure, Solver, WcsphParams};
@@ -15,7 +16,10 @@ const USAGE: &str = "usage: particlesimulation run <case.json> [--out <record.js
   --average-from override wcsph.end_time_s and couette.average_from_s, --spacing overrides spacing_m
   Gear sump (M1-003): a case with a \"gear_sump\" block; --init-only builds the initial state for every
   report_fill_heights_m (or --fill-height) and writes masses and the geometry check without a device;
-  --fill-height <m> overrides fill_height_m, --end-time wcsph.end_time_s, --frames <dir> writes start/mid/end CSV frames";
+  --fill-height <m> overrides fill_height_m, --end-time wcsph.end_time_s, --frames <dir> writes start/mid/end CSV frames
+  Collector (M1-004): a gear_sump case with a \"collector\" block writes the cumulative capture curve to --csv <path>
+  (default: the --out path with extension .csv); --fill-pair <a_m> <b_m> --out-dir <dir> runs the case at both fill
+  heights (only the fill changed) and writes run_record_fill<mm>.json, collected_fill<mm>.csv and comparison.json";
 
 fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     let mut it = args.iter();
@@ -28,6 +32,7 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     let (mut advance, mut end_time, mut damping_time, mut no_damping) = (false, None, None, false);
     let (mut average_from, mut spacing) = (None, None);
     let (mut init_only, mut fill_height, mut frames) = (false, None, None);
+    let (mut csv, mut fill_pair, mut out_dir) = (None, None, None);
     while let Some(a) = it.next() {
         match a.as_str() {
             "--out" => out = Some(PathBuf::from(it.next().ok_or(USAGE)?)),
@@ -43,6 +48,12 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
             "--init-only" => init_only = true,
             "--fill-height" => fill_height = Some(it.next().ok_or(USAGE)?.parse::<f64>()?),
             "--frames" => frames = Some(PathBuf::from(it.next().ok_or(USAGE)?)),
+            "--csv" => csv = Some(PathBuf::from(it.next().ok_or(USAGE)?)),
+            "--fill-pair" => {
+                let a = it.next().ok_or(USAGE)?.parse::<f64>()?;
+                fill_pair = Some((a, it.next().ok_or(USAGE)?.parse::<f64>()?));
+            }
+            "--out-dir" => out_dir = Some(PathBuf::from(it.next().ok_or(USAGE)?)),
             _ => return Err(format!("unknown argument {a}\n{USAGE}").into()),
         }
     }
@@ -59,9 +70,18 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         let mut case: gear_sump::GearSumpCase = serde_json::from_value(c.clone()).map_err(|e| format!("invalid gear_sump case {}: {e}", case_path.display()))?;
         if let Some(t) = end_time { case.wcsph.end_time_s = t; }
         if let Some(f) = fill_height { case.fill_height_m = f; case.report_fill_heights_m = vec![f]; }
-        return run_gear_sump(&case_path, &text, case, out, device, init_only, frames);
+        if let Some((a, b)) = fill_pair {
+            if init_only || fill_height.is_some() || out.is_some() || csv.is_some() { return Err("--fill-pair takes --out-dir (not --init-only, --fill-height, --out or --csv)".into()); }
+            let dir = out_dir.ok_or("--fill-pair needs --out-dir <dir>")?;
+            return run_fill_pair(&case_path, &text, case, (a, b), &dir, device, frames);
+        }
+        if out_dir.is_some() { return Err("--out-dir applies to --fill-pair".into()); }
+        let csv = csv.or_else(|| case.collector.as_ref().and(out.as_ref()).map(|o| o.with_extension("csv")));
+        return run_gear_sump(&case_path, &text, case, out, device, init_only, frames, csv);
     }
-    if init_only || fill_height.is_some() || frames.is_some() { return Err("--init-only, --fill-height and --frames apply to gear_sump cases".into()); }
+    if init_only || fill_height.is_some() || frames.is_some() || csv.is_some() || fill_pair.is_some() || out_dir.is_some() {
+        return Err("--init-only, --fill-height, --frames, --csv, --fill-pair and --out-dir apply to gear_sump cases".into());
+    }
     let case: TankCase = serde_json::from_str(&text).map_err(|e| format!("invalid case {}: {e}", case_path.display()))?;
     let plan = case.plan()?; // validation + allocation limit before any device work
     let gpu = Gpu::new(device)?;
@@ -207,18 +227,102 @@ fn fnv1a64(b: &[u8]) -> String {
     format!("{h:016x}")
 }
 
-fn run_gear_sump(case_path: &std::path::Path, text: &str, case: gear_sump::GearSumpCase, out: Option<PathBuf>, device: usize,
-                 init_only: bool, frames: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
-    case.validate()?; // before any device work
+fn gear_sump_base(case_path: &std::path::Path, text: &str, case: &gear_sump::GearSumpCase) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
     let started = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_secs();
-    let base = json!({
+    Ok(json!({
         "case_path": case_path.display().to_string(),
         "case_fnv1a64": fnv1a64(text.as_bytes()),
         "case": case,
         "code_revision": CODE_REVISION,
         "unix_time_s": started,
         "wall_acceleration_ratio_omega2_rtip_over_g": case.wall_acceleration_ratio(),
+    }))
+}
+
+/// One GPU run of a gear_sump case at `fill`: the run record and whether its end checks passed.
+fn gear_sump_device_run(gpu: &Gpu, device: usize, case_path: &std::path::Path, text: &str, case: &gear_sump::GearSumpCase, fill: f64,
+                        frames: Option<&std::path::Path>, csv: Option<&std::path::Path>) -> Result<(serde_json::Value, bool), Box<dyn std::error::Error>> {
+    let mut case = case.clone();
+    if fill != case.fill_height_m { case.fill_height_m = fill; case.report_fill_heights_m = vec![fill]; }
+    let mem_free_at_start = gpu.ctx.mem_get_info()?.0;
+    let t0 = std::time::Instant::now();
+    let result = gear_sump::run(gpu, &case, fill, mem_free_at_start, frames, csv)?;
+    let pass = result["acceptance"]["pass"].as_bool().unwrap_or(false);
+    let mut record = gear_sump_base(case_path, text, &case)?;
+    record["schema"] = json!("particlesimulation.run_record.v4");
+    record["stage"] = json!(if case.collector.is_some() { "gear_sump_collector" } else { "gear_sump" });
+    record["particle_count"] = json!(result["fluid_particles"].as_u64().unwrap_or(0) + result["wall_particles"].as_u64().unwrap_or(0));
+    record["elapsed_wall_time_s"] = json!(t0.elapsed().as_secs_f64());
+    record["device"] = json!({
+        "backend": "cuda", "ordinal": device, "name": gpu.device_name(), "pci_bus_id": gpu.pci_bus_id(),
+        "cuda_visible_devices": std::env::var("CUDA_VISIBLE_DEVICES").ok(),
+        "cuda_device_order": std::env::var("CUDA_DEVICE_ORDER").ok(),
     });
+    record["gear_sump"] = result;
+    Ok((record, pass))
+}
+
+/// Fill-height pair (M1-004): the same case at fills a and b, only the fill changed; per-fill records and
+/// curves plus comparison.json with the endpoint difference (b − a) in kg and particles.
+fn run_fill_pair(case_path: &std::path::Path, text: &str, case: gear_sump::GearSumpCase, fills: (f64, f64), dir: &std::path::Path,
+                 device: usize, frames: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
+    case.validate()?;
+    if case.collector.is_none() { return Err("--fill-pair needs a case with a collector block".into()); }
+    let gpu = Gpu::new(device)?;
+    std::fs::create_dir_all(dir)?;
+    let mut runs = Vec::new();
+    let mut all_pass = true;
+    for f in [fills.0, fills.1] {
+        let mm = format!("{:.0}", f * 1e3);
+        let rec_path = dir.join(format!("run_record_fill{mm}.json"));
+        let csv_path = dir.join(format!("collected_fill{mm}.csv"));
+        let fr = frames.as_ref().map(|d| d.join(format!("fill{mm}")));
+        let (record, pass) = gear_sump_device_run(&gpu, device, case_path, text, &case, f, fr.as_deref(), Some(&csv_path))?;
+        write_record(&record, Some(rec_path.clone()))?;
+        eprintln!("gear_sump fill {f} m: captured {} particles ({} kg), pass {pass}",
+            record["gear_sump"]["collector"]["captured_count"], record["gear_sump"]["collector"]["captured_mass_kg"]);
+        all_pass &= pass;
+        runs.push((f, rec_path, csv_path, record));
+    }
+    let end = |r: &serde_json::Value| (r["gear_sump"]["collector"]["captured_count"].as_u64().unwrap_or(0), r["gear_sump"]["collector"]["captured_mass_kg"].as_f64().unwrap_or(0.0));
+    let ((na, ka), (nb, kb)) = (end(&runs[0].3), end(&runs[1].3));
+    let dn = nb as i64 - na as i64;
+    let dk = kb - ka;
+    let direction = if dn > 0 { "more captured at the second fill" } else if dn < 0 { "less captured at the second fill" } else { "no difference" };
+    let input = |r: &(f64, PathBuf, PathBuf, serde_json::Value)| json!({
+        "fill_height_m": r.0, "run_record": r.1.display().to_string(), "curve_csv": r.2.display().to_string(),
+        "captured_count": r.3["gear_sump"]["collector"]["captured_count"], "captured_mass_kg": r.3["gear_sump"]["collector"]["captured_mass_kg"],
+        "initial_mass_kg": r.3["gear_sump"]["collector"]["initial_mass_kg"], "initial_fluid_particles": r.3["gear_sump"]["fluid_particles"],
+        "captured_fraction_of_initial_mass": r.3["gear_sump"]["collector"]["captured_mass_kg"].as_f64().unwrap_or(0.0) / r.3["gear_sump"]["collector"]["initial_mass_kg"].as_f64().unwrap_or(f64::NAN),
+        "mass_balance_pass": r.3["gear_sump"]["collector"]["mass_balance"]["pass"], "run_pass": r.3["gear_sump"]["acceptance"]["pass"],
+        "elapsed_wall_time_s": r.3["elapsed_wall_time_s"],
+    });
+    let cmp = json!({
+        "schema": "particlesimulation.fill_comparison.v1",
+        "case_path": case_path.display().to_string(),
+        "case_fnv1a64": fnv1a64(text.as_bytes()),
+        "code_revision": CODE_REVISION,
+        "only_change": "fill_height_m (and report_fill_heights_m); every other case field identical",
+        "mass_per_particle_kg": case.particle_mass_kg(),
+        "observation_window_s": case.observation_window(),
+        "a": input(&runs[0]),
+        "b": input(&runs[1]),
+        "endpoint_difference_b_minus_a": { "captured_count": dn, "captured_mass_kg": dk,
+            "relative_to_a": if na > 0 { Some(dn as f64 / na as f64) } else { None } },
+        "direction": direction,
+        "basis": "simulation baseline at one resolution (LLM-built code and runs, no expert review); not an engineering margin (decision 0002)",
+    });
+    write_record(&cmp, Some(dir.join("comparison.json")))?;
+    eprintln!("fill pair: {} -> {} m: captured {na} -> {nb} particles ({dn:+}), {ka:.6e} -> {kb:.6e} kg ({dk:+.6e} kg): {direction}", fills.0, fills.1);
+    if !all_pass { return Err("a fill-pair run did not pass its end checks (records written)".into()); }
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn run_gear_sump(case_path: &std::path::Path, text: &str, case: gear_sump::GearSumpCase, out: Option<PathBuf>, device: usize,
+                 init_only: bool, frames: Option<PathBuf>, csv: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
+    case.validate()?; // before any device work
+    let base = gear_sump_base(case_path, text, &case)?;
     if init_only {
         let cell = 3.0 * case.spacing_m;
         let mut fills = Vec::new();
@@ -226,7 +330,7 @@ fn run_gear_sump(case_path: &std::path::Path, text: &str, case: gear_sump::GearS
         let t0 = std::time::Instant::now();
         for &f in &case.report_fill_heights_m {
             let st = case.initial_state(f)?;
-            let chk = gear_sump::check_geometry(&st.fluid, &st.walls, &case.housing, &case.gear, 0.0, cell);
+            let chk = gear_sump::check_geometry(&st.fluid, &st.walls, &case.housing, &case.gear, case.start_angle_rad, cell);
             ok &= chk.pass;
             let mut r = case.mass_report(f, &st);
             r["wall_particles"] = json!(st.walls.len());
@@ -250,20 +354,11 @@ fn run_gear_sump(case_path: &std::path::Path, text: &str, case: gear_sump::GearS
         return Ok(());
     }
     let gpu = Gpu::new(device)?;
-    let mem_free_at_start = gpu.ctx.mem_get_info()?.0;
-    let result = gear_sump::run(&gpu, &case, case.fill_height_m, mem_free_at_start, frames.as_deref())?;
-    let pass = result["acceptance"]["pass"].as_bool().unwrap_or(false);
-    let acc = result["acceptance"].to_string();
-    let mut record = base;
-    record["schema"] = json!("particlesimulation.run_record.v4");
-    record["stage"] = json!("gear_sump");
-    record["particle_count"] = json!(result["fluid_particles"].as_u64().unwrap_or(0) + result["wall_particles"].as_u64().unwrap_or(0));
-    record["device"] = json!({
-        "backend": "cuda", "ordinal": device, "name": gpu.device_name(), "pci_bus_id": gpu.pci_bus_id(),
-        "cuda_visible_devices": std::env::var("CUDA_VISIBLE_DEVICES").ok(),
-        "cuda_device_order": std::env::var("CUDA_DEVICE_ORDER").ok(),
-    });
-    record["gear_sump"] = result;
+    let (record, pass) = gear_sump_device_run(&gpu, device, case_path, text, &case, case.fill_height_m, frames.as_deref(), csv.as_deref())?;
+    let acc = record["gear_sump"]["acceptance"].to_string();
+    if let Some(c) = record["gear_sump"]["collector"].as_object() {
+        eprintln!("collector: captured {} particles = {} kg; mass balance {}", c["captured_count"], c["captured_mass_kg"], c["mass_balance"]);
+    }
     write_record(&record, out)?;
     eprintln!("gear_sump acceptance: {acc}");
     if !pass { return Err(format!("gear_sump end-state check not met (record written): {acc}").into()); }
