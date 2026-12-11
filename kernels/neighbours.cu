@@ -42,9 +42,15 @@ extern "C" __global__ void ps_cell_bounds(const unsigned int *sorted_keys, unsig
     if (s == n - 1 || sorted_keys[s + 1] != k) cell_end[k] = s + 1;
 }
 
+// One traversal for both precisions (M1-007). FP64 (R = double, ps_neighbours): bit-identical to the host
+// oracle. FP32 (R = float, ps_neighbours_f32): positions are cast to float before the subtraction and the
+// test is ((dx*dx + dy*dy) + dz*dz) <= (float)h2. Only pairs within float rounding of r = h can differ
+// (relative ~1e-7 of h); the Wendland C2 gradient vanishes cubically there, so their contribution is
+// ~1e-21 of a bulk pair. Cell assignment (cell_axis, double) is shared, so candidates are the same.
 // Writes up to max_nb ids per particle into list[i*max_nb ..]; counts[i] is the TRUE count, and
 // max_count receives the largest true count so the host can report overflow (never silent truncation).
-extern "C" __global__ void ps_neighbours(const double *x, const double *y, const double *z, unsigned int n,
+template <typename R>
+__device__ __forceinline__ void neighbours_impl(const double *x, const double *y, const double *z, unsigned int n,
                                          const unsigned int *sorted_vals,
                                          const unsigned int *cell_start, const unsigned int *cell_end,
                                          double ox, double oy, double oz, double cell, double cell_z,
@@ -59,6 +65,7 @@ extern "C" __global__ void ps_neighbours(const double *x, const double *y, const
     int cy = (int)cell_axis(yi, oy, cell, ny);
     int cz = (int)cell_axis(zi, oz, cell_z, nz);
     bool per = period_z > 0.0;
+    const R xi_r = (R)xi, yi_r = (R)yi, zi_r = (R)zi, h2_r = (R)h2;
     unsigned int c = 0;
     for (int dz = -1; dz <= 1; ++dz) {
         int kz = cz + dz;
@@ -77,10 +84,10 @@ extern "C" __global__ void ps_neighbours(const double *x, const double *y, const
                 for (unsigned int s = s0; s < s1; ++s) {
                     unsigned int j = sorted_vals[s];
                     if (j == i) continue;
-                    double ddx = x[j] - xi, ddy = y[j] - yi, ddz = z[j] - zi;
-                    if (per) ddz -= period_z * rint(ddz / period_z);
-                    double r2 = (ddx * ddx + ddy * ddy) + ddz * ddz;
-                    if (r2 <= h2) {
+                    R ddx = (R)x[j] - xi_r, ddy = (R)y[j] - yi_r, ddz = (R)z[j] - zi_r;
+                    if (per) ddz -= (R)period_z * rint(ddz / (R)period_z);
+                    R r2 = (ddx * ddx + ddy * ddy) + ddz * ddz;
+                    if (r2 <= h2_r) {
                         if (c < max_nb) list[(size_t)i * max_nb + c] = j;
                         ++c;
                     }
@@ -91,3 +98,12 @@ extern "C" __global__ void ps_neighbours(const double *x, const double *y, const
     counts[i] = c;
     atomicMax(max_count, c);
 }
+
+#define PS_NB_PARAMS const double *x, const double *y, const double *z, unsigned int n, const unsigned int *sorted_vals, \
+    const unsigned int *cell_start, const unsigned int *cell_end, double ox, double oy, double oz, double cell, double cell_z, \
+    double period_z, unsigned int nx, unsigned int ny, unsigned int nz, double h2, unsigned int max_nb, \
+    unsigned int *counts, unsigned int *list, unsigned int *max_count
+#define PS_NB_ARGS x, y, z, n, sorted_vals, cell_start, cell_end, ox, oy, oz, cell, cell_z, period_z, nx, ny, nz, h2, max_nb, \
+    counts, list, max_count
+extern "C" __global__ void ps_neighbours(PS_NB_PARAMS) { neighbours_impl<double>(PS_NB_ARGS); }
+extern "C" __global__ void ps_neighbours_f32(PS_NB_PARAMS) { neighbours_impl<float>(PS_NB_ARGS); }

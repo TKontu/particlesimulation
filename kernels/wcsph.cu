@@ -71,52 +71,64 @@ extern "C" __global__ void ps_wall_ghost_velocity(
     else { gvx[k] = a; gvy[k] = b; gvz[k] = e; }
 }
 
-__device__ __forceinline__ double wendland_dw(double r, double h, double alpha) {
-    double q = r / h;
-    if (q >= 2.0) return 0.0;
-    double t = 1.0 - 0.5 * q;
-    return alpha / h * (-5.0 * q) * t * t * t;
+// Precision (M1-007): the pair maths is a template on R. ps_wcsph_rates (R = double) is the FP64 path,
+// unchanged in its arithmetic; ps_wcsph_rates_f32 (R = float) evaluates the kernel, Riemann flux and
+// viscous term in FP32 and sums them per particle in FP32. Kept in FP64 in both: stored state (positions,
+// velocities, density), the pair separation r_j - r_i (subtracted in double before the cast, so no
+// cancellation of absolute coordinates), the density offsets rho - rho0 behind the pressures, and the
+// wall-load accumulators (forces and moments summed over pairs and then over particles).
+template <typename R>
+__device__ __forceinline__ R wendland_dw_t(R r, R h, R alpha) {
+    R q = r / h;
+    if (q >= R(2)) return R(0);
+    R t = R(1) - R(0.5) * q;
+    return alpha / h * (R(-5) * q) * t * t * t;
 }
 
-extern "C" __global__ void ps_wcsph_rates(
+template <typename R>
+__device__ __forceinline__ void wcsph_rates_impl(
     const double *x, const double *y, const double *z,
     const double *vx, const double *vy, const double *vz, const double *rho,
     unsigned int n_fluid,
     const unsigned int *counts, const unsigned int *list, unsigned int max_nb,
-    double h, double alpha, double mass, double wall_volume, double rho0, double c0, double mu,
-    double gx, double gy, double gz, int limiter, int visc_form,
+    double h_d, double alpha_d, double mass_d, double wall_volume_d, double rho0, double c0_d, double mu_d,
+    double gx_d, double gy_d, double gz_d, int limiter, int visc_form,
     const double *wvx, const double *wvy, const double *wvz, const unsigned int *wall_group,
     const double *gvx, const double *gvy, const double *gvz, int wall_mode,
-    const double *wnx, const double *wny, const double *wnz, const double *wdepth, double d_floor,
+    const double *wnx, const double *wny, const double *wnz, const double *wdepth, double d_floor_d,
     double period_z, int loads,
     int wall_accel, const double *wax, const double *way, const double *waz,
     double *ax, double *ay, double *az, double *drho, double *wall_load) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid) return;
+    const R h = (R)h_d, alpha = (R)alpha_d, mass = (R)mass_d, wall_volume = (R)wall_volume_d, c0 = (R)c0_d, mu = (R)mu_d;
+    const R gx = (R)gx_d, gy = (R)gy_d, gz = (R)gz_d, d_floor = (R)d_floor_d;
+    const R c02 = c0 * c0;
     double xi = x[i], yi = y[i], zi = z[i];
-    double ui = vx[i], vi = vy[i], wi = vz[i];
-    double ri = rho[i];
-    double pi = c0 * c0 * (ri - rho0);
-    double fx = 0.0, fy = 0.0, fz = 0.0, dr = 0.0;
+    R ui = (R)vx[i], vi = (R)vy[i], wi = (R)vz[i];
+    R ri = (R)rho[i];
+    R pi = c02 * (R)(rho[i] - rho0);
+    R fx = R(0), fy = R(0), fz = R(0), dr = R(0);
     double L[12] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};  // F0, M0, F1, M1
     unsigned int c = counts[i];
-    if (c > max_nb) c = max_nb;  // never reached: overflow is an error on the host before rates
+    if (c > max_nb) c = max_nb;  // reached only on overflow, which the host guard turns into an error
     for (unsigned int k = 0; k < c; ++k) {
         unsigned int j = list[(size_t)i * max_nb + k];
-        double dx = x[j] - xi, dy = y[j] - yi, dz = z[j] - zi;
-        if (period_z > 0.0) dz -= period_z * rint(dz / period_z);
-        double r = sqrt(dx * dx + dy * dy + dz * dz);
-        if (r <= 1e-12 * h) continue;
-        double dw = wendland_dw(r, h, alpha);
-        if (dw == 0.0) continue;
-        double ex = dx / r, ey = dy / r, ez = dz / r;
-        double uL = ui * ex + vi * ey + wi * ez;
-        double rj, pj, uR, Vj, uj, vj, wj;
-        double gdx = gx * dx + gy * dy + gz * dz;  // g.(r_j - r_i)
+        double dxd = x[j] - xi, dyd = y[j] - yi, dzd = z[j] - zi;
+        if (period_z > 0.0) dzd -= period_z * rint(dzd / period_z);
+        R dx = (R)dxd, dy = (R)dyd, dz = (R)dzd;
+        R r = sqrt(dx * dx + dy * dy + dz * dz);
+        if (r <= R(1e-12) * h) continue;
+        R dw = wendland_dw_t<R>(r, h, alpha);
+        if (dw == R(0)) continue;
+        R ex = dx / r, ey = dy / r, ez = dz / r;
+        R uL = ui * ex + vi * ey + wi * ez;
+        R rj, pj, uR, Vj, uj, vj, wj;
+        R gdx = gx * dx + gy * dy + gz * dz;  // g.(r_j - r_i)
         if (j < n_fluid) {
-            rj = rho[j];
-            pj = c0 * c0 * (rj - rho0);
-            uj = vx[j]; vj = vy[j]; wj = vz[j];
+            rj = (R)rho[j];
+            pj = c02 * (R)(rho[j] - rho0);
+            uj = (R)vx[j]; vj = (R)vy[j]; wj = (R)vz[j];
             uR = uj * ex + vj * ey + wj * ez;
             Vj = mass / rj;
         } else {
@@ -124,49 +136,70 @@ extern "C" __global__ void ps_wcsph_rates(
             unsigned int w = j - n_fluid;
             // Wall-acceleration term (Adami et al. 2012): (g - a_w).(r_j - r_i), a_w = prescribed wall
             // acceleration; off (wall_accel = 0) reproduces M1-001/M1-002 exactly.
-            if (wall_accel) gdx -= wax[w] * dx + way[w] * dy + waz[w] * dz;
+            if (wall_accel) gdx -= (R)wax[w] * dx + (R)way[w] * dy + (R)waz[w] * dz;
             pj = pi + ri * gdx;
-            if (wall_mode == 1) { uj = gvx[w]; vj = gvy[w]; wj = gvz[w]; }
+            if (wall_mode == 1) { uj = (R)gvx[w]; vj = (R)gvy[w]; wj = (R)gvz[w]; }
             else if (wall_mode == 2) {
-                double dj = wdepth[w];
-                double di = -(dx * wnx[w] + dy * wny[w] + dz * wnz[w]) - dj;  // (r_i - r_j).n_j - d_j
-                double ratio = dj / fmax(di, d_floor);
-                uj = wvx[w] - ratio * (ui - wvx[w]); vj = wvy[w] - ratio * (vi - wvy[w]); wj = wvz[w] - ratio * (wi - wvz[w]);
-            } else { uj = 2.0 * wvx[w] - ui; vj = 2.0 * wvy[w] - vi; wj = 2.0 * wvz[w] - wi; }
+                R dj = (R)wdepth[w];
+                R di = -(dx * (R)wnx[w] + dy * (R)wny[w] + dz * (R)wnz[w]) - dj;  // (r_i - r_j).n_j - d_j
+                R ratio = dj / fmax(di, d_floor);
+                R a = (R)wvx[w], b = (R)wvy[w], e = (R)wvz[w];
+                uj = a - ratio * (ui - a); vj = b - ratio * (vi - b); wj = e - ratio * (wi - e);
+            } else { uj = R(2) * (R)wvx[w] - ui; vj = R(2) * (R)wvy[w] - vi; wj = R(2) * (R)wvz[w] - wi; }
             uR = uj * ex + vj * ey + wj * ez;
             Vj = wall_volume;
         }
-        double rbar = 0.5 * (ri + rj);
-        double du = uL - uR;
-        double beta = limiter ? fmin(3.0 * fmax(du, 0.0) / c0, 1.0) : 1.0;
-        double pstar = (rj * pi + ri * pj) / (ri + rj) + 0.5 * beta * rbar * c0 * du;
-        double fp = 2.0 * pstar * Vj * dw / ri;
-        double fv = 2.0 * mu * Vj * dw / (r * ri);
-        double pax, pay, paz;
+        R rbar = R(0.5) * (ri + rj);
+        R du = uL - uR;
+        R beta = limiter ? fmin(R(3) * fmax(du, R(0)) / c0, R(1)) : R(1);
+        R pstar = (rj * pi + ri * pj) / (ri + rj) + R(0.5) * beta * rbar * c0 * du;
+        R fp = R(2) * pstar * Vj * dw / ri;
+        R fv = R(2) * mu * Vj * dw / (r * ri);
+        R pax, pay, paz;
         if (visc_form == 1) {
-            double c = 5.0 * fv * ((ui - uj) * ex + (vi - vj) * ey + (wi - wj) * ez);
-            pax = (fp + c) * ex; pay = (fp + c) * ey; paz = (fp + c) * ez;
+            R cc = R(5) * fv * ((ui - uj) * ex + (vi - vj) * ey + (wi - wj) * ez);
+            pax = (fp + cc) * ex; pay = (fp + cc) * ey; paz = (fp + cc) * ez;
         } else {
             pax = fp * ex + fv * (ui - uj); pay = fp * ey + fv * (vi - vj); paz = fp * ez + fv * (wi - wj);
         }
         fx += pax; fy += pay; fz += paz;
         if (loads && j >= n_fluid) {
             double *g = L + 6 * (wall_group[j - n_fluid] ? 1 : 0);
-            double Fx = -mass * pax, Fy = -mass * pay, Fz = -mass * paz;
+            double Fx = -mass_d * (double)pax, Fy = -mass_d * (double)pay, Fz = -mass_d * (double)paz;
             double X = x[j], Y = y[j], Z = z[j];
             g[0] += Fx; g[1] += Fy; g[2] += Fz;
             g[3] += Y * Fz - Z * Fy; g[4] += Z * Fx - X * Fz; g[5] += X * Fy - Y * Fx;
         }
-        double dP = (pi - pj) + rbar * gdx;
-        double ustar = 0.5 * (uL + uR) + 0.5 * dP / (rbar * c0);
-        dr += 2.0 * ri * Vj * (uL - ustar) * (-dw);
+        R dP = (pi - pj) + rbar * gdx;
+        R ustar = R(0.5) * (uL + uR) + R(0.5) * dP / (rbar * c0);
+        dr += R(2) * ri * Vj * (uL - ustar) * (-dw);
     }
-    ax[i] = fx + gx;
-    ay[i] = fy + gy;
-    az[i] = fz + gz;
-    drho[i] = dr;
+    ax[i] = (double)fx + gx_d;
+    ay[i] = (double)fy + gy_d;
+    az[i] = (double)fz + gz_d;
+    drho[i] = (double)dr;
     if (loads) for (int q = 0; q < 12; ++q) wall_load[(size_t)q * n_fluid + i] = L[q];
 }
+
+#define PS_RATES_PARAMS \
+    const double *x, const double *y, const double *z, \
+    const double *vx, const double *vy, const double *vz, const double *rho, \
+    unsigned int n_fluid, \
+    const unsigned int *counts, const unsigned int *list, unsigned int max_nb, \
+    double h, double alpha, double mass, double wall_volume, double rho0, double c0, double mu, \
+    double gx, double gy, double gz, int limiter, int visc_form, \
+    const double *wvx, const double *wvy, const double *wvz, const unsigned int *wall_group, \
+    const double *gvx, const double *gvy, const double *gvz, int wall_mode, \
+    const double *wnx, const double *wny, const double *wnz, const double *wdepth, double d_floor, \
+    double period_z, int loads, \
+    int wall_accel, const double *wax, const double *way, const double *waz, \
+    double *ax, double *ay, double *az, double *drho, double *wall_load
+#define PS_RATES_ARGS x, y, z, vx, vy, vz, rho, n_fluid, counts, list, max_nb, h, alpha, mass, wall_volume, rho0, c0, mu, \
+    gx, gy, gz, limiter, visc_form, wvx, wvy, wvz, wall_group, gvx, gvy, gvz, wall_mode, wnx, wny, wnz, wdepth, d_floor, \
+    period_z, loads, wall_accel, wax, way, waz, ax, ay, az, drho, wall_load
+
+extern "C" __global__ void ps_wcsph_rates(PS_RATES_PARAMS) { wcsph_rates_impl<double>(PS_RATES_ARGS); }
+extern "C" __global__ void ps_wcsph_rates_f32(PS_RATES_PARAMS) { wcsph_rates_impl<float>(PS_RATES_ARGS); }
 
 // Rigid prescribed motion of wall group 1 (M1-002): p = o + R (p0 - o), n = R n0, v = w x (p - o),
 // a = alpha x (p - o) + w x v (M1-003).
