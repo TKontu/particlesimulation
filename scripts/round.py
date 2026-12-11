@@ -207,16 +207,37 @@ def resolve(repo, root, manifest, args):
             args.head == result["head_sha"],
             "Review does not match the current result head",
         )
-        require(
-            all(c["status"] == "passed" for c in result["checks"]),
-            "Not all checks passed",
-        )
+        # Operator ruling R8/A3 (2026-12-11): a required check must pass; an optional
+        # check (result "required": false, or named with --optional) may instead be
+        # skipped/unavailable with a stated reason. It is recorded as skipped, never a pass.
+        optional = set(args.optional or [])
+        skipped = []
+        for check in result["checks"]:
+            is_optional = check.get("required", True) is False or check["command"][0] in optional
+            if check["status"] == "passed":
+                continue
+            require(
+                is_optional and check["status"] in {"skipped", "unavailable"},
+                "Not all required checks passed",
+            )
+            skipped.append(
+                {
+                    "command": check["command"],
+                    "status": check["status"],
+                    "reason": check["evidence"],
+                    "waived_by": "result required:false"
+                    if check.get("required", True) is False
+                    else f"resolve --optional {check['command'][0]}",
+                }
+            )
         require(
             args.merge and FULL_SHA.fullmatch(args.merge),
             "Supply the actual full merge SHA",
         )
         assignment["merge_sha"] = commit(repo, args.merge)
         assignment["reviewed_head"] = args.head
+        if skipped:
+            assignment["optional_skipped"] = skipped
     assignment["state"] = args.outcome
     assignment["resolution"] = args.evidence
 
@@ -344,6 +365,11 @@ def parser():
             )
             sub.add_argument("--head")
             sub.add_argument("--merge")
+            sub.add_argument(
+                "--optional",
+                action="append",
+                help="argv[0] of a check the assignment made optional; may be skipped with reason",
+            )
             sub.add_argument("--evidence", required=True)
         elif name == "close":
             sub.add_argument(
