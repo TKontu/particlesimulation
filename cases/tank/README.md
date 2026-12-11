@@ -27,6 +27,14 @@ on any mismatch. On a shared host, select the device by PCI bus order:
 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=1 cargo run --release -p particlesimulation -- run cases/tank/tank.json --out validation/runs/M0-002/run_record.json
 ```
 
+`run` advances the liquid with the WCSPH solver (M1-001) when the case has a `"wcsph"` block or
+`--advance` is given: `--end-time <s>` (settled time), `--damping-time <s>` (velocity relaxation
+time, 0 = off) and `--no-damping`. Every step rebuilds the neighbour lists on the same device buffers.
+The record (schema v2) adds pressure samples against ρ0·g·d, the residual velocity against its
+threshold, initial and final count and mass, steps, simulated and wall time and peak device memory.
+The command exits non-zero when acceptance is not met, after it has written the record. See
+`cases/hydrostatic/README.md`.
+
 Tests. Host-only (no GPU needed), then GPU tests (`tests/gpu_*.rs`, behind the `gpu` feature; ordinal 0 is
 the first visible device):
 

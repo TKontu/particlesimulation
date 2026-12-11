@@ -1,0 +1,26 @@
+{
+  "tank_length_x_m": 0.05,
+  "tank_width_y_m": 0.05,
+  "tank_height_m": 0.12,
+  "fill_height_m": 0.1,
+  "spacing_m": 0.0025,
+  "density_kg_m3": 1000.0,
+  "max_particles": 200000,
+  "wcsph": {
+    "h_ratio": 1.5,
+    "sound_speed_factor": 10.0,
+    "viscosity_pa_s": 0.001,
+    "gravity_m_s2": 9.81,
+    "wall_layers": 3,
+    "cfl": 0.25,
+    "damping_time_s": 0.05,
+    "damping_end_s": 1.0,
+    "end_time_s": 1.5,
+    "sample_depth_fractions": [0.25, 0.5, 0.75],
+    "residual_velocity_fraction": 0.01,
+    "pressure_tolerance": 0.02,
+    "max_neighbours": 192,
+    "hydrostatic_init": true,
+    "riemann_dissipation_limiter": false
+  }
+}
