@@ -227,10 +227,30 @@ def resolve(repo, root, manifest, args):
         # check (result "required": false, or named with --optional) may instead be
         # skipped/unavailable with a stated reason. It is recorded as skipped, never a pass.
         optional = set(args.optional or [])
+        # Operator ruling R14/A1 (2026-12-11): a ruling may accept a merge whose named
+        # required check failed. The check stays recorded as failed, never a pass, and the
+        # resolution must name the ruling and a follow-up item.
+        accepted = set(args.accept_failed or [])
+        require(
+            not accepted or (text(args.ruling) and text(args.follow_up)),
+            "--accept-failed needs --ruling and --follow-up",
+        )
         skipped = []
+        failed = []
         for check in result["checks"]:
             is_optional = check.get("required", True) is False or check["command"][0] in optional
             if check["status"] == "passed":
+                continue
+            if check["status"] == "failed" and check["command"][0] in accepted:
+                failed.append(
+                    {
+                        "command": check["command"],
+                        "status": "failed",
+                        "evidence": check["evidence"],
+                        "accepted_by_ruling": args.ruling,
+                        "follow_up": args.follow_up,
+                    }
+                )
                 continue
             require(
                 is_optional and check["status"] in {"skipped", "unavailable"},
@@ -254,6 +274,9 @@ def resolve(repo, root, manifest, args):
         assignment["reviewed_head"] = args.head
         if skipped:
             assignment["optional_skipped"] = skipped
+        if failed:
+            assignment["failed_accepted"] = failed
+            assignment["partial"] = True
     assignment["state"] = args.outcome
     assignment["resolution"] = args.evidence
 
@@ -386,6 +409,13 @@ def parser():
                 action="append",
                 help="argv[0] of a check the assignment made optional; may be skipped with reason",
             )
+            sub.add_argument(
+                "--accept-failed",
+                action="append",
+                help="argv[0] of a failed required check an operator ruling accepts; kept as failed",
+            )
+            sub.add_argument("--ruling", help="Ruling reference accepting the failed check")
+            sub.add_argument("--follow-up", help="Backlog item that follows up the failed check")
             sub.add_argument("--evidence", required=True)
         elif name == "close":
             sub.add_argument(
