@@ -1,0 +1,265 @@
+{
+  "case": {
+    "column_m": [
+      0.6,
+      0.3
+    ],
+    "density_kg_m3": 997.0,
+    "frame_times_s": [
+      0.0,
+      0.2,
+      0.3,
+      0.4,
+      0.6,
+      0.8,
+      1.0,
+      1.2
+    ],
+    "front_band_m": 0.01,
+    "max_particles": 2000000,
+    "probe_interval_steps": 1,
+    "probes": [
+      {
+        "name": "s1",
+        "x_m": 1.61,
+        "y_m": 0.003
+      },
+      {
+        "name": "s2",
+        "x_m": 1.61,
+        "y_m": 0.015
+      },
+      {
+        "name": "s3",
+        "x_m": 1.61,
+        "y_m": 0.03
+      },
+      {
+        "name": "s4",
+        "x_m": 1.61,
+        "y_m": 0.08
+      }
+    ],
+    "slab_layers": 10,
+    "sound_speed_m_s": 50.0,
+    "spacing_m": 0.005,
+    "tank_size_m": [
+      1.61,
+      0.6
+    ],
+    "wcsph": {
+      "cfl": 0.25,
+      "damping_end_s": 0.0,
+      "damping_time_s": 0.0,
+      "density_diffusion_delta": 0.1,
+      "end_time_s": 1.2,
+      "gravity_m_s2": 9.81,
+      "guard_interval_steps": 20,
+      "h_ratio": 1.5,
+      "hydrostatic_init": true,
+      "max_neighbours": 192,
+      "particle_shifting": 2.0,
+      "precision": "f64",
+      "pressure_tolerance": 0.02,
+      "residual_velocity_fraction": 0.01,
+      "riemann_dissipation_limiter": true,
+      "sample_depth_fractions": [
+        0.25,
+        0.5,
+        0.75
+      ],
+      "sound_speed_factor": 10.0,
+      "speed_guard_fraction": 0.1,
+      "tensile_pressure_floor_pa": -10000.0,
+      "viscosity_form": "morris",
+      "viscosity_pa_s": 0.00089,
+      "viscous_cfl": 0.125,
+      "wall_acceleration_pressure": false,
+      "wall_layers": 3,
+      "wall_pressure": "pair",
+      "wall_pressure_non_negative": true,
+      "wall_velocity": "mirror"
+    }
+  },
+  "case_fnv1a64": "989d5e108c06dc03",
+  "case_path": "cases/dam_break/lobovsky_h300_limiter_delta_shift_pairnn_tc10k.json",
+  "code_revision": "c289b70bd05b40306ff56910db41b2c77579414f",
+  "dam_break": {
+    "case_kind": "dam_break",
+    "derived": {
+      "c0_m_s": 50.0,
+      "depth_m": 0.3,
+      "dt_acoustic_s": 0.00003409090909090909,
+      "dt_body_force_s": 0.006912515795116638,
+      "dt_s": 0.00003409090909090909,
+      "dt_viscous_s": 7.876580056179775,
+      "h_m": 0.0075,
+      "particle_mass_kg": 0.00012462500000000003,
+      "pressure_scale_pa": 2934.171,
+      "residual_velocity_threshold_m_s": 0.0,
+      "steps": 35200,
+      "support_m": 0.015,
+      "wall_volume_m3": 1.2500000000000002e-7
+    },
+    "device_memory": {
+      "after_allocation_bytes": 103022592,
+      "method": "cuMemGetInfo free at context start minus minimum free observed (after allocation and every 5000 steps)",
+      "particles": 98880,
+      "peak_used_bytes": 298582016
+    },
+    "fluid_particles": 72000,
+    "front_reached_far_wall_s": 0.4574318181818182,
+    "gate_model": "instant removal at t = 0 (the experiment's gate takes ~0.1 s: known bias, delays the real front)",
+    "max_probe_pressure_pa": [
+      {
+        "max_pa": 111125.32841729748,
+        "name": "s1"
+      },
+      {
+        "max_pa": 89883.24842681341,
+        "name": "s2"
+      },
+      {
+        "max_pa": 27438.62076086695,
+        "name": "s3"
+      },
+      {
+        "max_pa": 17023.743202208512,
+        "name": "s4"
+      }
+    ],
+    "note": "run integrity only (the run errors on non-finite state, neighbour overflow or |u| > speed_guard_fraction c0); the metric comparison is validation/runs/M1-012/compare.py",
+    "params": {
+      "cfl": 0.25,
+      "damping_end_s": 0.0,
+      "damping_time_s": 0.0,
+      "density_diffusion_delta": 0.1,
+      "end_time_s": 1.2,
+      "gravity_m_s2": 9.81,
+      "guard_interval_steps": 20,
+      "h_ratio": 1.5,
+      "hydrostatic_init": true,
+      "max_neighbours": 192,
+      "particle_shifting": 2.0,
+      "precision": "f64",
+      "pressure_tolerance": 0.02,
+      "residual_velocity_fraction": 0.01,
+      "riemann_dissipation_limiter": true,
+      "sample_depth_fractions": [
+        0.25,
+        0.5,
+        0.75
+      ],
+      "sound_speed_factor": 10.0,
+      "speed_guard_fraction": 0.1,
+      "tensile_pressure_floor_pa": -10000.0,
+      "viscosity_form": "morris",
+      "viscosity_pa_s": 0.00089,
+      "viscous_cfl": 0.125,
+      "wall_acceleration_pressure": false,
+      "wall_layers": 3,
+      "wall_pressure": "pair",
+      "wall_pressure_non_negative": true,
+      "wall_velocity": "mirror"
+    },
+    "performance": {
+      "all_particle_steps_per_second": 764773.6201927084,
+      "all_particles": 98880,
+      "fluid_particles": 72000,
+      "gpu_stage_sum_s_estimate": 4526.29086480009,
+      "guard_interval_steps": 20,
+      "method": "GPU stages: CUDA event intervals on the steps that read the guard back (every guard_interval_steps, load-recording and last steps), mean per sampled step x steps; the sample over-represents load-recording steps (wall-load writes add to rates). Host stages: wall clock.",
+      "particle_steps_per_second": 556873.9952859528,
+      "particle_steps_per_second_definition": "fluid particles * steps / wall_time_s of the step loop (the M1-003 basis: 38 248 particles * 11 264 steps / 204 s ~ 2.1e6)",
+      "precision": "f64",
+      "stages": {
+        "collector": {
+          "fraction_of_wall": 0.00002173425811231209,
+          "kind": "gpu (CUDA events, sampled)",
+          "mean_ms_per_step": 0.0028100909673164343,
+          "total_s_estimate": 0.09891520204953849
+        },
+        "guard_readback": {
+          "kind": "host wall clock, every readback (includes the wait for the stream)",
+          "readbacks": 1760,
+          "total_s": 230.4911027630001
+        },
+        "integration": {
+          "fraction_of_wall": 0.17257205559824396,
+          "kind": "gpu (CUDA events, sampled)",
+          "mean_ms_per_step": 22.31238683841445,
+          "total_s_estimate": 785.3960167121887
+        },
+        "io": {
+          "kind": "host wall clock, run loop outside Solver::step (CSV rows, frames, wall-load readback, history)",
+          "total_s": 4314.88861241297
+        },
+        "neighbour_hash": {
+          "fraction_of_wall": 0.01662376369661478,
+          "kind": "gpu (CUDA events, sampled)",
+          "mean_ms_per_step": 2.1493389820468356,
+          "total_s_estimate": 75.65673216804862
+        },
+        "neighbour_list": {
+          "fraction_of_wall": 0.4083281154761441,
+          "kind": "gpu (CUDA events, sampled)",
+          "mean_ms_per_step": 52.794033413583584,
+          "total_s_estimate": 1858.349976158142
+        },
+        "neighbour_sort": {
+          "fraction_of_wall": 0.00032755524884363167,
+          "kind": "gpu (CUDA events, sampled)",
+          "mean_ms_per_step": 0.04235065403733064,
+          "total_s_estimate": 1.4907430221140385
+        },
+        "rates": {
+          "fraction_of_wall": 0.3966263861805191,
+          "kind": "gpu (CUDA events, sampled)",
+          "mean_ms_per_step": 51.28107982548801,
+          "total_s_estimate": 1805.0940098571778
+        },
+        "wall_kinematics": {
+          "fraction_of_wall": 0.000044927778397066664,
+          "kind": "gpu (CUDA events, sampled)",
+          "mean_ms_per_step": 0.0058088545559175225,
+          "total_s_estimate": 0.2044716803682968
+        }
+      },
+      "steps": 35200,
+      "timed_gpu_steps": 1760,
+      "wall_time_s": 4551.119322242
+    },
+    "probe_model": "pressure: Shepard mean of fluid p = c0^2 (rho - rho0) with weight W(r_xy) V_j over the gauge line along z (kernels/probes.cu); a gauge on the wall sees fluid on one side only. front: max x of fluid with y < front_band_m",
+    "probe_output": {
+      "approx_bytes": 3027286,
+      "bound": "one row of (2 + n_probes) numbers per sample; rows = steps / interval + 1",
+      "interval_steps": 1,
+      "path": "validation/runs/M1-017/lobovsky_h300_limiter_delta_shift_pairnn_tc10k_probes.csv",
+      "rate_hz": 29333.333333333332,
+      "rows": 35201
+    },
+    "simulated_time_s": 1.2,
+    "slab_thickness_m": 0.05,
+    "solver": "Riemann WCSPH (acoustic Riemann p*/u*, limiter per params), Wendland C2, linear EOS, viscosity per params.viscosity_form, symplectic Euler; gravity -y; periodic z slab (quasi-2-D)",
+    "stability": {
+      "max_speed_over_run_m_s": 4.073512312174459,
+      "speed_guard_m_s": 5.0
+    },
+    "steps": 35200,
+    "wall_model": "dummy particles on the fluid lattice: closed box (floor, lid, end walls), wall_layers thick, stationary, ghost velocity per params.wall_velocity; none along z (periodic)",
+    "wall_particles": 26880,
+    "wall_time_s": 4551.119322242
+  },
+  "device": {
+    "backend": "cuda",
+    "cuda_device_order": "PCI_BUS_ID",
+    "cuda_visible_devices": "3",
+    "name": "NVIDIA RTX A2000 12GB",
+    "ordinal": 0,
+    "pci_bus_id": "00000000:06:1c.0"
+  },
+  "elapsed_wall_time_s": 4551.473672738,
+  "schema": "particlesimulation.run_record.v4",
+  "stage": "dam_break",
+  "unix_time_s": 1797016642
+}
