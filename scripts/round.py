@@ -220,7 +220,16 @@ def resolve(repo, root, manifest, args):
                 is_optional and check["status"] in {"skipped", "unavailable"},
                 "Not all required checks passed",
             )
-            skipped.append({"command": check["command"], "reason": check["evidence"]})
+            skipped.append(
+                {
+                    "command": check["command"],
+                    "status": check["status"],
+                    "reason": check["evidence"],
+                    "waived_by": "result required:false"
+                    if check.get("required", True) is False
+                    else f"resolve --optional {check['command'][0]}",
+                }
+            )
         require(
             args.merge and FULL_SHA.fullmatch(args.merge),
             "Supply the actual full merge SHA",
