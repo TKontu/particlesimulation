@@ -8,7 +8,7 @@ table the variants ran interleaved on the same device. Base = 1fa1f1e. Final = t
 
 | step | result | kept |
 | --- | --- | --- |
-| 1. skip wall-particle neighbour lists | neighbour-list stage 2.1x faster (gear, hydrostatic), 1.16x (dam break, Adami), 1.07x (1.29M particles); physics bit-identical | yes |
+| 1. skip wall-particle neighbour lists | neighbour-list stage 1.9-2.1x faster (gear, hydrostatic), 1.16x (dam break, Adami), 1.07x (1.29M particles); physics bit-identical | yes |
 | 2. cell-sorted state (sorted traversal + gathered positions) | slower than step 1 in every case | no, reverted (negative result) |
 | 3. replace the stored neighbour list | not attempted this round | — (residual) |
 
