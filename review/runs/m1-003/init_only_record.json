@@ -1,0 +1,128 @@
+{
+  "case": {
+    "clearance_spacings": 0.5,
+    "density_kg_m3": 900.0,
+    "fill_height_m": 0.027,
+    "gear": {
+      "centre_m": [
+        0.0405,
+        0.0355,
+        0.01
+      ],
+      "face_width_m": 0.01,
+      "root_radius_m": 0.02,
+      "teeth": 12,
+      "tip_radius_m": 0.025,
+      "tooth_width_m": 0.005
+    },
+    "housing": {
+      "size_m": [
+        0.081,
+        0.07,
+        0.02
+      ]
+    },
+    "max_particles": 400000,
+    "omega_rad_s": 25.0,
+    "ramp_s": 0.05,
+    "report_fill_heights_m": [
+      0.019,
+      0.027
+    ],
+    "sound_speed_m_s": 12.0,
+    "spacing_m": 0.001,
+    "wcsph": {
+      "cfl": 0.25,
+      "damping_end_s": 1.0,
+      "damping_time_s": 0.0,
+      "end_time_s": 0.32,
+      "gravity_m_s2": 9.81,
+      "h_ratio": 1.5,
+      "hydrostatic_init": true,
+      "max_neighbours": 192,
+      "pressure_tolerance": 0.02,
+      "residual_velocity_fraction": 0.01,
+      "riemann_dissipation_limiter": false,
+      "sample_depth_fractions": [
+        0.25,
+        0.5,
+        0.75
+      ],
+      "sound_speed_factor": 10.0,
+      "viscosity_form": "monaghan_central",
+      "viscosity_pa_s": 0.09,
+      "viscous_cfl": 0.05,
+      "wall_acceleration_pressure": true,
+      "wall_layers": 3,
+      "wall_velocity": "mirror"
+    }
+  },
+  "case_fnv1a64": "1b8af925e4d0b04a",
+  "case_path": "cases/gear_sump/gear_sump.json",
+  "code_revision": "f71c374f2f51291c5a6c7b0cbbd5763354098ee2",
+  "fills": [
+    {
+      "difference_percent": -1.6853970675940575,
+      "excluded_by_clearance": 530,
+      "excluded_inside_gear": 1250,
+      "fill_height_m": 0.019,
+      "fluid_particles": 29000,
+      "gear_immersion_m": 0.008500000000000004,
+      "gear_immersion_over_tip_radius": 0.34000000000000014,
+      "gear_wall_particles": 11806,
+      "geometry_check": {
+        "fluid_particles": 29000,
+        "inside_gear": 0,
+        "inside_gear_deeper_than_spacing": 0,
+        "inside_housing_solid": 0,
+        "max_depth_inside_gear_m": null,
+        "min_fluid_wall_particle_distance_m": 0.001,
+        "min_gear_surface_distance_m": 0.0005000000000000013,
+        "min_housing_surface_distance_m": 0.0005,
+        "pass": true
+      },
+      "housing_wall_particles": 58512,
+      "immersed_gear_volume_m3": 1.2828560000000003e-6,
+      "nominal_definition": "(housing_x * housing_z * fill - gear profile area below fill (grid dp/50) * face width) * density",
+      "nominal_mass_kg": 0.0265474296,
+      "realised_definition": "fluid particle count * density * spacing^3",
+      "realised_mass_kg": 0.0261,
+      "wall_particles": 70318
+    },
+    {
+      "difference_percent": -3.1959901555930776,
+      "excluded_by_clearance": 1282,
+      "excluded_inside_gear": 4210,
+      "fill_height_m": 0.027,
+      "fluid_particles": 38248,
+      "gear_immersion_m": 0.016500000000000004,
+      "gear_immersion_over_tip_radius": 0.6600000000000001,
+      "gear_wall_particles": 11806,
+      "geometry_check": {
+        "fluid_particles": 38248,
+        "inside_gear": 0,
+        "inside_gear_deeper_than_spacing": 0,
+        "inside_housing_solid": 0,
+        "max_depth_inside_gear_m": null,
+        "min_fluid_wall_particle_distance_m": 0.0009999999999999974,
+        "min_gear_surface_distance_m": 0.0005000000000000013,
+        "min_housing_surface_distance_m": 0.0005,
+        "pass": true
+      },
+      "housing_wall_particles": 58512,
+      "immersed_gear_volume_m3": 4.22924e-6,
+      "nominal_definition": "(housing_x * housing_z * fill - gear profile area below fill (grid dp/50) * face width) * density",
+      "nominal_mass_kg": 0.03555968400000001,
+      "realised_definition": "fluid particle count * density * spacing^3",
+      "realised_mass_kg": 0.0344232,
+      "wall_particles": 70318
+    }
+  ],
+  "geometry_check_method": "per fluid particle: gear point-in-solid predicate and housing box predicate; minimum distance to wall particles via a uniform cell grid (edge 3 dp, 27 cells); minimum distance to the true gear surface via the boundary polygon (8192 + corner vertices)",
+  "host_time_s": 2.555587199,
+  "pass": true,
+  "schema": "particlesimulation.run_record.v4",
+  "stage": "gear_sump_init_only",
+  "unix_time_s": 1796972457,
+  "wall_acceleration_ratio_omega2_rtip_over_g": 1.5927624872579
+}

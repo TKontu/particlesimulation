@@ -16,6 +16,11 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r5-m1-003-gear-sump">
+      <small><time datetime="2026-12-11">11 Dec 2026</time> · Result · <a href="#r5-m1-003-gear-sump">Entry link</a></small>
+      <h2>M1-003: a simplified gear turns in an oil sump on the GPU</h2>
+      <p>Since the last entry, PR #13 was merged (main 2b93d68). A 12-tooth straight-sided gear (tip radius 25 mm) turns at 25 rad/s, partly immersed in an oil-like liquid in a closed box. The case is generated in code; there is no CAD. The initial liquid is checked outside every solid. The realised liquid mass is 1.7% and 3.2% below nominal at fill heights of 19 and 27 mm, because of the clearance kept around the gear. On an RTX A2000 the run covered 1.07 revolutions at full speed, with 38 248 fluid particles, in 204 s wall time and 130 MiB. Mass is conserved exactly and nothing went unstable (<a href="runs/m1-003/run_record.json">run record</a>, <a href="runs/m1-003/init_only_record.json">fill-height records</a>, <a href="runs/m1-003/NOTES.md">notes</a>; snapshots at <a href="runs/m1-003/frame_0_start.png">start</a>, <a href="runs/m1-003/frame_1_mid.png">middle</a> and <a href="runs/m1-003/frame_2_end.png">end</a>). Finding: at the end, 64 particles sit less than one particle spacing inside the gear. This comes from the wall model. That depth is now accepted, and the strict count is still recorded. The gear speed made a wall-acceleration correction necessary, and it was added. These are LLM-built measurements, not expert-reviewed. Next: M1-004, a collector and the fill-height comparison that completes the MVP. Feedback wanted: where should the collector opening sit (for example a side catch-pot at tip height)?</p>
+    </article>
     <article id="r4-m1-002-couette">
       <small><time datetime="2026-12-11">11 Dec 2026</time> · Result · <a href="#r4-m1-002-couette">Entry link</a></small>
       <h2>M1-002: the rotating cylinder matches Couette theory</h2>

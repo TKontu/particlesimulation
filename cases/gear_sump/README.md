@@ -24,5 +24,5 @@ python3 -I validation/runs/M1-003/render_frames.py /tmp/gear_frames validation/r
 ```
 
 `--fill-height <m>` overrides `fill_height_m` (and the report list), `--end-time <s>` overrides `wcsph.end_time_s`.
-The command exits non-zero, after writing the record, if a fluid particle is inside a solid (initially or at the end)
+The command exits non-zero, after writing the record, if a fluid particle is inside a solid initially, or at the end if one is non-finite, inside the housing solid or more than 1 dp inside the gear (shallower gear penetrations are counted in the record)
 or a fluid particle became non-finite. Neighbour overflow and |u| > 0.1·c0 stop the run with an error.
