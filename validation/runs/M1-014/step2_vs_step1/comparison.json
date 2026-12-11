@@ -1,0 +1,171 @@
+{
+ "gear19_f32": {
+  "base": [
+   {
+    "repeat": "r1",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 69571345.08914892,
+    "all_particles": 99318,
+    "steps": 5280,
+    "wall_time_s": 7.537572248,
+    "neighbour_list_ms": 0.8184442540246343,
+    "rates_ms": 0.6625082546046802
+   }
+  ],
+  "step1": [
+   {
+    "repeat": "r1",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 98041195.3819818,
+    "all_particles": 99318,
+    "steps": 5280,
+    "wall_time_s": 5.3487622009999995,
+    "neighbour_list_ms": 0.3981678734814364,
+    "rates_ms": 0.6588670483065976
+   }
+  ],
+  "step12": [
+   {
+    "repeat": "r1",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 90909398.70047274,
+    "all_particles": 99318,
+    "steps": 5280,
+    "wall_time_s": 5.76836991,
+    "neighbour_list_ms": 0.4922336527397708,
+    "rates_ms": 0.6525540951462019
+   }
+  ]
+ },
+ "gear19_f64": {
+  "base": [
+   {
+    "repeat": "r1",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 18644429.889618084,
+    "all_particles": 99318,
+    "steps": 5280,
+    "wall_time_s": 28.126311349,
+    "neighbour_list_ms": 2.420654610612176,
+    "rates_ms": 2.7043505014343694
+   }
+  ],
+  "step1": [
+   {
+    "repeat": "r1",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 23607257.60021529,
+    "all_particles": 99318,
+    "steps": 5280,
+    "wall_time_s": 22.213467099,
+    "neighbour_list_ms": 1.2757525167004629,
+    "rates_ms": 2.7427983188719463
+   }
+  ],
+  "step12": [
+   {
+    "repeat": "r1",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 21802138.901472017,
+    "all_particles": 99318,
+    "steps": 5280,
+    "wall_time_s": 24.052641916,
+    "neighbour_list_ms": 1.6190445017634016,
+    "rates_ms": 2.7433769967519877
+   }
+  ]
+ },
+ "dam_adami": {
+  "base": [
+   {
+    "repeat": "r1",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 5155608.770388145,
+    "all_particles": 98880,
+    "steps": 2934,
+    "wall_time_s": 56.271515726,
+    "neighbour_list_ms": 7.306243027148604,
+    "rates_ms": 8.096882271928852
+   }
+  ],
+  "step1": [
+   {
+    "repeat": "r1",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 5505136.784826067,
+    "all_particles": 98880,
+    "steps": 2934,
+    "wall_time_s": 52.698766868,
+    "neighbour_list_ms": 6.300521805172875,
+    "rates_ms": 7.882435260175848
+   }
+  ],
+  "step12": [
+   {
+    "repeat": "r1",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 5514748.580796239,
+    "all_particles": 98880,
+    "steps": 2934,
+    "wall_time_s": 52.606916843,
+    "neighbour_list_ms": 6.259167580377488,
+    "rates_ms": 7.88060017345714
+   }
+  ]
+ },
+ "hydro": {
+  "base": [],
+  "step1": [],
+  "step12": []
+ },
+ "target": {
+  "base": [
+   {
+    "repeat": "r1",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 5937532.720103814,
+    "all_particles": 1291650,
+    "steps": 367,
+    "wall_time_s": 79.837126353,
+    "neighbour_list_ms": 74.0615005493164,
+    "rates_ms": 102.47852486058285
+   }
+  ],
+  "step1": [
+   {
+    "repeat": "r1",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 6078103.948525872,
+    "all_particles": 1291650,
+    "steps": 367,
+    "wall_time_s": 77.990694798,
+    "neighbour_list_ms": 69.30145384135999,
+    "rates_ms": 101.81707763671875
+   }
+  ],
+  "step12": [
+   {
+    "repeat": "r1",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 5841871.455616239,
+    "all_particles": 1291650,
+    "steps": 367,
+    "wall_time_s": 81.144467762,
+    "neighbour_list_ms": 77.95184366326583,
+    "rates_ms": 101.85694764789783
+   }
+  ]
+ }
+}

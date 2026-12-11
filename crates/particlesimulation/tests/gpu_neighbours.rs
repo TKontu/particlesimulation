@@ -116,3 +116,26 @@ fn gpu_multi_block_matches_oracle() {
     let got = gpu_lists(&gpu, &mut s, &dev);
     assert_eq!(count_mismatches(&got, &oracle_neighbours(&pos, h)), 0);
 }
+
+/// M1-014: wall lists. FluidOnly(w) keeps fluid lists exact and gives walls (ids >= w) only their fluid
+/// neighbours; Skip(w) gives walls no list. Reference: the oracle, filtered.
+#[test]
+fn gpu_wall_lists_fluid_only_and_skip() {
+    let c = tank();
+    let plan = c.plan().unwrap();
+    let gpu = Gpu::new(0).unwrap();
+    let dev = gpu.fill(&plan, c.spacing_m).unwrap();
+    let pos = gpu.read_back(&dev).unwrap();
+    let h = 2.0 * c.spacing_m;
+    let w = plan.count / 2; // treat the upper half of the ids as walls
+    let full = oracle_neighbours(&pos, h);
+    let mut s = NeighbourSearch::new(&gpu, c.domain(), h, 128, plan.count).unwrap();
+    s.wall_lists = WallLists::FluidOnly(w);
+    let want: Vec<Vec<u32>> = full.iter().enumerate()
+        .map(|(i, v)| if i as u32 >= w { v.iter().copied().filter(|&j| j < w).collect() } else { v.clone() }).collect();
+    assert_eq!(count_mismatches(&gpu_lists(&gpu, &mut s, &dev), &want), 0);
+    s.wall_lists = WallLists::Skip(w);
+    let want: Vec<Vec<u32>> = full.iter().enumerate()
+        .map(|(i, v)| if i as u32 >= w { Vec::new() } else { v.clone() }).collect();
+    assert_eq!(count_mismatches(&gpu_lists(&gpu, &mut s, &dev), &want), 0);
+}
