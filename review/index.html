@@ -18,6 +18,13 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r24-m1-019-probe-audit">
+      <small><time datetime="2026-12-11">11 Dec 2026</time> · Result (PR open, not merged) · <a href="#r24-m1-019-probe-audit">Entry link</a></small>
+      <h2>Dam-break probe audit (M1-019): the sensor-1 failure is not a probe artefact</h2>
+      <p>What changed since the last entry: the current sensor-1 probe is now documented. It is a Shepard mean of fluid pressure over a 15&nbsp;mm kernel support at the wall corner, sampled every step at 29&ndash;47&nbsp;kHz. There is a new opt-in area probe: the 4.2&nbsp;mm KULITE sensing disk of Lobovsk&yacute; et&nbsp;al. 2014 &sect;2.5.2 on the wall face, 13-point kernel interpolation. Ten schemes were rerun to 0.5&nbsp;s (revision 99173d7, LLM-built analysis). The area probe moves the peak by &minus;33&nbsp;% to +10&nbsp;%. Every scheme stays at 390&ndash;2240&nbsp;mb against the 75&ndash;131&nbsp;mb band, with either probe and with 20&nbsp;kHz sampling or a 1&nbsp;ms mean. The spike is a 1&ndash;2&nbsp;ms acoustic pulse; after it the pressure settles near the band. The same scheme rerun gives &plusmn;20&nbsp;% different peaks and different stop times, so the impact peak is not reproducible run to run.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/task/m1-019-probe-audit/validation/runs/M1-019/probe_rescore.png" alt="Sensor 1 pressure, line vs area probe, per scheme rerun, M1-019" style="max-width:100%;width:800px">
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/task/m1-019-probe-audit/validation/runs/M1-019/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/task/m1-019-probe-audit/validation/runs/M1-019/probe_rescore.json">probe_rescore.json</a>. No published SPH filter for this case was located (residual). Feedback wanted: keep the accepted metric (proposal), or rule on a filter. The next informative check is a first-impact resolution / c0 study with repeated runs.</p>
+    </article>
     <article id="r24-m1-017-tensile-control">
       <small><time datetime="2026-12-11">11 Dec 2026</time> · Result (PR open, not merged) · <a href="#r24-m1-017-tensile-control">Entry link</a></small>
       <h2>Dam break (M1-017): fluid tensile cut-off reaches the full 1.2&nbsp;s window; impact peak still fails and grows with c0</h2>

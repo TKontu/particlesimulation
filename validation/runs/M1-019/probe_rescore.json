@@ -7,7 +7,559 @@
  "reference_median_mb": 91.44,
  "runs": [
   {
-   "label": "tc0",
+   "label": "limiter_delta@rerun",
+   "csv": "validation/runs/M1-019/lobovsky_h300_limiter_delta_area_probes.csv",
+   "rate_hz": 29334.0002711635,
+   "end_s": 0.5,
+   "line": {
+    "raw": {
+     "arrival_s": 0.46573942,
+     "peak_mb": 388.0858,
+     "peak_time_s": 0.46928479,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.465775,
+     "peak_mb": 387.92815,
+     "peak_time_s": 0.469275,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.46740983,
+     "peak_mb": 336.1044999999999,
+     "peak_time_s": 0.46965978,
+     "in_band": false
+    }
+   },
+   "area": {
+    "raw": {
+     "arrival_s": 0.4658076,
+     "peak_mb": 390.246,
+     "peak_time_s": 0.46928479,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.46582500000000004,
+     "peak_mb": 390.10425000000004,
+     "peak_time_s": 0.469275,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.46740983,
+     "peak_mb": 338.00337000000013,
+     "peak_time_s": 0.46965978,
+     "in_band": false
+    }
+   }
+  },
+  {
+   "label": "limiter_delta_shift@rerun",
+   "csv": "validation/runs/M1-019/lobovsky_h300_limiter_delta_shift_area_probes.csv",
+   "rate_hz": 29334.0002711635,
+   "end_s": 0.5,
+   "line": {
+    "raw": {
+     "arrival_s": 0.45333061,
+     "peak_mb": 1078.906,
+     "peak_time_s": 0.45643281,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.45332500000000003,
+     "peak_mb": 1078.906,
+     "peak_time_s": 0.456425,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.45356924,
+     "peak_mb": 884.7802600000006,
+     "peak_time_s": 0.45691007,
+     "in_band": false
+    }
+   },
+   "area": {
+    "raw": {
+     "arrival_s": 0.45418286,
+     "peak_mb": 1064.004,
+     "peak_time_s": 0.45643281,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.454175,
+     "peak_mb": 1064.004,
+     "peak_time_s": 0.456425,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.45455785,
+     "peak_mb": 856.3754733333334,
+     "peak_time_s": 0.45691007,
+     "in_band": false
+    }
+   }
+  },
+  {
+   "label": "limiter_delta_adami_nn@rerun",
+   "csv": "validation/runs/M1-019/lobovsky_h300_limiter_delta_adami_nn_area_probes.csv",
+   "rate_hz": 29334.0002711635,
+   "end_s": 0.49154565,
+   "line": {
+    "raw": {
+     "arrival_s": 0.4571487,
+     "peak_mb": 1052.848,
+     "peak_time_s": 0.46072817,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.457125,
+     "peak_mb": 1052.848,
+     "peak_time_s": 0.460725,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.4571487,
+     "peak_mb": 890.4689633333335,
+     "peak_time_s": 0.46113725,
+     "in_band": false
+    }
+   },
+   "area": {
+    "raw": {
+     "arrival_s": 0.45691007,
+     "peak_mb": 1052.928,
+     "peak_time_s": 0.46072817,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.456925,
+     "peak_mb": 1052.928,
+     "peak_time_s": 0.460725,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.45691007,
+     "peak_mb": 890.5325900000005,
+     "peak_time_s": 0.46113725,
+     "in_band": false
+    }
+   }
+  },
+  {
+   "label": "limiter_delta_shift_adami_nn@rerun",
+   "csv": "validation/runs/M1-019/lobovsky_h300_limiter_delta_shift_adami_nn_area_probes.csv",
+   "rate_hz": 29334.0002711635,
+   "end_s": 0.5,
+   "line": {
+    "raw": {
+     "arrival_s": 0.4464444,
+     "peak_mb": 1132.46,
+     "peak_time_s": 0.44879662,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.446425,
+     "peak_mb": 1132.392,
+     "peak_time_s": 0.44882500000000003,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.44675121,
+     "peak_mb": 1082.5226066666664,
+     "peak_time_s": 0.44930797,
+     "in_band": false
+    }
+   },
+   "area": {
+    "raw": {
+     "arrival_s": 0.4464444,
+     "peak_mb": 1166.412,
+     "peak_time_s": 0.44855799,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.446425,
+     "peak_mb": 1165.501,
+     "peak_time_s": 0.448525,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.44671712,
+     "peak_mb": 1049.2439466666667,
+     "peak_time_s": 0.44903525,
+     "in_band": false
+    }
+   }
+  },
+  {
+   "label": "limiter_delta_shift_pairnn@rerun",
+   "csv": "validation/runs/M1-019/lobovsky_h300_limiter_delta_shift_pairnn_area_probes.csv",
+   "rate_hz": 29334.0002711635,
+   "end_s": 0.5,
+   "line": {
+    "raw": {
+     "arrival_s": 0.45285334,
+     "peak_mb": 864.0297999999999,
+     "peak_time_s": 0.45520556,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.452875,
+     "peak_mb": 863.6883,
+     "peak_time_s": 0.455175,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.45316016,
+     "peak_mb": 810.6090600000003,
+     "peak_time_s": 0.45571692,
+     "in_band": false
+    }
+   },
+   "area": {
+    "raw": {
+     "arrival_s": 0.45360333,
+     "peak_mb": 952.9448,
+     "peak_time_s": 0.45598964,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.453625,
+     "peak_mb": 952.8245499999998,
+     "peak_time_s": 0.455975,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.45387605,
+     "peak_mb": 886.8008700000001,
+     "peak_time_s": 0.45639872,
+     "in_band": false
+    }
+   }
+  },
+  {
+   "label": "limiter_delta_shift_pairnn_tc0@rerun",
+   "csv": "validation/runs/M1-019/lobovsky_h300_limiter_delta_shift_pairnn_tc0_area_probes.csv",
+   "rate_hz": 29334.0002711635,
+   "end_s": 0.44722847,
+   "line": {
+    "raw": {
+     "arrival_s": 0.44218313,
+     "peak_mb": 1336.411,
+     "peak_time_s": 0.44583078,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.44217500000000004,
+     "peak_mb": 1336.411,
+     "peak_time_s": 0.445825,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.44248994,
+     "peak_mb": 1268.359933333334,
+     "peak_time_s": 0.44627395,
+     "in_band": false
+    }
+   },
+   "area": {
+    "raw": {
+     "arrival_s": 0.44214904,
+     "peak_mb": 1048.41,
+     "peak_time_s": 0.44566033,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.44212500000000005,
+     "peak_mb": 1048.235,
+     "peak_time_s": 0.44567500000000004,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.44245585,
+     "peak_mb": 1011.1487900000002,
+     "peak_time_s": 0.44620577,
+     "in_band": false
+    }
+   }
+  },
+  {
+   "label": "limiter_delta_shift_pairnn_tc10k@rerun",
+   "csv": "validation/runs/M1-019/lobovsky_h300_limiter_delta_shift_pairnn_tc10k_area_probes.csv",
+   "rate_hz": 29334.0002711635,
+   "end_s": 0.5,
+   "line": {
+    "raw": {
+     "arrival_s": 0.44528533,
+     "peak_mb": 1199.213,
+     "peak_time_s": 0.44971705,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.44527500000000003,
+     "peak_mb": 1199.213,
+     "peak_time_s": 0.44972500000000004,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.44559215,
+     "peak_mb": 1110.9495600000002,
+     "peak_time_s": 0.45016022,
+     "in_band": false
+    }
+   },
+   "area": {
+    "raw": {
+     "arrival_s": 0.4453876,
+     "peak_mb": 807.4391,
+     "peak_time_s": 0.44906934,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.445375,
+     "peak_mb": 807.4391,
+     "peak_time_s": 0.449075,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.44562624,
+     "peak_mb": 781.657826666667,
+     "peak_time_s": 0.44944433,
+     "in_band": false
+    }
+   }
+  },
+  {
+   "label": "limiter_delta_shift_pairnn_c80@rerun",
+   "csv": "validation/runs/M1-019/lobovsky_h300_limiter_delta_shift_pairnn_c80_area_probes.csv",
+   "rate_hz": 46933.99897008033,
+   "end_s": 0.36346785,
+   "line": null,
+   "area": null
+  },
+  {
+   "label": "limiter_delta_shift_pairnn_tc0_c80@rerun",
+   "csv": "validation/runs/M1-019/lobovsky_h300_limiter_delta_shift_pairnn_tc0_c80_area_probes.csv",
+   "rate_hz": 46933.99897008033,
+   "end_s": 0.5,
+   "line": {
+    "raw": {
+     "arrival_s": 0.44534879,
+     "peak_mb": 2239.045,
+     "peak_time_s": 0.44752205,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.445375,
+     "peak_mb": 2237.882666666667,
+     "peak_time_s": 0.447525,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.44566839,
+     "peak_mb": 1976.8495744680843,
+     "peak_time_s": 0.44803341,
+     "in_band": false
+    }
+   },
+   "area": {
+    "raw": {
+     "arrival_s": 0.44528487,
+     "peak_mb": 1983.3029999999999,
+     "peak_time_s": 0.4473516,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.44527500000000003,
+     "peak_mb": 1981.1915,
+     "peak_time_s": 0.44732500000000003,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.44558316,
+     "peak_mb": 1774.891574468085,
+     "peak_time_s": 0.44788426,
+     "in_band": false
+    }
+   }
+  },
+  {
+   "label": "limiter_delta_shift_adami_nn_tc0@rerun",
+   "csv": "validation/runs/M1-019/lobovsky_h300_limiter_delta_shift_adami_nn_tc0_area_probes.csv",
+   "rate_hz": 29334.0002711635,
+   "end_s": 0.45131929,
+   "line": {
+    "raw": {
+     "arrival_s": 0.44777391,
+     "peak_mb": 1489.3529999999998,
+     "peak_time_s": 0.44992159,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.44777500000000003,
+     "peak_mb": 1489.3529999999998,
+     "peak_time_s": 0.449925,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.44808073,
+     "peak_mb": 1365.337066666666,
+     "peak_time_s": 0.45046703,
+     "in_band": false
+    }
+   },
+   "area": {
+    "raw": {
+     "arrival_s": 0.447808,
+     "peak_mb": 1457.9589999999998,
+     "peak_time_s": 0.44992159,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.44782500000000003,
+     "peak_mb": 1457.9589999999998,
+     "peak_time_s": 0.449925,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.44811482,
+     "peak_mb": 1332.0773333333332,
+     "peak_time_s": 0.45046703,
+     "in_band": false
+    }
+   }
+  },
+  {
+   "label": "limiter_delta@M1-012",
+   "csv": "validation/runs/M1-012/lobovsky_h300_limiter_delta_probes.csv",
+   "rate_hz": 29333.333411555555,
+   "end_s": 0.51473864,
+   "line": {
+    "raw": {
+     "arrival_s": 0.46380682,
+     "peak_mb": 476.2233,
+     "peak_time_s": 0.46626136,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.46382500000000004,
+     "peak_mb": 475.20225000000005,
+     "peak_time_s": 0.466275,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.46404545,
+     "peak_mb": 354.00042333333323,
+     "peak_time_s": 0.46718182,
+     "in_band": false
+    }
+   }
+  },
+  {
+   "label": "limiter_delta_shift@M1-015",
+   "csv": "validation/runs/M1-015/lobovsky_h300_limiter_delta_shift_probes.csv",
+   "rate_hz": 29333.333411555555,
+   "end_s": 0.51882955,
+   "line": {
+    "raw": {
+     "arrival_s": 0.44792045,
+     "peak_mb": 1055.287,
+     "peak_time_s": 0.45017045,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.447925,
+     "peak_mb": 1055.287,
+     "peak_time_s": 0.45017500000000005,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.44822727,
+     "peak_mb": 941.3669933333334,
+     "peak_time_s": 0.45061364,
+     "in_band": false
+    }
+   }
+  },
+  {
+   "label": "limiter_delta_adami_nn@M1-016",
+   "csv": "validation/runs/M1-016/lobovsky_h300_limiter_delta_adami_nn_probes.csv",
+   "rate_hz": 29333.333411555555,
+   "end_s": 0.50451136,
+   "line": {
+    "raw": {
+     "arrival_s": 0.45582955,
+     "peak_mb": 815.8355,
+     "peak_time_s": 0.45917045,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.45582500000000004,
+     "peak_mb": 815.8355,
+     "peak_time_s": 0.459175,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.45582955,
+     "peak_mb": 641.0278499999997,
+     "peak_time_s": 0.45951136,
+     "in_band": false
+    }
+   }
+  },
+  {
+   "label": "limiter_delta_shift_adami_nn@M1-016",
+   "csv": "validation/runs/M1-016/lobovsky_h300_limiter_delta_shift_adami_nn_probes.csv",
+   "rate_hz": 29333.333411555555,
+   "end_s": 0.44860227,
+   "line": {
+    "raw": {
+     "arrival_s": 0.44365909,
+     "peak_mb": 1034.357,
+     "peak_time_s": 0.44740909,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.44367500000000004,
+     "peak_mb": 1033.908,
+     "peak_time_s": 0.447425,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.44396591,
+     "peak_mb": 985.2354199999999,
+     "peak_time_s": 0.44798864,
+     "in_band": false
+    }
+   }
+  },
+  {
+   "label": "limiter_delta_shift_pairnn@M1-016",
+   "csv": "validation/runs/M1-016/lobovsky_h300_limiter_delta_shift_pairnn_probes.csv",
+   "rate_hz": 29333.333411555555,
+   "end_s": 0.73973864,
+   "line": {
+    "raw": {
+     "arrival_s": 0.44389773,
+     "peak_mb": 1079.596,
+     "peak_time_s": 0.44815909,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.443875,
+     "peak_mb": 1078.942,
+     "peak_time_s": 0.44817500000000005,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.44420455,
+     "peak_mb": 997.6197433333328,
+     "peak_time_s": 0.4485,
+     "in_band": false
+    }
+   }
+  },
+  {
+   "label": "limiter_delta_shift_pairnn_tc0@M1-017",
    "csv": "validation/runs/M1-017/lobovsky_h300_limiter_delta_shift_pairnn_tc0_probes.csv",
    "rate_hz": 29333.333411555555,
    "end_s": 1.2,
@@ -28,6 +580,110 @@
      "arrival_s": 0.443625,
      "peak_mb": 1160.1752000000006,
      "peak_time_s": 0.44676136,
+     "in_band": false
+    }
+   }
+  },
+  {
+   "label": "limiter_delta_shift_pairnn_tc10k@M1-017",
+   "csv": "validation/runs/M1-017/lobovsky_h300_limiter_delta_shift_pairnn_tc10k_probes.csv",
+   "rate_hz": 29333.333411555555,
+   "end_s": 1.2,
+   "line": {
+    "raw": {
+     "arrival_s": 0.44382955,
+     "peak_mb": 1111.253,
+     "peak_time_s": 0.44815909,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.443825,
+     "peak_mb": 1110.0915,
+     "peak_time_s": 0.44817500000000005,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.44417045,
+     "peak_mb": 1017.221326666666,
+     "peak_time_s": 0.44846591,
+     "in_band": false
+    }
+   }
+  },
+  {
+   "label": "limiter_delta_shift_pairnn_c80@M1-017",
+   "csv": "validation/runs/M1-017/lobovsky_h300_limiter_delta_shift_pairnn_c80_probes.csv",
+   "rate_hz": 46933.33373383112,
+   "end_s": 0.52668324,
+   "line": {
+    "raw": {
+     "arrival_s": 0.44590909,
+     "peak_mb": 791.9630999999999,
+     "peak_time_s": 0.44801847,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.445925,
+     "peak_mb": 791.49055,
+     "peak_time_s": 0.448025,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.44622869,
+     "peak_mb": 700.2435574468086,
+     "peak_time_s": 0.44846591,
+     "in_band": false
+    }
+   }
+  },
+  {
+   "label": "limiter_delta_shift_pairnn_tc0_c80@M1-017",
+   "csv": "validation/runs/M1-017/lobovsky_h300_limiter_delta_shift_pairnn_tc0_c80_probes.csv",
+   "rate_hz": 46933.33373383112,
+   "end_s": 1.2,
+   "line": {
+    "raw": {
+     "arrival_s": 0.44578125,
+     "peak_mb": 2120.472,
+     "peak_time_s": 0.44772017,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.44577500000000003,
+     "peak_mb": 2118.929,
+     "peak_time_s": 0.44772500000000004,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.44607955,
+     "peak_mb": 1817.3121276595741,
+     "peak_time_s": 0.44821023,
+     "in_band": false
+    }
+   }
+  },
+  {
+   "label": "limiter_delta_shift_adami_nn_tc0@M1-017",
+   "csv": "validation/runs/M1-017/lobovsky_h300_limiter_delta_shift_adami_nn_tc0_probes.csv",
+   "rate_hz": 29333.333411555555,
+   "end_s": 0.44996591,
+   "line": {
+    "raw": {
+     "arrival_s": 0.44706818,
+     "peak_mb": 1285.758,
+     "peak_time_s": 0.44942045,
+     "in_band": false
+    },
+    "20kHz": {
+     "arrival_s": 0.447075,
+     "peak_mb": 1285.758,
+     "peak_time_s": 0.449425,
+     "in_band": false
+    },
+    "1ms": {
+     "arrival_s": 0.44740909,
+     "peak_mb": 1200.3287333333335,
+     "peak_time_s": 0.44996591,
      "in_band": false
     }
    }
