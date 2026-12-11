@@ -16,6 +16,11 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r4-m1-002-couette">
+      <small><time datetime="2026-12-11">11 Dec 2026</time> · Result · <a href="#r4-m1-002-couette">Entry link</a></small>
+      <h2>M1-002: the rotating cylinder matches Couette theory</h2>
+      <p>Since the last entry, PR #11 was merged (main c617a12). An inner cylinder rotating inside a fixed one, in a periodic axial slab, at Re 0.1. The velocity across the gap is within 0.23% of the analytic profile at 7 radii, and the inner torque within 0.52%, against a 3% tolerance. The outer torque is equal and opposite. 58 812 particles, 0.3 s simulated, 393 s wall time, 66 MiB on an RTX A2000 (<a href="runs/m1-002/run_record.json">run record</a>, <a href="runs/m1-002/NOTES.md">notes</a>, <a href="runs/m1-002/hydrostatic_regression_run_record.json">hydrostatic regression</a>). Finding that changes direction: the earlier viscosity form got the profile right but the torque 35% low, so torques now use a central pair force. Measured by LLM-built code, not expert-reviewed. Next: refine M1-003, a simplified gear in a sump. Feedback wanted: which gear geometry and speeds should the bundled case use?</p>
+    </article>
     <article id="r4-m1-002-started">
       <small><time datetime="2026-12-11">11 Dec 2026</time> · Plan · <a href="#r4-m1-002-started">Entry link</a></small>
       <h2>M1-002 started: a rotating cylinder with a Couette check</h2>
