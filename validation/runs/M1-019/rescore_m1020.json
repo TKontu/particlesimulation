@@ -1,0 +1,311 @@
+{
+ "basis": "LLM-built; M1-019 time treatments on validation/runs/M1-020/probes_raw.csv.gz; key = gauge offset from the wall particle line; null = no reading; peaks in mb",
+ "band_mb": [
+  75.06,
+  130.98
+ ],
+ "offsets": {
+  "0.00mm": null,
+  "1.25mm": null,
+  "2.50mm": {
+   "raw": {
+    "arrival_s": 0.4432109619914,
+    "peak_mb": 233.49728,
+    "peak_time_s": 0.4527274855174,
+    "in_band": false
+   },
+   "20kHz": {
+    "arrival_s": 0.44322500000000004,
+    "peak_mb": 233.49728,
+    "peak_time_s": 0.45272500000000004,
+    "in_band": false
+   },
+   "1ms": {
+    "arrival_s": 0.4518108882915,
+    "peak_mb": 167.73043999999697,
+    "peak_time_s": 0.4701106035135,
+    "in_band": false
+   }
+  },
+  "3.75mm": {
+   "raw": {
+    "arrival_s": 0.4306544185384,
+    "peak_mb": 353.95669000000004,
+    "peak_time_s": 0.4587638983259,
+    "in_band": false
+   },
+   "20kHz": {
+    "arrival_s": 0.44177500000000003,
+    "peak_mb": 352.35773,
+    "peak_time_s": 0.45877500000000004,
+    "in_band": false
+   },
+   "1ms": {
+    "arrival_s": 0.4417891866632,
+    "peak_mb": 257.09192931034505,
+    "peak_time_s": 0.4593964315668,
+    "in_band": false
+   }
+  },
+  "5.00mm": {
+   "raw": {
+    "arrival_s": 0.4288877124196,
+    "peak_mb": 500.5661,
+    "peak_time_s": 0.4303318029182,
+    "in_band": false
+   },
+   "20kHz": {
+    "arrival_s": 0.428875,
+    "peak_mb": 499.10777,
+    "peak_time_s": 0.430375,
+    "in_band": false
+   },
+   "1ms": {
+    "arrival_s": 0.4288877124196,
+    "peak_mb": 224.07639862068976,
+    "peak_time_s": 0.4593964315668,
+    "in_band": false
+   }
+  },
+  "6.25mm": {
+   "raw": {
+    "arrival_s": 0.4283394899258,
+    "peak_mb": 648.88869,
+    "peak_time_s": 0.4323919517622,
+    "in_band": false
+   },
+   "20kHz": {
+    "arrival_s": 0.428325,
+    "peak_mb": 643.41907,
+    "peak_time_s": 0.432375,
+    "in_band": false
+   },
+   "1ms": {
+    "arrival_s": 0.4283394899258,
+    "peak_mb": 523.9888571428571,
+    "peak_time_s": 0.4285366521909,
+    "in_band": false
+   }
+  },
+  "7.50mm": {
+   "raw": {
+    "arrival_s": 0.4277155570617,
+    "peak_mb": 577.6008400000001,
+    "peak_time_s": 0.4323648178483,
+    "in_band": false
+   },
+   "20kHz": {
+    "arrival_s": 0.427725,
+    "peak_mb": 577.15392,
+    "peak_time_s": 0.432375,
+    "in_band": false
+   },
+   "1ms": {
+    "arrival_s": 0.4277155570617,
+    "peak_mb": 407.15797833333346,
+    "peak_time_s": 0.4288877124196,
+    "in_band": false
+   }
+  },
+  "8.75mm": {
+   "raw": {
+    "arrival_s": 0.4272327771354,
+    "peak_mb": 523.77311,
+    "peak_time_s": 0.4303318029182,
+    "in_band": false
+   },
+   "20kHz": {
+    "arrival_s": 0.427225,
+    "peak_mb": 518.1221300000001,
+    "peak_time_s": 0.44677500000000003,
+    "in_band": false
+   },
+   "1ms": {
+    "arrival_s": 0.4272327771354,
+    "peak_mb": 381.99907000000013,
+    "peak_time_s": 0.4289493604345,
+    "in_band": false
+   }
+  },
+  "10.00mm": {
+   "raw": {
+    "arrival_s": 0.4268285558877,
+    "peak_mb": 529.9585,
+    "peak_time_s": 0.4303318029182,
+    "in_band": false
+   },
+   "20kHz": {
+    "arrival_s": 0.426825,
+    "peak_mb": 523.94668,
+    "peak_time_s": 0.430325,
+    "in_band": false
+   },
+   "1ms": {
+    "arrival_s": 0.4268285558877,
+    "peak_mb": 365.4803825806451,
+    "peak_time_s": 0.4290388309599,
+    "in_band": false
+   }
+  },
+  "11.25mm": {
+   "raw": {
+    "arrival_s": 0.426626351807,
+    "peak_mb": 533.38875,
+    "peak_time_s": 0.4303318029182,
+    "in_band": false
+   },
+   "20kHz": {
+    "arrival_s": 0.42662500000000003,
+    "peak_mb": 528.4203699999999,
+    "peak_time_s": 0.430325,
+    "in_band": false
+   },
+   "1ms": {
+    "arrival_s": 0.4267881229675,
+    "peak_mb": 399.8280023809524,
+    "peak_time_s": 0.4290965290882,
+    "in_band": false
+   }
+  },
+  "12.50mm": {
+   "raw": {
+    "arrival_s": 0.426626351807,
+    "peak_mb": 606.29834,
+    "peak_time_s": 0.4289187771853,
+    "in_band": false
+   },
+   "20kHz": {
+    "arrival_s": 0.42662500000000003,
+    "peak_mb": 602.23291,
+    "peak_time_s": 0.428875,
+    "in_band": false
+   },
+   "1ms": {
+    "arrival_s": 0.4269902555867,
+    "peak_mb": 566.6286840000002,
+    "peak_time_s": 0.428979523481,
+    "in_band": false
+   }
+  },
+  "13.75mm": {
+   "raw": {
+    "arrival_s": 0.4266668010452,
+    "peak_mb": 663.6353599999999,
+    "peak_time_s": 0.4289187771853,
+    "in_band": false
+   },
+   "20kHz": {
+    "arrival_s": 0.426675,
+    "peak_mb": 661.1023199999998,
+    "peak_time_s": 0.428925,
+    "in_band": false
+   },
+   "1ms": {
+    "arrival_s": 0.427030673683,
+    "peak_mb": 559.906485,
+    "peak_time_s": 0.4290388309599,
+    "in_band": false
+   }
+  },
+  "15.00mm": {
+   "raw": {
+    "arrival_s": 0.4267072458065,
+    "peak_mb": 661.45198,
+    "peak_time_s": 0.4289187771853,
+    "in_band": false
+   },
+   "20kHz": {
+    "arrival_s": 0.426725,
+    "peak_mb": 659.774415,
+    "peak_time_s": 0.428925,
+    "in_band": false
+   },
+   "1ms": {
+    "arrival_s": 0.4271115032304,
+    "peak_mb": 469.03855759999993,
+    "peak_time_s": 0.4290965290882,
+    "in_band": false
+   }
+  },
+  "16.25mm": {
+   "raw": {
+    "arrival_s": 0.4267881229675,
+    "peak_mb": 608.65669,
+    "peak_time_s": 0.4289187771853,
+    "in_band": false
+   },
+   "20kHz": {
+    "arrival_s": 0.426775,
+    "peak_mb": 607.2156200000001,
+    "peak_time_s": 0.428925,
+    "in_band": false
+   },
+   "1ms": {
+    "arrival_s": 0.4280587682103,
+    "peak_mb": 396.75118375000005,
+    "peak_time_s": 0.4292053135208,
+    "in_band": false
+   }
+  },
+  "17.50mm": {
+   "raw": {
+    "arrival_s": 0.4276760129637,
+    "peak_mb": 524.36266,
+    "peak_time_s": 0.4289187771853,
+    "in_band": false
+   },
+   "20kHz": {
+    "arrival_s": 0.427675,
+    "peak_mb": 523.3986600000001,
+    "peak_time_s": 0.428925,
+    "in_band": false
+   },
+   "1ms": {
+    "arrival_s": 0.4276760129637,
+    "peak_mb": 354.2045725,
+    "peak_time_s": 0.4292053135208,
+    "in_band": false
+   }
+  },
+  "18.75mm": {
+   "raw": {
+    "arrival_s": 0.4273541051366,
+    "peak_mb": 427.05267999999995,
+    "peak_time_s": 0.4289493604345,
+    "in_band": false
+   },
+   "20kHz": {
+    "arrival_s": 0.427375,
+    "peak_mb": 426.71426999999994,
+    "peak_time_s": 0.428925,
+    "in_band": false
+   },
+   "1ms": {
+    "arrival_s": 0.4274349993982,
+    "peak_mb": 300.5225809374999,
+    "peak_time_s": 0.4292053135208,
+    "in_band": false
+   }
+  },
+  "20.00mm": {
+   "raw": {
+    "arrival_s": 0.4273541051366,
+    "peak_mb": 340.31690000000003,
+    "peak_time_s": 0.4290093248373,
+    "in_band": false
+   },
+   "20kHz": {
+    "arrival_s": 0.427375,
+    "peak_mb": 340.26388,
+    "peak_time_s": 0.428975,
+    "in_band": false
+   },
+   "1ms": {
+    "arrival_s": 0.4276362547669,
+    "peak_mb": 249.2883124242424,
+    "peak_time_s": 0.4293098097124,
+    "in_band": false
+   }
+  }
+ }
+}

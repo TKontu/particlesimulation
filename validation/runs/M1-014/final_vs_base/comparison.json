@@ -1,0 +1,252 @@
+{
+ "gear19_f32": {
+  "base": [
+   {
+    "repeat": "r1",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 67822027.26801988,
+    "all_particles": 99318,
+    "steps": 5280,
+    "wall_time_s": 7.731987101,
+    "neighbour_list_ms": 0.8202808258079347,
+    "rates_ms": 0.6649932079608478
+   },
+   {
+    "repeat": "r2",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 67840595.55603285,
+    "all_particles": 99318,
+    "steps": 5280,
+    "wall_time_s": 7.72987082,
+    "neighbour_list_ms": 0.8299852707792842,
+    "rates_ms": 0.6783415890402265
+   }
+  ],
+  "final": [
+   {
+    "repeat": "r1",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 99137170.00915551,
+    "all_particles": 99318,
+    "steps": 5280,
+    "wall_time_s": 5.289630922,
+    "neighbour_list_ms": 0.39384514188009595,
+    "rates_ms": 0.6579073033635578
+   },
+   {
+    "repeat": "r2",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 98663601.18271519,
+    "all_particles": 99318,
+    "steps": 5280,
+    "wall_time_s": 5.315020268,
+    "neighbour_list_ms": 0.39316596729414804,
+    "rates_ms": 0.6572455254693826
+   }
+  ]
+ },
+ "gear19_f64": {
+  "base": [
+   {
+    "repeat": "r1",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 18196824.155155197,
+    "all_particles": 99318,
+    "steps": 5280,
+    "wall_time_s": 28.818162748,
+    "neighbour_list_ms": 2.4304902293465354,
+    "rates_ms": 2.717611816164219
+   },
+   {
+    "repeat": "r2",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 18451197.36137903,
+    "all_particles": 99318,
+    "steps": 5280,
+    "wall_time_s": 28.420867748,
+    "neighbour_list_ms": 2.4478482482559754,
+    "rates_ms": 2.7348772742079968
+   }
+  ],
+  "final": [
+   {
+    "repeat": "r1",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 23690305.646461215,
+    "all_particles": 99318,
+    "steps": 5280,
+    "wall_time_s": 22.135596215,
+    "neighbour_list_ms": 1.2670485831119798,
+    "rates_ms": 2.7344406019557606
+   },
+   {
+    "repeat": "r2",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 23677342.147528507,
+    "all_particles": 99318,
+    "steps": 5280,
+    "wall_time_s": 22.147715598,
+    "neighbour_list_ms": 1.267035346658844,
+    "rates_ms": 2.7343658258066035
+   }
+  ]
+ },
+ "dam_adami": {
+  "base": [
+   {
+    "repeat": "r1",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 5176705.087616574,
+    "all_particles": 98880,
+    "steps": 2934,
+    "wall_time_s": 56.042195777,
+    "neighbour_list_ms": 7.252440592058662,
+    "rates_ms": 8.067183228577075
+   },
+   {
+    "repeat": "r2",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 5144326.405884634,
+    "all_particles": 98880,
+    "steps": 2934,
+    "wall_time_s": 56.394928531,
+    "neighbour_list_ms": 7.29265326869731,
+    "rates_ms": 8.108876435935091
+   }
+  ],
+  "final": [
+   {
+    "repeat": "r1",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 5516182.639241449,
+    "all_particles": 98880,
+    "steps": 2934,
+    "wall_time_s": 52.593240466,
+    "neighbour_list_ms": 6.258646423313894,
+    "rates_ms": 7.866451373716601
+   },
+   {
+    "repeat": "r2",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 5519248.770506267,
+    "all_particles": 98880,
+    "steps": 2934,
+    "wall_time_s": 52.564023124,
+    "neighbour_list_ms": 6.266250451405843,
+    "rates_ms": 7.862327948719466
+   }
+  ]
+ },
+ "hydro": {
+  "base": [
+   {
+    "repeat": "r1",
+    "identical_record": true,
+    "identical_csv": null,
+    "all_particle_steps_per_second": 12186807.744690953,
+    "all_particles": 31276,
+    "steps": 4931,
+    "wall_time_s": 12.65482801,
+    "neighbour_list_ms": 1.0062407045087813,
+    "rates_ms": 1.436156825660523
+   },
+   {
+    "repeat": "r2",
+    "identical_record": true,
+    "identical_csv": null,
+    "all_particle_steps_per_second": 12154712.74291786,
+    "all_particles": 31276,
+    "steps": 4931,
+    "wall_time_s": 12.688243586,
+    "neighbour_list_ms": 1.013511103709555,
+    "rates_ms": 1.4410907331815574
+   }
+  ],
+  "final": [
+   {
+    "repeat": "r1",
+    "identical_record": true,
+    "identical_csv": null,
+    "all_particle_steps_per_second": 14952496.263482613,
+    "all_particles": 31276,
+    "steps": 4931,
+    "wall_time_s": 10.314127707,
+    "neighbour_list_ms": 0.5334854010780402,
+    "rates_ms": 1.4411962603584696
+   },
+   {
+    "repeat": "r2",
+    "identical_record": true,
+    "identical_csv": null,
+    "all_particle_steps_per_second": 14957760.683253152,
+    "all_particles": 31276,
+    "steps": 4931,
+    "wall_time_s": 10.310497625,
+    "neighbour_list_ms": 0.5333710748968974,
+    "rates_ms": 1.4411680176687927
+   }
+  ]
+ },
+ "target": {
+  "base": [
+   {
+    "repeat": "r1",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 5949763.426277785,
+    "all_particles": 1291650,
+    "steps": 367,
+    "wall_time_s": 79.673008158,
+    "neighbour_list_ms": 73.8137435913086,
+    "rates_ms": 102.26305268940173
+   },
+   {
+    "repeat": "r2",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 5951756.663874863,
+    "all_particles": 1291650,
+    "steps": 367,
+    "wall_time_s": 79.646325744,
+    "neighbour_list_ms": 73.77714016563014,
+    "rates_ms": 102.11495088276111
+   }
+  ],
+  "final": [
+   {
+    "repeat": "r1",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 6113667.155887171,
+    "all_particles": 1291650,
+    "steps": 367,
+    "wall_time_s": 77.537022856,
+    "neighbour_list_ms": 69.14425217477898,
+    "rates_ms": 101.1913026508532
+   },
+   {
+    "repeat": "r2",
+    "identical_record": true,
+    "identical_csv": true,
+    "all_particle_steps_per_second": 6114861.510692309,
+    "all_particles": 1291650,
+    "steps": 367,
+    "wall_time_s": 77.521878324,
+    "neighbour_list_ms": 68.96423580771999,
+    "rates_ms": 101.18101943166633
+   }
+  ]
+ }
+}

@@ -18,7 +18,7 @@ use cudarc::nvrtc::Ptx;
 use crate::collector::{Collector, DeviceCollector};
 use crate::pool::{DevicePool, PoolLayout};
 use crate::kinematics::RotatingBody;
-use crate::neighbours::{Domain, NeighbourSearch};
+use crate::neighbours::{Domain, NeighbourSearch, WallLists};
 use crate::{DeviceParticles, FillPlan, Gpu, TankCase, BLOCK_SIZE};
 
 pub const WCSPH_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/wcsph.ptx"));
@@ -641,6 +641,7 @@ impl Solver {
         if period_z > 0.0 { search.set_periodic_z(period_z)?; }
         search.use_f32 = prm.precision == Precision::F32;
         search.defer_overflow_check = true; // enforced at every guard readback in `step`
+        search.wall_lists = WallLists::FluidOnly(u32::try_from(fluid.len())?); // M1-014: wall kernels read fluid only
         search.update(gpu, &particles)?;
         search.check_overflow(gpu)?; // M1-010: the initial build is checked before any step runs (N > 1)
         let nf = fluid.len().max(1);
@@ -794,6 +795,9 @@ impl Solver {
             pool.emit(gpu, self.time_s, self.d.dt_s, &mut p.x, &mut p.y, &mut p.z, &mut self.vx, &mut self.vy, &mut self.vz, &mut self.rho, &mut self.removed)?;
         }
         self.timers.mark(&s, 0)?;
+        // M1-014: wall lists only when a wall kernel (Shepard ghost velocity, Adami pressure) reads them this step.
+        let wall_kernels = nw > 0 && (self.prm.wall_velocity == WallVelocity::Shepard || self.prm.wall_pressure == WallPressure::Adami);
+        self.search.wall_lists = if wall_kernels { WallLists::FluidOnly(n) } else { WallLists::Skip(n) };
         self.search.update_timed(gpu, &self.particles, Some(&mut self.timers))?;
         let (h, alpha, c0) = (self.d.h_m, wendland_alpha(self.d.h_m), self.d.c0_m_s);
         let (dt, damp) = (self.d.dt_s, self.damping_factor());
@@ -986,6 +990,7 @@ impl Solver {
     /// Wall pressures the next step would use in Adami mode (verification, tests/gpu_wcsph.rs): rebuilds the
     /// neighbour lists, runs `ps_wall_pressure` and reads back (index = wall id - n_fluid). No time advance.
     pub fn wall_pressure_preview(&mut self, gpu: &Gpu) -> Result<Vec<f64>, DynErr> {
+        self.search.wall_lists = WallLists::FluidOnly(self.n_fluid);
         self.search.update(gpu, &self.particles)?;
         if self.n_wall() == 0 { return Ok(Vec::new()); }
         self.launch_wall_pressure(gpu)?;

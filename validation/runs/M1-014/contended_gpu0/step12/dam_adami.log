@@ -1,0 +1,2 @@
+dam_break: 72000 fluid + 26880 wall particles (10 z layers), c0 = 50 m/s, dt = 3.408e-5 s, 2934 steps to t = 0.1 s, probes at 29340 Hz
+wrote run record /tmp/m1014/out/step12/dam_adami.json
