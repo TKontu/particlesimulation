@@ -82,6 +82,55 @@ pub struct WcsphParams {
     /// only; M1-012). 0 (default) keeps every earlier case unchanged. Remove the option, or make it the default,
     /// when a recorded scheme decision (M1-012 proposal) settles the density treatment.
     pub density_diffusion_delta: f64,
+    /// Particle shifting coefficient A (Lind et al. 2012: dr = -A h |u| dt grad C, tensile term, free-surface
+    /// treatment as Sun et al. 2017; kernels/wcsph.cu `ps_particle_shift`; M1-015). 0 (default) is off and keeps
+    /// every earlier case unchanged. Remove the option, or make it the default, when a recorded scheme decision
+    /// (M1-015 proposal) settles particle regularisation.
+    pub particle_shifting: f64,
+    /// Speed guard: a run stops when max |u| > speed_guard_fraction × c0 (0.1 default, the weakly compressible
+    /// assumption behind c0). The dam break also uses it as u_max in the acoustic time step. Raising it trades
+    /// compressibility error (Ma² ~ fraction²) for not stopping on a legitimate fast jet (M1-015 diagnosis).
+    /// Remove the option (keep 0.1) if no recorded scheme decision adopts another value.
+    pub speed_guard_fraction: f64,
+}
+
+/// Free-surface thresholds of particle shifting on the kernel completeness Gamma (bulk ~1): below
+/// `SHIFT_SURFACE_LO` no shift; below `SHIFT_SURFACE_HI` the normal component is removed.
+pub const SHIFT_SURFACE_LO: f64 = 0.4;
+pub const SHIFT_SURFACE_HI: f64 = 0.9;
+/// Cap on one step's shift, as a fraction of the particle spacing.
+pub const SHIFT_MAX_FRACTION: f64 = 0.05;
+
+/// One particle's shift (host oracle of `ps_particle_shift`): `nb` = (r_j - r_i, V_j) for neighbours within 2h,
+/// `v_i` = V_i, `u` = |u_i|. Returns (dr, Gamma).
+pub fn shift_displacement(nb: &[([f64; 3], f64)], v_i: f64, u: f64, h: f64, dp: f64, coef: f64, dt: f64) -> ([f64; 3], f64) {
+    let alpha = wendland_alpha(h);
+    let w_dp = wendland(dp, h);
+    let mut gam = v_i * alpha;
+    let (mut gg, mut gc) = ([0.0; 3], [0.0; 3]);
+    for (d, vj) in nb {
+        let r = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+        if r <= 1e-12 * h || r >= 2.0 * h { continue; }
+        let w = wendland(r, h);
+        gam += vj * w;
+        let g = -vj * wendland_dw(r, h) / r;
+        let t = 1.0 + 0.2 * (w / w_dp).powi(4);
+        for k in 0..3 { gg[k] += g * d[k]; gc[k] += g * t * d[k]; }
+    }
+    if gam < SHIFT_SURFACE_LO { return ([0.0; 3], gam); }
+    let dd = coef * h * u * dt;
+    let mut e: [f64; 3] = std::array::from_fn(|k| -dd * gc[k]);
+    if gam < SHIFT_SURFACE_HI {
+        let gn = (gg[0] * gg[0] + gg[1] * gg[1] + gg[2] * gg[2]).sqrt();
+        if gn == 0.0 { return ([0.0; 3], gam); }
+        let n: [f64; 3] = std::array::from_fn(|k| -gg[k] / gn);
+        let d = (0..3).map(|k| e[k] * n[k]).sum::<f64>();
+        for k in 0..3 { e[k] -= d * n[k]; }
+    }
+    let m = (e[0] * e[0] + e[1] * e[1] + e[2] * e[2]).sqrt();
+    let cap = SHIFT_MAX_FRACTION * dp;
+    if m > cap { for v in &mut e { *v *= cap / m; } }
+    (e, gam)
 }
 
 /// Arithmetic of the particle maths in the rates and neighbour kernels (kernels/wcsph.cu, neighbours.cu).
@@ -160,6 +209,8 @@ impl Default for WcsphParams {
             precision: Precision::F64,
             guard_interval_steps: 1,
             density_diffusion_delta: 0.0,
+            particle_shifting: 0.0,
+            speed_guard_fraction: 0.1,
         }
     }
 }
@@ -279,6 +330,12 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     if prm.guard_interval_steps == 0 || prm.guard_interval_steps > MAX_GUARD_INTERVAL {
         return Err(format!("wcsph.guard_interval_steps must be in 1..={MAX_GUARD_INTERVAL} (got {})", prm.guard_interval_steps));
     }
+    if !(prm.particle_shifting.is_finite() && prm.particle_shifting >= 0.0) {
+        return Err(format!("wcsph.particle_shifting must be >= 0 (got {})", prm.particle_shifting));
+    }
+    if !(prm.speed_guard_fraction > 0.0 && prm.speed_guard_fraction <= 0.3) {
+        return Err(format!("wcsph.speed_guard_fraction must be in (0, 0.3] (got {})", prm.speed_guard_fraction));
+    }
     Ok(())
 }
 
@@ -385,6 +442,8 @@ pub struct Solver {
     f_rates: CudaFunction,
     f_int: CudaFunction,
     f_kin: CudaFunction,
+    f_shift: CudaFunction,
+    f_apply_shift: CudaFunction,
     /// The prescribed motion of wall group 1 (None: all walls stationary).
     pub body: Option<RotatingBody>,
     /// Periodic length along z (0 = not periodic).
@@ -514,6 +573,8 @@ impl Solver {
             f_rates: module.load_function(match prm.precision { Precision::F64 => "ps_wcsph_rates", Precision::F32 => "ps_wcsph_rates_f32" })?,
             f_int: module.load_function("ps_wcsph_integrate")?,
             f_kin: module.load_function("ps_wall_kinematics")?,
+            f_shift: module.load_function("ps_particle_shift")?,
+            f_apply_shift: module.load_function("ps_apply_shift")?,
             gravity: [0.0, 0.0, -prm.gravity_m_s2],
             body, period_z, record_loads: false,
             prm, steps_done: 0, time_s: 0.0,
@@ -687,7 +748,18 @@ impl Solver {
                 .arg(&n).arg(&dt).arg(&damp).arg(&self.period_z).arg(&mut self.max_u2).arg(&mut self.non_finite).arg(&self.removed);
             b.launch(cfg(n))?;
         }
+        if self.prm.particle_shifting > 0.0 {
+            self.launch_shift(gpu)?;
+            let p = &mut self.particles;
+            // SAFETY: argument order/types match ps_apply_shift; shift buffers (ax/ay/az) hold n_fluid entries.
+            unsafe {
+                let mut b = s.launch_builder(&self.f_apply_shift);
+                b.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&self.ax).arg(&self.ay).arg(&self.az).arg(&n).arg(&self.period_z);
+                b.launch(cfg(n))?;
+            }
+        }
         self.timers.mark(&s, 5)?;
+        let p = &mut self.particles;
         if collect {
             let c = self.collector.as_mut().expect("collector");
             c.capture(gpu, &mut p.x, &mut p.y, &mut p.z, &mut self.vx, &mut self.vy, &mut self.vz, &mut self.removed, n)?;
@@ -715,10 +787,57 @@ impl Solver {
         if bad > 0 {
             return Err(format!("{bad} fluid particles became non-finite at step {}", self.steps_done).into());
         }
-        if umax > 0.1 * c0 {
-            return Err(format!("max |u| = {umax} m/s exceeds 0.1 c0 = {} m/s at step {}: sound speed assumption broken", 0.1 * c0, self.steps_done).into());
+        let fr = self.prm.speed_guard_fraction;
+        if umax > fr * c0 {
+            return Err(format!("max |u| = {umax} m/s exceeds {fr} c0 = {} m/s at step {}: sound speed assumption broken", fr * c0, self.steps_done).into());
         }
         Ok(umax)
+    }
+
+    /// Particle shift of every fluid particle from the current positions, velocities and the last neighbour
+    /// lists, into the ax/ay/az buffers (consumed by the integrator already; overwritten by the next rates).
+    fn launch_shift(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        let s = &gpu.stream;
+        let n = self.n_fluid;
+        let (h, m, vw) = (self.d.h_m, self.d.particle_mass_kg, self.d.wall_volume_m3);
+        let alpha = wendland_alpha(h);
+        let dp = vw.cbrt();
+        let w_dp = wendland(dp, h);
+        let max_shift = SHIFT_MAX_FRACTION * dp;
+        let max_nb = self.search.max_neighbours;
+        let p = &self.particles;
+        // SAFETY: argument order/types match ps_particle_shift; fluid buffers hold n_fluid entries, positions and
+        // neighbour lists cover fluid + wall ids.
+        unsafe {
+            let mut b = s.launch_builder(&self.f_shift);
+            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho).arg(&n)
+                .arg(&self.search.counts).arg(&self.search.list).arg(&max_nb).arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&self.period_z)
+                .arg(&self.prm.particle_shifting).arg(&self.d.dt_s).arg(&w_dp).arg(&SHIFT_SURFACE_LO).arg(&SHIFT_SURFACE_HI).arg(&max_shift)
+                .arg(&self.removed).arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
+            b.launch(cfg(n))?;
+        }
+        Ok(())
+    }
+
+    /// Shifts the next step would apply to the current state (verification, tests/gpu_wcsph.rs): rebuilds the
+    /// neighbour lists, runs `ps_particle_shift` and reads back. Does not move particles or advance time.
+    pub fn shift_preview(&mut self, gpu: &Gpu) -> Result<Vec<[f64; 3]>, DynErr> {
+        self.search.update(gpu, &self.particles)?;
+        self.launch_shift(gpu)?;
+        let s = &gpu.stream;
+        let (a, b, c) = (s.clone_dtoh(&self.ax)?, s.clone_dtoh(&self.ay)?, s.clone_dtoh(&self.az)?);
+        Ok((0..self.n_fluid as usize).map(|i| [a[i], b[i], c[i]]).collect())
+    }
+
+    /// Overwrite the fluid velocities (verification set-ups).
+    pub fn set_velocities(&mut self, gpu: &Gpu, v: &[[f64; 3]]) -> Result<(), DynErr> {
+        if v.len() != self.n_fluid as usize { return Err("set_velocities: length must equal n_fluid".into()); }
+        let s = &gpu.stream;
+        for (k, buf) in [&mut self.vx, &mut self.vy, &mut self.vz].into_iter().enumerate() {
+            let col: Vec<f64> = v.iter().map(|u| u[k]).collect();
+            s.memcpy_htod(&col, buf)?;
+        }
+        Ok(())
     }
 
     pub fn snapshot(&self, gpu: &Gpu) -> Result<Snapshot, DynErr> {
@@ -743,6 +862,54 @@ impl Solver {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Neighbours of the origin on a cubic lattice of spacing dp, with an optional hole half-space (y > cut).
+    fn lattice_nb(dp: f64, h: f64, offset: [f64; 3], y_cut: f64) -> Vec<([f64; 3], f64)> {
+        let mut v = Vec::new();
+        for i in -4i32..=4 { for j in -4i32..=4 { for k in -4i32..=4 {
+            if (i, j, k) == (0, 0, 0) { continue; }
+            let d = [i as f64 * dp - offset[0], j as f64 * dp - offset[1], k as f64 * dp - offset[2]];
+            if j as f64 * dp > y_cut { continue; }
+            if (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt() < 2.0 * h { v.push((d, dp.powi(3))); }
+        }}}
+        v
+    }
+
+    /// M1-015 shifting oracle: no shift on a uniform lattice or at rest; a displaced particle is pushed back
+    /// towards its lattice site; a free-surface particle moves only tangentially; the cap holds.
+    #[test]
+    fn particle_shift_oracle() {
+        let (dp, h, dt): (f64, f64, f64) = (0.005, 0.0075, 3.4e-5);
+        let v = dp.powi(3);
+        let (s, gam) = shift_displacement(&lattice_nb(dp, h, [0.0; 3], 1.0), v, 3.0, h, dp, 2.0, dt);
+        assert!(s.iter().all(|c| c.abs() < 1e-15), "uniform lattice: {s:?}");
+        assert!((gam - 1.0).abs() < 0.05, "bulk Gamma {gam}");
+        // Particle displaced +x by 0.2 dp: neighbours seen at d - offset; the shift points back (-x).
+        let off = [0.2 * dp, 0.0, 0.0];
+        let (s, _) = shift_displacement(&lattice_nb(dp, h, off, 1.0), v, 3.0, h, dp, 2.0, dt);
+        assert!(s[0] < 0.0 && s[1].abs() < 1e-15 && s[2].abs() < 1e-15, "{s:?}");
+        assert_eq!(shift_displacement(&lattice_nb(dp, h, off, 1.0), v, 0.0, h, dp, 2.0, dt).0, [0.0; 3], "at rest");
+        // Top layer of a free surface (no fluid above y = 0), displaced in x and y: Gamma ~0.5, no y shift.
+        let off = [0.2 * dp, -0.2 * dp, 0.0];
+        let (s, gam) = shift_displacement(&lattice_nb(dp, h, off, 0.0), v, 3.0, h, dp, 2.0, dt);
+        assert!(gam > SHIFT_SURFACE_LO && gam < SHIFT_SURFACE_HI, "surface Gamma {gam}");
+        assert!(s[0] < 0.0 && s[1].abs() < 0.1 * s[0].abs(), "mostly tangential: {s:?}");
+        // Displaced only along the normal (y): by symmetry the normal is y, so nothing is left after projection.
+        let (s, _) = shift_displacement(&lattice_nb(dp, h, [0.0, -0.2 * dp, 0.0], 0.0), v, 3.0, h, dp, 2.0, dt);
+        assert!(s.iter().all(|c| c.abs() < 1e-18), "no normal shift: {s:?}");
+        // Cap: a huge coefficient is limited to SHIFT_MAX_FRACTION dp.
+        let (s, _) = shift_displacement(&lattice_nb(dp, h, [0.2 * dp, 0.0, 0.0], 1.0), v, 3.0, h, dp, 1e9, dt);
+        assert!(((s[0] * s[0] + s[1] * s[1] + s[2] * s[2]).sqrt() - SHIFT_MAX_FRACTION * dp).abs() < 1e-15);
+    }
+
+    #[test]
+    fn shifting_and_guard_defaults_keep_earlier_cases() {
+        let d = WcsphParams::default();
+        assert_eq!((d.particle_shifting, d.speed_guard_fraction), (0.0, 0.1));
+        assert!(validate_run_controls(&WcsphParams { particle_shifting: -1.0, ..d.clone() }).is_err());
+        assert!(validate_run_controls(&WcsphParams { speed_guard_fraction: 0.0, ..d.clone() }).is_err());
+        assert!(validate_run_controls(&WcsphParams { speed_guard_fraction: 0.5, ..d }).is_err());
+    }
 
     /// Midpoint-rule radial integral of W over the support sphere must be 1.
     #[test]

@@ -1,0 +1,142 @@
+gq: granted 4fa15d8167 until 17:43, CUDA_VISIBLE_DEVICES=4
+LEASE_DEV=4
+   Compiling particlesimulation v0.1.0 (/work/particlesimulation-m1-015/crates/particlesimulation)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 50.88s
+     Running unittests src/lib.rs (target/debug/build/particlesimulation/68f31f7048bf691f/out/particlesimulation-68f31f7048bf691f)
+
+running 51 tests
+test collector::tests::frame_is_orthonormal_and_right_handed ... ok
+test collector::tests::one_step_traversal_is_captured_and_nearby_misses_are_not ... ok
+test couette::tests::analytic_profile_boundary_values_and_torque ... ok
+test collector::tests::curve_csv_has_header_and_kg_column ... ok
+test couette::tests::sample_radius_near_wall_rejected ... ok
+test collector::tests::mass_balance_after_removal ... ok
+test dam_break::tests::reading_is_the_shepard_ratio ... ok
+test gear_sump::tests::gear_predicate_tip_root_between_teeth_and_rotated ... ok
+test dam_break::tests::validation_rejects_thin_slab_and_slow_sound ... ok
+test kinematics::tests::point_acceleration_is_centripetal_plus_tangential ... ok
+test kinematics::tests::position_after_rotation_and_point_velocity ... ok
+test kinematics::tests::validation_rejects_bad_axis ... ok
+test neighbours::tests::cutoff_is_inclusive_and_self_excluded ... ok
+test neighbours::tests::oracle_refuses_large_inputs - should panic ... ok
+test neighbours::tests::mismatch_counting ... ok
+test pool::tests::outlet_hole_and_drain_decision ... ok
+test tests::rejects_nonpositive_spacing ... ok
+test pool::tests::pool_layout_and_parking ... ok
+test kinematics::tests::ramp_omega_and_angle ... ok
+test tank_drain::tests::steady_window_statistics ... ok
+test dam_break::tests::variants_differ_only_in_the_scheme_option ... ok
+test tests::zero_fill_gives_zero ... ok
+test pool::tests::emitter_lattice_area_and_points ... ok
+test tests::rejects_fill_outside_tank ... ok
+test tests::expected_positions_reference ... ok
+test tank_drain::tests::duplicate_ids_are_detected ... ok
+test tests::allocation_limit_checked ... ok
+test tests::reference_case_count_and_mass ... ok
+test wcsph::tests::performance_controls_default_parse_and_validate ... ok
+test wcsph::tests::shepard_ghost_velocity_rigid_rotation_is_stress_free ... ok
+test wcsph::tests::particle_shift_oracle ... ok
+test pool::tests::gauge_level ... ok
+test wcsph::tests::derived_time_step_and_threshold ... ok
+test wcsph::tests::eos_linear_round_trip ... ok
+test wcsph::tests::extrapolated_ghost_velocity_continues_linear_shear ... ok
+test wcsph::tests::ghost_velocity_rule ... ok
+test couette::tests::bundled_case_geometry ... ok
+test pool::tests::schedule_supplies_prescribed_flow ... ok
+test wcsph::tests::shepard_sample_of_uniform_field ... ok
+test wcsph::tests::shifting_and_guard_defaults_keep_earlier_cases ... ok
+test wcsph::tests::viscosity_forms_laplacian_and_angular_momentum ... ok
+test wcsph::tests::wall_load_torque_about_offset_axis ... ok
+test wcsph::tests::wendland_lattice_partition_of_unity ... ok
+test wcsph::tests::wendland_derivative_matches_finite_difference_and_vanishes_at_support ... ok
+test wcsph::tests::walls_surround_fluid_without_overlap ... ok
+test dam_break::tests::lobovsky_case_geometry ... ok
+test tank_drain::tests::bundled_cases_validate_and_cut_the_hole ... ok
+test gear_sump::tests::profile_area_and_distance ... ok
+test wcsph::tests::wendland_normalised ... ok
+test gear_sump::tests::geometry_check_rejects_overlapping_fixture ... ok
+test gear_sump::tests::fill_exclusion_and_realised_mass ... ok
+
+test result: ok. 51 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.39s
+
+     Running unittests src/main.rs (target/debug/build/particlesimulation/87d7983904c3f768/out/particlesimulation-87d7983904c3f768)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gpu_collector.rs (target/debug/build/particlesimulation/bca6609a316fbbed/out/gpu_collector-bca6609a316fbbed)
+
+running 2 tests
+test gpu_capture_matches_host_and_never_counts_twice ... ok
+test gpu_solver_removes_captured_particles_once_and_balances_mass ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+
+     Running tests/gpu_couette.rs (target/debug/build/particlesimulation/fe66a0d4a2064100/out/gpu_couette-fe66a0d4a2064100)
+
+running 2 tests
+test gpu_periodic_z_neighbours_match_minimum_image_oracle ... ok
+test gpu_moving_walls_follow_prescribed_rotation ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+
+     Running tests/gpu_fill.rs (target/debug/build/particlesimulation/dedde80dcc22d088/out/gpu_fill-dedde80dcc22d088)
+
+running 3 tests
+test gpu_reference_tank_positions ... ok
+test gpu_zero_fill ... ok
+test gpu_multi_block_partial_tail_visits_every_cell_once ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running tests/gpu_gear_sump.rs (target/debug/build/particlesimulation/33540e7dce4425b4/out/gpu_gear_sump-33540e7dce4425b4)
+
+running 1 test
+test gpu_gear_walls_rotate_and_fluid_stays_outside ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.47s
+
+     Running tests/gpu_neighbours.rs (target/debug/build/particlesimulation/519f457f110434c1/out/gpu_neighbours-519f457f110434c1)
+
+running 5 tests
+test gpu_overflow_is_an_error ... ok
+test gpu_update_after_move_on_live_buffers ... ok
+test gpu_fixture_isolated_boundary_and_cutoff ... ok
+test gpu_tank_matches_oracle ... ok
+test gpu_multi_block_matches_oracle ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+     Running tests/gpu_pool.rs (target/debug/build/particlesimulation/842b6332cbab6b24/out/gpu_pool-842b6332cbab6b24)
+
+running 1 test
+test slots_are_reused_with_unique_ids_and_the_ledger_closes_every_step has been running for over 60 seconds
+test slots_are_reused_with_unique_ids_and_the_ledger_closes_every_step ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 75.05s
+
+     Running tests/gpu_precision.rs (target/debug/build/particlesimulation/2845802b3c086dec/out/gpu_precision-2845802b3c086dec)
+
+running 3 tests
+test gpu_initial_build_overflow_raised_before_first_step ... ok
+test gpu_guard_interval_keeps_state_and_reports_interval_max ... ok
+test gpu_f32_rates_follow_f64 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.75s
+
+     Running tests/gpu_wcsph.rs (target/debug/build/particlesimulation/26e788e9d23c1c77/out/gpu_wcsph-26e788e9d23c1c77)
+
+running 3 tests
+test gpu_first_step_symmetric_layer ... ok
+test gpu_particle_shift_matches_oracle ... ok
+test gpu_bundled_tank_advances_and_conserves_particles ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+
+   Doc-tests particlesimulation
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

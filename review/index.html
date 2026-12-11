@@ -18,6 +18,13 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r22-m1-015-shifting">
+      <small><time datetime="2026-12-11">11 Dec 2026</time> · Result (PR open, not merged) · <a href="#r22-m1-015-shifting">Entry link</a></small>
+      <h2>Dam break (M1-015): particle shifting does not stabilise the run and doubles the impact peak; the 0.1&nbsp;c0 guard was right</h2>
+      <p>What changed since the last entry: opt-in particle shifting (Lind 2012, free-surface projection) and a configurable speed guard (defaults unchanged), revision 408e93c. Three Lobovsk&yacute; reruns with limiter + &delta;&nbsp;0.1 (LLM-built analysis): with shifting the front speed is 1.60 (pass), but the sensor 1 peak grows to 1055&ndash;1311&nbsp;mb (fail; 476 without). None reaches the 1.2&nbsp;s window (stops at 0.51&ndash;0.63&nbsp;s). Raising the guard to 0.2&nbsp;c0 does not help: the stop particles are single wall-adjacent particles blowing up, not a fast run-up jet.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/408e93c4c5f7d8d9faafa0910253be90ac1f0e19/validation/runs/M1-015/front_and_pressure.png" alt="Front position and sensor 1 pressure with and without particle shifting, M1-015" style="max-width:100%;width:800px">
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/408e93c4c5f7d8d9faafa0910253be90ac1f0e19/validation/runs/M1-015/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/408e93c4c5f7d8d9faafa0910253be90ac1f0e19/validation/runs/M1-015/comparison.json">comparison.json</a>. Proposal: keep the default scheme; next look at the wall treatment (negative pressures at wall particles). Feedback welcome on that direction.</p>
+    </article>
     <article id="r21-m1-012-result">
       <small><time datetime="2026-12-11">11 Dec 2026</time> · Result · <a href="#r21-m1-012-result">Entry link</a></small>
       <h2>Dam break (M1-012): front speed matches with limiter + &delta;-SPH, impact peak does not; particle shifting next</h2>
