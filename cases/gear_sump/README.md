@@ -29,7 +29,8 @@ or a fluid particle became non-finite. Neighbour overflow and |u| > 0.1·c0 stop
 
 ## Collector and fill-height comparison (M1-004)
 
-`gear_sump_collector.json` is `gear_sump.json` plus a `"collector"` block, `"start_angle_rad": 0.0` and `end_time_s` = 0.6027 s.
+`gear_sump_collector.json` is `gear_sump.json` plus a `"collector"` block, `"start_angle_rad": 0.0`, `end_time_s` = 0.6027 s and
+c0 = 15 m/s (at 12 m/s the 19 mm run stopped on |u| > 0.1·c0; see validation/runs/M1-004/NOTES.md).
 `gear_sump.json` itself is unchanged, so the M1-003 commands above still reproduce the M1-003 records.
 
 - Opening: the rectangle y = 45 mm, 63.5 mm ≤ x ≤ 80.5 mm, 0 ≤ z ≤ 20 mm (full housing depth), collection direction +y. It sits
