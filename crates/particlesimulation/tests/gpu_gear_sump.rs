@@ -19,7 +19,7 @@ fn gpu_gear_walls_rotate_and_fluid_stays_outside() {
     let body = c.body();
     let wg = WallGeometry { groups: st.groups.clone(), normals: vec![[0.0; 3]; st.walls.len()], depths: vec![0.0; st.walls.len()] };
     let rho = vec![c.density_kg_m3; st.fluid.len()];
-    let mut s = Solver::from_particles(&gpu, &st.fluid, &rho, &st.walls, &wg, st.domain, 0.0, Some(body), c.density_kg_m3, d, c.wcsph.clone()).unwrap();
+    let mut s = Solver::from_particles(&gpu, &st.fluid, &rho, &st.walls, &wg, st.domain, 0.0, &[body], c.density_kg_m3, d, c.wcsph.clone()).unwrap();
     assert!(s.prm.wall_acceleration_pressure);
     s.gravity = [0.0, -c.wcsph.gravity_m_s2, 0.0];
     let steps = 60;

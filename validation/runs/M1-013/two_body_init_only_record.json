@@ -1,0 +1,115 @@
+{
+  "case": {
+    "bodies": [
+      {
+        "label": "gear_left",
+        "omega_rad_s": 25.0,
+        "ramp_s": 0.05,
+        "shape": {
+          "gear": {
+            "centre_m": [
+              0.0355,
+              0.0355,
+              0.01
+            ],
+            "face_width_m": 0.01,
+            "root_radius_m": 0.02,
+            "teeth": 12,
+            "tip_radius_m": 0.025,
+            "tooth_width_m": 0.005
+          }
+        },
+        "start_angle_rad": 0.0
+      },
+      {
+        "label": "cylinder_right",
+        "omega_rad_s": -25.0,
+        "ramp_s": 0.05,
+        "shape": {
+          "cylinder": {
+            "centre_m": [
+              0.0945,
+              0.0355,
+              0.01
+            ],
+            "length_m": 0.01,
+            "radius_m": 0.02
+          }
+        },
+        "start_angle_rad": 0.0
+      }
+    ],
+    "clearance_spacings": 0.5,
+    "density_kg_m3": 900.0,
+    "fill_height_m": 0.027,
+    "housing": {
+      "size_m": [
+        0.13,
+        0.07,
+        0.02
+      ]
+    },
+    "max_particles": 600000,
+    "sample_every_steps": 200,
+    "sound_speed_m_s": 15.0,
+    "spacing_m": 0.001,
+    "wcsph": {
+      "cfl": 0.25,
+      "damping_end_s": 1.0,
+      "damping_time_s": 0.0,
+      "density_diffusion_delta": 0.0,
+      "end_time_s": 0.12,
+      "gravity_m_s2": 9.81,
+      "guard_interval_steps": 1,
+      "h_ratio": 1.5,
+      "hydrostatic_init": true,
+      "max_neighbours": 192,
+      "particle_shifting": 0.0,
+      "precision": "f64",
+      "pressure_tolerance": 0.02,
+      "residual_velocity_fraction": 0.01,
+      "riemann_dissipation_limiter": false,
+      "sample_depth_fractions": [
+        0.25,
+        0.5,
+        0.75
+      ],
+      "sound_speed_factor": 10.0,
+      "speed_guard_fraction": 0.1,
+      "viscosity_form": "monaghan_central",
+      "viscosity_pa_s": 0.09,
+      "viscous_cfl": 0.05,
+      "wall_acceleration_pressure": true,
+      "wall_layers": 3,
+      "wall_pressure": "pair",
+      "wall_pressure_non_negative": false,
+      "wall_velocity": "mirror"
+    }
+  },
+  "case_fnv1a64": "219d7bb3143afedf",
+  "case_path": "cases/two_body/two_gears.json",
+  "code_revision": "1fa1f1e789c7e2158f2077d8dc6cf36d31d5a970-dirty",
+  "pass": true,
+  "scene": {
+    "body_wall_particles": [
+      {
+        "label": "gear_left",
+        "walls": 11806
+      },
+      {
+        "label": "cylinder_right",
+        "walls": 8944
+      }
+    ],
+    "excluded_by_clearance": 2102,
+    "excluded_inside_bodies": 7210,
+    "fluid_inside_bodies": 0,
+    "fluid_particles": 60888,
+    "housing_wall_particles": 86736,
+    "realised_mass_kg": 0.054799200000000006,
+    "wall_particles": 107486
+  },
+  "schema": "particlesimulation.run_record.v4",
+  "stage": "scene_init_only",
+  "unix_time_s": 1797020620
+}

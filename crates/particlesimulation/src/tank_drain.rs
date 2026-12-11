@@ -275,7 +275,7 @@ pub fn build_solver(gpu: &Gpu, case: &TankDrainCase) -> Result<(Solver, InitialS
         if i < st.fluid.len() && case.wcsph.hydrostatic_init { eos_density(rho0 * g * (case.initial_fill_m - st.fluid[i][2]), rho0, d.c0_m_s) } else { rho0 }
     }).collect();
     let wg = WallGeometry { groups: vec![0; st.walls.len()], normals: vec![[0.0; 3]; st.walls.len()], depths: vec![0.0; st.walls.len()] };
-    let mut solver = Solver::from_particles(gpu, &slots, &rho_init, &st.walls, &wg, st.domain, 0.0, None, rho0, d, case.wcsph.clone())?;
+    let mut solver = Solver::from_particles(gpu, &slots, &rho_init, &st.walls, &wg, st.domain, 0.0, &[], rho0, d, case.wcsph.clone())?;
     solver.gravity = [0.0, 0.0, -g];
     let layout = PoolLayout::new(n0, cap)?;
     let pool = DevicePool::new(gpu, &layout, n0, parking, st.bounds, case.spacing_m, rho0, &case.emitters, &case.outlets, &case.gauges)?;

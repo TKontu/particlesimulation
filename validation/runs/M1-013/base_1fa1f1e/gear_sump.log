@@ -1,0 +1,3 @@
+gear_sump: fill 0.027 m, 38248 fluid + 70318 wall (58512 housing, 11806 gear) particles, dt = 2.841e-5 s, 11264 steps to t = 0.32 s (1.07 rev at full speed)
+wrote run record /tmp/m1013/base/gear_sump.json
+gear_sump acceptance: {"collector_mass_balance_and_count":true,"no_fluid_inside_solids_at_end_strict":false,"no_fluid_past_wall_layer_at_end":true,"no_non_finite":true,"pass":true}

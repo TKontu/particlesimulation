@@ -1,0 +1,2 @@
+wcsph: 16000 fluid + 15276 wall particles, dt = 6.084e-5 s, 24653 steps to t = 1.5 s; threshold max|u| <= 9.9045e-3 m/s
+wrote run record validation/runs/M1-013/hydrostatic_run_record.json

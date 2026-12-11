@@ -87,7 +87,7 @@ fn gpu_solver_removes_captured_particles_once_and_balances_mass() {
                       pressure_scale_pa: 0.0, residual_velocity_threshold_m_s: 0.0 };
     let dom = Domain { min: [-0.05; 3], max: [0.05; 3] };
     let wg = WallGeometry::default();
-    let mut s = Solver::from_particles(&gpu, &fluid, &vec![1000.0; nf], &[], &wg, dom, 0.0, None, 1000.0, d, prm).unwrap();
+    let mut s = Solver::from_particles(&gpu, &fluid, &vec![1000.0; nf], &[], &wg, dom, 0.0, &[], 1000.0, d, prm).unwrap();
     s.gravity = [0.0, 100.0, 0.0];
     s.attach_collector(&gpu, opening(), dom.max[0]).unwrap();
     s.collector.as_mut().unwrap().active = true;

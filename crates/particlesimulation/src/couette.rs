@@ -190,7 +190,7 @@ pub fn run(gpu: &Gpu, case: &CouetteCase, mem_free_at_start: usize) -> Result<se
     let rho_init = vec![rho0; geo.fluid.len()];
     let body = case.body();
     let mut solver = Solver::from_particles(gpu, &geo.fluid, &rho_init, &geo.walls, &geo.wall, geo.domain, geo.length_z_m,
-        Some(body), rho0, d, case.wcsph.clone())?;
+        &[body], rho0, d, case.wcsph.clone())?;
     let mem_after_alloc = gpu.ctx.mem_get_info()?.0;
     let an = case.analytic();
     let mu = case.wcsph.viscosity_pa_s;

@@ -1,0 +1,318 @@
+//! General case schema (M1-013): one loader for every case file ([`CaseFile::parse`]), a [`Boundary`]
+//! interface for immersed solids, and an N-body lattice builder ([`lattice_state`]) that turns a box
+//! housing plus any number of (moving) solids into fluid and wall particles.
+//!
+//! Wall groups: 0 = stationary (housing), k >= 1 = the walls of body k - 1, moved by its
+//! [`RotatingBody`] in [`crate::wcsph::Solver::step`] (one launch per body over its wall span; the
+//! builder appends bodies one after another, so the spans are disjoint and the per-step kinematics work
+//! is O(n_wall) for any number of bodies).
+//!
+//! Production callers: `main.rs` parses every case file through [`CaseFile::parse`]; the
+//! `gear_sump` runner ([`crate::gear_sump::GearSumpCase::initial_state`]) and the `scene` runner
+//! ([`crate::scene`]) build their particles with [`lattice_state`]. Existing case blocks (`couette`,
+//! `gear_sump`, `dam_break`, `tank_drain`, plain tank) stay loadable unchanged; `scene` is the
+//! data-driven N-body block.
+use serde::{Deserialize, Serialize};
+
+use crate::gear_sump::{Gear, GearDistance, Housing};
+use crate::kinematics::RotatingBody;
+use crate::neighbours::Domain;
+
+/// Upper bound on bodies per case: the builder tests each lattice point against every body's bounding
+/// box once at initialisation (O(points x bodies)); the step cost does not depend on it.
+pub const MAX_BODIES: usize = 64;
+
+/// A solid immersed in the fluid lattice, at its rest pose (t = 0). [`Boundary::solid`] prepares the
+/// distance queries once per build (`cap`: distances >= cap may be returned as any value >= cap).
+pub trait Boundary {
+    fn label(&self) -> &str;
+    /// Prescribed motion (None: stationary solid, walls get group 0 semantics but their own group id).
+    fn motion(&self) -> Option<RotatingBody>;
+    fn solid(&self, cap: f64) -> Box<dyn Solid + '_>;
+    /// Point-in-solid test with the body turned by `angle` about its axis (geometry checks).
+    fn contains_turned(&self, p: [f64; 3], angle: f64) -> bool;
+}
+
+/// Prepared point queries of a [`Boundary`] at its rest pose.
+pub trait Solid {
+    /// Cheap bounding test: false only if p is farther than `margin` from the solid.
+    fn near(&self, p: [f64; 3], margin: f64) -> bool;
+    fn contains(&self, p: [f64; 3]) -> bool;
+    /// Unsigned distance to the surface (exact below the cap given to [`Boundary::solid`]).
+    fn distance(&self, p: [f64; 3]) -> f64;
+}
+
+fn turn_back(p: [f64; 3], c: [f64; 3], angle: f64) -> [f64; 3] {
+    if angle == 0.0 { return p; }
+    let (s, co) = angle.sin_cos();
+    let (x, y) = (p[0] - c[0], p[1] - c[1]);
+    [c[0] + co * x + s * y, c[1] - s * x + co * y, p[2]]
+}
+
+/// Shape of a scene body; extruded along z, centred on `centre_m`.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum Shape {
+    Gear(Gear),
+    Cylinder { centre_m: [f64; 3], radius_m: f64, length_m: f64 },
+}
+
+impl Shape {
+    pub fn centre(&self) -> [f64; 3] { match self { Shape::Gear(g) => g.centre_m, Shape::Cylinder { centre_m, .. } => *centre_m } }
+    /// Radius of the swept disc about the axis and the axial half length.
+    pub fn extent(&self) -> (f64, f64) {
+        match self { Shape::Gear(g) => (g.tip_radius_m, 0.5 * g.face_width_m), Shape::Cylinder { radius_m, length_m, .. } => (*radius_m, 0.5 * length_m) }
+    }
+    pub fn validate(&self) -> Result<(), String> {
+        match self {
+            Shape::Gear(g) => g.validate(),
+            Shape::Cylinder { centre_m, radius_m, length_m } => {
+                if !(radius_m.is_finite() && *radius_m > 0.0 && length_m.is_finite() && *length_m > 0.0 && centre_m.iter().all(|v| v.is_finite())) {
+                    return Err("cylinder: radius_m, length_m must be finite and > 0, centre_m finite".into());
+                }
+                Ok(())
+            }
+        }
+    }
+}
+
+/// One body of a data-driven case: a shape, a starting angle about +z and an optional rotation about
+/// the shape's own z axis.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BodySpec {
+    pub label: String,
+    pub shape: Shape,
+    /// Starting angle [rad] about +z through the shape centre, applied before the fill.
+    #[serde(default)]
+    pub start_angle_rad: f64,
+    /// Final angular speed [rad/s] about +z and linear ramp [s]; absent = stationary.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub omega_rad_s: Option<f64>,
+    #[serde(default)]
+    pub ramp_s: f64,
+}
+
+impl BodySpec {
+    pub fn validate(&self) -> Result<(), String> {
+        self.shape.validate().map_err(|e| format!("body {}: {e}", self.label))?;
+        if !self.start_angle_rad.is_finite() || !(self.ramp_s >= 0.0 && self.ramp_s.is_finite()) || self.omega_rad_s.is_some_and(|w| !w.is_finite()) {
+            return Err(format!("body {}: start_angle_rad, omega_rad_s finite and ramp_s >= 0", self.label));
+        }
+        Ok(())
+    }
+}
+
+/// Distance queries of a [`BodySpec`] (starting angle folded in).
+struct BodySolid<'a> {
+    spec: &'a BodySpec,
+    gear: Option<GearDistance<'a>>,
+}
+
+impl BodySolid<'_> {
+    fn rest(&self, p: [f64; 3]) -> [f64; 3] { turn_back(p, self.spec.shape.centre(), self.spec.start_angle_rad) }
+}
+
+impl Solid for BodySolid<'_> {
+    fn near(&self, p: [f64; 3], margin: f64) -> bool {
+        let c = self.spec.shape.centre();
+        let (r, hz) = self.spec.shape.extent();
+        ((p[0] - c[0]).powi(2) + (p[1] - c[1]).powi(2)).sqrt() <= r + margin && (p[2] - c[2]).abs() <= hz + margin
+    }
+    fn contains(&self, p: [f64; 3]) -> bool {
+        let q = self.rest(p);
+        match &self.spec.shape {
+            Shape::Gear(g) => g.contains(q),
+            Shape::Cylinder { centre_m: c, radius_m, length_m } =>
+                ((q[0] - c[0]).powi(2) + (q[1] - c[1]).powi(2)).sqrt() <= *radius_m && (q[2] - c[2]).abs() <= 0.5 * length_m,
+        }
+    }
+    fn distance(&self, p: [f64; 3]) -> f64 {
+        let q = self.rest(p);
+        match (&self.spec.shape, &self.gear) {
+            (Shape::Gear(_), Some(gd)) => gd.distance(q),
+            (Shape::Cylinder { centre_m: c, radius_m, length_m }, _) => {
+                let dr = ((q[0] - c[0]).powi(2) + (q[1] - c[1]).powi(2)).sqrt() - radius_m;
+                let dz = (q[2] - c[2]).abs() - 0.5 * length_m;
+                if dr <= 0.0 && dz <= 0.0 { (-dr).min(-dz) } else { (dr.max(0.0).powi(2) + dz.max(0.0).powi(2)).sqrt() }
+            }
+            _ => unreachable!("gear distance prepared in solid()"),
+        }
+    }
+}
+
+impl Boundary for BodySpec {
+    fn label(&self) -> &str { &self.label }
+    fn motion(&self) -> Option<RotatingBody> {
+        self.omega_rad_s.map(|w| RotatingBody { origin_m: self.shape.centre(), axis: [0.0, 0.0, 1.0], omega_rad_s: w, ramp_s: self.ramp_s })
+    }
+    fn solid(&self, cap: f64) -> Box<dyn Solid + '_> {
+        let gear = match &self.shape { Shape::Gear(g) => Some(GearDistance::new(g, cap)), _ => None };
+        Box::new(BodySolid { spec: self, gear })
+    }
+    fn contains_turned(&self, p: [f64; 3], angle: f64) -> bool {
+        let s = BodySolid { spec: self, gear: None };
+        s.contains(turn_back(p, self.shape.centre(), angle))
+    }
+}
+
+/// Fluid and wall particles of a housing with N bodies.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LatticeState {
+    pub fluid: Vec<[f64; 3]>,
+    /// Housing walls first, then each body's walls in body order.
+    pub walls: Vec<[f64; 3]>,
+    /// 0 for housing walls, k + 1 for the walls of body k.
+    pub groups: Vec<u32>,
+    pub housing_walls: usize,
+    pub body_walls: Vec<usize>,
+    /// Lattice points in the fill region left empty because they were inside a body / within the clearance.
+    pub excluded_inside: usize,
+    pub excluded_clearance: usize,
+    pub domain: Domain,
+}
+
+/// Build the cell-centred lattice (spacing `dp`) of a closed box `housing` with `layers` wall layers
+/// outside it. Interior points inside a body become that body's wall particles if they lie within
+/// `layers · dp` of its surface; points where `fill(p)` holds become fluid unless they are inside a body
+/// or closer than `clearance` to any surface. A point inside several bodies belongs to the first.
+/// With one body this reproduces the M1-003 gear-sump builder point for point.
+pub fn lattice_state(housing: &Housing, dp: f64, layers: u32, clearance: f64, bodies: &[&dyn Boundary],
+                     fill: impl Fn([f64; 3]) -> bool) -> Result<LatticeState, String> {
+    if bodies.len() > MAX_BODIES { return Err(format!("{} bodies exceed MAX_BODIES = {MAX_BODIES}", bodies.len())); }
+    let n: [i64; 3] = std::array::from_fn(|d| (housing.size_m[d] / dp * (1.0 + 1e-9)).floor() as i64);
+    let [nx, ny, nz] = n;
+    let l = layers as i64;
+    let at = |i: i64, j: i64, k: i64| [(i as f64 + 0.5) * dp, (j as f64 + 0.5) * dp, (k as f64 + 0.5) * dp];
+    let shell = l as f64 * dp;
+    let margin = clearance.max(shell) + dp;
+    let solids: Vec<Box<dyn Solid + '_>> = bodies.iter().map(|b| b.solid(shell.max(clearance) + dp)).collect();
+    let (mut fluid, mut ex_in, mut ex_cl) = (Vec::new(), 0usize, 0usize);
+    let mut walls = Vec::new();
+    let mut body_walls: Vec<Vec<[f64; 3]>> = vec![Vec::new(); bodies.len()];
+    let mut near: Vec<usize> = Vec::with_capacity(bodies.len());
+    for k in -l..nz + l {
+        for j in -l..ny + l {
+            for i in -l..nx + l {
+                let p = at(i, j, k);
+                let interior = i >= 0 && i < nx && j >= 0 && j < ny && k >= 0 && k < nz;
+                if !interior { walls.push(p); continue; }
+                near.clear();
+                near.extend((0..solids.len()).filter(|&b| solids[b].near(p, margin)));
+                let filled = fill(p);
+                if let Some(&b) = near.iter().find(|&&b| solids[b].contains(p)) {
+                    if solids[b].distance(p) < shell { body_walls[b].push(p); }
+                    if filled { ex_in += 1; }
+                    continue;
+                }
+                if !filled { continue; }
+                let dist = near.iter().map(|&b| solids[b].distance(p)).fold(f64::INFINITY, f64::min);
+                if dist < clearance || housing.interior_distance(p) < clearance { ex_cl += 1; continue; }
+                fluid.push(p);
+            }
+        }
+    }
+    let housing_walls = walls.len();
+    let mut groups = vec![0u32; housing_walls];
+    let counts: Vec<usize> = body_walls.iter().map(Vec::len).collect();
+    for (b, bw) in body_walls.into_iter().enumerate() {
+        groups.extend(std::iter::repeat_n(b as u32 + 1, bw.len()));
+        walls.extend(bw);
+    }
+    let pad = shell;
+    let h = housing.size_m;
+    Ok(LatticeState {
+        fluid, walls, groups, housing_walls, body_walls: counts, excluded_inside: ex_in, excluded_clearance: ex_cl,
+        domain: Domain { min: [-pad; 3], max: [h[0] + pad, h[1] + pad, h[2] + pad] },
+    })
+}
+
+/// Every case file the CLI accepts, by its top-level block. Legacy blocks keep their M0/M1 schemas.
+#[derive(Debug, Clone)]
+pub enum CaseFile {
+    Couette(crate::couette::CouetteCase),
+    DamBreak(crate::dam_break::DamBreakCase),
+    TankDrain(crate::tank_drain::TankDrainCase),
+    GearSump(crate::gear_sump::GearSumpCase),
+    Scene(crate::scene::SceneCase),
+    /// Plain tank (M0-001 / M1-001 hydrostatic): the top level is the tank itself.
+    Tank(crate::TankCase),
+}
+
+impl CaseFile {
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let value: serde_json::Value = serde_json::from_str(text).map_err(|e| format!("invalid JSON: {e}"))?;
+        fn block<T: serde::de::DeserializeOwned>(v: &serde_json::Value, name: &str) -> Result<T, String> {
+            serde_json::from_value(v.clone()).map_err(|e| format!("invalid {name} case: {e}"))
+        }
+        Ok(if let Some(c) = value.get("couette") { CaseFile::Couette(block(c, "couette")?) }
+        else if let Some(c) = value.get("dam_break") { CaseFile::DamBreak(block(c, "dam_break")?) }
+        else if let Some(c) = value.get("tank_drain") { CaseFile::TankDrain(block(c, "tank_drain")?) }
+        else if let Some(c) = value.get("gear_sump") { CaseFile::GearSump(block(c, "gear_sump")?) }
+        else if let Some(c) = value.get("scene") { CaseFile::Scene(block(c, "scene")?) }
+        else { CaseFile::Tank(serde_json::from_str(text).map_err(|e| format!("invalid case: {e}"))?) })
+    }
+    pub fn kind(&self) -> &'static str {
+        match self {
+            CaseFile::Couette(_) => "couette", CaseFile::DamBreak(_) => "dam_break", CaseFile::TankDrain(_) => "tank_drain",
+            CaseFile::GearSump(_) => "gear_sump", CaseFile::Scene(_) => "scene", CaseFile::Tank(_) => "tank",
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn read(p: &str) -> String { std::fs::read_to_string(format!("{}/../../{p}", env!("CARGO_MANIFEST_DIR"))).unwrap() }
+
+    #[test]
+    fn every_bundled_case_file_parses() {
+        let root = format!("{}/../../cases", env!("CARGO_MANIFEST_DIR"));
+        let mut n = 0;
+        for dir in std::fs::read_dir(&root).unwrap() {
+            for f in std::fs::read_dir(dir.unwrap().path()).unwrap() {
+                let p = f.unwrap().path();
+                if p.extension().and_then(|e| e.to_str()) != Some("json") { continue; }
+                let c = CaseFile::parse(&std::fs::read_to_string(&p).unwrap()).unwrap_or_else(|e| panic!("{}: {e}", p.display()));
+                let want = p.parent().unwrap().file_name().unwrap().to_str().unwrap();
+                let want = match want { "hydrostatic" | "tank" => "tank", "two_body" => "scene", w => w };
+                assert_eq!(c.kind(), want, "{}", p.display());
+                n += 1;
+            }
+        }
+        assert!(n >= 29, "{n} case files");
+    }
+
+    #[test]
+    fn two_body_scene_case_builds_disjoint_contiguous_groups() {
+        let CaseFile::Scene(s) = CaseFile::parse(&read("cases/two_body/two_gears.json")).unwrap() else { panic!() };
+        let st = s.initial_state().unwrap();
+        assert_eq!(st.body_walls.len(), 2);
+        assert!(st.body_walls.iter().all(|&n| n > 100));
+        let spans = crate::wcsph::body_spans(&st.groups, 2).unwrap();
+        assert_eq!(spans[0], (st.housing_walls as u32, (st.housing_walls + st.body_walls[0]) as u32));
+        assert_eq!(spans[1].1 as usize, st.walls.len());
+        for (b, spec) in s.bodies.iter().enumerate() {
+            let sol = spec.solid(1.0);
+            assert!(st.fluid.iter().all(|p| !sol.contains(*p)), "fluid inside body {b}");
+        }
+    }
+
+    #[test]
+    fn cylinder_distance_and_containment() {
+        let b = BodySpec { label: "c".into(), shape: Shape::Cylinder { centre_m: [0.0; 3], radius_m: 1.0, length_m: 2.0 }, start_angle_rad: 0.3, omega_rad_s: None, ramp_s: 0.0 };
+        let s = b.solid(1.0);
+        assert!(s.contains([0.5, 0.0, 0.0]) && !s.contains([1.1, 0.0, 0.0]));
+        assert!((s.distance([0.5, 0.0, 0.0]) - 0.5).abs() < 1e-12);
+        assert!((s.distance([2.0, 0.0, 0.0]) - 1.0).abs() < 1e-12);
+        assert!((s.distance([0.0, 0.0, 0.9]) - 0.1).abs() < 1e-12);
+        assert!(b.motion().is_none());
+    }
+
+    #[test]
+    fn body_spans_reject_group_without_body() {
+        assert!(crate::wcsph::body_spans(&[0, 1, 2], 1).is_err());
+        assert_eq!(crate::wcsph::body_spans(&[0, 2, 2, 0], 2).unwrap(), vec![(0, 0), (1, 3)]);
+    }
+}
