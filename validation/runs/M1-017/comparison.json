@@ -1,0 +1,425 @@
+{
+  "basis": "metric and tolerances: validation/data/dam_break/README.md (LLM-built proposal, operator-accepted 2026-12-11); analysis LLM-built (R24/A1, M1-017; rules from M1-012); Lobovsky et al. 2014 Tables 1-2 (H = 300 mm, 100 repetitions)",
+  "runs": [
+    {
+      "partial_run_stopped_with_error": true,
+      "record": "partial:cases/dam_break/lobovsky_h300_limiter_delta_shift_pairnn.json:validation/runs/M1-016/lobovsky_h300_limiter_delta_shift_pairnn_probes.csv:3e84b76",
+      "code_revision": "3e84b76",
+      "scheme": {
+        "riemann_dissipation_limiter": true,
+        "density_diffusion_delta": 0.1,
+        "particle_shifting": 2.0,
+        "speed_guard_fraction": "default",
+        "wall_pressure": "pair",
+        "wall_pressure_non_negative": true,
+        "tensile_pressure_floor_pa": "default",
+        "viscosity_form": "default",
+        "wall_velocity": "default",
+        "precision": "default"
+      },
+      "spacing_m": 0.005,
+      "sound_speed_m_s": 50.0,
+      "probe_rate_hz": 29333.333411555555,
+      "front": {
+        "v_over_sqrt_gH": 1.6245100245811563,
+        "fit_t_star": [
+          1.0000686538880328,
+          2.614604480474064
+        ],
+        "samples": 8283,
+        "fit_rms_m": 0.00719395417290045,
+        "far_wall_t_star": 2.614799420436283,
+        "reference": 1.56,
+        "tolerance": [
+          1.4,
+          1.72
+        ],
+        "pass": true,
+        "rel_error": 0.04135257985971563
+      },
+      "end_t_star": 4.230115064055105,
+      "end_s": 0.73973864,
+      "full_window_reached": false,
+      "sensor1": {
+        "arrival_s": 0.44389773,
+        "arrival_t_star": 2.538380953809396,
+        "peak_pa": 107959.6,
+        "peak_mb": 1079.596,
+        "peak_time_s": 0.44815909,
+        "peak_t_star": 2.5627490781098405,
+        "peak_1ms_mean_mb": 997.6197433333328,
+        "band_mb": [
+          75.06,
+          130.98
+        ],
+        "reference_median_mb": 91.44,
+        "pass": false
+      },
+      "sensor3": {
+        "arrival_s": 0.45003409,
+        "arrival_t_star": 2.5734710619514627,
+        "peak_pa": 19318.93,
+        "peak_mb": 193.1893,
+        "peak_time_s": 0.45092045,
+        "peak_t_star": 2.5785396153369877,
+        "peak_1ms_mean_mb": 163.08648666666667,
+        "band_mb": [
+          39.79,
+          49.62
+        ],
+        "pass": false
+      },
+      "primary_pass": false
+    },
+    {
+      "partial_run_stopped_with_error": false,
+      "record": "validation/runs/M1-017/lobovsky_h300_limiter_delta_shift_pairnn_tc0.json",
+      "code_revision": "c289b70bd05b40306ff56910db41b2c77579414f",
+      "scheme": {
+        "riemann_dissipation_limiter": true,
+        "density_diffusion_delta": 0.1,
+        "particle_shifting": 2.0,
+        "speed_guard_fraction": 0.1,
+        "wall_pressure": "pair",
+        "wall_pressure_non_negative": true,
+        "tensile_pressure_floor_pa": 0.0,
+        "viscosity_form": "morris",
+        "wall_velocity": "mirror",
+        "precision": "f64"
+      },
+      "spacing_m": 0.005,
+      "sound_speed_m_s": 50.0,
+      "probe_rate_hz": 29333.333333333332,
+      "front": {
+        "v_over_sqrt_gH": 1.6405770094269247,
+        "fit_t_star": [
+          1.0000686538880328,
+          2.5685974485281564
+        ],
+        "samples": 8047,
+        "fit_rms_m": 0.007335059351786323,
+        "far_wall_t_star": 2.5687923884903756,
+        "reference": 1.56,
+        "tolerance": [
+          1.4,
+          1.72
+        ],
+        "pass": true,
+        "rel_error": 0.051651929119823414
+      },
+      "end_t_star": 6.862069658637982,
+      "end_s": 1.2,
+      "full_window_reached": true,
+      "sensor1": {
+        "arrival_s": 0.44331818,
+        "arrival_t_star": 2.5350668600838433,
+        "peak_pa": 120758.0,
+        "peak_mb": 1207.58,
+        "peak_time_s": 0.44635227,
+        "peak_t_star": 2.5524169741926572,
+        "peak_1ms_mean_mb": 1160.1752000000006,
+        "band_mb": [
+          75.06,
+          130.98
+        ],
+        "reference_median_mb": 91.44,
+        "pass": false
+      },
+      "sensor3": {
+        "arrival_s": 0.45078409,
+        "arrival_t_star": 2.5777598554881114,
+        "peak_pa": 17664.9,
+        "peak_mb": 176.649,
+        "peak_time_s": 0.45143182,
+        "peak_t_star": 2.5814638291381025,
+        "peak_1ms_mean_mb": 138.8041786666668,
+        "band_mb": [
+          39.79,
+          49.62
+        ],
+        "pass": false
+      },
+      "primary_pass": false
+    },
+    {
+      "partial_run_stopped_with_error": false,
+      "record": "validation/runs/M1-017/lobovsky_h300_limiter_delta_shift_pairnn_tc10k.json",
+      "code_revision": "c289b70bd05b40306ff56910db41b2c77579414f",
+      "scheme": {
+        "riemann_dissipation_limiter": true,
+        "density_diffusion_delta": 0.1,
+        "particle_shifting": 2.0,
+        "speed_guard_fraction": 0.1,
+        "wall_pressure": "pair",
+        "wall_pressure_non_negative": true,
+        "tensile_pressure_floor_pa": -10000.0,
+        "viscosity_form": "morris",
+        "wall_velocity": "mirror",
+        "precision": "f64"
+      },
+      "spacing_m": 0.005,
+      "sound_speed_m_s": 50.0,
+      "probe_rate_hz": 29333.333333333332,
+      "front": {
+        "v_over_sqrt_gH": 1.62452091855192,
+        "fit_t_star": [
+          1.0000686538880328,
+          2.6155792374690736
+        ],
+        "samples": 8288,
+        "fit_rms_m": 0.007223025747166699,
+        "far_wall_t_star": 2.6157741774312924,
+        "reference": 1.56,
+        "tolerance": [
+          1.4,
+          1.72
+        ],
+        "pass": true,
+        "rel_error": 0.04135956317430778
+      },
+      "end_t_star": 6.862069658637982,
+      "end_s": 1.2,
+      "full_window_reached": true,
+      "sensor1": {
+        "arrival_s": 0.44382955,
+        "arrival_t_star": 2.537991073884958,
+        "peak_pa": 111125.3,
+        "peak_mb": 1111.253,
+        "peak_time_s": 0.44815909,
+        "peak_t_star": 2.5627490781098405,
+        "peak_1ms_mean_mb": 1017.221326666666,
+        "band_mb": [
+          75.06,
+          130.98
+        ],
+        "reference_median_mb": 91.44,
+        "pass": false
+      },
+      "sensor3": {
+        "arrival_s": 0.45003409,
+        "arrival_t_star": 2.5734710619514627,
+        "peak_pa": 27438.62,
+        "peak_mb": 274.3862,
+        "peak_time_s": 0.45092045,
+        "peak_t_star": 2.5785396153369877,
+        "peak_1ms_mean_mb": 239.6991733333333,
+        "band_mb": [
+          39.79,
+          49.62
+        ],
+        "pass": false
+      },
+      "primary_pass": false
+    },
+    {
+      "partial_run_stopped_with_error": false,
+      "record": "validation/runs/M1-017/lobovsky_h300_limiter_delta_shift_pairnn_tc0_c80.json",
+      "code_revision": "c289b70bd05b40306ff56910db41b2c77579414f",
+      "scheme": {
+        "riemann_dissipation_limiter": true,
+        "density_diffusion_delta": 0.1,
+        "particle_shifting": 2.0,
+        "speed_guard_fraction": 0.1,
+        "wall_pressure": "pair",
+        "wall_pressure_non_negative": true,
+        "tensile_pressure_floor_pa": 0.0,
+        "viscosity_form": "morris",
+        "wall_velocity": "mirror",
+        "precision": "f64"
+      },
+      "spacing_m": 0.005,
+      "sound_speed_m_s": 80.0,
+      "probe_rate_hz": 46933.333333333336,
+      "front": {
+        "v_over_sqrt_gH": 1.61275678249751,
+        "fit_t_star": [
+          1.0000686538880328,
+          2.630297576312058
+        ],
+        "samples": 13381,
+        "fit_rms_m": 0.00535993621530036,
+        "far_wall_t_star": 2.630419435232413,
+        "reference": 1.56,
+        "tolerance": [
+          1.4,
+          1.72
+        ],
+        "pass": true,
+        "rel_error": 0.033818450318916726
+      },
+      "end_t_star": 6.862069658637982,
+      "end_s": 1.2,
+      "full_window_reached": true,
+      "sensor1": {
+        "arrival_s": 0.44578125,
+        "arrival_t_star": 2.549151658345594,
+        "peak_pa": 212047.2,
+        "peak_mb": 2120.472,
+        "peak_time_s": 0.44772017,
+        "peak_t_star": 2.560239161764366,
+        "peak_1ms_mean_mb": 1817.3121276595741,
+        "band_mb": [
+          75.06,
+          130.98
+        ],
+        "reference_median_mb": 91.44,
+        "pass": false
+      },
+      "sensor3": {
+        "arrival_s": 0.45958807,
+        "arrival_t_star": 2.6281044588491578,
+        "peak_pa": 9611.307,
+        "peak_mb": 96.11307000000001,
+        "peak_time_s": 0.46046165,
+        "peak_t_star": 2.6330999311928185,
+        "peak_1ms_mean_mb": 86.43197361702124,
+        "band_mb": [
+          39.79,
+          49.62
+        ],
+        "pass": false
+      },
+      "primary_pass": false
+    },
+    {
+      "partial_run_stopped_with_error": true,
+      "record": "partial:cases/dam_break/lobovsky_h300_limiter_delta_shift_pairnn_c80.json:validation/runs/M1-017/lobovsky_h300_limiter_delta_shift_pairnn_c80_probes.csv:c289b70",
+      "code_revision": "c289b70",
+      "scheme": {
+        "riemann_dissipation_limiter": true,
+        "density_diffusion_delta": 0.1,
+        "particle_shifting": 2.0,
+        "speed_guard_fraction": "default",
+        "wall_pressure": "pair",
+        "wall_pressure_non_negative": true,
+        "tensile_pressure_floor_pa": "default",
+        "viscosity_form": "default",
+        "wall_velocity": "default",
+        "precision": "default"
+      },
+      "spacing_m": 0.005,
+      "sound_speed_m_s": 80.0,
+      "probe_rate_hz": 46933.33373383112,
+      "front": {
+        "v_over_sqrt_gH": 1.5981304880849971,
+        "fit_t_star": [
+          1.0000686538880328,
+          2.6979191555561406
+        ],
+        "samples": 13936,
+        "fit_rms_m": 0.011703150864079763,
+        "far_wall_t_star": 2.698041014476495,
+        "reference": 1.56,
+        "tolerance": [
+          1.4,
+          1.72
+        ],
+        "pass": true,
+        "rel_error": 0.02444262056730584
+      },
+      "end_t_star": 3.011780900764289,
+      "end_s": 0.52668324,
+      "full_window_reached": false,
+      "sensor1": {
+        "arrival_s": 0.44590909,
+        "arrival_t_star": 2.5498826974998945,
+        "peak_pa": 79196.31,
+        "peak_mb": 791.9630999999999,
+        "peak_time_s": 0.44801847,
+        "peak_t_star": 2.561944957913676,
+        "peak_1ms_mean_mb": 700.2435574468086,
+        "band_mb": [
+          75.06,
+          130.98
+        ],
+        "reference_median_mb": 91.44,
+        "pass": false
+      },
+      "sensor3": {
+        "arrival_s": 0.4531321,
+        "arrival_t_star": 2.5911866956374268,
+        "peak_pa": 54093.56,
+        "peak_mb": 540.9356,
+        "peak_time_s": 0.47203125,
+        "peak_t_star": 2.6992594321283003,
+        "peak_1ms_mean_mb": 520.8431872340428,
+        "band_mb": [
+          39.79,
+          49.62
+        ],
+        "pass": false
+      },
+      "primary_pass": false
+    },
+    {
+      "partial_run_stopped_with_error": true,
+      "record": "partial:cases/dam_break/lobovsky_h300_limiter_delta_shift_adami_nn_tc0.json:validation/runs/M1-017/lobovsky_h300_limiter_delta_shift_adami_nn_tc0_probes.csv:c289b70",
+      "code_revision": "c289b70",
+      "scheme": {
+        "riemann_dissipation_limiter": true,
+        "density_diffusion_delta": 0.1,
+        "particle_shifting": 2.0,
+        "speed_guard_fraction": "default",
+        "wall_pressure": "adami",
+        "wall_pressure_non_negative": true,
+        "tensile_pressure_floor_pa": 0.0,
+        "viscosity_form": "default",
+        "wall_velocity": "default",
+        "precision": "default"
+      },
+      "spacing_m": 0.005,
+      "sound_speed_m_s": 50.0,
+      "probe_rate_hz": 29333.333411555555,
+      "front": {
+        "v_over_sqrt_gH": 1.6117613560228286,
+        "fit_t_star": [
+          1.0000686538880328,
+          2.5730811820270243
+        ],
+        "samples": 8070,
+        "fit_rms_m": 0.004701105756209588,
+        "far_wall_t_star": null,
+        "reference": 1.56,
+        "tolerance": [
+          1.4,
+          1.72
+        ],
+        "pass": true,
+        "rel_error": 0.033180356424890034
+      },
+      "end_t_star": 2.5730811820270243,
+      "end_s": 0.44996591,
+      "full_window_reached": false,
+      "sensor1": {
+        "arrival_s": 0.44706818,
+        "arrival_t_star": 2.5565108277670867,
+        "peak_pa": 128575.8,
+        "peak_mb": 1285.758,
+        "peak_time_s": 0.44942045,
+        "peak_t_star": 2.5699620282636904,
+        "peak_1ms_mean_mb": 1200.3287333333335,
+        "band_mb": [
+          75.06,
+          130.98
+        ],
+        "reference_median_mb": 91.44,
+        "pass": false
+      },
+      "sensor3": {
+        "arrival_s": 0.44959091,
+        "arrival_t_star": 2.5709367852587,
+        "peak_pa": 36255.62,
+        "peak_mb": 362.55620000000005,
+        "peak_time_s": 0.44959091,
+        "peak_t_star": 2.5709367852587,
+        "peak_1ms_mean_mb": 362.55620000000005,
+        "band_mb": [
+          39.79,
+          49.62
+        ],
+        "pass": false
+      },
+      "primary_pass": false
+    }
+  ]
+}

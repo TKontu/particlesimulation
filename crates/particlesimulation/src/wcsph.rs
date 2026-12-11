@@ -18,7 +18,7 @@ use cudarc::nvrtc::Ptx;
 use crate::collector::{Collector, DeviceCollector};
 use crate::pool::{DevicePool, PoolLayout};
 use crate::kinematics::RotatingBody;
-use crate::neighbours::{Domain, NeighbourSearch};
+use crate::neighbours::{Domain, NeighbourSearch, WallLists};
 use crate::{DeviceParticles, FillPlan, Gpu, TankCase, BLOCK_SIZE};
 
 pub const WCSPH_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/wcsph.ptx"));
@@ -99,6 +99,33 @@ pub struct WcsphParams {
     /// Tensile control at walls (M1-016): wall pressures are floored at 0 (no wall suction), as DualSPHysics mDBC
     /// keeps boundary density >= rho0 (English et al. 2022). Default off; removal condition as `wall_pressure`.
     pub wall_pressure_non_negative: bool,
+    /// Tensile control in the fluid (M1-017): negative-pressure cut-off p_floor <= 0 [Pa]. When set, both pair
+    /// pressures in the Riemann momentum flux are clipped at p_floor ([`tensile_cutoff`]); the density equation
+    /// and the EOS keep the raw pressures. None (default) is off and keeps every earlier case unchanged. Remove the
+    /// option, or make it the default, when a recorded scheme decision (M1-017 proposal) settles tensile control.
+    pub tensile_pressure_floor_pa: Option<f64>,
+}
+
+/// Host oracle of the M1-017 negative-pressure cut-off: the pressure used in the momentum flux.
+pub fn tensile_cutoff(p: f64, floor: Option<f64>) -> f64 {
+    match floor { Some(f) if p < f => f, _ => p }
+}
+
+/// Host oracle of the Riemann pressure acceleration of fluid i at rest (u = 0, mu = 0, g = 0; fluid neighbours
+/// only): a_i = sum_j 2 p*_ij V_j dW_ij e_ij / rho_i, p* = (rho_j p_i' + rho_i p_j')/(rho_i + rho_j), p' the
+/// [`tensile_cutoff`] pressures. `nb`: (r_j - r_i, rho_j). Used by the M1-017 GPU parity test.
+pub fn rest_pressure_acceleration(rho_i: f64, nb: &[([f64; 3], f64)], mass: f64, h: f64, rho0: f64, c0: f64, floor: Option<f64>) -> [f64; 3] {
+    let pi = tensile_cutoff(eos_pressure(rho_i, rho0, c0), floor);
+    let mut a = [0.0; 3];
+    for &(d, rho_j) in nb {
+        let r = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+        if r <= 1e-12 * h || r >= 2.0 * h { continue; }
+        let pj = tensile_cutoff(eos_pressure(rho_j, rho0, c0), floor);
+        let ps = (rho_j * pi + rho_i * pj) / (rho_i + rho_j);
+        let f = 2.0 * ps * (mass / rho_j) * wendland_dw(r, h) / rho_i;
+        for k in 0..3 { a[k] += f * d[k] / r; }
+    }
+    a
 }
 
 /// Wall pressure model at dummy wall particles (M1-016).
@@ -251,6 +278,7 @@ impl Default for WcsphParams {
             speed_guard_fraction: 0.1,
             wall_pressure: WallPressure::Pair,
             wall_pressure_non_negative: false,
+            tensile_pressure_floor_pa: None,
         }
     }
 }
@@ -376,6 +404,9 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     if !(prm.speed_guard_fraction > 0.0 && prm.speed_guard_fraction <= 0.3) {
         return Err(format!("wcsph.speed_guard_fraction must be in (0, 0.3] (got {})", prm.speed_guard_fraction));
     }
+    if let Some(f) = prm.tensile_pressure_floor_pa {
+        if !(f.is_finite() && f <= 0.0) { return Err(format!("wcsph.tensile_pressure_floor_pa must be finite and <= 0 (got {f})")); }
+    }
     Ok(())
 }
 
@@ -443,6 +474,10 @@ pub struct Solver {
     drho: CudaSlice<f64>,
     max_u2: CudaSlice<u64>,
     non_finite: CudaSlice<u32>,
+    /// M1-017: first particle over the speed guard since the last readback: [id, step], 0xffffffff = none.
+    first_over: CudaSlice<u32>,
+    /// The first exceeding particle (id, step) read at the guard readback that stopped the run.
+    pub first_exceed: Option<(u32, u64)>,
     /// Per fluid particle: 1 once removed by the collector (M1-004), else 0. Removed particles are parked
     /// outside the neighbour grid and not advanced.
     removed: CudaSlice<u32>,
@@ -606,6 +641,7 @@ impl Solver {
         if period_z > 0.0 { search.set_periodic_z(period_z)?; }
         search.use_f32 = prm.precision == Precision::F32;
         search.defer_overflow_check = true; // enforced at every guard readback in `step`
+        search.wall_lists = WallLists::FluidOnly(u32::try_from(fluid.len())?); // M1-014: wall kernels read fluid only
         search.update(gpu, &particles)?;
         search.check_overflow(gpu)?; // M1-010: the initial build is checked before any step runs (N > 1)
         let nf = fluid.len().max(1);
@@ -621,7 +657,8 @@ impl Solver {
             particles, n_fluid, search, d, rho0,
             vx: s.alloc_zeros(nf)?, vy: s.alloc_zeros(nf)?, vz: s.alloc_zeros(nf)?, rho,
             ax: s.alloc_zeros(nf)?, ay: s.alloc_zeros(nf)?, az: s.alloc_zeros(nf)?, drho: s.alloc_zeros(nf)?,
-            max_u2: s.alloc_zeros(1)?, non_finite: s.alloc_zeros(1)?, removed: s.alloc_zeros(nf)?, collector: None, pool: None,
+            max_u2: s.alloc_zeros(1)?, non_finite: s.alloc_zeros(1)?,
+            first_over: s.clone_htod(&[u32::MAX, u32::MAX])?, first_exceed: None, removed: s.alloc_zeros(nf)?, collector: None, pool: None,
             wvx: s.alloc_zeros(nw)?, wvy: s.alloc_zeros(nw)?, wvz: s.alloc_zeros(nw)?, wall_group: s.clone_htod(&grp)?,
             wx0: s.clone_htod(&col(0))?, wy0: s.clone_htod(&col(1))?, wz0: s.clone_htod(&col(2))?,
             wall_load: s.alloc_zeros(12 * nf)?,
@@ -758,18 +795,14 @@ impl Solver {
             pool.emit(gpu, self.time_s, self.d.dt_s, &mut p.x, &mut p.y, &mut p.z, &mut self.vx, &mut self.vy, &mut self.vz, &mut self.rho, &mut self.removed)?;
         }
         self.timers.mark(&s, 0)?;
+        // M1-014: wall lists only when a wall kernel (Shepard ghost velocity, Adami pressure) reads them this step.
+        let wall_kernels = nw > 0 && (self.prm.wall_velocity == WallVelocity::Shepard || self.prm.wall_pressure == WallPressure::Adami);
+        self.search.wall_lists = if wall_kernels { WallLists::FluidOnly(n) } else { WallLists::Skip(n) };
         self.search.update_timed(gpu, &self.particles, Some(&mut self.timers))?;
-        let (h, alpha, m, vw, rho0, c0, mu) = (self.d.h_m, wendland_alpha(self.d.h_m), self.d.particle_mass_kg,
-            self.d.wall_volume_m3, self.rho0, self.d.c0_m_s, self.prm.viscosity_pa_s);
-        let [gx, gy, gz] = self.gravity;
-        let wall_accel: i32 = self.prm.wall_acceleration_pressure.into();
+        let (h, alpha, c0) = (self.d.h_m, wendland_alpha(self.d.h_m), self.d.c0_m_s);
         let (dt, damp) = (self.d.dt_s, self.damping_factor());
         let max_nb = self.search.max_neighbours;
-        let limiter: i32 = self.prm.riemann_dissipation_limiter.into();
-        let visc_form: i32 = match self.prm.viscosity_form { ViscosityForm::Morris => 0, ViscosityForm::MonaghanCentral => 1 };
-        let loads: i32 = self.record_loads.into();
         let wall_mode: i32 = match self.prm.wall_velocity { WallVelocity::Mirror => 0, WallVelocity::Shepard => 1, WallVelocity::Extrapolated => 2 };
-        let d_floor = 0.5 * self.d.wall_volume_m3.cbrt();
         if wall_mode == 1 && nw > 0 {
             // SAFETY: argument order/types match ps_wall_ghost_velocity; lists cover all n_fluid + n_wall ids.
             unsafe {
@@ -781,9 +814,7 @@ impl Solver {
                 b.launch(cfg(nw))?;
             }
         }
-        let wall_pmode: i32 = (self.prm.wall_pressure == WallPressure::Adami).into();
-        let wall_pclamp: i32 = self.prm.wall_pressure_non_negative.into();
-        if wall_pmode == 1 && nw > 0 { self.launch_wall_pressure(gpu)?; }
+        if self.prm.wall_pressure == WallPressure::Adami && nw > 0 { self.launch_wall_pressure(gpu)?; }
         let collect = self.collector.as_ref().is_some_and(|c| c.active);
         if collect {
             let c = self.collector.as_mut().expect("collector");
@@ -793,27 +824,19 @@ impl Solver {
             s.memcpy_dtod(&p.y.slice(..k), &mut c.py.slice_mut(..k))?;
             s.memcpy_dtod(&p.z.slice(..k), &mut c.pz.slice_mut(..k))?;
         }
+        self.launch_rates(gpu)?;
+        self.timers.mark(&s, 4)?;
         let p = &mut self.particles;
-        // SAFETY: argument order/types match kernels/wcsph.cu; fluid buffers hold >= n_fluid entries,
-        // positions and neighbour lists hold >= count (fluid + wall) entries.
+        let u2_limit = (self.prm.speed_guard_fraction * c0).powi(2);
+        let step_no = (self.steps_done + 1).min(u32::MAX as u64 - 1) as u32;
+        // SAFETY: argument order/types match ps_wcsph_integrate; fluid buffers hold >= n_fluid entries, first_over 2.
         unsafe {
-            let mut b = s.launch_builder(&self.f_rates);
-            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho)
-                .arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&max_nb)
-                .arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&rho0).arg(&c0).arg(&mu).arg(&gx).arg(&gy).arg(&gz).arg(&limiter).arg(&visc_form)
-                .arg(&self.wvx).arg(&self.wvy).arg(&self.wvz).arg(&self.wall_group)
-                .arg(&self.gvx).arg(&self.gvy).arg(&self.gvz).arg(&wall_mode)
-                .arg(&self.wnx).arg(&self.wny).arg(&self.wnz).arg(&self.wdepth).arg(&d_floor)
-                .arg(&self.period_z).arg(&loads)
-                .arg(&wall_accel).arg(&self.wax).arg(&self.way).arg(&self.waz).arg(&self.prm.density_diffusion_delta)
-                .arg(&wall_pmode).arg(&wall_pclamp).arg(&self.pw)
-                .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
-            b.launch(cfg(n))?;
-            self.timers.mark(&s, 4)?;
+
             let mut b = s.launch_builder(&self.f_int);
             b.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz)
                 .arg(&mut self.rho).arg(&self.ax).arg(&self.ay).arg(&self.az).arg(&self.drho)
-                .arg(&n).arg(&dt).arg(&damp).arg(&self.period_z).arg(&mut self.max_u2).arg(&mut self.non_finite).arg(&self.removed);
+                .arg(&n).arg(&dt).arg(&damp).arg(&self.period_z).arg(&mut self.max_u2).arg(&mut self.non_finite).arg(&self.removed)
+                .arg(&u2_limit).arg(&step_no).arg(&mut self.first_over);
             b.launch(cfg(n))?;
         }
         if self.prm.particle_shifting > 0.0 {
@@ -857,9 +880,62 @@ impl Solver {
         }
         let fr = self.prm.speed_guard_fraction;
         if umax > fr * c0 {
-            return Err(format!("max |u| = {umax} m/s exceeds {fr} c0 = {} m/s at step {}: sound speed assumption broken", fr * c0, self.steps_done).into());
+            let fo = s.clone_dtoh(&self.first_over)?;
+            self.first_exceed = (fo[0] != u32::MAX).then(|| (fo[0], fo[1] as u64));
+            let first = self.first_exceed.map(|(i, k)| format!("; first exceeding particle {i} at step {k}")).unwrap_or_default();
+            return Err(format!("max |u| = {umax} m/s exceeds {fr} c0 = {} m/s at step {}{first}: sound speed assumption broken", fr * c0, self.steps_done).into());
         }
+        s.memcpy_htod(&[u32::MAX, u32::MAX], &mut self.first_over)?;
         Ok(umax)
+    }
+
+    /// Rates (accelerations into ax/ay/az, density rate into drho) from the current state and neighbour lists.
+    fn launch_rates(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        let s = &gpu.stream;
+        let n = self.n_fluid;
+        let (h, alpha, m, vw, rho0, c0, mu) = (self.d.h_m, wendland_alpha(self.d.h_m), self.d.particle_mass_kg,
+            self.d.wall_volume_m3, self.rho0, self.d.c0_m_s, self.prm.viscosity_pa_s);
+        let [gx, gy, gz] = self.gravity;
+        let wall_accel: i32 = self.prm.wall_acceleration_pressure.into();
+        let max_nb = self.search.max_neighbours;
+        let limiter: i32 = self.prm.riemann_dissipation_limiter.into();
+        let visc_form: i32 = match self.prm.viscosity_form { ViscosityForm::Morris => 0, ViscosityForm::MonaghanCentral => 1 };
+        let loads: i32 = self.record_loads.into();
+        let wall_mode: i32 = match self.prm.wall_velocity { WallVelocity::Mirror => 0, WallVelocity::Shepard => 1, WallVelocity::Extrapolated => 2 };
+        let d_floor = 0.5 * self.d.wall_volume_m3.cbrt();
+        let wall_pmode: i32 = (self.prm.wall_pressure == WallPressure::Adami).into();
+        let wall_pclamp: i32 = self.prm.wall_pressure_non_negative.into();
+        let pfloor_on: i32 = self.prm.tensile_pressure_floor_pa.is_some().into();
+        let pfloor: f64 = self.prm.tensile_pressure_floor_pa.unwrap_or(0.0);
+        let p = &self.particles;
+        // SAFETY: argument order/types match kernels/wcsph.cu; fluid buffers hold >= n_fluid entries,
+        // positions and neighbour lists hold >= count (fluid + wall) entries.
+        unsafe {
+            let mut b = s.launch_builder(&self.f_rates);
+            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho)
+                .arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&max_nb)
+                .arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&rho0).arg(&c0).arg(&mu).arg(&gx).arg(&gy).arg(&gz).arg(&limiter).arg(&visc_form)
+                .arg(&self.wvx).arg(&self.wvy).arg(&self.wvz).arg(&self.wall_group)
+                .arg(&self.gvx).arg(&self.gvy).arg(&self.gvz).arg(&wall_mode)
+                .arg(&self.wnx).arg(&self.wny).arg(&self.wnz).arg(&self.wdepth).arg(&d_floor)
+                .arg(&self.period_z).arg(&loads)
+                .arg(&wall_accel).arg(&self.wax).arg(&self.way).arg(&self.waz).arg(&self.prm.density_diffusion_delta)
+                .arg(&wall_pmode).arg(&wall_pclamp).arg(&self.pw).arg(&pfloor_on).arg(&pfloor)
+                .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
+            b.launch(cfg(n))?;
+        }
+        Ok(())
+    }
+
+    /// Accelerations the next step would use (verification, tests/gpu_wcsph.rs, M1-017): rebuilds the neighbour
+    /// lists, runs the wall pressure (adami) and rates kernels and reads back. No time advance.
+    pub fn rates_preview(&mut self, gpu: &Gpu) -> Result<Vec<[f64; 3]>, DynErr> {
+        self.search.update(gpu, &self.particles)?;
+        if self.prm.wall_pressure == WallPressure::Adami && self.n_wall() > 0 { self.launch_wall_pressure(gpu)?; }
+        self.launch_rates(gpu)?;
+        let s = &gpu.stream;
+        let (a, b, c) = (s.clone_dtoh(&self.ax)?, s.clone_dtoh(&self.ay)?, s.clone_dtoh(&self.az)?);
+        Ok((0..self.n_fluid as usize).map(|i| [a[i], b[i], c[i]]).collect())
     }
 
     /// Particle shift of every fluid particle from the current positions, velocities and the last neighbour
@@ -914,6 +990,7 @@ impl Solver {
     /// Wall pressures the next step would use in Adami mode (verification, tests/gpu_wcsph.rs): rebuilds the
     /// neighbour lists, runs `ps_wall_pressure` and reads back (index = wall id - n_fluid). No time advance.
     pub fn wall_pressure_preview(&mut self, gpu: &Gpu) -> Result<Vec<f64>, DynErr> {
+        self.search.wall_lists = WallLists::FluidOnly(self.n_fluid);
         self.search.update(gpu, &self.particles)?;
         if self.n_wall() == 0 { return Ok(Vec::new()); }
         self.launch_wall_pressure(gpu)?;
@@ -1033,6 +1110,42 @@ mod tests {
         assert_eq!(pair_wall_pressure(-4.0e4, rho0, gv, [0.0, -dp, 0.0], true), 0.0);
         let j: WcsphParams = serde_json::from_str(r#"{"wall_pressure":"adami","wall_pressure_non_negative":true}"#).unwrap();
         assert_eq!((j.wall_pressure, j.wall_pressure_non_negative), (WallPressure::Adami, true));
+    }
+
+    /// M1-017 tensile control oracle: off by default (no clipping), the cut-off clips only below the floor, and a
+    /// uniform negative-pressure block's interior particle feels the clipped pair force (zero at a uniform field,
+    /// and a clipped suction gradient gives no net pull towards the more negative side).
+    #[test]
+    fn tensile_cutoff_oracle() {
+        let d = WcsphParams::default();
+        assert_eq!(d.tensile_pressure_floor_pa, None, "default off keeps earlier cases");
+        assert_eq!(tensile_cutoff(-5.0e4, None), -5.0e4);
+        assert_eq!(tensile_cutoff(-5.0e4, Some(-1.0e4)), -1.0e4);
+        assert_eq!(tensile_cutoff(2.0e3, Some(0.0)), 2.0e3);
+        assert_eq!(tensile_cutoff(-1.0, Some(0.0)), 0.0);
+        let j: WcsphParams = serde_json::from_str(r#"{"tensile_pressure_floor_pa": -10000.0}"#).unwrap();
+        assert_eq!(j.tensile_pressure_floor_pa, Some(-1.0e4));
+        validate_run_controls(&j).unwrap();
+        assert!(validate_run_controls(&WcsphParams { tensile_pressure_floor_pa: Some(1.0), ..d.clone() }).is_err());
+        assert!(validate_run_controls(&WcsphParams { tensile_pressure_floor_pa: Some(f64::NAN), ..d }).is_err());
+        // Pressure gradient along x in a lattice, all pressures negative: unclipped, i is pulled towards the
+        // more negative side (+x, the tensile pull); clipped at 0, the force vanishes.
+        let (rho0, c0, dp) = (1000.0, 50.0, 0.005);
+        let h = 1.5 * dp;
+        let rho_at = |x: f64| rho0 - 10.0 - 400.0 * x;  // p = c0^2 (rho - rho0) < 0, more negative at +x
+        let mut nb = Vec::new();
+        for ix in -3i32..=3 { for iy in -3i32..=3 { for iz in -3i32..=3 {
+            if ix == 0 && iy == 0 && iz == 0 { continue; }
+            let d = [ix as f64 * dp, iy as f64 * dp, iz as f64 * dp];
+            nb.push((d, rho_at(d[0])));
+        } } }
+        let m = rho0 * dp.powi(3);
+        let raw = rest_pressure_acceleration(rho_at(0.0), &nb, m, h, rho0, c0, None);
+        let cut = rest_pressure_acceleration(rho_at(0.0), &nb, m, h, rho0, c0, Some(0.0));
+        let mid = rest_pressure_acceleration(rho_at(0.0), &nb, m, h, rho0, c0, Some(-2.0e4));
+        assert!(raw[0] > 0.0, "tensile pull towards lower pressure: {raw:?}");
+        assert!(cut.iter().all(|v| v.abs() < 1e-9), "clipped at 0: {cut:?}");
+        assert!(mid[0] > 0.0 && mid[0] < raw[0], "partial floor reduces the pull: {mid:?} {raw:?}");
     }
 
     #[test]

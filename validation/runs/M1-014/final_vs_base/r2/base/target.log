@@ -1,0 +1,2 @@
+dam_break: 1125000 fluid + 166650 wall particles (25 z layers), c0 = 50 m/s, dt = 1.362e-5 s, 367 steps to t = 0.005 s, probes at 73400 Hz
+wrote run record /tmp/m1014/out3/r2/base/target.json

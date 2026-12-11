@@ -148,10 +148,12 @@ def view(pr: int, run: Run) -> dict[str, Any]:
 
 
 def changed_files(pr: int, run: Run) -> list[str]:
-    """Every changed path (`gh pr view --json files` may cap the list)."""
-    rc, out = run(["gh", "pr", "diff", str(pr), "--name-only"])
+    """Every changed path (`gh pr view --json files` may cap the list, and
+    `gh pr diff` fails past 20000 diff lines; the files API lists up to 3000)."""
+    rc, out = run(["gh", "api", "--paginate", f"repos/{{owner}}/{{repo}}/pulls/{pr}/files",
+                   "--jq", ".[].filename"])
     if rc:
-        raise GuardError(f"gh pr diff {pr} --name-only failed: {out[:300]}")
+        raise GuardError(f"gh api pulls/{pr}/files failed: {out[:300]}")
     return [line.strip() for line in out.splitlines() if line.strip()]
 
 

@@ -136,7 +136,7 @@ __device__ __forceinline__ void wcsph_rates_impl(
     const double *wnx, const double *wny, const double *wnz, const double *wdepth, double d_floor_d,
     double period_z, int loads,
     int wall_accel, const double *wax, const double *way, const double *waz,
-    double delta, int wall_pmode, int wall_pclamp, const double *pw,
+    double delta, int wall_pmode, int wall_pclamp, const double *pw, int pfloor_on, double pfloor_d,
     double *ax, double *ay, double *az, double *drho, double *wall_load) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid) return;
@@ -198,7 +198,12 @@ __device__ __forceinline__ void wcsph_rates_impl(
         R rbar = R(0.5) * (ri + rj);
         R du = uL - uR;
         R beta = limiter ? fmin(R(3) * fmax(du, R(0)) / c0, R(1)) : R(1);
-        R pstar = (rj * pi + ri * pj) / (ri + rj) + R(0.5) * beta * rbar * c0 * du;
+        // M1-017 tensile control (opt-in): negative-pressure cut-off in the momentum flux only. Both pair pressures
+        // (fluid and wall) are clipped at pfloor (<= 0) before the Riemann average; the density equation (dP) and
+        // the EOS keep the raw pressures.
+        R pim = pi, pjm = pj;
+        if (pfloor_on) { const R pf = (R)pfloor_d; if (pim < pf) pim = pf; if (pjm < pf) pjm = pf; }
+        R pstar = (rj * pim + ri * pjm) / (ri + rj) + R(0.5) * beta * rbar * c0 * du;
         R fp = R(2) * pstar * Vj * dw / ri;
         R fv = R(2) * mu * Vj * dw / (r * ri);
         R pax, pay, paz;
@@ -245,11 +250,11 @@ __device__ __forceinline__ void wcsph_rates_impl(
     const double *wnx, const double *wny, const double *wnz, const double *wdepth, double d_floor, \
     double period_z, int loads, \
     int wall_accel, const double *wax, const double *way, const double *waz, \
-    double delta, int wall_pmode, int wall_pclamp, const double *pw, \
+    double delta, int wall_pmode, int wall_pclamp, const double *pw, int pfloor_on, double pfloor, \
     double *ax, double *ay, double *az, double *drho, double *wall_load
 #define PS_RATES_ARGS x, y, z, vx, vy, vz, rho, n_fluid, counts, list, max_nb, h, alpha, mass, wall_volume, rho0, c0, mu, \
     gx, gy, gz, limiter, visc_form, wvx, wvy, wvz, wall_group, gvx, gvy, gvz, wall_mode, wnx, wny, wnz, wdepth, d_floor, \
-    period_z, loads, wall_accel, wax, way, waz, delta, wall_pmode, wall_pclamp, pw, ax, ay, az, drho, wall_load
+    period_z, loads, wall_accel, wax, way, waz, delta, wall_pmode, wall_pclamp, pw, pfloor_on, pfloor, ax, ay, az, drho, wall_load
 
 extern "C" __global__ void ps_wcsph_rates(PS_RATES_PARAMS) { wcsph_rates_impl<double>(PS_RATES_ARGS); }
 extern "C" __global__ void ps_wcsph_rates_f32(PS_RATES_PARAMS) { wcsph_rates_impl<float>(PS_RATES_ARGS); }
@@ -289,7 +294,8 @@ extern "C" __global__ void ps_wcsph_integrate(
     double *x, double *y, double *z, double *vx, double *vy, double *vz, double *rho,
     const double *ax, const double *ay, const double *az, const double *drho,
     unsigned int n_fluid, double dt, double damp, double period_z,
-    unsigned long long *max_u2_bits, unsigned int *non_finite, const unsigned int *removed) {
+    unsigned long long *max_u2_bits, unsigned int *non_finite, const unsigned int *removed,
+    double u2_limit, unsigned int step, unsigned int *first_over) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid || removed[i]) return;
     double u = (vx[i] + dt * ax[i]) * damp;
@@ -304,6 +310,11 @@ extern "C" __global__ void ps_wcsph_integrate(
         atomicAdd(non_finite, 1u);
     } else {
         atomicMax(max_u2_bits, (unsigned long long)__double_as_longlong(u2));
+        // M1-017: record the first particle over the speed guard (first_over[0] = id, [1] = step; reset to
+        // 0xffffffff by the host). Among several crossing in the same step the winner is arbitrary.
+        if (u2 > u2_limit && first_over[0] == 0xffffffffu) {
+            if (atomicCAS(first_over, 0xffffffffu, i) == 0xffffffffu) first_over[1] = step;
+        }
     }
 }
 

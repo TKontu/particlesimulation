@@ -76,6 +76,23 @@ impl From<cudarc::driver::DriverError> for NeighbourError {
     fn from(e: cudarc::driver::DriverError) -> Self { NeighbourError::Cuda(e.to_string()) }
 }
 
+/// Which neighbours wall particles (ids >= the given first wall id) get (M1-014). Fluid lists are unchanged.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WallLists {
+    /// Every particle gets its full list (default; the oracle comparison).
+    All,
+    /// Walls get only their fluid neighbours: the wall kernels (ghost velocity, Adami pressure) read nothing else.
+    FluidOnly(u32),
+    /// Walls get no list (count 0): no wall kernel runs this step.
+    Skip(u32),
+}
+
+impl WallLists {
+    fn args(self) -> (u32, u32) {
+        match self { WallLists::All => (u32::MAX, 0), WallLists::FluidOnly(w) => (w, 1), WallLists::Skip(w) => (w, 2) }
+    }
+}
+
 /// Device-resident neighbour lists, rebuilt in place by [`NeighbourSearch::update`].
 pub struct NeighbourSearch {
     pub radius: f64,
@@ -108,6 +125,8 @@ pub struct NeighbourSearch {
     f_bounds: CudaFunction,
     f_nb: CudaFunction,
     f_nb32: CudaFunction,
+    /// Wall list policy (M1-014; production caller: `wcsph::Solver`). Default [`WallLists::All`].
+    pub wall_lists: WallLists,
     /// FP32 distance test (`ps_neighbours_f32`, M1-007); false: the FP64 oracle-identical test.
     pub use_f32: bool,
     /// When true, `update` does not read the overflow flag back; the device keeps the largest count since the
@@ -181,6 +200,7 @@ impl NeighbourSearch {
             f_bounds: module.load_function("ps_cell_bounds")?,
             f_nb: module.load_function("ps_neighbours")?,
             f_nb32: module.load_function("ps_neighbours_f32")?,
+            wall_lists: WallLists::All,
             use_f32: false,
             defer_overflow_check: false,
         })
@@ -272,10 +292,12 @@ impl NeighbourSearch {
             let mut b = s.launch_builder(&self.f_bounds);
             b.arg(&self.sorted_keys).arg(&n).arg(&mut self.cell_start).arg(&mut self.cell_end);
             b.launch(cfg(n))?;
+            let (wall_from, wall_mode) = self.wall_lists.args();
             let mut b = s.launch_builder(if self.use_f32 { &self.f_nb32 } else { &self.f_nb });
             b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&n).arg(&self.sorted_vals).arg(&self.cell_start).arg(&self.cell_end)
                 .arg(&ox).arg(&oy).arg(&oz).arg(&self.cell).arg(&self.cell_z).arg(&self.period_z).arg(&nx).arg(&ny).arg(&nz).arg(&h2)
-                .arg(&self.max_neighbours).arg(&mut self.counts).arg(&mut self.list).arg(&mut self.max_count);
+                .arg(&self.max_neighbours).arg(&mut self.counts).arg(&mut self.list).arg(&mut self.max_count)
+                .arg(&wall_from).arg(&wall_mode);
             b.launch(cfg(n))?;
         }
         if let Some(t) = timers.as_deref_mut() { t.mark(&s, 3)?; }
