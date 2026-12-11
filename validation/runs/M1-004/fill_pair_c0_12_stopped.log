@@ -1,0 +1,2 @@
+gear_sump: fill 0.019 m, 29000 fluid + 70318 wall (58512 housing, 11806 gear) particles, dt = 2.841e-5 s, 21216 steps to t = 0.6027 s (2.20 rev at full speed)
+error: max |u| = 1.2010482024599134 m/s exceeds 0.1 c0 = 1.2000000000000002 m/s at step 7009: sound speed assumption broken

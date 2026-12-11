@@ -15,6 +15,7 @@ use std::f64::consts::PI;
 use cudarc::driver::{CudaFunction, CudaSlice, LaunchConfig, PushKernelArg};
 use cudarc::nvrtc::Ptx;
 
+use crate::collector::{Collector, DeviceCollector};
 use crate::kinematics::RotatingBody;
 use crate::neighbours::{Domain, NeighbourSearch};
 use crate::{DeviceParticles, FillPlan, Gpu, TankCase, BLOCK_SIZE};
@@ -304,6 +305,11 @@ pub struct Solver {
     drho: CudaSlice<f64>,
     max_u2: CudaSlice<u64>,
     non_finite: CudaSlice<u32>,
+    /// Per fluid particle: 1 once removed by the collector (M1-004), else 0. Removed particles are parked
+    /// outside the neighbour grid and not advanced.
+    removed: CudaSlice<u32>,
+    /// Optional planar collector (M1-004), tested after every step while `collector.active`.
+    pub collector: Option<DeviceCollector>,
     /// Wall particle velocity (index j - n_fluid), group (0 stationary, 1 moving body), rest positions.
     wvx: CudaSlice<f64>,
     wvy: CudaSlice<f64>,
@@ -441,7 +447,7 @@ impl Solver {
             particles, n_fluid, search, d, rho0,
             vx: s.alloc_zeros(nf)?, vy: s.alloc_zeros(nf)?, vz: s.alloc_zeros(nf)?, rho,
             ax: s.alloc_zeros(nf)?, ay: s.alloc_zeros(nf)?, az: s.alloc_zeros(nf)?, drho: s.alloc_zeros(nf)?,
-            max_u2: s.alloc_zeros(1)?, non_finite: s.alloc_zeros(1)?,
+            max_u2: s.alloc_zeros(1)?, non_finite: s.alloc_zeros(1)?, removed: s.alloc_zeros(nf)?, collector: None,
             wvx: s.alloc_zeros(nw)?, wvy: s.alloc_zeros(nw)?, wvz: s.alloc_zeros(nw)?, wall_group: s.clone_htod(&grp)?,
             wx0: s.clone_htod(&col(0))?, wy0: s.clone_htod(&col(1))?, wz0: s.clone_htod(&col(2))?,
             wall_load: s.alloc_zeros(12 * nf)?,
@@ -457,6 +463,20 @@ impl Solver {
             body, period_z, record_loads: false,
             prm, steps_done: 0, time_s: 0.0,
         })
+    }
+
+    /// Attach a planar collector (inactive until `collector.active` is set). Captured particles are parked
+    /// at x = domain max x + 1 m + i · 10 · support, outside the neighbour grid.
+    pub fn attach_collector(&mut self, gpu: &Gpu, c: Collector, domain_max_x: f64) -> Result<(), DynErr> {
+        self.collector = Some(DeviceCollector::new(gpu, c, self.n_fluid, domain_max_x + 1.0, 10.0 * self.d.support_m)?);
+        Ok(())
+    }
+
+    /// Removal flags of the fluid particles (1 = removed by the collector).
+    pub fn removed_flags(&self, gpu: &Gpu) -> Result<Vec<u32>, DynErr> {
+        let mut v = gpu.stream.clone_dtoh(&self.removed)?;
+        v.truncate(self.n_fluid as usize);
+        Ok(v)
     }
 
     /// Number of wall particles (all groups).
@@ -534,6 +554,15 @@ impl Solver {
         }
         s.memset_zeros(&mut self.max_u2)?;
         s.memset_zeros(&mut self.non_finite)?;
+        let collect = self.collector.as_ref().is_some_and(|c| c.active);
+        if collect {
+            let c = self.collector.as_mut().expect("collector");
+            let p = &self.particles;
+            let k = n as usize;
+            s.memcpy_dtod(&p.x.slice(..k), &mut c.px.slice_mut(..k))?;
+            s.memcpy_dtod(&p.y.slice(..k), &mut c.py.slice_mut(..k))?;
+            s.memcpy_dtod(&p.z.slice(..k), &mut c.pz.slice_mut(..k))?;
+        }
         let p = &mut self.particles;
         // SAFETY: argument order/types match kernels/wcsph.cu; fluid buffers hold >= n_fluid entries,
         // positions and neighbour lists hold >= count (fluid + wall) entries.
@@ -552,8 +581,12 @@ impl Solver {
             let mut b = s.launch_builder(&self.f_int);
             b.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz)
                 .arg(&mut self.rho).arg(&self.ax).arg(&self.ay).arg(&self.az).arg(&self.drho)
-                .arg(&n).arg(&dt).arg(&damp).arg(&self.period_z).arg(&mut self.max_u2).arg(&mut self.non_finite);
+                .arg(&n).arg(&dt).arg(&damp).arg(&self.period_z).arg(&mut self.max_u2).arg(&mut self.non_finite).arg(&self.removed);
             b.launch(cfg(n))?;
+        }
+        if collect {
+            let c = self.collector.as_mut().expect("collector");
+            c.capture(gpu, &mut p.x, &mut p.y, &mut p.z, &mut self.vx, &mut self.vy, &mut self.vz, &mut self.removed, n)?;
         }
         let bad = s.clone_dtoh(&self.non_finite)?[0];
         let umax = f64::from_bits(s.clone_dtoh(&self.max_u2)?[0]).sqrt();

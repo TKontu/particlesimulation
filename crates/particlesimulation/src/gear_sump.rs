@@ -10,12 +10,17 @@
 //! path each step).
 //!
 //! Production caller: the CLI `run` path (`main.rs`) for a case file with a `"gear_sump"` block
-//! (`--init-only` builds the initial state and reports it without a device). M1 step 3 adds a collector.
+//! (`--init-only` builds the initial state and reports it without a device).
+//!
+//! M1-004 adds an optional planar collector (`"collector"` block, [`crate::collector::Collector`]) with an
+//! observation window, a cumulative capture CSV and a mass balance, and an optional starting gear angle.
+//! Without a collector block the M1-003 run is unchanged.
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::collections::HashMap;
 use std::f64::consts::PI;
 
+use crate::collector::{write_curve_csv, Collector, MassBalance};
 use crate::kinematics::RotatingBody;
 use crate::neighbours::Domain;
 use crate::wcsph::{eos_density, Derived, Solver, WallGeometry, WcsphParams};
@@ -214,6 +219,13 @@ pub struct GearSumpCase {
     pub max_particles: u64,
     /// Solver controls: gravity_m_s2 acts along −y; end_time_s is the run end.
     pub wcsph: WcsphParams,
+    /// Starting gear angle [rad] about +z, applied to the generated gear before the fill (M1-004; default 0
+    /// = tooth 0 along +x, the M1-003 pose).
+    #[serde(default)]
+    pub start_angle_rad: f64,
+    /// Planar collector and observation window (M1-004; absent = no collection, the M1-003 run).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub collector: Option<Collector>,
 }
 
 /// Initial state: fluid then wall positions; wall groups (0 housing, 1 gear).
@@ -319,11 +331,32 @@ impl GearSumpCase {
             return Err("gear_sump: wall_layers do not cover the support 2h".into());
         }
         if g.tooth_width_m < 3.0 * self.spacing_m { return Err("gear_sump: fewer than 3 particles across a tooth width".into()); }
+        if !self.start_angle_rad.is_finite() { return Err("gear_sump.start_angle_rad must be finite".into()); }
+        if let Some(c) = &self.collector {
+            c.validate()?;
+            if !(c.observation_start_s < self.wcsph.end_time_s) {
+                return Err(format!("gear_sump: collector.observation_start_s = {} must be before wcsph.end_time_s = {}", c.observation_start_s, self.wcsph.end_time_s));
+            }
+        }
         Ok(())
     }
 
     pub fn body(&self) -> RotatingBody {
         RotatingBody { origin_m: self.gear.centre_m, axis: [0.0, 0.0, 1.0], omega_rad_s: self.omega_rad_s, ramp_s: self.ramp_s }
+    }
+
+    /// A point turned back by the starting angle into the generated gear's rest frame (identity at angle 0).
+    pub fn to_rest(&self, p: [f64; 3]) -> [f64; 3] {
+        if self.start_angle_rad == 0.0 { return p; }
+        let c = self.gear.centre_m;
+        let (s, co) = self.start_angle_rad.sin_cos();
+        let (x, y) = (p[0] - c[0], p[1] - c[1]);
+        [c[0] + co * x + s * y, c[1] - s * x + co * y, p[2]]
+    }
+
+    /// Observation window [start, end] [s] and its length in revolutions at the run's ω (collector cases).
+    pub fn observation_window(&self) -> Option<(f64, f64)> {
+        self.collector.as_ref().map(|c| (c.observation_start_s, self.wcsph.end_time_s))
     }
 
     /// Lattice point counts per axis inside the housing (cell-centred, spacing dp).
@@ -362,14 +395,15 @@ impl GearSumpCase {
                     if !interior { walls.push(p); continue; }
                     let r = ((p[0] - c[0]).powi(2) + (p[1] - c[1]).powi(2)).sqrt();
                     let near_gear = r <= tip + clearance.max(shell) + dp && (p[2] - c[2]).abs() <= 0.5 * g.face_width_m + clearance.max(shell) + dp;
-                    let inside = near_gear && g.contains(p);
+                    let pr = self.to_rest(p);
+                    let inside = near_gear && g.contains(pr);
                     if inside {
-                        if gd.distance(p) < shell { gear_walls.push(p); }
+                        if gd.distance(pr) < shell { gear_walls.push(p); }
                         if j < nfill { ex_in += 1; }
                         continue;
                     }
                     if j >= nfill { continue; }
-                    let dist = if near_gear { gd.distance(p) } else { f64::INFINITY };
+                    let dist = if near_gear { gd.distance(pr) } else { f64::INFINITY };
                     if dist < clearance || self.housing.interior_distance(p) < clearance { ex_cl += 1; continue; }
                     fluid.push(p);
                 }
@@ -450,7 +484,8 @@ impl GearSumpCase {
 type DynErr = Box<dyn std::error::Error>;
 
 /// One frame for the visual artifact: fluid positions and speeds, gear wall positions.
-fn write_frame(dir: &std::path::Path, name: &str, t: f64, angle: f64, pos: &[[f64; 3]], vel: &[[f64; 3]], gear_walls: &[[f64; 3]]) -> Result<(), DynErr> {
+/// Captured particles (collector cases) are written as kind `c` at their position at capture.
+fn write_frame(dir: &std::path::Path, name: &str, t: f64, angle: f64, pos: &[[f64; 3]], vel: &[[f64; 3]], gear_walls: &[[f64; 3]], captured: &[[f64; 3]]) -> Result<(), DynErr> {
     use std::io::Write;
     std::fs::create_dir_all(dir)?;
     let mut f = std::io::BufWriter::new(std::fs::File::create(dir.join(format!("{name}.csv")))?);
@@ -458,15 +493,35 @@ fn write_frame(dir: &std::path::Path, name: &str, t: f64, angle: f64, pos: &[[f6
     writeln!(f, "kind,x,y,z,speed")?;
     for (p, v) in pos.iter().zip(vel) { writeln!(f, "f,{:.6e},{:.6e},{:.6e},{:.4e}", p[0], p[1], p[2], (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt())?; }
     for p in gear_walls { writeln!(f, "g,{:.6e},{:.6e},{:.6e},0", p[0], p[1], p[2])?; }
+    for p in captured { writeln!(f, "c,{:.6e},{:.6e},{:.6e},0", p[0], p[1], p[2])?; }
     Ok(())
 }
 
+/// Fluid state split by the collector's removal flags: active positions and velocities, and the
+/// captured particles at their capture position (x stored at capture; y, z kept while parked).
+struct Split { pos: Vec<[f64; 3]>, vel: Vec<[f64; 3]>, rho: Vec<f64>, captured: Vec<[f64; 3]> }
+
+fn split_snapshot(gpu: &Gpu, solver: &Solver) -> Result<Split, DynErr> {
+    let snap = solver.snapshot(gpu)?;
+    let Some(c) = &solver.collector else { return Ok(Split { pos: snap.pos, vel: snap.vel, rho: snap.rho, captured: Vec::new() }) };
+    let flags = solver.removed_flags(gpu)?;
+    let cap_x = gpu.stream.clone_dtoh(&c.cap_x)?;
+    let mut out = Split { pos: Vec::new(), vel: Vec::new(), rho: Vec::new(), captured: Vec::new() };
+    for (i, &f) in flags.iter().enumerate() {
+        if f != 0 { out.captured.push([cap_x[i], snap.pos[i][1], snap.pos[i][2]]); continue; }
+        out.pos.push(snap.pos[i]); out.vel.push(snap.vel[i]); out.rho.push(snap.rho[i]);
+    }
+    Ok(out)
+}
+
 /// Run the case on the device for `wcsph.end_time_s`. `frames`: directory for start/mid/end CSV frames.
-pub fn run(gpu: &Gpu, case: &GearSumpCase, fill: f64, mem_free_at_start: usize, frames: Option<&std::path::Path>) -> Result<serde_json::Value, DynErr> {
+/// With a collector, `csv` receives the cumulative capture curve of the observation window.
+pub fn run(gpu: &Gpu, case: &GearSumpCase, fill: f64, mem_free_at_start: usize, frames: Option<&std::path::Path>, csv: Option<&std::path::Path>) -> Result<serde_json::Value, DynErr> {
     let st = case.initial_state(fill)?;
     let d = case.derive(fill)?;
     let cell = 3.0 * case.spacing_m;
-    let check0 = check_geometry(&st.fluid, &st.walls, &case.housing, &case.gear, 0.0, cell);
+    let a0 = case.start_angle_rad;
+    let check0 = check_geometry(&st.fluid, &st.walls, &case.housing, &case.gear, a0, cell);
     if !check0.pass { return Err(format!("initial geometry check failed: {check0:?}").into()); }
     let rho0 = case.density_kg_m3;
     let g = case.wcsph.gravity_m_s2;
@@ -475,14 +530,23 @@ pub fn run(gpu: &Gpu, case: &GearSumpCase, fill: f64, mem_free_at_start: usize, 
     let body = case.body();
     let mut solver = Solver::from_particles(gpu, &st.fluid, &rho_init, &st.walls, &wg, st.domain, 0.0, Some(body), rho0, d, case.wcsph.clone())?;
     solver.gravity = [0.0, -g, 0.0];
+    if let Some(c) = &case.collector { solver.attach_collector(gpu, c.clone(), st.domain.max[0])?; }
     let mem_after_alloc = gpu.ctx.mem_get_info()?.0;
     let nf = solver.n_fluid as usize;
     eprintln!("gear_sump: fill {fill} m, {} fluid + {} wall ({} housing, {} gear) particles, dt = {:.3e} s, {} steps to t = {} s ({:.2} rev at full speed)",
         nf, solver.n_wall(), st.housing_walls, st.gear_walls, d.dt_s, d.steps, case.wcsph.end_time_s, case.full_speed_revolutions(case.wcsph.end_time_s));
     let gear_rest: Vec<[f64; 3]> = st.walls[st.housing_walls..].to_vec();
     if let Some(dir) = frames {
-        write_frame(dir, "frame_0_start", 0.0, 0.0, &st.fluid, &vec![[0.0; 3]; nf], &gear_rest)?;
+        write_frame(dir, "frame_0_start", 0.0, a0, &st.fluid, &vec![[0.0; 3]; nf], &gear_rest, &[])?;
     }
+    // Collector: first step whose start time is in the window, CSV rows, extra frames in the window.
+    let window = case.collector.as_ref().map(|c| {
+        let k0 = ((c.observation_start_s / d.dt_s) * (1.0 - 1e-12)).ceil() as u64; // step k + 1 starts at k dt
+        (c, k0)
+    });
+    let mut rows: Vec<(f64, u64)> = Vec::new();
+    let mut next_row = f64::INFINITY;
+    let window_frames: Vec<u64> = match window { Some((_, k0)) => [0.0, 0.25, 0.5, 0.75].iter().map(|q| k0 + ((d.steps - k0) as f64 * q) as u64).collect(), None => Vec::new() };
     let every = (d.steps / 400).max(1);
     let axis = body.unit_axis();
     let mut history = Vec::new();
@@ -495,7 +559,27 @@ pub fn run(gpu: &Gpu, case: &GearSumpCase, fill: f64, mem_free_at_start: usize, 
     for k in 1..=d.steps {
         let hist = k % every == 0 || k == d.steps;
         solver.record_loads = hist;
+        if let (Some((c, k0)), Some(dc)) = (window, solver.collector.as_mut()) {
+            if k - 1 == k0 && !dc.active {
+                dc.active = true;
+                rows.push((solver.time_s, 0));
+                next_row = solver.time_s + c.csv_interval_s;
+            }
+        }
         umax = solver.step(gpu)?;
+        if let (Some((c, _)), Some(dc)) = (window, solver.collector.as_ref()) {
+            if dc.active && (solver.time_s >= next_row - 0.5 * d.dt_s || k == d.steps) {
+                rows.push((solver.time_s, dc.captured_count(gpu)?));
+                while next_row <= solver.time_s + 0.5 * d.dt_s { next_row += c.csv_interval_s; }
+            }
+        }
+        if let Some(q) = window_frames.iter().position(|&w| w == k) {
+            if let Some(dir) = frames {
+                let s = split_snapshot(gpu, &solver)?;
+                let gw: Vec<_> = gear_rest.iter().map(|p| body.position(*p, solver.time_s)).collect();
+                write_frame(dir, &format!("frame_w{q}"), solver.time_s, a0 + body.angle(solver.time_s), &s.pos, &s.vel, &gw, &s.captured)?;
+            }
+        }
         umax_seen = umax_seen.max(umax);
         if hist {
             let l = solver.wall_loads(gpu)?;
@@ -508,41 +592,77 @@ pub fn run(gpu: &Gpu, case: &GearSumpCase, fill: f64, mem_free_at_start: usize, 
         }
         if k == mid {
             if let Some(dir) = frames {
-                let s = solver.snapshot(gpu)?;
-                let a = body.angle(solver.time_s);
+                let s = split_snapshot(gpu, &solver)?;
+                let a = a0 + body.angle(solver.time_s);
                 let gw: Vec<_> = gear_rest.iter().map(|p| body.position(*p, solver.time_s)).collect();
-                write_frame(dir, "frame_1_mid", solver.time_s, a, &s.pos, &s.vel, &gw)?;
+                write_frame(dir, "frame_1_mid", solver.time_s, a, &s.pos, &s.vel, &gw, &s.captured)?;
             }
         }
     }
     gpu.stream.synchronize()?;
     let wall_s = wall.elapsed().as_secs_f64();
-    let snap = solver.snapshot(gpu)?;
+    let snap = split_snapshot(gpu, &solver)?;
     let t_end = solver.time_s;
-    let angle_end = body.angle(t_end);
+    let angle_end = a0 + body.angle(t_end);
     if let Some(dir) = frames {
         let gw: Vec<_> = gear_rest.iter().map(|p| body.position(*p, t_end)).collect();
-        write_frame(dir, "frame_2_end", t_end, angle_end, &snap.pos, &snap.vel, &gw)?;
+        write_frame(dir, "frame_2_end", t_end, angle_end, &snap.pos, &snap.vel, &gw, &snap.captured)?;
     }
     // End state: the walls of the last step were placed at (steps - 1) dt; fluid positions are at t_end.
     // Check against the gear at both poses and report the larger count.
     let all = gpu.read_back(&solver.particles)?;
     let walls_now = &all[nf..];
     let check_end = check_geometry(&snap.pos, walls_now, &case.housing, &case.gear, angle_end, cell);
-    let check_end_prev = check_geometry(&snap.pos, walls_now, &case.housing, &case.gear, body.angle(t_end - d.dt_s), cell);
+    let check_end_prev = check_geometry(&snap.pos, walls_now, &case.housing, &case.gear, a0 + body.angle(t_end - d.dt_s), cell);
     let finite = snap.pos.iter().zip(&snap.vel).zip(&snap.rho).filter(|((p, v), r)| p.iter().chain(v.iter()).all(|x| x.is_finite()) && r.is_finite()).count();
     let rho_range = snap.rho.iter().fold((f64::MAX, f64::MIN), |(a, b), &r| (a.min(r), b.max(r)));
     let speeds: Vec<f64> = snap.vel.iter().map(|v| (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt()).collect();
     let (smin, smax) = speeds.iter().fold((f64::MAX, 0.0f64), |(a, b), &s| (a.min(s), b.max(s)));
     let m = case.particle_mass_kg();
+    let n_active = snap.pos.len();
     let (m0, m1) = (nf as f64 * m, finite as f64 * m);
+    let collector = match (&case.collector, &solver.collector) {
+        (Some(c), Some(dc)) => {
+            let counted = dc.captured_count(gpu)?;
+            let flagged = snap.captured.len() as u64;
+            let bal = MassBalance::new(nf as u64, finite as u64, counted, m, c.mass_balance_tolerance_kg);
+            if let Some(p) = csv { write_curve_csv(p, &rows, m)?; }
+            let (ws, we) = (c.observation_start_s, t_end);
+            Some(json!({
+                "definition": c,
+                "frame": dc.frame,
+                "corners_m": c.corners()?,
+                "capture_rule": "segment from the position before a step to the position after it crosses the opening plane in the normal direction (d0 < 0 <= d1) and the crossing point lies in the rectangle; device kernel ps_collector_capture (no FMA), host mirror Collector::captures",
+                "removal": "flag per particle (removed once), parked at x = domain max x + 1 m + i * 10 * support (outside the neighbour grid, no neighbours), velocity zero, skipped by the integrator and later capture tests",
+                "pre_window": "collector inactive before the observation window: crossings are neither removed nor counted",
+                "observation_window_s": [ws, we],
+                "observation_window_length_s": we - ws,
+                "revolutions_in_window": (body.angle(we) - body.angle(ws)) / (2.0 * PI),
+                "omega_at_window_start_rad_s": body.omega(ws),
+                "csv_path": csv.map(|p| p.display().to_string()),
+                "csv_rows": rows.len(),
+                "csv_columns": ["t_s", "captured_count", "captured_mass_kg"],
+                "captured_count": counted,
+                "captured_flagged": flagged,
+                "mass_per_particle_kg": m,
+                "captured_mass_kg": counted as f64 * m,
+                "remaining_fluid_mass_kg": bal.remaining_mass_kg,
+                "initial_mass_kg": bal.initial_mass_kg,
+                "mass_balance": bal,
+                "final_curve_row": rows.last(),
+            }))
+        }
+        _ => None,
+    };
+    let collector_ok = collector.as_ref().is_none_or(|c| c["mass_balance"]["pass"].as_bool() == Some(true)
+        && c["captured_count"] == c["captured_flagged"]);
     let peak = mem_free_at_start.saturating_sub(min_free);
     let tq_mean = if tq_n > 0 { Some(tq_sum / tq_n as f64) } else { None };
     // Strict end-state count (any fluid inside the predicate) is reported; the end check fails only for
     // particles past the outermost wall layer (deeper than 1 dp) or in the housing solid: the dummy
     // gear walls are lattice points up to 1 dp inside the true surface, so the discrete wall sits there.
     let end_ok = check_end.inside_housing_solid == 0 && check_end.inside_gear_deeper_than_spacing == 0 && check_end_prev.inside_gear_deeper_than_spacing == 0;
-    let pass = finite == nf && end_ok;
+    let pass = finite == n_active && end_ok && collector_ok;
     Ok(json!({
         "case_kind": "gear_sump",
         "solver": "Riemann WCSPH (acoustic Riemann p*/u*, limiter per params), Wendland C2, linear EOS, viscosity per params.viscosity_form, symplectic Euler; gravity -y",
@@ -587,14 +707,19 @@ pub fn run(gpu: &Gpu, case: &GearSumpCase, fill: f64, mem_free_at_start: usize, 
         },
         "end_state": {
             "finite_fluid_particles": finite,
-            "lost_particles_non_finite": nf - finite,
+            "lost_particles_non_finite": n_active - finite,
+            "captured_by_collector": snap.captured.len(),
             "geometry_check_at_end_angle": check_end,
             "inside_gear_at_previous_step_angle": check_end_prev.inside_gear,
             "inside_gear_deeper_than_spacing_at_previous_step_angle": check_end_prev.inside_gear_deeper_than_spacing,
         },
-        "mass": { "initial_kg": m0, "final_kg": m1, "relative_change": (m1 - m0) / m0, "method": "finite fluid particles * constant particle mass" },
+        "mass": { "initial_kg": m0, "final_kg": m1, "relative_change": (m1 - m0) / m0, "method": "finite fluid particles still in the liquid (not captured) * constant particle mass" },
+        "start_angle_rad": a0,
+        "revolutions_total_from_start": body.angle(t_end) / (2.0 * PI),
+        "collector": collector,
         "acceptance": {
-            "no_non_finite": finite == nf,
+            "no_non_finite": finite == n_active,
+            "collector_mass_balance_and_count": collector_ok,
             "no_fluid_inside_solids_at_end_strict": check_end.pass && check_end_prev.inside_gear == 0,
             "no_fluid_past_wall_layer_at_end": end_ok,
             "pass": pass,
