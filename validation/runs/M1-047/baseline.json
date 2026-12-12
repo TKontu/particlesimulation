@@ -1,0 +1,14 @@
+{
+ "base_identical_to_M1-039_raw": {
+  "p.csv": true,
+  "frames": true
+ },
+ "rows_of_base_equal_the_committed_ones": {
+  "M1-043/budget.csv": true,
+  "M1-043/rates.csv": true,
+  "M1-043/box.csv": true,
+  "M1-041/profile.csv": true,
+  "M1-041/incoming.csv": true,
+  "M1-041/push.csv": true
+ }
+}
