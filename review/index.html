@@ -18,6 +18,22 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-041-wall-layer">
+      <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/99">PR #99</a>) · <a href="#r25-m1-041-wall-layer">Entry link</a></small>
+      <h2>Steady jet on a wall (M1-041): the pressure reading is too high, the push is right</h2>
+      <p>What changed since the <a href="#r25-m1-039-jet-options">last jet result</a>: that test found no scheme option that removes the excess of 13&nbsp;% of the stagnation pressure in the first two particle layers at the wall. This one looks for the cause. Four new runs of the 5&nbsp;mm jet (LLM-built, rules committed before the runs) save the full particle state, so the forces between the particles can be added up and compared with the pressure we read.</p>
+      <p><strong>The particles near the wall sit further apart than their density says.</strong> The pressure is computed from that density, so it reads too high. The forces themselves show no excess: 0.97&ndash;0.98 of the stagnation pressure at the wall and 0.99 further out, where the reading gives 1.17, 1.14 and 1.03. This accounts for the whole excess (share 1.09&nbsp;&plusmn;&nbsp;0.12).</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/3df2e515284d1d06c3b21855f52aac810f2387dd/validation/runs/M1-041/cause.png" alt="Left: total head against distance from the wall in four runs. The reading rises towards the wall, the push stays flat. Right: share of the excess explained by each of the four candidate causes; only the sparser particles explain it, M1-041" style="max-width:100%;width:800px">
+      <p>The other candidates:</p>
+      <ul>
+        <li>The other wall velocity rule (Shepard) makes the excess larger, 0.20 instead of 0.13.</li>
+        <li>A larger smoothing length (1.8 spacings) also makes it larger, 0.22. A smaller one (1.2) lowers it to 0.10, but that change is too small to be sure of.</li>
+        <li>The dissipation term is 0.3&ndash;0.4&nbsp;% of the stagnation pressure, far too small.</li>
+      </ul>
+      <p><strong>Still open:</strong> why the particles drift apart without their density following, and how much of the dam-break excess (1.5&ndash;1.9 times the measured median) this covers. The old dam-break records hold no particle positions, so that needs one new run. The full test is at 5&nbsp;mm only, one run per setting.</p>
+      <p>Proposal for M1-032: handle this density drift before the scheme changes, because none of them compares density with spacing. The planner decides.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/3df2e515284d1d06c3b21855f52aac810f2387dd/validation/runs/M1-041/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/3df2e515284d1d06c3b21855f52aac810f2387dd/validation/runs/M1-041/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/3df2e515284d1d06c3b21855f52aac810f2387dd/validation/runs/M1-041/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/3df2e515284d1d06c3b21855f52aac810f2387dd/validation/runs/M1-041/slices.json">check on the earlier runs</a>, <a href="https://github.com/TKontu/particlesimulation/blob/3df2e515284d1d06c3b21855f52aac810f2387dd/validation/runs/M1-041/push.csv">pair forces per frame</a>, <a href="https://github.com/TKontu/particlesimulation/blob/3df2e515284d1d06c3b21855f52aac810f2387dd/validation/runs/M1-041/runs.json">run records</a>.</p>
+    </article>
     <article id="r25-m1-039-jet-options">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/97">PR #97</a>) · <a href="#r25-m1-039-jet-options">Entry link</a></small>
       <h2>Steady jet on a wall, one option at a time (M1-039): no option we could judge removes the excess at the wall</h2>
