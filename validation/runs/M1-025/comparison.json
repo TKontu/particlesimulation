@@ -1,0 +1,123 @@
+{
+ "basis": "gear_sump_collector.json to 0.12 s, f64, exact comparison; LLM-built",
+ "excluded_fields": {
+  "timing": [
+   "unix_time_s",
+   "elapsed_wall_time_s",
+   "wall_time_s",
+   "performance"
+  ],
+  "memory": [
+   "device_memory"
+  ],
+  "revision": [
+   "code_revision"
+  ],
+  "paths": [
+   "run_record",
+   "curve_csv",
+   "csv_path"
+  ]
+ },
+ "tolerance_bytes": 2097152,
+ "device": "NVIDIA RTX A2000 12GB",
+ "revision": {
+  "before": "9b0468a04782fd9e9a78e05f2da4da246cbcbc0f",
+  "after": "1495b1cb785da8e066fa9ab3c1510e78de8004ca"
+ },
+ "pairs": {
+  "19 then 27 mm": {
+   "files": {
+    "run_record_fill19.json": {
+     "values_compared": 4346,
+     "differing": []
+    },
+    "run_record_fill27.json": {
+     "values_compared": 4347,
+     "differing": []
+    },
+    "comparison.json": {
+     "values_compared": 28,
+     "differing": []
+    },
+    "collected_fill19.csv": {
+     "identical": true,
+     "sha256": "bdbb8f1227ab24fdaa7c929daca745e400bc50c925add0ef48e2e6f5ff30e91a"
+    },
+    "collected_fill27.csv": {
+     "identical": true,
+     "sha256": "281c5672c09bd368047ca3a46287764152a64f16e1952247ef98147ad9bf76b3"
+    }
+   },
+   "peak_used_bytes": {
+    "first, 19 mm": {
+     "before": {
+      "in_pair": 102760448,
+      "alone": 102760448
+     },
+     "after": {
+      "in_pair": 102760448,
+      "alone": 102760448
+     }
+    },
+    "second, 27 mm": {
+     "before": {
+      "in_pair": 33554432,
+      "alone": 136314880
+     },
+     "after": {
+      "in_pair": 134217728,
+      "alone": 136314880
+     }
+    }
+   }
+  },
+  "27 then 19 mm": {
+   "files": {
+    "run_record_fill19.json": {
+     "values_compared": 4346,
+     "differing": []
+    },
+    "run_record_fill27.json": {
+     "values_compared": 4347,
+     "differing": []
+    },
+    "comparison.json": {
+     "values_compared": 28,
+     "differing": []
+    },
+    "collected_fill19.csv": {
+     "identical": true,
+     "sha256": "bdbb8f1227ab24fdaa7c929daca745e400bc50c925add0ef48e2e6f5ff30e91a"
+    },
+    "collected_fill27.csv": {
+     "identical": true,
+     "sha256": "281c5672c09bd368047ca3a46287764152a64f16e1952247ef98147ad9bf76b3"
+    }
+   },
+   "peak_used_bytes": {
+    "first, 27 mm": {
+     "before": {
+      "in_pair": 136314880,
+      "alone": 136314880
+     },
+     "after": {
+      "in_pair": 136314880,
+      "alone": 136314880
+     }
+    },
+    "second, 19 mm": {
+     "before": {
+      "in_pair": 0,
+      "alone": 102760448
+     },
+     "after": {
+      "in_pair": 100663296,
+      "alone": 102760448
+     }
+    }
+   }
+  }
+ },
+ "pass": true
+}
