@@ -133,7 +133,7 @@ fn gpu_pooled_solver_state_is_bit_identical() {
             for _ in 0..60 { s.step(&gpu).unwrap(); }
             s.snapshot(&gpu).unwrap()
         };
-        let (a, b) = (run(None), run(Some(128)));
+        let (a, b) = (run(Some(0)), run(None)); // 0: stored; absent: the pooled default (M1-024)
         assert!(a.vel.iter().flatten().any(|v| *v != 0.0));
         assert!(a.pos == b.pos && a.vel == b.vel && a.rho == b.rho, "{precision:?}");
     }
@@ -178,4 +178,46 @@ fn gpu_record_reports_largest_pool_demand_over_all_builds() {
     assert_eq!(r["max_demand_all_builds"], best.max(initial), "{r}");
     assert_eq!(r["max_demand_per_particle"], best.max(initial) as f64 / n as f64, "{r}");
     assert!(r["longest_list"].as_u64().unwrap() >= longest as u64, "{r}");
+}
+
+/// M1-024: the layout the solver allocates and names in the record: pooled when the case says nothing, stored on
+/// request (0) and above 256 neighbours; another h_ratio gets its own pool and the same state as the stored list.
+#[test]
+fn gpu_solver_default_layout_is_pooled() {
+    let c: TankCase = serde_json::from_str(include_str!("../../../cases/hydrostatic/tank_h40.json")).unwrap();
+    let plan = c.plan().unwrap();
+    let gpu = Gpu::new(0).unwrap();
+    let base = WcsphParams { hydrostatic_init: false, damping_time_s: 0.0, guard_interval_steps: 10, ..Default::default() };
+    let run = |prm: WcsphParams, steps: u32| {
+        let mut s = Solver::new(&gpu, &c, &plan, prm).unwrap();
+        for _ in 0..steps { s.step(&gpu).unwrap(); }
+        let n = s.particles.count as u64;
+        let r = s.timers.report(s.steps_done, s.n_fluid as u64, n, 1.0, 10, "f64");
+        (s.search.pool_entries().map(|e| e as f64 / n as f64), r["neighbour_lists"].clone(), n, s.snapshot(&gpu).unwrap())
+    };
+    let (k, l, n, _) = run(base.clone(), 0); // named without a step or a readback
+    assert_eq!(k, Some(128.0));
+    assert_eq!(l, serde_json::json!({"layout": "pooled", "entries_per_particle": 128, "entries": 128 * n, "max_neighbours": 192}));
+    for (max_nb, pool) in [(192, Some(0)), (512, None)] {
+        let (k, l, n, _) = run(WcsphParams { max_neighbours: max_nb, neighbour_pool_entries: pool, ..base.clone() }, 0);
+        assert_eq!(k, None);
+        assert_eq!(l, serde_json::json!({"layout": "stored", "entries_per_particle": max_nb, "entries": max_nb as u64 * n, "max_neighbours": max_nb}));
+    }
+    for h_ratio in [1.3, 1.49] {
+        let p = WcsphParams { h_ratio, ..base.clone() };
+        let (a, b) = (run(WcsphParams { neighbour_pool_entries: Some(0), ..p.clone() }, 40), run(p, 40));
+        assert_eq!(b.0, Some(default_pool_entries(h_ratio) as f64));
+        assert!(a.3.pos == b.3.pos && a.3.vel == b.3.vel && a.3.rho == b.3.rho, "h_ratio {h_ratio}");
+    }
+}
+
+/// M1-024: a solver whose pool is too small stops with the demand and the option, before any step.
+#[test]
+fn gpu_solver_exhausted_pool_names_demand_and_option() {
+    let c: TankCase = serde_json::from_str(include_str!("../../../cases/hydrostatic/tank_h40.json")).unwrap();
+    let gpu = Gpu::new(0).unwrap();
+    let prm = WcsphParams { neighbour_pool_entries: Some(60), ..Default::default() };
+    let e = match Solver::new(&gpu, &c, &c.plan().unwrap(), prm) { Err(e) => e.to_string(), Ok(_) => panic!("60 entries must not be enough") };
+    // 1 905 840 entries: the host count in validation/runs/M1-024/initial_demand.json.
+    for w in ["1905840 entries needed", "at least 61", "wcsph.neighbour_pool_entries", "--neighbour-pool"] { assert!(e.contains(w), "{w}: {e}"); }
 }

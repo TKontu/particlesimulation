@@ -51,11 +51,12 @@ pub struct WcsphParams {
     /// Relative pressure tolerance against rho0 g d.
     pub pressure_tolerance: f64,
     pub max_neighbours: u32,
-    /// Neighbour-list layout (M1-014 step 3). None (default): `max_neighbours` slots per particle. Some(k): one shared
-    /// pool of k entries per particle (all particles, walls included), so k must cover the mean list length (about
-    /// 122 in a full lattice at h_ratio 1.5); a build that needs more is an error, not a truncation. Results are
-    /// bit-identical in both. Remove the option (pooled only, k derived from h_ratio) once the pool has run a
-    /// full-length dam-break and a tank-drain case without exhausting.
+    /// Neighbour-list layout (decision 0011, M1-024). Absent or null: one pool shared by all particles, of
+    /// [`default_pool_entries`] entries per particle, if `max_neighbours` <= 256; the stored list (`max_neighbours`
+    /// slots per particle) above that. 0: the stored list. k >= 1: a pool of k entries per particle (walls and empty
+    /// slots included), so k must cover the mean list length; a build that needs more is an error, not a truncation.
+    /// Both layouts hold the same lists in the same order, so particle states are bit-identical. Timing, memory and the
+    /// layout's own fields differ in the run record, and probe sums (atomic, unordered) may differ in the last digit.
     pub neighbour_pool_entries: Option<u32>,
     /// Zhang et al. low-dissipation limiter on the Riemann pressure dissipation (false: full
     /// acoustic dissipation, beta = 1; see kernels/wcsph.cu and validation/runs/M1-001/NOTES.md).
@@ -286,6 +287,41 @@ impl Default for WcsphParams {
             wall_pressure: WallPressure::Pair,
             wall_pressure_non_negative: false,
             tensile_pressure_floor_pa: None,
+        }
+    }
+}
+
+/// Pool entries per particle for a case that gives none (M1-024; caller: [`WcsphParams::list_pool_entries`]).
+///
+/// 1.05 n, rounded down, where n is the larger of two counts of neighbours within the support 2 h_ratio (in spacings):
+/// - the full cubic lattice, counted within 1.01 times the support. The 1 % (3 % in density) keeps the count from
+///   dropping at a ratio just below a lattice shell, where a slightly compressed fluid still reaches that shell;
+/// - the sphere's volume 4/3 pi (2 h_ratio)^3, the mean of a disordered fluid.
+///
+/// At h_ratio 1.5: n = 122 (volume 113.1), so 128. The margin is 5 % over a fluid that fills the domain without any
+/// surface or wall. Walls and empty slots count as particles but need few entries, so real cases use less: at most 88.0
+/// in the bundled ones (validation/runs/M1-024). At most 256, the longest list a pool can hold.
+pub fn default_pool_entries(h_ratio: f64) -> u32 {
+    let cap = crate::neighbours::POOLED_MAX_NEIGHBOURS;
+    let r = 2.0 * h_ratio;
+    let volume = 4.0 / 3.0 * PI * r.powi(3);
+    if !(r > 0.0 && volume < cap as f64) { return cap; } // also bounds the loop below; h_ratio itself is checked in `derive`
+    let r2 = (1.01 * r).powi(2);
+    let m = (1.01 * r).floor() as i32;
+    let cube = || (-m..=m).flat_map(move |i| (-m..=m).map(move |j| i * i + j * j));
+    let lattice = cube().map(|ij| (-m..=m).filter(|k| (ij + k * k) as f64 <= r2).count()).sum::<usize>() - 1;
+    ((1.05 * volume.max(lattice as f64)) as u32).clamp(1, cap)
+}
+
+impl WcsphParams {
+    /// The neighbour-list layout this case runs on: Some(entries per particle) = pooled, None = stored (M1-024;
+    /// production callers: [`Solver::from_particles`], the memory model in `tank_drain::run`).
+    pub fn list_pool_entries(&self) -> Option<u32> {
+        match self.neighbour_pool_entries {
+            Some(0) => None,
+            None if self.max_neighbours > crate::neighbours::POOLED_MAX_NEIGHBOURS => None,
+            None => Some(default_pool_entries(self.h_ratio)),
+            k => k,
         }
     }
 }
@@ -708,7 +744,7 @@ impl Solver {
         pos.extend_from_slice(walls);
         let particles = gpu.upload(&pos)?;
         let n = particles.count;
-        let mut search = NeighbourSearch::with_layout(gpu, domain, d.support_m, prm.max_neighbours, n, prm.neighbour_pool_entries)?;
+        let mut search = NeighbourSearch::with_layout(gpu, domain, d.support_m, prm.max_neighbours, n, prm.list_pool_entries())?;
         if period_z > 0.0 { search.set_periodic_z(period_z)?; }
         search.use_f32 = prm.precision == Precision::F32;
         search.defer_overflow_check = true; // enforced at every guard readback in `step`
@@ -718,6 +754,8 @@ impl Solver {
         // M1-022: kept apart from the step builds, which skip wall lists when no wall kernel reads them.
         let initial_pool_demand = search.pool_peak(gpu)?.0;
         search.reset_pool_peak(gpu)?;
+        let mut timers = crate::timing::StepTimers::new(&gpu.ctx)?;
+        timers.neighbour_lists = search.layout_report();
         let nf = fluid.len().max(1);
         let nw = walls.len().max(1);
         let s = &gpu.stream;
@@ -755,7 +793,7 @@ impl Solver {
             gravity: [0.0, 0.0, -prm.gravity_m_s2],
             bodies: bodies.to_vec(), body_spans, period_z, record_loads: false,
             prm, initial_pool_demand, steps_done: 0, time_s: 0.0,
-            timers: crate::timing::StepTimers::new(&gpu.ctx)?, force_guard: false, last_umax: 0.0,
+            timers, force_guard: false, last_umax: 0.0,
         })
     }
 
@@ -1186,6 +1224,65 @@ mod tests {
             if (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt() < 2.0 * h { v.push((d, dp.powi(3))); }
         }}}
         v
+    }
+
+    /// M1-024: the layout a case gets. Absent: pooled up to 256 neighbours, stored above. 0: stored. k: as given.
+    #[test]
+    fn neighbour_list_layout_default_and_choice() {
+        let p = |t: &str| serde_json::from_str::<WcsphParams>(t).unwrap().list_pool_entries();
+        assert_eq!(p("{}"), Some(128));
+        assert_eq!(p(r#"{"neighbour_pool_entries": null}"#), Some(128));
+        assert_eq!(p(r#"{"max_neighbours": 256}"#), Some(128));
+        assert_eq!(p(r#"{"max_neighbours": 257}"#), None);
+        assert_eq!(p(r#"{"neighbour_pool_entries": 0}"#), None);
+        assert_eq!(p(r#"{"max_neighbours": 512, "neighbour_pool_entries": 0}"#), None);
+        assert_eq!(p(r#"{"neighbour_pool_entries": 100}"#), Some(100));
+        assert_eq!(p(r#"{"max_neighbours": 512, "neighbour_pool_entries": 100}"#), Some(100), "left to the error of the search");
+    }
+
+    /// M1-024: the default pool holds a full lattice, a lattice compressed by 1 % in length, and the mean number in a
+    /// disordered fluid, each with margin, at every ratio. Counted here by brute force, not with the code's own loop.
+    #[test]
+    fn default_pool_entries_cover_a_full_fluid_at_other_h_ratios() {
+        let count = |r: f64| {
+            let m = r.ceil() as i32;
+            let mut n = 0u32;
+            for i in -m..=m { for j in -m..=m { for k in -m..=m {
+                if ((i * i + j * j + k * k) as f64) <= r * r { n += 1; }
+            } } }
+            n - 1
+        };
+        assert_eq!(count(3.0), 122);
+        assert_eq!(default_pool_entries(1.5), 128);
+        for q in 100..=180 {
+            let (h, k) = (q as f64 / 100.0, default_pool_entries(q as f64 / 100.0));
+            let need = (count(2.0 * h) as f64).max(count(2.0 * h * 1.01) as f64).max(4.0 / 3.0 * PI * (2.0 * h).powi(3));
+            assert!(k as f64 > 1.02 * need && (k as f64) <= 1.05 * need, // 5 % less the rounding
+                "h_ratio {h}: {k} entries for {need}");
+        }
+        assert_eq!(default_pool_entries(0.1), 1);
+        for h in [3.0, 1e6, f64::INFINITY, f64::NAN, 0.0, -1.0] { assert_eq!(default_pool_entries(h), crate::neighbours::POOLED_MAX_NEIGHBOURS); }
+    }
+
+    /// M1-024: every bundled case parses to the layout decision 0011 gives it.
+    #[test]
+    fn bundled_cases_get_the_decided_layout() {
+        use crate::case::CaseFile;
+        let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../cases");
+        let mut seen = 0;
+        for d in std::fs::read_dir(root).unwrap() { for f in std::fs::read_dir(d.unwrap().path()).unwrap() {
+            let f = f.unwrap().path();
+            if f.extension().is_none_or(|e| e != "json") { continue; }
+            let prm = match CaseFile::parse(&std::fs::read_to_string(&f).unwrap()).unwrap() {
+                CaseFile::Scene(c) => c.wcsph, CaseFile::Couette(c) => c.wcsph, CaseFile::DamBreak(c) => c.wcsph,
+                CaseFile::TankDrain(c) => c.wcsph, CaseFile::GearSump(c) => c.wcsph,
+                CaseFile::Tank(c) => match c.wcsph { Some(w) => w, None => continue },
+            };
+            let want = if f.ends_with("tank_drain_flood.json") { None } else { Some(128) };
+            assert_eq!(prm.list_pool_entries(), want, "{}", f.display());
+            seen += 1;
+        } }
+        assert!(seen > 20, "{seen} cases");
     }
 
     /// M1-015 shifting oracle: no shift on a uniform lattice or at rest; a displaced particle is pushed back
