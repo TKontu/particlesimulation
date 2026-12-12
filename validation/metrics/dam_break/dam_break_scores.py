@@ -2,6 +2,7 @@
 """Scores of decision 0012 for dam-break probe histories (Lobovsky 2014, H = 300 mm, sensor 1). LLM-built (M1-031). Rules: DEFINITIONS.md.
 
 Usage: dam_break_scores.py HISTORY --spacing M --c0 M_S [--line COL] [--area COL]   one history (.csv or .csv.gz) -> JSON on stdout
+       dam_break_scores.py HISTORY --record RECORD.json [--line COL] [--area COL]    the same; spacing, c0 and the early stop come from the run record
        dam_break_scores.py --manifest MANIFEST.json --out SUMMARY.json               run sets, read one history at a time (format: README.md)
        dam_break_scores.py --check                                                   synthetic histories with known answers
 """
@@ -117,6 +118,44 @@ def pressure(t, raw, arr, is_area):
     return out
 
 
+# The case the references hold for; numerical choices (spacing, c0, slab, end time, scheme) are free.
+CASE = {"tank_size_m": [LX, 0.6], "column_m": [0.6, H], "density_kg_m3": RHO}
+SENSOR = {"x_m": LX, "y_m": 0.003}
+NUMERICAL = {"spacing_m", "slab_layers", "sound_speed_m_s", "probes", "front_band_m", "probe_interval_steps", "frame_times_s", "max_particles", "wcsph"}
+
+
+def from_record(rec, probes):
+    """(stopped, spacing, c0) of a dam-break run record, or of the stop record that scheme_change/run_set.py writes when the solver left none.
+    Exits if the run is not the Lobovsky H = 300 mm case or a scored column is not sensor 1."""
+    def same(a, b):
+        return isinstance(a, (int, float)) and abs(a - b) <= 1e-9
+
+    case, bad = rec.get("case", {}), []
+    if rec.get("stage") != "dam_break":
+        bad.append(f"stage {rec.get('stage')}")
+    for k, want in CASE.items():
+        got = case.get(k)
+        pairs = list(zip(got, want)) if isinstance(want, list) and isinstance(got, list) and len(got) == len(want) else [(got, want)]
+        if not all(not isinstance(w, list) and same(g, w) for g, w in pairs):
+            bad.append(f"{k} {got}, not {want}")
+    if not same(case.get("wcsph", {}).get("gravity_m_s2"), G):
+        bad.append("gravity is not 9.81 m/s2")
+    if extra := sorted(set(case) - set(CASE) - NUMERICAL):
+        bad.append(f"case fields this check does not know: {extra}")
+    at = {p["name"]: p for p in case.get("probes", [])}
+    for label, col in probes.items():
+        is_area = col.startswith("pa_")
+        p = at.get(col.removeprefix("pa_" if is_area else "p_").removesuffix("_pa"))
+        if p is None or not all(same(p[k], v) for k, v in SENSOR.items()) or is_area != (label == "area") or (is_area and not same(p.get("sensor_diameter_m"), 0.0042)):
+            bad.append(f"column {col} is not the {label} probe of sensor 1")
+    run = rec.get("dam_break", {})
+    if "stopped" not in rec and not ("steps" in run and "steps" in run.get("derived", {})):
+        bad.append("no step counts, so an early stop cannot be told")
+    if bad:
+        raise SystemExit("run record refused, not the Lobovsky H = 300 mm case: " + "; ".join(bad))
+    return bool(rec["stopped"] if "stopped" in rec else run["steps"] < run["derived"]["steps"]), case["spacing_m"], case["sound_speed_m_s"]
+
+
 def agree(v):
     return v[0] if len(set(v)) == 1 else "undecided by gauge distance"
 
@@ -210,6 +249,11 @@ def score_set(runs):
 def load_run(r, s, base):
     h = base / r["history"]
     probes = r.get("probes", s.get("probes", {"line": "p_s1_pa"}))
+    stopped = r["stopped"] if "record" not in r else None
+    if stopped is None:
+        stopped, *setting = from_record(json.loads((base / r["record"]).read_text()), probes)
+        if setting != [s["spacing_m"], s["c0_m_s"]]:
+            raise SystemExit(f"{r['record']}: spacing and c0 {setting} differ from the run set")
     own_front = "recorded_front" not in r and "front_history" not in r
     d = read(h, ["t_s", *probes.values()] + (["front_x_m"] if own_front else []))
     if "recorded_front" in r:
@@ -217,7 +261,7 @@ def load_run(r, s, base):
     else:
         q = d if own_front else read(base / r["front_history"], ["t_s", "front_x_m"])
         f = front(q["t_s"], q["front_x_m"], LX - s.get("reach_gap_spacings", 1) * s["spacing_m"] - 1e-9)
-    return {"run": r["run"], "history": r["history"], "stopped": r["stopped"], **score_run(d["t_s"], {n: d[c] for n, c in probes.items()}, s["c0_m_s"], f)}
+    return {"run": r["run"], "history": r["history"], "stopped": stopped, **score_run(d["t_s"], {n: d[c] for n, c in probes.items()}, s["c0_m_s"], f)}
 
 
 def manifest(path, out):
@@ -275,6 +319,25 @@ def check():
     s = score_set([{**r, "stopped": False}] * 3)
     assert s["verdict"] == "pass" and score_set([{**r, "stopped": i == 0} for i in range(3)])["verdict"] == "not decided"
     assert score_set([{**r, "stopped": False}, *[{**q, "stopped": False}] * 2])["verdict"] == "fail"
+    # A run record: only the Lobovsky H = 300 mm case is scored, and the early stop comes from the record.
+    case = {"tank_size_m": [1.61, 0.6], "column_m": [0.6, 0.3], "spacing_m": 0.005, "slab_layers": 10, "density_kg_m3": 997.0, "sound_speed_m_s": 50.0,
+            "probes": [{"name": "s1", "x_m": 1.61, "y_m": 0.003, "sensor_diameter_m": 0.0042}, {"name": "s2", "x_m": 1.61, "y_m": 0.015}], "wcsph": {"gravity_m_s2": 9.81}}
+    done = {"stage": "dam_break", "case": case, "dam_break": {"steps": 100, "derived": {"steps": 100}}}
+    both = {"line": "p_s1_pa", "area": "pa_s1_pa"}
+    assert from_record(done, both) == (False, 0.005, 50.0)
+    assert from_record({**done, "dam_break": {"steps": 60, "derived": {"steps": 100}}}, both)[0]
+    assert from_record({"stage": "dam_break", "case": case, "stopped": True}, both)[0]
+    no_area = [{k: v for k, v in p.items() if k != "sensor_diameter_m"} for p in case["probes"]]
+    wrong = [({**done, "stage": "tank_drain"}, both), ({**done, "dam_break": {}}, both), (done, {"line": "p_s2_pa"}), (done, {"line": "p_s9_pa"})]
+    wrong += [({**done, "case": {**case, **c}}, both) for c in (
+        {"column_m": [1.61, 0.3]}, {"column_m": [0.6, 0.6]}, {"tank_size_m": [1.61, 0.5]}, {"density_kg_m3": 900.0}, {"wcsph": {"gravity_m_s2": 1.0}},
+        {"probes": no_area}, {"initial_velocity_m_s": [1.0, 0.0]})]
+    for rec, probes in wrong:
+        try:
+            from_record(rec, probes)
+        except SystemExit:
+            continue
+        raise AssertionError(f"not refused: {rec}, {probes}")
     print("check passed")
 
 
@@ -283,19 +346,30 @@ def main():
     p.add_argument("history", nargs="?")
     p.add_argument("--spacing", type=float); p.add_argument("--c0", type=float)
     p.add_argument("--line", default="p_s1_pa"); p.add_argument("--area", help="column of the 4.2 mm area probe, e.g. pa_s1_pa")
+    p.add_argument("--record", help="run record of HISTORY; refused if it is not the Lobovsky H = 300 mm case")
     p.add_argument("--manifest"); p.add_argument("--out"); p.add_argument("--check", action="store_true")
     a = p.parse_args()
     if a.check:
         check()
     elif a.manifest and a.out:
         manifest(a.manifest, a.out)
-    elif a.history and a.spacing and a.c0:
+    elif a.history and (a.record or (a.spacing and a.c0)):
         probes = {"line": a.line, **({"area": a.area} if a.area else {})}
+        stopped = None
+        if a.record:
+            stopped, dp, c0 = from_record(json.loads(Path(a.record).read_text()), probes)
+            if a.spacing not in (None, dp) or a.c0 not in (None, c0):
+                p.error(f"the run record has spacing {dp} and c0 {c0}")
+            a.spacing, a.c0 = dp, c0
         d = read(a.history, ["t_s", "front_x_m", *probes.values()])
         r = score_run(d["t_s"], {n: d[c] for n, c in probes.items()}, a.c0, front(d["t_s"], d["front_x_m"], LX - a.spacing - 1e-9))
+        if a.record:
+            r["stopped"] = stopped
+            if stopped and r["verdict"] == "pass":
+                r["verdict"] = "not decided"
         print(json.dumps(m26.rounded(json.loads(json.dumps(r))), indent=1))
     else:
-        p.error("give a history with --spacing and --c0, or --manifest with --out, or --check")
+        p.error("give a history with --record, or with --spacing and --c0, or --manifest with --out, or --check")
 
 
 if __name__ == "__main__":
