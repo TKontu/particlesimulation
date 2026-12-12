@@ -16,7 +16,8 @@
 //!   readback); the device counts what it actually activated (and any deficit when the pool is empty).
 //! - **Drain** ([`Outlet`]): a rectangular outlet plane with an outflow normal. The case cuts the wall
 //!   particles of the hole; liquid leaves through it driven by its own head (no prescribed outflow).
-//!   A particle whose step segment crosses the plane inside the rectangle leaves the pool. The decision is
+//!   A particle whose step segment crosses the plane inside the rectangle leaves the pool. The segment starts at
+//!   x − dt u, or with particle shifting at the stored position before the step (M1-045). The decision is
 //!   the M1-004 collector rule ([`crate::collector::Collector::captures`]), mirrored bit for bit.
 //! - **Ledger.** After every step a block-reduced count of active slots (independent of the counters) is
 //!   compared on the device with the counters: (Δ active) − (emitted − drained − captured) per step. The
@@ -191,7 +192,8 @@ impl Outlet {
     }
     /// Geometric hole area [m²].
     pub fn area(&self) -> f64 { 4.0 * self.half_extents_m[0] * self.half_extents_m[1] }
-    /// Drain decision for one step segment p0 → p1 (the device rule of ps_pool_drain with p0 = x − dt u).
+    /// Drain decision for one step segment p0 → p1 (the device rule of ps_pool_drain with p0 = the stored start
+    /// of the step with particle shifting on, else x − dt u).
     pub fn drains(&self, f: &Frame, p0: [f64; 3], p1: [f64; 3]) -> bool { self.collector().captures(f, p0, p1) }
     /// Whether a wall particle at p belongs to the hole: inside the rectangle (projected) and within
     /// hole_depth on the inflow side of the plane (signed distance d in [−hole_depth, 0]).
@@ -324,11 +326,15 @@ pub struct DevicePool {
     emitters: Vec<DeviceEmitter>,
     outlets: Vec<DeviceOutlet>,
     pub gauges: Vec<LevelGauge>,
-    /// Steps the drain test looks back along a particle's velocity (M1-033). 1 (default): the step's own drift, which
-    /// misses a particle that particle shifting carried across the plane (up to `SHIFT_MAX_FRACTION` dp, more than one
-    /// step's fall). Larger values also catch that particle on a following step; only for outlets in free fall, where
-    /// every particle just beyond the plane came through it (`tank_drain::build_solver` with a slot).
+    /// Steps the drain test looks back along a particle's velocity (M1-033). 1 (default): the step's own path, from
+    /// `start` with particle shifting on. Larger values take no stored start and catch a particle that shifting carried
+    /// across the plane on a following step; only for outlets in free fall, where every particle just beyond the plane
+    /// came through it (`tank_drain::build_solver` with a slot).
     pub drain_lookback_steps: f64,
+    /// Slot positions at the start of the step (24 B per slot, M1-045); allocated only with particle shifting on.
+    start: Option<[CudaSlice<f64>; 3]>,
+    /// `start` holds the current step (set by `save_step_start`, cleared by `drain_and_ledger`).
+    start_saved: bool,
     f_emit: CudaFunction,
     f_commit: CudaFunction,
     f_drain: CudaFunction,
@@ -373,7 +379,7 @@ impl DevicePool {
             ids: s.clone_htod(&layout.ids)?, free_stack: s.clone_htod(&stack)?,
             freed_mask: s.alloc_zeros(capacity.div_ceil(32).max(1) as usize)?, freed_group: s.alloc_zeros(capacity.div_ceil(GROUP_SLOTS).max(1) as usize)?,
             cnt: s.clone_htod(&cnt)?, count: s.alloc_zeros(2)?, led: s.clone_htod(&led)?, gauge_out: s.alloc_zeros(gauges.len().max(1))?,
-            parking, bounds, spacing, rho0, emitters: em, outlets: ou, gauges: gauges.to_vec(), drain_lookback_steps: 1.0,
+            parking, bounds, spacing, rho0, emitters: em, outlets: ou, gauges: gauges.to_vec(), drain_lookback_steps: 1.0, start: None, start_saved: false,
             f_emit: module.load_function("ps_pool_emit")?, f_commit: module.load_function("ps_pool_emit_commit")?,
             f_drain: module.load_function("ps_pool_drain")?, f_push: module.load_function("ps_pool_push_freed")?, f_count: module.load_function("ps_pool_count")?,
             f_ledger: module.load_function("ps_pool_ledger")?, f_gauge: module.load_function("ps_pool_gauge")?,
@@ -413,6 +419,34 @@ impl DevicePool {
         Ok(requested)
     }
 
+    /// Whether the drain test needs the stored start of the step when particle shifting is on.
+    fn uses_step_start(&self) -> bool { !self.outlets.is_empty() && self.drain_lookback_steps == 1.0 }
+
+    /// Allocate the step-start buffers if the drain test will use them. Caller: `wcsph::Solver::attach_pool`.
+    pub fn reserve_step_start(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        if self.uses_step_start() && self.start.is_none() {
+            let (s, n) = (&gpu.stream, self.capacity.max(1) as usize);
+            self.start = Some([s.alloc_zeros(n)?, s.alloc_zeros(n)?, s.alloc_zeros(n)?]);
+        }
+        Ok(())
+    }
+
+    /// Device bytes of the step-start buffers (0 when not allocated). Caller: the memory record of `tank_drain::run`.
+    pub fn step_start_bytes_per_slot(&self) -> usize { if self.start.is_some() { 24 } else { 0 } }
+
+    /// Store the slot positions before the integrator moves them; the next `drain_and_ledger` tests from them. Call it
+    /// after `emit` and only with particle shifting on. Caller: `wcsph::Solver::step`.
+    pub fn save_step_start(&mut self, gpu: &Gpu, x: &CudaSlice<f64>, y: &CudaSlice<f64>, z: &CudaSlice<f64>) -> Result<(), DynErr> {
+        if !self.uses_step_start() { return Ok(()); }
+        self.reserve_step_start(gpu)?;
+        let k = self.capacity as usize;
+        if let Some(start) = self.start.as_mut() {
+            for (src, dst) in [x, y, z].into_iter().zip(start.iter_mut()) { gpu.stream.memcpy_dtod(&src.slice(..k), &mut dst.slice_mut(..k))?; }
+            self.start_saved = true;
+        }
+        Ok(())
+    }
+
     /// Drain test after the integrator, then count active slots and close the step's ledger on the device.
     /// `captured`: the collector's counter, if the solver has one.
     #[allow(clippy::too_many_arguments)]
@@ -423,15 +457,20 @@ impl DevicePool {
         let cap = self.capacity;
         let pk = self.parking;
         let reach = dt * self.drain_lookback_steps;
+        let start = self.start.as_ref().filter(|_| std::mem::take(&mut self.start_saved));
+        let null: u64 = 0;
         if !self.outlets.is_empty() { s.memset_zeros(&mut self.freed_group)?; }
         for o in &self.outlets {
             let (c, f, h) = (o.o.centre_m, o.frame, o.o.capture());
             let geo = [c, f.n, f.u, f.v];
             // SAFETY: argument order/types match ps_pool_drain; slot buffers hold >= capacity entries,
-            // freed_mask one bit and freed_group one counter per GROUP_SLOTS of them.
+            // freed_mask one bit and freed_group one counter per GROUP_SLOTS of them; the start pointers are all null
+            // or hold capacity entries.
             unsafe {
                 let mut b = s.launch_builder(&self.f_drain);
-                b.arg(&mut *x).arg(&mut *y).arg(&mut *z).arg(&mut *vx).arg(&mut *vy).arg(&mut *vz).arg(&mut *removed).arg(&cap).arg(&reach);
+                b.arg(&mut *x).arg(&mut *y).arg(&mut *z).arg(&mut *vx).arg(&mut *vy).arg(&mut *vz);
+                match start { Some([a, c, d]) => { b.arg(a).arg(c).arg(d); } None => { b.arg(&null).arg(&null).arg(&null); } }
+                b.arg(&mut *removed).arg(&cap).arg(&reach);
                 for v in &geo { for k in v { b.arg(k); } }
                 b.arg(&h[0]).arg(&h[1]).arg(&pk.x0).arg(&pk.dx).arg(&pk.y0).arg(&pk.z0).arg(&pk.cell).arg(&pk.ny).arg(&pk.nz)
                     .arg(&mut self.freed_mask).arg(&mut self.freed_group).arg(&mut self.cnt);
@@ -456,7 +495,6 @@ impl DevicePool {
             b.arg(&*x).arg(&*y).arg(&*z).arg(&*removed).arg(&cap).arg(&lo[0]).arg(&lo[1]).arg(&lo[2]).arg(&hi[0]).arg(&hi[1]).arg(&hi[2]).arg(&mut self.count);
             b.launch(cfg(cap))?;
             let mut l = s.launch_builder(&self.f_ledger);
-            let null: u64 = 0;
             l.arg(&mut self.count).arg(&self.cnt);
             match captured { Some(c) => { l.arg(c); } None => { l.arg(&null); } }
             l.arg(&mut self.led);
