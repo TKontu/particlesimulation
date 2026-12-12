@@ -53,9 +53,9 @@ estimated in RULES.md gives an effective Reynolds number of only 40 to 600, and 
 The excess over 0.616 is 0.138, 0.103 and 0.074, so it falls by about a quarter per halving of the spacing. If that held, 40 across would give
 about 0.67 and still fail. This is an extrapolation, not a result.
 
-**Proposed next test:** 20 across once more with the real viscosity raised so that Re is about 600. If Cd hardly moves, numerical viscosity
-of that size is already present and is a likely cause. If it rises clearly, the edge is the likelier one. About 1.8 h. Head-driven drains stay out of housings
-until a level passes.
+**Proposed next test:** 20 across once more with the real viscosity raised so that Re is 600, the size of the estimated numerical viscosity. If
+numerical viscosity causes the excess of 0.074, adding as much again should raise Cd by several hundredths. A rise below 0.01 rules it out and
+leaves the edge. A clear rise keeps it possible but does not prove it. About 1.8 h. Head-driven drains stay out of housings until a level passes.
 
 ## 40 across: what it needs
 
