@@ -1,0 +1,1871 @@
+{
+  "case": {
+    "density_kg_m3": 1000.0,
+    "emitters": [
+      {
+        "axis_u": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "centre_m": [
+          0.03,
+          0.02,
+          0.09
+        ],
+        "flow_m3_s": 0.000055,
+        "half_extents_m": [
+          0.006,
+          0.006
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "ramp_s": 0.05
+      }
+    ],
+    "gauges": [
+      {
+        "max_m": [
+          0.04,
+          0.008,
+          0.095
+        ],
+        "min_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "name": "side_y_low"
+      },
+      {
+        "max_m": [
+          0.04,
+          0.04,
+          0.095
+        ],
+        "min_m": [
+          0.0,
+          0.032,
+          0.0
+        ],
+        "name": "side_y_high"
+      }
+    ],
+    "head_reference_z_m": -0.006,
+    "initial_fill_m": 0.012,
+    "ledger_interval_steps": 200,
+    "ledger_tolerance_kg": 1e-12,
+    "max_holdup_m3": 0.000112,
+    "max_particles": 100000,
+    "outlets": [
+      {
+        "axis_u": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "capture_half_extents_m": [
+          0.04,
+          0.04
+        ],
+        "centre_m": [
+          0.012,
+          0.02,
+          -0.006
+        ],
+        "half_extents_m": [
+          0.006,
+          0.006
+        ],
+        "hole_depth_m": 0.006,
+        "normal": [
+          0.0,
+          0.0,
+          -1.0
+        ]
+      }
+    ],
+    "pool_capacity": 18000,
+    "sound_speed_m_s": 15.0,
+    "spacing_m": 0.002,
+    "steady": {
+      "inventory_drift_tolerance": 0.02,
+      "outflow_tolerance": 0.05,
+      "window_s": 1.5
+    },
+    "tank_size_m": [
+      0.04,
+      0.04,
+      0.1
+    ],
+    "wcsph": {
+      "cfl": 0.25,
+      "damping_end_s": 1.0,
+      "damping_time_s": 0.0,
+      "density_diffusion_delta": 0.0,
+      "end_time_s": 1.6,
+      "gravity_m_s2": 9.81,
+      "guard_interval_steps": 50,
+      "h_ratio": 1.5,
+      "hydrostatic_init": true,
+      "max_neighbours": 256,
+      "neighbour_pool_entries": null,
+      "particle_shifting": 0.0,
+      "precision": "f64",
+      "pressure_tolerance": 0.02,
+      "residual_velocity_fraction": 0.01,
+      "riemann_dissipation_limiter": false,
+      "sample_depth_fractions": [
+        0.25,
+        0.5,
+        0.75
+      ],
+      "sound_speed_factor": 10.0,
+      "speed_guard_fraction": 0.1,
+      "tensile_pressure_floor_pa": null,
+      "viscosity_form": "morris",
+      "viscosity_pa_s": 0.001,
+      "viscous_cfl": 0.125,
+      "wall_acceleration_pressure": false,
+      "wall_layers": 3,
+      "wall_pressure": "pair",
+      "wall_pressure_non_negative": false,
+      "wall_velocity": "mirror"
+    }
+  },
+  "case_fnv1a64": "73ab73abbc82327e",
+  "case_path": "cases/tank_drain/tank_drain_q55.json",
+  "code_revision": "937c83d15b8d2ceaaff882744e73989abb1dfa30",
+  "device": {
+    "backend": "cuda",
+    "cuda_device_order": "PCI_BUS_ID",
+    "cuda_visible_devices": "1",
+    "name": "NVIDIA GeForce RTX 3090",
+    "ordinal": 0,
+    "pci_bus_id": "00000000:06:11.0"
+  },
+  "elapsed_wall_time_s": 81.250526944,
+  "schema": "particlesimulation.run_record.v4",
+  "stage": "tank_drain",
+  "tank_drain": {
+    "acceptance": {
+      "ids_unique": true,
+      "ledger_closes_every_step": true,
+      "no_emit_deficit": true,
+      "no_escaped": true,
+      "no_non_finite": true,
+      "note": "run integrity only; the Torricelli comparison is validation/runs/M1-011/compare.py against TOLERANCES.md",
+      "pass": true
+    },
+    "case_kind": "tank_drain",
+    "derived": {
+      "c0_m_s": 15.0,
+      "depth_m": 0.012,
+      "dt_acoustic_s": 0.00004545454545454546,
+      "dt_body_force_s": 0.004371858854891681,
+      "dt_s": 0.00004545454545454546,
+      "dt_viscous_s": 1.125,
+      "h_m": 0.003,
+      "particle_mass_kg": 8.000000000000001e-6,
+      "pressure_scale_pa": 981.0,
+      "residual_velocity_threshold_m_s": 0.0,
+      "steps": 35200,
+      "support_m": 0.006,
+      "wall_volume_m3": 8e-9
+    },
+    "device_memory": {
+      "after_allocation_bytes": 69206016,
+      "measured_bytes_per_slot_or_wall_particle": 2052.372953736655,
+      "method": "cuMemGetInfo free at context start minus minimum free observed (after allocation and at every ledger sample); includes CUDA module/context overhead",
+      "model_bytes_per_particle": {
+        "every_particle_fluid_or_wall": 1076,
+        "neighbour_list_part": 1024,
+        "note": "M1-007 model plus the pool's id and free stack (12 B per slot); the stored neighbour list (4 * max_neighbours) dominates and is the M1-014 target",
+        "per_fluid_slot_extra": 176,
+        "per_fluid_slot_extra_terms": "state and rates 64, removal flag 4, wall loads 96, id 8, free-stack entry 4 (no collector)"
+      },
+      "peak_used_bytes": 69206016,
+      "slots_plus_walls": 33720
+    },
+    "drain_model": "outflow not prescribed: liquid leaves through the hole under its own head; a particle whose step segment (x - dt u, x) crosses the outlet plane in the outflow direction inside the rectangle leaves the pool (M1-004 collector rule, -fmad=false, host mirror Outlet::drains)",
+    "emitter_model": "lattice layer of the emitter rectangle emitted each time the accumulated travel Q(t)/A_in dt reaches dp, offset by the overshoot, velocity Q(t)/A_in along the normal, density rho0; supply = rho0 Q exactly per layer period",
+    "emitters": [
+      {
+        "area_m2": 0.00014400000000000003,
+        "definition": {
+          "axis_u": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "centre_m": [
+            0.03,
+            0.02,
+            0.09
+          ],
+          "flow_m3_s": 0.000055,
+          "half_extents_m": [
+            0.006,
+            0.006
+          ],
+          "normal": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "ramp_s": 0.05
+        },
+        "lattice": [
+          6,
+          6
+        ],
+        "speed_m_s": 0.38194444444444436
+      }
+    ],
+    "flooding": {
+      "flagged": false,
+      "flagged_at_s": null,
+      "max_holdup_m3": 0.000112,
+      "max_inventory_m3": 0.000089616,
+      "rule": "flagged (and the run stopped) when the inventory at a ledger sample exceeds max_holdup_m3; its numbers are not to be used"
+    },
+    "gauges": [
+      {
+        "max_m": [
+          0.04,
+          0.008,
+          0.095
+        ],
+        "min_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "name": "side_y_low"
+      },
+      {
+        "max_m": [
+          0.04,
+          0.04,
+          0.095
+        ],
+        "min_m": [
+          0.0,
+          0.032,
+          0.0
+        ],
+        "name": "side_y_high"
+      }
+    ],
+    "ids": {
+      "activations_exceed_capacity": false,
+      "active_slots": 11188,
+      "duplicate_ids_among_active": 0,
+      "next_id": 13200,
+      "note": "next_id = initial particles + emitted; above the capacity, slots have necessarily been reused"
+    },
+    "initial_liquid_particles": 2400,
+    "ledger": {
+      "closes_every_step": true,
+      "interval_steps": 200,
+      "max_abs_residual_kg": 0.0,
+      "max_abs_residual_particles": 0,
+      "state": {
+        "active": 11188,
+        "captured": 0,
+        "drained": 2012,
+        "emit_deficit": 0,
+        "emitted": 10800,
+        "free_slots": 6812,
+        "max_abs_residual": 0,
+        "max_active": 11202,
+        "max_escaped": 0,
+        "min_active": 2400,
+        "next_id": 13200,
+        "steps_checked": 35200,
+        "steps_not_closing": 0
+      },
+      "steps_checked": 35200,
+      "tolerance_kg": 1e-12,
+      "tolerance_particles": 0
+    },
+    "ledger_definition": "every step on the device: residual = (active_after - active_before) - (emitted - drained - captured) in particles; active counted by an independent block reduction over the removal flags; kg = particles * particle mass",
+    "outlet_area_m2": 0.000144,
+    "outlet_hole_wall_particles_removed": 108,
+    "params": {
+      "cfl": 0.25,
+      "damping_end_s": 1.0,
+      "damping_time_s": 0.0,
+      "density_diffusion_delta": 0.0,
+      "end_time_s": 1.6,
+      "gravity_m_s2": 9.81,
+      "guard_interval_steps": 50,
+      "h_ratio": 1.5,
+      "hydrostatic_init": true,
+      "max_neighbours": 256,
+      "neighbour_pool_entries": null,
+      "particle_shifting": 0.0,
+      "precision": "f64",
+      "pressure_tolerance": 0.02,
+      "residual_velocity_fraction": 0.01,
+      "riemann_dissipation_limiter": false,
+      "sample_depth_fractions": [
+        0.25,
+        0.5,
+        0.75
+      ],
+      "sound_speed_factor": 10.0,
+      "speed_guard_fraction": 0.1,
+      "tensile_pressure_floor_pa": null,
+      "viscosity_form": "morris",
+      "viscosity_pa_s": 0.001,
+      "viscous_cfl": 0.125,
+      "wall_acceleration_pressure": false,
+      "wall_layers": 3,
+      "wall_pressure": "pair",
+      "wall_pressure_non_negative": false,
+      "wall_velocity": "mirror"
+    },
+    "particle_mass_kg": 8.000000000000001e-6,
+    "particle_volume_m3": 8e-9,
+    "performance": {
+      "all_particle_steps_per_second": 14611380.538511958,
+      "all_particles": 33720,
+      "fluid_particles": 18000,
+      "gpu_stage_sum_s_estimate": 81.67303205732021,
+      "guard_interval_steps": 50,
+      "method": "GPU stages: CUDA event intervals on the steps that read the guard back (every guard_interval_steps, load-recording and last steps), mean per sampled step x steps; the sample over-represents load-recording steps (wall-load writes add to rates). Host stages: wall clock.",
+      "neighbour_pool": null,
+      "particle_steps_per_second": 7799669.326607807,
+      "particle_steps_per_second_definition": "fluid particles * steps / wall_time_s of the step loop (the M1-003 basis: 38 248 particles * 11 264 steps / 204 s ~ 2.1e6)",
+      "precision": "f64",
+      "stages": {
+        "collector": {
+          "fraction_of_wall": 0.004599973115381183,
+          "kind": "gpu (CUDA events, sampled)",
+          "mean_ms_per_step": 0.010615772619282572,
+          "total_s_estimate": 0.37367519619874656
+        },
+        "guard_readback": {
+          "kind": "host wall clock, every readback (includes the wait for the stream)",
+          "readbacks": 704,
+          "total_s": 79.45247517599998
+        },
+        "integration": {
+          "fraction_of_wall": 0.0036026791070953726,
+          "kind": "gpu (CUDA events, sampled)",
+          "mean_ms_per_step": 0.008314227336086333,
+          "total_s_estimate": 0.29266080223023894
+        },
+        "io": {
+          "kind": "host wall clock, run loop outside Solver::step (CSV rows, frames, wall-load readback, history)",
+          "total_s": 0.018090547000000002
+        },
+        "neighbour_hash": {
+          "fraction_of_wall": 0.004903805781521563,
+          "kind": "gpu (CUDA events, sampled)",
+          "mean_ms_per_step": 0.011316954651688733,
+          "total_s_estimate": 0.39835680373944343
+        },
+        "neighbour_list": {
+          "fraction_of_wall": 0.32679401212047626,
+          "kind": "gpu (CUDA events, sampled)",
+          "mean_ms_per_step": 0.7541720003566958,
+          "total_s_estimate": 26.546854412555696
+        },
+        "neighbour_sort": {
+          "fraction_of_wall": 0.014852382631653342,
+          "kind": "gpu (CUDA events, sampled)",
+          "mean_ms_per_step": 0.03427618225528435,
+          "total_s_estimate": 1.2065216153860092
+        },
+        "rates": {
+          "fraction_of_wall": 0.649912351312904,
+          "kind": "gpu (CUDA events, sampled)",
+          "mean_ms_per_step": 1.4998613189567218,
+          "total_s_estimate": 52.79511842727661
+        },
+        "wall_kinematics": {
+          "fraction_of_wall": 0.0007366945239870869,
+          "kind": "gpu (CUDA events, sampled)",
+          "mean_ms_per_step": 0.0017001363617468583,
+          "total_s_estimate": 0.059844799933489415
+        }
+      },
+      "steps": 35200,
+      "timed_gpu_steps": 704,
+      "wall_time_s": 81.234213076
+    },
+    "pool_capacity": 18000,
+    "pool_model": "fluid slots = pool; inactive slots parked outside the neighbour grid (x clamped into an empty padded cell column, y/z spread over the cells), skipped by the integrator; free-slot stack on the device (LIFO); ids from a monotone u64 counter at every activation (ids never reused; separate from the buffer index)",
+    "samples": [
+      [
+        0.0,
+        2400,
+        0,
+        0,
+        480,
+        480
+      ],
+      [
+        0.009090909090909092,
+        2400,
+        0,
+        0,
+        480,
+        480
+      ],
+      [
+        0.018181818181818184,
+        2400,
+        0,
+        0,
+        480,
+        480
+      ],
+      [
+        0.027272727272727275,
+        2436,
+        36,
+        0,
+        480,
+        480
+      ],
+      [
+        0.03636363636363637,
+        2472,
+        72,
+        0,
+        480,
+        480
+      ],
+      [
+        0.045454545454545456,
+        2508,
+        108,
+        0,
+        480,
+        480
+      ],
+      [
+        0.05454545454545455,
+        2580,
+        180,
+        0,
+        480,
+        480
+      ],
+      [
+        0.06363636363636364,
+        2652,
+        252,
+        0,
+        480,
+        480
+      ],
+      [
+        0.07272727272727274,
+        2724,
+        324,
+        0,
+        480,
+        480
+      ],
+      [
+        0.08181818181818183,
+        2760,
+        360,
+        0,
+        480,
+        480
+      ],
+      [
+        0.09090909090909091,
+        2832,
+        432,
+        0,
+        480,
+        480
+      ],
+      [
+        0.1,
+        2904,
+        504,
+        0,
+        480,
+        480
+      ],
+      [
+        0.1090909090909091,
+        2976,
+        576,
+        0,
+        480,
+        480
+      ],
+      [
+        0.1181818181818182,
+        3012,
+        612,
+        0,
+        480,
+        480
+      ],
+      [
+        0.1272727272727273,
+        3080,
+        684,
+        4,
+        480,
+        480
+      ],
+      [
+        0.13636363636363638,
+        3152,
+        756,
+        4,
+        480,
+        480
+      ],
+      [
+        0.14545454545454548,
+        3216,
+        828,
+        12,
+        480,
+        480
+      ],
+      [
+        0.15454545454545457,
+        3248,
+        864,
+        16,
+        480,
+        480
+      ],
+      [
+        0.16363636363636366,
+        3320,
+        936,
+        16,
+        497,
+        497
+      ],
+      [
+        0.17272727272727273,
+        3388,
+        1008,
+        20,
+        506,
+        506
+      ],
+      [
+        0.18181818181818182,
+        3418,
+        1044,
+        26,
+        510,
+        510
+      ],
+      [
+        0.19090909090909092,
+        3488,
+        1116,
+        28,
+        515,
+        515
+      ],
+      [
+        0.2,
+        3550,
+        1188,
+        38,
+        524,
+        524
+      ],
+      [
+        0.2090909090909091,
+        3620,
+        1260,
+        40,
+        536,
+        536
+      ],
+      [
+        0.2181818181818182,
+        3644,
+        1296,
+        52,
+        549,
+        549
+      ],
+      [
+        0.2272727272727273,
+        3714,
+        1368,
+        54,
+        561,
+        561
+      ],
+      [
+        0.2363636363636364,
+        3776,
+        1440,
+        64,
+        577,
+        577
+      ],
+      [
+        0.24545454545454548,
+        3842,
+        1512,
+        70,
+        590,
+        590
+      ],
+      [
+        0.2545454545454546,
+        3874,
+        1548,
+        74,
+        602,
+        602
+      ],
+      [
+        0.26363636363636367,
+        3938,
+        1620,
+        82,
+        615,
+        615
+      ],
+      [
+        0.27272727272727276,
+        4008,
+        1692,
+        84,
+        628,
+        628
+      ],
+      [
+        0.28181818181818186,
+        4070,
+        1764,
+        94,
+        647,
+        647
+      ],
+      [
+        0.29090909090909095,
+        4102,
+        1800,
+        98,
+        652,
+        652
+      ],
+      [
+        0.30000000000000004,
+        4166,
+        1872,
+        106,
+        664,
+        664
+      ],
+      [
+        0.30909090909090914,
+        4234,
+        1944,
+        110,
+        674,
+        674
+      ],
+      [
+        0.31818181818181823,
+        4260,
+        1980,
+        120,
+        687,
+        687
+      ],
+      [
+        0.3272727272727273,
+        4328,
+        2052,
+        124,
+        693,
+        693
+      ],
+      [
+        0.3363636363636364,
+        4392,
+        2124,
+        132,
+        706,
+        706
+      ],
+      [
+        0.34545454545454546,
+        4456,
+        2196,
+        140,
+        718,
+        718
+      ],
+      [
+        0.35454545454545455,
+        4484,
+        2232,
+        148,
+        728,
+        728
+      ],
+      [
+        0.36363636363636365,
+        4542,
+        2304,
+        162,
+        740,
+        740
+      ],
+      [
+        0.37272727272727274,
+        4606,
+        2376,
+        170,
+        749,
+        749
+      ],
+      [
+        0.38181818181818183,
+        4670,
+        2448,
+        178,
+        762,
+        762
+      ],
+      [
+        0.39090909090909093,
+        4698,
+        2484,
+        186,
+        773,
+        773
+      ],
+      [
+        0.4,
+        4760,
+        2556,
+        196,
+        785,
+        785
+      ],
+      [
+        0.4090909090909091,
+        4824,
+        2628,
+        204,
+        797,
+        797
+      ],
+      [
+        0.4181818181818182,
+        4894,
+        2700,
+        206,
+        807,
+        807
+      ],
+      [
+        0.4272727272727273,
+        4918,
+        2736,
+        218,
+        815,
+        815
+      ],
+      [
+        0.4363636363636364,
+        4980,
+        2808,
+        228,
+        826,
+        826
+      ],
+      [
+        0.4454545454545455,
+        5038,
+        2880,
+        242,
+        836,
+        836
+      ],
+      [
+        0.4545454545454546,
+        5104,
+        2952,
+        248,
+        847,
+        847
+      ],
+      [
+        0.4636363636363637,
+        5130,
+        2988,
+        258,
+        861,
+        861
+      ],
+      [
+        0.4727272727272728,
+        5190,
+        3060,
+        270,
+        871,
+        871
+      ],
+      [
+        0.48181818181818187,
+        5254,
+        3132,
+        278,
+        879,
+        879
+      ],
+      [
+        0.49090909090909096,
+        5282,
+        3168,
+        286,
+        888,
+        888
+      ],
+      [
+        0.5,
+        5346,
+        3240,
+        294,
+        897,
+        897
+      ],
+      [
+        0.5090909090909091,
+        5404,
+        3312,
+        308,
+        906,
+        906
+      ],
+      [
+        0.5181818181818182,
+        5462,
+        3384,
+        322,
+        914,
+        914
+      ],
+      [
+        0.5272727272727273,
+        5494,
+        3420,
+        326,
+        928,
+        928
+      ],
+      [
+        0.5363636363636364,
+        5556,
+        3492,
+        336,
+        933,
+        933
+      ],
+      [
+        0.5454545454545455,
+        5618,
+        3564,
+        346,
+        947,
+        947
+      ],
+      [
+        0.5545454545454546,
+        5680,
+        3636,
+        356,
+        956,
+        956
+      ],
+      [
+        0.5636363636363637,
+        5702,
+        3672,
+        370,
+        965,
+        965
+      ],
+      [
+        0.5727272727272728,
+        5766,
+        3744,
+        378,
+        971,
+        971
+      ],
+      [
+        0.5818181818181819,
+        5830,
+        3816,
+        386,
+        983,
+        983
+      ],
+      [
+        0.5909090909090909,
+        5892,
+        3888,
+        396,
+        993,
+        993
+      ],
+      [
+        0.6000000000000001,
+        5910,
+        3924,
+        414,
+        998,
+        998
+      ],
+      [
+        0.6090909090909091,
+        5976,
+        3996,
+        420,
+        1014,
+        1014
+      ],
+      [
+        0.6181818181818183,
+        6036,
+        4068,
+        432,
+        1025,
+        1025
+      ],
+      [
+        0.6272727272727273,
+        6102,
+        4140,
+        438,
+        1033,
+        1033
+      ],
+      [
+        0.6363636363636365,
+        6120,
+        4176,
+        456,
+        1040,
+        1040
+      ],
+      [
+        0.6454545454545455,
+        6186,
+        4248,
+        462,
+        1050,
+        1050
+      ],
+      [
+        0.6545454545454547,
+        6252,
+        4320,
+        468,
+        1065,
+        1065
+      ],
+      [
+        0.6636363636363637,
+        6276,
+        4356,
+        480,
+        1069,
+        1069
+      ],
+      [
+        0.6727272727272728,
+        6340,
+        4428,
+        488,
+        1081,
+        1081
+      ],
+      [
+        0.6818181818181819,
+        6402,
+        4500,
+        498,
+        1092,
+        1092
+      ],
+      [
+        0.6909090909090909,
+        6458,
+        4572,
+        514,
+        1097,
+        1097
+      ],
+      [
+        0.7000000000000001,
+        6482,
+        4608,
+        526,
+        1102,
+        1102
+      ],
+      [
+        0.7090909090909091,
+        6544,
+        4680,
+        536,
+        1112,
+        1112
+      ],
+      [
+        0.7181818181818183,
+        6606,
+        4752,
+        546,
+        1113,
+        1113
+      ],
+      [
+        0.7272727272727273,
+        6664,
+        4824,
+        560,
+        1128,
+        1128
+      ],
+      [
+        0.7363636363636364,
+        6692,
+        4860,
+        568,
+        1134,
+        1134
+      ],
+      [
+        0.7454545454545455,
+        6752,
+        4932,
+        580,
+        1143,
+        1143
+      ],
+      [
+        0.7545454545454546,
+        6812,
+        5004,
+        592,
+        1149,
+        1149
+      ],
+      [
+        0.7636363636363637,
+        6872,
+        5076,
+        604,
+        1158,
+        1158
+      ],
+      [
+        0.7727272727272728,
+        6896,
+        5112,
+        616,
+        1171,
+        1171
+      ],
+      [
+        0.7818181818181819,
+        6956,
+        5184,
+        628,
+        1172,
+        1172
+      ],
+      [
+        0.790909090909091,
+        7012,
+        5256,
+        644,
+        1182,
+        1182
+      ],
+      [
+        0.8,
+        7078,
+        5328,
+        650,
+        1187,
+        1187
+      ],
+      [
+        0.8090909090909092,
+        7096,
+        5364,
+        668,
+        1200,
+        1200
+      ],
+      [
+        0.8181818181818182,
+        7156,
+        5436,
+        680,
+        1209,
+        1209
+      ],
+      [
+        0.8272727272727274,
+        7216,
+        5508,
+        692,
+        1215,
+        1215
+      ],
+      [
+        0.8363636363636364,
+        7240,
+        5544,
+        704,
+        1220,
+        1220
+      ],
+      [
+        0.8454545454545456,
+        7296,
+        5616,
+        720,
+        1237,
+        1237
+      ],
+      [
+        0.8545454545454546,
+        7360,
+        5688,
+        728,
+        1244,
+        1244
+      ],
+      [
+        0.8636363636363638,
+        7416,
+        5760,
+        744,
+        1249,
+        1249
+      ],
+      [
+        0.8727272727272728,
+        7442,
+        5796,
+        754,
+        1258,
+        1258
+      ],
+      [
+        0.881818181818182,
+        7500,
+        5868,
+        768,
+        1268,
+        1268
+      ],
+      [
+        0.890909090909091,
+        7560,
+        5940,
+        780,
+        1277,
+        1277
+      ],
+      [
+        0.9000000000000001,
+        7616,
+        6012,
+        796,
+        1283,
+        1283
+      ],
+      [
+        0.9090909090909092,
+        7642,
+        6048,
+        806,
+        1291,
+        1291
+      ],
+      [
+        0.9181818181818182,
+        7704,
+        6120,
+        816,
+        1295,
+        1295
+      ],
+      [
+        0.9272727272727274,
+        7760,
+        6192,
+        832,
+        1301,
+        1301
+      ],
+      [
+        0.9363636363636364,
+        7816,
+        6264,
+        848,
+        1313,
+        1313
+      ],
+      [
+        0.9454545454545455,
+        7838,
+        6300,
+        862,
+        1322,
+        1322
+      ],
+      [
+        0.9545454545454546,
+        7898,
+        6372,
+        874,
+        1328,
+        1328
+      ],
+      [
+        0.9636363636363637,
+        7958,
+        6444,
+        886,
+        1334,
+        1334
+      ],
+      [
+        0.9727272727272728,
+        7976,
+        6480,
+        904,
+        1342,
+        1342
+      ],
+      [
+        0.9818181818181819,
+        8038,
+        6552,
+        914,
+        1346,
+        1346
+      ],
+      [
+        0.990909090909091,
+        8096,
+        6624,
+        928,
+        1359,
+        1359
+      ],
+      [
+        1.0,
+        8156,
+        6696,
+        940,
+        1368,
+        1368
+      ],
+      [
+        1.0090909090909093,
+        8178,
+        6732,
+        954,
+        1373,
+        1373
+      ],
+      [
+        1.0181818181818183,
+        8234,
+        6804,
+        970,
+        1374,
+        1374
+      ],
+      [
+        1.0272727272727273,
+        8294,
+        6876,
+        982,
+        1381,
+        1381
+      ],
+      [
+        1.0363636363636364,
+        8348,
+        6948,
+        1000,
+        1386,
+        1386
+      ],
+      [
+        1.0454545454545456,
+        8372,
+        6984,
+        1012,
+        1398,
+        1398
+      ],
+      [
+        1.0545454545454547,
+        8428,
+        7056,
+        1028,
+        1405,
+        1405
+      ],
+      [
+        1.0636363636363637,
+        8492,
+        7128,
+        1036,
+        1410,
+        1410
+      ],
+      [
+        1.0727272727272728,
+        8544,
+        7200,
+        1056,
+        1417,
+        1417
+      ],
+      [
+        1.081818181818182,
+        8568,
+        7236,
+        1068,
+        1424,
+        1424
+      ],
+      [
+        1.090909090909091,
+        8626,
+        7308,
+        1082,
+        1432,
+        1432
+      ],
+      [
+        1.1,
+        8682,
+        7380,
+        1098,
+        1441,
+        1441
+      ],
+      [
+        1.1090909090909091,
+        8740,
+        7452,
+        1112,
+        1450,
+        1450
+      ],
+      [
+        1.1181818181818184,
+        8760,
+        7488,
+        1128,
+        1460,
+        1460
+      ],
+      [
+        1.1272727272727274,
+        8818,
+        7560,
+        1142,
+        1467,
+        1467
+      ],
+      [
+        1.1363636363636365,
+        8876,
+        7632,
+        1156,
+        1475,
+        1475
+      ],
+      [
+        1.1454545454545455,
+        8900,
+        7668,
+        1168,
+        1481,
+        1481
+      ],
+      [
+        1.1545454545454545,
+        8952,
+        7740,
+        1188,
+        1484,
+        1484
+      ],
+      [
+        1.1636363636363638,
+        9010,
+        7812,
+        1202,
+        1491,
+        1491
+      ],
+      [
+        1.1727272727272728,
+        9068,
+        7884,
+        1216,
+        1497,
+        1497
+      ],
+      [
+        1.1818181818181819,
+        9086,
+        7920,
+        1234,
+        1500,
+        1500
+      ],
+      [
+        1.190909090909091,
+        9146,
+        7992,
+        1246,
+        1504,
+        1504
+      ],
+      [
+        1.2000000000000002,
+        9204,
+        8064,
+        1260,
+        1511,
+        1511
+      ],
+      [
+        1.2090909090909092,
+        9262,
+        8136,
+        1274,
+        1516,
+        1516
+      ],
+      [
+        1.2181818181818183,
+        9278,
+        8172,
+        1294,
+        1516,
+        1516
+      ],
+      [
+        1.2272727272727273,
+        9332,
+        8244,
+        1312,
+        1521,
+        1521
+      ],
+      [
+        1.2363636363636366,
+        9390,
+        8316,
+        1326,
+        1528,
+        1528
+      ],
+      [
+        1.2454545454545456,
+        9448,
+        8388,
+        1340,
+        1535,
+        1535
+      ],
+      [
+        1.2545454545454546,
+        9464,
+        8424,
+        1360,
+        1541,
+        1541
+      ],
+      [
+        1.2636363636363637,
+        9520,
+        8496,
+        1376,
+        1547,
+        1547
+      ],
+      [
+        1.272727272727273,
+        9576,
+        8568,
+        1392,
+        1554,
+        1553
+      ],
+      [
+        1.281818181818182,
+        9634,
+        8640,
+        1406,
+        1561,
+        1561
+      ],
+      [
+        1.290909090909091,
+        9656,
+        8676,
+        1420,
+        1567,
+        1567
+      ],
+      [
+        1.3,
+        9712,
+        8748,
+        1436,
+        1572,
+        1572
+      ],
+      [
+        1.3090909090909093,
+        9774,
+        8820,
+        1446,
+        1578,
+        1578
+      ],
+      [
+        1.3181818181818183,
+        9786,
+        8856,
+        1470,
+        1582,
+        1582
+      ],
+      [
+        1.3272727272727274,
+        9844,
+        8928,
+        1484,
+        1590,
+        1590
+      ],
+      [
+        1.3363636363636364,
+        9896,
+        9000,
+        1504,
+        1595,
+        1595
+      ],
+      [
+        1.3454545454545457,
+        9954,
+        9072,
+        1518,
+        1599,
+        1599
+      ],
+      [
+        1.3545454545454547,
+        9972,
+        9108,
+        1536,
+        1601,
+        1602
+      ],
+      [
+        1.3636363636363638,
+        10026,
+        9180,
+        1554,
+        1609,
+        1609
+      ],
+      [
+        1.3727272727272728,
+        10080,
+        9252,
+        1572,
+        1618,
+        1617
+      ],
+      [
+        1.3818181818181818,
+        10142,
+        9324,
+        1582,
+        1625,
+        1626
+      ],
+      [
+        1.390909090909091,
+        10160,
+        9360,
+        1600,
+        1632,
+        1632
+      ],
+      [
+        1.4000000000000001,
+        10214,
+        9432,
+        1618,
+        1637,
+        1637
+      ],
+      [
+        1.4090909090909092,
+        10266,
+        9504,
+        1638,
+        1640,
+        1639
+      ],
+      [
+        1.4181818181818182,
+        10324,
+        9576,
+        1652,
+        1647,
+        1648
+      ],
+      [
+        1.4272727272727275,
+        10348,
+        9612,
+        1664,
+        1655,
+        1656
+      ],
+      [
+        1.4363636363636365,
+        10392,
+        9684,
+        1692,
+        1659,
+        1658
+      ],
+      [
+        1.4454545454545455,
+        10452,
+        9756,
+        1704,
+        1667,
+        1665
+      ],
+      [
+        1.4545454545454546,
+        10506,
+        9828,
+        1722,
+        1671,
+        1671
+      ],
+      [
+        1.4636363636363638,
+        10526,
+        9864,
+        1738,
+        1676,
+        1674
+      ],
+      [
+        1.4727272727272729,
+        10578,
+        9936,
+        1758,
+        1680,
+        1679
+      ],
+      [
+        1.481818181818182,
+        10638,
+        10008,
+        1770,
+        1686,
+        1685
+      ],
+      [
+        1.490909090909091,
+        10652,
+        10044,
+        1792,
+        1690,
+        1692
+      ],
+      [
+        1.5000000000000002,
+        10706,
+        10116,
+        1810,
+        1694,
+        1696
+      ],
+      [
+        1.5090909090909093,
+        10756,
+        10188,
+        1832,
+        1701,
+        1702
+      ],
+      [
+        1.5181818181818183,
+        10814,
+        10260,
+        1846,
+        1708,
+        1708
+      ],
+      [
+        1.5272727272727273,
+        10834,
+        10296,
+        1862,
+        1712,
+        1712
+      ],
+      [
+        1.5363636363636366,
+        10888,
+        10368,
+        1880,
+        1719,
+        1717
+      ],
+      [
+        1.5454545454545456,
+        10940,
+        10440,
+        1900,
+        1727,
+        1724
+      ],
+      [
+        1.5545454545454547,
+        10996,
+        10512,
+        1916,
+        1732,
+        1731
+      ],
+      [
+        1.5636363636363637,
+        11015,
+        10548,
+        1933,
+        1740,
+        1736
+      ],
+      [
+        1.572727272727273,
+        11070,
+        10620,
+        1950,
+        1746,
+        1749
+      ],
+      [
+        1.581818181818182,
+        11122,
+        10692,
+        1970,
+        1754,
+        1754
+      ],
+      [
+        1.590909090909091,
+        11172,
+        10764,
+        1992,
+        1760,
+        1759
+      ],
+      [
+        1.6,
+        11188,
+        10800,
+        2012,
+        1766,
+        1763
+      ]
+    ],
+    "samples_columns": [
+      "t_s",
+      "active",
+      "emitted",
+      "drained",
+      "gauge counts..."
+    ],
+    "simulated_time_s": 1.6,
+    "solver": "Riemann WCSPH (acoustic Riemann p*/u*, limiter per params), Wendland C2, linear EOS, viscosity per params.viscosity_form, symplectic Euler; gravity -z",
+    "stability": {
+      "finite_active": 11188,
+      "max_escaped_active": 0,
+      "max_speed_over_run_m_s": 1.0697084137066524,
+      "speed_limit_0_1_c0_m_s": 1.5
+    },
+    "steady_window": {
+      "gauge_level_std_m": [
+        0.009715654677166697,
+        0.009713160710431695
+      ],
+      "gauge_mean_level_m": [
+        0.029632078313253016,
+        0.029630271084337356
+      ],
+      "head_m": 0.03563117469879518,
+      "implied_cd": 0.45607912831640046,
+      "inventory_drift_over_mean": 1.1439200155057714,
+      "inventory_end_m3": 0.000089504,
+      "inventory_mean_m3": 0.00005793412048192774,
+      "inventory_start_m3": 0.000023232,
+      "outflow_m3_s": 0.000010730666666666667,
+      "outflow_over_supply": 0.1954156954156954,
+      "samples": 166,
+      "steady": false,
+      "supply_m3_s": 0.000054912000000000006,
+      "window_s": [
+        0.1,
+        1.6
+      ]
+    },
+    "steps": 35200,
+    "supply_m3_s": 0.000055,
+    "tank_area_m2": 0.0016,
+    "verdict": "not_steady",
+    "wall_model": "dummy particles on the fluid lattice: open-top box, wall_layers thick (floor and sides up to the tank top), stationary, ghost velocity per params.wall_velocity; outlet holes = wall particles inside the outlet rectangle within hole_depth_m on the inflow side of the outlet plane, removed",
+    "wall_particles": 15720,
+    "wall_time_s": 81.234213076
+  },
+  "unix_time_s": 1797046245
+}

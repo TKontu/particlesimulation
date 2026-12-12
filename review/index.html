@@ -18,6 +18,14 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-023-drain-order">
+      <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/PRNUM">PR #PRNUM</a>) · <a href="#r25-m1-023-drain-order">Entry link</a></small>
+      <h2>Tank drain (M1-023): repeated runs now give identical results</h2>
+      <p>What changed since the last entry: two runs of the same tank-drain case used to end a few particles apart, because the GPU freed drained slots in varying order. Slots drained in one step are now freed in a fixed order, and the lowest slot is reused first. Three runs to the flooding stop at 2.2&nbsp;s, two with the old neighbour list and one with the compact list, now agree in every compared record value and frame (revision 350867f, RTX 3090, f64, LLM-built).</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/main/validation/runs/M1-023/tank_repeats.png" alt="Active particles in repeated tank-drain runs minus the first stored run. Left, before: differences of up to 3 particles. Right, now: zero throughout" style="max-width:100%;width:800px">
+      <p>The fix adds about 0.1&nbsp;% to the run time of this case and one bit of memory per slot. The mass ledger still closes exactly, and a Couette run, which has no drain, is unchanged. Exact repeats were checked on one GPU and one build only.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-023/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-023/comparison.json">comparison.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-023/records/lockstep_raw.log">step-by-step comparison</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-023/records/tank_stored_r1.json">tank record</a>. Next: any difference between two tank runs on one device now comes from the change being tested, so the M1-011 rerun can be compared exactly.</p>
+    </article>
     <article id="r25-m1-022-pooled-full-length">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/69">PR #69</a>, merged) · <a href="#r25-m1-022-pooled-full-length">Entry link</a></small>
       <h2>Pooled neighbour lists (M1-022): full-length runs fit the pool, so it can become the default</h2>
