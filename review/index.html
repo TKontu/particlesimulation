@@ -18,6 +18,21 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-038-wall-entry">
+      <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/113">PR #113</a>) · <a href="#r25-m1-038-wall-entry">Entry link</a></small>
+      <h2>Liquid inside the walls in long gear runs (M1-038): one existing setting stops it, but it changes the captured mass</h2>
+      <p>What changed since the <a href="#r25-m1-009-steady-capture">24-revolution gear result</a>: all those runs ended with liquid inside the housing side walls. New runs at 1&nbsp;mm spacing (solver revision b9210c9, LLM-built) tried the existing wall options one at a time. The rules were committed before the runs, and the repeated baseline is identical to the earlier run, particle for particle.</p>
+      <p><strong>With negative pressure switched off at the walls, nothing is inside the housing or the gear after 24 revolutions</strong>, at both fills. Before, 300 and 520 particles were inside the housing.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/9e13aa7c204b1aae86e6db8056ead855262a32bf/validation/runs/M1-038/wall_entry.png" alt="Top left: particles inside the walls over 24 revolutions, rising to 300 and 520 as it is and zero without negative wall pressure. Top right: captured liquid, which the setting raises at both fills. Bottom: liquid beside the side wall, with a film inside the wall as it is and none with the setting, M1-038" style="max-width:100%;width:800px">
+      <p><strong>The setting also changes the result we care about.</strong> It captures 2.24 times as much at the 19&nbsp;mm fill and 1.21 times as much at 27&nbsp;mm. We have no reference that says which is right, so this is a proposal, not a new default.</p>
+      <ul>
+        <li>What enters is a film one particle thick, left on the side walls as the pool falls. It sinks in slowly.</li>
+        <li>The cause is negative pressure where the liquid meets the wall. Whether the pull itself or the density rule at the wall matters most is not settled. The test fixed beforehand for this counted the wrong thing; the notes explain it.</li>
+        <li>Rounding in FP32 is ruled out: FP64 gives the same 188 particles after 12 revolutions. Adami walls, shifting and the other wall velocity rule do not stop the entry.</li>
+        <li>At 27&nbsp;mm the closest liquid is still moving towards the wall, so runs longer than 24 revolutions are not covered.</li>
+      </ul>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/9e13aa7c204b1aae86e6db8056ead855262a32bf/validation/runs/M1-038/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/9e13aa7c204b1aae86e6db8056ead855262a32bf/validation/runs/M1-038/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/9e13aa7c204b1aae86e6db8056ead855262a32bf/validation/runs/M1-038/DEPARTURES.md">departure</a>, <a href="https://github.com/TKontu/particlesimulation/blob/9e13aa7c204b1aae86e6db8056ead855262a32bf/validation/runs/M1-038/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/9e13aa7c204b1aae86e6db8056ead855262a32bf/validation/runs/M1-038/offline.json">saved frames</a>, <a href="https://github.com/TKontu/particlesimulation/blob/9e13aa7c204b1aae86e6db8056ead855262a32bf/validation/runs/M1-038/posthoc.json">checks chosen afterwards</a>. Feedback wanted: should the next long gear runs use this setting, with a new baseline for the captured mass, or should we first find out which captured mass is right?</p>
+    </article>
     <article id="r25-m1-047-wall-density">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/114">PR #114</a>) · <a href="#r25-m1-047-wall-density">Entry link</a></small>
       <h2>Wall rule changed in the density equation (M1-047): the false pressure at the wall is gone, but more liquid slips into the wall</h2>
