@@ -349,6 +349,10 @@ fn write_frame(dir: &std::path::Path, name: &str, t: f64, pos: &[[f64; 3]], vel:
     Ok(())
 }
 
+/// `DevicePool::drain_lookback_steps` of the slot tank's sink: at 1 to 2 m/s about 0.6 to 1.2 spacings of fall, against a
+/// shift of at most 0.05 spacings per step.
+const SINK_LOOKBACK_STEPS: f64 = 50.0;
+
 /// Build the solver with the pool attached (also used by the GPU tests).
 pub fn build_solver(gpu: &Gpu, case: &TankDrainCase) -> Result<(Solver, InitialState, Derived), DynErr> {
     let st = case.initial_state()?;
@@ -368,7 +372,8 @@ pub fn build_solver(gpu: &Gpu, case: &TankDrainCase) -> Result<(Solver, InitialS
     solver.gravity = [0.0; 3];
     solver.gravity[up] = -g;
     let layout = PoolLayout::new(n0, cap)?;
-    let pool = DevicePool::new(gpu, &layout, n0, parking, st.bounds, case.spacing_m, rho0, &case.emitters, &case.outlets, &case.gauges)?;
+    let mut pool = DevicePool::new(gpu, &layout, n0, parking, st.bounds, case.spacing_m, rho0, &case.emitters, &case.outlets, &case.gauges)?;
+    if case.slot.is_some() { pool.drain_lookback_steps = SINK_LOOKBACK_STEPS; }
     solver.attach_pool(gpu, &layout, pool)?;
     Ok((solver, st, d))
 }
@@ -463,7 +468,7 @@ pub fn run(gpu: &Gpu, case: &TankDrainCase, mem_free_at_start: usize, frames: Op
         "wall_model": if case.slot.is_some() { "dummy particles on the fluid lattice: side walls and a floor with a slot, cut back at 45 degrees below the top floor layer; z periodic, gravity -y; stationary, ghost velocity per params.wall_velocity; free fall from the slot to the outlet plane" } else { "dummy particles on the fluid lattice: open-top box, wall_layers thick (floor and sides up to the tank top), stationary, ghost velocity per params.wall_velocity; outlet holes = wall particles inside the outlet rectangle within hole_depth_m on the inflow side of the outlet plane, removed" },
         "pool_model": "fluid slots = pool; inactive slots parked outside the neighbour grid (x clamped into an empty padded cell column, y/z spread over the cells), skipped by the integrator; free-slot stack on the device (LIFO), slots drained in one step pushed in descending slot index (lowest reused first); ids from a monotone u64 counter at every activation (ids never reused; separate from the buffer index)",
         "emitter_model": "lattice layer of the emitter rectangle emitted each time the accumulated travel Q(t)/A_in dt reaches dp, offset by the overshoot, velocity Q(t)/A_in along the normal, density rho0; supply = rho0 Q exactly per layer period",
-        "drain_model": "outflow not prescribed: liquid leaves through the hole under its own head; a particle whose step segment (x - dt u, x) crosses the outlet plane in the outflow direction inside the rectangle leaves the pool (M1-004 collector rule, -fmad=false, host mirror Outlet::drains)",
+        "drain_model": if case.slot.is_some() { "free fall to the outlet plane; a particle beyond the plane and moving away from it leaves the pool when its path at its present velocity over the last 50 steps crosses the plane inside the rectangle (50 steps, not 1, so that particle shifting cannot carry it past the plane unseen)" } else { "outflow not prescribed: liquid leaves through the hole under its own head; a particle whose step segment (x - dt u, x) crosses the outlet plane in the outflow direction inside the rectangle leaves the pool (M1-004 collector rule, -fmad=false, host mirror Outlet::drains)" },
         "ledger_definition": "every step on the device: residual = (active_after - active_before) - (emitted - drained - captured) in particles; active counted by an independent block reduction over the removal flags; kg = particles * particle mass",
         "derived": d,
         "params": case.wcsph,

@@ -144,3 +144,21 @@ fn slot_tank_drains_to_the_sink_below_the_floor() {
     assert!(parked_with_neighbours < l.drained / 10, "{parked_with_neighbours} of {} parked slots have neighbours", l.drained);
     assert!((0..pos.len()).all(|i| rem[i] != 0 || pos[i][1] >= case.outlets[0].centre_m[1]));
 }
+
+/// With particle shifting a particle can cross the sink plane by its shift instead of its drift. The emitter case of
+/// M1-033 lost such particles: they fell on below the sink (M1-033 NOTES). None may pass it.
+#[test]
+fn no_particle_passes_the_sink_with_particle_shifting() {
+    let gpu = Gpu::new(0).unwrap();
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../validation/runs/M1-033/cases/emitter_n10.json")).unwrap();
+    let v: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let mut case: TankDrainCase = serde_json::from_value(v["tank_drain"].clone()).unwrap();
+    case.wcsph.end_time_s = 0.18;
+    let (mut solver, _, d) = build_solver(&gpu, &case).unwrap();
+    for _ in 0..d.steps { solver.step(&gpu).unwrap(); }
+    let l = solver.ledger(&gpu).unwrap();
+    let (pos, rem) = (solver.snapshot(&gpu).unwrap().pos, solver.removed_flags(&gpu).unwrap());
+    let passed = (0..pos.len()).filter(|&i| rem[i] == 0 && pos[i][1] < case.outlets[0].centre_m[1]).count();
+    assert!(l.drained > 1000, "{l:?}");
+    assert_eq!((passed, l.max_escaped, l.max_abs_residual), (0, 0, 0), "particles below the sink, lost particles, ledger residual");
+}
