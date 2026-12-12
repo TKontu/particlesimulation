@@ -248,3 +248,39 @@ fn drain_decision_matches_the_host_mirror_with_and_without_a_stored_start() {
     assert!(!off[1], "x - dt u misses the crossing by shift");
     assert!(on.iter().filter(|b| **b).count() > 10_000);
 }
+
+/// M1-050: the window of the splash case counts by the same rule on the device and in the host mirror: a crossing counts, a
+/// near miss beside the window and a particle going back out do not.
+#[test]
+fn window_count_matches_the_host_mirror() {
+    let gpu = Gpu::new(0).unwrap();
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../cases/splash_collector/splash_collector.json")).unwrap();
+    let particlesimulation::case::CaseFile::Scene(case) = particlesimulation::case::CaseFile::parse(&text).unwrap() else { panic!("scene") };
+    let o = case.circulation.unwrap().window.outlet();
+    let f = o.frame().unwrap();
+    let (x, y, z) = (o.centre_m[0], o.centre_m[1], o.centre_m[2]);
+    // (start, drift, counts); the window spans y +- 47.5 mm, z +- 20 mm.
+    let mut seg: Vec<([f64; 3], [f64; 3], bool)> = vec![
+        ([x - 5e-5, y, z], [1e-4, 2e-5, 0.0], true),                  // crossing
+        ([x - 5e-5, y, z + 0.0201], [1e-4, 0.0, 0.0], false),         // near miss beside the window
+        ([x - 5e-5, y - 0.0476, z], [1e-4, 0.0, 0.0], false),         // near miss below it
+        ([x - 5e-5, y, z + 0.01995], [1e-4, 0.0, 1.2e-4], false),     // leaves the window before it reaches the plane
+        ([x + 5e-5, y, z], [-1e-4, 0.0, 0.0], false),                 // going back out
+        ([x - 5e-5, y, z], [-1e-4, 0.0, 0.0], false),                 // bouncing off in front of it
+    ];
+    let named = seg.len();
+    let mut q = 777u64;
+    let mut r = |a: f64| { q = q.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); a * ((q >> 11) as f64 / (1u64 << 52) as f64 - 1.0) };
+    for _ in 0..100_000 { seg.push(([x + r(1e-4), y + r(0.052), z + r(0.022)], [r(1e-4), r(1e-4), r(1e-4)], false)); }
+    let p0: Vec<_> = seg.iter().map(|s| s.0).collect();
+    let drift: Vec<_> = seg.iter().map(|s| s.1).collect();
+    let p1: Vec<[f64; 3]> = seg.iter().map(|s| std::array::from_fn(|k| s.0[k] + s.1[k])).collect();
+    let back: Vec<[f64; 3]> = (0..seg.len()).map(|i| std::array::from_fn(|k| p1[i][k] - drift[i][k])).collect();
+    for (stored, start) in [(true, &p0), (false, &back)] {
+        let device = drained_on_device(&gpu, &o, &p0, &drift, &p1, stored);
+        let host: Vec<bool> = (0..seg.len()).map(|i| o.drains(&f, start[i], p1[i])).collect();
+        assert!(device == host, "device and host mirror differ (stored start: {stored})");
+        for (i, s) in seg[..named].iter().enumerate() { assert_eq!(device[i], s.2, "segment {i} (stored start: {stored})"); }
+        assert!(device.iter().filter(|b| **b).count() > 5_000);
+    }
+}

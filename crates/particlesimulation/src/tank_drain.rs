@@ -335,7 +335,7 @@ pub fn steady_window(case: &TankDrainCase, samples: &[Sample]) -> Option<SteadyW
 type DynErr = Box<dyn std::error::Error>;
 
 /// Active fluid (x, y, z, speed, id) for a frame CSV.
-fn write_frame(dir: &std::path::Path, name: &str, t: f64, pos: &[[f64; 3]], vel: &[[f64; 3]], ids: &[u64], removed: &[u32]) -> Result<(), DynErr> {
+pub(crate) fn write_frame(dir: &std::path::Path, name: &str, t: f64, pos: &[[f64; 3]], vel: &[[f64; 3]], ids: &[u64], removed: &[u32]) -> Result<(), DynErr> {
     use std::io::Write;
     std::fs::create_dir_all(dir)?;
     let mut f = std::io::BufWriter::new(std::fs::File::create(dir.join(format!("{name}.csv")))?);
