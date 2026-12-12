@@ -35,6 +35,18 @@
       <p>The measured band is taken at each instant, and the tests arrive up to 12&nbsp;ms apart. So before about 5&nbsp;ms it shows timing more than pressure, and the first pulse has to be judged by the single-test peaks. The measured median curve integrates to 4.28&nbsp;mb&middot;s over 88&nbsp;ms, below the 5.15 given in the paper's text. Timing does not explain that difference, and the cause is open. Against 4.28 our 88&nbsp;ms impulse is 1.9 to 2.4 times too high. The analysis is LLM-built.</p>
       <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-027/NOTES.md">notes with candidate causes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-027/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-027/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-027/fig20_curves.csv">Fig.&nbsp;20 curves</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-027/reference.json">reading checks</a>. Suggested next check: score the stored DualSPHysics run the same way, which shows whether the high later pressure is ours alone. Feedback wanted: should the 10&ndash;88&nbsp;ms mean become a secondary check beside the peak?</p>
     </article>
+    <article id="r25-m1-025-pair-memory">
+      <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/80">PR #80</a>) · <a href="#r25-m1-025-pair-memory">Entry link</a></small>
+      <h2>Fill comparison (M1-025): the second run now reports its real peak memory</h2>
+      <p>What changed since the last entry: when the 19 and 27&nbsp;mm fills run in one command, the second one reported far too little GPU memory. The driver had not yet returned the first run's memory when the second run took its starting point. The program now waits for that. All other recorded values and the capture curves are unchanged in a short 0.12&nbsp;s pair (revision 1495b1c, RTX A2000, f64, LLM-built).</p>
+      <table>
+        <tr><th>second run of the pair</th><th>before</th><th>now</th><th>same fill run alone</th></tr>
+        <tr><td>27&nbsp;mm, after 19&nbsp;mm</td><td>33.6&nbsp;MB</td><td>134.2&nbsp;MB</td><td>136.3&nbsp;MB</td></tr>
+        <tr><td>19&nbsp;mm, after 27&nbsp;mm</td><td>0&nbsp;MB</td><td>100.7&nbsp;MB</td><td>102.8&nbsp;MB</td></tr>
+      </table>
+      <p>The remaining 2.1&nbsp;MB is memory the GPU context keeps from the first run. It equals the tolerance set before the fix, and the record now says it is left out. The older M1-004 and M1-008 pair records keep their low figure for the 27&nbsp;mm run; use 136.3&nbsp;MB instead. The Couette and hydrostatic case pages now also warn that their commands name a fixed GPU and overwrite committed records.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-025/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-025/comparison.json">comparison.json</a>. No feedback is needed. Next check: the next full-length pair should report about 134&nbsp;MB for a 27&nbsp;mm second run.</p>
+    </article>
     <article id="r25-m1-026-pressure-impulse">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/78">PR #78</a>) · <a href="#r25-m1-026-pressure-impulse">Entry link</a></small>
       <h2>Dam break (M1-026): the pressure impulse does not match the experiment either, but it does not grow with c0</h2>

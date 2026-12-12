@@ -11,6 +11,9 @@ Acceptance, stated before the run (planner default, not changed): at `end_time_s
 depths 0.25H, 0.5H and 0.75H (centre column, Shepard interpolation) is within 2% of ρ0·g·d, and
 max |u| ≤ 0.01·sqrt(g·H) = 9.90e-3 m/s.
 
+Prerequisites and the shortest run are in the [top-level README](../../README.md). The command below writes over the committed record
+in `validation/runs/`; give another `--out` path to keep it. Set `CUDA_VISIBLE_DEVICES` to a GPU on your machine (0 if it has one).
+
 ```sh
 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=1 cargo run --release -p particlesimulation -- run cases/hydrostatic/tank_h40.json --out validation/runs/M1-001/run_record.json
 ```

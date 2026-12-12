@@ -343,6 +343,9 @@ fn gear_sump_device_run(gpu: &Gpu, device: usize, case_path: &std::path::Path, t
                         frames: Option<&std::path::Path>, csv: Option<&std::path::Path>) -> Result<(serde_json::Value, bool), Box<dyn std::error::Error>> {
     let mut case = case.clone();
     if fill != case.fill_height_m { case.fill_height_m = fill; case.report_fill_heights_m = vec![fill]; }
+    // Buffers of an earlier run on this context are freed in stream order; the driver returns them only at a
+    // synchronise. Without it the baseline of the second fill of a pair is too low (M1-025).
+    gpu.stream.synchronize()?;
     let mem_free_at_start = gpu.ctx.mem_get_info()?.0;
     let t0 = std::time::Instant::now();
     let result = gear_sump::run(gpu, &case, fill, mem_free_at_start, frames, csv)?;
