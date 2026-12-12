@@ -1,7 +1,7 @@
 #!/bin/bash
-# M1-009 remaining runs after DEPARTURES.md item 1, under a gq lease. usage: bash run_rest.sh <out_dir> repeats|long
+# M1-009 remaining runs after DEPARTURES.md item 1, under a gq lease. usage: bash run_rest.sh <out_dir> repeats|long <leased device index>
 set -u
-[ "${CUDA_VISIBLE_DEVICES:-}" = 1 ] || { echo "refusing to start: CUDA_VISIBLE_DEVICES is not 1, so no gpu.3090#1 lease" >&2; exit 3; }
+[ -n "${3:-}" ] && [ "${CUDA_VISIBLE_DEVICES:-}" = "$3" ] || { echo "refusing to start: CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-unset}, leased device is ${3:-not given}" >&2; exit 3; }
 cd "$(dirname "$0")/../../.."
 out=$1
 go() { local n=dp$1_fill$2_m$3 sp=dp$1 f=$2; shift 3
