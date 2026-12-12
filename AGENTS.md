@@ -24,6 +24,9 @@ safe environments. A skipped check is not a pass. Review relevant callers, data 
   the item that wires it.
 - **Scale:** loops over large inputs bound memory, batch, transaction and concurrency sizes and any
   paid usage, or record the untested bound as a residual.
+- **GPU choice** (operator ruling 2026-12-12): lease an RTX A2000 12 GB (`gq` claim `gpu.a2000`) by
+  default. Use an RTX 3090 only when the case needs more than 12 GB of device memory, and say so in
+  the lease note. The 3090s host language models for other projects.
 - **Absent data is reported:** private data, databases and `.env` are absent from fresh checkouts.
   An assignment names where each comes from; a check skipped for lack of them, or of network or a
   service, is reported as skipped.
