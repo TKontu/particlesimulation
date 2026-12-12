@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """M1-009 analysis (LLM-built). Implements PROTOCOL.md.
 usage: analyse.py <records_dir> <out.json>   |   analyse.py --self-test
-records_dir holds <dp1|dp075>_fill<19|27>_m<1|2|3>.json and .csv; a missing json/csv is a stopped run."""
+records_dir holds <dp1|dp075>_fill<19|27>_m<1|2|3>.json and .csv; a log without json/csv is a stopped run, no log a run not made."""
 import csv, json, math, os, sys
 import numpy as np
 from scipy import stats
@@ -90,14 +90,15 @@ def load(d, sp, f, m):
         wall_time_s=gs["wall_time_s"], code_revision=g["code_revision"], device=g["device"]["name"], case_fnv1a64=g["case_fnv1a64"]))
 
 def main(d, out):
-    res = dict(basis="LLM-built analysis of simulation records; kg per revolution; not compared with measurement", runs={}, stopped=[], spacings={})
+    res = dict(basis="LLM-built analysis of simulation records; kg per revolution; not compared with measurement", runs={}, stopped=[], not_run=[], spacings={})
     for sp in SPACINGS:
         data, expl = {}, {}
         for f in FILLS:
             got = []
             for m in MEMBERS:
                 r = load(d, sp, f, m); key = f"{sp}_fill{f}_m{m}"
-                if r is None: res["stopped"].append(key); continue
+                if r is None:
+                    res["stopped" if os.path.exists(os.path.join(d, key + ".log")) else "not_run"].append(key); continue
                 res["runs"][key] = dict(r["info"], capture_per_revolution_kg=r["c"].tolist()); got.append(r)
             if not got: data[f] = (np.empty((0, NREV)), 0, 0); continue
             c = np.array([g["c"] for g in got]); m0, mp = got[0]["m0"], got[0]["mp"]; data[f] = (c, m0, mp)

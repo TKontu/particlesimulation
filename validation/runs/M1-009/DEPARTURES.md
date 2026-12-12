@@ -13,3 +13,4 @@ Dated log, LLM-built. PROTOCOL.md itself is unchanged.
    without CUDA_VISIBLE_DEVICES, so it ran on GPU 0, which M1-021 had leased, from 05:57 to about 06:17 UTC. The R25 planner reported it and the executor
    stopped it. It was stopped for the device, not for a solver error, and had written no record or curve. Its partial output is discarded and the same run is
    queued again on GPU 1. `run_rest.sh` now refuses to start unless CUDA_VISIBLE_DEVICES is 1. M1-021 timings on GPU 0 in that period may be affected.
+4. **Label only, after the 1 mm results were seen.** `analyse.py` listed runs that were never made as "stopped". It now lists them as "not_run". No rule or number changed.
