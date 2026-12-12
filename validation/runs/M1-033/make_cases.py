@@ -3,9 +3,9 @@
 import json, pathlib, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-A, W, H0, TOP = 0.020, 0.140, 0.240, 0.260   # slot width, tank width, initial head, side-wall height [m]
+A, W, H0, TOP = 0.020, 0.100, 0.240, 0.260   # slot width, tank width, initial head, side-wall height [m]
 FLOOR, SINK = 0.012, -0.040                  # floor thickness, height of the sink plane [m]
-C0, LAYERS, T_END = 28.0, 10, 0.9
+C0, LAYERS, T_END = 28.0, 10, 0.6
 ACROSS = (5, 10, 20, 40)
 
 # cases/dam_break/lobovsky_h300_limiter_delta_shift_pairnn_tc0.json, plus run controls.

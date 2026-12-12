@@ -8,7 +8,7 @@ import json, math, pathlib, sys
 import numpy as np
 
 HERE = pathlib.Path(__file__).resolve().parent
-A, W, G = 0.020, 0.140, 9.81
+A, W, G = 0.020, 0.100, 9.81
 HI, MID, LO = 10 * A, 8 * A, 6 * A      # head band of the fit; MID: least coverage that gives a Cd
 BANDS = 4                               # equal head sub-bands for the constancy test
 PASS, CONST_TOL, EMIT_TOL = (0.60, 0.63), 0.05, 0.01
@@ -16,9 +16,9 @@ EMIT_WINDOW = (0.3, 1.3)
 
 
 def cd_from_slope(s):
-    """d(sqrt h)/dt = -K sqrt(g/2), K = (a/W) Cd / sqrt(1 - (Cd a/W)^2) (approach speed included)."""
+    """Tank speed V = k sqrt(2 g h), so d(sqrt h)/dt = -k sqrt(g/2). Q = Cd a sqrt(2 (g + |dV/dt|) h + V^2), |dV/dt| = k^2 g."""
     k = -s / math.sqrt(G / 2)
-    return (W / A) * k / math.sqrt(1 + k * k)
+    return (W / A) * k / math.sqrt(1 + 2 * k * k)
 
 
 def fit(t, h):
@@ -62,7 +62,7 @@ def emitter(rows, vp, q):
 
 
 def self_test():
-    def hist(cd, t_end=0.9, t0=0.02, noise=0.0):
+    def hist(cd, t_end=0.6, t0=0.02, noise=0.0):
         t = np.linspace(0, t_end, 400)
         c = cd if callable(cd) else (lambda h: cd)
         h, out = 0.24, []
@@ -71,7 +71,7 @@ def self_test():
             n = 200
             for _ in range(n):
                 k = c(h) * A / W
-                q = k / math.sqrt(1 - k * k) * math.sqrt(2 * G * h) * min(1, ti / t0)
+                q = k / math.sqrt(1 - 2 * k * k) * math.sqrt(2 * G * h) * min(1, ti / t0)
                 h -= q * (t[1] - t[0]) / n
         rng = np.random.default_rng(1)
         return t, np.array(out) + noise * rng.standard_normal(len(t))

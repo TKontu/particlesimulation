@@ -15,7 +15,7 @@ neighbour search needs more than 9). Only then is 40 across within reach.
 | | |
 | --- | --- |
 | slot width a | 20 mm, exactly 5, 10, 20 or 40 lattice columns; the area in Cd is this lattice width |
-| tank | 7 a wide (a/W = 1/7), side walls, open top, filled to 12 a = 240 mm |
+| tank | 5 a wide (a/W = 0.2), side walls, open top, filled to 12 a = 240 mm |
 | floor | 12 mm thick at every spacing; below its top layer it is cut back at 45 degrees |
 | sink plane | 40 mm below the floor's top face, 28 mm below its underside (7 spacings at 5 across) |
 | release | slot open at t = 0, liquid at rest with hydrostatic density; no emitter, no open boundary |
@@ -40,7 +40,7 @@ effective Reynolds number of about 40, 150, 600 and 2400 at 5, 10, 20 and 40 acr
 ## Reference
 
 Two-dimensional free-streamline theory for a slot in a flat wall across a channel (Kirchhoff; von Mises 1917): contraction
-pi/(pi + 2) = 0.611 for a small slot, about 0.612 at a/W = 0.1 and 0.616 at 0.2, so about 0.613 here. Values recalled from the
+pi/(pi + 2) = 0.611 for a small slot, about 0.612 at a/W = 0.1 and 0.616 at 0.2 (this tank). Values recalled from the
 standard tables, not re-read from the paper. The theory leaves out gravity in the jet, viscosity and surface tension.
 
 Pass range of the item: 0.60 to 0.63.
@@ -49,11 +49,12 @@ Pass range of the item: 0.60 to 0.63.
 
 1. Head h(t) = (particles above the floor's top face) x particle volume / tank cross-section. This is the head that the mass in the tank
    exerts, independent of small density changes.
-2. With the approach speed included, Q = Cd a sqrt(2 g h) / sqrt(1 - (Cd a/W)^2) per unit depth, so sqrt(h) falls linearly in time.
-   Cd comes from the slope of a least-squares line through sqrt(h)(t).
-3. Fit window: from the first sample with h <= 10 a to the first with h < 6 a. The first 2 a of fall (about 0.2 s, twenty times a/u) is left
+2. sqrt(h) falls linearly in time when Cd is constant. Least-squares line through sqrt(h)(t): slope -k sqrt(g/2), where the liquid in the
+   tank sinks at V = k sqrt(2 g h). Cd is defined by Q = Cd a sqrt(2 (g + k^2 g) h + V^2) per unit depth: it corrects for the approach
+   speed V and for the slowing of the falling column, which adds k^2 g to gravity. So Cd = (W/a) k / sqrt(1 + 2 k^2). The two
+   corrections together lower Cd by about 1.5 %.
+3. Fit window: from the first sample with h <= 10 a to the first with h < 6 a. The first 2 a of fall (about 0.16 s, some fifteen times a/u) is left
    out as start-up.
-4. Known bias, not corrected: the column decelerates as it falls, which raises the fitted Cd by about 0.4 %.
 
 **Constant:** the window is split into four equal head bands, with a Cd fitted in each. Constant when (largest - smallest) / fitted Cd <= 5 %.
 
@@ -74,3 +75,23 @@ plane), and the sink (drained particles). Pass: each within 1 % of the prescribe
 No solver code is needed for this.
 
 ## Cost
+
+| across | spacing | liquid | wall | steps | memory, about | run time, about |
+| --- | --- | --- | --- | --- | --- | --- |
+| 5 | 4 mm | 15 000 | 4 620 | 12 321 | 0.1 GB | 0.0 h |
+| 10 | 2 mm | 60 000 | 10 260 | 24 641 | 0.1 GB | 0.2 h |
+| 20 | 1 mm | 240 000 | 24 600 | 49 281 | 0.3 GB | 1.3 h |
+| 40 | 0.5 mm | 960 000 | 65 520 | 98 561 | 1.3 GB | 11.2 h |
+
+Device: one RTX A2000 12 GB, shared with other leased runs, lease 4 GB. Speed from the smoke runs: 2.5e6 to 2.8e6 particle-steps/s in FP32
+(shared device, not a clean measurement) and 0.9e6 in FP64, so `drain_n10_f64` takes about 0.6 h. Memory: 1.3 kB per particle, from the smoke run at 40.
+
+40 across runs only if the speed measured at 20 across predicts at most 12 h. Otherwise it is not run and the need is reported.
+Order: emitter check, then 5, 10, 10 in FP64, 20, 40.
+
+## Smoke runs before this file (at most 2000 steps each)
+
+Same cases, but with the tank 7 a wide. 5, 10, 20 and 40 across, FP64 at 10 and 20, emitter at 10. All finished with the ledger closed at every step and
+no lost particle. The opt-in scheme was stable in the drain, and liquid reached the sink at 5 and 10 across. No Cd was
+computed. They showed that 40 across would take about 21 h in that tank, so the tank was narrowed from 7 a to 5 a and the simulated time
+cut from 0.9 to 0.6 s. A slot with Cd of about 0.53 or more still crosses the whole head band in that time.

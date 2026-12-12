@@ -1,0 +1,64 @@
+{
+ "tank_drain_q55": {
+  "end_time_s": 1.6,
+  "steps": [
+   35200,
+   35200
+  ],
+  "drained": [
+   2012,
+   2012
+  ],
+  "verdict": [
+   "not_steady",
+   "not_steady"
+  ],
+  "revision": [
+   "2eeca5e49ad0f6639400c3c70cf3aba2954062db",
+   "2eeca5e49ad0f6639400c3c70cf3aba2954062db-dirty"
+  ],
+  "record_identical": true,
+  "frames": 5,
+  "frames_identical": true,
+  "excluded": [
+   "code_revision",
+   "unix_time_s",
+   "elapsed_wall_time_s",
+   "device",
+   "wall_time_s",
+   "performance",
+   "device_memory"
+  ]
+ },
+ "tank_drain_flood": {
+  "end_time_s": 1.6,
+  "steps": [
+   10400,
+   10400
+  ],
+  "drained": [
+   790,
+   790
+  ],
+  "verdict": [
+   "flooding",
+   "flooding"
+  ],
+  "revision": [
+   "2eeca5e49ad0f6639400c3c70cf3aba2954062db",
+   "2eeca5e49ad0f6639400c3c70cf3aba2954062db-dirty"
+  ],
+  "record_identical": true,
+  "frames": 3,
+  "frames_identical": true,
+  "excluded": [
+   "code_revision",
+   "unix_time_s",
+   "elapsed_wall_time_s",
+   "device",
+   "wall_time_s",
+   "performance",
+   "device_memory"
+  ]
+ }
+}
