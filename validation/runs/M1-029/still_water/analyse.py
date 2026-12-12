@@ -122,7 +122,7 @@ def main():
         case, rec = json.loads(c.read_text())["dam_break"], json.loads((HERE / "runs" / f"{n}.json").read_text())
         head, a = load(n)
         end = case["wcsph"]["end_time_s"]
-        e = {"exit_code": rec["exit_code"], "end_s": float(a[-1, 0]), "complete": rec["exit_code"] == 0 and a[-1, 0] >= end - 1e-6, "gauges": {}}
+        e = {"exit_code": rec["exit_code"], "end_s": float(a[-1, 0]), "complete": bool(rec["exit_code"] == 0 and a[-1, 0] >= end - 1e-6), "gauges": {}}
         out["runs"][n] = e
         for p in case["probes"]:
             ref = RHO * G * (H - p["y_m"])
