@@ -1,0 +1,11 @@
+{
+ "nom": {
+  "rc": 1,
+  "last_time_s": 0.45063401,
+  "states": 11,
+  "max_acceleration_error_m_s2": 1.7e-10,
+  "max_acceleration_m_s2": 3221.0,
+  "fluid_beyond_a_wall_most": 1,
+  "farthest_beyond_a_wall_mm": 0.4036
+ }
+}
