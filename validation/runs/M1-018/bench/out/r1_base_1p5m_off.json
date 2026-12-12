@@ -1,0 +1,199 @@
+{
+  "case": {
+    "bodies": [
+      {
+        "label": "gear_left",
+        "omega_rad_s": 25.0,
+        "ramp_s": 0.05,
+        "shape": {
+          "gear": {
+            "centre_m": [
+              0.0355,
+              0.0355,
+              0.01
+            ],
+            "face_width_m": 0.01,
+            "root_radius_m": 0.02,
+            "teeth": 12,
+            "tip_radius_m": 0.025,
+            "tooth_width_m": 0.005
+          }
+        },
+        "start_angle_rad": 0.0
+      },
+      {
+        "label": "cylinder_right",
+        "omega_rad_s": -25.0,
+        "ramp_s": 0.05,
+        "shape": {
+          "cylinder": {
+            "centre_m": [
+              0.0945,
+              0.0355,
+              0.01
+            ],
+            "length_m": 0.01,
+            "radius_m": 0.02
+          }
+        },
+        "start_angle_rad": 0.0
+      }
+    ],
+    "clearance_spacings": 0.5,
+    "density_kg_m3": 900.0,
+    "fill_height_m": 0.027,
+    "housing": {
+      "size_m": [
+        0.13,
+        0.07,
+        0.02
+      ]
+    },
+    "max_particles": 20000000,
+    "sample_every_steps": 1000000000,
+    "sound_speed_m_s": 15.0,
+    "spacing_m": 0.00034,
+    "wcsph": {
+      "cfl": 0.25,
+      "damping_end_s": 1.0,
+      "damping_time_s": 0.0,
+      "density_diffusion_delta": 0.0,
+      "end_time_s": 0.0008,
+      "gravity_m_s2": 9.81,
+      "guard_interval_steps": 1,
+      "h_ratio": 1.5,
+      "hydrostatic_init": true,
+      "max_neighbours": 192,
+      "neighbour_pool_entries": 128,
+      "particle_shifting": 0.0,
+      "precision": "f64",
+      "pressure_tolerance": 0.02,
+      "residual_velocity_fraction": 0.01,
+      "riemann_dissipation_limiter": false,
+      "sample_depth_fractions": [
+        0.25,
+        0.5,
+        0.75
+      ],
+      "sound_speed_factor": 10.0,
+      "speed_guard_fraction": 0.1,
+      "tensile_pressure_floor_pa": null,
+      "viscosity_form": "monaghan_central",
+      "viscosity_pa_s": 0.09,
+      "viscous_cfl": 0.05,
+      "wall_acceleration_pressure": true,
+      "wall_layers": 3,
+      "wall_pressure": "pair",
+      "wall_pressure_non_negative": false,
+      "wall_velocity": "mirror"
+    }
+  },
+  "case_fnv1a64": "db8236f751d914cc",
+  "case_path": "validation/runs/M1-018/bench/1p5m_off.json",
+  "code_revision": "5c2457994d13668153247ffa97f9e7d9694e21e3",
+  "device": {
+    "backend": "cuda",
+    "cuda_device_order": "PCI_BUS_ID",
+    "cuda_visible_devices": "1",
+    "name": "NVIDIA GeForce RTX 3090",
+    "ordinal": 0,
+    "pci_bus_id": "00000000:06:11.0"
+  },
+  "particle_count": 2471029,
+  "scene": {
+    "acceptance": {
+      "criteria": "each body's walls at its prescribed pose (max error <= 1e-12 m), housing walls unmoved, no fluid deeper than one spacing inside a body at the end pose, finite state, fluid count conserved",
+      "finite": true,
+      "fluid_deeper_than_spacing_inside_bodies": 0,
+      "pass": true,
+      "pose_ok": true
+    },
+    "bodies": 2,
+    "body_poses": [
+      {
+        "angle_rad": 0.00015693786982248515,
+        "label": "gear_left",
+        "max_pose_error_m": 6.938893903907228e-18,
+        "max_wall_displacement_m": 3.9230732116264665e-6,
+        "revolutions": 0.000024977437740560903,
+        "wall_particles": 129926
+      },
+      {
+        "angle_rad": -0.00015693786982248515,
+        "label": "cylinder_right",
+        "max_pose_error_m": 1.3877787807814457e-17,
+        "max_wall_displacement_m": 3.138274772175027e-6,
+        "revolutions": -0.000024977437740560903,
+        "wall_particles": 89916
+      }
+    ],
+    "dt_s": 7.692307692307692e-6,
+    "end_time_s": 0.0007999999999999999,
+    "fluid_inside_bodies_end": [
+      {
+        "deeper_than_spacing": 0,
+        "inside": 0,
+        "label": "gear_left"
+      },
+      {
+        "deeper_than_spacing": 0,
+        "inside": 0,
+        "label": "cylinder_right"
+      }
+    ],
+    "guard_speed_m_s": 1.5,
+    "history": [
+      [
+        0.0007923076923076923,
+        0.025620465611496255,
+        [
+          -0.009787138589042774,
+          0.03837025076508213,
+          0.0002154974707475124
+        ],
+        [
+          0.00018786352983692564,
+          -0.5975079193732483,
+          0.0018512676839327444
+        ]
+      ]
+    ],
+    "history_columns": [
+      "t_s",
+      "max_u_m_s",
+      "moving_bodies_force_n",
+      "housing_force_n"
+    ],
+    "housing_max_displacement_m": 0.0,
+    "initial_state": {
+      "body_wall_particles": [
+        {
+          "label": "gear_left",
+          "walls": 129926
+        },
+        {
+          "label": "cylinder_right",
+          "walls": 89916
+        }
+      ],
+      "excluded_by_clearance": 18272,
+      "excluded_inside_bodies": 178437,
+      "fluid_inside_bodies": 0,
+      "fluid_particles": 1553615,
+      "housing_wall_particles": 697572,
+      "realised_mass_kg": 0.054956955564000015,
+      "wall_particles": 917414
+    },
+    "loads_note": "wall loads are recorded per [housing, all moving bodies together]; per-body loads are a residual (M1-013)",
+    "max_speed_m_s": 0.025949574341975753,
+    "performance": {
+      "elapsed_s": 14.390831579,
+      "peak_device_memory_mib": 1730.0,
+      "steps_per_s": 7.226823511141864
+    },
+    "steps": 104
+  },
+  "schema": "particlesimulation.run_record.v4",
+  "stage": "scene",
+  "unix_time_s": 1797036750
+}

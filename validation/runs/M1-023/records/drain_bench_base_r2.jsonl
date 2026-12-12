@@ -1,0 +1,12 @@
+{"slots": 18000, "drained": 0, "median_ms": 0.0184, "min_ms": 0.0164, "max_ms": 0.0348, "repeats": 21}
+{"slots": 18000, "drained": 2, "median_ms": 0.0174, "min_ms": 0.0167, "max_ms": 0.0298, "repeats": 21}
+{"slots": 18000, "drained": 180, "median_ms": 0.0177, "min_ms": 0.0172, "max_ms": 0.0974, "repeats": 21}
+{"slots": 18000, "drained": 18000, "median_ms": 0.0194, "min_ms": 0.0189, "max_ms": 0.0264, "repeats": 21}
+{"slots": 1000000, "drained": 0, "median_ms": 0.1564, "min_ms": 0.1546, "max_ms": 0.1832, "repeats": 21}
+{"slots": 1000000, "drained": 2, "median_ms": 0.1567, "min_ms": 0.1555, "max_ms": 0.3070, "repeats": 21}
+{"slots": 1000000, "drained": 10000, "median_ms": 0.2136, "min_ms": 0.2114, "max_ms": 0.2243, "repeats": 21}
+{"slots": 1000000, "drained": 1000000, "median_ms": 0.2973, "min_ms": 0.2941, "max_ms": 0.3094, "repeats": 21}
+{"slots": 10000000, "drained": 0, "median_ms": 1.2511, "min_ms": 1.2475, "max_ms": 2.5280, "repeats": 21}
+{"slots": 10000000, "drained": 2, "median_ms": 1.2534, "min_ms": 1.2515, "max_ms": 4.2396, "repeats": 21}
+{"slots": 10000000, "drained": 100000, "median_ms": 1.7807, "min_ms": 1.7783, "max_ms": 1.7826, "repeats": 21}
+{"slots": 10000000, "drained": 10000000, "median_ms": 2.6596, "min_ms": 2.6490, "max_ms": 2.7496, "repeats": 21}

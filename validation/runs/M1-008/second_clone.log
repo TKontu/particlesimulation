@@ -1,0 +1,14 @@
++ git clone -b task/m1-008-fresh-checkout https://github.com/TKontu/particlesimulation.git
+Cloning into 'particlesimulation'...
++ cd particlesimulation
++ cargo build --release
+    Updating crates.io index
+    Finished `release` profile [optimized] target(s) in 22.43s
++ target/release/particlesimulation run cases/gear_sump/gear_sump.json --init-only --out out/init_only.json
+gear_sump init: fill 0.019 m: 29000 fluid, realised 0.026100 kg, nominal 0.026547 kg (-1.685 %), inside solids 0, min fluid-wall distance Some(0.001) m
+gear_sump init: fill 0.027 m: 38248 fluid, realised 0.034423 kg, nominal 0.035560 kg (-3.196 %), inside solids 0, min fluid-wall distance Some(0.0009999999999999974) m
+wrote run record out/init_only.json
++ git rev-parse HEAD
+15039d8c6576c0127ca8b0b0fcfaea86b0769616
++ git status --porcelain
+exit 0

@@ -1,0 +1,7 @@
+tank_drain: 2400 initial liquid in 18000 slots + 15720 wall particles (108 cut for outlets), dt = 4.545e-5 s, 132000 steps to t = 6 s
+tank_drain t = 0.455 s: inventory 5104 (4.0832e-5 m3), emitted 2952, drained 248, ledger max |res| 0
+tank_drain t = 0.909 s: inventory 7642 (6.1136e-5 m3), emitted 6048, drained 806, ledger max |res| 0
+tank_drain t = 1.364 s: inventory 10026 (8.0208e-5 m3), emitted 9180, drained 1554, ledger max |res| 0
+tank_drain t = 1.818 s: inventory 12248 (9.7984e-5 m3), emitted 12312, drained 2464, ledger max |res| 0
+wrote run record /work/particlesimulation/.agent-runs/R25/M1-023-out/live/tank_stored_r1.json
+tank_drain verdict "flooding", integrity {"ids_unique":true,"ledger_closes_every_step":true,"no_emit_deficit":true,"no_escaped":true,"no_non_finite":true,"note":"run integrity only; the Torricelli comparison is validation/runs/M1-011/compare.py against TOLERANCES.md","pass":true}

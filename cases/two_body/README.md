@@ -9,3 +9,6 @@ Run: `particlesimulation run cases/two_body/two_gears.json --out <record.json>` 
 
 Body shapes: `{"gear": {...}}` (the gear_sump gear fields) or `{"cylinder": {"centre_m", "radius_m", "length_m"}}`,
 both extruded along z; `omega_rad_s` (optional) rotates a body about its own z axis after a linear `ramp_s`.
+
+Loads (M1-018): `history` keeps the total over all moving bodies; `body_loads.bodies[k].series` holds each body's own
+force, the torque about its rotation axis (`torque_axis`) and the moment about the global origin.

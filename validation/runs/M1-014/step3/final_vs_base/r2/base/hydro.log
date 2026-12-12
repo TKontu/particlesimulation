@@ -1,0 +1,2 @@
+wcsph: 16000 fluid + 15276 wall particles, dt = 6.084e-5 s, 4931 steps to t = 0.3 s; threshold max|u| <= 9.9045e-3 m/s
+wrote run record /tmp/m1014s3/fin/final_vs_base/r2/base/hydro.json

@@ -4,3 +4,5 @@ HANDOFF.md
 *.sock
 target/
 __pycache__/
+validation/runs/M1-022/out/
+/out/

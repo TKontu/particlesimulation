@@ -8,6 +8,11 @@
 // stack free_stack[0, *free_top). Every slot activation draws a fresh id from *next_id, so ids are unique
 // over the run even though slots are reused: the id array is separate from the buffer index.
 //
+// Order on the stack (M1-023): the slots freed in one step are pushed together in descending slot index, so the lowest
+// is on top and is reused first, as in the initial stack. Drains only mark a slot in the bitmap freed_mask (one bit
+// per slot) and count it in its group (GROUP_SLOTS slots); ps_pool_push_freed then places the marked slots by rank.
+// The result does not depend on thread scheduling.
+//
 // Counters (unsigned long long, cnt[]):
 //   0 free_top   1 next_id   2 emitted   3 drained   4 emit_deficit (requested but no free slot)
 
@@ -16,6 +21,10 @@
 #define C_EMITTED 2
 #define C_DRAINED 3
 #define C_DEFICIT 4
+
+// One thread block of ps_pool_push_freed covers one group: 256 mask words of 32 slots (pool.rs: GROUP_SLOTS).
+#define GROUP_WORDS 256
+#define GROUP_SLOTS (32 * GROUP_WORDS)
 
 __device__ __forceinline__ void park(unsigned int i, double *x, double *y, double *z,
                                      double park_x0, double park_dx, double py0, double pz0, double pcell,
@@ -56,7 +65,8 @@ extern "C" __global__ void ps_pool_emit_commit(unsigned int n_emit, unsigned lon
 }
 
 // Drain: an active particle whose step segment (x - dt u, x) crosses the outlet plane in the outflow direction
-// (d0 < 0 <= d1) inside the rectangle leaves the pool: flagged, parked, its slot pushed on the free stack.
+// (d0 < 0 <= d1) inside the rectangle leaves the pool: flagged, parked, its slot marked in freed_mask and counted in freed_group.
+// free_top already includes the marked slots; ps_pool_push_freed must follow the step's last drain to write them.
 // The start point x - dt u is the position before the drift of ps_wcsph_integrate (x += dt u) up to rounding.
 extern "C" __global__ void ps_pool_drain(
     double *x, double *y, double *z, double *vx, double *vy, double *vz,
@@ -64,7 +74,7 @@ extern "C" __global__ void ps_pool_drain(
     double cx, double cy, double cz, double nx, double ny, double nz,
     double ux, double uy, double uz, double wx, double wy, double wz, double ha, double hb,
     double park_x0, double park_dx, double py0, double pz0, double pcell, unsigned int pny, unsigned int pnz,
-    unsigned int *free_stack, unsigned long long *cnt) {
+    unsigned int *freed_mask, unsigned int *freed_group, unsigned long long *cnt) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= cap || removed[i]) return;
     double bx = x[i], by = y[i], bz = z[i];
@@ -80,9 +90,43 @@ extern "C" __global__ void ps_pool_drain(
     removed[i] = 1u;
     park(i, x, y, z, park_x0, park_dx, py0, pz0, pcell, pny, pnz);
     vx[i] = 0.0; vy[i] = 0.0; vz[i] = 0.0;
-    unsigned long long pos = atomicAdd(&cnt[C_FREE_TOP], 1ull);
-    free_stack[pos] = i;
+    atomicOr(&freed_mask[i / 32], 1u << (i % 32));
+    atomicAdd(&freed_group[i / GROUP_SLOTS], 1u);
+    atomicAdd(&cnt[C_FREE_TOP], 1ull);
     atomicAdd(&cnt[C_DRAINED], 1ull);
+}
+
+// Writes the slots marked by this step's drains on the free stack in descending order: the slot with r marked slots
+// below it goes to free_stack[top - 1 - r]. Launch one block of GROUP_WORDS threads per group; thread = mask word.
+// A group without marked slots returns after one read. Clears its mask words; the host clears freed_group before
+// the next step's drains (other groups read it here).
+extern "C" __global__ void ps_pool_push_freed(
+    unsigned int *freed_mask, const unsigned int *freed_group, unsigned int words,
+    unsigned int *free_stack, const unsigned long long *cnt) {
+    __shared__ unsigned int ones[GROUP_WORDS];
+    __shared__ unsigned long long below;
+    unsigned int g = blockIdx.x, t = threadIdx.x;
+    if (freed_group[g] == 0) return;
+    // Marked slots in the groups below this one, summed by all threads of the block.
+    if (t == 0) below = 0;
+    __syncthreads();
+    unsigned long long part = 0;
+    for (unsigned int j = t; j < g; j += GROUP_WORDS) part += freed_group[j];
+    if (part) atomicAdd(&below, part);
+    unsigned int w = g * GROUP_WORDS + t;
+    unsigned int m = w < words ? freed_mask[w] : 0u;
+    ones[t] = __popc(m);
+    __syncthreads();
+    if (m == 0) return;
+    unsigned long long rank = below;
+    for (unsigned int j = 0; j < t; j++) rank += ones[j];
+    unsigned long long top = cnt[C_FREE_TOP];
+    freed_mask[w] = 0u;
+    while (m) {
+        free_stack[top - 1 - rank] = w * 32 + (unsigned int)(__ffs((int)m) - 1);
+        rank++;
+        m &= m - 1;
+    }
 }
 
 // Block-reduced count of active slots, and of active slots outside the box [lo, hi] (escaped).

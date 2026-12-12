@@ -19,6 +19,33 @@ pub const GPU_STAGES: [&str; 7] = [
     "collector",               // capture test
 ];
 
+/// Use of the pooled neighbour lists (M1-014, M1-022), in list entries; set by `Solver::step` at every guard readback
+/// and written to `performance.neighbour_pool` of the run record by [`StepTimers::report`].
+#[derive(Debug, Clone, Copy)]
+pub struct NeighbourPoolUse {
+    pub entries: u64,
+    /// Largest use seen at a guard readback.
+    pub used_at_readbacks: u64,
+    /// Demand of the initial build (before step 1; always includes the wall lists).
+    pub initial_demand: u64,
+    /// Largest demand over the builds of every step so far, and the simulated time of the first such build [s].
+    pub max_step_demand: u64,
+    pub max_step_time_s: f64,
+    /// Largest neighbour count of one particle over all builds.
+    pub longest_list: u32,
+}
+
+impl NeighbourPoolUse {
+    /// The `neighbour_pool` block of a run record (callers: [`StepTimers::report`], `scene::run`).
+    pub fn report(&self, n_total: u64) -> serde_json::Value {
+        let all = self.initial_demand.max(self.max_step_demand);
+        json!({ "entries": self.entries, "max_used_at_guard_readbacks": self.used_at_readbacks,
+            "max_demand_all_builds": all, "max_demand_per_particle": if n_total > 0 { all as f64 / n_total as f64 } else { 0.0 },
+            "initial_build_demand": self.initial_demand, "max_demand_step_builds": self.max_step_demand,
+            "max_demand_step_builds_time_s": self.max_step_time_s, "longest_list": self.longest_list })
+    }
+}
+
 pub struct StepTimers {
     events: Vec<CudaEvent>,
     /// Summed milliseconds per GPU stage over the sampled steps.
@@ -29,6 +56,8 @@ pub struct StepTimers {
     pub guard_readbacks: u64,
     /// Host wall time spent by the run loop outside `Solver::step` (CSV rows, frames, load readback, history).
     pub io_s: f64,
+    /// Pooled neighbour lists. None: stored layout.
+    pub neighbour_pool: Option<NeighbourPoolUse>,
     armed: bool,
 }
 
@@ -37,7 +66,7 @@ impl StepTimers {
         let events = (0..=GPU_STAGES.len())
             .map(|_| ctx.new_event(Some(sys::CUevent_flags::CU_EVENT_DEFAULT)))
             .collect::<Result<Vec<_>, _>>()?;
-        Ok(Self { events, gpu_ms: [0.0; GPU_STAGES.len()], sampled_steps: 0, guard_readback_s: 0.0, guard_readbacks: 0, io_s: 0.0, armed: false })
+        Ok(Self { events, gpu_ms: [0.0; GPU_STAGES.len()], sampled_steps: 0, guard_readback_s: 0.0, guard_readbacks: 0, io_s: 0.0, neighbour_pool: None, armed: false })
     }
 
     /// Start timing this step (call before its first launch); `sample` = this step reads the guard back.
@@ -88,6 +117,7 @@ impl StepTimers {
             "particle_steps_per_second": if wall_s > 0.0 { (n_fluid * steps) as f64 / wall_s } else { 0.0 },
             "particle_steps_per_second_definition": "fluid particles * steps / wall_time_s of the step loop (the M1-003 basis: 38 248 particles * 11 264 steps / 204 s ~ 2.1e6)",
             "all_particle_steps_per_second": if wall_s > 0.0 { (n_total * steps) as f64 / wall_s } else { 0.0 },
+            "neighbour_pool": self.neighbour_pool.map(|u| u.report(n_total)),
             "timed_gpu_steps": self.sampled_steps,
             "gpu_stage_sum_s_estimate": gpu_sum,
             "stages": stages,

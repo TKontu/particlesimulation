@@ -1,0 +1,27 @@
+gq: granted c90f51a490 until 03:21, CUDA_VISIBLE_DEVICES=1
+   Compiling particlesimulation v0.1.0 (/work/particlesimulation-m1-023/crates/particlesimulation)
+    Finished `release` profile [optimized] target(s) in 24.60s
+     Running tests/gpu_pool.rs (target/release/build/particlesimulation/84ccba5027e90c8b/out/gpu_pool-84ccba5027e90c8b)
+
+running 1 test
+two slots of one thread block: wrong order in 32 of 200 repeats
+two slots far apart: wrong order in 0 of 200 repeats
+none: wrong order in 0 of 2 repeats
+two outlets, interleaved slots: wrong order in 100 of 100 repeats
+every third slot: wrong order in 20 of 20 repeats
+all slots: wrong order in 3 of 3 repeats
+one-slot pool: wrong order in 0 of 2 repeats
+
+thread 'slots_freed_in_one_step_are_stacked_in_descending_order' (1451038) panicked at crates/particlesimulation/tests/gpu_pool.rs:123:5:
+stack order differs from descending slot index: ["two slots of one thread block: 32 of 200", "two outlets, interleaved slots: 100 of 100", "every third slot: 20 of 20", "all slots: 3 of 3"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test slots_freed_in_one_step_are_stacked_in_descending_order ... FAILED
+
+failures:
+
+failures:
+    slots_freed_in_one_step_are_stacked_in_descending_order
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.98s
+
+error: test failed, to rerun pass `-p particlesimulation --test gpu_pool`

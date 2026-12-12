@@ -14,6 +14,9 @@ immersed 16.5 mm = 0.66 R_tip). `report_fill_heights_m` adds 19 mm (8.5 mm = 0.3
 Solver block: central (Monaghan) viscosity, mirror no-slip ghost velocity, and the wall-acceleration
 pressure term on, because ω²·R_tip/g = 1.59. The reasons are in validation/runs/M1-003/NOTES.md.
 
+Prerequisites and the shortest run are in the [top-level README](../../README.md). The commands below write over the committed records
+in `validation/runs/`; give another output path to keep them. Set `CUDA_VISIBLE_DEVICES` to a GPU on your machine (0 if it has one).
+
 ```sh
 cargo build --release
 # Initial state only (host, no device): realised and nominal mass and the geometry check at each report fill height

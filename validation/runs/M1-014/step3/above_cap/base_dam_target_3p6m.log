@@ -1,0 +1,1 @@
+error: neighbour lists need 694391040 entries, above 536870912; lower max_neighbours or capacity

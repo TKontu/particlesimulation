@@ -1,0 +1,25 @@
+gq: granted 478a36bdb8 until 00:42, CUDA_VISIBLE_DEVICES=1
+   Compiling particlesimulation v0.1.0 (/work/particlesimulation-m1-018/crates/particlesimulation)
+    Finished `release` profile [optimized] target(s) in 1m 12s
+     Running tests/gpu_scene.rs (target/release/build/particlesimulation/2da8bf8bded36257/out/gpu_scene-2da8bf8bded36257)
+
+running 2 tests
+test gpu_two_bodies_follow_their_own_motions ... ok
+test gpu_scene_record_reports_each_body_load ... FAILED
+
+failures:
+
+---- gpu_scene_record_reports_each_body_load stdout ----
+scene: 2 bodies, 17248 fluid + 47506 wall particles, dt = 3.390e-5 s, 118 steps to t = 0.004 s
+
+thread 'gpu_scene_record_reports_each_body_load' (305915) panicked at crates/particlesimulation/tests/gpu_scene.rs:53:55:
+one load series per body
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    gpu_scene_record_reports_each_body_load
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.08s
+
+error: test failed, to rerun pass `--test gpu_scene`

@@ -1,0 +1,45 @@
+{
+  "a": {
+    "captured_count": 242,
+    "captured_fraction_of_initial_mass": 0.008344827586206896,
+    "captured_mass_kg": 0.0002178,
+    "curve_csv": "validation/runs/M1-004/fill_pair/collected_fill19.csv",
+    "elapsed_wall_time_s": 296.507108369,
+    "fill_height_m": 0.019,
+    "initial_fluid_particles": 29000,
+    "initial_mass_kg": 0.0261,
+    "mass_balance_pass": true,
+    "run_pass": true,
+    "run_record": "validation/runs/M1-004/fill_pair/run_record_fill19.json"
+  },
+  "b": {
+    "captured_count": 4486,
+    "captured_fraction_of_initial_mass": 0.11728717841455762,
+    "captured_mass_kg": 0.0040374,
+    "curve_csv": "validation/runs/M1-004/fill_pair/collected_fill27.csv",
+    "elapsed_wall_time_s": 478.786485308,
+    "fill_height_m": 0.027,
+    "initial_fluid_particles": 38248,
+    "initial_mass_kg": 0.0344232,
+    "mass_balance_pass": true,
+    "run_pass": true,
+    "run_record": "validation/runs/M1-004/fill_pair/run_record_fill27.json"
+  },
+  "basis": "simulation baseline at one resolution (LLM-built code and runs, no expert review); not an engineering margin (decision 0002)",
+  "case_fnv1a64": "cbb13d13801bf6d2",
+  "case_path": "cases/gear_sump/gear_sump_collector.json",
+  "code_revision": "2ebf53a23adc92bf31bf622309034105e2e88e49",
+  "direction": "more captured at the second fill",
+  "endpoint_difference_b_minus_a": {
+    "captured_count": 4244,
+    "captured_mass_kg": 0.0038196,
+    "relative_to_a": 17.537190082644628
+  },
+  "mass_per_particle_kg": 9.000000000000001e-7,
+  "observation_window_s": [
+    0.1,
+    0.6027
+  ],
+  "only_change": "fill_height_m (and report_fill_heights_m); every other case field identical",
+  "schema": "particlesimulation.fill_comparison.v1"
+}
