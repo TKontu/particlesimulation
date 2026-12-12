@@ -1,0 +1,261 @@
+{
+ "basis": "LLM-built (M1-037); limits and their sources: validation/metrics/scheme_change/README.md",
+ "settings": {
+  "before": {
+   "name": "before",
+   "options": {
+    "riemann_dissipation_limiter": false,
+    "density_diffusion_delta": 0.0,
+    "particle_shifting": 0.0,
+    "wall_pressure": "pair",
+    "wall_acceleration_pressure": false,
+    "wall_pressure_non_negative": false,
+    "tensile_pressure_floor_pa": null,
+    "wall_density_prescribed_velocity": false
+   },
+   "smoke": false,
+   "code": [
+    "54bf4e8ff2b225f8f928a79bf059823ceef298f0"
+   ],
+   "binary_sha256": "18eca202f4c5d0a39d55e54f5fdff2bc5325b240d106d04d26527fe6462baa94"
+  },
+  "after": {
+   "name": "after",
+   "options": {
+    "riemann_dissipation_limiter": false,
+    "density_diffusion_delta": 0.0,
+    "particle_shifting": 0.0,
+    "wall_pressure": "pair",
+    "wall_acceleration_pressure": false,
+    "wall_pressure_non_negative": false,
+    "tensile_pressure_floor_pa": null,
+    "wall_density_prescribed_velocity": true
+   },
+   "smoke": false,
+   "code": [
+    "54bf4e8ff2b225f8f928a79bf059823ceef298f0"
+   ],
+   "binary_sha256": "18eca202f4c5d0a39d55e54f5fdff2bc5325b240d106d04d26527fe6462baa94"
+  }
+ },
+ "regressions": [
+  {
+   "run": "hydrostatic",
+   "check": "largest pressure error at 0.25, 0.5, 0.75 H",
+   "limit": 0.02,
+   "before": {
+    "value": 0.0055837,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": 0.0063732,
+    "verdict": "pass"
+   }
+  },
+  {
+   "run": "hydrostatic",
+   "check": "fastest particle at rest, m/s",
+   "limit": 0.0099045,
+   "before": {
+    "value": 3.2595e-05,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": 3.9589e-05,
+    "verdict": "pass"
+   }
+  },
+  {
+   "run": "hydrostatic",
+   "check": "particles lost",
+   "limit": 0,
+   "before": {
+    "value": 0,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": 0,
+    "verdict": "pass"
+   }
+  },
+  {
+   "run": "couette",
+   "check": "largest profile error / (omega R1)",
+   "limit": 0.03,
+   "before": {
+    "value": 0.002295,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": 0.0023134,
+    "verdict": "pass"
+   }
+  },
+  {
+   "run": "couette",
+   "check": "inner torque error",
+   "limit": 0.03,
+   "before": {
+    "value": 0.0051917,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": 0.0052291,
+    "verdict": "pass"
+   }
+  },
+  {
+   "run": "couette",
+   "check": "particles lost",
+   "limit": 0,
+   "before": {
+    "value": 0,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": 0,
+    "verdict": "pass"
+   }
+  },
+  {
+   "run": "tank_q55",
+   "check": "integrity checks failed, of 5",
+   "limit": 0,
+   "before": {
+    "value": 0,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": 0,
+    "verdict": "pass"
+   }
+  },
+  {
+   "run": "tank_flood",
+   "check": "integrity checks failed, of 5",
+   "limit": 0,
+   "before": {
+    "value": 0,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": 0,
+    "verdict": "pass"
+   }
+  },
+  {
+   "run": "tank_flood",
+   "check": "verdict at 160 mL/s",
+   "limit": "flooding",
+   "before": {
+    "value": "flooding",
+    "verdict": "pass"
+   },
+   "after": {
+    "value": "flooding",
+    "verdict": "pass"
+   }
+  }
+ ],
+ "dam_break": {
+  "before": {
+   "setting": null,
+   "runs_planned": 0,
+   "not_scored": {},
+   "verdict": "missing"
+  },
+  "after": {
+   "setting": null,
+   "runs_planned": 0,
+   "not_scored": {},
+   "verdict": "missing"
+  }
+ },
+ "cost": [
+  {
+   "run": "hydrostatic",
+   "before": {
+    "state": "complete",
+    "steps": 24653,
+    "wall_s": 455.19,
+    "peak_mb": 69.206,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "54bf4e8ff2b225f8f928a79bf059823ceef298f0"
+   },
+   "after": {
+    "state": "complete",
+    "steps": 24653,
+    "wall_s": 452.32,
+    "peak_mb": 69.206,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "54bf4e8ff2b225f8f928a79bf059823ceef298f0"
+   }
+  },
+  {
+   "run": "couette",
+   "before": {
+    "state": "complete",
+    "steps": 10667,
+    "wall_s": 735.3,
+    "peak_mb": 69.206,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "54bf4e8ff2b225f8f928a79bf059823ceef298f0"
+   },
+   "after": {
+    "state": "complete",
+    "steps": 10667,
+    "wall_s": 731.46,
+    "peak_mb": 69.206,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "54bf4e8ff2b225f8f928a79bf059823ceef298f0"
+   }
+  },
+  {
+   "run": "tank_q55",
+   "before": {
+    "state": "complete",
+    "steps": 48400,
+    "wall_s": 636.25,
+    "peak_mb": 69.206,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "54bf4e8ff2b225f8f928a79bf059823ceef298f0"
+   },
+   "after": {
+    "state": "complete",
+    "steps": 48200,
+    "wall_s": 629.34,
+    "peak_mb": 69.206,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "54bf4e8ff2b225f8f928a79bf059823ceef298f0"
+   }
+  },
+  {
+   "run": "tank_flood",
+   "before": {
+    "state": "complete",
+    "steps": 10400,
+    "wall_s": 134.84,
+    "peak_mb": 102.76,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "54bf4e8ff2b225f8f928a79bf059823ceef298f0"
+   },
+   "after": {
+    "state": "complete",
+    "steps": 10200,
+    "wall_s": 129.04,
+    "peak_mb": 102.76,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "54bf4e8ff2b225f8f928a79bf059823ceef298f0"
+   }
+  }
+ ],
+ "differences": {},
+ "regressions_pass": {
+  "before": true,
+  "after": true
+ },
+ "drain_verdict_55_ml_s": {
+  "before": "flooding",
+  "after": "flooding"
+ }
+}

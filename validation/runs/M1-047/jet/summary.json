@@ -1,0 +1,393 @@
+{
+ "made_by": "LLM-built (R25/A23)",
+ "runs": {
+  "base": {
+   "box_density_near": {
+    "mean": 0.9275,
+    "half_range": 0.006085
+   },
+   "box_density_far": {
+    "mean": 0.9779,
+    "half_range": 0.003598
+   },
+   "wall_gap": {
+    "gap": {
+     "mean": 0.05219,
+     "half_range": 0.00907
+    },
+    "not_followed": 0.0,
+    "part_of_region_counted_from_0.06_s": {
+     "mean": 0.2873,
+     "half_range": 0.1687
+    },
+    "shares": {
+     "f_history": {
+      "mean": 0.3146,
+      "half_range": 0.1579,
+      "amount": 0.01642,
+      "verdict": "not the main source"
+     },
+     "a": {
+      "mean": 0.1118,
+      "half_range": 0.003042,
+      "amount": 0.005836,
+      "verdict": "not the main source"
+     },
+     "b": {
+      "mean": -0.6441,
+      "half_range": 0.06798,
+      "amount": -0.03361,
+      "verdict": "works against the gap"
+     },
+     "c": {
+      "mean": -0.1187,
+      "half_range": 0.01485,
+      "amount": -0.006193,
+      "verdict": "works against the gap"
+     },
+     "d": {
+      "mean": -0.7074,
+      "half_range": 0.1103,
+      "amount": -0.03692,
+      "verdict": "works against the gap"
+     },
+     "t": {
+      "mean": 0.03153,
+      "half_range": 0.003557,
+      "amount": 0.001646,
+      "verdict": "not the main source"
+     },
+     "e": {
+      "mean": 2.051,
+      "half_range": 0.04776,
+      "amount": 0.107,
+      "verdict": "main source"
+     },
+     "entry": {
+      "mean": -0.03832,
+      "half_range": 0.07899,
+      "amount": -0.002
+     },
+     "unexplained": {
+      "mean": -1.503e-07,
+      "half_range": 8.68e-07,
+      "amount": -7.841e-09
+     }
+    },
+    "e_parts": {
+     "e_ghost": {
+      "mean": 2.051,
+      "half_range": 0.04776
+     },
+     "e_jump": {
+      "mean": -2.555e-19,
+      "half_range": 7.185e-19
+     }
+    },
+    "terms_before_0.06_s_of_the_particles_counted_from_there": {
+     "a": 0.0004273,
+     "b": 0.01419,
+     "c": 0.002533,
+     "d": 0.004227,
+     "e_ghost": 4.411e-05,
+     "e_jump": 3.591e-24,
+     "t": 0.0005862
+    },
+    "box_value": {
+     "mean": 0.05292,
+     "half_range": 0.01025
+    },
+    "g_over_box": 0.9862
+   },
+   "whole_jet_gap": {
+    "gap": {
+     "mean": 0.02126,
+     "half_range": 0.003128
+    },
+    "not_followed": 0.0,
+    "part_of_region_counted_from_0.06_s": {
+     "mean": 0.0,
+     "half_range": 0.0
+    },
+    "shares": {
+     "f_history": {
+      "mean": 0.5634,
+      "half_range": 0.01419,
+      "amount": 0.01198,
+      "verdict": "main source"
+     },
+     "a": {
+      "mean": -0.006444,
+      "half_range": 0.001174,
+      "amount": -0.000137,
+      "verdict": "works against the gap"
+     },
+     "b": {
+      "mean": -0.169,
+      "half_range": 0.02751,
+      "amount": -0.003593,
+      "verdict": "works against the gap"
+     },
+     "c": {
+      "mean": -0.03108,
+      "half_range": 0.005561,
+      "amount": -0.0006608,
+      "verdict": "works against the gap"
+     },
+     "d": {
+      "mean": 0.616,
+      "half_range": 0.1525,
+      "amount": 0.0131,
+      "verdict": "undecided"
+     },
+     "t": {
+      "mean": 0.02708,
+      "half_range": 0.0005647,
+      "amount": 0.0005759,
+      "verdict": "not the main source"
+     },
+     "e": {
+      "mean": 1.758e-14,
+      "half_range": 2.771e-15,
+      "amount": 3.737e-16,
+      "verdict": "not the main source"
+     },
+     "unexplained": {
+      "mean": -8.246e-08,
+      "half_range": 5.76e-07,
+      "amount": -1.753e-09
+     }
+    },
+    "e_parts": {
+     "e_ghost": {
+      "mean": 1.758e-14,
+      "half_range": 2.771e-15
+     },
+     "e_jump": {
+      "mean": 0.0,
+      "half_range": 0.0
+     }
+    },
+    "terms_before_0.06_s": {
+     "a": 6.874e-07,
+     "b": -0.0001934,
+     "c": -3.435e-05,
+     "d": 0.01221,
+     "e_ghost": 5.016e-16,
+     "e_jump": 0.0,
+     "t": -7.784e-07,
+     "g_at_0": 2e-11
+    },
+    "box_value": {
+     "mean": 0.02232,
+     "half_range": 0.003675
+    },
+    "g_over_box": 0.9525
+   }
+  },
+  "walldens": {
+   "box_density_near": {
+    "mean": 0.9768,
+    "half_range": 0.001876
+   },
+   "box_density_far": {
+    "mean": 0.9755,
+    "half_range": 0.006276
+   },
+   "wall_gap": {
+    "gap": {
+     "mean": -0.001076,
+     "half_range": 0.00324
+    },
+    "not_followed": 0.0,
+    "part_of_region_counted_from_0.06_s": {
+     "mean": 0.4519,
+     "half_range": 0.2819
+    },
+    "shares": {
+     "f_history": {
+      "mean": -7.543,
+      "half_range": 6.218,
+      "amount": 0.008113,
+      "verdict": "works against the gap"
+     },
+     "a": {
+      "mean": 0.3766,
+      "half_range": 0.139,
+      "amount": -0.0004051,
+      "verdict": "undecided"
+     },
+     "b": {
+      "mean": 9.36,
+      "half_range": 1.496,
+      "amount": -0.01007,
+      "verdict": "main source"
+     },
+     "c": {
+      "mean": 1.837,
+      "half_range": 0.3046,
+      "amount": -0.001976,
+      "verdict": "main source"
+     },
+     "d": {
+      "mean": -8.179,
+      "half_range": 5.982,
+      "amount": 0.008797,
+      "verdict": "works against the gap"
+     },
+     "t": {
+      "mean": -1.352,
+      "half_range": 0.1983,
+      "amount": 0.001454,
+      "verdict": "works against the gap"
+     },
+     "e": {
+      "mean": -2.211e-13,
+      "half_range": 1.884e-13,
+      "amount": 2.378e-16,
+      "verdict": "works against the gap"
+     },
+     "entry": {
+      "mean": 6.5,
+      "half_range": 3.906,
+      "amount": -0.006992
+     },
+     "unexplained": {
+      "mean": 2.9e-06,
+      "half_range": 3.606e-06,
+      "amount": -3.12e-09
+     }
+    },
+    "e_parts": {
+     "e_ghost": {
+      "mean": -2.211e-13,
+      "half_range": 1.884e-13
+     },
+     "e_jump": {
+      "mean": 1.907e-17,
+      "half_range": 1.269e-17
+     }
+    },
+    "terms_before_0.06_s_of_the_particles_counted_from_there": {
+     "a": -0.0004926,
+     "b": -0.004706,
+     "c": -0.0009237,
+     "d": 0.02304,
+     "e_ghost": -5.974e-17,
+     "e_jump": 1.635e-20,
+     "t": 0.0006919
+    },
+    "box_value": {
+     "mean": -0.00128,
+     "half_range": 0.004804
+    },
+    "g_over_box": 0.8405,
+    "fall_against_base_box": {
+     "share": 1.024,
+     "uncertainty": 0.2845,
+     "word": "falls by at least half"
+    },
+    "fall_against_base_g": {
+     "share": 1.021,
+     "uncertainty": 0.2359,
+     "word": "falls by at least half"
+    }
+   },
+   "whole_jet_gap": {
+    "gap": {
+     "mean": 0.02344,
+     "half_range": 0.005497
+    },
+    "not_followed": 0.0,
+    "part_of_region_counted_from_0.06_s": {
+     "mean": 0.0,
+     "half_range": 0.0
+    },
+    "shares": {
+     "f_history": {
+      "mean": 0.521,
+      "half_range": 0.00438,
+      "amount": 0.01222,
+      "verdict": "main source"
+     },
+     "a": {
+      "mean": -0.005519,
+      "half_range": 0.0004193,
+      "amount": -0.0001294,
+      "verdict": "works against the gap"
+     },
+     "b": {
+      "mean": -0.133,
+      "half_range": 0.01566,
+      "amount": -0.003118,
+      "verdict": "works against the gap"
+     },
+     "c": {
+      "mean": -0.02406,
+      "half_range": 0.002861,
+      "amount": -0.0005641,
+      "verdict": "works against the gap"
+     },
+     "d": {
+      "mean": 0.6171,
+      "half_range": 0.2116,
+      "amount": 0.01447,
+      "verdict": "undecided"
+     },
+     "t": {
+      "mean": 0.0244,
+      "half_range": 0.0003964,
+      "amount": 0.000572,
+      "verdict": "not the main source"
+     },
+     "e": {
+      "mean": 8.37e-16,
+      "half_range": 6.209e-15,
+      "amount": 1.962e-17,
+      "verdict": "not the main source"
+     },
+     "unexplained": {
+      "mean": 2.559e-09,
+      "half_range": 9.401e-08,
+      "amount": 6e-11
+     }
+    },
+    "e_parts": {
+     "e_ghost": {
+      "mean": 8.37e-16,
+      "half_range": 6.209e-15
+     },
+     "e_jump": {
+      "mean": 0.0,
+      "half_range": 0.0
+     }
+    },
+    "terms_before_0.06_s": {
+     "a": -1.468e-07,
+     "b": -4.051e-05,
+     "c": -7.213e-06,
+     "d": 0.01226,
+     "e_ghost": 1.54e-16,
+     "e_jump": 0.0,
+     "t": -1.048e-07,
+     "g_at_0": 1.999e-11
+    },
+    "box_value": {
+     "mean": 0.0248,
+     "half_range": 0.006437
+    },
+    "g_over_box": 0.9455,
+    "fall_against_base_box": {
+     "share": -0.1107,
+     "uncertainty": 0.453,
+     "word": "does not fall by half"
+    },
+    "fall_against_base_g": {
+     "share": -0.1026,
+     "uncertainty": 0.4056,
+     "word": "does not fall by half"
+    }
+   }
+  }
+ }
+}

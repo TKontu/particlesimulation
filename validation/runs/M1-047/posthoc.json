@@ -1,0 +1,57 @@
+{
+ "made_by": "LLM-built (R25/A27); chosen after the counts were read; changes no word",
+ "runs": {
+  "base": {
+   "different_particles": 1,
+   "back_inside_at_the_end": 1,
+   "longest_time_beyond_ms": 5,
+   "most_at_once_by_50_ms_from": {
+    "0.00": 0,
+    "0.05": 0,
+    "0.10": 0,
+    "0.15": 0,
+    "0.20": 0,
+    "0.25": 0,
+    "0.30": 1
+   },
+   "depth_mm_median_max": [
+    0.04,
+    0.08
+   ],
+   "distance_from_the_jet_axis_mm_min_max": [
+    226,
+    226
+   ],
+   "speed_m_s_median_max": [
+    0.14,
+    0.15
+   ]
+  },
+  "walldens": {
+   "different_particles": 25,
+   "back_inside_at_the_end": 15,
+   "longest_time_beyond_ms": 78,
+   "most_at_once_by_50_ms_from": {
+    "0.00": 0,
+    "0.05": 0,
+    "0.10": 0,
+    "0.15": 1,
+    "0.20": 3,
+    "0.25": 8,
+    "0.30": 11
+   },
+   "depth_mm_median_max": [
+    0.23,
+    1.26
+   ],
+   "distance_from_the_jet_axis_mm_min_max": [
+    128,
+    216
+   ],
+   "speed_m_s_median_max": [
+    0.19,
+    0.31
+   ]
+  }
+ }
+}
