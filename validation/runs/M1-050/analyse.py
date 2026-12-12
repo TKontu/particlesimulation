@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Smoke runs, regression comparison and cost estimate of M1-050: analyse.py RAW_DIR -> summary.json, flow.png. LLM-built.
 
-RAW_DIR/head: default_4mm, opt_in_4mm (record, log, frames), init_{3,2,1.5}.json. RAW_DIR/base, RAW_DIR/after: two_gears and q55 with the
+RAW_DIR/head: default_4mm, opt_in_4mm, window_low_4mm (record, log, frames), init_{3,2,1.5}.json. RAW_DIR/base, RAW_DIR/after: two_gears and q55 with the
 binary before and after. No comparison with the measured flow (RULES.md)."""
 import csv, hashlib, json, pathlib, sys
 
 raw, here = pathlib.Path(sys.argv[1]), pathlib.Path(__file__).parent
-LABEL = {"default_4mm": "default scheme", "opt_in_4mm": "opt-in scheme"}
+LABEL = {"default_4mm": "default scheme", "opt_in_4mm": "opt-in scheme", "window_low_4mm": "window below the level"}
 
 
 def load(p):
@@ -56,15 +56,19 @@ def regression(name, block):
 
 
 runs = {k: smoke(k) for k in LABEL if (raw / "head" / f"{k}.json").exists()}
+small = {}
+for k in ("small_default", "small_opt_in"):
+    c = load(raw / "head" / f"{k}.json")["scene"]["circulation"]
+    small[k] = dict(end_time_s=c["series"][-1][0], counted_mL=c["ledger"]["drained"] * c["particle_volume_m3"] * 1e6, stopped=c["stopped"])
 cost = {}
 for dp in ("3", "2", "1.5"):
     r = load(raw / "head" / f"init_{dp}.json")["scene"]
     nf, nw = r["fluid_particles"], r["wall_particles"]
-    for k, s in runs.items():
+    for k, s in ((k, s) for k, s in runs.items() if k != "window_low_4mm"):
         steps = 3.0 / (s["dt_s"] * float(dp) / 4)
         cost[f"{dp} mm, {LABEL[k]}"] = dict(liquid=nf, wall=nw, steps=round(steps), hours_for_3_s=round((nf + nw) * steps / s["particle_steps_per_s"] / 3600, 1),
                                            memory_gb_at_755_B=round((nf + nw) * 755 / 1e9, 2), rest_check_ok=r["rest_check"]["ok"])
-out = dict(note="LLM-built. Smoke runs at 4 mm: no comparison with the measured flow (RULES.md).", smoke_runs=runs,
+out = dict(note="LLM-built. Smoke runs at 4 mm: no comparison with the measured flow (RULES.md).", smoke_runs=runs, small_window=small,
            regression={"two_gears": regression("two_gears", "scene"), "q55": regression("q55", "tank_drain")},
            cost_estimate=dict(basis="particles from --init-only; time step of the 4 mm runs scaled with the spacing; measured particle-steps/s on a shared A2000, so not a clean speed; "
                                     "755 B per particle from validation/runs/M1-014/step3 (pooled neighbour lists)", cases=cost))
@@ -76,12 +80,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle, Rectangle
 
-case = load(raw / "head" / "default_4mm.json")["case"]
-disk, tank = case["bodies"][0]["shape"]["cylinder"], case["bodies"][1]["shape"]["box"]
-win, ret = case["circulation"]["window"], case["circulation"]["return"]
 mm = lambda v: v * 1e3
-fig, ax = plt.subplots(2, len(runs), figsize=(6.2 * len(runs), 7.6), height_ratios=[2, 1], squeeze=False, layout="constrained")
+fig, ax = plt.subplots(2, len(runs), figsize=(5.4 * len(runs), 6.6), height_ratios=[2, 1], squeeze=False, layout="constrained")
 for j, (k, s) in enumerate(runs.items()):
+    case = load(raw / "head" / f"{k}.json")["case"]
+    disk, tank = case["bodies"][0]["shape"]["cylinder"], case["bodies"][1]["shape"]["box"]
+    win, ret = case["circulation"]["window"], case["circulation"]["return"]
     t, p = liquid(sorted((raw / "head" / k).glob("frame_[4s]*.csv"))[-1])
     a = ax[0][j]
     p.sort(key=lambda q: q["speed"])
@@ -91,17 +95,17 @@ for j, (k, s) in enumerate(runs.items()):
     a.add_patch(Rectangle(lo, mm(tank["size_m"][0]), mm(tank["size_m"][1]), fill=False, ec="0.2", lw=1.5))
     y = [mm(win["centre_m"][1] + q * win["half_extents_m"][0]) for q in (-1, 1)]
     a.plot([mm(win["centre_m"][0])] * 2, y, color="#d1495b", lw=4, solid_capstyle="butt")
-    a.annotate("window", (mm(win["centre_m"][0]), sum(y) / 2), (8, 0), textcoords="offset points", color="#d1495b", va="center")
+    a.annotate("window", (mm(win["centre_m"][0]), sum(y) / 2), (8, 0) if y[0] > 100 else (-18, 62), textcoords="offset points", color="#d1495b", va="center")
     a.plot([mm(ret["centre_m"][0] + q * ret["half_extents_m"][0]) for q in (-1, 1)], [mm(ret["centre_m"][1])] * 2, color="#d1495b", lw=3)
     a.annotate("return", (mm(ret["centre_m"][0]), mm(ret["centre_m"][1])), (0, 6), textcoords="offset points", color="#d1495b", ha="center")
     a.axhline(mm(case["fill_height_m"]), color="0.5", lw=0.8, ls="--")
     a.set(xlim=(0, mm(case["housing"]["size_m"][0])), ylim=(0, mm(case["housing"]["size_m"][1])), aspect="equal", xlabel="x [mm]", ylabel="height [mm]",
-          title=f"{LABEL[k]}, 4 mm, t = {t:.2f} s" + (" (stopped)" if s["stopped"] else ""))
+          title=f"{LABEL[k]}, t = {t:.2f} s" + (" (stopped)" if s["stopped"] else ""))
     fig.colorbar(m, ax=a, label="speed [m/s]", shrink=0.7)
     r = load(raw / "head" / f"{k}.json")["scene"]["circulation"]
     vp, b = r["particle_volume_m3"] * 1e6, ax[1][j]
     b.plot([q[0] for q in r["series"]], [q[1] * vp for q in r["series"]], color="#d1495b", label="counted at the window")
     b.plot([q[0] for q in r["series"]], [q[2] * vp for q in r["series"]], color="#30638e", label="returned")
-    b.set(xlabel="time [s]", ylabel="volume [mL]", xlim=(0, 0.5), ylim=(0, None))
+    b.set(xlabel="time [s]", ylabel="volume [mL]", xlim=(0, 0.5), ylim=(0, 80))
     b.legend(frameon=False)
 fig.savefig(here / "flow.png", dpi=110)

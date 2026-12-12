@@ -1,0 +1,373 @@
+{
+ "note": "LLM-built. Smoke runs at 4 mm: no comparison with the measured flow (RULES.md).",
+ "smoke_runs": {
+  "default_4mm": {
+   "revision": "ecad7632c93542969b0a6460ad6dac218284a850",
+   "device": "NVIDIA RTX A2000 12GB",
+   "steps_planned": 36667,
+   "steps_done": 7100,
+   "end_time_s": 0.09681730166089399,
+   "stopped": "max |u| = 10.339695494323212 m/s exceeds 0.1 c0 = 10 m/s at step 7100; first exceeding particle 26190 at step 7062: sound speed assumption broken",
+   "checks_pass": false,
+   "max_speed_m_s": 9.899469592809346,
+   "speed_limit_m_s": 10.0,
+   "rest_check": {
+    "bodies": [
+     {
+      "label": "disk",
+      "liquid_inside": 0,
+      "nearest_liquid_m": 0.0019970302495792847,
+      "wall_particles_on_the_liquid_side": 0
+     },
+     {
+      "label": "collector_tank",
+      "liquid_inside": 0,
+      "nearest_liquid_m": 0.001999999999999981,
+      "wall_particles_on_the_liquid_side": 0
+     }
+    ],
+    "housing": {
+     "liquid_outside": 0,
+     "nearest_liquid_m": 0.001999999999999988,
+     "wall_particles_on_the_liquid_side": 0
+    },
+    "level_m": 0.076,
+    "ok": true,
+    "stated_level_m": 0.076
+   },
+   "liquid_particles": 41510,
+   "particles": 132462,
+   "ledger": {
+    "active": 41510,
+    "captured": 0,
+    "drained": 0,
+    "emit_deficit": 0,
+    "emitted": 0,
+    "free_slots": 0,
+    "max_abs_residual": 0,
+    "max_active": 41510,
+    "max_escaped": 0,
+    "min_active": 41510,
+    "next_id": 41510,
+    "steps_checked": 7100,
+    "steps_not_closing": 0
+   },
+   "ledger_closes_every_step": true,
+   "ids_unique": true,
+   "counted_mL": 0.0,
+   "returned_mL": 0.0,
+   "first_count_before_s": null,
+   "never_more_returned_than_counted": true,
+   "level_start_mm": [
+    76.00000000000001,
+    75.99999999999994
+   ],
+   "level_end_mm": [
+    70.12307692307692,
+    75.99999999999994
+   ],
+   "gauges": [
+    "near_wall",
+    "behind_tank"
+   ],
+   "liquid_out_of_bath_at_end_mL": 0.0,
+   "liquid_inside_bodies_end": [
+    {
+     "deeper_than_spacing": 0,
+     "inside": 0,
+     "label": "disk"
+    },
+    {
+     "deeper_than_spacing": 0,
+     "inside": 0,
+     "label": "collector_tank"
+    }
+   ],
+   "liquid_inside_tank_end": 0,
+   "highest_liquid_above_axis_mm": 110.63600000000001,
+   "elapsed_s": 361.029610728,
+   "particle_steps_per_s": 2604994.637707317,
+   "peak_memory_mib": 162.0,
+   "pool_bytes_per_liquid_slot": 12,
+   "dt_s": 1.3636239670548449e-05,
+   "precision": "f64"
+  },
+  "opt_in_4mm": {
+   "revision": "ecad7632c93542969b0a6460ad6dac218284a850",
+   "device": "NVIDIA RTX A2000 12GB",
+   "steps_planned": 36667,
+   "steps_done": 36667,
+   "end_time_s": 0.5,
+   "stopped": null,
+   "checks_pass": true,
+   "max_speed_m_s": 1.9338959613562035,
+   "speed_limit_m_s": 10.0,
+   "rest_check": {
+    "bodies": [
+     {
+      "label": "disk",
+      "liquid_inside": 0,
+      "nearest_liquid_m": 0.0019970302495792847,
+      "wall_particles_on_the_liquid_side": 0
+     },
+     {
+      "label": "collector_tank",
+      "liquid_inside": 0,
+      "nearest_liquid_m": 0.001999999999999981,
+      "wall_particles_on_the_liquid_side": 0
+     }
+    ],
+    "housing": {
+     "liquid_outside": 0,
+     "nearest_liquid_m": 0.001999999999999988,
+     "wall_particles_on_the_liquid_side": 0
+    },
+    "level_m": 0.076,
+    "ok": true,
+    "stated_level_m": 0.076
+   },
+   "liquid_particles": 41510,
+   "particles": 132462,
+   "ledger": {
+    "active": 41510,
+    "captured": 0,
+    "drained": 0,
+    "emit_deficit": 0,
+    "emitted": 0,
+    "free_slots": 0,
+    "max_abs_residual": 0,
+    "max_active": 41510,
+    "max_escaped": 0,
+    "min_active": 41510,
+    "next_id": 41510,
+    "steps_checked": 36667,
+    "steps_not_closing": 0
+   },
+   "ledger_closes_every_step": true,
+   "ids_unique": true,
+   "counted_mL": 0.0,
+   "returned_mL": 0.0,
+   "first_count_before_s": null,
+   "never_more_returned_than_counted": true,
+   "level_start_mm": [
+    76.00000000000001,
+    75.99999999999994
+   ],
+   "level_end_mm": [
+    73.90769230769232,
+    81.2692307692307
+   ],
+   "gauges": [
+    "near_wall",
+    "behind_tank"
+   ],
+   "liquid_out_of_bath_at_end_mL": 0.0,
+   "liquid_inside_bodies_end": [
+    {
+     "deeper_than_spacing": 0,
+     "inside": 0,
+     "label": "disk"
+    },
+    {
+     "deeper_than_spacing": 0,
+     "inside": 0,
+     "label": "collector_tank"
+    }
+   ],
+   "liquid_inside_tank_end": 0,
+   "highest_liquid_above_axis_mm": 8.023699999999995,
+   "elapsed_s": 958.91306209,
+   "particle_steps_per_s": 5065093.32912199,
+   "peak_memory_mib": 193.9375,
+   "pool_bytes_per_liquid_slot": 36,
+   "dt_s": 1.3636239670548449e-05,
+   "precision": "f32"
+  },
+  "window_low_4mm": {
+   "revision": "ecad7632c93542969b0a6460ad6dac218284a850",
+   "device": "NVIDIA RTX A2000 12GB",
+   "steps_planned": 22000,
+   "steps_done": 22000,
+   "end_time_s": 0.3,
+   "stopped": null,
+   "checks_pass": true,
+   "max_speed_m_s": 1.6958823675825558,
+   "speed_limit_m_s": 10.0,
+   "rest_check": {
+    "bodies": [
+     {
+      "label": "disk",
+      "liquid_inside": 0,
+      "nearest_liquid_m": 0.0019970302495792847,
+      "wall_particles_on_the_liquid_side": 0
+     },
+     {
+      "label": "collector_tank",
+      "liquid_inside": 0,
+      "nearest_liquid_m": 0.001999999999999981,
+      "wall_particles_on_the_liquid_side": 0
+     }
+    ],
+    "housing": {
+     "liquid_outside": 0,
+     "nearest_liquid_m": 0.001999999999999988,
+     "wall_particles_on_the_liquid_side": 0
+    },
+    "level_m": 0.076,
+    "ok": true,
+    "stated_level_m": 0.076
+   },
+   "liquid_particles": 41510,
+   "particles": 133062,
+   "ledger": {
+    "active": 41185,
+    "captured": 0,
+    "drained": 1189,
+    "emit_deficit": 0,
+    "emitted": 864,
+    "free_slots": 325,
+    "max_abs_residual": 0,
+    "max_active": 41510,
+    "max_escaped": 0,
+    "min_active": 41152,
+    "next_id": 42374,
+    "steps_checked": 22000,
+    "steps_not_closing": 0
+   },
+   "ledger_closes_every_step": true,
+   "ids_unique": true,
+   "counted_mL": 76.096,
+   "returned_mL": 55.296,
+   "first_count_before_s": 0.013636363636363636,
+   "never_more_returned_than_counted": true,
+   "level_start_mm": [
+    76.00000000000001,
+    75.99999999999994
+   ],
+   "level_end_mm": [
+    72.03076923076925,
+    79.15384615384609
+   ],
+   "gauges": [
+    "near_wall",
+    "behind_tank"
+   ],
+   "liquid_out_of_bath_at_end_mL": 20.8,
+   "liquid_inside_bodies_end": [
+    {
+     "deeper_than_spacing": 0,
+     "inside": 0,
+     "label": "disk"
+    },
+    {
+     "deeper_than_spacing": 0,
+     "inside": 0,
+     "label": "collector_tank"
+    }
+   ],
+   "liquid_inside_tank_end": 0,
+   "highest_liquid_above_axis_mm": -20.595699999999994,
+   "elapsed_s": 794.292662091,
+   "particle_steps_per_s": 3685497.97790354,
+   "peak_memory_mib": 427.1875,
+   "pool_bytes_per_liquid_slot": 36,
+   "dt_s": 1.3636363636363637e-05,
+   "precision": "f32"
+  }
+ },
+ "small_window": {
+  "small_default": {
+   "end_time_s": 0.15,
+   "counted_mL": 0.528,
+   "stopped": null
+  },
+  "small_opt_in": {
+   "end_time_s": 0.15,
+   "counted_mL": 5.632000000000001,
+   "stopped": null
+  }
+ },
+ "regression": {
+  "two_gears": {
+   "revision": [
+    "222c85576c42091112dd9bd99bc585967a1f68f8",
+    "ecad7632c93542969b0a6460ad6dac218284a850"
+   ],
+   "steps": [
+    5280,
+    5280
+   ],
+   "record_identical": true,
+   "frames": 0,
+   "frames_identical": true,
+   "excluded": "revision, clock, device, speed, memory"
+  },
+  "q55": {
+   "revision": [
+    "222c85576c42091112dd9bd99bc585967a1f68f8",
+    "ecad7632c93542969b0a6460ad6dac218284a850"
+   ],
+   "steps": [
+    48400,
+    48400
+   ],
+   "record_identical": true,
+   "frames": 3,
+   "frames_identical": true,
+   "excluded": "revision, clock, device, speed, memory"
+  }
+ },
+ "cost_estimate": {
+  "basis": "particles from --init-only; time step of the 4 mm runs scaled with the spacing; measured particle-steps/s on a shared A2000, so not a clean speed; 755 B per particle from validation/runs/M1-014/step3 (pooled neighbour lists)",
+  "cases": {
+   "3 mm, default scheme": {
+    "liquid": 98731,
+    "wall": 160226,
+    "steps": 293336,
+    "hours_for_3_s": 8.1,
+    "memory_gb_at_755_B": 0.2,
+    "rest_check_ok": true
+   },
+   "3 mm, opt-in scheme": {
+    "liquid": 98731,
+    "wall": 160226,
+    "steps": 293336,
+    "hours_for_3_s": 4.2,
+    "memory_gb_at_755_B": 0.2,
+    "rest_check_ok": true
+   },
+   "2 mm, default scheme": {
+    "liquid": 344068,
+    "wall": 364146,
+    "steps": 440004,
+    "hours_for_3_s": 33.2,
+    "memory_gb_at_755_B": 0.53,
+    "rest_check_ok": true
+   },
+   "2 mm, opt-in scheme": {
+    "liquid": 344068,
+    "wall": 364146,
+    "steps": 440004,
+    "hours_for_3_s": 17.1,
+    "memory_gb_at_755_B": 0.53,
+    "rest_check_ok": true
+   },
+   "1.5 mm, default scheme": {
+    "liquid": 807514,
+    "wall": 644499,
+    "steps": 586672,
+    "hours_for_3_s": 90.8,
+    "memory_gb_at_755_B": 1.1,
+    "rest_check_ok": true
+   },
+   "1.5 mm, opt-in scheme": {
+    "liquid": 807514,
+    "wall": 644499,
+    "steps": 586672,
+    "hours_for_3_s": 46.7,
+    "memory_gb_at_755_B": 1.1,
+    "rest_check_ok": true
+   }
+  }
+ }
+}

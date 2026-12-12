@@ -17,6 +17,11 @@ low = copy.deepcopy(opt)
 low["scene"]["circulation"]["window"].update(centre_m=[0.264, 0.056, 0.052], half_extents_m=[0.01, 0.02])
 low["scene"]["wcsph"]["end_time_s"] = 0.3
 json.dump(low, open(out / "window_low_4mm.json", "w"), indent=1)
+small = json.load(open(pathlib.Path(__file__).parent / "small_window.json"))   # 60 mm box with a 12 mm window below the level (tests/gpu_scene.rs)
+for name, scheme in (("small_default", {}), ("small_opt_in", {**OPT_IN, "precision": "f64"})):
+    s = copy.deepcopy(small)
+    s["scene"]["wcsph"].update(scheme)
+    json.dump(s, open(out / f"{name}.json", "w"), indent=1)
 for dp in (3.0, 2.0, 1.5):
     c = copy.deepcopy(base)
     s = c["scene"]
