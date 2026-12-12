@@ -1,0 +1,72 @@
+{
+ "scene": {
+  "housing": {
+   "size_m": [
+    0.13,
+    0.07,
+    0.02
+   ]
+  },
+  "bodies": [
+   {
+    "label": "gear_left",
+    "shape": {
+     "gear": {
+      "centre_m": [
+       0.0355,
+       0.0355,
+       0.01
+      ],
+      "tip_radius_m": 0.025,
+      "root_radius_m": 0.02,
+      "teeth": 12,
+      "tooth_width_m": 0.005,
+      "face_width_m": 0.01
+     }
+    },
+    "omega_rad_s": 25.0,
+    "ramp_s": 0.05
+   },
+   {
+    "label": "cylinder_right",
+    "shape": {
+     "cylinder": {
+      "centre_m": [
+       0.0945,
+       0.0355,
+       0.01
+      ],
+      "radius_m": 0.02,
+      "length_m": 0.01
+     }
+    },
+    "start_angle_rad": 0.0,
+    "omega_rad_s": -25.0,
+    "ramp_s": 0.05
+   }
+  ],
+  "fill_height_m": 0.027,
+  "spacing_m": 0.001,
+  "density_kg_m3": 900.0,
+  "sound_speed_m_s": 15.0,
+  "clearance_spacings": 0.5,
+  "max_particles": 20000000,
+  "sample_every_steps": 1000000000,
+  "wcsph": {
+   "h_ratio": 1.5,
+   "viscosity_pa_s": 0.09,
+   "gravity_m_s2": 9.81,
+   "wall_layers": 3,
+   "cfl": 0.25,
+   "damping_time_s": 0.0,
+   "end_time_s": 0.12,
+   "max_neighbours": 192,
+   "riemann_dissipation_limiter": false,
+   "hydrostatic_init": true,
+   "wall_velocity": "mirror",
+   "viscosity_form": "monaghan_central",
+   "viscous_cfl": 0.05,
+   "wall_acceleration_pressure": true
+  }
+ }
+}

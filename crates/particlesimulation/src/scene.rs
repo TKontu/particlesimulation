@@ -158,6 +158,27 @@ impl SceneCase {
     }
 }
 
+/// The per-body loads and the moving-body total add the same terms in a different order: they may differ by
+/// summation round-off only (M1-018).
+const SUM_CHECK_RTOL: f64 = 1e-12;
+
+#[derive(Debug, Clone, Copy, Default)]
+struct SumCheck { max_abs: f64, max_rel: f64 }
+
+impl SumCheck {
+    fn add(&mut self, bodies: impl Iterator<Item = [f64; 3]>, total: [f64; 3]) {
+        let (mut sum, mut scale) = ([0.0; 3], 0.0);
+        for b in bodies {
+            for q in 0..3 { sum[q] += b[q]; }
+            scale += b.iter().map(|x| x * x).sum::<f64>().sqrt();
+        }
+        let d = (0..3).map(|q| (sum[q] - total[q]).abs()).fold(0.0, f64::max);
+        self.max_abs = self.max_abs.max(d);
+        // Dry bodies (scale 0) must match exactly: a nonzero difference gives infinity.
+        if d > 0.0 { self.max_rel = self.max_rel.max(d / scale); }
+    }
+}
+
 /// Run a scene case on the device; returns the result block and whether its checks passed.
 pub fn run(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize) -> Result<(serde_json::Value, bool), DynErr> {
     let st = case.initial_state()?;
@@ -177,6 +198,12 @@ pub fn run(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize) -> Result<(ser
         case.bodies.len(), nf, solver.n_wall(), d.dt_s, d.steps, case.wcsph.end_time_s);
     let t0 = std::time::Instant::now();
     let mut history = Vec::new();
+    // M1-018: per-body rows, the moving total's moment and the largest |sum of bodies - total| (force, moment)
+    // with the scale sum_k |load of body k| it is judged against.
+    let mut body_rows: Vec<Vec<serde_json::Value>> = vec![Vec::new(); case.bodies.len()];
+    let mut total_moment = Vec::new();
+    let mut sum_check = [SumCheck::default(); 2];
+    let mut shared_max = 0usize;
     let mut umax_all: f64 = 0.0;
     let mut mem_min = gpu.ctx.mem_get_info()?.0;
     while solver.steps_done < d.steps {
@@ -187,8 +214,15 @@ pub fn run(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize) -> Result<(ser
         let umax = solver.step(gpu)?;
         umax_all = umax_all.max(umax);
         if sample {
-            let l = solver.wall_loads(gpu)?;
-            history.push(json!([t_start, umax, l[1].force_n, l[0].force_n]));
+            let l = solver.wall_loads_by_body(gpu)?;
+            history.push(json!([t_start, umax, l.moving_total.force_n, l.stationary.force_n]));
+            total_moment.push(json!(l.moving_total.moment_origin_nm));
+            for ((b, m), rows) in l.bodies.iter().zip(&motions).zip(&mut body_rows) {
+                rows.push(json!([t_start, b.force_n, b.torque_about(m.origin_m, m.unit_axis()), b.moment_origin_nm]));
+            }
+            sum_check[0].add(l.bodies.iter().map(|b| b.force_n), l.moving_total.force_n);
+            sum_check[1].add(l.bodies.iter().map(|b| b.moment_origin_nm), l.moving_total.moment_origin_nm);
+            shared_max = shared_max.max(solver.shared_contacts().map_or(0, |s| s.0));
             mem_min = mem_min.min(gpu.ctx.mem_get_info()?.0);
         }
     }
@@ -234,7 +268,22 @@ pub fn run(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize) -> Result<(ser
             "criteria": "each body's walls at its prescribed pose (max error <= 1e-12 m), housing walls unmoved, no fluid deeper than one spacing inside a body at the end pose, finite state, fluid count conserved",
             "pose_ok": pose_ok, "finite": finite, "fluid_deeper_than_spacing_inside_bodies": deep,
         },
-        "loads_note": "wall loads are recorded per [housing, all moving bodies together]; per-body loads are a residual (M1-013)",
+        "loads_note": "history holds [housing, all moving bodies together]; body_loads holds each body's own load (M1-018)",
+        "body_loads": {
+            "series_columns": ["t_s", "force_n", "torque_about_axis_nm", "moment_about_global_origin_nm"],
+            "definition": "force and moment the fluid exerts on the body's wall particles; torque = moment about the axis through torque_axis.origin_m along torque_axis.direction (right-handed), the body's own rotation axis",
+            "bodies": case.bodies.iter().zip(&motions).zip(&body_rows).map(|((b, m), rows)| json!({
+                "label": b.label, "torque_axis": {"origin_m": m.origin_m, "direction": m.unit_axis()}, "series": rows})).collect::<Vec<_>>(),
+            "moving_bodies_moment_about_global_origin_nm": total_moment,
+            "max_shared_contact_records": shared_max,
+            "sum_check": {
+                "definition": "largest |sum over bodies - moving-body total| of any component and sample, relative to the sum of the bodies' load magnitudes in that sample",
+                "relative_tolerance": SUM_CHECK_RTOL,
+                "force_max_abs_n": sum_check[0].max_abs, "force_max_relative": sum_check[0].max_rel,
+                "moment_max_abs_nm": sum_check[1].max_abs, "moment_max_relative": sum_check[1].max_rel,
+                "within_tolerance": sum_check.iter().all(|c| c.max_rel <= SUM_CHECK_RTOL),
+            },
+        },
     });
     Ok((result, pass))
 }
