@@ -1,0 +1,2 @@
+dam_break: 3150000 fluid + 466620 wall particles (70 z layers), c0 = 50 m/s, dt = 1.362e-5 s, 367 steps to t = 0.005 s, probes at 73400 Hz
+wrote run record /tmp/m1014s3/fin/above_cap/final_pooled_dam_target_3p6m.json

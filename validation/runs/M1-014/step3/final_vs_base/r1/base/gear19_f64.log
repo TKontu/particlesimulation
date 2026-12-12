@@ -1,0 +1,4 @@
+gear_sump: fill 0.019 m, 29000 fluid + 70318 wall (58512 housing, 11806 gear) particles, dt = 2.273e-5 s, 5280 steps to t = 0.12 s (0.28 rev at full speed)
+collector: captured 36 particles = 0.0000324 kg; mass balance {"captured_count":36,"captured_mass_kg":0.0000324,"count_balance_error":0,"initial_count":29000,"initial_mass_kg":0.0261,"mass_balance_error_kg":0.0,"mass_per_particle_kg":9.000000000000001e-7,"pass":true,"remaining_count":28964,"remaining_mass_kg":0.026067600000000003,"tolerance_kg":1e-12}
+wrote run record /tmp/m1014s3/fin/final_vs_base/r1/base/gear19_f64.json
+gear_sump acceptance: {"collector_mass_balance_and_count":true,"no_fluid_inside_solids_at_end_strict":false,"no_fluid_past_wall_layer_at_end":true,"no_non_finite":true,"pass":true}
