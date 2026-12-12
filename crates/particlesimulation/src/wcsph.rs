@@ -468,6 +468,8 @@ pub struct Solver {
     pub particles: DeviceParticles,
     pub n_fluid: u32,
     pub search: NeighbourSearch,
+    /// Pool demand of the initial build [entries] (M1-022; 0 in the stored layout).
+    initial_pool_demand: u64,
     pub prm: WcsphParams,
     pub d: Derived,
     rho0: f64,
@@ -713,6 +715,9 @@ impl Solver {
         search.wall_lists = WallLists::FluidOnly(u32::try_from(fluid.len())?); // M1-014: wall kernels read fluid only
         search.update(gpu, &particles)?;
         search.check_overflow(gpu)?; // M1-010: the initial build is checked before any step runs (N > 1)
+        // M1-022: kept apart from the step builds, which skip wall lists when no wall kernel reads them.
+        let initial_pool_demand = search.pool_peak(gpu)?.0;
+        search.reset_pool_peak(gpu)?;
         let nf = fluid.len().max(1);
         let nw = walls.len().max(1);
         let s = &gpu.stream;
@@ -749,7 +754,7 @@ impl Solver {
             f_wall_p: module.load_function("ps_wall_pressure")?, pw: s.alloc_zeros(nw)?,
             gravity: [0.0, 0.0, -prm.gravity_m_s2],
             bodies: bodies.to_vec(), body_spans, period_z, record_loads: false,
-            prm, steps_done: 0, time_s: 0.0,
+            prm, initial_pool_demand, steps_done: 0, time_s: 0.0,
             timers: crate::timing::StepTimers::new(&gpu.ctx)?, force_guard: false, last_umax: 0.0,
         })
     }
@@ -892,6 +897,7 @@ impl Solver {
         // M1-014: wall lists only when a wall kernel (Shepard ghost velocity, Adami pressure) reads them this step.
         let wall_kernels = nw > 0 && (self.prm.wall_velocity == WallVelocity::Shepard || self.prm.wall_pressure == WallPressure::Adami);
         self.search.wall_lists = if wall_kernels { WallLists::FluidOnly(n) } else { WallLists::Skip(n) };
+        self.search.build_time_s = self.time_s;
         self.search.update_timed(gpu, &self.particles, Some(&mut self.timers))?;
         let (h, alpha, c0) = (self.d.h_m, wendland_alpha(self.d.h_m), self.d.c0_m_s);
         let (dt, damp) = (self.d.dt_s, self.damping_factor());
@@ -965,7 +971,11 @@ impl Solver {
         s.memset_zeros(&mut self.max_u2)?;
         s.memset_zeros(&mut self.non_finite)?;
         let overflow = self.search.check_overflow(gpu);
-        self.timers.neighbour_pool = self.search.pool_entries().map(|e| (e, self.search.pool_used));
+        if let Some(entries) = self.search.pool_entries() {
+            let (max_step_demand, max_step_time_s) = self.search.pool_peak(gpu)?;
+            self.timers.neighbour_pool = Some(crate::timing::NeighbourPoolUse { entries, used_at_readbacks: self.search.pool_used,
+                initial_demand: self.initial_pool_demand, max_step_demand, max_step_time_s, longest_list: self.search.longest_list });
+        }
         self.timers.guard_readback_s += t_guard.elapsed().as_secs_f64();
         self.timers.guard_readbacks += 1;
         self.timers.collect()?;
