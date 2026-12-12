@@ -18,6 +18,22 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-044-drain-viscosity">
+      <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (PR_LINK) · <a href="#r25-m1-044-drain-viscosity">Entry link</a></small>
+      <h2>Why the slot drain discharges too much (M1-044): numerical viscosity stays possible, not proven</h2>
+      <p>What changed since the <a href="#r25-m1-033-slot-drain">slot drain result</a>: three runs with a thicker liquid, to see whether viscosity pushes the discharge coefficient up. If numerical viscosity causes the excess, adding as much real viscosity again should raise it further.</p>
+      <p><strong>It makes the jet wider, but also slower, so the flow hardly changes.</strong> By the rules fixed before the runs, numerical viscosity stays possible as the main cause. The evidence is thin: the verdict rests on splitting the change into jet width and jet speed. Judged by the discharge coefficient alone it would be &ldquo;cannot be told&rdquo;.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/29cc0b77847a8d9946ba17eb5a272edb7cf28d9d/validation/runs/M1-044/rise.png" alt="Left: discharge coefficient at 10 and 20 particles across for water, Re 600 and Re 150. Right: change at 20 across split into jet width and jet speed, with the limits fixed beforehand, M1-044" style="max-width:100%;width:800px">
+      <table>
+        <tr><th>particles across the slot</th><th>Reynolds number</th><th>discharge coefficient</th><th>change against water</th><th>from a wider jet</th><th>from a slower jet</th></tr>
+        <tr><td>20</td><td>600</td><td>0.695</td><td>+0.005</td><td>+0.013</td><td>&minus;0.007</td></tr>
+        <tr><td>20</td><td>150</td><td>0.700</td><td>+0.010</td><td>+0.038</td><td>&minus;0.027</td></tr>
+        <tr><td>10</td><td>150</td><td>0.720</td><td>+0.001</td><td>+0.026</td><td>&minus;0.024</td></tr>
+      </table>
+      <p>One run per row, revision ac7f342, RTX A2000. Changes below 0.005 are noise. Today&rsquo;s program repeats the old run at 10 across exactly, so the old runs serve as the comparison. A real orifice also discharges more in a thick liquid, so a rise alone proves nothing.</p>
+      <p>Real viscosity does not reproduce the excess of 0.074 seen in water at 20 across. More runs of this kind will not settle the cause (LLM-built, not expert-reviewed).</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/29cc0b77847a8d9946ba17eb5a272edb7cf28d9d/validation/runs/M1-044/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/29cc0b77847a8d9946ba17eb5a272edb7cf28d9d/validation/runs/M1-044/RULES.md">rules committed before the runs</a>, <a href="https://github.com/TKontu/particlesimulation/blob/29cc0b77847a8d9946ba17eb5a272edb7cf28d9d/validation/runs/M1-044/summary.json">summary.json</a>. Suggested next check: vary the numerical dissipation itself at 20 across (a small opt-in solver setting and two runs of about 2&nbsp;h). Feedback wanted: is that small solver change welcome? 40 across would take 13 to 16&nbsp;h and would not show the cause.</p>
+    </article>
     <article id="r25-m1-033-slot-drain">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/103">PR #103</a>) · <a href="#r25-m1-033-slot-drain">Entry link</a></small>
       <h2>Drain through a sharp-edged slot (M1-033): no longer creeping, but the flow is 12 to 22&nbsp;% too high</h2>
