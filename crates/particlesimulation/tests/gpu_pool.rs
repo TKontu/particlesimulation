@@ -5,6 +5,7 @@
 use particlesimulation::neighbours::Domain;
 use particlesimulation::pool::{DevicePool, LedgerState, Outlet, Parking, PoolLayout};
 use particlesimulation::tank_drain::{build_solver, id_check, TankDrainCase};
+use particlesimulation::wcsph::Precision;
 use particlesimulation::Gpu;
 
 /// The bundled 70 mL/s tank at its own 2 mm lattice, started empty, with a low supply (20 mL/s: the head stays
@@ -161,4 +162,89 @@ fn no_particle_passes_the_sink_with_particle_shifting() {
     let passed = (0..pos.len()).filter(|&i| rem[i] == 0 && pos[i][1] < case.outlets[0].centre_m[1]).count();
     assert!(l.drained > 1000, "{l:?}");
     assert_eq!((passed, l.max_escaped, l.max_abs_residual), (0, 0, 0), "particles below the sink, lost particles, ledger residual");
+}
+
+/// M1-045: as above for an outlet of the box tank, which sits in the hole of the floor: the bundled 70 mL/s tank filled to
+/// 40 mm, with the opt-in scheme that includes particle shifting. The ledger and the escape count cover every step, the positions
+/// every 50th. The plane is the lower bound of the tank, so a missed particle also counts as escaped.
+#[test]
+fn no_particle_passes_a_box_tank_outlet_with_particle_shifting() {
+    let gpu = Gpu::new(0).unwrap();
+    let mut case = small_case();
+    (case.initial_fill_m, case.pool_capacity, case.emitters[0].flow_m3_s) = (0.04, 18_000, 7.0e-5);
+    let w = &mut case.wcsph;
+    (w.riemann_dissipation_limiter, w.density_diffusion_delta, w.particle_shifting) = (true, 0.1, 2.0);
+    (w.wall_pressure_non_negative, w.tensile_pressure_floor_pa, w.precision, w.end_time_s) = (true, Some(0.0), Precision::F32, 0.2);
+    let (mut solver, st, d) = build_solver(&gpu, &case).unwrap();
+    let plane = case.outlets[0].centre_m[2];
+    let mut passed = 0;
+    for k in 1..=d.steps {
+        solver.step(&gpu).unwrap();
+        if k % 50 != 0 && k != d.steps { continue; }
+        let (pos, rem) = (solver.snapshot(&gpu).unwrap().pos, solver.removed_flags(&gpu).unwrap());
+        passed = (0..pos.len()).filter(|&i| rem[i] == 0 && pos[i][2] < plane).count();
+        // A missed particle falls freely and would soon end the run at the speed guard.
+        if passed > 0 { break; }
+    }
+    let l = solver.ledger(&gpu).unwrap();
+    println!("step {} of {}: {passed} particles below the outlet plane, {l:?}", solver.steps_done, d.steps);
+    assert_eq!((l.max_abs_residual, l.steps_not_closing, l.steps_checked), (0, 0, solver.steps_done), "{l:?}");
+    assert_eq!((passed, l.max_escaped), (0, 0), "particles below the outlet plane, escaped particles");
+    assert!(l.drained > 100 && l.active + l.drained == st.fluid.len() as u64 + l.emitted, "{l:?}");
+}
+
+/// Drain decisions on the device and by the host mirror `Outlet::drains` for the step segments p0 -> p1 (bare pool, one
+/// slot each). Velocities are those of the drift (dt = 1), so without the stored start the device sees x - dt u.
+fn drained_on_device(gpu: &Gpu, o: &Outlet, p0: &[[f64; 3]], drift: &[[f64; 3]], p1: &[[f64; 3]], stored: bool) -> Vec<bool> {
+    let s = &gpu.stream;
+    let n = p0.len() as u32;
+    let bounds = Domain { min: [-1.0; 3], max: [1.0; 3] };
+    let layout = PoolLayout::new(n, n).unwrap();
+    let mut pool = DevicePool::new(gpu, &layout, n, Parking::new(&bounds, 0.1), bounds, 0.002, 1000.0, &[], &[o.clone()], &[]).unwrap();
+    let up = |v: &[[f64; 3]], d: usize| s.clone_htod(&v.iter().map(|q| q[d]).collect::<Vec<_>>()).unwrap();
+    if stored { pool.save_step_start(gpu, &up(p0, 0), &up(p0, 1), &up(p0, 2)).unwrap(); }
+    // dt = 1: the velocity is the drift.
+    let (mut x, mut y, mut z) = (up(p1, 0), up(p1, 1), up(p1, 2));
+    let (mut vx, mut vy, mut vz) = (up(drift, 0), up(drift, 1), up(drift, 2));
+    let mut removed = s.clone_htod(&layout.removed).unwrap();
+    pool.drain_and_ledger(gpu, 1.0, &mut x, &mut y, &mut z, &mut vx, &mut vy, &mut vz, &mut removed, None).unwrap();
+    let r: Vec<bool> = s.clone_dtoh(&removed).unwrap().iter().map(|r| *r == 1).collect();
+    let l = pool.ledger(gpu, None).unwrap();
+    assert_eq!((l.drained, l.max_abs_residual), (r.iter().filter(|b| **b).count() as u64, 0), "{l:?}");
+    r
+}
+
+/// M1-045: host mirror and device rule agree, from the stored start (shifting on) and from x - dt u (shifting off).
+#[test]
+fn drain_decision_matches_the_host_mirror_with_and_without_a_stored_start() {
+    let gpu = Gpu::new(0).unwrap();
+    let o = Outlet { centre_m: [0.012, 0.02, -0.006], normal: [0.0, 0.0, -1.0], axis_u: [1.0, 0.0, 0.0], half_extents_m: [0.006, 0.006],
+        hole_depth_m: 0.006, capture_half_extents_m: None };
+    let f = o.frame().unwrap();
+    // (start, drift, shift, drains)
+    let mut seg: Vec<([f64; 3], [f64; 3], [f64; 3], bool)> = vec![
+        ([0.012, 0.02, -0.00599], [0.0, 0.0, -2e-5], [0.0; 3], true),                 // crossing by its drift
+        ([0.012, 0.02, -0.00595], [0.0, 0.0, -2e-5], [0.0, 0.0, -6e-5], true),        // crossing by its shift
+        ([0.01801, 0.02, -0.00595], [0.0, 0.0, -2e-5], [0.0, 0.0, -6e-5], false),     // the same just beside the rectangle
+        ([0.01799, 0.02, -0.00595], [0.0, 0.0, -2e-5], [4e-5, 0.0, -6e-5], false),    // shifted out of it before the plane
+        ([0.012, 0.02, -0.00599], [0.0, 0.0, -2e-5], [0.0, 0.0, 4e-5], false),        // drifts over the plane, shifted back
+        ([0.012, 0.02, -0.00601], [0.0, 0.0, -2e-5], [0.0, 0.0, 6e-5], false),        // starts beyond, shifted back over it
+        ([0.012, 0.02, -0.00605], [0.0, 0.0, -2e-5], [0.0; 3], false),                // already beyond
+    ];
+    let named = seg.len();
+    // Pseudo-random segments around the plane and the rectangle's edges (fixed LCG).
+    let mut q = 12345u64;
+    let mut r = |a: f64| { q = q.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); a * ((q >> 11) as f64 / (1u64 << 52) as f64 - 1.0) };
+    for _ in 0..200_000 { seg.push(([0.012 + r(0.0065), 0.02 + r(0.0065), -0.006 + r(6e-5)], [r(5e-5), r(5e-5), r(5e-5)], [r(5e-5), r(5e-5), r(5e-5)], false)); }
+    let p0: Vec<_> = seg.iter().map(|s| s.0).collect();
+    let drift: Vec<_> = seg.iter().map(|s| s.1).collect();
+    let p1: Vec<[f64; 3]> = seg.iter().map(|s| std::array::from_fn(|k| (s.0[k] + s.1[k]) + s.2[k])).collect();
+    let back: Vec<[f64; 3]> = (0..seg.len()).map(|i| std::array::from_fn(|k| p1[i][k] - drift[i][k])).collect();
+    let host = |a: &[[f64; 3]]| (0..seg.len()).map(|i| o.drains(&f, a[i], p1[i])).collect::<Vec<bool>>();
+    let on = drained_on_device(&gpu, &o, &p0, &drift, &p1, true);
+    let off = drained_on_device(&gpu, &o, &p0, &drift, &p1, false);
+    assert!(on == host(&p0) && off == host(&back), "device and host mirror differ");
+    for (i, s) in seg[..named].iter().enumerate() { assert_eq!(on[i], s.3, "segment {i}"); }
+    assert!(!off[1], "x - dt u misses the crossing by shift");
+    assert!(on.iter().filter(|b| **b).count() > 10_000);
 }

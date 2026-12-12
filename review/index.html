@@ -18,6 +18,19 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-045-outlet-shift">
+      <small><time datetime="2026-12-12">12 Dec 2026</time> · Fix (<a href="https://github.com/TKontu/particlesimulation/pull/108">PR #108</a>) · <a href="#r25-m1-045-outlet-shift">Entry link</a></small>
+      <h2>Box-tank outlets (M1-045): no particle slips past with particle shifting on</h2>
+      <p>What changed since the <a href="#r25-m1-033-slot-drain">slot drain result</a>: the defect left open there is confirmed and fixed. Particle shifting could carry a particle across the outlet plane unseen. It then fell freely and could stop the run.</p>
+      <table>
+        <tr><th>box tank, shifting on</th><th>lost before</th><th>lost after</th></tr>
+        <tr><td>70&nbsp;mL/s, shifting only</td><td>1, check failed</td><td>0</td></tr>
+        <tr><td>70&nbsp;mL/s, opt-in scheme</td><td>2, run stopped</td><td>0</td></tr>
+        <tr><td>85&nbsp;mL/s, opt-in scheme</td><td>4, run stopped</td><td>0</td></tr>
+      </table>
+      <p>One run per row, 0.6 or 0.8&nbsp;s of simulated time, revision 0bfc021, RTX A2000. After the fix the particle count balances on every step. The bundled drain cases q55 and flood, which do not use shifting, give identical results before and after.</p>
+      <p>Records (LLM-built): <a href="https://github.com/TKontu/particlesimulation/blob/936ca5959821eb531ed63969f2deb0bd97f521ba/validation/runs/M1-045/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/936ca5959821eb531ed63969f2deb0bd97f521ba/validation/runs/M1-045/summary.json">summary.json</a>. These runs test the outlet, not the flow rate. Feedback wanted: should the slot tank get the same test in place of its own workaround? That needs a rerun of the slot results.</p>
+    </article>
     <article id="r25-m1-043-density-drift">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/106">PR #106</a>) · <a href="#r25-m1-043-density-drift">Entry link</a></small>
       <h2>Why density and particle spacing drift apart (M1-043): the wall rule at the wall, shifting in the whole jet</h2>

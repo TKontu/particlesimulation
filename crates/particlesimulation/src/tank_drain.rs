@@ -462,13 +462,15 @@ pub fn run(gpu: &Gpu, case: &TankDrainCase, mem_free_at_start: usize, frames: Op
     let pass = ledger_ok && ids_ok && finite == act && led.max_escaped == 0 && led.emit_deficit == 0;
     // Neighbour-list bytes per particle: max_neighbours slots, or the pool's entries plus a 4 B offset (M1-014).
     let list_b = case.wcsph.neighbour_pool_entries.map_or(4 * case.wcsph.max_neighbours as usize, |k| 4 * k.min(case.wcsph.max_neighbours) as usize + 4);
+    // Stored start of the step for the drain test, only with particle shifting in the box tank (M1-045).
+    let start_b = solver.pool.as_ref().map_or(0, |p| p.step_start_bytes_per_slot());
     Ok(json!({
         "case_kind": "tank_drain",
         "solver": "Riemann WCSPH (acoustic Riemann p*/u*, limiter per params), Wendland C2, linear EOS, viscosity per params.viscosity_form, symplectic Euler; gravity -z",
         "wall_model": if case.slot.is_some() { "dummy particles on the fluid lattice: side walls and a floor with a slot, cut back at 45 degrees below the top floor layer; z periodic, gravity -y; stationary, ghost velocity per params.wall_velocity; free fall from the slot to the outlet plane" } else { "dummy particles on the fluid lattice: open-top box, wall_layers thick (floor and sides up to the tank top), stationary, ghost velocity per params.wall_velocity; outlet holes = wall particles inside the outlet rectangle within hole_depth_m on the inflow side of the outlet plane, removed" },
         "pool_model": "fluid slots = pool; inactive slots parked outside the neighbour grid (x clamped into an empty padded cell column, y/z spread over the cells), skipped by the integrator; free-slot stack on the device (LIFO), slots drained in one step pushed in descending slot index (lowest reused first); ids from a monotone u64 counter at every activation (ids never reused; separate from the buffer index)",
         "emitter_model": "lattice layer of the emitter rectangle emitted each time the accumulated travel Q(t)/A_in dt reaches dp, offset by the overshoot, velocity Q(t)/A_in along the normal, density rho0; supply = rho0 Q exactly per layer period",
-        "drain_model": if case.slot.is_some() { "free fall to the outlet plane; a particle beyond the plane and moving away from it leaves the pool when its path at its present velocity over the last 50 steps crosses the plane inside the rectangle (50 steps, not 1, so that particle shifting cannot carry it past the plane unseen)" } else { "outflow not prescribed: liquid leaves through the hole under its own head; a particle whose step segment (x - dt u, x) crosses the outlet plane in the outflow direction inside the rectangle leaves the pool (M1-004 collector rule, -fmad=false, host mirror Outlet::drains)" },
+        "drain_model": if case.slot.is_some() { "free fall to the outlet plane; a particle beyond the plane and moving away from it leaves the pool when its path at its present velocity over the last 50 steps crosses the plane inside the rectangle (50 steps, not 1, so that particle shifting cannot carry it past the plane unseen)" } else if start_b > 0 { "outflow not prescribed: liquid leaves through the hole under its own head; a particle whose step segment (stored position before the step, x) crosses the outlet plane in the outflow direction inside the rectangle leaves the pool, whether its velocity or particle shifting moved it (M1-004 collector rule, -fmad=false, host mirror Outlet::drains)" } else { "outflow not prescribed: liquid leaves through the hole under its own head; a particle whose step segment (x - dt u, x) crosses the outlet plane in the outflow direction inside the rectangle leaves the pool (M1-004 collector rule, -fmad=false, host mirror Outlet::drains)" },
         "ledger_definition": "every step on the device: residual = (active_after - active_before) - (emitted - drained - captured) in particles; active counted by an independent block reduction over the removal flags; kg = particles * particle mass",
         "derived": d,
         "params": case.wcsph,
@@ -495,8 +497,8 @@ pub fn run(gpu: &Gpu, case: &TankDrainCase, mem_free_at_start: usize, frames: Op
             "model_bytes_per_particle": {
                 "every_particle_fluid_or_wall": 24 + 16 + 4 + list_b + 8,
                 "neighbour_list_part": list_b,
-                "per_fluid_slot_extra": 64 + 4 + 96 + 8 + 4,
-                "per_fluid_slot_extra_terms": "state and rates 64, removal flag 4, wall loads 96, id 8, free-stack entry 4 (no collector)",
+                "per_fluid_slot_extra": 64 + 4 + 96 + 8 + 4 + start_b,
+                "per_fluid_slot_extra_terms": if start_b > 0 { "state and rates 64, removal flag 4, wall loads 96, id 8, free-stack entry 4, start of the step 24 (no collector)" } else { "state and rates 64, removal flag 4, wall loads 96, id 8, free-stack entry 4 (no collector)" },
                 "note": "M1-007 model plus the pool's id and free stack (12 B per slot) and, not in the sum, 1 bit per slot marking the slots drained in a step; the stored neighbour list (4 * max_neighbours) dominates and is the M1-014 target",
             },
         },
