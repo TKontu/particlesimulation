@@ -19,7 +19,7 @@ The shaded revolutions 1–2 are the least the protocol excludes. No longer excl
 ## Premises
 1. **No resupply: confirmed.** Liquid left falls from 34.42 to 25.15 g (27 mm, 1 mm spacing), 33.78 to 24.47 g (27 mm, 0.75 mm), 26.10 to 24.61 g (19 mm, 1 mm) and 25.23 to 23.50 g
    (19 mm, 0.75 mm). For the 27 mm fill an exponential fit from revolution 2 levels off at 72 % (1 mm) and 71 % (0.75 mm) of the initial liquid, with time constants of 8 and 10 revolutions.
-   So the rate decays with the inventory towards about zero, not to a plateau. For the 19 mm fill the fit does not determine an end level.
+   The rate follows the inventory down; the data show no plateau. (The fit assumes a decaying rate, so it does not prove one.) For the 19 mm fill the fit does not determine an end level.
 2. **One c0: 20 m/s** for both fills and spacings. The largest speed was 1.34 m/s against the guard at 2.0 m/s. No run tripped.
 3. **No code change was needed.** `precision`, `guard_interval_steps`, `end_time_s` and the CSV interval are case settings, and `--fill-height` sets the fill.
 
