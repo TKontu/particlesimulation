@@ -122,3 +122,43 @@ fn slots_freed_in_one_step_are_stacked_in_descending_order() {
     }
     assert!(failed.is_empty(), "stack order differs from descending slot index: {failed:?}");
 }
+
+/// Slot tank (M1-033): liquid falls through the slot to a sink below the floor. The ledger closes on every step, no
+/// particle counts as lost between slot and sink, and parked slots neither see each other nor the tank.
+#[test]
+fn slot_tank_drains_to_the_sink_below_the_floor() {
+    let gpu = Gpu::new(0).unwrap();
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../validation/runs/M1-033/cases/drain_n05.json")).unwrap();
+    let v: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let mut case: TankDrainCase = serde_json::from_value(v["tank_drain"].clone()).unwrap();
+    case.wcsph.end_time_s = 0.12;
+    let (mut solver, st, d) = build_solver(&gpu, &case).unwrap();
+    for _ in 0..d.steps { solver.step(&gpu).unwrap(); }
+    let l = solver.ledger(&gpu).unwrap();
+    assert_eq!((l.max_abs_residual, l.steps_checked, l.max_escaped), (0, d.steps, 0), "{l:?}");
+    assert!(l.drained > 0 && l.active + l.drained == st.fluid.len() as u64, "{l:?}");
+    let (pos, rem) = (solver.snapshot(&gpu).unwrap().pos, solver.removed_flags(&gpu).unwrap());
+    let counts = gpu.stream.clone_dtoh(&solver.search.counts).unwrap();
+    // Counts are those of the last rebuild: slots drained in the last step still carry their tank neighbours.
+    let parked_with_neighbours = (0..pos.len()).filter(|&i| rem[i] != 0 && counts[i] != 0).count() as u64;
+    assert!(parked_with_neighbours < l.drained / 10, "{parked_with_neighbours} of {} parked slots have neighbours", l.drained);
+    assert!((0..pos.len()).all(|i| rem[i] != 0 || pos[i][1] >= case.outlets[0].centre_m[1]));
+}
+
+/// With particle shifting a particle can cross the sink plane by its shift instead of its drift. The emitter case of
+/// M1-033 lost such particles: they fell on below the sink (M1-033 NOTES). None may pass it.
+#[test]
+fn no_particle_passes_the_sink_with_particle_shifting() {
+    let gpu = Gpu::new(0).unwrap();
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../validation/runs/M1-033/cases/emitter_n10.json")).unwrap();
+    let v: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let mut case: TankDrainCase = serde_json::from_value(v["tank_drain"].clone()).unwrap();
+    case.wcsph.end_time_s = 0.18;
+    let (mut solver, _, d) = build_solver(&gpu, &case).unwrap();
+    for _ in 0..d.steps { solver.step(&gpu).unwrap(); }
+    let l = solver.ledger(&gpu).unwrap();
+    let (pos, rem) = (solver.snapshot(&gpu).unwrap().pos, solver.removed_flags(&gpu).unwrap());
+    let passed = (0..pos.len()).filter(|&i| rem[i] == 0 && pos[i][1] < case.outlets[0].centre_m[1]).count();
+    assert!(l.drained > 1000, "{l:?}");
+    assert_eq!((passed, l.max_escaped, l.max_abs_residual), (0, 0, 0), "particles below the sink, lost particles, ledger residual");
+}

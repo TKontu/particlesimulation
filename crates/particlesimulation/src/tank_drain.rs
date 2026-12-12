@@ -12,6 +12,9 @@
 //! inventory exceeded the declared maximum hold-up: the run stops, its numbers are not to be used) or
 //! `not_steady`.
 //!
+//! Optional `slot` (M1-033, [`SlotGeometry`]): the same pool, ledger and outlet on a quasi-2-D slab (y vertical, z
+//! periodic) with a back-bevelled sharp-edged slot in the floor and the outlet plane (the sink) in the air below it.
+//!
 //! Production caller: the CLI `run` path (`main.rs`) for a case file with a `"tank_drain"` block.
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -33,9 +36,25 @@ pub struct SteadyControls {
     pub inventory_drift_tolerance: f64,
 }
 
+/// Sharp-edged slot in the floor of a quasi-2-D tank (M1-033). With it the case is read as: x across the tank, y
+/// vertical (floor y = 0, gravity −y), z the periodic slab axis. The one outlet gives the slot (centre x, half extent
+/// along x) and the sink plane (centre y < −floor_thickness_m, normal −y); particles fall freely from the slot to the
+/// sink. The floor is cut back at 45° below its top layer (slot half-width + depth), so the edge is one lattice layer
+/// thick at every spacing and the plate is the same body at every spacing.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SlotGeometry {
+    /// Floor thickness [m]: a whole number of spacings, at least `wall_layers`.
+    pub floor_thickness_m: f64,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TankDrainCase {
+    /// Absent (default): the box tank below. Present: the quasi-2-D slot tank (then emitters may be empty, gauge
+    /// counts are reported raw and no steady window is formed).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slot: Option<SlotGeometry>,
     /// Interior [0, x] × [0, y] × [0, z]; the floor is z = 0, the top is open.
     pub tank_size_m: [f64; 3],
     pub spacing_m: f64,
@@ -70,6 +89,9 @@ pub struct InitialState {
     pub hole_particles: usize,
     pub domain: Domain,
     pub bounds: Domain,
+    pub parking: Parking,
+    /// Periodic length along z (0: none).
+    pub period_z_m: f64,
 }
 
 impl TankDrainCase {
@@ -82,11 +104,11 @@ impl TankDrainCase {
             if !(v.is_finite() && v > 0.0) { return Err(format!("tank_drain.{n} must be finite and > 0 (got {v})")); }
         }
         if !self.tank_size_m.iter().all(|v| v.is_finite() && *v > 0.0) { return Err("tank_drain.tank_size_m must be positive".into()); }
-        if !(self.initial_fill_m >= 0.0 && self.initial_fill_m < self.tank_size_m[2]) { return Err("tank_drain.initial_fill_m must lie in [0, tank height)".into()); }
+        if !(self.initial_fill_m >= 0.0 && self.initial_fill_m < self.tank_size_m[self.vertical()]) { return Err("tank_drain.initial_fill_m must lie in [0, tank height)".into()); }
         if self.ledger_interval_steps == 0 { return Err("tank_drain.ledger_interval_steps must be >= 1".into()); }
         if !(self.ledger_tolerance_kg >= 0.0 && self.ledger_tolerance_kg.is_finite()) { return Err("tank_drain.ledger_tolerance_kg must be finite and >= 0".into()); }
         if !self.head_reference_z_m.is_finite() { return Err("tank_drain.head_reference_z_m must be finite".into()); }
-        if self.emitters.is_empty() || self.outlets.is_empty() { return Err("tank_drain needs at least one emitter and one outlet".into()); }
+        if (self.emitters.is_empty() && self.slot.is_none()) || self.outlets.is_empty() { return Err("tank_drain needs at least one emitter and one outlet".into()); }
         if self.gauges.is_empty() { return Err("tank_drain needs at least one level gauge".into()); }
         if (self.wcsph.wall_layers as f64) * self.spacing_m < 2.0 * self.wcsph.h_ratio * self.spacing_m - 1e-12 {
             return Err("tank_drain: wall_layers do not cover the support 2h".into());
@@ -98,18 +120,41 @@ impl TankDrainCase {
         }
         for o in &self.outlets { o.validate()?; }
         for g in &self.gauges { g.validate()?; }
+        if let Some(s) = &self.slot { self.validate_slot(s)?; }
         if !(self.steady.window_s < self.wcsph.end_time_s) { return Err("tank_drain: steady.window_s must be shorter than wcsph.end_time_s".into()); }
         Ok(())
     }
 
+    fn validate_slot(&self, s: &SlotGeometry) -> Result<(), String> {
+        let (dp, t) = (self.spacing_m, self.tank_size_m);
+        let whole = |v: f64| (v / dp - (v / dp).round()).abs() < 1e-6 * (v / dp).abs().max(1.0);
+        if !(s.floor_thickness_m.is_finite() && whole(s.floor_thickness_m) && s.floor_thickness_m >= (self.wcsph.wall_layers as f64 - 1e-6) * dp) {
+            return Err("tank_drain.slot: floor_thickness_m must be a whole number of spacings and at least wall_layers".into());
+        }
+        if !(whole(t[0]) && whole(t[2]) && t[2] >= 3.0 * 2.0 * self.wcsph.h_ratio * dp * (1.0 + 1e-5)) {
+            return Err("tank_drain.slot: tank x and z must be whole numbers of spacings, and the periodic z above 3 supports".into());
+        }
+        let [o] = &self.outlets[..] else { return Err("tank_drain.slot takes exactly one outlet".into()) };
+        if o.normal != [0.0, -1.0, 0.0] || o.axis_u != [1.0, 0.0, 0.0] { return Err("tank_drain.slot: the outlet needs normal -y and axis_u +x".into()); }
+        if !(o.centre_m[1] < -s.floor_thickness_m) { return Err("tank_drain.slot: the outlet plane must lie below the floor".into()); }
+        if o.hole_depth_m != 0.0 { return Err("tank_drain.slot: hole_depth_m must be 0 (the slot and its bevel are cut from the slot geometry)".into()); }
+        if (o.centre_m[2] - 0.5 * t[2]).abs() > 1e-9 || (o.half_extents_m[1] - 0.5 * t[2]).abs() > 1e-9 { return Err("tank_drain.slot: the outlet must span the whole periodic z".into()); }
+        let (lo, hi) = (o.centre_m[0] - o.half_extents_m[0], o.centre_m[0] + o.half_extents_m[0]);
+        if !(lo > 0.0 && hi < t[0] && whole(lo) && whole(hi)) { return Err("tank_drain.slot: the slot edges must lie on lattice faces inside the floor".into()); }
+        Ok(())
+    }
+
+    /// Index of the vertical axis (floor at 0, gravity along its negative direction).
+    pub fn vertical(&self) -> usize { if self.slot.is_some() { 1 } else { 2 } }
     pub fn particle_volume_m3(&self) -> f64 { self.spacing_m.powi(3) }
     pub fn particle_mass_kg(&self) -> f64 { self.density_kg_m3 * self.particle_volume_m3() }
-    pub fn tank_area_m2(&self) -> f64 { self.tank_size_m[0] * self.tank_size_m[1] }
+    pub fn tank_area_m2(&self) -> f64 { self.tank_size_m[0] * self.tank_size_m[3 - self.vertical()] }
     pub fn supply_m3_s(&self) -> f64 { self.emitters.iter().map(|e| e.flow_m3_s).sum() }
 
-    /// Speed scale: free fall over the tank height, or the fastest emitter.
+    /// Speed scale: free fall over the tank height (with a slot: down to the sink plane), or the fastest emitter.
     pub fn speed_scale(&self) -> f64 {
-        let fall = (2.0 * self.wcsph.gravity_m_s2 * (self.tank_size_m[2] - self.head_reference_z_m.min(0.0))).sqrt();
+        let low = if self.slot.is_some() { self.outlets[0].centre_m[1] } else { self.head_reference_z_m.min(0.0) };
+        let fall = (2.0 * self.wcsph.gravity_m_s2 * (self.tank_size_m[self.vertical()] - low)).sqrt();
         self.emitters.iter().filter_map(|e| e.speed(self.spacing_m).ok()).fold(fall, f64::max)
     }
 
@@ -131,7 +176,7 @@ impl TankDrainCase {
         Ok(Derived {
             h_m: h, support_m: 2.0 * h, c0_m_s: c0, particle_mass_kg: self.particle_mass_kg(), wall_volume_m3: dp.powi(3),
             dt_s: prm.end_time_s / steps as f64, dt_acoustic_s: dt_acoustic, dt_viscous_s: dt_viscous, dt_body_force_s: dt_body,
-            steps, depth_m: self.initial_fill_m, pressure_scale_pa: self.density_kg_m3 * g * self.tank_size_m[2], residual_velocity_threshold_m_s: 0.0,
+            steps, depth_m: self.initial_fill_m, pressure_scale_pa: self.density_kg_m3 * g * self.tank_size_m[self.vertical()], residual_velocity_threshold_m_s: 0.0,
         })
     }
 
@@ -139,6 +184,7 @@ impl TankDrainCase {
     /// without the outlet holes, and the neighbour-grid domain (padded along +x for parking).
     pub fn initial_state(&self) -> Result<InitialState, String> {
         self.validate()?;
+        if let Some(s) = &self.slot { return self.initial_state_slot(s); }
         let dp = self.spacing_m;
         let n = |e: f64| (e / dp * (1.0 + 1e-9)).floor() as i64;
         let (nx, ny, nz) = (n(self.tank_size_m[0]), n(self.tank_size_m[1]), n(self.tank_size_m[2]));
@@ -159,16 +205,59 @@ impl TankDrainCase {
             }
         }
         if holes == 0 { return Err("tank_drain: the outlets cut no wall particle (check centre, normal and hole_depth_m)".into()); }
-        if fluid.len() as u64 > self.pool_capacity as u64 { return Err(format!("tank_drain: initial liquid {} exceeds pool_capacity {}", fluid.len(), self.pool_capacity)); }
-        let total = self.pool_capacity as u64 + walls.len() as u64;
-        if total > self.max_particles.min(u32::MAX as u64) { return Err(format!("tank_drain needs {total} slots, above max_particles = {}", self.max_particles)); }
+        self.check_counts(fluid.len(), walls.len())?;
         let pad = l as f64 * dp;
         let support = 2.0 * self.wcsph.h_ratio * dp;
         let t = self.tank_size_m;
         let bounds = Domain { min: [-pad; 3], max: [t[0] + pad, t[1] + pad, t[2] + pad] };
         let mut domain = bounds;
         domain.max[0] += PARK_PAD_CELLS * support * (1.0 + 1e-6);
-        Ok(InitialState { fluid, walls, hole_particles: holes, domain, bounds })
+        let parking = Parking::new(&domain, support);
+        Ok(InitialState { fluid, walls, hole_particles: holes, domain, bounds, parking, period_z_m: 0.0 })
+    }
+
+    fn check_counts(&self, fluid: usize, walls: usize) -> Result<(), String> {
+        if fluid as u64 > self.pool_capacity as u64 { return Err(format!("tank_drain: initial liquid {fluid} exceeds pool_capacity {}", self.pool_capacity)); }
+        let total = self.pool_capacity as u64 + walls as u64;
+        if total > self.max_particles.min(u32::MAX as u64) { return Err(format!("tank_drain needs {total} slots, above max_particles = {}", self.max_particles)); }
+        Ok(())
+    }
+
+    /// [`TankDrainCase::initial_state`] of the slot tank: liquid lattice up to the fill, side walls, bevelled floor,
+    /// and a grid that reaches below the sink plane.
+    fn initial_state_slot(&self, s: &SlotGeometry) -> Result<InitialState, String> {
+        let dp = self.spacing_m;
+        let n = |e: f64| (e / dp * (1.0 + 1e-9)).floor() as i64;
+        let t = self.tank_size_m;
+        let (nx, ny, nz, nfill, nt) = (n(t[0]), n(t[1]), n(t[2]), n(self.initial_fill_m), n(s.floor_thickness_m));
+        let l = self.wcsph.wall_layers as i64;
+        let o = &self.outlets[0];
+        let (mut fluid, mut walls, mut holes) = (Vec::new(), Vec::new(), 0usize);
+        for k in 0..nz {
+            for j in -nt..ny {
+                for i in -l..nx + l {
+                    let p = [(i as f64 + 0.5) * dp, (j as f64 + 0.5) * dp, (k as f64 + 0.5) * dp];
+                    if j >= 0 && i >= 0 && i < nx { if j < nfill { fluid.push(p); } continue; }
+                    // 45 degree back bevel: layer -1 has the slot width, each layer below is one spacing wider per side.
+                    if j < 0 && (p[0] - o.centre_m[0]).abs() < o.half_extents_m[0] + (-j - 1) as f64 * dp { holes += 1; continue; }
+                    walls.push(p);
+                }
+            }
+        }
+        self.check_counts(fluid.len(), walls.len())?;
+        let pad = l as f64 * dp;
+        let support = 2.0 * self.wcsph.h_ratio * dp;
+        let bounds = Domain { min: [-pad, o.centre_m[1] - pad, 0.0], max: [t[0] + pad, t[1] + pad, t[2]] };
+        // Drained slots are not refilled here, so most of the pool ends up parked. The default parking clamps all of
+        // them into one cell column (cost per step ~ parked^2); instead they get one grid cell each beyond the tank.
+        let mut parking = Parking::new(&bounds, support);
+        let per_column = (parking.ny * parking.nz) as f64;
+        let pitch = parking.cell * 1.001;
+        parking.x0 = bounds.max[0] + PARK_PAD_CELLS * parking.cell;
+        parking.dx = pitch / per_column;
+        let mut domain = bounds;
+        domain.max[0] = parking.x0 + pitch * ((self.pool_capacity as f64 / per_column).ceil() + 1.0);
+        Ok(InitialState { fluid, walls, hole_particles: holes, domain, bounds, parking, period_z_m: t[2] })
     }
 
     /// Wall particles removed for the outlets that a fluid particle at the hole's centre line would see
@@ -260,6 +349,10 @@ fn write_frame(dir: &std::path::Path, name: &str, t: f64, pos: &[[f64; 3]], vel:
     Ok(())
 }
 
+/// `DevicePool::drain_lookback_steps` of the slot tank's sink: at 1 to 2 m/s about 0.6 to 1.2 spacings of fall, against a
+/// shift of at most 0.05 spacings per step.
+const SINK_LOOKBACK_STEPS: f64 = 50.0;
+
 /// Build the solver with the pool attached (also used by the GPU tests).
 pub fn build_solver(gpu: &Gpu, case: &TankDrainCase) -> Result<(Solver, InitialState, Derived), DynErr> {
     let st = case.initial_state()?;
@@ -268,17 +361,19 @@ pub fn build_solver(gpu: &Gpu, case: &TankDrainCase) -> Result<(Solver, InitialS
     let g = case.wcsph.gravity_m_s2;
     let n0 = u32::try_from(st.fluid.len())?;
     let cap = case.pool_capacity;
-    let parking = Parking::new(&st.domain, d.support_m);
+    let (parking, up) = (st.parking, case.vertical());
     let mut slots = st.fluid.clone();
     slots.extend((n0..cap).map(|i| parking.position(i)));
     let rho_init: Vec<f64> = (0..cap as usize).map(|i| {
-        if i < st.fluid.len() && case.wcsph.hydrostatic_init { eos_density(rho0 * g * (case.initial_fill_m - st.fluid[i][2]), rho0, d.c0_m_s) } else { rho0 }
+        if i < st.fluid.len() && case.wcsph.hydrostatic_init { eos_density(rho0 * g * (case.initial_fill_m - st.fluid[i][up]), rho0, d.c0_m_s) } else { rho0 }
     }).collect();
     let wg = WallGeometry { groups: vec![0; st.walls.len()], normals: vec![[0.0; 3]; st.walls.len()], depths: vec![0.0; st.walls.len()] };
-    let mut solver = Solver::from_particles(gpu, &slots, &rho_init, &st.walls, &wg, st.domain, 0.0, &[], rho0, d, case.wcsph.clone())?;
-    solver.gravity = [0.0, 0.0, -g];
+    let mut solver = Solver::from_particles(gpu, &slots, &rho_init, &st.walls, &wg, st.domain, st.period_z_m, &[], rho0, d, case.wcsph.clone())?;
+    solver.gravity = [0.0; 3];
+    solver.gravity[up] = -g;
     let layout = PoolLayout::new(n0, cap)?;
-    let pool = DevicePool::new(gpu, &layout, n0, parking, st.bounds, case.spacing_m, rho0, &case.emitters, &case.outlets, &case.gauges)?;
+    let mut pool = DevicePool::new(gpu, &layout, n0, parking, st.bounds, case.spacing_m, rho0, &case.emitters, &case.outlets, &case.gauges)?;
+    if case.slot.is_some() { pool.drain_lookback_steps = SINK_LOOKBACK_STEPS; }
     solver.attach_pool(gpu, &layout, pool)?;
     Ok((solver, st, d))
 }
@@ -355,9 +450,9 @@ pub fn run(gpu: &Gpu, case: &TankDrainCase, mem_free_at_start: usize, frames: Op
     let (act, dup) = id_check(&ids, &rem);
     let snap = solver.snapshot(gpu)?;
     let finite = (0..cap).filter(|&i| rem[i] == 0 && snap.pos[i].iter().chain(snap.vel[i].iter()).all(|x| x.is_finite()) && snap.rho[i].is_finite()).count();
-    let window = if flooding_at.is_none() { steady_window(case, &samples) } else { None };
+    let window = if flooding_at.is_none() && case.slot.is_none() { steady_window(case, &samples) } else { None };
     let steady = window.as_ref().is_some_and(|w| w.steady);
-    let verdict = if flooding_at.is_some() { "flooding" } else if steady { "steady" } else { "not_steady" };
+    let verdict = if flooding_at.is_some() { "flooding" } else if case.slot.is_some() { "not_assessed" } else if steady { "steady" } else { "not_steady" };
     let ledger_kg = led.max_abs_residual as f64 * m;
     let ledger_ok = led.max_abs_residual == 0 && led.steps_checked == solver.steps_done && ledger_kg <= case.ledger_tolerance_kg;
     let ids_ok = dup == 0 && act as u64 == led.active;
@@ -370,10 +465,10 @@ pub fn run(gpu: &Gpu, case: &TankDrainCase, mem_free_at_start: usize, frames: Op
     Ok(json!({
         "case_kind": "tank_drain",
         "solver": "Riemann WCSPH (acoustic Riemann p*/u*, limiter per params), Wendland C2, linear EOS, viscosity per params.viscosity_form, symplectic Euler; gravity -z",
-        "wall_model": "dummy particles on the fluid lattice: open-top box, wall_layers thick (floor and sides up to the tank top), stationary, ghost velocity per params.wall_velocity; outlet holes = wall particles inside the outlet rectangle within hole_depth_m on the inflow side of the outlet plane, removed",
+        "wall_model": if case.slot.is_some() { "dummy particles on the fluid lattice: side walls and a floor with a slot, cut back at 45 degrees below the top floor layer; z periodic, gravity -y; stationary, ghost velocity per params.wall_velocity; free fall from the slot to the outlet plane" } else { "dummy particles on the fluid lattice: open-top box, wall_layers thick (floor and sides up to the tank top), stationary, ghost velocity per params.wall_velocity; outlet holes = wall particles inside the outlet rectangle within hole_depth_m on the inflow side of the outlet plane, removed" },
         "pool_model": "fluid slots = pool; inactive slots parked outside the neighbour grid (x clamped into an empty padded cell column, y/z spread over the cells), skipped by the integrator; free-slot stack on the device (LIFO), slots drained in one step pushed in descending slot index (lowest reused first); ids from a monotone u64 counter at every activation (ids never reused; separate from the buffer index)",
         "emitter_model": "lattice layer of the emitter rectangle emitted each time the accumulated travel Q(t)/A_in dt reaches dp, offset by the overshoot, velocity Q(t)/A_in along the normal, density rho0; supply = rho0 Q exactly per layer period",
-        "drain_model": "outflow not prescribed: liquid leaves through the hole under its own head; a particle whose step segment (x - dt u, x) crosses the outlet plane in the outflow direction inside the rectangle leaves the pool (M1-004 collector rule, -fmad=false, host mirror Outlet::drains)",
+        "drain_model": if case.slot.is_some() { "free fall to the outlet plane; a particle beyond the plane and moving away from it leaves the pool when its path at its present velocity over the last 50 steps crosses the plane inside the rectangle (50 steps, not 1, so that particle shifting cannot carry it past the plane unseen)" } else { "outflow not prescribed: liquid leaves through the hole under its own head; a particle whose step segment (x - dt u, x) crosses the outlet plane in the outflow direction inside the rectangle leaves the pool (M1-004 collector rule, -fmad=false, host mirror Outlet::drains)" },
         "ledger_definition": "every step on the device: residual = (active_after - active_before) - (emitted - drained - captured) in particles; active counted by an independent block reduction over the removal flags; kg = particles * particle mass",
         "derived": d,
         "params": case.wcsph,
@@ -476,6 +571,81 @@ mod tests {
             let xmax = st.walls.iter().chain(&st.fluid).map(|p| p[0]).fold(f64::MIN, f64::max);
             assert!(st.domain.max[0] - xmax >= PARK_PAD_CELLS * d.support_m);
         }
+    }
+
+    /// Slot tank (M1-033): 20 mm slot, 5 or 10 particles across, 12 mm floor, sink at y = -40 mm.
+    fn slot_case(across: u32) -> TankDrainCase {
+        let dp = 0.02 / across as f64;
+        let mut c = bundled("tank_drain_q55.json");
+        let lz = 10.0 * dp;
+        (c.spacing_m, c.tank_size_m, c.initial_fill_m, c.sound_speed_m_s) = (dp, [0.14, 0.26, lz], 0.24, 28.0);
+        (c.pool_capacity, c.max_particles, c.emitters, c.max_holdup_m3) = (7 * 12 * across * across * 10, 3_000_000, vec![], 1.0);
+        c.slot = Some(SlotGeometry { floor_thickness_m: 0.012 });
+        c.outlets = vec![Outlet { centre_m: [0.07, -0.04, 0.5 * lz], normal: [0.0, -1.0, 0.0], axis_u: [1.0, 0.0, 0.0],
+            half_extents_m: [0.01, 0.5 * lz], hole_depth_m: 0.0, capture_half_extents_m: Some([0.2, 0.5 * lz]) }];
+        c
+    }
+
+    #[test]
+    fn slot_edge_is_one_layer_and_the_plate_keeps_its_shape() {
+        for across in [5u32, 10, 40] {
+            let c = slot_case(across);
+            let (dp, d) = (c.spacing_m, c.derive().unwrap());
+            let st = c.initial_state().unwrap();
+            assert_eq!(st.fluid.len() as u32, c.pool_capacity);
+            assert!((c.outlet_area_m2() - 0.02 * 10.0 * dp).abs() < 1e-15 && (c.tank_area_m2() - 0.14 * 10.0 * dp).abs() < 1e-15);
+            // The 45 degree bevel at every spacing: no wall inside half-width + depth of the layer's top face, wall right outside.
+            for w in st.walls.iter().filter(|w| w[1] < 0.0) {
+                let top = -w[1] - 0.5 * dp;
+                assert!((w[0] - 0.07).abs() > 0.01 + top, "{across}: {w:?}");
+            }
+            let edge = |k: f64| st.walls.iter().filter(|w| (w[1] + (k + 0.5) * dp).abs() < 1e-9).map(|w| (w[0] - 0.07).abs()).fold(f64::MAX, f64::min);
+            assert!((edge(0.0) - 0.01 - 0.5 * dp).abs() < 1e-9 && (edge(1.0) - 0.01 - 1.5 * dp).abs() < 1e-9);
+            assert!((st.walls.iter().map(|w| w[1]).fold(f64::MAX, f64::min) + 0.012 - 0.5 * dp).abs() < 1e-9);
+            // Grid and bounds reach below the sink.
+            assert!(st.bounds.min[1] < -0.04 && st.domain.min[1] < -0.04 && st.period_z_m == c.tank_size_m[2]);
+            // Parked slots: inside the grid, out of reach of the tank and of each other.
+            let n = c.pool_capacity.min(3000);
+            let q: Vec<_> = (0..n).map(|i| st.parking.position(i)).collect();
+            assert!(q.iter().all(|p| p[0] > st.bounds.max[0] + 2.0 * d.support_m));
+            assert!(st.parking.position(c.pool_capacity - 1)[0] < st.domain.max[0]);
+            for i in 0..q.len() { for j in 0..i {
+                let dz = q[i][2] - q[j][2];
+                let dz = dz - st.period_z_m * (dz / st.period_z_m).round();
+                assert!((q[i][0] - q[j][0]).powi(2) + (q[i][1] - q[j][1]).powi(2) + dz * dz > d.support_m.powi(2), "{i} {j}");
+            } }
+        }
+    }
+
+    #[test]
+    fn m1_033_cases_validate() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../validation/runs/M1-033/cases");
+        let mut n = 0;
+        for f in std::fs::read_dir(dir).unwrap() {
+            let f = f.unwrap().path();
+            let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&f).unwrap()).unwrap();
+            let c: TankDrainCase = serde_json::from_value(v["tank_drain"].clone()).unwrap();
+            let (st, d) = (c.initial_state().unwrap(), c.derive().unwrap());
+            println!("{}: {} liquid, {} slots, {} walls, {} steps", f.file_name().unwrap().to_string_lossy(), st.fluid.len(), c.pool_capacity, st.walls.len(), d.steps);
+            n += 1;
+        }
+        assert_eq!(n, 7);
+    }
+
+    #[test]
+    fn slot_case_rejects_bad_geometry_and_old_cases_do_not_change() {
+        let ok = slot_case(5);
+        ok.validate().unwrap();
+        let bad = |f: &dyn Fn(&mut TankDrainCase)| { let mut c = ok.clone(); f(&mut c); c.validate().is_err() };
+        assert!(bad(&|c| c.outlets[0].centre_m[1] = -0.01)); // sink inside the floor
+        assert!(bad(&|c| c.outlets[0].centre_m[0] = 0.071)); // edges off the lattice faces
+        assert!(bad(&|c| c.slot = Some(SlotGeometry { floor_thickness_m: 0.011 })));
+        assert!(bad(&|c| c.outlets[0].hole_depth_m = 0.004));
+        assert!(bad(&|c| c.sound_speed_m_s = f64::NAN));
+        assert!(bad(&|c| c.slot = None)); // no emitter without a slot
+        let c = bundled("tank_drain_q55.json");
+        assert!(c.slot.is_none() && c.vertical() == 2);
+        assert!(serde_json::to_value(&c).unwrap().get("slot").is_none());
     }
 
     #[test]
