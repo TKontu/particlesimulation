@@ -64,12 +64,15 @@ extern "C" __global__ void ps_pool_emit_commit(unsigned int n_emit, unsigned lon
     cnt[C_DEFICIT] += (unsigned long long)n_emit - e;
 }
 
-// Drain: an active particle whose step segment (x - dt u, x) crosses the outlet plane in the outflow direction
+// Drain: an active particle whose step segment (start, x) crosses the outlet plane in the outflow direction
 // (d0 < 0 <= d1) inside the rectangle leaves the pool: flagged, parked, its slot marked in freed_mask and counted in freed_group.
 // free_top already includes the marked slots; ps_pool_push_freed must follow the step's last drain to write them.
-// The start point x - dt u is the position before the drift of ps_wcsph_integrate (x += dt u) up to rounding.
+// Start point: the stored position (sx, sy, sz) when sx is not null (particle shifting on, M1-045: the shift also moves
+// particles), else x - dt u, the position before the drift of ps_wcsph_integrate (x += dt u) up to rounding. That rounding
+// can change a decision at the plane, so runs without shifting keep x - dt u.
 extern "C" __global__ void ps_pool_drain(
     double *x, double *y, double *z, double *vx, double *vy, double *vz,
+    const double *sx, const double *sy, const double *sz,
     unsigned int *removed, unsigned int cap, double dt,
     double cx, double cy, double cz, double nx, double ny, double nz,
     double ux, double uy, double uz, double wx, double wy, double wz, double ha, double hb,
@@ -78,7 +81,9 @@ extern "C" __global__ void ps_pool_drain(
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= cap || removed[i]) return;
     double bx = x[i], by = y[i], bz = z[i];
-    double ax = bx - dt * vx[i], ay = by - dt * vy[i], az = bz - dt * vz[i];
+    double ax, ay, az;
+    if (sx) { ax = sx[i]; ay = sy[i]; az = sz[i]; }
+    else { ax = bx - dt * vx[i]; ay = by - dt * vy[i]; az = bz - dt * vz[i]; }
     double d0 = ((ax - cx) * nx + (ay - cy) * ny) + (az - cz) * nz;
     double d1 = ((bx - cx) * nx + (by - cy) * ny) + (bz - cz) * nz;
     if (!(d0 < 0.0 && d1 >= 0.0)) return;
