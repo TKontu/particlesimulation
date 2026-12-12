@@ -77,7 +77,7 @@ floor0 does only the first. Reading the code suggests that the second is needed 
 ## Blind spot of the end check at 0.75 mm
 
 20 mm is not a whole number of 0.75 mm spacings, so the wall particles at z = 20 mm start at 19.5 mm, 0.67 spacings in front of the surface the check uses.
-M1-009 counted none inside that wall, but 273 (19 mm fill) and 244 (27 mm) were past 19.5 mm, about as many as in the opposite wall (260 and 265 past z = 0). Its 0.75 mm counts are therefore too low. No check was changed.
+M1-009 counted none inside that wall, but 273 (19 mm fill) and 244 (27 mm) were past 19.5 mm, about as many as in the opposite wall (260 and 266 past z = 0). Its 0.75 mm counts are therefore too low. No check was changed.
 
 ## Proposals for the planner
 
