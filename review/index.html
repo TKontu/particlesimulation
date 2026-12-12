@@ -18,6 +18,22 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-037-scheme-change-checks">
+      <small><time datetime="2026-12-12">12 Dec 2026</time> · Tool (<a href="https://github.com/TKontu/particlesimulation/pull/92">PR #92</a>) · <a href="#r25-m1-037-scheme-change-checks">Entry link</a></small>
+      <h2>Scheme changes (M1-037): one command runs the checks, one makes the before/after table</h2>
+      <p>What changed since the last entry: each planned scheme change (M1-032) can now be run through still water, Couette flow, the tank drain and the dam break with one command. A second command compares two settings: regressions against their existing limits, the four dam-break scores, and run cost. A missing or stopped run never counts as a pass. <strong>No simulation was run</strong>; both commands were tested on made-up records with known answers.</p>
+      <table>
+        <tr><th>from stored records</th><th>today's defaults</th><th>M1-017 scheme</th></tr>
+        <tr><td>still water, Couette, tank bookkeeping</td><td>pass</td><td>never run</td></tr>
+        <tr><td>dam-break front speed (1.40&ndash;1.72)</td><td>0.29 fail</td><td>1.64 pass</td></tr>
+        <tr><td>dam-break impulse, paper / 88&nbsp;ms, mb&middot;s (2.12&ndash;7.67)</td><td>no impact</td><td>3.00 / 9.99 fail</td></tr>
+        <tr><td>dam-break 10&ndash;88&nbsp;ms / measured (0.92&ndash;1.13)</td><td>no impact</td><td>1.79 fail</td></tr>
+      </table>
+      <p>One dam-break run per column, 5&nbsp;mm, 50&nbsp;m/s; the sensor-area peak was not recorded in either. The M1-017 scheme is limiter, density diffusion, shifting and pressure floors.</p>
+      <p>All four flows accept every scheme option of M1-032, but the wall-acceleration term has almost no effect in any of them, so a gear case is needed to test it. The dam-break score script now refuses a run whose record is not the measured case. Estimated cost per setting on an RTX A2000: 16&ndash;35&nbsp;min for the regressions and 1&ndash;5&nbsp;h for three dam-break runs.</p>
+      <p>Feedback wanted: the tank check covers only particle bookkeeping, because a steady drain has never been reached. Is that enough to accept a scheme change? The tools and limits are LLM-built.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/a4d7f98128abaf4ff1228aa5d1ac8143a51e8306/validation/metrics/scheme_change/README.md">README with commands, limits and gaps</a>, <a href="https://github.com/TKontu/particlesimulation/blob/a4d7f98128abaf4ff1228aa5d1ac8143a51e8306/validation/metrics/scheme_change/example/comparison.md">full example table</a>. Next: the first M1-032 change uses them on real runs.</p>
+    </article>
     <article id="r25-m1-031-dam-break-scores">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/89">PR #89</a>) · <a href="#r25-m1-031-dam-break-scores">Entry link</a></small>
       <h2>Dam break (M1-031): by the new scores only the front speed passes</h2>
