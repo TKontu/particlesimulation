@@ -324,6 +324,11 @@ pub struct DevicePool {
     emitters: Vec<DeviceEmitter>,
     outlets: Vec<DeviceOutlet>,
     pub gauges: Vec<LevelGauge>,
+    /// Steps the drain test looks back along a particle's velocity (M1-033). 1 (default): the step's own drift, which
+    /// misses a particle that particle shifting carried across the plane (up to `SHIFT_MAX_FRACTION` dp, more than one
+    /// step's fall). Larger values also catch that particle on a following step; only for outlets in free fall, where
+    /// every particle just beyond the plane came through it (`tank_drain::build_solver` with a slot).
+    pub drain_lookback_steps: f64,
     f_emit: CudaFunction,
     f_commit: CudaFunction,
     f_drain: CudaFunction,
@@ -368,7 +373,7 @@ impl DevicePool {
             ids: s.clone_htod(&layout.ids)?, free_stack: s.clone_htod(&stack)?,
             freed_mask: s.alloc_zeros(capacity.div_ceil(32).max(1) as usize)?, freed_group: s.alloc_zeros(capacity.div_ceil(GROUP_SLOTS).max(1) as usize)?,
             cnt: s.clone_htod(&cnt)?, count: s.alloc_zeros(2)?, led: s.clone_htod(&led)?, gauge_out: s.alloc_zeros(gauges.len().max(1))?,
-            parking, bounds, spacing, rho0, emitters: em, outlets: ou, gauges: gauges.to_vec(),
+            parking, bounds, spacing, rho0, emitters: em, outlets: ou, gauges: gauges.to_vec(), drain_lookback_steps: 1.0,
             f_emit: module.load_function("ps_pool_emit")?, f_commit: module.load_function("ps_pool_emit_commit")?,
             f_drain: module.load_function("ps_pool_drain")?, f_push: module.load_function("ps_pool_push_freed")?, f_count: module.load_function("ps_pool_count")?,
             f_ledger: module.load_function("ps_pool_ledger")?, f_gauge: module.load_function("ps_pool_gauge")?,
@@ -417,6 +422,7 @@ impl DevicePool {
         let s = gpu.stream.clone();
         let cap = self.capacity;
         let pk = self.parking;
+        let reach = dt * self.drain_lookback_steps;
         if !self.outlets.is_empty() { s.memset_zeros(&mut self.freed_group)?; }
         for o in &self.outlets {
             let (c, f, h) = (o.o.centre_m, o.frame, o.o.capture());
@@ -425,7 +431,7 @@ impl DevicePool {
             // freed_mask one bit and freed_group one counter per GROUP_SLOTS of them.
             unsafe {
                 let mut b = s.launch_builder(&self.f_drain);
-                b.arg(&mut *x).arg(&mut *y).arg(&mut *z).arg(&mut *vx).arg(&mut *vy).arg(&mut *vz).arg(&mut *removed).arg(&cap).arg(&dt);
+                b.arg(&mut *x).arg(&mut *y).arg(&mut *z).arg(&mut *vx).arg(&mut *vy).arg(&mut *vz).arg(&mut *removed).arg(&cap).arg(&reach);
                 for v in &geo { for k in v { b.arg(k); } }
                 b.arg(&h[0]).arg(&h[1]).arg(&pk.x0).arg(&pk.dx).arg(&pk.y0).arg(&pk.z0).arg(&pk.cell).arg(&pk.ny).arg(&pk.nz)
                     .arg(&mut self.freed_mask).arg(&mut self.freed_group).arg(&mut self.cnt);
