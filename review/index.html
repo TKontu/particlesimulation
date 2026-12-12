@@ -18,6 +18,23 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-033-slot-drain">
+      <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="PRLINK">PR #PRNUM</a>) · <a href="#r25-m1-033-slot-drain">Entry link</a></small>
+      <h2>Drain through a sharp-edged slot (M1-033): no longer creeping, but the flow is 12 to 22&nbsp;% too high</h2>
+      <p>What changed since the last drain result (M1-011, discharge coefficient about 0.10): the drain now runs with the opt-in scheme, through a sharp-edged slot with free fall to a sink below. The flow is of the right size and steady as the head falls. It is still too high at every resolution run, so no level passes. It comes down as the particles get smaller.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/9e66312dccf82b7a12f8beed6eb072a73f144a94/validation/runs/M1-033/cd.png" alt="Discharge coefficient against particles across the slot and against head, with the pass range 0.60 to 0.63, M1-033" style="max-width:100%;width:800px">
+      <table>
+        <tr><th>particles across the slot</th><th>discharge coefficient</th><th>change as the head falls</th><th>pass range 0.60&ndash;0.63</th></tr>
+        <tr><td>5</td><td>0.754</td><td>1.7&nbsp;%</td><td>fail</td></tr>
+        <tr><td>10</td><td>0.719</td><td>1.0&nbsp;%</td><td>fail</td></tr>
+        <tr><td>20</td><td>0.690</td><td>0.9&nbsp;%</td><td>fail</td></tr>
+        <tr><td>40</td><td colspan="3">not run: about 13.5&nbsp;h on the shared card, limit 12&nbsp;h</td></tr>
+      </table>
+      <p>One run per level, water, revision dc81207, RTX A2000. Theory for this slot gives 0.616. The emitter check passes: the flow through three planes downstream is within 0.03&nbsp;% of the prescribed flow (limit 1&nbsp;%).</p>
+      <p>The jet narrows too little below the slot. The likeliest cause is that the walls act over three particle spacings, so the liquid does not feel a sharp edge. Numerical viscosity is a second candidate, and these runs cannot separate the two (LLM-built, not expert-reviewed).</p>
+      <p>The runs also exposed a defect: with particle shifting on, a few particles passed the sink unseen. It is fixed for the slot tank. Outlets in the older box tank still have it.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/9e66312dccf82b7a12f8beed6eb072a73f144a94/validation/runs/M1-033/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/9e66312dccf82b7a12f8beed6eb072a73f144a94/validation/runs/M1-033/RULES.md">rules committed before the runs</a>, <a href="https://github.com/TKontu/particlesimulation/blob/9e66312dccf82b7a12f8beed6eb072a73f144a94/validation/runs/M1-033/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/9e66312dccf82b7a12f8beed6eb072a73f144a94/validation/runs/M1-033/jet.json">jet widths</a>. Suggested next check: 20 across with added viscosity (about 1.8&nbsp;h), which can rule numerical viscosity out. Feedback wanted: is that worth a run, or should 40 across come first on an unshared card?</p>
+    </article>
     <article id="r25-m1-029-still-water">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/101">PR #101</a>) · <a href="#r25-m1-029-still-water">Entry link</a></small>
       <h2>Dam break (M1-029): in still water the wall pressure is right</h2>
