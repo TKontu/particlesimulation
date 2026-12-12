@@ -1,0 +1,417 @@
+{
+ "basis": "run sets of M1-031; stops and recorded fronts copied from the summaries of M1-012, M1-020 and M1-021",
+ "sets": [
+  {
+   "name": "lobovsky_h300",
+   "item": "M1-012",
+   "scheme": "baseline, full Riemann dissipation",
+   "spacing_m": 0.005,
+   "c0_m_s": 50.0,
+   "probes": {
+    "line": "p_s1_pa"
+   },
+   "runs": [
+    {
+     "run": "lobovsky_h300",
+     "history": "validation/runs/M1-012/lobovsky_h300_probes.csv",
+     "stopped": false
+    }
+   ]
+  },
+  {
+   "name": "lobovsky_h300_limiter",
+   "item": "M1-012",
+   "scheme": "limiter",
+   "spacing_m": 0.005,
+   "c0_m_s": 50.0,
+   "probes": {
+    "line": "p_s1_pa"
+   },
+   "runs": [
+    {
+     "run": "lobovsky_h300_limiter",
+     "history": "validation/runs/M1-012/lobovsky_h300_limiter_probes.csv",
+     "stopped": true
+    }
+   ]
+  },
+  {
+   "name": "lobovsky_h300_limiter_c80",
+   "item": "M1-012",
+   "scheme": "limiter",
+   "spacing_m": 0.005,
+   "c0_m_s": 80.0,
+   "probes": {
+    "line": "p_s1_pa"
+   },
+   "runs": [
+    {
+     "run": "lobovsky_h300_limiter_c80",
+     "history": "validation/runs/M1-012/lobovsky_h300_limiter_c80_probes.csv",
+     "stopped": true
+    }
+   ]
+  },
+  {
+   "name": "lobovsky_h300_limiter_delta",
+   "item": "M1-012",
+   "scheme": "limiter + density diffusion 0.1",
+   "spacing_m": 0.005,
+   "c0_m_s": 50.0,
+   "probes": {
+    "line": "p_s1_pa"
+   },
+   "runs": [
+    {
+     "run": "lobovsky_h300_limiter_delta",
+     "history": "validation/runs/M1-012/lobovsky_h300_limiter_delta_probes.csv",
+     "stopped": true
+    }
+   ]
+  },
+  {
+   "name": "lobovsky_h300_limiter_delta_c80",
+   "item": "M1-012",
+   "scheme": "limiter + density diffusion 0.1",
+   "spacing_m": 0.005,
+   "c0_m_s": 80.0,
+   "probes": {
+    "line": "p_s1_pa"
+   },
+   "runs": [
+    {
+     "run": "lobovsky_h300_limiter_delta_c80",
+     "history": "validation/runs/M1-012/lobovsky_h300_limiter_delta_c80_probes.csv",
+     "stopped": true
+    }
+   ]
+  },
+  {
+   "name": "dualsphysics",
+   "item": "M1-020",
+   "scheme": "DualSPHysics 5.4, 2-D, dynamic boundary",
+   "spacing_m": 0.005,
+   "c0_m_s": 34.02322767336958,
+   "reach_gap_spacings": 2,
+   "probes": {
+    "7.5 mm": "p_s1_off7.50mm_pa",
+    "8.75 mm": "p_s1_off8.75mm_pa",
+    "10 mm": "p_s1_off10.00mm_pa",
+    "11.25 mm": "p_s1_off11.25mm_pa",
+    "12.5 mm": "p_s1_off12.50mm_pa",
+    "13.75 mm": "p_s1_off13.75mm_pa",
+    "15 mm": "p_s1_off15.00mm_pa"
+   },
+   "runs": [
+    {
+     "run": "dualsphysics",
+     "history": "validation/runs/M1-020/probes_raw.csv.gz",
+     "front_history": "validation/runs/M1-020/front.csv",
+     "stopped": false
+    }
+   ]
+  },
+  {
+   "name": "dp5_c50",
+   "item": "M1-021",
+   "scheme": "limiter_delta_shift_pairnn_tc0",
+   "spacing_m": 0.005,
+   "c0_m_s": 50.0,
+   "probes": {
+    "line": "p_s1_pa",
+    "area": "pa_s1_pa"
+   },
+   "runs": [
+    {
+     "run": "3090_0/dp5_c50_m1e-5",
+     "history": "validation/runs/M1-021/histories/3090_0__dp5_c50_m1e-5_s1.csv.gz",
+     "stopped": true,
+     "recorded_front": {
+      "speed": 1.6445026919571448,
+      "reached_wall": false,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    },
+    {
+     "run": "3090_0/dp5_c50_m1e-6",
+     "history": "validation/runs/M1-021/histories/3090_0__dp5_c50_m1e-6_s1.csv.gz",
+     "stopped": true,
+     "recorded_front": {
+      "speed": 1.6438104116731826,
+      "reached_wall": true,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    },
+    {
+     "run": "3090_0/dp5_c50_m2e-5",
+     "history": "validation/runs/M1-021/histories/3090_0__dp5_c50_m2e-5_s1.csv.gz",
+     "stopped": false,
+     "recorded_front": {
+      "speed": 1.6322306499328558,
+      "reached_wall": true,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    },
+    {
+     "run": "3090_0/dp5_c50_nom_r1",
+     "history": "validation/runs/M1-021/histories/3090_0__dp5_c50_nom_r1_s1.csv.gz",
+     "stopped": false,
+     "recorded_front": {
+      "speed": 1.6412929451982943,
+      "reached_wall": true,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    },
+    {
+     "run": "3090_0/dp5_c50_p1e-5",
+     "history": "validation/runs/M1-021/histories/3090_0__dp5_c50_p1e-5_s1.csv.gz",
+     "stopped": true,
+     "recorded_front": {
+      "speed": 1.6522270081087829,
+      "reached_wall": false,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    },
+    {
+     "run": "3090_0/dp5_c50_p1e-6",
+     "history": "validation/runs/M1-021/histories/3090_0__dp5_c50_p1e-6_s1.csv.gz",
+     "stopped": false,
+     "recorded_front": {
+      "speed": 1.6230049119627732,
+      "reached_wall": true,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    },
+    {
+     "run": "3090_0/dp5_c50_p2e-5",
+     "history": "validation/runs/M1-021/histories/3090_0__dp5_c50_p2e-5_s1.csv.gz",
+     "stopped": true,
+     "recorded_front": {
+      "speed": 1.6481486368544767,
+      "reached_wall": false,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    }
+   ]
+  },
+  {
+   "name": "dp333_c50",
+   "item": "M1-021",
+   "scheme": "limiter_delta_shift_pairnn_tc0",
+   "spacing_m": 0.0033333333333333335,
+   "c0_m_s": 50.0,
+   "probes": {
+    "line": "p_s1_pa",
+    "area": "pa_s1_pa"
+   },
+   "runs": [
+    {
+     "run": "3090_0/dp333_c50_m1e-5",
+     "history": "validation/runs/M1-021/histories/3090_0__dp333_c50_m1e-5_s1.csv.gz",
+     "stopped": false,
+     "recorded_front": {
+      "speed": 1.666521525092588,
+      "reached_wall": true,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    },
+    {
+     "run": "3090_0/dp333_c50_m1e-6",
+     "history": "validation/runs/M1-021/histories/3090_0__dp333_c50_m1e-6_s1.csv.gz",
+     "stopped": true,
+     "recorded_front": {
+      "speed": 1.6655919495122893,
+      "reached_wall": false,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    },
+    {
+     "run": "3090_0/dp333_c50_nom",
+     "history": "validation/runs/M1-021/histories/3090_0__dp333_c50_nom_s1.csv.gz",
+     "stopped": false,
+     "recorded_front": {
+      "speed": 1.6621118697529935,
+      "reached_wall": true,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    },
+    {
+     "run": "3090_0/dp333_c50_p1e-5",
+     "history": "validation/runs/M1-021/histories/3090_0__dp333_c50_p1e-5_s1.csv.gz",
+     "stopped": false,
+     "recorded_front": {
+      "speed": 1.6636504571916784,
+      "reached_wall": true,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    },
+    {
+     "run": "3090_0/dp333_c50_p1e-6",
+     "history": "validation/runs/M1-021/histories/3090_0__dp333_c50_p1e-6_s1.csv.gz",
+     "stopped": true,
+     "recorded_front": {
+      "speed": 1.667410044157145,
+      "reached_wall": false,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    },
+    {
+     "run": "a2000_4/dp333_c50_m1.4e-5",
+     "history": "validation/runs/M1-021/histories/a2000_4__dp333_c50_m1.4e-5_s1.csv.gz",
+     "stopped": false,
+     "recorded_front": {
+      "speed": 1.6616904873814706,
+      "reached_wall": true,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    },
+    {
+     "run": "a2000_4/dp333_c50_p1.4e-5",
+     "history": "validation/runs/M1-021/histories/a2000_4__dp333_c50_p1.4e-5_s1.csv.gz",
+     "stopped": true,
+     "recorded_front": {
+      "speed": 1.6740589909631927,
+      "reached_wall": false,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    }
+   ]
+  },
+  {
+   "name": "dp25_c50",
+   "item": "M1-021",
+   "scheme": "limiter_delta_shift_pairnn_tc0",
+   "spacing_m": 0.0025,
+   "c0_m_s": 50.0,
+   "probes": {
+    "line": "p_s1_pa",
+    "area": "pa_s1_pa"
+   },
+   "runs": [
+    {
+     "run": "3090_0/dp25_c50_m1e-6",
+     "history": "validation/runs/M1-021/histories/3090_0__dp25_c50_m1e-6_s1.csv.gz",
+     "stopped": true,
+     "recorded_front": {
+      "speed": 1.687947408741569,
+      "reached_wall": false,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    },
+    {
+     "run": "3090_0/dp25_c50_nom",
+     "history": "validation/runs/M1-021/histories/3090_0__dp25_c50_nom_s1.csv.gz",
+     "stopped": false,
+     "recorded_front": {
+      "speed": 1.6846541537895914,
+      "reached_wall": true,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    },
+    {
+     "run": "3090_0/dp25_c50_p1e-5",
+     "history": "validation/runs/M1-021/histories/3090_0__dp25_c50_p1e-5_s1.csv.gz",
+     "stopped": true,
+     "recorded_front": {
+      "speed": 1.687944418003819,
+      "reached_wall": false,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    },
+    {
+     "run": "3090_0/dp25_c50_p1e-6",
+     "history": "validation/runs/M1-021/histories/3090_0__dp25_c50_p1e-6_s1.csv.gz",
+     "stopped": true,
+     "recorded_front": {
+      "speed": 1.6894873086068454,
+      "reached_wall": false,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    }
+   ]
+  },
+  {
+   "name": "dp5_c80",
+   "item": "M1-021",
+   "scheme": "limiter_delta_shift_pairnn_tc0",
+   "spacing_m": 0.005,
+   "c0_m_s": 80.0,
+   "probes": {
+    "line": "p_s1_pa",
+    "area": "pa_s1_pa"
+   },
+   "runs": [
+    {
+     "run": "a2000_4/dp5_c80_m1.4e-5",
+     "history": "validation/runs/M1-021/histories/a2000_4__dp5_c80_m1.4e-5_s1.csv.gz",
+     "stopped": false,
+     "recorded_front": {
+      "speed": 1.6134148198390457,
+      "reached_wall": true,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    },
+    {
+     "run": "a2000_4/dp5_c80_m1e-5",
+     "history": "validation/runs/M1-021/histories/a2000_4__dp5_c80_m1e-5_s1.csv.gz",
+     "stopped": false,
+     "recorded_front": {
+      "speed": 1.6144345720877886,
+      "reached_wall": true,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    },
+    {
+     "run": "a2000_4/dp5_c80_m1e-6",
+     "history": "validation/runs/M1-021/histories/a2000_4__dp5_c80_m1e-6_s1.csv.gz",
+     "stopped": false,
+     "recorded_front": {
+      "speed": 1.6120294280006888,
+      "reached_wall": true,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    },
+    {
+     "run": "a2000_4/dp5_c80_nom",
+     "history": "validation/runs/M1-021/histories/a2000_4__dp5_c80_nom_s1.csv.gz",
+     "stopped": false,
+     "recorded_front": {
+      "speed": 1.6052021931871312,
+      "reached_wall": true,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    },
+    {
+     "run": "a2000_4/dp5_c80_p1.4e-5",
+     "history": "validation/runs/M1-021/histories/a2000_4__dp5_c80_p1.4e-5_s1.csv.gz",
+     "stopped": false,
+     "recorded_front": {
+      "speed": 1.612381931016232,
+      "reached_wall": true,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    },
+    {
+     "run": "a2000_4/dp5_c80_p1e-5",
+     "history": "validation/runs/M1-021/histories/a2000_4__dp5_c80_p1e-5_s1.csv.gz",
+     "stopped": false,
+     "recorded_front": {
+      "speed": 1.6139041204568965,
+      "reached_wall": true,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    },
+    {
+     "run": "a2000_4/dp5_c80_p1e-6",
+     "history": "validation/runs/M1-021/histories/a2000_4__dp5_c80_p1e-6_s1.csv.gz",
+     "stopped": false,
+     "recorded_front": {
+      "speed": 1.6137374301486225,
+      "reached_wall": true,
+      "source": "validation/runs/M1-021/summary.json"
+     }
+    }
+   ]
+  }
+ ]
+}

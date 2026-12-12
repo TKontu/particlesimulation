@@ -1,0 +1,169 @@
+id,source,item,basis,method,body,fluid,T_C,h_over_Rp,L_mm,H_mm,N_rpm,quantity,value,read_err,sd,role,note
+F001,paper,Table 2,table,typed,gear1,oil,,0.25,105,20,500,flow_mL_s,174.0,0,,repeat,test 1
+F002,paper,Table 2,table,typed,gear1,oil,,0.25,105,20,500,flow_mL_s,168.0,0,,repeat,test 2
+F003,paper,Table 2,table,typed,gear1,oil,,0.25,105,20,500,flow_mL_s,166.0,0,,repeat,test 3
+F004,paper,Table 2,table,typed,gear1,oil,,0.25,105,20,500,flow_mL_s,169.3,0,4.16,primary,"mean of 3 tests; h/Rp from thesis Table III-2, temperature not given"
+F005,paper,Table 2,table,typed,gear1,oil,,0.25,105,20,1000,flow_mL_s,119.0,0,,repeat,test 1
+F006,paper,Table 2,table,typed,gear1,oil,,0.25,105,20,1000,flow_mL_s,118.0,0,,repeat,test 2
+F007,paper,Table 2,table,typed,gear1,oil,,0.25,105,20,1000,flow_mL_s,119.0,0,,repeat,test 3
+F008,paper,Table 2,table,typed,gear1,oil,,0.25,105,20,1000,flow_mL_s,118.7,0,0.58,primary,"mean of 3 tests; h/Rp from thesis Table III-2, temperature not given"
+F009,paper,Table 2,table,typed,gear1,oil,,0.25,105,20,2000,flow_mL_s,86.0,0,,repeat,test 1
+F010,paper,Table 2,table,typed,gear1,oil,,0.25,105,20,2000,flow_mL_s,88.0,0,,repeat,test 2
+F011,paper,Table 2,table,typed,gear1,oil,,0.25,105,20,2000,flow_mL_s,93.0,0,,repeat,test 3
+F012,paper,Table 2,table,typed,gear1,oil,,0.25,105,20,2000,flow_mL_s,89.0,0,3.61,primary,"mean of 3 tests; h/Rp from thesis Table III-2, temperature not given"
+F013,paper,Table 2,table,typed,gear1,oil,,0.25,105,20,3000,flow_mL_s,79.0,0,,repeat,test 1
+F014,paper,Table 2,table,typed,gear1,oil,,0.25,105,20,3000,flow_mL_s,80.0,0,,repeat,test 2
+F015,paper,Table 2,table,typed,gear1,oil,,0.25,105,20,3000,flow_mL_s,81.0,0,,repeat,test 3
+F016,paper,Table 2,table,typed,gear1,oil,,0.25,105,20,3000,flow_mL_s,80.0,0,1.0,primary,"mean of 3 tests; h/Rp from thesis Table III-2, temperature not given"
+F017,paper,Fig. 4,figure,vector,gear1,oil,,0.3,110,10,1500,flow_mL_s,110.2,0.2,3.7,repeat,mean of 10 acquisitions; sd = half of the plotted bar
+F018,paper,Fig. 4,figure,vector,gear1,oil,,0.3,110,10,1500,flow_mL_s,108.5,0.2,2.5,repeat,mean of 20 acquisitions; sd = half of the plotted bar
+F019,paper,Fig. 4,figure,vector,gear1,oil,,0.3,110,10,1500,flow_mL_s,109.7,0.2,3.7,primary,mean of 50 acquisitions; sd = half of the plotted bar
+F020,paper,Fig. 4,figure,vector,gear1,oil,,0.3,110,10,1500,flow_mL_s,108.2,0.2,3.7,repeat,mean of 100 acquisitions; sd = half of the plotted bar
+F021,paper,Fig. 4,figure,vector,gear1,oil,,0.3,110,10,1500,flow_mL_s,103.5,0.2,3.3,repeat,mean of 200 acquisitions; sd = half of the plotted bar
+F022,paper,Fig. 4,figure,vector,gear1,oil,,0.3,110,10,1500,oil_temperature_C,17.0,0.1,,repeat,mean of 20 acquisitions
+F023,paper,Fig. 4,figure,vector,gear1,oil,,0.3,110,10,1500,oil_temperature_C,18.0,0.1,,repeat,mean of 50 acquisitions
+F024,paper,Fig. 4,figure,vector,gear1,oil,,0.3,110,10,1500,oil_temperature_C,20.0,0.1,,repeat,mean of 100 acquisitions
+F025,paper,Fig. 4,figure,vector,gear1,oil,,0.3,110,10,1500,oil_temperature_C,21.0,0.1,,repeat,mean of 200 acquisitions
+F026,paper,Fig. 5,figure,vector,gear2,oil,20,0.25,130,10,500,flow_mL_s,189.7,1,,primary,
+F027,paper,Fig. 5,figure,vector,gear2,oil,20,0.25,130,10,1000,flow_mL_s,110.6,1,,primary,
+F028,paper,Fig. 5,figure,vector,gear2,oil,20,0.25,130,10,1500,flow_mL_s,102.1,1,,primary,
+F029,paper,Fig. 5,figure,vector,gear2,oil,20,0.25,130,10,2000,flow_mL_s,105.2,1,,primary,
+F030,paper,Fig. 5,figure,vector,gear2,oil,20,0.25,130,10,2500,flow_mL_s,118.5,1,,primary,
+F031,paper,Fig. 5,figure,vector,gear2,oil,20,0.25,130,10,3000,flow_mL_s,116.7,1,,primary,
+F032,paper,Fig. 5,figure,vector,gear2,oil,20,0.25,130,10,3500,flow_mL_s,106.4,1,,primary,
+F033,paper,Fig. 5,figure,vector,gear2,oil,20,0.25,130,20,500,flow_mL_s,139.2,1,,primary,
+F034,paper,Fig. 5,figure,vector,gear2,oil,20,0.25,130,20,1000,flow_mL_s,98.5,1,,primary,
+F035,paper,Fig. 5,figure,vector,gear2,oil,20,0.25,130,20,1500,flow_mL_s,79.6,1,,primary,
+F036,paper,Fig. 5,figure,vector,gear2,oil,20,0.25,130,20,2000,flow_mL_s,73.6,1,,primary,
+F037,paper,Fig. 5,figure,vector,gear2,oil,20,0.25,130,20,2500,flow_mL_s,78.4,1,,primary,
+F038,paper,Fig. 5,figure,vector,gear2,oil,20,0.25,130,20,3000,flow_mL_s,76.6,1,,primary,
+F039,paper,Fig. 5,figure,vector,gear2,oil,20,0.25,130,20,3500,flow_mL_s,66.9,1,,primary,
+F040,paper,Fig. 5,figure,vector,gear2,oil,20,0.25,130,30,500,flow_mL_s,121.0,1,,primary,
+F041,paper,Fig. 5,figure,vector,gear2,oil,20,0.25,130,30,1000,flow_mL_s,77.2,1,,primary,
+F042,paper,Fig. 5,figure,vector,gear2,oil,20,0.25,130,30,1500,flow_mL_s,63.2,1,,primary,
+F043,paper,Fig. 5,figure,vector,gear2,oil,20,0.25,130,30,2000,flow_mL_s,60.8,1,,primary,
+F044,paper,Fig. 5,figure,vector,gear2,oil,20,0.25,130,30,2500,flow_mL_s,65.6,1,,primary,
+F045,paper,Fig. 5,figure,vector,gear2,oil,20,0.25,130,30,3000,flow_mL_s,75.4,1,,primary,
+F046,paper,Fig. 5,figure,vector,gear2,oil,20,0.25,130,30,3500,flow_mL_s,82.7,1,,primary,
+F047,paper,Fig. 6,figure,vector,disk1,oil,20,0.25,130,20,1000,flow_mL_s,177.5,1,,primary,
+F048,paper,Fig. 6,figure,vector,disk1,oil,20,0.25,130,20,1500,flow_mL_s,141.0,1,,primary,
+F049,paper,Fig. 6,figure,vector,disk1,oil,20,0.25,130,20,2000,flow_mL_s,139.8,1,,primary,
+F050,paper,Fig. 6,figure,vector,disk1,oil,20,0.25,130,20,2500,flow_mL_s,147.2,1,,primary,thesis Fig. III-11 plots 157 here
+F051,paper,Fig. 6,figure,vector,disk1,oil,20,0.25,130,40,1000,flow_mL_s,156.8,1,,primary,
+F052,paper,Fig. 6,figure,vector,disk1,oil,20,0.25,130,40,1500,flow_mL_s,131.1,1,,primary,
+F053,paper,Fig. 6,figure,vector,disk1,oil,20,0.25,130,40,2000,flow_mL_s,127.2,1,,primary,
+F054,paper,Fig. 6,figure,vector,disk1,oil,20,0.25,130,40,2500,flow_mL_s,129.3,1,,primary,
+F055,paper,Fig. 7,figure,vector,disk2,oil,20,0.27,130,10,1500,flow_mL_s,26.8,1,,primary,"thesis Fig. III-14 gives this value at H = 20 mm, h/R = 0.25"
+F056,paper,Fig. 7,figure,vector,disk2,oil,20,0.44,130,10,1500,flow_mL_s,100.6,1,,primary,
+F057,paper,Fig. 7,figure,vector,disk1,oil,20,0.26,130,10,1500,flow_mL_s,140.5,1,,primary,
+F058,paper,Fig. 7,figure,vector,gear2,oil,20,0.26,130,10,1500,flow_mL_s,102.1,1,,primary,
+F059,paper,Fig. 7,figure,vector,gear2,oil,50,0.26,130,10,1500,flow_mL_s,73.9,1,,primary,
+F060,paper,Fig. 7,figure,vector,gear2,water,,0.26,130,10,1500,flow_mL_s,15.9,1,,primary,temperature 20 C in thesis Fig. III-22
+F061,paper,Fig. 9,figure,vector,disk2,oil,20,0.44,130,10,1000,flow_mL_s,135.6,1,,primary,
+F062,paper,Fig. 9,figure,vector,disk2,oil,20,0.44,130,10,1500,flow_mL_s,100.9,1,,primary,
+F063,paper,Fig. 9,figure,vector,disk2,oil,20,0.44,130,10,2000,flow_mL_s,84.0,1,,primary,
+F064,paper,Fig. 10,figure,vector,gear4,oil,,0.33,130,30,,flow_mL_s,221.6,2,,primary,tan(theta) read 0.623; speed and temperature not given; H assigned from tan(theta)
+F065,paper,Fig. 10,figure,vector,gear4,oil,,0.33,130,40,,flow_mL_s,186.1,2,,primary,tan(theta) read 0.725; speed and temperature not given; H assigned from tan(theta)
+F066,paper,Fig. 10,figure,vector,gear4,oil,,0.33,130,50,,flow_mL_s,150.1,2,,primary,tan(theta) read 0.829; speed and temperature not given; H assigned from tan(theta)
+F067,paper,Fig. 10,figure,vector,gear4,oil,,0.33,130,60,,flow_mL_s,140.7,2,,primary,tan(theta) read 0.932; speed and temperature not given; H assigned from tan(theta)
+F068,paper,Fig. 10,figure,vector,gear4,oil,,0.33,95,30,,flow_mL_s,135.1,2,,primary,tan(theta) read 0.974; speed and temperature not given; H assigned from tan(theta)
+F069,paper,Fig. 10,figure,vector,gear4,oil,,0.33,95,40,,flow_mL_s,109.0,2,,primary,tan(theta) read 1.137; speed and temperature not given; H assigned from tan(theta)
+F070,paper,Fig. 10,figure,vector,gear4,oil,,0.33,95,50,,flow_mL_s,69.9,2,,primary,tan(theta) read 1.298; speed and temperature not given; H assigned from tan(theta)
+F071,paper,Fig. 10,figure,vector,gear4,oil,,0.33,95,60,,flow_mL_s,50.3,2,,primary,tan(theta) read 1.463; speed and temperature not given; H assigned from tan(theta)
+F072,paper,Fig. 10,figure,vector,gear4,oil,,0.33,90,30,,flow_mL_s,100.4,2,,primary,tan(theta) read 1.062; speed and temperature not given; H assigned from tan(theta)
+F073,paper,Fig. 10,figure,vector,gear4,oil,,0.33,90,40,,flow_mL_s,85.2,2,,primary,tan(theta) read 1.239; speed and temperature not given; H assigned from tan(theta)
+F074,paper,Fig. 10,figure,vector,gear4,oil,,0.33,90,50,,flow_mL_s,59.9,2,,primary,tan(theta) read 1.417; speed and temperature not given; H assigned from tan(theta)
+F075,paper,Fig. 10,figure,vector,gear4,oil,,0.33,90,60,,flow_mL_s,50.3,2,,primary,tan(theta) read 1.595; speed and temperature not given; H assigned from tan(theta)
+F076,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,10,1000,q_dimensionless,0.180,0.003,,primary,
+F077,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,10,1500,q_dimensionless,0.120,0.003,,primary,
+F078,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,10,2000,q_dimensionless,0.106,0.003,,primary,
+F079,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,10,2500,q_dimensionless,0.096,0.003,,primary,
+F080,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,10,3000,q_dimensionless,0.089,0.003,,primary,
+F081,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,10,3500,q_dimensionless,0.091,0.003,,primary,
+F082,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,20,1000,q_dimensionless,0.154,0.003,,primary,
+F083,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,20,1500,q_dimensionless,0.100,0.003,,primary,
+F084,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,20,2000,q_dimensionless,0.079,0.003,,primary,
+F085,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,20,2500,q_dimensionless,0.079,0.003,,primary,
+F086,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,20,3000,q_dimensionless,0.079,0.003,,primary,
+F087,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,20,3500,q_dimensionless,0.078,0.003,,primary,
+F088,paper,Fig. 12,figure,vector,gear2,oil,50,0.25,130,10,500,q_dimensionless,0.553,0.003,,primary,
+F089,paper,Fig. 12,figure,vector,gear2,oil,50,0.25,130,10,1000,q_dimensionless,0.257,0.003,,primary,
+F090,paper,Fig. 12,figure,vector,gear2,oil,50,0.25,130,10,1500,q_dimensionless,0.187,0.003,,primary,
+F091,paper,Fig. 12,figure,vector,gear2,oil,50,0.25,130,10,2000,q_dimensionless,0.153,0.003,,primary,
+F092,paper,Fig. 12,figure,vector,gear2,oil,50,0.25,130,10,2500,q_dimensionless,0.130,0.003,,primary,
+F093,paper,Fig. 12,figure,vector,gear2,oil,50,0.25,130,30,500,q_dimensionless,0.388,0.003,,primary,
+F094,paper,Fig. 12,figure,vector,gear2,oil,50,0.25,130,30,1000,q_dimensionless,0.198,0.003,,primary,
+F095,paper,Fig. 12,figure,vector,gear2,oil,50,0.25,130,30,1500,q_dimensionless,0.106,0.003,,primary,
+F096,paper,Fig. 12,figure,vector,gear2,oil,50,0.25,130,30,2000,q_dimensionless,0.073,0.003,,primary,
+F097,paper,Fig. 12,figure,vector,gear2,oil,50,0.25,130,30,2500,q_dimensionless,0.064,0.003,,primary,
+F098,thesis,Fig. III-11,figure,vector,disk1,oil,20,0.25,130,20,1000,flow_mL_s,176.9,1,,repeat,
+F099,thesis,Fig. III-11,figure,vector,disk1,oil,20,0.25,130,20,1500,flow_mL_s,140.5,1,,repeat,
+F100,thesis,Fig. III-11,figure,vector,disk1,oil,20,0.25,130,20,2000,flow_mL_s,140.0,1,,repeat,
+F101,thesis,Fig. III-11,figure,vector,disk1,oil,20,0.25,130,20,2500,flow_mL_s,157.1,1,,repeat,paper Fig. 6 plots 147 here
+F102,thesis,Fig. III-11,figure,vector,gear2,oil,20,0.25,130,20,500,flow_mL_s,139.4,1,,repeat,
+F103,thesis,Fig. III-11,figure,vector,gear2,oil,20,0.25,130,20,1000,flow_mL_s,98.4,1,,repeat,
+F104,thesis,Fig. III-11,figure,vector,gear2,oil,20,0.25,130,20,1500,flow_mL_s,79.5,1,,repeat,
+F105,thesis,Fig. III-11,figure,vector,gear2,oil,20,0.25,130,20,2000,flow_mL_s,73.7,1,,repeat,
+F106,thesis,Fig. III-11,figure,vector,gear2,oil,20,0.25,130,20,2500,flow_mL_s,78.2,1,,repeat,
+F107,thesis,Fig. III-11,figure,vector,gear2,oil,20,0.25,130,20,3000,flow_mL_s,76.8,1,,repeat,
+F108,thesis,Fig. III-11,figure,vector,gear2,oil,20,0.25,130,20,3500,flow_mL_s,67.1,1,,repeat,
+F109,thesis,Fig. III-11,figure,vector,disk1,oil,20,0.25,130,40,1000,flow_mL_s,156.6,1,,repeat,
+F110,thesis,Fig. III-11,figure,vector,disk1,oil,20,0.25,130,40,1500,flow_mL_s,130.6,1,,repeat,
+F111,thesis,Fig. III-11,figure,vector,disk1,oil,20,0.25,130,40,2000,flow_mL_s,127.0,1,,repeat,
+F112,thesis,Fig. III-11,figure,vector,disk1,oil,20,0.25,130,40,2500,flow_mL_s,129.0,1,,repeat,
+F113,thesis,Fig. III-11,figure,vector,gear2,oil,20,0.25,130,40,500,flow_mL_s,88.9,1,,primary,
+F114,thesis,Fig. III-11,figure,vector,gear2,oil,20,0.25,130,40,1000,flow_mL_s,54.4,1,,primary,
+F115,thesis,Fig. III-11,figure,vector,gear2,oil,20,0.25,130,40,1500,flow_mL_s,49.4,1,,primary,
+F116,thesis,Fig. III-11,figure,vector,gear2,oil,20,0.25,130,40,2000,flow_mL_s,61.8,1,,primary,
+F117,thesis,Fig. III-11,figure,vector,gear2,oil,20,0.25,130,40,2500,flow_mL_s,69.1,1,,primary,
+F118,thesis,Fig. III-11,figure,vector,gear2,oil,20,0.25,130,40,3000,flow_mL_s,73.8,1,,primary,
+F119,thesis,Fig. III-11,figure,vector,gear2,oil,20,0.25,130,40,3500,flow_mL_s,82.4,1,,primary,
+F120,thesis,Fig. III-10,figure,raster,gear1,oil,20,0.22,130,10,500,flow_mL_s,140.9,1.5,,primary,
+F121,thesis,Fig. III-10,figure,raster,gear1,oil,20,0.22,130,10,1000,flow_mL_s,107.2,1.5,,primary,
+F122,thesis,Fig. III-10,figure,raster,gear1,oil,20,0.22,130,10,1500,flow_mL_s,87.8,1.5,,primary,
+F123,thesis,Fig. III-10,figure,raster,gear1,oil,20,0.22,130,10,2000,flow_mL_s,88.9,1.5,,primary,
+F124,thesis,Fig. III-10,figure,raster,gear1,oil,20,0.22,130,10,2500,flow_mL_s,96.3,1.5,,primary,
+F125,thesis,Fig. III-10,figure,raster,gear1,oil,20,0.22,130,10,3000,flow_mL_s,87.8,1.5,,primary,
+F126,thesis,Fig. III-10,figure,raster,gear1,oil,20,0.22,130,10,3500,flow_mL_s,85.1,1.5,,primary,
+F127,thesis,Fig. III-10,figure,raster,gear1,oil,20,0.22,130,20,500,flow_mL_s,126.6,1.5,,primary,
+F128,thesis,Fig. III-10,figure,raster,gear1,oil,20,0.22,130,20,1000,flow_mL_s,85.1,1.5,,primary,
+F129,thesis,Fig. III-10,figure,raster,gear1,oil,20,0.22,130,20,1500,flow_mL_s,72.9,1.5,,primary,
+F130,thesis,Fig. III-10,figure,raster,gear1,oil,20,0.22,130,20,2000,flow_mL_s,57.5,1.5,,primary,
+F131,thesis,Fig. III-10,figure,raster,gear1,oil,20,0.22,130,20,2500,flow_mL_s,44.9,1.5,,primary,
+F132,thesis,Fig. III-10,figure,raster,gear1,oil,20,0.22,130,20,3000,flow_mL_s,49.0,1.5,,primary,
+F133,thesis,Fig. III-10,figure,raster,gear1,oil,20,0.22,130,20,3500,flow_mL_s,51.4,1.5,,primary,
+F134,thesis,Fig. III-14,figure,raster,disk2,oil,20,0.25,130,20,500,flow_mL_s,41.2,1.5,,primary,
+F135,thesis,Fig. III-14,figure,raster,disk2,oil,20,0.25,130,20,1000,flow_mL_s,47.6,1.5,,primary,
+F136,thesis,Fig. III-14,figure,raster,disk2,oil,20,0.25,130,20,1500,flow_mL_s,26.4,1.5,,primary,
+F137,thesis,Fig. III-14,figure,raster,disk1,oil,20,0.25,130,20,500,flow_mL_s,164.6,1.5,,primary,
+F138,thesis,Fig. III-14,figure,raster,disk1,oil,20,0.25,130,20,1000,flow_mL_s,176.8,1.5,,repeat,
+F139,thesis,Fig. III-14,figure,raster,disk1,oil,20,0.25,130,20,1500,flow_mL_s,140.2,1.5,,repeat,
+F140,thesis,Fig. III-14,figure,raster,disk1,oil,20,0.25,130,20,2000,flow_mL_s,139.5,1.5,,repeat,
+F141,thesis,Fig. III-14,figure,raster,disk1,oil,20,0.25,130,20,2500,flow_mL_s,156.9,1.5,,repeat,
+F142,thesis,Fig. III-22,figure,raster,gear2,oil,20,0.25,130,10,500,flow_mL_s,189.8,1.5,,repeat,
+F143,thesis,Fig. III-22,figure,raster,gear2,oil,20,0.25,130,10,1000,flow_mL_s,110.9,1.5,,repeat,
+F144,thesis,Fig. III-22,figure,raster,gear2,oil,20,0.25,130,10,1500,flow_mL_s,102.1,1.5,,repeat,
+F145,thesis,Fig. III-22,figure,raster,gear2,oil,20,0.25,130,10,2000,flow_mL_s,104.8,1.5,,repeat,
+F146,thesis,Fig. III-22,figure,raster,gear2,oil,20,0.25,130,10,2500,flow_mL_s,119.2,1.5,,repeat,
+F147,thesis,Fig. III-22,figure,raster,gear2,oil,20,0.25,130,10,3000,flow_mL_s,117.3,1.5,,repeat,
+F148,thesis,Fig. III-22,figure,raster,gear2,oil,20,0.25,130,10,3500,flow_mL_s,106.2,1.5,,repeat,
+F149,thesis,Fig. III-22,figure,raster,gear2,oil,20,0.25,130,30,500,flow_mL_s,120.6,1.5,,repeat,
+F150,thesis,Fig. III-22,figure,raster,gear2,oil,20,0.25,130,30,1000,flow_mL_s,77.1,1.5,,repeat,
+F151,thesis,Fig. III-22,figure,raster,gear2,oil,20,0.25,130,30,1500,flow_mL_s,63.3,1.5,,repeat,
+F152,thesis,Fig. III-22,figure,raster,gear2,oil,20,0.25,130,30,2000,flow_mL_s,60.5,1.5,,repeat,
+F153,thesis,Fig. III-22,figure,raster,gear2,oil,20,0.25,130,30,2500,flow_mL_s,65.1,1.5,,repeat,
+F154,thesis,Fig. III-22,figure,raster,gear2,oil,20,0.25,130,30,3000,flow_mL_s,75.3,1.5,,repeat,
+F155,thesis,Fig. III-22,figure,raster,gear2,oil,20,0.25,130,30,3500,flow_mL_s,82.2,1.5,,repeat,
+F156,thesis,Fig. III-22,figure,raster,gear2,oil,50,0.25,130,10,500,flow_mL_s,126.6,1.5,,primary,
+F157,thesis,Fig. III-22,figure,raster,gear2,oil,50,0.25,130,10,1000,flow_mL_s,83.6,1.5,,primary,
+F158,thesis,Fig. III-22,figure,raster,gear2,oil,50,0.25,130,10,1500,flow_mL_s,74.4,1.5,,primary,
+F159,thesis,Fig. III-22,figure,raster,gear2,oil,50,0.25,130,10,2000,flow_mL_s,70.2,1.5,,primary,
+F160,thesis,Fig. III-22,figure,raster,gear2,oil,50,0.25,130,10,2500,flow_mL_s,66.1,1.5,,primary,
+F161,thesis,Fig. III-22,figure,raster,gear2,oil,50,0.25,130,30,500,flow_mL_s,88.2,1.5,,primary,
+F162,thesis,Fig. III-22,figure,raster,gear2,oil,50,0.25,130,30,1000,flow_mL_s,63.3,1.5,,primary,
+F163,thesis,Fig. III-22,figure,raster,gear2,oil,50,0.25,130,30,1500,flow_mL_s,41.1,1.5,,primary,
+F164,thesis,Fig. III-22,figure,raster,gear2,oil,50,0.25,130,30,2000,flow_mL_s,32.8,1.5,,primary,
+F165,thesis,Fig. III-22,figure,raster,gear2,oil,50,0.25,130,30,2500,flow_mL_s,31.9,1.5,,primary,
+F166,thesis,Fig. III-22,figure,raster,gear2,water,20,0.25,130,10,500,flow_mL_s,56.4,1.5,,primary,
+F167,thesis,Fig. III-22,figure,raster,gear2,water,20,0.25,130,10,1000,flow_mL_s,23.6,1.5,,primary,
+F168,thesis,Fig. III-22,figure,raster,gear2,water,20,0.25,130,10,1500,flow_mL_s,15.7,1.5,,primary,

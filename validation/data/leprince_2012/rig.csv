@@ -1,0 +1,29 @@
+parameter,value,unit,uncertainty,basis,source,note
+disk1_diameter,161,mm,,table,paper Table 1; thesis Table III-1,smooth
+disk1_width,25,mm,,table,paper Table 1; thesis Table III-1,
+disk2_diameter,160,mm,,table,paper Table 1,
+disk2_width,1,mm,,table,paper Table 1,
+gear1,"m 1.5, z 102, b 14, Dp 153, Do 156",mm,,table,paper Table 1; thesis Table III-1,20 deg pressure angle (thesis Table II-1)
+gear2,"m 3, z 53, b 24, Dp 159, Do 165",mm,,table,paper Table 1; thesis Table III-1,
+gear3,"m 5, z 30, b 24, Dp 150, Do 165",mm,,table,paper Table 1; thesis Table III-1,Do = Dp + 2m would be 160; the paper prints 165
+gear4,"m 3, z 30, b 24, Dp 90, Do 96",mm,,table,paper Table 1; thesis Table III-1,
+oil_kinematic_viscosity_40C,45.11,mm2/s,,text,paper section 2,
+oil_kinematic_viscosity_100C,7.75,mm2/s,,text,paper section 2,
+oil_kinematic_viscosity_20C,117,mm2/s,,text,thesis section III.3.3,the Walther equation from 40 and 100 C gives 116.5 (our calculation)
+oil_density_21C,885,kg/m3,,text,paper section 2,
+oil_surface_tension,31.4,mN/m,,table,thesis Table II-3 (oil 1),
+window_width,40,mm,,text,paper section 2,
+window_lower_edge,H,mm above shaft axis,,text,paper section 2 and Fig. 3,
+window_height,115 - H,mm,,text,thesis section III.2.1,115 mm at H = 0 and closed at H = 115 mm; so the upper edge is 115 mm above the axis
+window_plane_distance,L,mm from shaft axis,,text,paper section 2 and Fig. 3,at most 130 mm; on the side where the rim leaves the bath
+rotor_axial_position,centred on the window,,,text,paper section 2,
+immersion_depth,h,mm below the pitch circle,,figure,paper Fig. 10 checked against eq. (6),our finding; for a disk the pitch circle is the rim
+oil_level_gear2,60,mm below shaft axis,,text,thesis section III.3.1,h/Rp = 0.25; Rp(1 - 0.25) = 59.6 mm
+oil_volume,3 to 4,L,,text,thesis section III.2.1,depends on the immersion
+collector_volume_per_acquisition,192,mL,2,text,thesis section III.2.1,
+flow_standard_deviation,4.9,mL/s,,text,paper section 3,average over all tests; largest relative deviation 8 %
+housing_length,394,mm,,figure,2020 thesis Fig. 36 and section 2,400 in the 2016 thesis
+housing_height,266,mm,,figure,2020 thesis Fig. 36 and section 2,260 in the 2016 thesis
+housing_depth,104,mm,,figure,2020 thesis Fig. 36 and section 2,93 in the 2016 thesis; 100 in hal-03660143 (2021)
+shaft_above_floor,138,mm,,text,2016 thesis section 4.2.1,139 +- 2 scaled by us from 2020 thesis Fig. 36
+shaft_from_near_side_wall,135,mm,2,figure,2020 thesis Fig. 36,scaled by us from the drawing (394 mm = 195.1 pt); the collector stands on the far side

@@ -3,7 +3,8 @@
 //! Geometry (validation/data/dam_break/README.md, draft geometry): x horizontal along the tank, y vertical
 //! (gravity −y), z the periodic slab axis (`slab_layers` lattice layers, no walls in z), so the flow is 2-D in
 //! x–y. A closed box [0, Lx] × [0, Ly] of dummy wall particles (`wall_layers` thick, floor, lid and both end
-//! walls) holds a water column [0, a] × [0, H] released at t = 0 (instant gate removal).
+//! walls) holds a water column [0, a] × [0, H] released at t = 0 (instant gate removal). M1-030: the column may
+//! start elsewhere (`column_origin_m`) and with a uniform velocity (`initial_velocity_m_s`).
 //!
 //! Probes: wall pressure gauges on the x–y plane (Shepard mean of the fluid pressure over the gauge line along
 //! z, kernels/probes.cu) and the surge front (max x of fluid with y < `front_band_m`), both read back every
@@ -53,6 +54,12 @@ pub struct DamBreakCase {
     pub tank_size_m: [f64; 2],
     /// Water column [0, a] × [0, H] at t = 0.
     pub column_m: [f64; 2],
+    /// M1-030: lower left corner (x, y) of the column, a multiple of `spacing_m`. Absent (default): [0, 0], output unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub column_origin_m: Option<[f64; 2]>,
+    /// M1-030: uniform velocity (x, y) of the column at t = 0. Absent (default): at rest, output unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub initial_velocity_m_s: Option<[f64; 2]>,
     pub spacing_m: f64,
     /// Lattice layers along the periodic z axis (slab thickness = slab_layers × spacing_m).
     pub slab_layers: u32,
@@ -91,6 +98,14 @@ impl DamBreakCase {
         let (t, c) = (self.tank_size_m, self.column_m);
         if !(t.iter().chain(c.iter()).all(|v| v.is_finite() && *v > 0.0)) { return Err("dam_break: tank_size_m and column_m must be positive".into()); }
         if c[0] > t[0] || c[1] > t[1] { return Err("dam_break: the water column must fit in the tank".into()); }
+        if let Some(o) = self.column_origin_m {
+            let on_lattice = |v: f64| (v / self.spacing_m - (v / self.spacing_m).round()).abs() < 1e-6;
+            if !o.iter().all(|v| v.is_finite() && *v >= 0.0 && on_lattice(*v)) {
+                return Err(format!("dam_break: column_origin_m = {o:?} must be finite, >= 0 and a multiple of spacing_m"));
+            }
+            if (0..2).any(|k| o[k] + c[k] > t[k] + 1e-9) { return Err("dam_break: the water column at column_origin_m must fit in the tank".into()); }
+        }
+        if self.initial_velocity_m_s.is_some_and(|v| !v.iter().all(|x| x.is_finite())) { return Err("dam_break: initial_velocity_m_s must be finite".into()); }
         if (self.wcsph.wall_layers as f64) * self.spacing_m < 2.0 * self.wcsph.h_ratio * self.spacing_m - 1e-12 {
             return Err("dam_break: wall_layers do not cover the support 2h".into());
         }
@@ -120,6 +135,11 @@ impl DamBreakCase {
         let u = self.speed_scale();
         // The surge front runs at about 2 sqrt(g H) = 1.41 sqrt(2 g H): the guard u <= 0.1 c0 needs c0 >= 15 sqrt(2 g H).
         if c0 < 15.0 * u { return Err(format!("dam_break: sound_speed_m_s = {c0} is below 15 x sqrt(2 g H) = {} m/s", 15.0 * u)); }
+        // M1-030: an initial speed comes on top of that front speed (1.5 sqrt(2 g H)) in the same 0.1 c0 limit.
+        if let Some([vx, vy]) = self.initial_velocity_m_s {
+            let v = vx.hypot(vy);
+            if v + 1.5 * u > 0.1 * c0 { return Err(format!("dam_break: initial speed {v} + 1.5 x sqrt(2 g H) = {} m/s exceeds 0.1 c0 = {} m/s", v + 1.5 * u, 0.1 * c0)); }
+        }
         let g = prm.gravity_m_s2;
         let dt_acoustic = prm.cfl * h / (c0 + prm.speed_guard_fraction * c0); // u_max = guard speed (0.1 c0 default)
         let dt_viscous = if prm.viscosity_pa_s > 0.0 { prm.viscous_cfl * h * h * self.density_kg_m3 / prm.viscosity_pa_s } else { f64::INFINITY };
@@ -140,6 +160,7 @@ impl DamBreakCase {
         let n = |e: f64| (e / dp * (1.0 + 1e-9)).floor() as i64;
         let (nx, ny) = (n(self.tank_size_m[0]), n(self.tank_size_m[1]));
         let (ax, ay) = (n(self.column_m[0]), n(self.column_m[1]));
+        let [ox, oy] = self.column_origin_m.unwrap_or([0.0; 2]).map(|v| (v / dp).round() as i64);
         let nz = self.slab_layers as i64;
         let l = self.wcsph.wall_layers as i64;
         let (mut fluid, mut walls) = (Vec::new(), Vec::new());
@@ -148,7 +169,7 @@ impl DamBreakCase {
                 for i in -l..nx + l {
                     let p = [(i as f64 + 0.5) * dp, (j as f64 + 0.5) * dp, (k as f64 + 0.5) * dp];
                     let interior = i >= 0 && i < nx && j >= 0 && j < ny;
-                    if !interior { walls.push(p); } else if i < ax && j < ay { fluid.push(p); }
+                    if !interior { walls.push(p); } else if i >= ox && i < ox + ax && j >= oy && j < oy + ay { fluid.push(p); }
                 }
             }
         }
@@ -287,7 +308,7 @@ type DynErr = Box<dyn std::error::Error>;
 pub fn build_solver(gpu: &Gpu, case: &DamBreakCase) -> Result<(Solver, InitialState, Derived), DynErr> {
     let st = case.initial_state()?;
     let d = case.derive()?;
-    let (rho0, g, hcol) = (case.density_kg_m3, case.wcsph.gravity_m_s2, case.column_m[1]);
+    let (rho0, g, hcol) = (case.density_kg_m3, case.wcsph.gravity_m_s2, case.column_origin_m.map_or(0.0, |o| o[1]) + case.column_m[1]);
     let rho_init: Vec<f64> = st.fluid.iter().map(|p| {
         if case.wcsph.hydrostatic_init { eos_density(rho0 * g * (hcol - p[1]), rho0, d.c0_m_s) } else { rho0 }
     }).collect();
@@ -295,6 +316,7 @@ pub fn build_solver(gpu: &Gpu, case: &DamBreakCase) -> Result<(Solver, InitialSt
     let wg = WallGeometry { groups: vec![0; nw], normals: vec![[0.0; 3]; nw], depths: vec![0.0; nw] };
     let mut solver = Solver::from_particles(gpu, &st.fluid, &rho_init, &st.walls, &wg, st.domain, st.period_z_m, &[], rho0, d, case.wcsph.clone())?;
     solver.gravity = [0.0, -g, 0.0];
+    if let Some([vx, vy]) = case.initial_velocity_m_s { solver.set_velocities(gpu, &vec![[vx, vy, 0.0]; st.fluid.len()])?; }
     Ok((solver, st, d))
 }
 
@@ -569,6 +591,42 @@ mod tests {
         assert!(DamBreakCase { slab_layers: 8, ..c.clone() }.validate().is_err());
         assert!(DamBreakCase { sound_speed_m_s: 20.0, ..c.clone() }.derive().is_err());
         assert!(DamBreakCase { probe_interval_steps: 0, ..c }.validate().is_err());
+    }
+
+    /// M1-030: a moving block away from the origin (validation/runs/M1-030). Absent fields change nothing.
+    #[test]
+    fn column_origin_and_initial_velocity_are_additive() {
+        let c = bundled("lobovsky_h300_limiter_delta_shift_pairnn_tc0.json");
+        let txt = serde_json::to_string(&c).unwrap();
+        assert!(!txt.contains("column_origin_m") && !txt.contains("initial_velocity_m_s"), "default serialisation unchanged");
+        let base = c.initial_state().unwrap();
+        let with = |o: Option<[f64; 2]>, v: Option<[f64; 2]>| {
+            let mut j = serde_json::to_value(&c).unwrap();
+            if let Some(o) = o { j["column_origin_m"] = json!(o); }
+            if let Some(v) = v { j["initial_velocity_m_s"] = json!(v); }
+            serde_json::from_value::<DamBreakCase>(j).unwrap()
+        };
+        // An explicit zero origin is the default lattice, bit for bit; an offset moves the block by whole cells.
+        assert_eq!(with(Some([0.0, 0.0]), None).initial_state().unwrap().fluid, base.fluid);
+        let m = with(Some([0.5, 0.1]), Some([2.0, 0.0]));
+        let st = m.initial_state().unwrap();
+        assert_eq!((st.fluid.len(), &st.walls), (base.fluid.len(), &base.walls));
+        for (a, b) in st.fluid.iter().zip(&base.fluid) {
+            assert!((a[0] - b[0] - 0.5).abs() < 1e-12 && (a[1] - b[1] - 0.1).abs() < 1e-12 && a[2] == b[2]);
+        }
+        let back: DamBreakCase = serde_json::from_str(&serde_json::to_string(&m).unwrap()).unwrap();
+        assert_eq!(back, m);
+        // Outside the tank (1.61 x 0.6 m, column 0.6 x 0.3 m), negative, non-finite, off the lattice.
+        for o in [[1.02, 0.0], [0.0, 0.305], [-0.005, 0.0], [f64::NAN, 0.0], [0.0, f64::INFINITY], [0.0012, 0.0]] {
+            assert!(DamBreakCase { column_origin_m: Some(o), ..c.clone() }.validate().is_err(), "{o:?}");
+        }
+        with(Some([1.01, 0.3]), None).validate().unwrap();
+        // Speed plus the front speed of the fall, 1.5 sqrt(2 g H) = 3.64 m/s here, must stay within 0.1 c0 = 5 m/s.
+        with(None, Some([1.3, 0.0])).derive().unwrap();
+        for v in [[1.4, 0.0], [-1.4, 0.0], [1.0, 1.0], [f64::NAN, 0.0]] {
+            assert!(DamBreakCase { initial_velocity_m_s: Some(v), ..c.clone() }.derive().is_err(), "{v:?}");
+        }
+        assert_eq!(with(None, Some([1.3, 0.0])).derive().unwrap().dt_s, c.derive().unwrap().dt_s);
     }
 
     #[test]

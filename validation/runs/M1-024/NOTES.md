@@ -75,10 +75,11 @@ that were compared. Entries per particle, walls and empty slots included; the de
 | gear sump 0.5 mm (`dp05`), 19 / 27 mm fill | 48.8 / 56.6 | 48.8 / 56.6 | 0.101 s |
 | gear sump 0.5 mm, c0 16.5 m/s (`dp05_c165`) | 48.8 / 56.6 | not run on the device | - |
 | gear sump 0.75 mm (`dp075`, `dry_dp075`) | 40.2 / 48.1 | 40.2 / 48.1 | 0.101 s |
+| gear sump long runs 0.75 and 1 mm (on main since these runs) | up to 48.1 | not run on the device | - |
 | gear sump 1 mm (3 files) | 32.6 / 39.6 | 33.3 / 39.6 | 19 mm f32 to its end; others 0.005 or 0.101 s |
 | two gears | 39.9 | 39.9 | its end |
 | tank drain q55 | 8.6 | 47.2 | flooding stop |
-| tank drain q70, q85 | 15.6, 24.1 | stops on a list above 256 | about 1 s |
+| tank drain q70, q85 | 15.6, 24.1 | stops on a list above 256 | after 0.9 s and 0.45 s |
 
 `cases/tank/tank.json` has no solver block. Its neighbour check against the host search still uses the stored list.
 
@@ -102,6 +103,7 @@ that were compared. Entries per particle, walls and empty slots included; the de
   M1-014 up to 7 % on an f32 gear case.
 - `gear_sump_collector_dp05_c165` was not run: it starts from the same state as `dp05` and takes over 35 min per fill. The other
   collector cases, except the f32 one, ran only to 0.101 s, past the gear's ramp.
+- The live runs are at 5eab4ee. Main was merged into the branch afterwards; only the two test gates ran on the merged code.
 - The default pool has not been run above 591 172 particles, nor at another h_ratio for more than 40 steps.
 - A pool that runs out during a run stops it without a run record, as before.
 - 5 % margin is for a filled domain. A case with many more than 128 neighbours on average would need its own number.

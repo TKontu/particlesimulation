@@ -806,11 +806,12 @@ impl Solver {
 
     /// Attach a particle pool (M1-011): the fluid slots become pool slots with the layout's removal flags (the
     /// caller placed inactive slots at their parking positions) and ids.
-    pub fn attach_pool(&mut self, gpu: &Gpu, layout: &PoolLayout, pool: DevicePool) -> Result<(), DynErr> {
+    pub fn attach_pool(&mut self, gpu: &Gpu, layout: &PoolLayout, mut pool: DevicePool) -> Result<(), DynErr> {
         if layout.removed.len() != self.n_fluid as usize || pool.capacity != self.n_fluid {
             return Err(format!("pool capacity {} must equal the solver's fluid slots {}", pool.capacity, self.n_fluid).into());
         }
         if self.n_fluid > 0 { gpu.stream.memcpy_htod(&layout.removed, &mut self.removed)?; }
+        if self.prm.particle_shifting > 0.0 { pool.reserve_step_start(gpu)?; }
         self.pool = Some(pool);
         Ok(())
     }
@@ -962,6 +963,9 @@ impl Solver {
             s.memcpy_dtod(&p.x.slice(..k), &mut c.px.slice_mut(..k))?;
             s.memcpy_dtod(&p.y.slice(..k), &mut c.py.slice_mut(..k))?;
             s.memcpy_dtod(&p.z.slice(..k), &mut c.pz.slice_mut(..k))?;
+        }
+        if self.prm.particle_shifting > 0.0 {
+            if let Some(pool) = self.pool.as_mut() { pool.save_step_start(gpu, &self.particles.x, &self.particles.y, &self.particles.z)?; }
         }
         self.launch_rates(gpu)?;
         self.timers.mark(&s, 4)?;

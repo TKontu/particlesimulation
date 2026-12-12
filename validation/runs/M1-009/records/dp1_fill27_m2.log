@@ -1,0 +1,5 @@
+gear_sump: fill 0.027 m, 38248 fluid + 70318 wall (58512 housing, 11806 gear) particles, dt = 1.705e-5 s, 359737 steps to t = 6.131864 s (24.20 rev at full speed)
+collector: captured 10290 particles = 0.009261 kg; mass balance {"captured_count":10290,"captured_mass_kg":0.009261,"count_balance_error":0,"initial_count":38248,"initial_mass_kg":0.0344232,"mass_balance_error_kg":0.0,"mass_per_particle_kg":9.000000000000001e-7,"pass":true,"remaining_count":27958,"remaining_mass_kg":0.025162200000000003,"tolerance_kg":1e-12}
+wrote run record /work/particlesimulation/.agent-runs/R25/M1-009-out/runs/dp1_fill27_m2.json
+gear_sump acceptance: {"collector_mass_balance_and_count":true,"no_fluid_inside_solids_at_end_strict":false,"no_fluid_past_wall_layer_at_end":false,"no_non_finite":true,"pass":false}
+error: gear_sump end-state check not met (record written): {"collector_mass_balance_and_count":true,"no_fluid_inside_solids_at_end_strict":false,"no_fluid_past_wall_layer_at_end":false,"no_non_finite":true,"pass":false}

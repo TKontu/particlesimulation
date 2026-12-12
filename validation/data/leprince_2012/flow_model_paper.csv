@@ -1,0 +1,28 @@
+id,source,item,basis,method,body,fluid,T_C,h_over_Rp,L_mm,H_mm,N_rpm,quantity,value,read_err,sd,role,note
+M001,paper,Fig. 9,figure,vector,disk2,oil,20,0.44,130,10,1000,flow_mL_s,77.2,1,,model,"paper's boundary-layer estimate, eqs. (3)+(4)"
+M002,paper,Fig. 9,figure,vector,disk2,oil,20,0.44,130,10,1500,flow_mL_s,94.7,1,,model,"paper's boundary-layer estimate, eqs. (3)+(4)"
+M003,paper,Fig. 9,figure,vector,disk2,oil,20,0.44,130,10,2000,flow_mL_s,109.4,1,,model,"paper's boundary-layer estimate, eqs. (3)+(4)"
+M004,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,10,500,q_dimensionless,0.483,0.003,,model,paper's fitted formulas (13)-(16)
+M005,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,10,1000,q_dimensionless,0.237,0.003,,model,paper's fitted formulas (13)-(16)
+M006,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,10,1500,q_dimensionless,0.157,0.003,,model,paper's fitted formulas (13)-(16)
+M007,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,10,2000,q_dimensionless,0.159,0.003,,model,paper's fitted formulas (13)-(16)
+M008,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,10,2500,q_dimensionless,0.145,0.003,,model,paper's fitted formulas (13)-(16)
+M009,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,10,3000,q_dimensionless,0.134,0.003,,model,paper's fitted formulas (13)-(16)
+M010,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,10,3500,q_dimensionless,0.127,0.003,,model,paper's fitted formulas (13)-(16)
+M011,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,20,500,q_dimensionless,0.374,0.003,,model,paper's fitted formulas (13)-(16)
+M012,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,20,1000,q_dimensionless,0.184,0.003,,model,paper's fitted formulas (13)-(16)
+M013,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,20,1500,q_dimensionless,0.123,0.003,,model,paper's fitted formulas (13)-(16)
+M014,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,20,2000,q_dimensionless,0.125,0.003,,model,paper's fitted formulas (13)-(16)
+M015,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,20,2500,q_dimensionless,0.114,0.003,,model,paper's fitted formulas (13)-(16)
+M016,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,20,3000,q_dimensionless,0.106,0.003,,model,paper's fitted formulas (13)-(16)
+M017,paper,Fig. 11,figure,vector,gear1,oil,20,0.36,130,20,3500,q_dimensionless,0.099,0.003,,model,paper's fitted formulas (13)-(16)
+M018,paper,Fig. 12,figure,vector,gear2,oil,50,0.25,130,10,500,q_dimensionless,0.514,0.003,,model,paper's fitted formulas (13)-(16)
+M019,paper,Fig. 12,figure,vector,gear2,oil,50,0.25,130,10,1000,q_dimensionless,0.253,0.003,,model,paper's fitted formulas (13)-(16)
+M020,paper,Fig. 12,figure,vector,gear2,oil,50,0.25,130,10,1500,q_dimensionless,0.167,0.003,,model,paper's fitted formulas (13)-(16)
+M021,paper,Fig. 12,figure,vector,gear2,oil,50,0.25,130,10,2000,q_dimensionless,0.171,0.003,,model,paper's fitted formulas (13)-(16)
+M022,paper,Fig. 12,figure,vector,gear2,oil,50,0.25,130,10,2500,q_dimensionless,0.155,0.003,,model,paper's fitted formulas (13)-(16)
+M023,paper,Fig. 12,figure,vector,gear2,oil,50,0.25,130,30,500,q_dimensionless,0.348,0.003,,model,paper's fitted formulas (13)-(16)
+M024,paper,Fig. 12,figure,vector,gear2,oil,50,0.25,130,30,1000,q_dimensionless,0.173,0.003,,model,paper's fitted formulas (13)-(16)
+M025,paper,Fig. 12,figure,vector,gear2,oil,50,0.25,130,30,1500,q_dimensionless,0.115,0.003,,model,paper's fitted formulas (13)-(16)
+M026,paper,Fig. 12,figure,vector,gear2,oil,50,0.25,130,30,2000,q_dimensionless,0.119,0.003,,model,paper's fitted formulas (13)-(16)
+M027,paper,Fig. 12,figure,vector,gear2,oil,50,0.25,130,30,2500,q_dimensionless,0.108,0.003,,model,paper's fitted formulas (13)-(16)

@@ -1,0 +1,36 @@
+{
+ "name": "present defaults (M1-007, M1-011, M1-012)",
+ "options": {
+  "riemann_dissipation_limiter": false,
+  "density_diffusion_delta": 0.0,
+  "particle_shifting": 0.0,
+  "wall_pressure": "pair",
+  "wall_acceleration_pressure": false,
+  "wall_pressure_non_negative": false,
+  "tensile_pressure_floor_pa": null
+ },
+ "smoke": false,
+ "runs": [
+  {
+   "run": "hydrostatic",
+   "record": "../../../runs/M1-007/full/hydrostatic_f64_n1.json"
+  },
+  {
+   "run": "couette",
+   "record": "../../../runs/M1-007/full/couette_f64_n1.json"
+  },
+  {
+   "run": "tank_q55",
+   "record": "../../../runs/M1-011/tank_q55.json"
+  },
+  {
+   "run": "tank_flood",
+   "record": "../../../runs/M1-011/tank_flood.json"
+  },
+  {
+   "run": "dam_break_nom",
+   "record": "../../../runs/M1-012/lobovsky_h300.json",
+   "history": "../../../runs/M1-012/lobovsky_h300_probes.csv"
+  }
+ ]
+}

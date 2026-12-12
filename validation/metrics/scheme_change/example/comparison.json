@@ -1,0 +1,578 @@
+{
+ "basis": "LLM-built (M1-037); limits and their sources: validation/metrics/scheme_change/README.md",
+ "settings": {
+  "before": {
+   "name": "present defaults (M1-007, M1-011, M1-012)",
+   "options": {
+    "riemann_dissipation_limiter": false,
+    "density_diffusion_delta": 0.0,
+    "particle_shifting": 0.0,
+    "wall_pressure": "pair",
+    "wall_acceleration_pressure": false,
+    "wall_pressure_non_negative": false,
+    "tensile_pressure_floor_pa": null
+   },
+   "smoke": false,
+   "code": [
+    "0d7d413f1a376885b63cac81211455ec235512cc",
+    "25cc134f9abfad7aa98f2a4f6e8512dd1647bd8f",
+    "2f27072f3ed442fc6a96254a7ba09769dedf5b1e",
+    "bb3885d184a24d83364f305bb5f4f70927e3e75d"
+   ],
+   "binary_sha256": null
+  },
+  "after": {
+   "name": "limiter, diffusion, shifting, pressure floors (M1-017)",
+   "options": {
+    "riemann_dissipation_limiter": true,
+    "density_diffusion_delta": 0.1,
+    "particle_shifting": 2.0,
+    "wall_pressure": "pair",
+    "wall_acceleration_pressure": false,
+    "wall_pressure_non_negative": true,
+    "tensile_pressure_floor_pa": 0.0
+   },
+   "smoke": false,
+   "code": [
+    "c289b70bd05b40306ff56910db41b2c77579414f"
+   ],
+   "binary_sha256": null
+  }
+ },
+ "regressions": [
+  {
+   "run": "hydrostatic",
+   "check": "largest pressure error at 0.25, 0.5, 0.75 H",
+   "limit": 0.02,
+   "before": {
+    "value": 0.0055837,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": null,
+    "verdict": "missing",
+    "reason": "no committed record at this setting"
+   }
+  },
+  {
+   "run": "hydrostatic",
+   "check": "fastest particle at rest, m/s",
+   "limit": 0.0099045,
+   "before": {
+    "value": 3.2595e-05,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": null,
+    "verdict": "missing",
+    "reason": "no committed record at this setting"
+   }
+  },
+  {
+   "run": "hydrostatic",
+   "check": "particles lost",
+   "limit": 0,
+   "before": {
+    "value": 0,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": null,
+    "verdict": "missing",
+    "reason": "no committed record at this setting"
+   }
+  },
+  {
+   "run": "couette",
+   "check": "largest profile error / (omega R1)",
+   "limit": 0.03,
+   "before": {
+    "value": 0.002295,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": null,
+    "verdict": "missing",
+    "reason": "no committed record at this setting"
+   }
+  },
+  {
+   "run": "couette",
+   "check": "inner torque error",
+   "limit": 0.03,
+   "before": {
+    "value": 0.0051917,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": null,
+    "verdict": "missing",
+    "reason": "no committed record at this setting"
+   }
+  },
+  {
+   "run": "couette",
+   "check": "particles lost",
+   "limit": 0,
+   "before": {
+    "value": 0,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": null,
+    "verdict": "missing",
+    "reason": "no committed record at this setting"
+   }
+  },
+  {
+   "run": "tank_q55",
+   "check": "integrity checks failed, of 5",
+   "limit": 0,
+   "before": {
+    "value": 0,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": null,
+    "verdict": "missing",
+    "reason": "no committed record at this setting"
+   }
+  },
+  {
+   "run": "tank_flood",
+   "check": "integrity checks failed, of 5",
+   "limit": 0,
+   "before": {
+    "value": 0,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": null,
+    "verdict": "missing",
+    "reason": "no committed record at this setting"
+   }
+  },
+  {
+   "run": "tank_flood",
+   "check": "verdict at 160 mL/s",
+   "limit": "flooding",
+   "before": {
+    "value": "flooding",
+    "verdict": "pass"
+   },
+   "after": {
+    "value": null,
+    "verdict": "missing",
+    "reason": "no committed record at this setting"
+   }
+  }
+ ],
+ "dam_break": {
+  "before": {
+   "setting": {
+    "spacing_m": 0.005,
+    "c0_m_s": 50.0,
+    "probes": {
+     "line": "p_s1_pa"
+    }
+   },
+   "runs_planned": 1,
+   "not_scored": {},
+   "scores": {
+    "front": {
+     "verdict": "fail",
+     "n": 1,
+     "n_below_3": true
+    },
+    "impulse": {
+     "verdict": "not scored",
+     "reason": "no impact in any record"
+    },
+    "area_peak": {
+     "verdict": "not scored",
+     "reason": "no impact in any record"
+    },
+    "later": {
+     "verdict": "not scored",
+     "reason": "no impact in any record"
+    }
+   },
+   "verdict": "fail",
+   "runs": 1,
+   "stopped": 0,
+   "front_speed": {
+    "n": 1,
+    "min": 0.29337,
+    "median": 0.29337,
+    "max": 0.29337,
+    "inside": 0
+   },
+   "probes": {},
+   "probe_for_verdicts": null,
+   "per_run": [
+    {
+     "run": "dam_break_nom",
+     "history": "../../../runs/M1-012/lobovsky_h300_probes.csv",
+     "stopped": false,
+     "front": {
+      "verdict": "fail",
+      "speed": 0.29337,
+      "reached_wall": false,
+      "source": "fitted"
+     },
+     "last_sample_s": 1.2,
+     "arrival_s": null,
+     "probe": null,
+     "impulse": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "area_peak": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "later": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "verdict": "fail"
+    }
+   ]
+  },
+  "after": {
+   "setting": {
+    "spacing_m": 0.005,
+    "c0_m_s": 50.0,
+    "probes": {
+     "line": "p_s1_pa"
+    }
+   },
+   "runs_planned": 1,
+   "not_scored": {},
+   "scores": {
+    "front": {
+     "verdict": "pass",
+     "n": 1,
+     "n_below_3": true
+    },
+    "impulse": {
+     "verdict": "fail",
+     "n": 1,
+     "cancellation": true,
+     "n_below_3": true
+    },
+    "area_peak": {
+     "verdict": "not scored",
+     "reason": "no sensor-area probe"
+    },
+    "later": {
+     "verdict": "fail",
+     "n": 1,
+     "n_below_3": true
+    }
+   },
+   "verdict": "fail",
+   "runs": 1,
+   "stopped": 0,
+   "front_speed": {
+    "n": 1,
+    "min": 1.6406,
+    "median": 1.6406,
+    "max": 1.6406,
+    "inside": 1
+   },
+   "probes": {
+    "line": {
+     "impulse_a_mb_s": {
+      "n": 1,
+      "min": 3.0014,
+      "median": 3.0014,
+      "max": 3.0014,
+      "inside": 1
+     },
+     "impulse_b_mb_s": {
+      "n": 1,
+      "min": 9.9868,
+      "median": 9.9868,
+      "max": 9.9868,
+      "inside": 0
+     },
+     "impulse_b_inside_fig20_envelope": 0,
+     "later_mean_over_measured_median": {
+      "n": 1,
+      "min": 1.785,
+      "median": 1.785,
+      "max": 1.785,
+      "inside": 0
+     },
+     "later_share_inside_band": {
+      "n": 1,
+      "min": 0.0,
+      "median": 0.0,
+      "max": 0.0
+     },
+     "later_from_30ms": {
+      "n": 1,
+      "min": 1.4512,
+      "median": 1.4512,
+      "max": 1.4512
+     },
+     "raw_peak_mb_complete_window": {
+      "n": 1,
+      "min": 1207.6,
+      "median": 1207.6,
+      "max": 1207.6
+     },
+     "raw_peak_mb_lower_bounds": {
+      "n": 0
+     },
+     "raw_peak_over_rho_c0_U": {
+      "n": 1,
+      "min": 0.90517,
+      "median": 0.90517,
+      "max": 0.90517
+     },
+     "peak_mb_by_mean_width_ms": {
+      "0.05": {
+       "n": 1,
+       "min": 1207.6,
+       "median": 1207.6,
+       "max": 1207.6
+      },
+      "0.1": {
+       "n": 1,
+       "min": 1207.1,
+       "median": 1207.1,
+       "max": 1207.1
+      },
+      "0.2": {
+       "n": 1,
+       "min": 1206.0,
+       "median": 1206.0,
+       "max": 1206.0
+      },
+      "0.5": {
+       "n": 1,
+       "min": 1193.5,
+       "median": 1193.5,
+       "max": 1193.5
+      },
+      "1": {
+       "n": 1,
+       "min": 1162.6,
+       "median": 1162.6,
+       "max": 1162.6
+      },
+      "2": {
+       "n": 1,
+       "min": 1070.5,
+       "median": 1070.5,
+       "max": 1070.5
+      },
+      "5": {
+       "n": 1,
+       "min": 690.83,
+       "median": 690.83,
+       "max": 690.83
+      },
+      "10": {
+       "n": 1,
+       "min": 599.92,
+       "median": 599.92,
+       "max": 599.92
+      },
+      "20": {
+       "n": 1,
+       "min": 357.9,
+       "median": 357.9,
+       "max": 357.9
+      }
+     },
+     "verdicts": {
+      "impulse": {
+       "verdict": "fail",
+       "n": 1,
+       "cancellation": true,
+       "n_below_3": true
+      },
+      "later": {
+       "verdict": "fail",
+       "n": 1,
+       "n_below_3": true
+      },
+      "area_peak": {
+       "verdict": "not scored",
+       "reason": "no sensor-area probe"
+      }
+     }
+    }
+   },
+   "probe_for_verdicts": "line",
+   "per_run": [
+    {
+     "run": "dam_break_nom",
+     "history": "../../../runs/M1-017/lobovsky_h300_limiter_delta_shift_pairnn_tc0_probes.csv",
+     "stopped": false,
+     "front": {
+      "verdict": "pass",
+      "speed": 1.6406,
+      "reached_wall": true,
+      "source": "fitted"
+     },
+     "last_sample_s": 1.2,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 1207.6,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1207.6,
+        "0.1": 1207.1,
+        "0.2": 1206.0,
+        "0.5": 1193.5,
+        "1": 1162.6,
+        "2": 1070.5,
+        "5": 690.83,
+        "10": 599.92,
+        "20": 357.9
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 3.0014,
+        "a_in_range": true,
+        "rt_ms": 3.0132,
+        "st_ms": 2.0814,
+        "b_mb_s": 9.9868,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": true
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.785,
+        "share_inside_band": 0.0,
+        "from_30ms": 1.4512
+       },
+       "raw_peak_over_91.44": 13.206,
+       "raw_peak_over_rho_c0_U": 0.90517
+      }
+     },
+     "arrival_s": 0.44332,
+     "recorded_after_arrival_ms": 756.68,
+     "probe": "line",
+     "impulse": {
+      "verdict": "fail",
+      "a_mb_s": 3.0014,
+      "a_in_range": true,
+      "rt_ms": 3.0132,
+      "st_ms": 2.0814,
+      "b_mb_s": 9.9868,
+      "b_in_range": false,
+      "b_in_fig20_envelope": false,
+      "cancellation": true
+     },
+     "area_peak": {
+      "verdict": "not scored",
+      "reason": "no sensor-area probe"
+     },
+     "later": {
+      "verdict": "fail",
+      "mean_over_measured_median": 1.785,
+      "share_inside_band": 0.0,
+      "from_30ms": 1.4512
+     },
+     "verdict": "fail"
+    }
+   ]
+  }
+ },
+ "cost": [
+  {
+   "run": "hydrostatic",
+   "before": {
+    "state": "complete",
+    "steps": 24653,
+    "wall_s": 192.36,
+    "peak_mb": 69.206,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "2f27072f3ed442fc6a96254a7ba09769dedf5b1e"
+   },
+   "after": {
+    "state": "missing"
+   }
+  },
+  {
+   "run": "couette",
+   "before": {
+    "state": "complete",
+    "steps": 10667,
+    "wall_s": 383.77,
+    "peak_mb": 69.206,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "2f27072f3ed442fc6a96254a7ba09769dedf5b1e"
+   },
+   "after": {
+    "state": "missing"
+   }
+  },
+  {
+   "run": "tank_q55",
+   "before": {
+    "state": "complete",
+    "steps": 48400,
+    "wall_s": 333.86,
+    "peak_mb": 69.206,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "25cc134f9abfad7aa98f2a4f6e8512dd1647bd8f"
+   },
+   "after": {
+    "state": "missing"
+   }
+  },
+  {
+   "run": "tank_flood",
+   "before": {
+    "state": "complete",
+    "steps": 10400,
+    "wall_s": 68.17,
+    "peak_mb": 102.76,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "0d7d413f1a376885b63cac81211455ec235512cc"
+   },
+   "after": {
+    "state": "missing"
+   }
+  },
+  {
+   "run": "dam_break_nom",
+   "before": {
+    "state": "complete",
+    "steps": 35200,
+    "wall_s": 1551.0,
+    "peak_mb": 102.76,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "bb3885d184a24d83364f305bb5f4f70927e3e75d"
+   },
+   "after": {
+    "state": "complete",
+    "steps": 35200,
+    "wall_s": 4556.1,
+    "peak_mb": 509.02,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "c289b70bd05b40306ff56910db41b2c77579414f"
+   }
+  }
+ ],
+ "differences": {},
+ "regressions_pass": {
+  "before": true,
+  "after": false
+ },
+ "drain_verdict_55_ml_s": {
+  "before": "flooding",
+  "after": "missing"
+ }
+}
