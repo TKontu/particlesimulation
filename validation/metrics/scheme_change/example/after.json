@@ -1,0 +1,40 @@
+{
+ "name": "limiter, diffusion, shifting, pressure floors (M1-017)",
+ "options": {
+  "riemann_dissipation_limiter": true,
+  "density_diffusion_delta": 0.1,
+  "particle_shifting": 2.0,
+  "wall_pressure": "pair",
+  "wall_acceleration_pressure": false,
+  "wall_pressure_non_negative": true,
+  "tensile_pressure_floor_pa": 0.0
+ },
+ "smoke": false,
+ "runs": [
+  {
+   "run": "hydrostatic",
+   "record": null,
+   "reason": "no committed record at this setting"
+  },
+  {
+   "run": "couette",
+   "record": null,
+   "reason": "no committed record at this setting"
+  },
+  {
+   "run": "tank_q55",
+   "record": null,
+   "reason": "no committed record at this setting"
+  },
+  {
+   "run": "tank_flood",
+   "record": null,
+   "reason": "no committed record at this setting"
+  },
+  {
+   "run": "dam_break_nom",
+   "record": "../../../runs/M1-017/lobovsky_h300_limiter_delta_shift_pairnn_tc0.json",
+   "history": "../../../runs/M1-017/lobovsky_h300_limiter_delta_shift_pairnn_tc0_probes.csv"
+  }
+ ]
+}

@@ -67,3 +67,19 @@ counter and its removal flags disagree.
 
 `gear_sump_collector_dp05.json` is `gear_sump_collector_dp075.json` with `spacing_m` = 0.0005 and `max_particles` = 600 000 (the 27 mm fill needs 591 172).
 `gear_sump_collector_dp05_c165.json` also sets c0 = 16.5 m/s: at 15 m/s the 0.5 mm 27 mm run tripped |u| > 0.1·c0. Commands and results are in validation/runs/M1-006/NOTES.md.
+
+## Long runs for a steady capture rate (M1-009)
+
+`gear_sump_long_dp1.json` and `gear_sump_long_dp075.json` are the collector case at 1 mm and 0.75 mm, run for 24 revolutions after the collector opens
+(`end_time_s` = 6.131858). They differ only in `spacing_m`. c0 = 20 m/s for both fills, `precision` = `f32`, `guard_interval_steps` = 50, and the CSV has 60 rows per revolution.
+The fill comes from `--fill-height`.
+
+```sh
+CUDA_DEVICE_ORDER=PCI_BUS_ID target/release/particlesimulation run cases/gear_sump/gear_sump_long_dp1.json --fill-height 0.027 --out <record.json> --csv <curve.csv>
+```
+
+- **There is no resupply.** The collector drains the sump, so the capture rate falls with the liquid left. Do not read a steady rate from this case.
+- **The run exits 1 after writing its record.** Over 24 revolutions some liquid settles inside the housing side walls, less than one spacing deep, and the end check rejects that.
+- **Cost grows with captured liquid.** The 1 mm 27 mm run takes about three times as long as the 19 mm run on an RTX 3090.
+
+Rules, results and limits: validation/runs/M1-009/PROTOCOL.md and NOTES.md.
