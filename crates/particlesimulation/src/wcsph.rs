@@ -504,6 +504,8 @@ pub struct Solver {
     wz0: CudaSlice<f64>,
     /// 12 * n_fluid per-fluid wall loads (written only when `record_loads`).
     wall_load: CudaSlice<f64>,
+    /// Per-body split of the moving-body loads (M1-018); present with two or more bodies.
+    body_split: Option<BodySplit>,
     /// Wall normals into the fluid (current and rest) and depths below the surface (extrapolated mode).
     wnx: CudaSlice<f64>,
     wny: CudaSlice<f64>,
@@ -522,6 +524,7 @@ pub struct Solver {
     waz: CudaSlice<f64>,
     f_ghost: CudaFunction,
     f_rates: CudaFunction,
+    f_rates_bodies: CudaFunction,
     f_int: CudaFunction,
     f_kin: CudaFunction,
     f_shift: CudaFunction,
@@ -576,6 +579,65 @@ impl WallLoad {
         let oxf = [o[1] * f[2] - o[2] * f[1], o[2] * f[0] - o[0] * f[2], o[0] * f[1] - o[1] * f[0]];
         (0..3).map(|d| (self.moment_origin_nm[d] - oxf[d]) * a[d]).sum()
     }
+}
+
+/// Initial capacity (records) of the shared-contact list; it grows when a load step needs more.
+const SHARED_CAP0: usize = 4096;
+
+/// `body_owner` value of a fluid particle that loads several bodies (PS_SHARED in kernels/wcsph.cu).
+const SHARED: u32 = u32::MAX;
+
+/// Device buffers of the per-body load split (M1-018): 4 bytes per fluid particle plus 56 bytes per
+/// (particle, body) contact of the particles that load several bodies at once.
+struct BodySplit {
+    owner: CudaSlice<u32>,
+    count: CudaSlice<u32>,
+    /// (fluid id, group) per record.
+    key: CudaSlice<u32>,
+    /// Force and moment about the global origin per record.
+    load: CudaSlice<f64>,
+    cap: usize,
+    /// Records of the last load step.
+    used: usize,
+}
+
+/// Wall loads of one step: the totals of [`Solver::wall_loads`] and each moving body's own load.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BodyLoads {
+    pub stationary: WallLoad,
+    /// All moving bodies together, summed as before M1-018.
+    pub moving_total: WallLoad,
+    /// `bodies[k]`: load on `Solver::bodies[k]` (wall group k + 1).
+    pub bodies: Vec<WallLoad>,
+}
+
+/// Sums of the per-fluid load rows (12 x n: force and moment of the stationary, then of the moving walls).
+fn load_totals(v: &[f64], n: usize) -> [WallLoad; 2] {
+    let sum = |q: usize| -> f64 { v[q * n..(q + 1) * n].iter().sum() };
+    let g = |b: usize| WallLoad { force_n: std::array::from_fn(|k| sum(6 * b + k)), moment_origin_nm: std::array::from_fn(|k| sum(6 * b + 3 + k)) };
+    [g(0), g(1)]
+}
+
+/// Per-body sums (M1-018) in fluid-id order: a particle owned by one body gives it its moving-wall row of `v`, a
+/// shared one its `(id, group)` records. The records arrive in arbitrary device order and are sorted first, so the
+/// result does not depend on it.
+fn split_by_body(v: &[f64], n: usize, owner: &[u32], key: &[u32], load: &[f64], n_bodies: usize) -> Vec<WallLoad> {
+    let mut sums = vec![[0.0f64; 6]; n_bodies];
+    let mut order: Vec<usize> = (0..key.len() / 2).collect();
+    order.sort_unstable_by_key(|&r| (key[2 * r], key[2 * r + 1]));
+    let mut rec = order.into_iter().peekable();
+    for (i, &o) in owner.iter().enumerate().take(n) {
+        if o == SHARED {
+            while let Some(r) = rec.next_if(|&r| key[2 * r] as usize == i) {
+                let s = &mut sums[key[2 * r + 1] as usize - 1];
+                for q in 0..6 { s[q] += load[6 * r + q]; }
+            }
+        } else if o > 0 {
+            let s = &mut sums[o as usize - 1];
+            for q in 0..6 { s[q] += v[(6 + q) * n + i]; }
+        }
+    }
+    sums.into_iter().map(|s| WallLoad { force_n: [s[0], s[1], s[2]], moment_origin_nm: [s[3], s[4], s[5]] }).collect()
 }
 
 /// Wall index span [first, last + 1) of each moving group k = 1..=n_bodies (empty span (0, 0) for a body without
@@ -669,12 +731,17 @@ impl Solver {
             wvx: s.alloc_zeros(nw)?, wvy: s.alloc_zeros(nw)?, wvz: s.alloc_zeros(nw)?, wall_group: s.clone_htod(&grp)?,
             wx0: s.clone_htod(&col(0))?, wy0: s.clone_htod(&col(1))?, wz0: s.clone_htod(&col(2))?,
             wall_load: s.alloc_zeros(12 * nf)?,
+            body_split: if bodies.len() > 1 {
+                Some(BodySplit { owner: s.alloc_zeros(nf)?, count: s.alloc_zeros(1)?, key: s.alloc_zeros(2 * SHARED_CAP0)?,
+                    load: s.alloc_zeros(6 * SHARED_CAP0)?, cap: SHARED_CAP0, used: 0 })
+            } else { None },
             wnx: s.clone_htod(&ncol(0))?, wny: s.clone_htod(&ncol(1))?, wnz: s.clone_htod(&ncol(2))?,
             wnx0: s.clone_htod(&ncol(0))?, wny0: s.clone_htod(&ncol(1))?, wnz0: s.clone_htod(&ncol(2))?, wdepth: s.clone_htod(&dep)?,
             gvx: s.alloc_zeros(nw)?, gvy: s.alloc_zeros(nw)?, gvz: s.alloc_zeros(nw)?,
             wax: s.alloc_zeros(nw)?, way: s.alloc_zeros(nw)?, waz: s.alloc_zeros(nw)?,
             f_ghost: module.load_function("ps_wall_ghost_velocity")?,
             f_rates: module.load_function(match prm.precision { Precision::F64 => "ps_wcsph_rates", Precision::F32 => "ps_wcsph_rates_f32" })?,
+            f_rates_bodies: module.load_function(match prm.precision { Precision::F64 => "ps_wcsph_rates_bodies", Precision::F32 => "ps_wcsph_rates_bodies_f32" })?,
             f_int: module.load_function("ps_wcsph_integrate")?,
             f_kin: module.load_function("ps_wall_kinematics")?,
             f_shift: module.load_function("ps_particle_shift")?,
@@ -737,11 +804,31 @@ impl Solver {
     /// Fluid loads of the last step taken with `record_loads` set: [stationary, all moving bodies together].
     pub fn wall_loads(&self, gpu: &Gpu) -> Result<[WallLoad; 2], DynErr> {
         let n = self.n_fluid as usize;
-        let v = gpu.stream.clone_dtoh(&self.wall_load)?;
-        let sum = |q: usize| -> f64 { v[q * n..(q + 1) * n].iter().sum() };
-        let g = |b: usize| WallLoad { force_n: std::array::from_fn(|k| sum(6 * b + k)), moment_origin_nm: std::array::from_fn(|k| sum(6 * b + 3 + k)) };
-        Ok([g(0), g(1)])
+        Ok(load_totals(&gpu.stream.clone_dtoh(&self.wall_load)?, n))
     }
+
+    /// As [`Solver::wall_loads`], plus the load on each moving body (M1-018). Production caller: `scene::run`.
+    /// With one body its load is the moving total; with more the bodies add up to it to summation round-off.
+    pub fn wall_loads_by_body(&self, gpu: &Gpu) -> Result<BodyLoads, DynErr> {
+        let n = self.n_fluid as usize;
+        let v = gpu.stream.clone_dtoh(&self.wall_load)?;
+        let [stationary, moving_total] = load_totals(&v, n);
+        let bodies = match &self.body_split {
+            None => vec![moving_total; self.bodies.len()],
+            Some(b) => {
+                let owner = gpu.stream.clone_dtoh(&b.owner)?;
+                let (key, load) = if b.used > 0 {
+                    (gpu.stream.clone_dtoh(&b.key.slice(..2 * b.used))?, gpu.stream.clone_dtoh(&b.load.slice(..6 * b.used))?)
+                } else { (Vec::new(), Vec::new()) };
+                split_by_body(&v, n, &owner, &key, &load, self.bodies.len())
+            }
+        };
+        Ok(BodyLoads { stationary, moving_total, bodies })
+    }
+
+    /// (particle, body) records of fluid particles loading several bodies in the last load step, and the list's
+    /// capacity (None: fewer than two bodies). Production caller: `scene::run`, for the record.
+    pub fn shared_contacts(&self) -> Option<(usize, usize)> { self.body_split.as_ref().map(|b| (b.used, b.cap)) }
 
     /// Velocity factor for the step starting at `self.time_s` (1.0 = relaxation off).
     pub fn damping_factor(&self) -> f64 {
@@ -898,8 +985,25 @@ impl Solver {
         Ok(umax)
     }
 
-    /// Rates (accelerations into ax/ay/az, density rate into drho) from the current state and neighbour lists.
+    /// Rates from the current state and neighbour lists; on load steps with several bodies also the per-body
+    /// split. If its shared-contact list was too short the list grows and the launch repeats (the rates kernel
+    /// reads no buffer it writes).
     fn launch_rates(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        if !self.record_loads || self.body_split.is_none() { return self.launch_rates_once(gpu, false); }
+        let s = &gpu.stream;
+        loop {
+            s.memset_zeros(&mut self.body_split.as_mut().expect("body split").count)?;
+            self.launch_rates_once(gpu, true)?;
+            let b = self.body_split.as_mut().expect("body split");
+            b.used = s.clone_dtoh(&b.count)?[0] as usize;
+            if b.used <= b.cap { return Ok(()); }
+            let cap = b.used + b.used / 4;
+            (b.key, b.load, b.cap) = (s.alloc_zeros(2 * cap)?, s.alloc_zeros(6 * cap)?, cap);
+        }
+    }
+
+    /// One launch of the rates kernel (accelerations into ax/ay/az, density rate into drho).
+    fn launch_rates_once(&mut self, gpu: &Gpu, by_body: bool) -> Result<(), DynErr> {
         let s = &gpu.stream;
         let n = self.n_fluid;
         let (h, alpha, m, vw, rho0, c0, mu) = (self.d.h_m, wendland_alpha(self.d.h_m), self.d.particle_mass_kg,
@@ -921,7 +1025,7 @@ impl Solver {
         // SAFETY: argument order/types match kernels/wcsph.cu; fluid buffers hold >= n_fluid entries,
         // positions and neighbour lists hold >= count (fluid + wall) entries.
         unsafe {
-            let mut b = s.launch_builder(&self.f_rates);
+            let mut b = s.launch_builder(if by_body { &self.f_rates_bodies } else { &self.f_rates });
             b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho)
                 .arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb)
                 .arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&rho0).arg(&c0).arg(&mu).arg(&gx).arg(&gy).arg(&gz).arg(&limiter).arg(&visc_form)
@@ -932,6 +1036,11 @@ impl Solver {
                 .arg(&wall_accel).arg(&self.wax).arg(&self.way).arg(&self.waz).arg(&self.prm.density_diffusion_delta)
                 .arg(&wall_pmode).arg(&wall_pclamp).arg(&self.pw).arg(&pfloor_on).arg(&pfloor)
                 .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
+            let cap;
+            if let Some(x) = self.body_split.as_mut().filter(|_| by_body) {
+                cap = u32::try_from(x.cap)?;
+                b.arg(&mut x.owner).arg(&cap).arg(&mut x.count).arg(&mut x.key).arg(&mut x.load);
+            }
             b.launch(cfg(n))?;
         }
         Ok(())
@@ -1338,6 +1447,25 @@ mod tests {
         assert!(validate_run_controls(&p).is_ok());
         assert!(validate_run_controls(&WcsphParams { guard_interval_steps: 0, ..d.clone() }).is_err());
         assert!(validate_run_controls(&WcsphParams { guard_interval_steps: MAX_GUARD_INTERVAL + 1, ..d }).is_err());
+    }
+
+    #[test]
+    fn split_by_body_sums_owned_and_shared_particles_in_any_record_order() {
+        // 4 fluid particles: 0 loads body 1, 1 loads bodies 1 and 3, 2 loads none, 3 loads body 3. Body 2 is dry.
+        let n = 4;
+        let row = |q: usize| [1.0, 30.0, 0.0, 5.0].map(|x: f64| x * (q + 1) as f64);
+        let mut v = vec![9.0; 6 * n]; // stationary rows: never attributed to a body
+        for q in 0..6 { v.extend(row(q)); }
+        let rec = |x: f64| -> Vec<f64> { (0..6).map(|q| x * (q + 1) as f64).collect() };
+        let a = split_by_body(&v, n, &[1, SHARED, 0, 3], &[1, 1, 1, 3], &[rec(10.0), rec(20.0)].concat(), 3);
+        let b = split_by_body(&v, n, &[1, SHARED, 0, 3], &[1, 3, 1, 1], &[rec(20.0), rec(10.0)].concat(), 3);
+        assert_eq!(a, b);
+        assert_eq!(a[0].force_n, [11.0, 22.0, 33.0]);
+        assert_eq!(a[1], WallLoad::default());
+        assert_eq!(a[2].moment_origin_nm, [100.0, 125.0, 150.0]);
+        let t = load_totals(&v, n);
+        assert_eq!(t[0].force_n, [36.0; 3]);
+        for q in 0..3 { assert_eq!(a[0].force_n[q] + a[2].force_n[q], t[1].force_n[q]); }
     }
 
     #[test]

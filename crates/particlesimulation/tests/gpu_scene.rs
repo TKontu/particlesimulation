@@ -37,3 +37,39 @@ fn gpu_two_bodies_follow_their_own_motions() {
         assert_eq!(deep, 0, "body {b}: {inside} inside, {deep} deeper than a spacing");
     }
 }
+
+/// M1-018: the scene record names each body's own load series and its torque axis; the series add up to the
+/// moving-body total the record already had. (At 5c24579 the record has only the total: no `body_loads`.)
+#[test]
+fn gpu_scene_record_reports_each_body_load() {
+    let CaseFile::Scene(mut c) = CaseFile::parse(include_str!("../../../cases/two_body/two_gears.json")).unwrap() else { panic!("scene") };
+    c.spacing_m = 0.0015;
+    c.wcsph.end_time_s = 0.004;
+    c.sample_every_steps = 20;
+    for b in &mut c.bodies { b.ramp_s = 0.0; }
+    let gpu = Gpu::new(0).unwrap();
+    let (r, _) = particlesimulation::scene::run(&gpu, &c, gpu.ctx.mem_get_info().unwrap().0).unwrap();
+    let total = r["history"].as_array().unwrap();
+    let bodies = r["body_loads"]["bodies"].as_array().expect("one load series per body");
+    assert_eq!(bodies.len(), 2);
+    assert!(total.len() > 2);
+    let f = |v: &serde_json::Value, q: usize| v[q].as_f64().unwrap();
+    for (b, spec) in bodies.iter().zip(&c.bodies) {
+        assert_eq!(b["label"], spec.label);
+        for q in 0..3 { assert_eq!(f(&b["torque_axis"]["origin_m"], q), spec.shape.centre()[q]); }
+        assert_eq!(b["series"].as_array().unwrap().len(), total.len());
+    }
+    for (k, row) in total.iter().enumerate() {
+        let (a, b) = (&bodies[0]["series"][k], &bodies[1]["series"][k]);
+        assert!(f(a, 0) == f(row, 0) && f(b, 0) == f(row, 0));
+        for q in 0..3 {
+            let (x, y, t) = (f(&a[1], q), f(&b[1], q), f(&row[2], q));
+            assert!((x + y - t).abs() <= 1e-12 * (x.abs() + y.abs() + 1.0), "sample {k} axis {q}: {x} + {y} vs {t}");
+        }
+    }
+    // Opposite rotations: the fluid drags against each body, so the torques have opposite signs.
+    let last = total.len() - 1;
+    let (t0, t1) = (f(&bodies[0]["series"][last], 2), f(&bodies[1]["series"][last], 2));
+    assert!(t0 < 0.0 && t1 > 0.0, "{t0} {t1}");
+    assert_eq!(r["body_loads"]["sum_check"]["within_tolerance"], true);
+}

@@ -18,6 +18,14 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-018-per-body-loads">
+      <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (PR open, not merged) · <a href="#r25-m1-018-per-body-loads">Entry link</a></small>
+      <h2>Per-body loads (M1-018): each gear now reports its own force and torque</h2>
+      <p>What changed since the last entry: a run with several moving bodies used to report one combined load. The record now holds a force and torque series for each body, with the torque taken about that body's own axis (revision db30431, RTX 3090, f64, LLM-built). In the two-body case the two series add up to the old total within rounding (largest difference 1.6e-15&nbsp;N). The single-body Couette and gear-sump results are unchanged.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/main/validation/runs/M1-018/body_loads.png" alt="Vertical force and torque of the gear and the cylinder in the two_gears run, M1-018" style="max-width:100%;width:800px">
+      <p>The fluid resists both rotations, so the two torques have opposite signs. They peak at 0.05&nbsp;s, when the bodies reach full speed. At 1.55M fluid particles, a step that records loads takes 0.3&ndash;2.3&nbsp;% longer than before, and other steps are unchanged. Extra memory is 4&nbsp;bytes per fluid particle. These loads have not been compared with a measurement or another code.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-018/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-018/comparison.json">comparison.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-018/records/head_two_gears.json">two-body run record</a> (image and links resolve once the PR is merged). Feedback wanted: should the next step split each load into pressure and viscous parts, or check a two-body torque against a reference?</p>
+    </article>
     <article id="r25-m1-014-pooled-lists">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/65">PR #65</a>, merged) · <a href="#r25-m1-014-pooled-lists">Entry link</a></small>
       <h2>Performance (M1-014 step 3): 10<sup>7</sup> particles now run on one 24&nbsp;GB GPU, with identical results</h2>

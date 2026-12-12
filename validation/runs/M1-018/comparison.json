@@ -1,0 +1,262 @@
+{
+ "base_vs_head": [
+  {
+   "reference": "records/base_couette",
+   "head": "records/head_couette",
+   "tolerance": 0,
+   "values": 1015,
+   "differing": [
+    "/couette/wall_time_s: 113.640355509 | 114.43795962"
+   ],
+   "only_base": [],
+   "only_head": [],
+   "skipped": [
+    "code_revision",
+    "device",
+    "performance",
+    "unix_time_s"
+   ]
+  },
+  {
+   "reference": "records/base_gear_sump",
+   "head": "records/head_gear_sump",
+   "tolerance": 0,
+   "values": 4226,
+   "differing": [
+    "/gear_sump/wall_time_s: 48.224112031 | 53.67849168"
+   ],
+   "only_base": [],
+   "only_head": [],
+   "skipped": [
+    "code_revision",
+    "device",
+    "elapsed_wall_time_s",
+    "performance",
+    "unix_time_s"
+   ]
+  },
+  {
+   "reference": "records/base_two_gears",
+   "head": "records/head_two_gears",
+   "tolerance": 0,
+   "values": 328,
+   "differing": [
+    "/scene/loads_note: wall loads are recorded per [housing, all moving bodies together]; per-body loads are a re | history holds [housing, all moving bodies together]; body_loads holds each body's own load"
+   ],
+   "only_base": [],
+   "only_head": [
+    "/scene/body_loads"
+   ],
+   "skipped": [
+    "code_revision",
+    "device",
+    "performance",
+    "unix_time_s"
+   ]
+  }
+ ],
+ "stored_vs_pooled": {
+  "reference": "records/head_two_gears",
+  "head": "records/head_two_gears_pooled",
+  "tolerance": 0,
+  "values": 868,
+  "differing": [
+   "/case/wcsph/neighbour_pool_entries: None | 128"
+  ],
+  "only_base": [],
+  "only_head": [],
+  "skipped": [
+   "code_revision",
+   "device",
+   "performance",
+   "unix_time_s"
+  ]
+ },
+ "sum_of_bodies_vs_total": [
+  {
+   "record": "records/head_two_gears",
+   "samples": 27,
+   "components_exactly_equal": 3,
+   "components": 162,
+   "force_n": {
+    "max_abs_difference": 1.609823385706477e-15,
+    "max_relative_to_sum_of_body_magnitudes": 4.779632516293285e-15
+   },
+   "moment_nm": {
+    "max_abs_difference": 7.979727989493313e-17,
+    "max_relative_to_sum_of_body_magnitudes": 4.631385622617957e-15
+   },
+   "record_sum_check": {
+    "definition": "largest |sum over bodies - moving-body total| of any component and sample, relative to the sum of the bodies' load magnitudes in that sample",
+    "force_max_abs_n": 1.609823385706477e-15,
+    "force_max_relative": 4.779632516293285e-15,
+    "moment_max_abs_nm": 7.979727989493313e-17,
+    "moment_max_relative": 4.631385622617957e-15,
+    "relative_tolerance": 1e-12,
+    "within_tolerance": true
+   },
+   "max_shared_contact_records": 0,
+   "pass": true
+  },
+  {
+   "record": "records/head_two_gears_pooled",
+   "samples": 27,
+   "components_exactly_equal": 3,
+   "components": 162,
+   "force_n": {
+    "max_abs_difference": 1.609823385706477e-15,
+    "max_relative_to_sum_of_body_magnitudes": 4.779632516293285e-15
+   },
+   "moment_nm": {
+    "max_abs_difference": 7.979727989493313e-17,
+    "max_relative_to_sum_of_body_magnitudes": 4.631385622617957e-15
+   },
+   "record_sum_check": {
+    "definition": "largest |sum over bodies - moving-body total| of any component and sample, relative to the sum of the bodies' load magnitudes in that sample",
+    "force_max_abs_n": 1.609823385706477e-15,
+    "force_max_relative": 4.779632516293285e-15,
+    "moment_max_abs_nm": 7.979727989493313e-17,
+    "moment_max_relative": 4.631385622617957e-15,
+    "relative_tolerance": 1e-12,
+    "within_tolerance": true
+   },
+   "max_shared_contact_records": 0,
+   "pass": true
+  },
+  {
+   "record": "records/head_two_gears_near",
+   "samples": 27,
+   "components_exactly_equal": 6,
+   "components": 162,
+   "force_n": {
+    "max_abs_difference": 1.5959455978986625e-15,
+    "max_relative_to_sum_of_body_magnitudes": 3.918546490348686e-15
+   },
+   "moment_nm": {
+    "max_abs_difference": 6.938893903907228e-17,
+    "max_relative_to_sum_of_body_magnitudes": 4.851346993293327e-15
+   },
+   "record_sum_check": {
+    "definition": "largest |sum over bodies - moving-body total| of any component and sample, relative to the sum of the bodies' load magnitudes in that sample",
+    "force_max_abs_n": 1.5959455978986625e-15,
+    "force_max_relative": 3.918546490348686e-15,
+    "moment_max_abs_nm": 6.938893903907228e-17,
+    "moment_max_relative": 4.851346993293327e-15,
+    "relative_tolerance": 1e-12,
+    "within_tolerance": true
+   },
+   "max_shared_contact_records": 308,
+   "pass": true
+  }
+ ],
+ "load_cost": [
+  {
+   "case": "61k",
+   "fluid": 60888,
+   "wall": 107486,
+   "steps": 440,
+   "base_off_ms_per_step": {
+    "median": 7.513024761363637,
+    "min": 7.477266645454545,
+    "max": 7.801848045454545,
+    "runs": 3
+   },
+   "base_off_peak_mib": 130.0,
+   "base_on_ms_per_step": {
+    "median": 8.969673602272726,
+    "min": 8.967167125,
+    "max": 10.367775597727272,
+    "runs": 3
+   },
+   "base_on_peak_mib": 130.0,
+   "head_off_ms_per_step": {
+    "median": 7.505839643181818,
+    "min": 7.462636952272728,
+    "max": 8.00882285,
+    "runs": 3
+   },
+   "head_off_peak_mib": 130.0,
+   "max_shared_contact_records": 0,
+   "head_on_ms_per_step": {
+    "median": 7.877093520454546,
+    "min": 7.819890645454545,
+    "max": 8.809394411363636,
+    "runs": 3
+   },
+   "head_on_peak_mib": 130.0,
+   "owner_tag_bytes": 243552
+  },
+  {
+   "case": "1p5m",
+   "fluid": 1553615,
+   "wall": 917414,
+   "steps": 104,
+   "base_off_ms_per_step": {
+    "median": 137.62207159615383,
+    "min": 137.49283678846155,
+    "max": 138.3733805673077,
+    "runs": 3
+   },
+   "base_off_peak_mib": 1730.0,
+   "base_on_ms_per_step": {
+    "median": 229.27404876923077,
+    "min": 228.88123039423076,
+    "max": 269.504288625,
+    "runs": 3
+   },
+   "base_on_peak_mib": 1730.0,
+   "head_off_ms_per_step": {
+    "median": 138.08795977884614,
+    "min": 137.66083434615385,
+    "max": 138.63428301923076,
+    "runs": 3
+   },
+   "head_off_peak_mib": 1762.0,
+   "max_shared_contact_records": 0,
+   "head_on_ms_per_step": {
+    "median": 234.53504903846155,
+    "min": 233.9019066538462,
+    "max": 332.3886095096154,
+    "runs": 3
+   },
+   "head_on_peak_mib": 1762.0,
+   "owner_tag_bytes": 6214460
+  },
+  {
+   "case": "near_1p5m",
+   "fluid": 1553615,
+   "wall": 917414,
+   "steps": 104,
+   "base_off_ms_per_step": {
+    "median": 137.60712812499997,
+    "min": 137.4245481923077,
+    "max": 137.61484566346155,
+    "runs": 3
+   },
+   "base_off_peak_mib": 1730.0,
+   "base_on_ms_per_step": {
+    "median": 231.072932,
+    "min": 230.53313401923077,
+    "max": 244.99309957692307,
+    "runs": 3
+   },
+   "base_on_peak_mib": 1730.0,
+   "head_off_ms_per_step": {
+    "median": 137.67130815384616,
+    "min": 137.4494068846154,
+    "max": 137.6952533557692,
+    "runs": 3
+   },
+   "head_off_peak_mib": 1762.0,
+   "max_shared_contact_records": 0,
+   "head_on_ms_per_step": {
+    "median": 231.7416626826923,
+    "min": 231.07026536538464,
+    "max": 233.74153549038462,
+    "runs": 3
+   },
+   "head_on_peak_mib": 1762.0,
+   "owner_tag_bytes": 6214460
+  }
+ ]
+}
