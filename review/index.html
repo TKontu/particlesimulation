@@ -18,6 +18,21 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-039-jet-options">
+      <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/97">PR #97</a>) · <a href="#r25-m1-039-jet-options">Entry link</a></small>
+      <h2>Steady jet on a wall, one option at a time (M1-039): no option we could judge removes the excess at the wall</h2>
+      <p>What changed since the <a href="#r25-m1-030-steady-jet">steady jet result</a>: that test read 14&ndash;18&nbsp;% too high on the jet axis, with the excess in about four particle layers at the wall. Nine new runs (solver revision 6b62a3a, LLM-built) repeat the 5&nbsp;mm jet and switch one scheme option at a time, to find which one makes that layer. The rules were committed before the runs, and the repeated baseline is identical to the earlier run.</p>
+      <p><strong>The layer stays.</strong> It is 0.13 of the stagnation pressure in the baseline and 0.12&ndash;0.13 with density diffusion off, with negative wall pressure kept, and with both. Changes below about 0.05 cannot be seen in this test.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/6997761107ab00d246d714225c45dda96835fb90/validation/runs/M1-039/layer.png" alt="Left: excess head at the wall and gauge excess on the axis for the baseline and each option, with uncertainty. Right: total head against distance from the wall. Every run with a level keeps the baseline's layer, M1-039" style="max-width:100%;width:800px">
+      <p><strong>The other four options have no level by the rules</strong>, so this does not clear them fully:</p>
+      <ul>
+        <li>Adami wall pressure and shifting off failed one condition because of two stray droplets far from the jet. The condition was badly written. With it corrected afterwards, Adami changes nothing and shifting off makes the layer larger, by 0.08&nbsp;&plusmn;&nbsp;0.06.</li>
+        <li>With the dissipation limiter off the jet slows down. Its gauge then reads about right on average, but only because two errors cancel: the layer is still there. A better jet level alone is not a reason to adopt an option.</li>
+        <li>With tension allowed in the fluid the run stops at 0.22&nbsp;s, also with a wider speed guard.</li>
+      </ul>
+      <p>Proposal for the order of the scheme changes (M1-032): keep it, and do not expect any of its steps to fix this layer. The planner decides.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/6997761107ab00d246d714225c45dda96835fb90/validation/runs/M1-039/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/6997761107ab00d246d714225c45dda96835fb90/validation/runs/M1-039/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/6997761107ab00d246d714225c45dda96835fb90/validation/runs/M1-039/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/6997761107ab00d246d714225c45dda96835fb90/validation/runs/M1-039/posthoc.json">checks chosen afterwards</a>, <a href="https://github.com/TKontu/particlesimulation/blob/6997761107ab00d246d714225c45dda96835fb90/validation/runs/M1-039/runs.json">run records</a>. Feedback wanted: should the wall layer get its own item next, starting with the velocity rule at the wall and the smoothing length, or wait until the scheme changes are in?</p>
+    </article>
     <article id="r25-m1-009-steady-capture">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/95">PR #95</a>) · <a href="#r25-m1-009-steady-capture">Entry link</a></small>
       <h2>Gear in a sump (M1-009): no steady capture rate, because the sump drains</h2>
