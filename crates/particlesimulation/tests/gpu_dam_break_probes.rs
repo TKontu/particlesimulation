@@ -74,7 +74,8 @@ fn gpu_block_starts_with_its_velocity() {
     let (mut solver, st, d) = build_solver(&gpu, &c).unwrap();
     let s0 = solver.snapshot(&gpu).unwrap();
     assert!(s0.vel.iter().all(|v| *v == [2.0, -0.5, 0.0]));
-    assert!(s0.rho.iter().all(|r| (r - c.density_kg_m3).abs() < 1e-9));
+    // Hydrostatic start at this gravity: at most rho g H / c0^2 = 1e-7 kg/m3 above rho0.
+    assert!(s0.rho.iter().all(|r| (r - c.density_kg_m3).abs() < 1e-6));
     for _ in 0..d.steps { solver.step(&gpu).unwrap(); }
     let s1 = solver.snapshot(&gpu).unwrap();
     for (p, q) in s1.pos.iter().zip(&st.fluid) {
