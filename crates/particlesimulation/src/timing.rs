@@ -35,6 +35,17 @@ pub struct NeighbourPoolUse {
     pub longest_list: u32,
 }
 
+impl NeighbourPoolUse {
+    /// The `neighbour_pool` block of a run record (callers: [`StepTimers::report`], `scene::run`).
+    pub fn report(&self, n_total: u64) -> serde_json::Value {
+        let all = self.initial_demand.max(self.max_step_demand);
+        json!({ "entries": self.entries, "max_used_at_guard_readbacks": self.used_at_readbacks,
+            "max_demand_all_builds": all, "max_demand_per_particle": if n_total > 0 { all as f64 / n_total as f64 } else { 0.0 },
+            "initial_build_demand": self.initial_demand, "max_demand_step_builds": self.max_step_demand,
+            "max_demand_step_builds_time_s": self.max_step_time_s, "longest_list": self.longest_list })
+    }
+}
+
 pub struct StepTimers {
     events: Vec<CudaEvent>,
     /// Summed milliseconds per GPU stage over the sampled steps.
@@ -106,13 +117,7 @@ impl StepTimers {
             "particle_steps_per_second": if wall_s > 0.0 { (n_fluid * steps) as f64 / wall_s } else { 0.0 },
             "particle_steps_per_second_definition": "fluid particles * steps / wall_time_s of the step loop (the M1-003 basis: 38 248 particles * 11 264 steps / 204 s ~ 2.1e6)",
             "all_particle_steps_per_second": if wall_s > 0.0 { (n_total * steps) as f64 / wall_s } else { 0.0 },
-            "neighbour_pool": self.neighbour_pool.map(|u| {
-                let all = u.initial_demand.max(u.max_step_demand);
-                json!({ "entries": u.entries, "max_used_at_guard_readbacks": u.used_at_readbacks,
-                    "max_demand_all_builds": all, "max_demand_per_particle": if n_total > 0 { all as f64 / n_total as f64 } else { 0.0 },
-                    "initial_build_demand": u.initial_demand, "max_demand_step_builds": u.max_step_demand,
-                    "max_demand_step_builds_time_s": u.max_step_time_s, "longest_list": u.longest_list })
-            }),
+            "neighbour_pool": self.neighbour_pool.map(|u| u.report(n_total)),
             "timed_gpu_steps": self.sampled_steps,
             "gpu_stage_sum_s_estimate": gpu_sum,
             "stages": stages,
