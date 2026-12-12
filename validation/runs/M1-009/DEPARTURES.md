@@ -9,3 +9,7 @@ Dated log, LLM-built. PROTOCOL.md itself is unchanged.
    The single 0.75 mm runs are reported as exploratory.
 2. **No rule for a failed end check.** Both finished runs fail the solver's end check: some liquid is lodged inside the housing side
    walls, less than one spacing deep. The mass balance is exact. The protocol did not foresee this. Such runs are kept in the analysis and marked.
+3. **Restart of the 0.75 mm, 27 mm run (2026-12-12).** The gq broker dropped out at about 05:57 UTC. `gq run` then started the queued job without a lease and
+   without CUDA_VISIBLE_DEVICES, so it ran on GPU 0, which M1-021 had leased, from 05:57 to about 06:17 UTC. The R25 planner reported it and the executor
+   stopped it. It was stopped for the device, not for a solver error, and had written no record or curve. Its partial output is discarded and the same run is
+   queued again on GPU 1. `run_rest.sh` now refuses to start unless CUDA_VISIBLE_DEVICES is 1. M1-021 timings on GPU 0 in that period may be affected.
