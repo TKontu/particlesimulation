@@ -3,7 +3,8 @@ Physics outputs (record minus timing/path/memory fields, and the CSV) must be id
 same repeat. Speed: all-particle-steps/s and neighbour-list ms/step per repeat (out_dir/r<k>/<variant>/<run>.json)."""
 import json, os, sys, glob
 VOLATILE = {"performance", "elapsed_wall_time_s", "unix_time_s", "code_revision", "device", "wall_time_s",
-            "csv_path", "path", "device_memory"}
+            "csv_path", "path", "device_memory",
+            "neighbour_pool_entries"}  # step 3: the layout option itself (absent in the base)
 def strip(o):
     if isinstance(o, dict): return {k: strip(v) for k, v in o.items() if k not in VOLATILE}
     if isinstance(o, list): return [strip(v) for v in o]

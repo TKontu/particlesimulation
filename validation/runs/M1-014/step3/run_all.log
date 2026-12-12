@@ -1,0 +1,35 @@
+gq: granted f19af13b6e until 00:18, CUDA_VISIBLE_DEVICES=1
+base dam_target_3p6m exit 1
+final_pooled dam_target_3p6m exit 0
+final_pooled dam_target_10m exit 0
+r1 base gear19_f32 exit 0
+r1 base gear19_f64 exit 0
+r1 base dam_adami exit 0
+r1 base hydro exit 0
+r1 base target exit 0
+r1 final_stored gear19_f32 exit 0
+r1 final_stored gear19_f64 exit 0
+r1 final_stored dam_adami exit 0
+r1 final_stored hydro exit 0
+r1 final_stored target exit 0
+r1 final_pooled gear19_f32 exit 0
+r1 final_pooled gear19_f64 exit 0
+r1 final_pooled dam_adami exit 0
+r1 final_pooled hydro exit 0
+r1 final_pooled target exit 0
+r2 base gear19_f32 exit 0
+r2 base gear19_f64 exit 0
+r2 base dam_adami exit 0
+r2 base hydro exit 0
+r2 base target exit 0
+r2 final_stored gear19_f32 exit 0
+r2 final_stored gear19_f64 exit 0
+r2 final_stored dam_adami exit 0
+r2 final_stored hydro exit 0
+r2 final_stored target exit 0
+r2 final_pooled gear19_f32 exit 0
+r2 final_pooled gear19_f64 exit 0
+r2 final_pooled dam_adami exit 0
+r2 final_pooled hydro exit 0
+r2 final_pooled target exit 0
+ALLDONE

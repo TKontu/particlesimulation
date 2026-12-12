@@ -28,7 +28,8 @@ const USAGE: &str = "usage: particlesimulation run <case.json> [--out <record.js
   --csv <path> for the probe history, --frames <dir> for frame CSVs, --end-time
   Tank drain (M1-011): a case with a \"tank_drain\" block (emitters, outlets, gauges, ledger); --end-time, --frames <dir>
   Performance (M1-007, every solver case): --precision f64|f32 overrides wcsph.precision, --guard-interval <N>
-  wcsph.guard_interval_steps (guard readback every N steps); records carry a \"performance\" block";
+  wcsph.guard_interval_steps (guard readback every N steps); records carry a \"performance\" block
+  --neighbour-pool <K> sets wcsph.neighbour_pool_entries (M1-014: compact lists, K pool entries per particle)";
 
 fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     let mut it = args.iter();
@@ -43,6 +44,7 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     let (mut init_only, mut fill_height, mut frames) = (false, None, None);
     let (mut csv, mut fill_pair, mut out_dir) = (None, None, None);
     let (mut precision, mut guard_interval) = (None, None);
+    let mut nb_pool = None;
     while let Some(a) = it.next() {
         match a.as_str() {
             "--out" => out = Some(PathBuf::from(it.next().ok_or(USAGE)?)),
@@ -66,6 +68,7 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
             "--precision" => precision = Some(serde_json::from_value::<wcsph::Precision>(json!(it.next().ok_or(USAGE)?))
                 .map_err(|_| "--precision takes f64 or f32")?),
             "--guard-interval" => guard_interval = Some(it.next().ok_or(USAGE)?.parse::<u32>()?),
+            "--neighbour-pool" => nb_pool = Some(it.next().ok_or(USAGE)?.parse::<u32>()?),
             "--out-dir" => out_dir = Some(PathBuf::from(it.next().ok_or(USAGE)?)),
             _ => return Err(format!("unknown argument {a}\n{USAGE}").into()),
         }
@@ -77,8 +80,9 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         if let Some(t) = end_time { case.wcsph.end_time_s = t; }
         if let Some(p) = precision { case.wcsph.precision = p; }
         if let Some(g) = guard_interval { case.wcsph.guard_interval_steps = g; }
+        if nb_pool.is_some() { case.wcsph.neighbour_pool_entries = nb_pool; }
         if fill_height.is_some() || frames.is_some() || csv.is_some() || fill_pair.is_some() || out_dir.is_some() || spacing.is_some() {
-            return Err("scene cases take --out, --device, --end-time, --init-only, --precision and --guard-interval".into());
+            return Err("scene cases take --out, --device, --end-time, --init-only, --precision, --guard-interval and --neighbour-pool".into());
         }
         return run_scene(&case_path, &text, case, out, device, init_only);
     }
@@ -87,6 +91,7 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         if let Some(t) = end_time { case.wcsph.end_time_s = t; }
         if let Some(p) = precision { case.wcsph.precision = p; }
         if let Some(g) = guard_interval { case.wcsph.guard_interval_steps = g; }
+        if nb_pool.is_some() { case.wcsph.neighbour_pool_entries = nb_pool; }
         if let Some(t) = average_from { case.average_from_s = t; }
         if let Some(dp) = spacing { case.spacing_m = dp; }
         return run_couette(&case_path, case, out, device);
@@ -96,8 +101,9 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         if let Some(t) = end_time { case.wcsph.end_time_s = t; }
         if let Some(p) = precision { case.wcsph.precision = p; }
         if let Some(g) = guard_interval { case.wcsph.guard_interval_steps = g; }
+        if nb_pool.is_some() { case.wcsph.neighbour_pool_entries = nb_pool; }
         if init_only || fill_height.is_some() || fill_pair.is_some() || out_dir.is_some() || spacing.is_some() {
-            return Err("dam_break cases take --out, --device, --end-time, --csv, --frames, --precision and --guard-interval".into());
+            return Err("dam_break cases take --out, --device, --end-time, --csv, --frames, --precision, --guard-interval and --neighbour-pool".into());
         }
         return run_dam_break(&case_path, &text, case, out, device, csv, frames);
     }
@@ -106,8 +112,9 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         if let Some(t) = end_time { case.wcsph.end_time_s = t; }
         if let Some(p) = precision { case.wcsph.precision = p; }
         if let Some(g) = guard_interval { case.wcsph.guard_interval_steps = g; }
+        if nb_pool.is_some() { case.wcsph.neighbour_pool_entries = nb_pool; }
         if init_only || fill_height.is_some() || csv.is_some() || fill_pair.is_some() || out_dir.is_some() {
-            return Err("tank_drain cases take --out, --device, --end-time, --frames, --precision and --guard-interval".into());
+            return Err("tank_drain cases take --out, --device, --end-time, --frames, --precision, --guard-interval and --neighbour-pool".into());
         }
         return run_tank_drain(&case_path, &text, case, out, device, frames);
     }
@@ -116,6 +123,7 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         if let Some(t) = end_time { case.wcsph.end_time_s = t; }
         if let Some(p) = precision { case.wcsph.precision = p; }
         if let Some(g) = guard_interval { case.wcsph.guard_interval_steps = g; }
+        if nb_pool.is_some() { case.wcsph.neighbour_pool_entries = nb_pool; }
         if let Some(f) = fill_height { case.fill_height_m = f; case.report_fill_heights_m = vec![f]; }
         if let Some((a, b)) = fill_pair {
             if init_only || fill_height.is_some() || out.is_some() || csv.is_some() { return Err("--fill-pair takes --out-dir (not --init-only, --fill-height, --out or --csv)".into()); }
@@ -161,6 +169,7 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         if no_damping { prm.damping_time_s = 0.0; }
         if let Some(p) = precision { prm.precision = p; }
         if let Some(g) = guard_interval { prm.guard_interval_steps = g; }
+        if nb_pool.is_some() { prm.neighbour_pool_entries = nb_pool; }
         Some(advance_wcsph(&gpu, &case, &plan, prm, mem_free_at_start)?)
     } else {
         None

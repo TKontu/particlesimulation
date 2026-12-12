@@ -1,5 +1,8 @@
 # M1-014: performance round 2 (run notes)
 
+Update (R25): step 3 is done as an opt-in pooled list, and 1e7 particles run on one GPU; see [step3/NOTES.md](step3/NOTES.md). The
+step-3 and 1e7 statements below describe the state at R24.
+
 The code, the runs and this analysis are LLM-built (R24/A3 executor). No expert has reviewed them. All timings are on an
 NVIDIA GeForce RTX 3090 (CUDA_DEVICE_ORDER=PCI_BUS_ID, PCI 00000000:06:11.0, gq device 1) under gq leases. Within each
 table the variants ran interleaved on the same device. Base = 1fa1f1e. Final = the code at cac04b8.

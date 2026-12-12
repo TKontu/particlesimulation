@@ -27,6 +27,10 @@ const CELL_PAD: f64 = 1e-6;
 pub const MAX_CELLS: u64 = 1 << 26;
 /// Upper bound on list entries (capacity * max_neighbours, 4 bytes each = 2 GiB).
 pub const MAX_LIST_ENTRIES: u64 = 1 << 29;
+/// Upper bound on pooled list entries (u32 offsets; 4 bytes each = 16 GiB).
+pub const MAX_POOL_ENTRIES: u64 = u32::MAX as u64;
+/// Largest `max_neighbours` of the pooled layout (per-thread buffer, PS_POOLED_MAX_NB in kernels/neighbours.cu).
+pub const POOLED_MAX_NEIGHBOURS: u32 = 256;
 /// The exhaustive host oracle is O(n^2): only for small verification cases.
 pub const ORACLE_MAX_PARTICLES: usize = 20_000;
 
@@ -54,6 +58,10 @@ pub enum NeighbourError {
     CapacityExceeded { count: u32, capacity: u32 },
     /// Some particle has more neighbours than `max_neighbours`: lists would be truncated.
     Overflow { max_count: u32, max_neighbours: u32 },
+    /// Pooled layout: `entries_per_particle` is 0, or `max_neighbours` exceeds [`POOLED_MAX_NEIGHBOURS`].
+    InvalidPool { entries_per_particle: u32, max_neighbours: u32 },
+    /// Pooled layout: the particles need more list entries than the pool holds.
+    PoolExhausted { demand: u64, entries: u64, capacity: u32 },
     Cuda(String),
 }
 
@@ -64,9 +72,11 @@ impl std::fmt::Display for NeighbourError {
             InvalidRadius(h) => write!(f, "support radius must be finite and > 0 (got {h})"),
             InvalidDomain(d) => write!(f, "invalid neighbour grid domain {d:?}"),
             TooManyCells { cells, limit } => write!(f, "neighbour grid needs {cells} cells, above {limit}; increase the radius"),
-            ListTooLarge { entries, limit } => write!(f, "neighbour lists need {entries} entries, above {limit}; lower max_neighbours or capacity"),
+            ListTooLarge { entries, limit } => write!(f, "neighbour lists need {entries} entries, above {limit}; lower max_neighbours or capacity, or use the pooled layout (wcsph.neighbour_pool_entries)"),
             CapacityExceeded { count, capacity } => write!(f, "{count} particles exceed search capacity {capacity}"),
             Overflow { max_count, max_neighbours } => write!(f, "a particle has {max_count} neighbours, above max_neighbours = {max_neighbours}; raise it (lists were not truncated silently)"),
+            InvalidPool { entries_per_particle, max_neighbours } => write!(f, "pooled neighbour lists need entries per particle >= 1 (got {entries_per_particle}) and max_neighbours <= {POOLED_MAX_NEIGHBOURS} (got {max_neighbours})"),
+            PoolExhausted { demand, entries, capacity } => write!(f, "neighbour pool exhausted: {demand} entries needed, {entries} available; raise the entries per particle to at least {} (lists were not truncated silently)", demand.div_ceil((*capacity).max(1) as u64)),
             Cuda(e) => write!(f, "CUDA error in neighbour search: {e}"),
         }
     }
@@ -116,8 +126,17 @@ pub struct NeighbourSearch {
     temp_bytes: usize,
     /// True neighbour count per particle id.
     pub counts: CudaSlice<u32>,
-    /// `max_neighbours` slots per particle id; first `counts[i]` are valid (unordered).
+    /// Stored layout: `max_neighbours` slots per particle id; first `counts[i]` are valid (unordered).
+    /// Pooled layout (M1-014 step 3): `counts[i]` ids from `offsets[i]`, in the same order as the stored layout.
     pub list: CudaSlice<u32>,
+    /// First pool entry per particle id (pooled layout; one unused element otherwise).
+    pub offsets: CudaSlice<u32>,
+    /// [entries claimed by the last build, largest demand of a build that did not fit (0 = none)].
+    pool_state: CudaSlice<u64>,
+    /// Pool size in entries; None = stored layout.
+    pool_entries: Option<u64>,
+    /// Largest pool use seen at the overflow checks (entries).
+    pub pool_used: u64,
     max_count: CudaSlice<u32>,
     n: u32,
     f_hash: CudaFunction,
@@ -139,8 +158,15 @@ fn cfg(n: u32) -> LaunchConfig {
 }
 
 impl NeighbourSearch {
-    /// Allocate all search memory up front for at most `capacity` particles.
+    /// Allocate all search memory up front for at most `capacity` particles (stored layout).
     pub fn new(gpu: &Gpu, domain: Domain, radius: f64, max_neighbours: u32, capacity: u32) -> Result<Self, NeighbourError> {
+        Self::with_layout(gpu, domain, radius, max_neighbours, capacity, None)
+    }
+
+    /// [`NeighbourSearch::new`] with a list layout (M1-014 step 3; production caller: `wcsph::Solver::from_particles`).
+    /// `pool`: None = `max_neighbours` slots per particle; Some(k) = one shared pool of `capacity * k` entries, k being
+    /// the mean list length it must hold. `max_neighbours` stays the per-particle limit in both.
+    pub fn with_layout(gpu: &Gpu, domain: Domain, radius: f64, max_neighbours: u32, capacity: u32, pool: Option<u32>) -> Result<Self, NeighbourError> {
         if !(radius.is_finite() && radius > 0.0) {
             return Err(NeighbourError::InvalidRadius(radius));
         }
@@ -161,9 +187,16 @@ impl NeighbourSearch {
         if cells > MAX_CELLS {
             return Err(NeighbourError::TooManyCells { cells, limit: MAX_CELLS });
         }
-        let entries = capacity as u64 * max_neighbours as u64;
-        if entries > MAX_LIST_ENTRIES {
-            return Err(NeighbourError::ListTooLarge { entries, limit: MAX_LIST_ENTRIES });
+        if let Some(k) = pool {
+            if k == 0 || max_neighbours > POOLED_MAX_NEIGHBOURS {
+                return Err(NeighbourError::InvalidPool { entries_per_particle: k, max_neighbours });
+            }
+        }
+        // A pool larger than the stored list could never be used.
+        let entries = capacity as u64 * pool.map_or(max_neighbours, |k| k.min(max_neighbours)) as u64;
+        let limit = if pool.is_some() { MAX_POOL_ENTRIES } else { MAX_LIST_ENTRIES };
+        if entries > limit {
+            return Err(NeighbourError::ListTooLarge { entries, limit });
         }
         let end_bit = (64 - (cells.max(2) - 1).leading_zeros()) as i32;
         let cap = (capacity as usize).max(1);
@@ -193,18 +226,25 @@ impl NeighbourSearch {
             temp_bytes,
             counts: s.alloc_zeros(cap)?,
             list: s.alloc_zeros((entries as usize).max(1))?,
+            offsets: s.alloc_zeros(if pool.is_some() { cap } else { 1 })?,
+            pool_state: s.alloc_zeros(2)?,
+            pool_entries: pool.map(|_| entries),
+            pool_used: 0,
             max_count: s.alloc_zeros(1)?,
             n: 0,
             f_hash: module.load_function("ps_cell_hash")?,
             f_fill: module.load_function("ps_fill_u32")?,
             f_bounds: module.load_function("ps_cell_bounds")?,
-            f_nb: module.load_function("ps_neighbours")?,
-            f_nb32: module.load_function("ps_neighbours_f32")?,
+            f_nb: module.load_function(if pool.is_some() { "ps_neighbours_pooled" } else { "ps_neighbours" })?,
+            f_nb32: module.load_function(if pool.is_some() { "ps_neighbours_pooled_f32" } else { "ps_neighbours_f32" })?,
             wall_lists: WallLists::All,
             use_f32: false,
             defer_overflow_check: false,
         })
     }
+
+    /// Pool size in entries (None: stored layout).
+    pub fn pool_entries(&self) -> Option<u64> { self.pool_entries }
 
     pub fn grid_dims(&self) -> [u32; 3] { self.dims }
 
@@ -234,12 +274,18 @@ impl NeighbourSearch {
         self.update_timed(gpu, p, None)
     }
 
-    /// Read the largest neighbour count since the last check back, reset it, and fail on overflow.
+    /// Read the largest neighbour count (and pool demand) since the last check back, reset it, and fail on overflow.
     pub fn check_overflow(&mut self, gpu: &Gpu) -> Result<(), NeighbourError> {
         let max_count = gpu.stream.clone_dtoh(&self.max_count)?[0];
         gpu.stream.memset_zeros(&mut self.max_count)?;
         if max_count > self.max_neighbours {
             return Err(NeighbourError::Overflow { max_count, max_neighbours: self.max_neighbours });
+        }
+        if let Some(entries) = self.pool_entries {
+            let st = gpu.stream.clone_dtoh(&self.pool_state)?;
+            gpu.stream.memset_zeros(&mut self.pool_state)?;
+            if st[1] > 0 { return Err(NeighbourError::PoolExhausted { demand: st[1], entries, capacity: self.capacity }); }
+            self.pool_used = self.pool_used.max(st[0]);
         }
         Ok(())
     }
@@ -286,7 +332,9 @@ impl NeighbourSearch {
             })?;
         }
         if let Some(t) = timers.as_deref_mut() { t.mark(&s, 2)?; }
-        if !self.defer_overflow_check { s.memset_zeros(&mut self.max_count)?; }
+        if !self.defer_overflow_check { s.memset_zeros(&mut self.max_count)?; s.memset_zeros(&mut self.pool_state)?; }
+        // The claim cursor restarts with every build; the demand of a failed build stays until check_overflow.
+        if self.pool_entries.is_some() { s.memset_zeros(&mut self.pool_state.slice_mut(0..1))?; }
         let h2 = self.radius * self.radius;
         unsafe {
             let mut b = s.launch_builder(&self.f_bounds);
@@ -298,15 +346,12 @@ impl NeighbourSearch {
                 .arg(&ox).arg(&oy).arg(&oz).arg(&self.cell).arg(&self.cell_z).arg(&self.period_z).arg(&nx).arg(&ny).arg(&nz).arg(&h2)
                 .arg(&self.max_neighbours).arg(&mut self.counts).arg(&mut self.list).arg(&mut self.max_count)
                 .arg(&wall_from).arg(&wall_mode);
+            if let Some(entries) = &self.pool_entries { b.arg(&mut self.offsets).arg(&mut self.pool_state).arg(entries); }
             b.launch(cfg(n))?;
         }
         if let Some(t) = timers.as_deref_mut() { t.mark(&s, 3)?; }
         if self.defer_overflow_check { return Ok(()); }
-        let max_count = s.clone_dtoh(&self.max_count)?[0];
-        if max_count > self.max_neighbours {
-            return Err(NeighbourError::Overflow { max_count, max_neighbours: self.max_neighbours });
-        }
-        Ok(())
+        self.check_overflow(gpu)
     }
 
     /// Copy the lists of the last update to the host, each sorted ascending (verification only).
@@ -317,9 +362,11 @@ impl NeighbourSearch {
         }
         let counts = gpu.stream.clone_dtoh(&self.counts)?;
         let list = gpu.stream.clone_dtoh(&self.list)?;
+        let offsets = gpu.stream.clone_dtoh(&self.offsets)?;
         let m = self.max_neighbours as usize;
         Ok((0..n).map(|i| {
-            let mut v = list[i * m..i * m + counts[i] as usize].to_vec();
+            let o = if self.pool_entries.is_some() { offsets[i] as usize } else { i * m };
+            let mut v = list[o..o + counts[i] as usize].to_vec();
             v.sort_unstable();
             v
         }).collect())

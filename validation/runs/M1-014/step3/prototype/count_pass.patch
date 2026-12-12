@@ -1,0 +1,18 @@
+diff --git a/tmp/m1014s3/nb.rs b/crates/particlesimulation/src/neighbours.rs
+index 3c1c3d7..64fd33d 100644
+--- a/tmp/m1014s3/nb.rs
++++ b/crates/particlesimulation/src/neighbours.rs
+@@ -341,6 +341,13 @@ impl NeighbourSearch {
+             b.arg(&self.sorted_keys).arg(&n).arg(&mut self.cell_start).arg(&mut self.cell_end);
+             b.launch(cfg(n))?;
+             let (wall_from, wall_mode) = self.wall_lists.args();
++            let zero = 0u32;
++            let mut b = s.launch_builder(if self.use_f32 { &self.f_nb32 } else { &self.f_nb });
++            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&n).arg(&self.sorted_vals).arg(&self.cell_start).arg(&self.cell_end)
++                .arg(&ox).arg(&oy).arg(&oz).arg(&self.cell).arg(&self.cell_z).arg(&self.period_z).arg(&nx).arg(&ny).arg(&nz).arg(&h2)
++                .arg(&zero).arg(&mut self.counts).arg(&mut self.list).arg(&mut self.max_count)
++                .arg(&wall_from).arg(&wall_mode);
++            b.launch(cfg(n))?;
+             let mut b = s.launch_builder(if self.use_f32 { &self.f_nb32 } else { &self.f_nb });
+             b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&n).arg(&self.sorted_vals).arg(&self.cell_start).arg(&self.cell_end)
+                 .arg(&ox).arg(&oy).arg(&oz).arg(&self.cell).arg(&self.cell_z).arg(&self.period_z).arg(&nx).arg(&ny).arg(&nz).arg(&h2)

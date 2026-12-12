@@ -365,7 +365,8 @@ pub fn run(gpu: &Gpu, case: &TankDrainCase, mem_free_at_start: usize, frames: Op
     let after_alloc = mem_free_at_start.saturating_sub(mem_after_alloc);
     let n_total = cap + st.walls.len();
     let pass = ledger_ok && ids_ok && finite == act && led.max_escaped == 0 && led.emit_deficit == 0;
-    let max_nb = case.wcsph.max_neighbours as usize;
+    // Neighbour-list bytes per particle: max_neighbours slots, or the pool's entries plus a 4 B offset (M1-014).
+    let list_b = case.wcsph.neighbour_pool_entries.map_or(4 * case.wcsph.max_neighbours as usize, |k| 4 * k.min(case.wcsph.max_neighbours) as usize + 4);
     Ok(json!({
         "case_kind": "tank_drain",
         "solver": "Riemann WCSPH (acoustic Riemann p*/u*, limiter per params), Wendland C2, linear EOS, viscosity per params.viscosity_form, symplectic Euler; gravity -z",
@@ -397,8 +398,8 @@ pub fn run(gpu: &Gpu, case: &TankDrainCase, mem_free_at_start: usize, frames: Op
             "slots_plus_walls": n_total,
             "measured_bytes_per_slot_or_wall_particle": after_alloc as f64 / n_total as f64,
             "model_bytes_per_particle": {
-                "every_particle_fluid_or_wall": 24 + 16 + 4 + 4 * max_nb + 8,
-                "neighbour_list_part": 4 * max_nb,
+                "every_particle_fluid_or_wall": 24 + 16 + 4 + list_b + 8,
+                "neighbour_list_part": list_b,
                 "per_fluid_slot_extra": 64 + 4 + 96 + 8 + 4,
                 "per_fluid_slot_extra_terms": "state and rates 64, removal flag 4, wall loads 96, id 8, free-stack entry 4 (no collector)",
                 "note": "M1-007 model plus the pool's id and free stack (12 B per slot); the stored neighbour list (4 * max_neighbours) dominates and is the M1-014 target",
