@@ -1,0 +1,14 @@
+{
+ "frames_give_committed_profile": {
+  "adami": true,
+  "base": true,
+  "nodelta+wallneg": true,
+  "nodelta": true,
+  "nofloor": true,
+  "nofloor_guard03": true,
+  "nolimiter": true,
+  "noshift": true,
+  "wallneg": true,
+  "ref_dp25": true
+ }
+}
