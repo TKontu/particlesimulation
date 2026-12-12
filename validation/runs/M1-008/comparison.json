@@ -1,0 +1,103 @@
+{
+ "basis": "exact comparison of the fields declared in NOTES.md; LLM-built",
+ "fills": {
+  "19 mm": {
+   "fresh": {
+    "case_fnv1a64": "cbb13d13801bf6d2",
+    "particle_count": 99318,
+    "fluid_particles": 29000,
+    "steps": 26519,
+    "revolutions_in_window": 2.0001797473073943,
+    "captured_count": 242,
+    "captured_mass_kg": 0.0002178,
+    "remaining_count": 28758,
+    "count_balance_error": 0,
+    "mass_balance_error_kg": 0.0,
+    "run_pass": true,
+    "code_revision": "2ebf53a23adc92bf31bf622309034105e2e88e49",
+    "device": "NVIDIA RTX A2000 12GB",
+    "elapsed_wall_time_s": 296.507108369,
+    "peak_device_memory_bytes": 102825984,
+    "revolutions_total": 2.2985952656046984,
+    "mass_balance_tolerance_kg": 1e-12,
+    "csv_sha256": "03053b3feab87010db326ee2a0339004e0deef10caf8ab78bc4a21265700b705"
+   },
+   "references": {
+    "M1-007 (primary)": {
+     "record": "validation/runs/M1-007/full/collector_fill19_f64_n1.json",
+     "code_revision": "2f27072f3ed442fc6a96254a7ba09769dedf5b1e",
+     "device": "NVIDIA RTX A2000 12GB",
+     "elapsed_wall_time_s": 432.439339362,
+     "peak_device_memory_bytes": 102825984,
+     "revolutions_total": 2.2985952656046984,
+     "mass_balance_tolerance_kg": 1e-12,
+     "differing_declared_fields": {},
+     "csv_identical": true
+    },
+    "M1-004": {
+     "record": "validation/runs/M1-004/fill_pair/run_record_fill19.json",
+     "code_revision": "81788d70d2b336b044fad822bde79d92b1d69b7e",
+     "device": "NVIDIA RTX A2000 12GB",
+     "elapsed_wall_time_s": 439.91332932,
+     "peak_device_memory_bytes": 102760448,
+     "revolutions_total": 2.2985952656046984,
+     "mass_balance_tolerance_kg": 1e-12,
+     "differing_declared_fields": {},
+     "csv_identical": true
+    }
+   }
+  },
+  "27 mm": {
+   "fresh": {
+    "case_fnv1a64": "cbb13d13801bf6d2",
+    "particle_count": 108566,
+    "fluid_particles": 38248,
+    "steps": 26519,
+    "revolutions_in_window": 2.0001797473073943,
+    "captured_count": 4486,
+    "captured_mass_kg": 0.0040374,
+    "remaining_count": 33762,
+    "count_balance_error": 0,
+    "mass_balance_error_kg": 0.0,
+    "run_pass": true,
+    "code_revision": "2ebf53a23adc92bf31bf622309034105e2e88e49",
+    "device": "NVIDIA RTX A2000 12GB",
+    "elapsed_wall_time_s": 478.786485308,
+    "peak_device_memory_bytes": 33554432,
+    "revolutions_total": 2.2985952656046984,
+    "mass_balance_tolerance_kg": 1e-12,
+    "csv_sha256": "4aa7b3a97f23bb3bbd37d4e150e0eec264f89a8891a67fd1bc60f811d729bf6d"
+   },
+   "references": {
+    "M1-007 (primary)": {
+     "record": "validation/runs/M1-007/full/collector_fill27_f64_n1.json",
+     "code_revision": "2f27072f3ed442fc6a96254a7ba09769dedf5b1e",
+     "device": "NVIDIA RTX A2000 12GB",
+     "elapsed_wall_time_s": 593.282075373,
+     "peak_device_memory_bytes": 136314880,
+     "revolutions_total": 2.2985952656046984,
+     "mass_balance_tolerance_kg": 1e-12,
+     "differing_declared_fields": {},
+     "csv_identical": true
+    },
+    "M1-004": {
+     "record": "validation/runs/M1-004/fill_pair/run_record_fill27.json",
+     "code_revision": "81788d70d2b336b044fad822bde79d92b1d69b7e",
+     "device": "NVIDIA RTX A2000 12GB",
+     "elapsed_wall_time_s": 595.711268509,
+     "peak_device_memory_bytes": 33554432,
+     "revolutions_total": 2.2985952656046984,
+     "mass_balance_tolerance_kg": 1e-12,
+     "differing_declared_fields": {},
+     "csv_identical": true
+    }
+   }
+  }
+ },
+ "endpoint_difference_27_minus_19_particles": {
+  "fresh": 4244,
+  "M1-007 (primary)": 4244,
+  "M1-004": 4244
+ },
+ "all_declared_fields_identical": true
+}
