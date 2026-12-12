@@ -144,7 +144,7 @@ def check():
         os.environ["CUDA_VISIBLE_DEVICES"] = "0"
         for bad in ("particle_shifting=yes", "wall_pressure=mirror", "riemann_dissipation_limiter=1", "h_ratio=1.3"):
             assert refused(lambda: run_set(args("none", "--set", bad))), bad
-        run_set(args("a", "--set", "density_diffusion_delta=0.1", "wall_pressure=adami", "--draws", "2"))
+        run_set(args("a", "--set", "density_diffusion_delta=0.1", "--set", "wall_pressure=adami", "--draws", "2"))  # repeated --set adds up
         m = json.loads((t / "a/setting.json").read_text())
         assert [r["run"] for r in m["runs"]] == [*REGRESSIONS, "dam_break_nom", "dam_break_p1e-6"] and not m["smoke"]
         assert m["options"] == {**OPTIONS, "density_diffusion_delta": 0.1, "wall_pressure": "adami"}
@@ -172,7 +172,7 @@ def check():
 def parser():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("dir", nargs="?"); p.add_argument("--binary")
-    p.add_argument("--set", nargs="*", default=[], metavar="OPTION=VALUE", help=f"options left out are off: {OPTIONS}")
+    p.add_argument("--set", nargs="*", action="extend", default=[], metavar="OPTION=VALUE", help=f"options left out are off: {OPTIONS}")
     p.add_argument("--draws", type=int, default=3, help="dam-break runs with slightly different dt (M1-021)")
     p.add_argument("--dam", choices=DRAWS, default="dp5_c80"); p.add_argument("--dam-end-time", type=float, help="seconds, default 0.56 as in M1-021")
     p.add_argument("--smoke", action="store_true", help="0.02 s per flow, one draw; never counted as a pass"); p.add_argument("--write-only", action="store_true", help="write the cases, run nothing")
