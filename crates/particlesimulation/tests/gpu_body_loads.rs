@@ -90,9 +90,9 @@ fn gpu_particles_touching_several_bodies_split_exactly_once() {
 fn gpu_body_loads_same_in_pooled_and_stored_layout_and_repeatable() {
     let gpu = Gpu::new(0).unwrap();
     for precision in [Precision::F64, Precision::F32] {
-        let stored = loads(&gpu, 60, precision, None, |g| g, 3);
+        let stored = loads(&gpu, 60, precision, Some(0), |g| g, 3);
         assert_eq!(stored, loads(&gpu, 60, precision, Some(192), |g| g, 3), "pooled");
-        assert_eq!(stored, loads(&gpu, 60, precision, None, |g| g, 3), "repeat: record order must not matter");
+        assert_eq!(stored, loads(&gpu, 60, precision, Some(0), |g| g, 3), "repeat: record order must not matter");
     }
 }
 
