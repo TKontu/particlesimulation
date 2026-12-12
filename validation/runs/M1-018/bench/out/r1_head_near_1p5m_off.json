@@ -1,0 +1,289 @@
+{
+  "case": {
+    "bodies": [
+      {
+        "label": "gear_left",
+        "omega_rad_s": 25.0,
+        "ramp_s": 0.05,
+        "shape": {
+          "gear": {
+            "centre_m": [
+              0.0355,
+              0.0355,
+              0.01
+            ],
+            "face_width_m": 0.01,
+            "root_radius_m": 0.02,
+            "teeth": 12,
+            "tip_radius_m": 0.025,
+            "tooth_width_m": 0.005
+          }
+        },
+        "start_angle_rad": 0.0
+      },
+      {
+        "label": "cylinder_right",
+        "omega_rad_s": -25.0,
+        "ramp_s": 0.05,
+        "shape": {
+          "cylinder": {
+            "centre_m": [
+              0.08161999999999998,
+              0.0355,
+              0.01
+            ],
+            "length_m": 0.01,
+            "radius_m": 0.02
+          }
+        },
+        "start_angle_rad": 0.0
+      }
+    ],
+    "clearance_spacings": 0.5,
+    "density_kg_m3": 900.0,
+    "fill_height_m": 0.027,
+    "housing": {
+      "size_m": [
+        0.13,
+        0.07,
+        0.02
+      ]
+    },
+    "max_particles": 20000000,
+    "sample_every_steps": 1000000000,
+    "sound_speed_m_s": 15.0,
+    "spacing_m": 0.00034,
+    "wcsph": {
+      "cfl": 0.25,
+      "damping_end_s": 1.0,
+      "damping_time_s": 0.0,
+      "density_diffusion_delta": 0.0,
+      "end_time_s": 0.0008,
+      "gravity_m_s2": 9.81,
+      "guard_interval_steps": 1,
+      "h_ratio": 1.5,
+      "hydrostatic_init": true,
+      "max_neighbours": 192,
+      "neighbour_pool_entries": 128,
+      "particle_shifting": 0.0,
+      "precision": "f64",
+      "pressure_tolerance": 0.02,
+      "residual_velocity_fraction": 0.01,
+      "riemann_dissipation_limiter": false,
+      "sample_depth_fractions": [
+        0.25,
+        0.5,
+        0.75
+      ],
+      "sound_speed_factor": 10.0,
+      "speed_guard_fraction": 0.1,
+      "tensile_pressure_floor_pa": null,
+      "viscosity_form": "monaghan_central",
+      "viscosity_pa_s": 0.09,
+      "viscous_cfl": 0.05,
+      "wall_acceleration_pressure": true,
+      "wall_layers": 3,
+      "wall_pressure": "pair",
+      "wall_pressure_non_negative": false,
+      "wall_velocity": "mirror"
+    }
+  },
+  "case_fnv1a64": "2974154ced53d721",
+  "case_path": "validation/runs/M1-018/bench/near_1p5m_off.json",
+  "code_revision": "db304318bc735fa9d0f2206bd953294b69b09464",
+  "device": {
+    "backend": "cuda",
+    "cuda_device_order": "PCI_BUS_ID",
+    "cuda_visible_devices": "1",
+    "name": "NVIDIA GeForce RTX 3090",
+    "ordinal": 0,
+    "pci_bus_id": "00000000:06:11.0"
+  },
+  "particle_count": 2471029,
+  "scene": {
+    "acceptance": {
+      "criteria": "each body's walls at its prescribed pose (max error <= 1e-12 m), housing walls unmoved, no fluid deeper than one spacing inside a body at the end pose, finite state, fluid count conserved",
+      "finite": true,
+      "fluid_deeper_than_spacing_inside_bodies": 0,
+      "pass": true,
+      "pose_ok": true
+    },
+    "bodies": 2,
+    "body_loads": {
+      "bodies": [
+        {
+          "label": "gear_left",
+          "series": [
+            [
+              0.0007923076923076923,
+              [
+                -0.012332619998243739,
+                0.0215203534821662,
+                0.00018405297692273328
+              ],
+              -0.00035793235011765854,
+              [
+                -0.0002117241960224112,
+                -0.0001304382802762133,
+                0.0008438482084368941
+              ]
+            ]
+          ],
+          "torque_axis": {
+            "direction": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "origin_m": [
+              0.0355,
+              0.0355,
+              0.01
+            ]
+          }
+        },
+        {
+          "label": "cylinder_right",
+          "series": [
+            [
+              0.0007923076923076923,
+              [
+                0.002577686785903596,
+                0.016513742701819337,
+                0.000035673786044139956
+              ],
+              0.00006698098849067789,
+              [
+                -0.00016454414322448953,
+                0.00002304295941686192,
+                0.0013233247869135943
+              ]
+            ]
+          ],
+          "torque_axis": {
+            "direction": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "origin_m": [
+              0.08161999999999998,
+              0.0355,
+              0.01
+            ]
+          }
+        }
+      ],
+      "definition": "force and moment the fluid exerts on the body's wall particles; torque = moment about the axis through torque_axis.origin_m along torque_axis.direction (right-handed), the body's own rotation axis",
+      "max_shared_contact_records": 0,
+      "moving_bodies_moment_about_global_origin_nm": [
+        [
+          -0.00037626833924690435,
+          -0.00010739532085934868,
+          0.002167172995350501
+        ]
+      ],
+      "series_columns": [
+        "t_s",
+        "force_n",
+        "torque_about_axis_nm",
+        "moment_about_global_origin_nm"
+      ],
+      "sum_check": {
+        "definition": "largest |sum over bodies - moving-body total| of any component and sample, relative to the sum of the bodies' load magnitudes in that sample",
+        "force_max_abs_n": 4.0245584642661925e-16,
+        "force_max_relative": 9.693516517698679e-15,
+        "moment_max_abs_nm": 1.2576745200831851e-17,
+        "moment_max_relative": 5.681984668844874e-15,
+        "relative_tolerance": 1e-12,
+        "within_tolerance": true
+      }
+    },
+    "body_poses": [
+      {
+        "angle_rad": 0.00015693786982248515,
+        "label": "gear_left",
+        "max_pose_error_m": 6.938893903907228e-18,
+        "max_wall_displacement_m": 3.9230732116264665e-6,
+        "revolutions": 0.000024977437740560903,
+        "wall_particles": 129926
+      },
+      {
+        "angle_rad": -0.00015693786982248515,
+        "label": "cylinder_right",
+        "max_pose_error_m": 1.3877787807814457e-17,
+        "max_wall_displacement_m": 3.1382747721777203e-6,
+        "revolutions": -0.000024977437740560903,
+        "wall_particles": 89916
+      }
+    ],
+    "dt_s": 7.692307692307692e-6,
+    "end_time_s": 0.0007999999999999999,
+    "fluid_inside_bodies_end": [
+      {
+        "deeper_than_spacing": 0,
+        "inside": 0,
+        "label": "gear_left"
+      },
+      {
+        "deeper_than_spacing": 0,
+        "inside": 0,
+        "label": "cylinder_right"
+      }
+    ],
+    "guard_speed_m_s": 1.5,
+    "history": [
+      [
+        0.0007923076923076923,
+        0.025620465611496255,
+        [
+          -0.009754933212340075,
+          0.038034096183985136,
+          0.0002197267629668913
+        ],
+        [
+          0.00018834528238602082,
+          -0.5975079643412725,
+          0.0018465500419751514
+        ]
+      ]
+    ],
+    "history_columns": [
+      "t_s",
+      "max_u_m_s",
+      "moving_bodies_force_n",
+      "housing_force_n"
+    ],
+    "housing_max_displacement_m": 0.0,
+    "initial_state": {
+      "body_wall_particles": [
+        {
+          "label": "gear_left",
+          "walls": 129926
+        },
+        {
+          "label": "cylinder_right",
+          "walls": 89916
+        }
+      ],
+      "excluded_by_clearance": 18272,
+      "excluded_inside_bodies": 178437,
+      "fluid_inside_bodies": 0,
+      "fluid_particles": 1553615,
+      "housing_wall_particles": 697572,
+      "realised_mass_kg": 0.054956955564000015,
+      "wall_particles": 917414
+    },
+    "loads_note": "history holds [housing, all moving bodies together]; body_loads holds each body's own load (M1-018)",
+    "max_speed_m_s": 0.025949574341975753,
+    "performance": {
+      "elapsed_s": 14.294738316,
+      "peak_device_memory_mib": 1762.0,
+      "steps_per_s": 7.275404257214945
+    },
+    "steps": 104
+  },
+  "schema": "particlesimulation.run_record.v4",
+  "stage": "scene",
+  "unix_time_s": 1797036925
+}

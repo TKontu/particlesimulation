@@ -1,0 +1,3 @@
+scene: 2 bodies, 1553615 fluid + 917414 wall particles, dt = 7.692e-6 s, 104 steps to t = 0.0008 s
+wrote run record validation/runs/M1-018/bench/out/r1_base_1p5m_off.json
+scene acceptance: {"criteria":"each body's walls at its prescribed pose (max error <= 1e-12 m), housing walls unmoved, no fluid deeper than one spacing inside a body at the end pose, finite state, fluid count conserved","finite":true,"fluid_deeper_than_spacing_inside_bodies":0,"pass":true,"pose_ok":true}
