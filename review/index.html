@@ -19,7 +19,7 @@
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
     <article id="r25-m1-025-pair-memory">
-      <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (PRLINK) · <a href="#r25-m1-025-pair-memory">Entry link</a></small>
+      <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/80">PR #80</a>) · <a href="#r25-m1-025-pair-memory">Entry link</a></small>
       <h2>Fill comparison (M1-025): the second run now reports its real peak memory</h2>
       <p>What changed since the last entry: when the 19 and 27&nbsp;mm fills run in one command, the second one reported far too little GPU memory. The driver had not yet returned the first run's memory when the second run took its starting point. The program now waits for that. All other recorded values and the capture curves are unchanged in a short 0.12&nbsp;s pair (revision 1495b1c, RTX A2000, f64, LLM-built).</p>
       <table>
