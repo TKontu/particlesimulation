@@ -18,6 +18,16 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-034-splash-data">
+      <small><time datetime="2026-12-12">12 Dec 2026</time> · Reference data (<a href="https://github.com/TKontu/particlesimulation/pull/90">PR #90</a>) · <a href="#r25-m1-034-splash-data">Entry link</a></small>
+      <h2>Splash collector (M1-034): the published test can be simulated, with four assumptions</h2>
+      <p>What changed since the last entry: the measured oil flows of Leprince et al. 2012 are now available as data. A disk or gear turns in an oil bath and throws oil through a window into a collector. No simulation was run.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/21305224a5a3a08ec13b3d599763d1e102bb9e05/validation/data/leprince_2012/flow.png" alt="Measured oil flow into the collector against speed for a smooth disk and a spur gear at several window heights, read from Leprince et al. 2012 and the 2011 thesis" style="max-width:100%;width:800px">
+      <p><strong>The paper alone is not enough:</strong> it omits the housing size and the shaft position. Three open theses from the same laboratory give them. Still missing are the outer size of the collector, how the oil level was set, how far it falls while the collector fills, and the exact housing size in 2012 (later sources differ by up to 11&nbsp;mm).</p>
+      <p><strong>Recommended first point:</strong> smooth disk, 1000&nbsp;rpm, oil at 20&nbsp;°C, 177.5&nbsp;mL/s measured. The tests repeat to 4.9&nbsp;mL/s on average (standard deviation). Estimated cost on an RTX 3090 for 3 simulated seconds: 12&nbsp;h at 2&nbsp;mm spacing, 35&nbsp;h at 1.5&nbsp;mm, 6&nbsp;days at 1&nbsp;mm.</p>
+      <p>A second, blind reading of 28 points agrees within the stated error. Both readings and all judgements are LLM-built. The paper has no torque data; the 2011 thesis has some for the same disk and oil, but at 4000&nbsp;rpm and deeper immersion.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/21305224a5a3a08ec13b3d599763d1e102bb9e05/validation/data/leprince_2012/README.md">README with gaps, method and licences</a>, <a href="https://github.com/TKontu/particlesimulation/blob/21305224a5a3a08ec13b3d599763d1e102bb9e05/validation/data/leprince_2012/flow_measured.csv">measured flows</a>, <a href="https://github.com/TKontu/particlesimulation/blob/21305224a5a3a08ec13b3d599763d1e102bb9e05/validation/data/leprince_2012/rig.csv">rig and oil</a>, <a href="https://github.com/TKontu/particlesimulation/blob/21305224a5a3a08ec13b3d599763d1e102bb9e05/validation/data/leprince_2012/churning_measured.csv">churning losses</a>. Feedback wanted: should we ask the authors for the collector size and the way the oil level was set before M1-035 starts?</p>
+    </article>
     <article id="r25-m1-028-reference-history">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/83">PR #83</a>) · <a href="#r25-m1-028-reference-history">Entry link</a></small>
       <h2>Dam break (M1-028): the DualSPHysics run does not settle whether our high later pressure is ours alone</h2>
