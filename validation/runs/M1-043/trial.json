@@ -1,0 +1,60 @@
+{
+ "made_by": "LLM-built (R25/A23)",
+ "t_s": 0.22001,
+ "unit": "1/s, + = the gap opens",
+ "regions": {
+  "0": {
+   "n": 34,
+   "shift_term": -0.826,
+   "shift_correction": 0.7674,
+   "rms_shift_term": 0.8604,
+   "rms_left_after_correction": 0.06103,
+   "gap_rate_now": -0.03954,
+   "with_wall_correction": -1.374,
+   "with_both": -0.6067,
+   "gap_mean": 0.07746,
+   "gap_sd": 0.003554,
+   "gap_sd_as_pressure_pa": 8857.0,
+   "gap_mean_as_pressure_pa": 193100.0,
+   "pressure_mean_pa": 4539.0
+  },
+  "1": {
+   "n": 39,
+   "shift_term": -0.5983,
+   "shift_correction": 0.5636,
+   "rms_shift_term": 0.6764,
+   "rms_left_after_correction": 0.04013,
+   "gap_rate_now": 0.3877,
+   "with_wall_correction": -0.8681,
+   "with_both": -0.3045,
+   "gap_mean": 0.06164,
+   "gap_sd": 0.00648,
+   "gap_sd_as_pressure_pa": 16150.0,
+   "gap_mean_as_pressure_pa": 153600.0,
+   "pressure_mean_pa": 4397.0
+  },
+  "far": {
+   "n": 163,
+   "shift_term": 0.2859,
+   "shift_correction": -0.2805,
+   "rms_shift_term": 0.8123,
+   "rms_left_after_correction": 0.01651,
+   "gap_rate_now": 0.1875,
+   "with_wall_correction": 0.1875,
+   "with_both": -0.09299,
+   "gap_mean": 0.02191,
+   "gap_sd": 0.00373,
+   "gap_sd_as_pressure_pa": 9298.0,
+   "gap_mean_as_pressure_pa": 54620.0,
+   "pressure_mean_pa": 3545.0
+  },
+  "free_surface": {
+   "n": 217,
+   "shift_term": -0.1518,
+   "shift_correction": 0.1316,
+   "rms_shift_term": 0.1775,
+   "rms_left_after_correction": 0.02372,
+   "mean_kernel_sum": 0.8678
+  }
+ }
+}

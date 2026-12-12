@@ -1,0 +1,45 @@
+{
+ "nom": {
+  "rc": 1,
+  "last_time_s": 0.45063401,
+  "states": 11,
+  "max_acceleration_error_m_s2": 1.7e-10,
+  "max_acceleration_m_s2": 3221.0,
+  "fluid_beyond_a_wall_most": 1,
+  "farthest_beyond_a_wall_mm": 0.4036
+ },
+ "p1e-6": {
+  "rc": 0,
+  "last_time_s": 0.56002897,
+  "states": 95,
+  "max_acceleration_error_m_s2": 1.7e-10,
+  "max_acceleration_m_s2": 3369.0,
+  "fluid_beyond_a_wall_most": 1,
+  "farthest_beyond_a_wall_mm": 0.4327,
+  "fluid": 72000,
+  "wall": 26880,
+  "steps": 16428,
+  "dt_s": 3.408990559528355e-05,
+  "max_speed_m_s": 4.30276674226183,
+  "wall_time_s": 2065.0,
+  "peak_device_bytes": 169869312,
+  "device": "NVIDIA RTX A2000 12GB"
+ },
+ "m2e-5": {
+  "rc": 0,
+  "last_time_s": 0.56001721,
+  "states": 95,
+  "max_acceleration_error_m_s2": 1.7e-10,
+  "max_acceleration_m_s2": 3526.0,
+  "fluid_beyond_a_wall_most": 2,
+  "farthest_beyond_a_wall_mm": 0.4886,
+  "fluid": 72000,
+  "wall": 26880,
+  "steps": 16428,
+  "dt_s": 3.4089189707981934e-05,
+  "max_speed_m_s": 4.735930286336231,
+  "wall_time_s": 1422.0,
+  "peak_device_bytes": 102760448,
+  "device": "NVIDIA RTX A2000 12GB"
+ }
+}

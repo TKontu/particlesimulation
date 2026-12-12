@@ -1,0 +1,1666 @@
+{
+ "made_by": "LLM-built (R25/A27, M1-047); rules in RULES.md; one run per setting; the accepted dam-break peak metric has failed and stays failed",
+ "words": {
+  "wall gap": "kept",
+  "pressure layer": "kept",
+  "wall force": "kept",
+  "liquid inside walls, jet": "cannot be told",
+  "hydrostatic": "kept",
+  "Couette": "kept",
+  "tank": "kept"
+ },
+ "criteria": {
+  "wall gap": {
+   "before": {
+    "mean": 0.0529,
+    "half_range": 0.0103
+   },
+   "after": {
+    "mean": -0.0013,
+    "half_range": 0.0048
+   },
+   "limit": 0.0265,
+   "word": "kept"
+  },
+  "pressure layer": {
+   "before": {
+    "mean": 0.1286,
+    "half_range": 0.0264,
+    "blocks": [
+     0.163,
+     0.1102,
+     0.1125
+    ]
+   },
+   "after": {
+    "mean": -0.004,
+    "half_range": 0.008,
+    "blocks": [
+     0.0048,
+     -0.0058,
+     -0.0111
+    ]
+   },
+   "limit": 0.065,
+   "word": "kept"
+  },
+  "wall force": {
+   "before": {
+    "mean": 1.0254,
+    "half_range": 0.0033,
+    "blocks": [
+     1.0269,
+     1.0214,
+     1.0279
+    ]
+   },
+   "after": {
+    "mean": 0.974,
+    "half_range": 0.0117,
+    "blocks": [
+     0.9632,
+     0.9722,
+     0.9866
+    ]
+   },
+   "limit": 0.05,
+   "word": "kept"
+  },
+  "liquid inside walls, jet": {
+   "before": {
+    "saved_times": 321,
+    "fluid_beyond_a_wall_most": 1,
+    "times_with_any": 5,
+    "at_end": 0,
+    "farthest_mm": 0.0847
+   },
+   "after": {
+    "saved_times": 321,
+    "fluid_beyond_a_wall_most": 11,
+    "times_with_any": 109,
+    "at_end": 10,
+    "farthest_mm": 1.2556
+   },
+   "word": "cannot be told"
+  },
+  "hydrostatic": {
+   "word": "kept",
+   "checks": [
+    {
+     "run": "hydrostatic",
+     "check": "largest pressure error at 0.25, 0.5, 0.75 H",
+     "limit": 0.02,
+     "before": {
+      "value": 0.0056,
+      "verdict": "pass"
+     },
+     "after": {
+      "value": 0.0064,
+      "verdict": "pass"
+     },
+     "word": "kept"
+    },
+    {
+     "run": "hydrostatic",
+     "check": "fastest particle at rest, m/s",
+     "limit": 0.0099,
+     "before": {
+      "value": 0.0,
+      "verdict": "pass"
+     },
+     "after": {
+      "value": 0.0,
+      "verdict": "pass"
+     },
+     "word": "kept"
+    },
+    {
+     "run": "hydrostatic",
+     "check": "particles lost",
+     "limit": 0,
+     "before": {
+      "value": 0,
+      "verdict": "pass"
+     },
+     "after": {
+      "value": 0,
+      "verdict": "pass"
+     },
+     "word": "kept"
+    }
+   ]
+  },
+  "Couette": {
+   "word": "kept",
+   "checks": [
+    {
+     "run": "couette",
+     "check": "largest profile error / (omega R1)",
+     "limit": 0.03,
+     "before": {
+      "value": 0.0023,
+      "verdict": "pass"
+     },
+     "after": {
+      "value": 0.0023,
+      "verdict": "pass"
+     },
+     "word": "kept"
+    },
+    {
+     "run": "couette",
+     "check": "inner torque error",
+     "limit": 0.03,
+     "before": {
+      "value": 0.0052,
+      "verdict": "pass"
+     },
+     "after": {
+      "value": 0.0052,
+      "verdict": "pass"
+     },
+     "word": "kept"
+    },
+    {
+     "run": "couette",
+     "check": "particles lost",
+     "limit": 0,
+     "before": {
+      "value": 0,
+      "verdict": "pass"
+     },
+     "after": {
+      "value": 0,
+      "verdict": "pass"
+     },
+     "word": "kept"
+    }
+   ]
+  },
+  "tank": {
+   "word": "kept",
+   "checks": [
+    {
+     "run": "tank_q55",
+     "check": "integrity checks failed, of 5",
+     "limit": 0,
+     "before": {
+      "value": 0,
+      "verdict": "pass"
+     },
+     "after": {
+      "value": 0,
+      "verdict": "pass"
+     },
+     "word": "kept"
+    },
+    {
+     "run": "tank_flood",
+     "check": "integrity checks failed, of 5",
+     "limit": 0,
+     "before": {
+      "value": 0,
+      "verdict": "pass"
+     },
+     "after": {
+      "value": 0,
+      "verdict": "pass"
+     },
+     "word": "kept"
+    },
+    {
+     "run": "tank_flood",
+     "check": "verdict at 160 mL/s",
+     "limit": "flooding",
+     "before": {
+      "value": "flooding",
+      "verdict": "pass"
+     },
+     "after": {
+      "value": "flooding",
+      "verdict": "pass"
+     },
+     "word": "kept"
+    }
+   ]
+  }
+ },
+ "dam_break": {
+  "nom": {
+   "run": {
+    "rc": 1,
+    "last_time_s": 0.4506,
+    "states": 11,
+    "max_acceleration_error_m_s2": 0.0,
+    "max_acceleration_m_s2": 3221.0,
+    "fluid_beyond_a_wall_most": 1,
+    "farthest_beyond_a_wall_mm": 0.4036
+   },
+   "stopped": true,
+   "walls": "kept",
+   "before": {
+    "arrival_s": 0.4418,
+    "windows": {
+     "0-10": {
+      "over_measured_median": {
+       "box_5mm": {
+        "reading": 0.0,
+        "push": 0.0147
+       },
+       "box_10mm": {
+        "reading": 6.1941,
+        "push": 0.1751
+       },
+       "box_15mm": {
+        "reading": 5.0132,
+        "push": 0.1828
+       },
+       "wall_patch_10mm": {
+        "reading": 6.1941,
+        "push": 0.1807
+       },
+       "box_10mm_with_dissipation": {
+        "reading": 6.1941,
+        "push": 0.1971
+       },
+       "line_probe": {
+        "reading": 6.4662,
+        "push": 0.1828
+       },
+       "area_probe": {
+        "reading": 4.3824,
+        "push": 0.1239
+       }
+      },
+      "share_of_the_excess": 1.1588,
+      "density_10mm_box": 0.3445,
+      "balance_40x10mm_mb": {
+       "wall": 14.0014,
+       "needed": 16.2842
+      }
+     },
+     "10-87": {
+      "over_measured_median": {
+       "box_5mm": {
+        "reading": 1.1527,
+        "push": 0.2787
+       },
+       "box_10mm": {
+        "reading": 1.6159,
+        "push": 0.4178
+       },
+       "box_15mm": {
+        "reading": 1.5428,
+        "push": 0.4292
+       },
+       "wall_patch_10mm": {
+        "reading": 1.6159,
+        "push": 0.4101
+       },
+       "box_10mm_with_dissipation": {
+        "reading": 1.6159,
+        "push": 0.4316
+       },
+       "line_probe": {
+        "reading": 1.6773,
+        "push": 0.4337
+       },
+       "area_probe": {
+        "reading": 1.7716,
+        "push": 0.4581
+       }
+      },
+      "share_of_the_excess": 1.9453,
+      "density_10mm_box": 0.6346,
+      "balance_40x10mm_mb": {
+       "wall": 18.2812,
+       "needed": 17.9434
+      }
+     },
+     "10-88": {
+      "over_measured_median": {
+       "box_5mm": {
+        "reading": 1.1529,
+        "push": 0.2801
+       },
+       "box_10mm": {
+        "reading": 1.6119,
+        "push": 0.4182
+       },
+       "box_15mm": {
+        "reading": 1.5392,
+        "push": 0.4298
+       },
+       "wall_patch_10mm": {
+        "reading": 1.6119,
+        "push": 0.4105
+       },
+       "box_10mm_with_dissipation": {
+        "reading": 1.6119,
+        "push": 0.4318
+       },
+       "line_probe": {
+        "reading": 1.6731,
+        "push": 0.434
+       },
+       "area_probe": {
+        "reading": 1.7668,
+        "push": 0.4583
+       }
+      },
+      "share_of_the_excess": 1.9508,
+      "density_10mm_box": 0.6354,
+      "balance_40x10mm_mb": {
+       "wall": 18.225,
+       "needed": 17.8936
+      }
+     }
+    },
+    "line_probe": {
+     "0-10": 6.4662,
+     "10-87": 1.6773,
+     "10-88": 1.6731
+    }
+   },
+   "after": {
+    "arrival_s": 0.4461,
+    "windows": {},
+    "line_probe": {}
+   }
+  },
+  "p1e-6": {
+   "run": {
+    "rc": 0,
+    "last_time_s": 0.56,
+    "states": 95,
+    "max_acceleration_error_m_s2": 0.0,
+    "max_acceleration_m_s2": 3369.0,
+    "fluid_beyond_a_wall_most": 1,
+    "farthest_beyond_a_wall_mm": 0.4327,
+    "fluid": 72000,
+    "wall": 26880,
+    "steps": 16428,
+    "dt_s": 0.0,
+    "max_speed_m_s": 4.3028,
+    "wall_time_s": 2065.0,
+    "peak_device_bytes": 169869312,
+    "device": "NVIDIA RTX A2000 12GB"
+   },
+   "stopped": false,
+   "walls": "kept",
+   "before": {
+    "arrival_s": 0.4433,
+    "windows": {
+     "0-10": {
+      "over_measured_median": {
+       "box_5mm": {
+        "reading": 0.0,
+        "push": 0.0137
+       },
+       "box_10mm": {
+        "reading": 3.9348,
+        "push": 0.1376
+       },
+       "box_15mm": {
+        "reading": 4.8429,
+        "push": 0.1784
+       },
+       "wall_patch_10mm": {
+        "reading": 3.9348,
+        "push": 0.1448
+       },
+       "box_10mm_with_dissipation": {
+        "reading": 3.9348,
+        "push": 0.156
+       },
+       "line_probe": {
+        "reading": 5.5763,
+        "push": 0.195
+       },
+       "area_probe": {
+        "reading": 5.501,
+        "push": 0.1923
+       }
+      },
+      "share_of_the_excess": 1.2939,
+      "density_10mm_box": 0.3521,
+      "balance_40x10mm_mb": {
+       "wall": 11.6047,
+       "needed": 14.7134
+      }
+     },
+     "10-87": {
+      "over_measured_median": {
+       "box_5mm": {
+        "reading": 1.254,
+        "push": 0.2467
+       },
+       "box_10mm": {
+        "reading": 1.6942,
+        "push": 0.4144
+       },
+       "box_15mm": {
+        "reading": 1.6173,
+        "push": 0.4318
+       },
+       "wall_patch_10mm": {
+        "reading": 1.6942,
+        "push": 0.4084
+       },
+       "box_10mm_with_dissipation": {
+        "reading": 1.6942,
+        "push": 0.4262
+       },
+       "line_probe": {
+        "reading": 1.7627,
+        "push": 0.4311
+       },
+       "area_probe": {
+        "reading": 1.7941,
+        "push": 0.4388
+       }
+      },
+      "share_of_the_excess": 1.8436,
+      "density_10mm_box": 0.622,
+      "balance_40x10mm_mb": {
+       "wall": 17.7519,
+       "needed": 17.4784
+      }
+     },
+     "10-88": {
+      "over_measured_median": {
+       "box_5mm": {
+        "reading": 1.2546,
+        "push": 0.2484
+       },
+       "box_10mm": {
+        "reading": 1.6907,
+        "push": 0.4148
+       },
+       "box_15mm": {
+        "reading": 1.6137,
+        "push": 0.4323
+       },
+       "wall_patch_10mm": {
+        "reading": 1.6907,
+        "push": 0.4087
+       },
+       "box_10mm_with_dissipation": {
+        "reading": 1.6907,
+        "push": 0.4265
+       },
+       "line_probe": {
+        "reading": 1.7587,
+        "push": 0.4315
+       },
+       "area_probe": {
+        "reading": 1.7897,
+        "push": 0.4391
+       }
+      },
+      "share_of_the_excess": 1.8472,
+      "density_10mm_box": 0.6228,
+      "balance_40x10mm_mb": {
+       "wall": 17.6967,
+       "needed": 17.4362
+      }
+     }
+    },
+    "line_probe": {
+     "0-10": 5.5763,
+     "10-87": 1.7627,
+     "10-88": 1.7587
+    }
+   },
+   "after": {
+    "arrival_s": 0.4463,
+    "windows": {
+     "0-10": {
+      "over_measured_median": {
+       "box_5mm": {
+        "reading": 0.0,
+        "push": 0.0076
+       },
+       "box_10mm": {
+        "reading": 1.3413,
+        "push": 0.2633
+       },
+       "box_15mm": {
+        "reading": 1.4764,
+        "push": 0.3081
+       },
+       "wall_patch_10mm": {
+        "reading": 1.3413,
+        "push": 0.2738
+       },
+       "box_10mm_with_dissipation": {
+        "reading": 1.3413,
+        "push": 0.2855
+       },
+       "line_probe": {
+        "reading": 1.5635,
+        "push": 0.3069
+       },
+       "area_probe": {
+        "reading": 1.4415,
+        "push": 0.2829
+       }
+      },
+      "share_of_the_excess": 3.1583,
+      "density_10mm_box": 0.3458,
+      "balance_40x10mm_mb": {
+       "wall": 20.5197,
+       "needed": 22.0293
+      }
+     },
+     "10-87": {
+      "over_measured_median": {
+       "box_5mm": {
+        "reading": 1.1192,
+        "push": 0.2789
+       },
+       "box_10mm": {
+        "reading": 1.4207,
+        "push": 0.3982
+       },
+       "box_15mm": {
+        "reading": 1.323,
+        "push": 0.4105
+       },
+       "wall_patch_10mm": {
+        "reading": 1.4207,
+        "push": 0.386
+       },
+       "box_10mm_with_dissipation": {
+        "reading": 1.4207,
+        "push": 0.4109
+       },
+       "line_probe": {
+        "reading": 1.4711,
+        "push": 0.4123
+       },
+       "area_probe": {
+        "reading": 1.4459,
+        "push": 0.4053
+       }
+      },
+      "share_of_the_excess": 2.4303,
+      "density_10mm_box": 0.6506,
+      "balance_40x10mm_mb": {
+       "wall": 17.1283,
+       "needed": 17.2256
+      }
+     }
+    },
+    "line_probe": {
+     "0-10": 1.5635,
+     "10-87": 1.4711,
+     "10-88": 1.468
+    }
+   }
+  },
+  "m2e-5": {
+   "run": {
+    "rc": 0,
+    "last_time_s": 0.56,
+    "states": 95,
+    "max_acceleration_error_m_s2": 0.0,
+    "max_acceleration_m_s2": 3526.0,
+    "fluid_beyond_a_wall_most": 2,
+    "farthest_beyond_a_wall_mm": 0.4886,
+    "fluid": 72000,
+    "wall": 26880,
+    "steps": 16428,
+    "dt_s": 0.0,
+    "max_speed_m_s": 4.7359,
+    "wall_time_s": 1422.0,
+    "peak_device_bytes": 102760448,
+    "device": "NVIDIA RTX A2000 12GB"
+   },
+   "stopped": false,
+   "walls": "kept",
+   "before": {
+    "arrival_s": 0.4429,
+    "windows": {
+     "0-10": {
+      "over_measured_median": {
+       "box_5mm": {
+        "reading": 0.0839,
+        "push": 0.0267
+       },
+       "box_10mm": {
+        "reading": 4.122,
+        "push": 0.2339
+       },
+       "box_15mm": {
+        "reading": 3.8442,
+        "push": 0.2383
+       },
+       "wall_patch_10mm": {
+        "reading": 4.122,
+        "push": 0.243
+       },
+       "box_10mm_with_dissipation": {
+        "reading": 4.122,
+        "push": 0.2596
+       },
+       "line_probe": {
+        "reading": 4.8748,
+        "push": 0.2766
+       },
+       "area_probe": {
+        "reading": 4.6092,
+        "push": 0.2616
+       }
+      },
+      "share_of_the_excess": 1.2454,
+      "density_10mm_box": 0.3652,
+      "balance_40x10mm_mb": {
+       "wall": 18.6809,
+       "needed": 22.9196
+      }
+     },
+     "10-87": {
+      "over_measured_median": {
+       "box_5mm": {
+        "reading": 1.3,
+        "push": 0.271
+       },
+       "box_10mm": {
+        "reading": 1.5201,
+        "push": 0.4009
+       },
+       "box_15mm": {
+        "reading": 1.5188,
+        "push": 0.419
+       },
+       "wall_patch_10mm": {
+        "reading": 1.5201,
+        "push": 0.3909
+       },
+       "box_10mm_with_dissipation": {
+        "reading": 1.5201,
+        "push": 0.4128
+       },
+       "line_probe": {
+        "reading": 1.5795,
+        "push": 0.4166
+       },
+       "area_probe": {
+        "reading": 1.6451,
+        "push": 0.4339
+       }
+      },
+      "share_of_the_excess": 2.1519,
+      "density_10mm_box": 0.6271,
+      "balance_40x10mm_mb": {
+       "wall": 17.293,
+       "needed": 16.8871
+      }
+     },
+     "10-88": {
+      "over_measured_median": {
+       "box_5mm": {
+        "reading": 1.2997,
+        "push": 0.2728
+       },
+       "box_10mm": {
+        "reading": 1.5178,
+        "push": 0.4015
+       },
+       "box_15mm": {
+        "reading": 1.5161,
+        "push": 0.4197
+       },
+       "wall_patch_10mm": {
+        "reading": 1.5178,
+        "push": 0.3915
+       },
+       "box_10mm_with_dissipation": {
+        "reading": 1.5178,
+        "push": 0.4133
+       },
+       "line_probe": {
+        "reading": 1.5769,
+        "push": 0.4172
+       },
+       "area_probe": {
+        "reading": 1.642,
+        "push": 0.4344
+       }
+      },
+      "share_of_the_excess": 2.1558,
+      "density_10mm_box": 0.628,
+      "balance_40x10mm_mb": {
+       "wall": 17.2501,
+       "needed": 16.8449
+      }
+     }
+    },
+    "line_probe": {
+     "0-10": 4.8748,
+     "10-87": 1.5795,
+     "10-88": 1.5769
+    }
+   },
+   "after": {
+    "arrival_s": 0.4467,
+    "windows": {
+     "0-10": {
+      "over_measured_median": {
+       "box_5mm": {
+        "reading": 0.0,
+        "push": 0.007
+       },
+       "box_10mm": {
+        "reading": 2.2062,
+        "push": 0.2424
+       },
+       "box_15mm": {
+        "reading": 1.5278,
+        "push": 0.2991
+       },
+       "wall_patch_10mm": {
+        "reading": 2.2062,
+        "push": 0.2659
+       },
+       "box_10mm_with_dissipation": {
+        "reading": 2.2062,
+        "push": 0.2631
+       },
+       "line_probe": {
+        "reading": 1.8197,
+        "push": 0.1999
+       },
+       "area_probe": {
+        "reading": 1.6075,
+        "push": 0.1766
+       }
+      },
+      "share_of_the_excess": 1.6281,
+      "density_10mm_box": 0.3416,
+      "balance_40x10mm_mb": {
+       "wall": 20.2891,
+       "needed": 19.4726
+      }
+     },
+     "10-87": {
+      "over_measured_median": {
+       "box_5mm": {
+        "reading": 1.0592,
+        "push": 0.2895
+       },
+       "box_10mm": {
+        "reading": 1.3542,
+        "push": 0.3953
+       },
+       "box_15mm": {
+        "reading": 1.2714,
+        "push": 0.4068
+       },
+       "wall_patch_10mm": {
+        "reading": 1.3542,
+        "push": 0.3869
+       },
+       "box_10mm_with_dissipation": {
+        "reading": 1.3542,
+        "push": 0.407
+       },
+       "line_probe": {
+        "reading": 1.4513,
+        "push": 0.4237
+       },
+       "area_probe": {
+        "reading": 1.3977,
+        "push": 0.408
+       }
+      },
+      "share_of_the_excess": 2.7072,
+      "density_10mm_box": 0.6499,
+      "balance_40x10mm_mb": {
+       "wall": 17.1363,
+       "needed": 17.1817
+      }
+     }
+    },
+    "line_probe": {
+     "0-10": 1.8197,
+     "10-87": 1.4513,
+     "10-88": 1.4482
+    }
+   }
+  }
+ },
+ "jet": {
+  "base": {
+   "run": {
+    "rc": 0,
+    "last_time_s": 0.32,
+    "fluid": 48000,
+    "wall": 77280,
+    "steps": 9387,
+    "dt_s": 0.0,
+    "max_speed_m_s": 5.8421,
+    "wall_time_s": 886.0,
+    "peak_device_bytes": 347209728,
+    "device": "NVIDIA RTX A2000 12GB"
+   },
+   "stopped": false,
+   "reaches_window_end": true,
+   "level": true,
+   "why": [],
+   "incoming": {
+    "speed_m_s": 2.7987,
+    "speed_spread": 0.0006,
+    "mean_u2_over_core_u2": 0.9993,
+    "momentum_flux_N_m": 779.7767,
+    "p_mean_mb": -3.9256,
+    "p_range_mb": [
+     -39.2841,
+     0.1047
+    ],
+    "frames": 16,
+    "thickness_mm": 99.9219,
+    "tail_distance_at_end_mm": 377.6,
+    "steady": true
+   },
+   "incoming_pressure_in_window": 0.002,
+   "stagnation_mb": 39.0463,
+   "axis_mean_mb": 45.391,
+   "axis_excess": {
+    "mean": 0.1644,
+    "half_range": 0.0265,
+    "blocks": [
+     0.1985,
+     0.1494,
+     0.1455
+    ]
+   },
+   "layer": {
+    "mean": 0.1286,
+    "half_range": 0.0264,
+    "blocks": [
+     0.163,
+     0.1102,
+     0.1125
+    ]
+   },
+   "head_far": {
+    "mean": 1.027,
+    "half_range": 0.006,
+    "blocks": [
+     1.035,
+     1.0229,
+     1.0232
+    ]
+   },
+   "head_by_spacing": [
+    1.1685,
+    1.1427,
+    1.077,
+    1.0661,
+    1.0487,
+    1.0394,
+    1.0372,
+    1.0289
+   ],
+   "force_clamped": {
+    "mean": 1.0254,
+    "half_range": 0.0033,
+    "blocks": [
+     1.0269,
+     1.0214,
+     1.0279
+    ]
+   },
+   "oscillation": {
+    "std_mb": 1.256,
+    "std_5ms_mean_mb": 1.0654
+   },
+   "order": {},
+   "gap": {
+    "box_density_near": {
+     "mean": 0.9275,
+     "half_range": 0.0061
+    },
+    "box_density_far": {
+     "mean": 0.9779,
+     "half_range": 0.0036
+    },
+    "wall_gap": {
+     "gap": {
+      "mean": 0.0522,
+      "half_range": 0.0091
+     },
+     "not_followed": 0.0,
+     "part_of_region_counted_from_0.06_s": {
+      "mean": 0.2873,
+      "half_range": 0.1687
+     },
+     "shares": {
+      "f_history": {
+       "mean": 0.3146,
+       "half_range": 0.1579,
+       "amount": 0.0164,
+       "verdict": "not the main source"
+      },
+      "a": {
+       "mean": 0.1118,
+       "half_range": 0.003,
+       "amount": 0.0058,
+       "verdict": "not the main source"
+      },
+      "b": {
+       "mean": -0.6441,
+       "half_range": 0.068,
+       "amount": -0.0336,
+       "verdict": "works against the gap"
+      },
+      "c": {
+       "mean": -0.1187,
+       "half_range": 0.0149,
+       "amount": -0.0062,
+       "verdict": "works against the gap"
+      },
+      "d": {
+       "mean": -0.7074,
+       "half_range": 0.1103,
+       "amount": -0.0369,
+       "verdict": "works against the gap"
+      },
+      "t": {
+       "mean": 0.0315,
+       "half_range": 0.0036,
+       "amount": 0.0016,
+       "verdict": "not the main source"
+      },
+      "e": {
+       "mean": 2.051,
+       "half_range": 0.0478,
+       "amount": 0.107,
+       "verdict": "main source"
+      },
+      "entry": {
+       "mean": -0.0383,
+       "half_range": 0.079,
+       "amount": -0.002
+      },
+      "unexplained": {
+       "mean": -0.0,
+       "half_range": 0.0,
+       "amount": -0.0
+      }
+     },
+     "e_parts": {
+      "e_ghost": {
+       "mean": 2.051,
+       "half_range": 0.0478
+      },
+      "e_jump": {
+       "mean": -0.0,
+       "half_range": 0.0
+      }
+     },
+     "terms_before_0.06_s_of_the_particles_counted_from_there": {
+      "a": 0.0004,
+      "b": 0.0142,
+      "c": 0.0025,
+      "d": 0.0042,
+      "e_ghost": 0.0,
+      "e_jump": 0.0,
+      "t": 0.0006
+     },
+     "box_value": {
+      "mean": 0.0529,
+      "half_range": 0.0103
+     },
+     "g_over_box": 0.9862
+    },
+    "whole_jet_gap": {
+     "gap": {
+      "mean": 0.0213,
+      "half_range": 0.0031
+     },
+     "not_followed": 0.0,
+     "part_of_region_counted_from_0.06_s": {
+      "mean": 0.0,
+      "half_range": 0.0
+     },
+     "shares": {
+      "f_history": {
+       "mean": 0.5634,
+       "half_range": 0.0142,
+       "amount": 0.012,
+       "verdict": "main source"
+      },
+      "a": {
+       "mean": -0.0064,
+       "half_range": 0.0012,
+       "amount": -0.0001,
+       "verdict": "works against the gap"
+      },
+      "b": {
+       "mean": -0.169,
+       "half_range": 0.0275,
+       "amount": -0.0036,
+       "verdict": "works against the gap"
+      },
+      "c": {
+       "mean": -0.0311,
+       "half_range": 0.0056,
+       "amount": -0.0007,
+       "verdict": "works against the gap"
+      },
+      "d": {
+       "mean": 0.616,
+       "half_range": 0.1525,
+       "amount": 0.0131,
+       "verdict": "undecided"
+      },
+      "t": {
+       "mean": 0.0271,
+       "half_range": 0.0006,
+       "amount": 0.0006,
+       "verdict": "not the main source"
+      },
+      "e": {
+       "mean": 0.0,
+       "half_range": 0.0,
+       "amount": 0.0,
+       "verdict": "not the main source"
+      },
+      "unexplained": {
+       "mean": -0.0,
+       "half_range": 0.0,
+       "amount": -0.0
+      }
+     },
+     "e_parts": {
+      "e_ghost": {
+       "mean": 0.0,
+       "half_range": 0.0
+      },
+      "e_jump": {
+       "mean": 0.0,
+       "half_range": 0.0
+      }
+     },
+     "terms_before_0.06_s": {
+      "a": 0.0,
+      "b": -0.0002,
+      "c": -0.0,
+      "d": 0.0122,
+      "e_ghost": 0.0,
+      "e_jump": 0.0,
+      "t": -0.0,
+      "g_at_0": 0.0
+     },
+     "box_value": {
+      "mean": 0.0223,
+      "half_range": 0.0037
+     },
+     "g_over_box": 0.9525
+    }
+   },
+   "walls": {
+    "saved_times": 321,
+    "fluid_beyond_a_wall_most": 1,
+    "times_with_any": 5,
+    "at_end": 0,
+    "farthest_mm": 0.0847
+   },
+   "pairs": {
+    "layer_full_state": {
+     "mean": 0.1291,
+     "half_range": 0.0262,
+     "blocks": [
+      0.164,
+      0.1117,
+      0.1116
+     ]
+    },
+    "layer_left_by_push": {
+     "mean": -0.0136,
+     "half_range": 0.0193,
+     "blocks": [
+      -0.0368,
+      -0.0058,
+      0.0017
+     ]
+    },
+    "layer_left_by_push_and_dissipation": {
+     "mean": -0.0146,
+     "half_range": 0.0193,
+     "blocks": [
+      -0.0377,
+      -0.0068,
+      0.0008
+     ]
+    },
+    "H1": {
+     "share_by_push": {
+      "mean": 1.0871,
+      "half_range": 0.12,
+      "blocks": [
+       1.2246,
+       1.0519,
+       0.9847
+      ]
+     },
+     "share_by_density_alone": {
+      "mean": 0.95,
+      "half_range": 0.0159,
+      "blocks": [
+       0.9358,
+       0.9676,
+       0.9467
+      ]
+     },
+     "density_near": {
+      "mean": 0.9275,
+      "half_range": 0.0061,
+      "blocks": [
+       0.9196,
+       0.9312,
+       0.9318
+      ]
+     },
+     "density_far": {
+      "mean": 0.9779,
+      "half_range": 0.0036,
+      "blocks": [
+       0.9825,
+       0.9759,
+       0.9753
+      ]
+     },
+     "sparser_near_the_wall": true,
+     "verdict": "explains at least half"
+    },
+    "H4": {
+     "signed_share": {
+      "mean": 0.0075,
+      "half_range": 0.0021,
+      "blocks": [
+       0.0052,
+       0.0094,
+       0.0079
+      ]
+     },
+     "dissipation_over_stagnation_near": 0.0034,
+     "dissipation_over_stagnation_far": 0.0043,
+     "verdict": "not the main cause"
+    },
+    "by_spacing": {
+     "head": [
+      1.1737,
+      1.1414,
+      1.0771,
+      1.0663,
+      1.0496,
+      1.0421,
+      1.0402,
+      1.0324,
+      1.0285
+     ],
+     "head_by_push": [
+      0.9724,
+      0.9839,
+      0.9814,
+      0.9765,
+      0.9794,
+      0.9851,
+      0.9726,
+      0.9886,
+      0.9918
+     ],
+     "density": [
+      0.921,
+      0.9341,
+      0.9518,
+      0.9623,
+      0.9684,
+      0.9723,
+      0.9743,
+      0.9769,
+      0.9779
+     ]
+    }
+   },
+   "wall_push_within_10mm_over_stagnation": {
+    "mean": 0.9735,
+    "half_range": 0.0062,
+    "blocks": [
+     0.9692,
+     0.9697,
+     0.9815
+    ]
+   }
+  },
+  "walldens": {
+   "run": {
+    "rc": 0,
+    "last_time_s": 0.32,
+    "fluid": 48000,
+    "wall": 77280,
+    "steps": 9387,
+    "dt_s": 0.0,
+    "max_speed_m_s": 5.6554,
+    "wall_time_s": 1309.0,
+    "peak_device_bytes": 136314880,
+    "device": "NVIDIA RTX A2000 12GB"
+   },
+   "stopped": false,
+   "reaches_window_end": true,
+   "level": true,
+   "why": [],
+   "incoming": {
+    "speed_m_s": 2.7986,
+    "speed_spread": 0.0006,
+    "mean_u2_over_core_u2": 0.9993,
+    "momentum_flux_N_m": 780.6798,
+    "p_mean_mb": -0.0882,
+    "p_range_mb": [
+     -2.2229,
+     0.1393
+    ],
+    "frames": 16,
+    "thickness_mm": 100.0469,
+    "tail_distance_at_end_mm": 377.6,
+    "steady": true
+   },
+   "incoming_pressure_in_window": 0.002,
+   "stagnation_mb": 39.044,
+   "axis_mean_mb": 40.1034,
+   "axis_excess": {
+    "mean": 0.0291,
+    "half_range": 0.0052,
+    "blocks": [
+     0.0347,
+     0.0281,
+     0.0244
+    ]
+   },
+   "layer": {
+    "mean": -0.004,
+    "half_range": 0.008,
+    "blocks": [
+     0.0048,
+     -0.0058,
+     -0.0111
+    ]
+   },
+   "head_far": {
+    "mean": 1.0277,
+    "half_range": 0.0083,
+    "blocks": [
+     1.0186,
+     1.0353,
+     1.0291
+    ]
+   },
+   "head_by_spacing": [
+    1.0234,
+    1.0239,
+    1.0272,
+    1.0241,
+    1.0225,
+    1.0246,
+    1.0244,
+    1.0203
+   ],
+   "force_clamped": {
+    "mean": 0.974,
+    "half_range": 0.0117,
+    "blocks": [
+     0.9632,
+     0.9722,
+     0.9866
+    ]
+   },
+   "oscillation": {
+    "std_mb": 0.9319,
+    "std_5ms_mean_mb": 0.5108
+   },
+   "order": {},
+   "gap": {
+    "box_density_near": {
+     "mean": 0.9768,
+     "half_range": 0.0019
+    },
+    "box_density_far": {
+     "mean": 0.9755,
+     "half_range": 0.0063
+    },
+    "wall_gap": {
+     "gap": {
+      "mean": -0.0011,
+      "half_range": 0.0032
+     },
+     "not_followed": 0.0,
+     "part_of_region_counted_from_0.06_s": {
+      "mean": 0.4519,
+      "half_range": 0.2819
+     },
+     "shares": {
+      "f_history": {
+       "mean": -7.543,
+       "half_range": 6.218,
+       "amount": 0.0081,
+       "verdict": "works against the gap"
+      },
+      "a": {
+       "mean": 0.3766,
+       "half_range": 0.139,
+       "amount": -0.0004,
+       "verdict": "undecided"
+      },
+      "b": {
+       "mean": 9.36,
+       "half_range": 1.496,
+       "amount": -0.0101,
+       "verdict": "main source"
+      },
+      "c": {
+       "mean": 1.837,
+       "half_range": 0.3046,
+       "amount": -0.002,
+       "verdict": "main source"
+      },
+      "d": {
+       "mean": -8.179,
+       "half_range": 5.982,
+       "amount": 0.0088,
+       "verdict": "works against the gap"
+      },
+      "t": {
+       "mean": -1.352,
+       "half_range": 0.1983,
+       "amount": 0.0015,
+       "verdict": "works against the gap"
+      },
+      "e": {
+       "mean": -0.0,
+       "half_range": 0.0,
+       "amount": 0.0,
+       "verdict": "works against the gap"
+      },
+      "entry": {
+       "mean": 6.5,
+       "half_range": 3.906,
+       "amount": -0.007
+      },
+      "unexplained": {
+       "mean": 0.0,
+       "half_range": 0.0,
+       "amount": -0.0
+      }
+     },
+     "e_parts": {
+      "e_ghost": {
+       "mean": -0.0,
+       "half_range": 0.0
+      },
+      "e_jump": {
+       "mean": 0.0,
+       "half_range": 0.0
+      }
+     },
+     "terms_before_0.06_s_of_the_particles_counted_from_there": {
+      "a": -0.0005,
+      "b": -0.0047,
+      "c": -0.0009,
+      "d": 0.023,
+      "e_ghost": -0.0,
+      "e_jump": 0.0,
+      "t": 0.0007
+     },
+     "box_value": {
+      "mean": -0.0013,
+      "half_range": 0.0048
+     },
+     "g_over_box": 0.8405,
+     "fall_against_base_box": {
+      "share": 1.024,
+      "uncertainty": 0.2845,
+      "word": "falls by at least half"
+     },
+     "fall_against_base_g": {
+      "share": 1.021,
+      "uncertainty": 0.2359,
+      "word": "falls by at least half"
+     }
+    },
+    "whole_jet_gap": {
+     "gap": {
+      "mean": 0.0234,
+      "half_range": 0.0055
+     },
+     "not_followed": 0.0,
+     "part_of_region_counted_from_0.06_s": {
+      "mean": 0.0,
+      "half_range": 0.0
+     },
+     "shares": {
+      "f_history": {
+       "mean": 0.521,
+       "half_range": 0.0044,
+       "amount": 0.0122,
+       "verdict": "main source"
+      },
+      "a": {
+       "mean": -0.0055,
+       "half_range": 0.0004,
+       "amount": -0.0001,
+       "verdict": "works against the gap"
+      },
+      "b": {
+       "mean": -0.133,
+       "half_range": 0.0157,
+       "amount": -0.0031,
+       "verdict": "works against the gap"
+      },
+      "c": {
+       "mean": -0.0241,
+       "half_range": 0.0029,
+       "amount": -0.0006,
+       "verdict": "works against the gap"
+      },
+      "d": {
+       "mean": 0.6171,
+       "half_range": 0.2116,
+       "amount": 0.0145,
+       "verdict": "undecided"
+      },
+      "t": {
+       "mean": 0.0244,
+       "half_range": 0.0004,
+       "amount": 0.0006,
+       "verdict": "not the main source"
+      },
+      "e": {
+       "mean": 0.0,
+       "half_range": 0.0,
+       "amount": 0.0,
+       "verdict": "not the main source"
+      },
+      "unexplained": {
+       "mean": 0.0,
+       "half_range": 0.0,
+       "amount": 0.0
+      }
+     },
+     "e_parts": {
+      "e_ghost": {
+       "mean": 0.0,
+       "half_range": 0.0
+      },
+      "e_jump": {
+       "mean": 0.0,
+       "half_range": 0.0
+      }
+     },
+     "terms_before_0.06_s": {
+      "a": -0.0,
+      "b": -0.0,
+      "c": -0.0,
+      "d": 0.0123,
+      "e_ghost": 0.0,
+      "e_jump": 0.0,
+      "t": -0.0,
+      "g_at_0": 0.0
+     },
+     "box_value": {
+      "mean": 0.0248,
+      "half_range": 0.0064
+     },
+     "g_over_box": 0.9455,
+     "fall_against_base_box": {
+      "share": -0.1107,
+      "uncertainty": 0.453,
+      "word": "does not fall by half"
+     },
+     "fall_against_base_g": {
+      "share": -0.1026,
+      "uncertainty": 0.4056,
+      "word": "does not fall by half"
+     }
+    }
+   },
+   "walls": {
+    "saved_times": 321,
+    "fluid_beyond_a_wall_most": 11,
+    "times_with_any": 109,
+    "at_end": 10,
+    "farthest_mm": 1.2556
+   },
+   "pairs": {
+    "layer_full_state": {
+     "mean": -0.001,
+     "half_range": 0.0047,
+     "blocks": [
+      0.0047,
+      -0.0031,
+      -0.0046
+     ]
+    },
+    "layer_left_by_push": {
+     "mean": -0.0055,
+     "half_range": 0.0159,
+     "blocks": [
+      -0.0111,
+      -0.0185,
+      0.0132
+     ]
+    },
+    "layer_left_by_push_and_dissipation": {
+     "mean": -0.0052,
+     "half_range": 0.0164,
+     "blocks": [
+      -0.0111,
+      -0.0186,
+      0.0142
+     ]
+    },
+    "H1": {
+     "share_by_push": {
+      "mean": 0.7539,
+      "half_range": 4.417,
+      "blocks": [
+       3.3548,
+       -4.9636,
+       3.8705
+      ]
+     },
+     "share_by_density_alone": {
+      "mean": 0.8972,
+      "half_range": 1.6821,
+      "blocks": [
+       2.5455,
+       -0.8188,
+       0.9647
+      ]
+     },
+     "density_near": {
+      "mean": 0.9768,
+      "half_range": 0.0019,
+      "blocks": [
+       0.9776,
+       0.9782,
+       0.9744
+      ]
+     },
+     "density_far": {
+      "mean": 0.9755,
+      "half_range": 0.0063,
+      "blocks": [
+       0.9812,
+       0.9767,
+       0.9687
+      ]
+     },
+     "sparser_near_the_wall": false,
+     "verdict": "undecided"
+    },
+    "H4": {
+     "signed_share": {
+      "mean": 0.0654,
+      "half_range": 0.1101,
+      "blocks": [
+       0.0094,
+       -0.0167,
+       0.2035
+      ]
+     },
+     "dissipation_over_stagnation_near": 0.0046,
+     "dissipation_over_stagnation_far": 0.0043,
+     "verdict": "not the main cause"
+    },
+    "by_spacing": {
+     "head": [
+      1.0257,
+      1.0279,
+      1.0253,
+      1.025,
+      1.0247,
+      1.0274,
+      1.0273,
+      1.0223,
+      1.0278
+     ],
+     "head_by_push": [
+      0.9701,
+      0.9723,
+      0.9807,
+      0.9808,
+      0.9843,
+      0.9705,
+      0.9891,
+      0.9726,
+      0.9766
+     ],
+     "density": [
+      0.976,
+      0.9776,
+      0.9783,
+      0.9786,
+      0.9789,
+      0.9781,
+      0.9782,
+      0.9787,
+      0.9755
+     ]
+    }
+   },
+   "wall_push_within_10mm_over_stagnation": {
+    "mean": 0.9704,
+    "half_range": 0.0127,
+    "blocks": [
+     0.963,
+     0.9868,
+     0.9614
+    ]
+   }
+  }
+ }
+}
