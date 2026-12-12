@@ -1,0 +1,251 @@
+{
+ "basis": "LLM-built (R25/A10, M1-027) reading of Lobovsky et al. 2014 (arXiv:1308.0115) Fig. 20; sensor 1, H = 300 mm, 100 tests; pointwise curves in absolute time from the gate signal",
+ "pdf_sha256": "728f41739f61e6d8a6d68a6d481dbdeb701b003332188e01416775a6a87c0509",
+ "rho_g_H_mb": 29.342,
+ "sqrt_H_over_g_ms": 174.874,
+ "pixel": {
+  "ms": 0.0763,
+  "mb": 0.142,
+  "line_width_px": 9.4
+ },
+ "tick_fit_max_residual": {
+  "t_star": 0.00019,
+  "P_star": 0.002
+ },
+ "arrival_500Pa_ms_from_gate": {
+  "early_2_5pc_of_tests": 422.86,
+  "median": 427.75,
+  "late_97_5pc_of_tests": 432.55
+ },
+ "curves": {
+  "p2_5": {
+   "crest_mb": 61.43,
+   "crest_ms_from_gate": 435.0,
+   "crest_half_height_mb_max": 0.82,
+   "tail_columns_read": 1699,
+   "tail_columns": 2046,
+   "integral_88ms_mb_s": 3.578
+  },
+  "median": {
+   "crest_mb": 76.97,
+   "crest_ms_from_gate": 429.9,
+   "crest_half_height_mb_max": 1.25,
+   "tail_columns_read": 1687,
+   "tail_columns": 2046,
+   "integral_88ms_mb_s": 4.275
+  },
+  "p97_5": {
+   "crest_mb": 105.8,
+   "crest_ms_from_gate": 430.9,
+   "crest_half_height_mb_max": 4.8,
+   "tail_columns_read": 1681,
+   "tail_columns": 2046,
+   "integral_88ms_mb_s": 5.015
+  }
+ },
+ "table2_single_peaks_mb": {
+  "median": 91.44,
+  "p2_5": 75.06,
+  "p97_5": 130.98
+ },
+ "highest_single_traces_P_star": {
+  "highest": 6.176,
+  "second": 5.339,
+  "third": 4.448
+ },
+ "fig19": {
+  "n": 100,
+  "highest": [
+   6.177,
+   5.341,
+   4.451,
+   4.101
+  ],
+  "median_mb": 91.19
+ },
+ "fig17_typical_test": {
+  "peak_mb": 89.32,
+  "arrival_ms_from_gate": 427.43,
+  "share_inside_band_from_late_arrival_plus_5ms": 1.0,
+  "integral_88ms": {
+   "typical_test_from_its_arrival_mb_s": 4.236,
+   "pointwise_median_of_shifted_copies_mb_s": 4.211
+  },
+  "paper_definition": {
+   "rt_ms": 3.56,
+   "st_ms": 84.81,
+   "impulse_mb_s": 4.19
+  }
+ },
+ "ms_after_arrival_for_median_curve_to_reach_5.15_mb_s": 117.8,
+ "synthetic_pointwise_median": {
+  "shift_only": {
+   "crest_of_pointwise_median_mb": 72.99,
+   "over_typical_peak": 0.817
+  },
+  "amplitude_only": {
+   "crest_of_pointwise_median_mb": 89.31,
+   "over_typical_peak": 1.0
+  },
+  "shift_and_amplitude": {
+   "crest_of_pointwise_median_mb": 73.9,
+   "over_typical_peak": 0.827
+  }
+ },
+ "after_median_arrival": [
+  {
+   "after_arrival_ms": 1,
+   "median_mb": 67.78,
+   "p2_5_mb": 0.0,
+   "p97_5_mb": 94.56,
+   "timing_width_over_band_width": 0.94
+  },
+  {
+   "after_arrival_ms": 2,
+   "median_mb": 76.19,
+   "p2_5_mb": 0.0,
+   "p97_5_mb": 97.04,
+   "timing_width_over_band_width": 0.92
+  },
+  {
+   "after_arrival_ms": 3,
+   "median_mb": 76.27,
+   "p2_5_mb": 0.0,
+   "p97_5_mb": 105.02,
+   "timing_width_over_band_width": 0.85
+  },
+  {
+   "after_arrival_ms": 4,
+   "median_mb": 76.01,
+   "p2_5_mb": 0.0,
+   "p97_5_mb": 103.17,
+   "timing_width_over_band_width": 0.85
+  },
+  {
+   "after_arrival_ms": 5,
+   "median_mb": 74.4,
+   "p2_5_mb": 19.42,
+   "p97_5_mb": 102.49,
+   "timing_width_over_band_width": 0.57
+  },
+  {
+   "after_arrival_ms": 6,
+   "median_mb": 72.72,
+   "p2_5_mb": 58.79,
+   "p97_5_mb": 98.75,
+   "timing_width_over_band_width": 0.6
+  },
+  {
+   "after_arrival_ms": 7,
+   "median_mb": 70.62,
+   "p2_5_mb": 59.93,
+   "p97_5_mb": 93.59,
+   "timing_width_over_band_width": 0.62
+  },
+  {
+   "after_arrival_ms": 8,
+   "median_mb": 68.77,
+   "p2_5_mb": 60.62,
+   "p97_5_mb": 90.48,
+   "timing_width_over_band_width": 0.53
+  },
+  {
+   "after_arrival_ms": 9,
+   "median_mb": 67.14,
+   "p2_5_mb": 59.57,
+   "p97_5_mb": 82.64,
+   "timing_width_over_band_width": 0.55
+  },
+  {
+   "after_arrival_ms": 10,
+   "median_mb": 65.81,
+   "p2_5_mb": 58.64,
+   "p97_5_mb": 78.66,
+   "timing_width_over_band_width": 0.61
+  },
+  {
+   "after_arrival_ms": 12,
+   "median_mb": 63.85,
+   "p2_5_mb": 57.46,
+   "p97_5_mb": 74.75,
+   "timing_width_over_band_width": 0.54
+  },
+  {
+   "after_arrival_ms": 15,
+   "median_mb": 61.57,
+   "p2_5_mb": 56.18,
+   "p97_5_mb": 69.03,
+   "timing_width_over_band_width": 0.32
+  },
+  {
+   "after_arrival_ms": 20,
+   "median_mb": 59.68,
+   "p2_5_mb": 54.33,
+   "p97_5_mb": 65.22,
+   "timing_width_over_band_width": 0.24
+  },
+  {
+   "after_arrival_ms": 25,
+   "median_mb": 57.46,
+   "p2_5_mb": 54.25,
+   "p97_5_mb": 63.85,
+   "timing_width_over_band_width": 0.43
+  },
+  {
+   "after_arrival_ms": 30,
+   "median_mb": 54.92,
+   "p2_5_mb": 50.99,
+   "p97_5_mb": 60.58,
+   "timing_width_over_band_width": 0.5
+  },
+  {
+   "after_arrival_ms": 35,
+   "median_mb": 51.38,
+   "p2_5_mb": 46.91,
+   "p97_5_mb": 58.47,
+   "timing_width_over_band_width": 0.6
+  },
+  {
+   "after_arrival_ms": 40,
+   "median_mb": 47.98,
+   "p2_5_mb": 44.2,
+   "p97_5_mb": 55.18,
+   "timing_width_over_band_width": 0.64
+  },
+  {
+   "after_arrival_ms": 50,
+   "median_mb": 43.3,
+   "p2_5_mb": 39.58,
+   "p97_5_mb": 49.96,
+   "timing_width_over_band_width": 0.34
+  },
+  {
+   "after_arrival_ms": 60,
+   "median_mb": 40.15,
+   "p2_5_mb": 37.17,
+   "p97_5_mb": 46.26,
+   "timing_width_over_band_width": 0.22
+  },
+  {
+   "after_arrival_ms": 70,
+   "median_mb": 37.0,
+   "p2_5_mb": 34.23,
+   "p97_5_mb": 41.64,
+   "timing_width_over_band_width": 0.39
+  },
+  {
+   "after_arrival_ms": 80,
+   "median_mb": 34.24,
+   "p2_5_mb": 30.29,
+   "p97_5_mb": 39.57,
+   "timing_width_over_band_width": 0.28
+  },
+  {
+   "after_arrival_ms": 88,
+   "median_mb": 32.25,
+   "p2_5_mb": 28.98,
+   "p97_5_mb": 37.67,
+   "timing_width_over_band_width": 0.21
+  }
+ ]
+}
