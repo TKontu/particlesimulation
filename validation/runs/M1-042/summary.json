@@ -1,0 +1,893 @@
+{
+ "made_by": "LLM-built (R25/A22, M1-042); rules in RULES.md; pressures in mb; not the accepted metric, which has failed",
+ "runs": {
+  "nom": {
+   "M1-021_run": "3090_0/dp5_c50_nom_r1",
+   "stopped": false,
+   "arrival_s": 0.4418,
+   "windows": {
+    "10-88": {
+     "definitions": {
+      "box_5mm": {
+       "reading": 53.001,
+       "push": 12.879,
+       "share": 5.7094
+      },
+      "box_10mm": {
+       "reading": 74.107,
+       "push": 19.224,
+       "share": 1.9508
+      },
+      "box_15mm": {
+       "reading": 70.762,
+       "push": 19.759,
+       "share": 2.0575
+      },
+      "wall_patch_10mm": {
+       "reading": 74.107,
+       "push": 18.871,
+       "share": 1.9634
+      },
+      "box_10mm_with_dissipation": {
+       "reading": 74.107,
+       "push": 19.853,
+       "share": 1.9285
+      },
+      "line_probe": {
+       "reading": 76.918,
+       "push": 19.954,
+       "share": 1.8409
+      },
+      "area_probe": {
+       "reading": 81.224,
+       "push": 21.071,
+       "share": 1.7065
+      }
+     },
+     "share_even_odd_frames": [
+      1.9236,
+      1.9878
+     ],
+     "share_early_late_tests": [
+      2.1255,
+      1.8233
+     ],
+     "line_probe_at_frame_times": 76.902,
+     "frames": 78,
+     "density": 0.6354,
+     "reading_times_density_squared": 26.81,
+     "largest_empty_part": 0.8125,
+     "push_yy": 18.501,
+     "wall_viscous": -3.2647e-05,
+     "wall_patch_raw": 17.582,
+     "balance": {
+      "40x10mm": {
+       "wall": 18.225,
+       "far": -11.554,
+       "floor": 3.0016,
+       "top": -0.060371,
+       "flux_far": -9.3432,
+       "flux_top": 3.7014,
+       "sum_ma": 9.6122,
+       "momentum_change": 3.639,
+       "needed": 17.894,
+       "largest_pair_sum_error": 1.02e-05
+      },
+      "40x40mm": {
+       "wall": 18.722,
+       "far": -6.0816,
+       "floor": 0.75041,
+       "top": 0.70297,
+       "flux_far": -18.169,
+       "flux_top": 3.5461,
+       "sum_ma": 14.094,
+       "momentum_change": -0.64226,
+       "needed": 18.609,
+       "largest_pair_sum_error": 9.1e-06
+      }
+     }
+    },
+    "0-10": {
+     "definitions": {
+      "box_5mm": {
+       "reading": 0.0,
+       "push": 1.0178,
+       "share": 0.014727
+      },
+      "box_10mm": {
+       "reading": 428.11,
+       "push": 12.105,
+       "share": 1.1588
+      },
+      "box_15mm": {
+       "reading": 346.49,
+       "push": 12.636,
+       "share": 1.2036
+      },
+      "wall_patch_10mm": {
+       "reading": 428.11,
+       "push": 12.49,
+       "share": 1.1577
+      },
+      "box_10mm_with_dissipation": {
+       "reading": 428.11,
+       "push": 13.624,
+       "share": 1.1546
+      },
+      "line_probe": {
+       "reading": 446.91,
+       "push": 12.636,
+       "share": 1.1495
+      },
+      "area_probe": {
+       "reading": 302.89,
+       "push": 8.5642,
+       "share": 1.259
+      }
+     },
+     "share_even_odd_frames": [
+      1.1456,
+      1.1758
+     ],
+     "share_early_late_tests": [
+      1.0584,
+      1.1517
+     ],
+     "line_probe_at_frame_times": 445.71,
+     "frames": 10,
+     "density": 0.34448,
+     "reading_times_density_squared": 51.071,
+     "largest_empty_part": 0.875,
+     "push_yy": 4.9177,
+     "wall_viscous": -2.2778e-05,
+     "wall_patch_raw": 11.575,
+     "balance": {
+      "40x10mm": {
+       "wall": 14.001,
+       "far": -1.7122,
+       "floor": 1.2354,
+       "top": 6.3234,
+       "flux_far": -25.776,
+       "flux_top": 1.2117,
+       "sum_ma": 19.848,
+       "momentum_change": -2.4339,
+       "needed": 16.284,
+       "largest_pair_sum_error": 8e-06
+      },
+      "40x40mm": {
+       "wall": 6.6083,
+       "far": -0.62438,
+       "floor": 0.30884,
+       "top": 0.0,
+       "flux_far": -12.101,
+       "flux_top": 0.0,
+       "sum_ma": 6.2927,
+       "momentum_change": -5.4446,
+       "needed": 6.9716,
+       "largest_pair_sum_error": 7.3e-06
+      }
+     }
+    }
+   }
+  },
+  "p1e-6": {
+   "M1-021_run": "3090_0/dp5_c50_p1e-6",
+   "stopped": false,
+   "arrival_s": 0.44331,
+   "windows": {
+    "10-88": {
+     "definitions": {
+      "box_5mm": {
+       "reading": 57.679,
+       "push": 11.421,
+       "share": 3.9518
+      },
+      "box_10mm": {
+       "reading": 77.728,
+       "push": 19.07,
+       "share": 1.8472
+      },
+      "box_15mm": {
+       "reading": 74.189,
+       "push": 19.873,
+       "share": 1.925
+      },
+      "wall_patch_10mm": {
+       "reading": 77.728,
+       "push": 18.79,
+       "share": 1.856
+      },
+      "box_10mm_with_dissipation": {
+       "reading": 77.728,
+       "push": 19.608,
+       "share": 1.8303
+      },
+      "line_probe": {
+       "reading": 80.853,
+       "push": 19.836,
+       "share": 1.7494
+      },
+      "area_probe": {
+       "reading": 82.279,
+       "push": 20.186,
+       "share": 1.7103
+      }
+     },
+     "share_even_odd_frames": [
+      1.855,
+      1.8543
+     ],
+     "share_early_late_tests": [
+      1.9923,
+      1.7394
+     ],
+     "line_probe_at_frame_times": 80.767,
+     "frames": 78,
+     "density": 0.62284,
+     "reading_times_density_squared": 27.254,
+     "largest_empty_part": 0.76562,
+     "push_yy": 18.353,
+     "wall_viscous": -2.839e-05,
+     "wall_patch_raw": 17.571,
+     "balance": {
+      "40x10mm": {
+       "wall": 17.697,
+       "far": -12.008,
+       "floor": 2.9933,
+       "top": 0.2712,
+       "flux_far": -8.8041,
+       "flux_top": 3.3546,
+       "sum_ma": 8.953,
+       "momentum_change": 3.243,
+       "needed": 17.436,
+       "largest_pair_sum_error": 1.016e-05
+      },
+      "40x40mm": {
+       "wall": 18.962,
+       "far": -6.3929,
+       "floor": 0.74832,
+       "top": 0.70655,
+       "flux_far": -18.147,
+       "flux_top": 3.9318,
+       "sum_ma": 14.024,
+       "momentum_change": -0.40222,
+       "needed": 18.751,
+       "largest_pair_sum_error": 8.3e-06
+      }
+     }
+    },
+    "0-10": {
+     "definitions": {
+      "box_5mm": {
+       "reading": 0.0,
+       "push": 0.94972,
+       "share": 0.013741
+      },
+      "box_10mm": {
+       "reading": 271.96,
+       "push": 9.5082,
+       "share": 1.2939
+      },
+      "box_15mm": {
+       "reading": 334.72,
+       "push": 12.329,
+       "share": 1.2138
+      },
+      "wall_patch_10mm": {
+       "reading": 271.96,
+       "push": 10.005,
+       "share": 1.2914
+      },
+      "box_10mm_with_dissipation": {
+       "reading": 271.96,
+       "push": 10.779,
+       "share": 1.2876
+      },
+      "line_probe": {
+       "reading": 385.41,
+       "push": 13.475,
+       "share": 1.1759
+      },
+      "area_probe": {
+       "reading": 380.2,
+       "push": 13.293,
+       "share": 1.1794
+      }
+     },
+     "share_even_odd_frames": [
+      1.2534,
+      1.3444
+     ],
+     "share_early_late_tests": [
+      1.1079,
+      1.2799
+     ],
+     "line_probe_at_frame_times": 382.72,
+     "frames": 10,
+     "density": 0.35211,
+     "reading_times_density_squared": 32.393,
+     "largest_empty_part": 0.875,
+     "push_yy": 3.938,
+     "wall_viscous": -2.8224e-05,
+     "wall_patch_raw": 9.4292,
+     "balance": {
+      "40x10mm": {
+       "wall": 11.605,
+       "far": -1.5563,
+       "floor": 1.7547,
+       "top": 5.5827,
+       "flux_far": -20.197,
+       "flux_top": 3.1695,
+       "sum_ma": 17.386,
+       "momentum_change": 3.4674,
+       "needed": 14.713,
+       "largest_pair_sum_error": 9.8e-06
+      },
+      "40x40mm": {
+       "wall": 6.4859,
+       "far": -0.65831,
+       "floor": 0.43869,
+       "top": 0.0,
+       "flux_far": -13.628,
+       "flux_top": 0.0061602,
+       "sum_ma": 6.2662,
+       "momentum_change": -6.6307,
+       "needed": 7.2105,
+       "largest_pair_sum_error": 8.7e-06
+      }
+     }
+    }
+   }
+  },
+  "m2e-5": {
+   "M1-021_run": "3090_0/dp5_c50_m2e-5",
+   "stopped": false,
+   "arrival_s": 0.44285,
+   "windows": {
+    "10-88": {
+     "definitions": {
+      "box_5mm": {
+       "reading": 59.754,
+       "push": 12.541,
+       "share": 3.4262
+      },
+      "box_10mm": {
+       "reading": 69.779,
+       "push": 18.461,
+       "share": 2.1558
+      },
+      "box_15mm": {
+       "reading": 69.699,
+       "push": 19.296,
+       "share": 2.1245
+      },
+      "wall_patch_10mm": {
+       "reading": 69.779,
+       "push": 18.0,
+       "share": 2.1751
+      },
+      "box_10mm_with_dissipation": {
+       "reading": 69.779,
+       "push": 19.002,
+       "share": 2.133
+      },
+      "line_probe": {
+       "reading": 72.494,
+       "push": 19.179,
+       "share": 2.0104
+      },
+      "area_probe": {
+       "reading": 75.49,
+       "push": 19.971,
+       "share": 1.8809
+      }
+     },
+     "share_even_odd_frames": [
+      2.1573,
+      2.1541
+     ],
+     "share_early_late_tests": [
+      2.3877,
+      1.9912
+     ],
+     "line_probe_at_frame_times": 72.462,
+     "frames": 78,
+     "density": 0.62798,
+     "reading_times_density_squared": 25.646,
+     "largest_empty_part": 0.8125,
+     "push_yy": 17.867,
+     "wall_viscous": -2.9267e-05,
+     "wall_patch_raw": 16.761,
+     "balance": {
+      "40x10mm": {
+       "wall": 17.25,
+       "far": -11.785,
+       "floor": 3.1074,
+       "top": 0.12962,
+       "flux_far": -9.1417,
+       "flux_top": 3.8039,
+       "sum_ma": 8.7018,
+       "momentum_change": 2.9589,
+       "needed": 16.845,
+       "largest_pair_sum_error": 9.1e-06
+      },
+      "40x40mm": {
+       "wall": 18.609,
+       "far": -6.2932,
+       "floor": 0.77685,
+       "top": 0.71177,
+       "flux_far": -18.256,
+       "flux_top": 3.8163,
+       "sum_ma": 13.805,
+       "momentum_change": -0.69395,
+       "needed": 18.55,
+       "largest_pair_sum_error": 7.7e-06
+      }
+     }
+    },
+    "0-10": {
+     "definitions": {
+      "box_5mm": {
+       "reading": 5.7982,
+       "push": 1.8454,
+       "share": -0.062429
+      },
+      "box_10mm": {
+       "reading": 284.9,
+       "push": 16.167,
+       "share": 1.2454
+      },
+      "box_15mm": {
+       "reading": 265.69,
+       "push": 16.468,
+       "share": 1.2678
+      },
+      "wall_patch_10mm": {
+       "reading": 284.9,
+       "push": 16.795,
+       "share": 1.2425
+      },
+      "box_10mm_with_dissipation": {
+       "reading": 284.9,
+       "push": 17.945,
+       "share": 1.2371
+      },
+      "line_probe": {
+       "reading": 336.92,
+       "push": 19.119,
+       "share": 1.1867
+      },
+      "area_probe": {
+       "reading": 318.56,
+       "push": 18.078,
+       "share": 1.2046
+      }
+     },
+     "share_even_odd_frames": [
+      1.2102,
+      1.3033
+     ],
+     "share_early_late_tests": [
+      1.0756,
+      1.2328
+     ],
+     "line_probe_at_frame_times": 336.54,
+     "frames": 10,
+     "density": 0.36521,
+     "reading_times_density_squared": 37.779,
+     "largest_empty_part": 0.875,
+     "push_yy": 7.1439,
+     "wall_viscous": -1.5441e-05,
+     "wall_patch_raw": 15.587,
+     "balance": {
+      "40x10mm": {
+       "wall": 18.681,
+       "far": -2.7361,
+       "floor": 1.6046,
+       "top": 7.4295,
+       "flux_far": -22.576,
+       "flux_top": 1.9398,
+       "sum_ma": 24.979,
+       "momentum_change": 8.5812,
+       "needed": 22.92,
+       "largest_pair_sum_error": 8.8e-06
+      },
+      "40x40mm": {
+       "wall": 8.1998,
+       "far": -1.0751,
+       "floor": 0.40116,
+       "top": 0.0002722,
+       "flux_far": -12.091,
+       "flux_top": -0.03222,
+       "sum_ma": 7.5262,
+       "momentum_change": -4.884,
+       "needed": 7.9133,
+       "largest_pair_sum_error": 3.3e-06
+      }
+     }
+    }
+   }
+  }
+ },
+ "10-88": {
+  "measured_median_mb": 45.974,
+  "runs": 3,
+  "share": 1.9846,
+  "uncertainty": 2.7625,
+  "parts": {
+   "between_runs": 0.15426,
+   "between_definitions": 2.3779,
+   "frame_sampling": 0.032087,
+   "measured_alignment": 0.19825
+  },
+  "share_by_definition": {
+   "box_5mm": 4.3625,
+   "box_10mm": 1.9846,
+   "box_15mm": 2.0357,
+   "wall_patch_10mm": 1.9982,
+   "box_10mm_with_dissipation": 1.9639,
+   "line_probe": 1.8669,
+   "area_probe": 1.7659
+  },
+  "verdict": "undecided",
+  "over_measured_median": {
+   "box_5mm": {
+    "reading": [
+     1.2357,
+     1.1529,
+     1.2997
+    ],
+    "push": [
+     0.26711,
+     0.24842,
+     0.28015
+    ]
+   },
+   "box_10mm": {
+    "reading": [
+     1.6068,
+     1.5178,
+     1.6907
+    ],
+    "push": [
+     0.4115,
+     0.40155,
+     0.41816
+    ]
+   },
+   "box_15mm": {
+    "reading": [
+     1.5563,
+     1.5161,
+     1.6137
+    ],
+    "push": [
+     0.42726,
+     0.41971,
+     0.43228
+    ]
+   },
+   "wall_patch_10mm": {
+    "reading": [
+     1.6068,
+     1.5178,
+     1.6907
+    ],
+    "push": [
+     0.40357,
+     0.39153,
+     0.41047
+    ]
+   },
+   "box_10mm_with_dissipation": {
+    "reading": [
+     1.6068,
+     1.5178,
+     1.6907
+    ],
+    "push": [
+     0.42388,
+     0.41332,
+     0.43184
+    ]
+   },
+   "line_probe": {
+    "reading": [
+     1.6695,
+     1.5769,
+     1.7587
+    ],
+    "push": [
+     0.42755,
+     0.41717,
+     0.43402
+    ]
+   },
+   "area_probe": {
+    "reading": [
+     1.7328,
+     1.642,
+     1.7897
+    ],
+    "push": [
+     0.44394,
+     0.43441,
+     0.45832
+    ]
+   }
+  }
+ },
+ "0-10": {
+  "measured_median_mb": 69.115,
+  "runs": 3,
+  "share": 1.2327,
+  "uncertainty": 1.4441,
+  "parts": {
+   "between_runs": 0.067526,
+   "between_definitions": 1.244,
+   "frame_sampling": 0.046551,
+   "measured_alignment": 0.086048
+  },
+  "share_by_definition": {
+   "box_5mm": -0.01132,
+   "box_10mm": 1.2327,
+   "box_15mm": 1.2284,
+   "wall_patch_10mm": 1.2305,
+   "box_10mm_with_dissipation": 1.2264,
+   "line_probe": 1.1707,
+   "area_probe": 1.2144
+  },
+  "verdict": "side result, no verdict: undecided",
+  "over_measured_median": {
+   "box_5mm": {
+    "reading": [
+     0.027964,
+     0.0,
+     0.083892
+    ],
+    "push": [
+     0.018389,
+     0.013741,
+     0.026701
+    ]
+   },
+   "box_10mm": {
+    "reading": [
+     4.7503,
+     3.9348,
+     6.1941
+    ],
+    "push": [
+     0.18221,
+     0.13757,
+     0.23391
+    ]
+   },
+   "box_15mm": {
+    "reading": [
+     4.5668,
+     3.8442,
+     5.0132
+    ],
+    "push": [
+     0.19982,
+     0.17838,
+     0.23827
+    ]
+   },
+   "wall_patch_10mm": {
+    "reading": [
+     4.7503,
+     3.9348,
+     6.1941
+    ],
+    "push": [
+     0.18949,
+     0.14475,
+     0.24299
+    ]
+   },
+   "box_10mm_with_dissipation": {
+    "reading": [
+     4.7503,
+     3.9348,
+     6.1941
+    ],
+    "push": [
+     0.20424,
+     0.15596,
+     0.25964
+    ]
+   },
+   "line_probe": {
+    "reading": [
+     5.6391,
+     4.8748,
+     6.4662
+    ],
+    "push": [
+     0.21814,
+     0.18283,
+     0.27663
+    ]
+   },
+   "area_probe": {
+    "reading": [
+     4.8309,
+     4.3824,
+     5.501
+    ],
+    "push": [
+     0.1926,
+     0.12391,
+     0.26156
+    ]
+   }
+  }
+ },
+ "over_measured_median_against_time": {
+  "bins_ms": [
+   0,
+   1,
+   2,
+   5,
+   10,
+   20,
+   30,
+   40,
+   50,
+   60,
+   70,
+   80,
+   88
+  ],
+  "runs": {
+   "nom": {
+    "reading_box": [
+     4.2557,
+     7.0329,
+     11.425,
+     2.8285,
+     2.5821,
+     2.0139,
+     1.3,
+     1.3356,
+     1.2844,
+     1.2225,
+     1.1921,
+     1.1959
+    ],
+    "push_box": [
+     0.017456,
+     0.056544,
+     0.35276,
+     0.10231,
+     0.26393,
+     0.4449,
+     0.41504,
+     0.46536,
+     0.46042,
+     0.45866,
+     0.46108,
+     0.46287
+    ],
+    "line_probe": [
+     2.5951,
+     9.4267,
+     12.202,
+     2.5572,
+     2.7511,
+     2.1385,
+     1.3231,
+     1.3308,
+     1.2941,
+     1.2415,
+     1.2301,
+     1.2272
+    ]
+   },
+   "p1e-6": {
+    "reading_box": [
+     2.8328,
+     10.603,
+     6.2214,
+     1.1827,
+     2.6842,
+     1.9386,
+     1.486,
+     1.4414,
+     1.3478,
+     1.3105,
+     1.2876,
+     1.2884
+    ],
+    "push_box": [
+     0.044865,
+     0.30004,
+     0.23853,
+     0.048713,
+     0.30131,
+     0.42311,
+     0.42251,
+     0.44808,
+     0.44384,
+     0.44123,
+     0.45168,
+     0.45645
+    ],
+    "line_probe": [
+     1.9946,
+     10.375,
+     11.108,
+     1.3845,
+     2.8665,
+     2.0584,
+     1.5179,
+     1.4712,
+     1.3709,
+     1.3345,
+     1.3074,
+     1.3108
+    ]
+   },
+   "m2e-5": {
+    "reading_box": [
+     3.156,
+     7.7209,
+     10.212,
+     -0.49429,
+     2.0681,
+     1.8557,
+     1.3395,
+     1.3542,
+     1.2923,
+     1.2675,
+     1.222,
+     1.2407
+    ],
+    "push_box": [
+     0.063975,
+     0.33141,
+     0.5052,
+     0.056339,
+     0.21495,
+     0.42067,
+     0.4042,
+     0.45223,
+     0.46354,
+     0.45499,
+     0.45572,
+     0.4564
+    ],
+    "line_probe": [
+     2.2584,
+     9.1303,
+     11.221,
+     0.14945,
+     2.2364,
+     1.9542,
+     1.3618,
+     1.3822,
+     1.3142,
+     1.2789,
+     1.2442,
+     1.2605
+    ]
+   }
+  }
+ },
+ "lattice_constants": {
+  "0.005": [
+   0.99059,
+   0.86709
+  ],
+  "0.01": [
+   0.9956,
+   0.93381
+  ],
+  "0.015": [
+   0.99728,
+   0.95608
+  ]
+ }
+}
