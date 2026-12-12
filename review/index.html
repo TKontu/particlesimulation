@@ -18,6 +18,23 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-030-steady-jet">
+      <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/94">PR #94</a>) · <a href="#r25-m1-030-steady-jet">Entry link</a></small>
+      <h2>Steady jet on a wall (M1-030): the pressure on the axis reads 14&ndash;18&nbsp;% high, too little to explain the dam break</h2>
+      <p>What changed since the last entry: six new runs (data revision 2052b0a) test our dam-break scheme in a flow with a known wall pressure. A long block of water hits the wall at 2.8&nbsp;m/s, once free in the air and once along the floor, without gravity. After the first impact the pressure should settle at &frac12;&rho;u&sup2;, 39&nbsp;mb. The window, probes and tolerance (&plusmn;10&nbsp;%) were committed before the runs.</p>
+      <p><strong>By those rules no run gets a level.</strong> One condition, a steady wall force, failed in all six. For the free jet the condition was at fault: it added up large negative readings far from the axis that the scheme never applies to a wall. The axis numbers below are therefore given outside the rule.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/2052b0a179420bc6184a98f5cb03230054e1cd66/validation/runs/M1-030/jet.png" alt="Wall pressure over time for the floor jet and the free jet at three settings, and the window mean along the wall against an ideal planar jet, M1-030" style="max-width:100%;width:800px">
+      <table>
+        <tr><th>free jet, 0.15&ndash;0.30&nbsp;s</th><th>5&nbsp;mm, 50&nbsp;m/s</th><th>5&nbsp;mm, 80&nbsp;m/s</th><th>2.5&nbsp;mm, 50&nbsp;m/s</th></tr>
+        <tr><td>axis, mean (expected 39&nbsp;mb)</td><td>45.4&nbsp;mb</td><td>46.1&nbsp;mb</td><td>44.6&nbsp;mb</td></tr>
+        <tr><td>axis, excess over &frac12;&rho;u&sup2;</td><td>+16&nbsp;% (&plusmn;3)</td><td>+18&nbsp;% (&plusmn;3)</td><td>+14&nbsp;% (&plusmn;3)</td></tr>
+        <tr><td>80&nbsp;mm off the axis</td><td>+2&nbsp;%, right</td><td>+2&nbsp;%, right</td><td>+1&nbsp;%, right</td></tr>
+        <tr><td>oscillation on the axis (standard deviation)</td><td>1.3&nbsp;mb</td><td>1.2&nbsp;mb</td><td>1.0&nbsp;mb</td></tr>
+      </table>
+      <p>The excess sits in about four particle layers at the wall. That layer gets thinner at 2.5&nbsp;mm, but the reading hardly drops. The total push on the wall, with negative readings left out, is right to about 3&nbsp;%; this check was chosen after the results. In the dam break we read 1.5&ndash;1.9 times the measured median. A factor of 1.14&ndash;1.18 could cover a sixth to a third of that excess, if it carries over.</p>
+      <p>The floor jet was not usable: without gravity the floor brakes the water and the jet spreads or lifts off. The corner, where the dam-break sensor sits, is still open. One run per setting; the analysis is LLM-built.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/2052b0a179420bc6184a98f5cb03230054e1cd66/validation/runs/M1-030/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/2052b0a179420bc6184a98f5cb03230054e1cd66/validation/runs/M1-030/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/2052b0a179420bc6184a98f5cb03230054e1cd66/validation/runs/M1-030/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/2052b0a179420bc6184a98f5cb03230054e1cd66/validation/runs/M1-030/posthoc.json">checks chosen afterwards</a>, <a href="https://github.com/TKontu/particlesimulation/blob/2052b0a179420bc6184a98f5cb03230054e1cd66/validation/runs/M1-030/runs.json">run records</a>. Suggested next check: repeat the 5&nbsp;mm free jet (6 minutes per run) with one scheme option changed at a time, to find what makes the layer at the wall. Feedback wanted: do that first, or first test the corner with gravity on?</p>
+    </article>
     <article id="r25-m1-028-reference-history">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/83">PR #83</a>) · <a href="#r25-m1-028-reference-history">Entry link</a></small>
       <h2>Dam break (M1-028): the DualSPHysics run does not settle whether our high later pressure is ours alone</h2>
