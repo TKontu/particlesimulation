@@ -19,7 +19,7 @@ particlesimulation run cases/splash_collector/splash_collector.json --out record
 ## The `circulation` block of a scene
 
 - `window`: rectangle in a face of a fixed `box` body, `normal` pointing into it, one kernel support (3 spacings) inside the face edges. The wall behind it is open.
-  A particle that crosses it inwards counts once and leaves the bath.
+  A particle that crosses it inwards counts once and leaves the bath. One that slips in at the edge of the opening is counted one spacing behind it.
 - `return` (optional): flow = (counted - returned) / `averaging_s`, at most `max_flow_m3_s`. It never returns more than was counted.
 - `gauges`: boxes; level = liquid volume in the box over its x-z area.
 - `readback_interval_steps`: how often count and gauges are read and the return is updated.

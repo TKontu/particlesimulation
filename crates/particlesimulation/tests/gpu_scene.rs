@@ -115,4 +115,11 @@ fn gpu_window_flow_is_counted_and_returned() {
     let (r, pass) = particlesimulation::scene::run(&gpu, &open, free, None).unwrap();
     let l = &r["circulation"]["ledger"];
     assert!(pass && n(&l["emitted"]) == 0 && n(&l["drained"]) > 50 && n(&l["active"]) + n(&l["drained"]) == n0, "{l}");
+    // A return that asks for more than was counted finds the pool empty: a clear error, no silent loss.
+    let circ = c.circulation.clone().unwrap();
+    let (mut solver, _, _) = particlesimulation::scene::build_solver(&gpu, &c).unwrap();
+    solver.pool.as_mut().unwrap().update_return(0, circ.return_flow.as_ref().unwrap(), 1_000_000);
+    for _ in 0..80 { solver.step(&gpu).unwrap(); }
+    let e = particlesimulation::scene::circulate(&gpu, &circ, &mut solver).unwrap_err().to_string();
+    assert!(e.contains("particle pool empty"), "{e}");
 }

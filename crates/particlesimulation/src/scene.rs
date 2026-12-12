@@ -46,6 +46,14 @@ impl Window {
     pub fn outlet(&self) -> Outlet {
         Outlet { centre_m: self.centre_m, normal: self.normal, axis_u: self.axis_u, half_extents_m: self.half_extents_m, hole_depth_m: 0.0, capture_half_extents_m: None }
     }
+    /// The planes that count liquid and take it out: the window, and one spacing behind it the same rectangle widened by one
+    /// spacing. The opening between the wall particles is wider than the rectangle by part of a spacing; what slips in there is
+    /// counted at the second plane. A particle leaves at the first plane it crosses, so it counts once.
+    pub fn outlets(&self, dp: f64) -> Result<Vec<Outlet>, String> {
+        let (w, n) = (self.outlet(), self.outlet().frame()?.n);
+        let late = Outlet { centre_m: std::array::from_fn(|d| w.centre_m[d] + dp * n[d]), half_extents_m: w.half_extents_m.map(|h| h + dp), ..w.clone() };
+        Ok(vec![w, late])
+    }
     /// The wall volume cut out behind the window, `depth` deep, as the hole of the outlet seen from inside the body.
     fn cut(&self, depth: f64) -> Outlet { Outlet { normal: self.normal.map(|v| -v), hole_depth_m: depth, ..self.outlet() } }
 }
@@ -331,7 +339,7 @@ pub fn build_solver(gpu: &Gpu, case: &SceneCase) -> Result<(Solver, LatticeState
         let bounds = Domain { min: [-pad; 3], max: case.housing.size_m.map(|s| s + pad) };
         let layout = PoolLayout::new(n, n)?;
         let emitters: Vec<_> = c.return_flow.iter().map(ReturnFlow::emitter).collect();
-        let mut pool = DevicePool::new(gpu, &layout, n, Parking::new(&st.domain, d.support_m), bounds, case.spacing_m, rho0, &emitters, &[c.window.outlet()], &c.gauges)?;
+        let mut pool = DevicePool::new(gpu, &layout, n, Parking::new(&st.domain, d.support_m), bounds, case.spacing_m, rho0, &emitters, &c.window.outlets(case.spacing_m)?, &c.gauges)?;
         if let Some(r) = &c.return_flow { pool.update_return(0, r, 0); }
         solver.attach_pool(gpu, &layout, pool)?;
     }
@@ -527,7 +535,7 @@ fn circulation_report(gpu: &Gpu, case: &SceneCase, c: &Circulation, solver: &Sol
     let levels: Vec<_> = rows.iter().map(|r| json!([r[0], c.gauges.iter().zip(&r[5..]).map(|(g, n)| g.level_y(*n as u64, vp)).collect::<Vec<_>>()])).collect();
     let particles = solver.particles.count as u64;
     let report = json!({
-        "window_rule": "a particle whose step crosses the window plane along the normal inside the rectangle is counted once and leaves the pool (Outlet::drains); start of the step = stored position with particle shifting, else x - dt u",
+        "window_rule": "a particle whose step crosses the window plane along the normal inside the rectangle is counted once and leaves the pool (Outlet::drains); one that slips in at the edge of the opening is counted one spacing behind it, in the rectangle widened by one spacing; start of the step = stored position with particle shifting, else x - dt u",
         "return_rule": "return flow = (counted - returned) x particle volume / averaging_s, at most max_flow_m3_s, updated every readback; whole lattice layers, never more than counted; a returned particle gets a new id",
         "particle_volume_m3": vp,
         "ledger": l, "ledger_closes_every_step": ledger_ok, "ids_unique": ids_ok,
@@ -584,6 +592,23 @@ mod tests {
             bad.fluid.push(p);
             assert_eq!(c.rest_check(&bad)["ok"], false, "{p:?}");
         }
+    }
+
+    /// The opening between wall particles is up to a spacing wider than the rectangle: liquid that slips in at the edge is
+    /// counted too, liquid that only presses against the wall beside the window is not.
+    #[test]
+    fn liquid_entering_at_the_window_edge_is_counted() {
+        let c = splash();
+        let (w, dp) = (&c.circulation.as_ref().unwrap().window, c.spacing_m);
+        let outlets = w.outlets(dp).unwrap();
+        // Steps of 0.1 mm along +x from 1 mm in front of the face to `depth` behind it, at (y, z) off the window centre.
+        let count = |y: f64, z: f64, depth: f64| -> usize {
+            let at = |k: i32| [w.centre_m[0] - 0.00103 + k as f64 * 1e-4, w.centre_m[1] + y, w.centre_m[2] + z];
+            let steps = ((depth + 0.00103) / 1e-4) as i32;
+            (0..steps).any(|k| outlets.iter().any(|o| o.drains(&o.frame().unwrap(), at(k), at(k + 1)))) as usize
+        };
+        assert_eq!((count(0.0, 0.0, 0.0005), count(0.0475 + 0.002, 0.0, 0.006), count(0.0, 0.0215, 0.006)), (1, 1, 1));
+        assert_eq!((count(0.0, 0.0215, 0.5 * dp), count(0.0, 0.02 + 1.5 * dp, 0.006)), (0, 0));
     }
 
     #[test]

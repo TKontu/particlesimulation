@@ -75,3 +75,9 @@ Fixed and not tested: no shaft or hub (shape unknown), no surface tension, oil a
 
 M1-035 uses the default scheme of its day and names it. One scheme is chosen before the flows are known; a second scheme is a separate comparison with
 its own verdict.
+
+## Changes
+
+- 2026-12-12, before any flow through the window of the splash case was known: a particle that enters the tank at the edge of the opening, just
+  outside the rectangle, is counted one spacing behind the window. Reason: in a check with the window moved below the oil level, 20 particles
+  got in there uncounted (1171 were counted). The opening in a wall of particles is up to a spacing wider than the rectangle. The flow metric includes these particles.
