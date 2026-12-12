@@ -8,12 +8,13 @@ use std::collections::HashMap;
 /// (entries needed, longest list). `n_all`: particles or slots the pool is sized for.
 fn demand(fluid: &[[f64; 3]], walls: &[[f64; 3]], h: f64, period_z: f64) -> (u64, usize) {
     let all: Vec<[f64; 3]> = fluid.iter().chain(walls).copied().collect();
-    let nz = if period_z > 0.0 { (period_z / h).floor() as i64 } else { 0 };
+    let edge = h * (1.0 + 1e-6); // padded as in neighbours.rs: rounding must not put a pair at r = h two cells apart
+    let nz = if period_z > 0.0 { (period_z / edge).floor() as i64 } else { 0 };
     let z0 = all.iter().map(|p| p[2]).fold(f64::INFINITY, f64::min);
-    let cz = if nz > 0 { period_z / nz as f64 } else { h };
+    let cz = if nz > 0 { period_z / nz as f64 } else { edge };
     let key = |p: &[f64; 3]| {
         let z = ((p[2] - z0) / cz).floor() as i64;
-        [(p[0] / h).floor() as i64, (p[1] / h).floor() as i64, if nz > 0 { z.rem_euclid(nz) } else { z }]
+        [(p[0] / edge).floor() as i64, (p[1] / edge).floor() as i64, if nz > 0 { z.rem_euclid(nz) } else { z }]
     };
     let mut cells: HashMap<[i64; 3], Vec<u32>> = HashMap::new();
     for (i, p) in all.iter().enumerate() { cells.entry(key(p)).or_default().push(i as u32); }

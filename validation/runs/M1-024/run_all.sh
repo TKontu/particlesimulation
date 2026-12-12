@@ -3,7 +3,7 @@
 # run at a time. Run under a gq lease (gpu.a2000#4:4GB), which sets CUDA_VISIBLE_DEVICES; refuses to start without it.
 # usage: BIN=<head binary> [BASE=<binary of 2eeca5e>] bash run_all.sh <out_dir> <stage>...
 #   full : Couette, two gears (f64), gear sump f32, dam break and tank q55 to their ends    adami: dam break, Adami walls
-#   cover: start of every other bundled case on the default (initial demand and the first steps)
+#   cover, gears: every other bundled case on the default, shortened    overflow: the two tank cases that do not run today
 #   flood: 512 neighbours, stays on the stored list    base: base binary without a layout, against the same head runs
 set -u
 [ -n "${CUDA_VISIBLE_DEVICES:-}" ] || { echo "CUDA_VISIBLE_DEVICES is unset: run under a gq lease" >&2; exit 2; }
@@ -32,8 +32,12 @@ for stage in "$@"; do case $stage in
   adami) both all dam_adami $ADAMI --end-time 0.4 ;; # this scheme stops on the speed guard at 0.45 s (M1-017)
   flood) both frames flood cases/tank_drain/tank_drain_flood.json ;;
   cover) for c in $D/*.json; do n=$(basename $c .json); run "$BIN" "cover_$n" $c --end-time 0.02 --csv "$out/cover_$n.csv"; done
-         for c in cases/gear_sump/*.json; do for f in 0.019 0.027; do n=$(basename $c .json)_${f#0.0}; run "$BIN" "cover_$n" $c --fill-height $f --end-time 0.005 --csv "$out/cover_$n.csv"; done; done
-         for q in q70 q85; do run "$BIN" "cover_tank_drain_$q" cases/tank_drain/tank_drain_$q.json; done ;;
+         for f in 0.019 0.027; do run "$BIN" "cover_gear_sump_${f#0.0}" cases/gear_sump/gear_sump.json --fill-height $f --end-time 0.005; done ;;
+  gears) # collector cases refuse an end before their observation window (0.1 s); this is past the ramp (0.05 s)
+         # dp05_c165 is left out: it starts from the same state as dp05 (c0 16.5 instead of 15 m/s), 35 min per run
+         for c in ${GEARS:-collector collector_dp05 collector_dp075 collector_dry collector_dry_dp075}; do for f in 0.019 0.027; do run "$BIN" "cover_gear_sump_${c}_${f#0.0}" cases/gear_sump/gear_sump_$c.json --fill-height $f --end-time 0.101 --csv "$out/cover_gear_sump_${c}_${f#0.0}.csv"; done; done ;;
+  overflow) # both stop on a list above 256 neighbours, before and after the change (M1-011)
+         for q in q70 q85; do run "$BASE" "${q}_base" cases/tank_drain/tank_drain_$q.json; run "$BIN" "${q}_default" cases/tank_drain/tank_drain_$q.json; done ;;
   base) run "$BASE" couette_base cases/couette/couette.json
         run "$BASE" two_gears_base cases/two_body/two_gears.json
         run "$BASE" tank_base $Q55 --frames "$out/tank_base_frames" ;;
