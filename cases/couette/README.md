@@ -14,6 +14,9 @@ Solver choices in the `wcsph` block (record in the run record): `viscosity_form:
 `wall_velocity: extrapolated`, `viscous_cfl: 0.05`, Riemann dissipation β = 1 (limiter off). The
 reasons are in validation/runs/M1-002/NOTES.md.
 
+Prerequisites and the shortest run are in the [top-level README](../../README.md). The command below writes over the committed record
+in `validation/runs/`; give another `--out` path to keep it. Set `CUDA_VISIBLE_DEVICES` to a GPU on your machine (0 if it has one).
+
 ```sh
 cargo build --release
 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=2 target/release/particlesimulation run cases/couette/couette.json --out validation/runs/M1-002/run_record.json
