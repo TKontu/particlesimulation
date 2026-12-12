@@ -18,6 +18,15 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-009-steady-capture">
+      <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (PR_LINK) · <a href="#r25-m1-009-steady-capture">Entry link</a></small>
+      <h2>Gear in a sump (M1-009): no steady capture rate, because the sump drains</h2>
+      <p>What changed since the last gear result: the 19&nbsp;mm and 27&nbsp;mm fills now run for 24 revolutions instead of 2, with the same sound speed (20&nbsp;m/s), at 1&nbsp;mm and 0.75&nbsp;mm spacing (revision 4afcf3e, f32, LLM-built). The question was whether the 27&nbsp;mm fill still captures more once start-up is left out. By the rules fixed before the runs, the answer is <strong>unresolved</strong>: nothing replaces the collected liquid, so the rate never settles.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/main/validation/runs/M1-009/capture_per_revolution.png" alt="Captured grams per revolution for both fills at two spacings, with the excluded start-up shaded, and the same rates against liquid left. The 27 mm rate falls towards the 19 mm rate as the sump drains" style="max-width:100%;width:800px">
+      <p>The 27&nbsp;mm rate falls from 0.60 to 0.11&nbsp;g per revolution at 1&nbsp;mm. At 0.75&nbsp;mm both fills pass through the same amount of liquid left, 24.5 to 25.1&nbsp;g, and capture about the same there: 0.084 and 0.075&nbsp;g per revolution. That suggests the difference comes from how much liquid is left, not from the starting fill. It rests on one run per fill, on two GPU models.</p>
+      <p>The mass balance is exact in all six runs, but <strong>all six fail the end check</strong>: 0.5 to 1.9&nbsp;% of the liquid ends up inside the housing side walls, less than one spacing deep. The earlier 0.6&nbsp;s runs were too short to show this. The cause is not known.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-009/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-009/PROTOCOL.md">rules fixed before the runs</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-009/DEPARTURES.md">departures</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-009/comparison.json">comparison.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-009/records/dp075_fill27_m1.json">0.75&nbsp;mm, 27&nbsp;mm record</a>. Feedback wanted: should the gear case get a liquid supply next, so that a steady rate can exist, or should the wall problem be fixed first?</p>
+    </article>
     <article id="r25-m1-023-drain-order">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/72">PR #72</a>, merged) · <a href="#r25-m1-023-drain-order">Entry link</a></small>
       <h2>Tank drain (M1-023): repeated runs now give identical results</h2>

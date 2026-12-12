@@ -25,7 +25,7 @@ for j, (sp, name) in enumerate((("dp1", "1 mm"), ("dp075", "0.75 mm"))):
         b.plot(mid[2:], C[2:], "-o", color=col[f], lw=1.2, ms=5, mec="white", mew=.8, label=f"{f} mm fill")
         r[f] = dict(first6_g_per_rev=float(C[:6].mean()), revs_3_8=float(C[2:8].mean()), revs_9_16=float(C[8:16].mean()), revs_17_24=float(C[16:].mean()),
                     liquid_left_end_g=float(left[-1]), captured_fraction=float(1 - left[-1] / left[0]))
-    if off: a.text(2.8, ymax * .92, "off scale: " + "; ".join(off), va="top", color=MUTE, fontsize=9)
+    if off: a.text(2.8, ymax * .92, "off scale: " + "; ".join(off).replace("; 27 mm rev. 2", ";\n27 mm rev. 2"), va="top", color=MUTE, fontsize=9)
     if len(e) == 2:
         L = {f: np.array(e[f]["liquid_left_kg"]) * 1e3 for f in e}; lo, hi = max(L["19"][-1], L["27"][-1]), min(L["19"][2], L["27"][2])
         r["shared_inventory_g_after_rev2"] = [lo, hi] if hi > lo else None
