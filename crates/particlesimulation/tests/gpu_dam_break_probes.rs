@@ -60,3 +60,25 @@ fn gpu_area_probe_matches_oracle() {
     assert_eq!(got[2], None, "no diameter: no area reading");
     assert_eq!(got[3], None, "far wall dry at t = 0");
 }
+
+/// M1-030: the block's initial velocity is on the device before the first step, and free flight keeps it.
+#[test]
+fn gpu_block_starts_with_its_velocity() {
+    let mut c = lobovsky();
+    (c.column_m, c.tank_size_m) = ([0.1, 0.1], [0.6, 0.3]);
+    (c.column_origin_m, c.initial_velocity_m_s) = (Some([0.2, 0.1]), Some([2.0, -0.5]));
+    c.wcsph.gravity_m_s2 = 1e-6;
+    c.wcsph.end_time_s = 0.005;
+    for p in c.probes.iter_mut() { p.x_m = 0.6; }
+    let gpu = Gpu::new(0).unwrap();
+    let (mut solver, st, d) = build_solver(&gpu, &c).unwrap();
+    let s0 = solver.snapshot(&gpu).unwrap();
+    assert!(s0.vel.iter().all(|v| *v == [2.0, -0.5, 0.0]));
+    // Hydrostatic start at this gravity: at most rho g H / c0^2 = 1e-7 kg/m3 above rho0.
+    assert!(s0.rho.iter().all(|r| (r - c.density_kg_m3).abs() < 1e-6));
+    for _ in 0..d.steps { solver.step(&gpu).unwrap(); }
+    let s1 = solver.snapshot(&gpu).unwrap();
+    for (p, q) in s1.pos.iter().zip(&st.fluid) {
+        assert!((p[0] - q[0] - 0.01).abs() < 1e-6 && (p[1] - q[1] + 0.0025).abs() < 1e-6, "{q:?} -> {p:?}");
+    }
+}

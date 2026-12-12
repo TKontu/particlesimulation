@@ -1,0 +1,946 @@
+{
+ "made_by": "LLM-built (R25/A20)",
+ "window_s": [
+  0.15,
+  0.3
+ ],
+ "runs": {
+  "base": {
+   "run": {
+    "rc": 0,
+    "last_time_s": 0.32,
+    "fluid": 48000,
+    "wall": 77280,
+    "steps": 9387,
+    "dt_s": 0.0,
+    "max_speed_m_s": 5.8421,
+    "wall_time_s": 886.0,
+    "peak_device_bytes": 347209728,
+    "device": "NVIDIA RTX A2000 12GB"
+   },
+   "h_ratio": 1.5,
+   "wall_velocity": "mirror",
+   "reaches_window_end": true,
+   "level": true,
+   "why": [],
+   "incoming": {
+    "speed_m_s": 2.7987,
+    "speed_spread": 0.0006,
+    "mean_u2_over_core_u2": 0.9993,
+    "momentum_flux_N_m": 779.7767,
+    "p_mean_mb": -3.9256,
+    "p_range_mb": [
+     -39.2841,
+     0.1047
+    ],
+    "frames": 16,
+    "thickness_mm": 99.9219,
+    "tail_distance_at_end_mm": 377.6,
+    "steady": true
+   },
+   "incoming_pressure_in_window": 0.002,
+   "stagnation_mb": 39.0463,
+   "axis_mean_mb": 45.391,
+   "axis_excess": {
+    "mean": 0.1644,
+    "half_range": 0.0265,
+    "blocks": [
+     0.1985,
+     0.1494,
+     0.1455
+    ]
+   },
+   "layer": {
+    "mean": 0.1286,
+    "half_range": 0.0264,
+    "blocks": [
+     0.163,
+     0.1102,
+     0.1125
+    ]
+   },
+   "head_far": {
+    "mean": 1.027,
+    "half_range": 0.006,
+    "blocks": [
+     1.035,
+     1.0229,
+     1.0232
+    ]
+   },
+   "head_by_spacing": [
+    1.1685,
+    1.1427,
+    1.077,
+    1.0661,
+    1.0487,
+    1.0394,
+    1.0372,
+    1.0289
+   ],
+   "force_clamped": {
+    "mean": 1.0254,
+    "half_range": 0.0033,
+    "blocks": [
+     1.0269,
+     1.0214,
+     1.0279
+    ]
+   },
+   "oscillation": {
+    "std_mb": 1.256,
+    "std_5ms_mean_mb": 1.0654
+   },
+   "order": {},
+   "pairs": {
+    "layer_full_state": {
+     "mean": 0.1291,
+     "half_range": 0.0262,
+     "blocks": [
+      0.164,
+      0.1117,
+      0.1116
+     ]
+    },
+    "layer_left_by_push": {
+     "mean": -0.0136,
+     "half_range": 0.0193,
+     "blocks": [
+      -0.0368,
+      -0.0058,
+      0.0017
+     ]
+    },
+    "layer_left_by_push_and_dissipation": {
+     "mean": -0.0146,
+     "half_range": 0.0193,
+     "blocks": [
+      -0.0377,
+      -0.0068,
+      0.0008
+     ]
+    },
+    "H1": {
+     "share_by_push": {
+      "mean": 1.0871,
+      "half_range": 0.12,
+      "blocks": [
+       1.2246,
+       1.0519,
+       0.9847
+      ]
+     },
+     "share_by_density_alone": {
+      "mean": 0.95,
+      "half_range": 0.0159,
+      "blocks": [
+       0.9358,
+       0.9676,
+       0.9467
+      ]
+     },
+     "density_near": {
+      "mean": 0.9275,
+      "half_range": 0.0061,
+      "blocks": [
+       0.9196,
+       0.9312,
+       0.9318
+      ]
+     },
+     "density_far": {
+      "mean": 0.9779,
+      "half_range": 0.0036,
+      "blocks": [
+       0.9825,
+       0.9759,
+       0.9753
+      ]
+     },
+     "sparser_near_the_wall": true,
+     "verdict": "explains at least half"
+    },
+    "H4": {
+     "signed_share": {
+      "mean": 0.0075,
+      "half_range": 0.0021,
+      "blocks": [
+       0.0052,
+       0.0094,
+       0.0079
+      ]
+     },
+     "dissipation_over_stagnation_near": 0.0034,
+     "dissipation_over_stagnation_far": 0.0043,
+     "verdict": "not the main cause"
+    },
+    "by_spacing": {
+     "head": [
+      1.1737,
+      1.1414,
+      1.0771,
+      1.0663,
+      1.0496,
+      1.0421,
+      1.0402,
+      1.0324,
+      1.0285
+     ],
+     "head_by_push": [
+      0.9724,
+      0.9839,
+      0.9814,
+      0.9765,
+      0.9794,
+      0.9851,
+      0.9726,
+      0.9886,
+      0.9918
+     ],
+     "density": [
+      0.921,
+      0.9341,
+      0.9518,
+      0.9623,
+      0.9684,
+      0.9723,
+      0.9743,
+      0.9769,
+      0.9779
+     ]
+    },
+    "lattice_constant": 1.0006,
+    "max_acceleration_error_m_s2": 0.0
+   },
+   "wall_push_within_10mm_over_stagnation": {
+    "mean": 0.9735,
+    "half_range": 0.0062,
+    "blocks": [
+     0.9692,
+     0.9697,
+     0.9815
+    ]
+   }
+  },
+  "h12": {
+   "run": {
+    "rc": 0,
+    "last_time_s": 0.32,
+    "fluid": 48000,
+    "wall": 77280,
+    "steps": 11734,
+    "dt_s": 0.0,
+    "max_speed_m_s": 6.1516,
+    "wall_time_s": 634.0,
+    "peak_device_bytes": 136314880,
+    "device": "NVIDIA RTX A2000 12GB"
+   },
+   "h_ratio": 1.2,
+   "wall_velocity": "mirror",
+   "reaches_window_end": true,
+   "level": true,
+   "why": [],
+   "incoming": {
+    "speed_m_s": 2.799,
+    "speed_spread": 0.0006,
+    "mean_u2_over_core_u2": 0.9994,
+    "momentum_flux_N_m": 779.7858,
+    "p_mean_mb": -19.7933,
+    "p_range_mb": [
+     -113.263,
+     0.1008
+    ],
+    "frames": 16,
+    "thickness_mm": 99.8906,
+    "tail_distance_at_end_mm": 377.63,
+    "steady": true
+   },
+   "incoming_pressure_in_window": 0.0017,
+   "stagnation_mb": 39.0543,
+   "axis_mean_mb": 44.7212,
+   "axis_excess": {
+    "mean": 0.1464,
+    "half_range": 0.0274,
+    "blocks": [
+     0.1789,
+     0.1361,
+     0.124
+    ]
+   },
+   "layer": {
+    "mean": 0.0991,
+    "half_range": 0.0358,
+    "blocks": [
+     0.1389,
+     0.0911,
+     0.0672
+    ]
+   },
+   "head_far": {
+    "mean": 1.0322,
+    "half_range": 0.0058,
+    "blocks": [
+     1.0312,
+     1.0269,
+     1.0386
+    ]
+   },
+   "head_by_spacing": [
+    1.1539,
+    1.1086,
+    1.0739,
+    1.055,
+    1.0413,
+    1.0333,
+    1.0392,
+    1.0252
+   ],
+   "force_clamped": {
+    "mean": 1.0015,
+    "half_range": 0.0027,
+    "blocks": [
+     1.0037,
+     0.9982,
+     1.0025
+    ]
+   },
+   "oscillation": {
+    "std_mb": 1.0945,
+    "std_5ms_mean_mb": 0.9789
+   },
+   "order": {},
+   "pairs": {
+    "layer_full_state": {
+     "mean": 0.0988,
+     "half_range": 0.0227,
+     "blocks": [
+      0.1218,
+      0.0982,
+      0.0763
+     ]
+    },
+    "layer_left_by_push": {
+     "mean": -0.0101,
+     "half_range": 0.0047,
+     "blocks": [
+      -0.0105,
+      -0.0053,
+      -0.0146
+     ]
+    },
+    "layer_left_by_push_and_dissipation": {
+     "mean": -0.0102,
+     "half_range": 0.0045,
+     "blocks": [
+      -0.0108,
+      -0.0055,
+      -0.0145
+     ]
+    },
+    "H1": {
+     "share_by_push": {
+      "mean": 1.1106,
+      "half_range": 0.0689,
+      "blocks": [
+       1.0862,
+       1.0539,
+       1.1917
+      ]
+     },
+     "share_by_density_alone": {
+      "mean": 0.9558,
+      "half_range": 0.0231,
+      "blocks": [
+       0.936,
+       0.9492,
+       0.9822
+      ]
+     },
+     "density_near": {
+      "mean": 0.953,
+      "half_range": 0.0045,
+      "blocks": [
+       0.948,
+       0.954,
+       0.9571
+      ]
+     },
+     "density_far": {
+      "mean": 0.9946,
+      "half_range": 0.0043,
+      "blocks": [
+       0.9984,
+       0.9955,
+       0.9898
+      ]
+     },
+     "sparser_near_the_wall": true,
+     "verdict": "explains at least half"
+    },
+    "H4": {
+     "signed_share": {
+      "mean": 0.0007,
+      "half_range": 0.0023,
+      "blocks": [
+       0.0023,
+       0.002,
+       -0.0023
+      ]
+     },
+     "dissipation_over_stagnation_near": 0.0036,
+     "dissipation_over_stagnation_far": 0.0037,
+     "verdict": "not the main cause"
+    },
+    "by_spacing": {
+     "head": [
+      1.1549,
+      1.1024,
+      1.0744,
+      1.0568,
+      1.0477,
+      1.0332,
+      1.0324,
+      1.0273,
+      1.0299
+     ],
+     "head_by_push": [
+      1.0197,
+      1.0237,
+      1.0245,
+      1.0272,
+      1.027,
+      1.029,
+      1.0285,
+      1.0266,
+      1.0318
+     ],
+     "density": [
+      0.9457,
+      0.9603,
+      0.9743,
+      0.982,
+      0.9878,
+      0.9929,
+      0.9949,
+      0.9962,
+      0.9946
+     ]
+    },
+    "lattice_constant": 0.9852,
+    "max_acceleration_error_m_s2": 0.0
+   },
+   "wall_push_within_10mm_over_stagnation": {
+    "mean": 1.0114,
+    "half_range": 0.008,
+    "blocks": [
+     1.0193,
+     1.0032,
+     1.0117
+    ]
+   },
+   "effect_on_layer": {
+    "word": "none",
+    "layer": {
+     "change": -0.0295,
+     "uncertainty": 0.0622,
+     "effect": false,
+     "change_last_block": -0.0453
+    },
+    "axis_excess": {
+     "change": -0.0181,
+     "uncertainty": 0.0539,
+     "effect": false,
+     "change_last_block": -0.0214
+    },
+    "layer_left_over_baseline": 0.7704,
+    "axis_follows": null,
+    "last_block_agrees": false
+   },
+   "share_removed": {
+    "mean": 0.2296,
+    "uncertainty": 0.484,
+    "verdict": "undecided"
+   }
+  },
+  "h18": {
+   "run": {
+    "rc": 0,
+    "last_time_s": 0.32,
+    "fluid": 52800,
+    "wall": 113520,
+    "steps": 7823,
+    "dt_s": 0.0,
+    "max_speed_m_s": 5.7954,
+    "wall_time_s": 1127.0,
+    "peak_device_bytes": 270532608,
+    "device": "NVIDIA RTX A2000 12GB"
+   },
+   "h_ratio": 1.8,
+   "wall_velocity": "mirror",
+   "reaches_window_end": true,
+   "level": true,
+   "why": [],
+   "incoming": {
+    "speed_m_s": 2.7961,
+    "speed_spread": 0.0018,
+    "mean_u2_over_core_u2": 0.9988,
+    "momentum_flux_N_m": 779.4928,
+    "p_mean_mb": -0.6531,
+    "p_range_mb": [
+     -11.7102,
+     0.353
+    ],
+    "frames": 16,
+    "thickness_mm": 100.125,
+    "tail_distance_at_end_mm": 378.34,
+    "steady": true
+   },
+   "incoming_pressure_in_window": 0.0045,
+   "stagnation_mb": 38.9736,
+   "axis_mean_mb": 51.5413,
+   "axis_excess": {
+    "mean": 0.3253,
+    "half_range": 0.0037,
+    "blocks": [
+     0.3262,
+     0.3284,
+     0.3211
+    ]
+   },
+   "layer": {
+    "mean": 0.2166,
+    "half_range": 0.0062,
+    "blocks": [
+     0.2215,
+     0.2092,
+     0.219
+    ]
+   },
+   "head_far": {
+    "mean": 1.1078,
+    "half_range": 0.0081,
+    "blocks": [
+     1.1176,
+     1.1046,
+     1.1013
+    ]
+   },
+   "head_by_spacing": [
+    1.3328,
+    1.316,
+    1.154,
+    1.1154,
+    1.1318,
+    1.1225,
+    1.1158,
+    1.1145
+   ],
+   "force_clamped": {
+    "mean": 1.2678,
+    "half_range": 0.018,
+    "blocks": [
+     1.2479,
+     1.2714,
+     1.284
+    ]
+   },
+   "oscillation": {
+    "std_mb": 1.2819,
+    "std_5ms_mean_mb": 0.9292
+   },
+   "order": {},
+   "pairs": {
+    "layer_full_state": {
+     "mean": 0.2171,
+     "half_range": 0.006,
+     "blocks": [
+      0.2215,
+      0.2096,
+      0.2201
+     ]
+    },
+    "layer_left_by_push": {
+     "mean": 0.0151,
+     "half_range": 0.0116,
+     "blocks": [
+      0.0003,
+      0.0234,
+      0.0216
+     ]
+    },
+    "layer_left_by_push_and_dissipation": {
+     "mean": 0.0146,
+     "half_range": 0.0121,
+     "blocks": [
+      -0.0013,
+      0.0229,
+      0.0221
+     ]
+    },
+    "H1": {
+     "share_by_push": {
+      "mean": 0.9298,
+      "half_range": 0.0552,
+      "blocks": [
+       0.9989,
+       0.8885,
+       0.9019
+      ]
+     },
+     "share_by_density_alone": {
+      "mean": 0.9202,
+      "half_range": 0.0099,
+      "blocks": [
+       0.9238,
+       0.9283,
+       0.9085
+      ]
+     },
+     "density_near": {
+      "mean": 0.8511,
+      "half_range": 0.0015,
+      "blocks": [
+       0.8521,
+       0.8521,
+       0.8492
+      ]
+     },
+     "density_far": {
+      "mean": 0.9138,
+      "half_range": 0.0022,
+      "blocks": [
+       0.916,
+       0.9137,
+       0.9116
+      ]
+     },
+     "sparser_near_the_wall": true,
+     "verdict": "explains at least half"
+    },
+    "H4": {
+     "signed_share": {
+      "mean": 0.0023,
+      "half_range": 0.0048,
+      "blocks": [
+       0.0071,
+       0.0024,
+       -0.0025
+      ]
+     },
+     "dissipation_over_stagnation_near": 0.0039,
+     "dissipation_over_stagnation_far": 0.0044,
+     "verdict": "not the main cause"
+    },
+    "by_spacing": {
+     "head": [
+      1.3336,
+      1.317,
+      1.1492,
+      1.1145,
+      1.1326,
+      1.1225,
+      1.1161,
+      1.1145,
+      1.1083
+     ],
+     "head_by_push": [
+      0.9191,
+      0.9269,
+      0.928,
+      0.9396,
+      0.9327,
+      0.9277,
+      0.8919,
+      0.9184,
+      0.9079
+     ],
+     "density": [
+      0.8436,
+      0.8587,
+      0.8875,
+      0.9061,
+      0.9098,
+      0.9109,
+      0.9124,
+      0.9137,
+      0.9138
+     ]
+    },
+    "lattice_constant": 0.9978,
+    "max_acceleration_error_m_s2": 0.0
+   },
+   "wall_push_within_10mm_over_stagnation": {
+    "mean": 0.93,
+    "half_range": 0.0097,
+    "blocks": [
+     0.9212,
+     0.9405,
+     0.9285
+    ]
+   },
+   "effect_on_layer": {
+    "word": "worse",
+    "layer": {
+     "change": 0.088,
+     "uncertainty": 0.0326,
+     "effect": true,
+     "change_last_block": 0.1065
+    },
+    "axis_excess": {
+     "change": 0.1608,
+     "uncertainty": 0.0302,
+     "effect": true,
+     "change_last_block": 0.1756
+    },
+    "layer_left_over_baseline": 1.6846,
+    "axis_follows": true,
+    "last_block_agrees": true
+   },
+   "share_removed": {
+    "mean": -0.6846,
+    "uncertainty": 0.2535,
+    "verdict": "not the main cause"
+   }
+  },
+  "shepard": {
+   "run": {
+    "rc": 0,
+    "last_time_s": 0.32,
+    "fluid": 48000,
+    "wall": 77280,
+    "steps": 9387,
+    "dt_s": 0.0,
+    "max_speed_m_s": 5.9338,
+    "wall_time_s": 870.0,
+    "peak_device_bytes": 136314880,
+    "device": "NVIDIA RTX A2000 12GB"
+   },
+   "h_ratio": 1.5,
+   "wall_velocity": "shepard",
+   "reaches_window_end": true,
+   "level": true,
+   "why": [],
+   "incoming": {
+    "speed_m_s": 2.7987,
+    "speed_spread": 0.0006,
+    "mean_u2_over_core_u2": 0.9993,
+    "momentum_flux_N_m": 780.0217,
+    "p_mean_mb": -4.2244,
+    "p_range_mb": [
+     -41.5611,
+     0.1362
+    ],
+    "frames": 16,
+    "thickness_mm": 99.9531,
+    "tail_distance_at_end_mm": 377.59,
+    "steady": true
+   },
+   "incoming_pressure_in_window": 0.0018,
+   "stagnation_mb": 39.0468,
+   "axis_mean_mb": 49.9931,
+   "axis_excess": {
+    "mean": 0.2823,
+    "half_range": 0.016,
+    "blocks": [
+     0.2981,
+     0.2826,
+     0.2661
+    ]
+   },
+   "layer": {
+    "mean": 0.1955,
+    "half_range": 0.0045,
+    "blocks": [
+     0.1943,
+     0.2006,
+     0.1916
+    ]
+   },
+   "head_far": {
+    "mean": 1.0226,
+    "half_range": 0.0045,
+    "blocks": [
+     1.0182,
+     1.0221,
+     1.0273
+    ]
+   },
+   "head_by_spacing": [
+    1.2972,
+    1.139,
+    1.0934,
+    1.0624,
+    1.0455,
+    1.0363,
+    1.0277,
+    1.0258
+   ],
+   "force_clamped": {
+    "mean": 1.0904,
+    "half_range": 0.0015,
+    "blocks": [
+     1.0916,
+     1.0887,
+     1.0908
+    ]
+   },
+   "oscillation": {
+    "std_mb": 1.5196,
+    "std_5ms_mean_mb": 0.8683
+   },
+   "order": {},
+   "pairs": {
+    "layer_full_state": {
+     "mean": 0.1921,
+     "half_range": 0.0034,
+     "blocks": [
+      0.1946,
+      0.1937,
+      0.1878
+     ]
+    },
+    "layer_left_by_push": {
+     "mean": -0.0174,
+     "half_range": 0.02,
+     "blocks": [
+      -0.044,
+      -0.0041,
+      -0.004
+     ]
+    },
+    "layer_left_by_push_and_dissipation": {
+     "mean": -0.0188,
+     "half_range": 0.0204,
+     "blocks": [
+      -0.046,
+      -0.0054,
+      -0.0052
+     ]
+    },
+    "H1": {
+     "share_by_push": {
+      "mean": 1.0895,
+      "half_range": 0.1025,
+      "blocks": [
+       1.2261,
+       1.0212,
+       1.0211
+      ]
+     },
+     "share_by_density_alone": {
+      "mean": 0.9895,
+      "half_range": 0.0505,
+      "blocks": [
+       1.0461,
+       0.9774,
+       0.9451
+      ]
+     },
+     "density_near": {
+      "mean": 0.901,
+      "half_range": 0.0029,
+      "blocks": [
+       0.8982,
+       0.9009,
+       0.904
+      ]
+     },
+     "density_far": {
+      "mean": 0.9777,
+      "half_range": 0.0039,
+      "blocks": [
+       0.9822,
+       0.9765,
+       0.9745
+      ]
+     },
+     "sparser_near_the_wall": true,
+     "verdict": "explains at least half"
+    },
+    "H4": {
+     "signed_share": {
+      "mean": 0.0077,
+      "half_range": 0.0018,
+      "blocks": [
+       0.0099,
+       0.0064,
+       0.0067
+      ]
+     },
+     "dissipation_over_stagnation_near": 0.003,
+     "dissipation_over_stagnation_far": 0.0044,
+     "verdict": "not the main cause"
+    },
+    "by_spacing": {
+     "head": [
+      1.2939,
+      1.136,
+      1.0916,
+      1.0643,
+      1.0472,
+      1.0391,
+      1.0306,
+      1.026,
+      1.0229
+     ],
+     "head_by_push": [
+      0.9659,
+      0.9647,
+      0.9653,
+      0.9731,
+      0.9744,
+      0.9736,
+      0.9646,
+      0.9801,
+      0.9827
+     ],
+     "density": [
+      0.8877,
+      0.9143,
+      0.9414,
+      0.957,
+      0.9644,
+      0.9693,
+      0.973,
+      0.9761,
+      0.9777
+     ]
+    },
+    "lattice_constant": 1.0006,
+    "max_acceleration_error_m_s2": 0.0
+   },
+   "wall_push_within_10mm_over_stagnation": {
+    "mean": 0.9661,
+    "half_range": 0.0142,
+    "blocks": [
+     0.9501,
+     0.9785,
+     0.9697
+    ]
+   },
+   "effect_on_layer": {
+    "word": "worse",
+    "layer": {
+     "change": 0.0669,
+     "uncertainty": 0.031,
+     "effect": true,
+     "change_last_block": 0.0791
+    },
+    "axis_excess": {
+     "change": 0.1178,
+     "uncertainty": 0.0425,
+     "effect": true,
+     "change_last_block": 0.1206
+    },
+    "layer_left_over_baseline": 1.5206,
+    "axis_follows": true,
+    "last_block_agrees": true
+   },
+   "share_removed": {
+    "mean": -0.5206,
+    "uncertainty": 0.2408,
+    "verdict": "not the main cause"
+   }
+  }
+ }
+}

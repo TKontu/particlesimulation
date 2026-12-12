@@ -1,0 +1,82 @@
+{
+ "basis": "M1-009 exploratory figures and plot (LLM-built, written after the 1 mm runs were seen; no verdict).",
+ "spacings": {
+  "dp1": {
+   "19": {
+    "first6_g_per_rev": 0.21824999999999997,
+    "revs_3_8": 0.02197734941506972,
+    "revs_9_16": 0.0008999999999999948,
+    "revs_17_24": 0.019406250000000014,
+    "liquid_left_end_g": 24.6141,
+    "captured_fraction": 0.0569310344827586
+   },
+   "27": {
+    "first6_g_per_rev": 0.9360002005136624,
+    "revs_3_8": 0.6017277231647234,
+    "revs_9_16": 0.23214388259314162,
+    "revs_17_24": 0.10608763303660766,
+    "liquid_left_end_g": 25.15050065521069,
+    "captured_fraction": 0.2693735429823292
+   },
+   "shared_inventory_g_after_rev2": null
+  },
+  "dp075": {
+   "19": {
+    "first6_g_per_rev": 0.047334375000000005,
+    "revs_3_8": 0.04511953124999999,
+    "revs_9_16": 0.1085431640625,
+    "revs_17_24": 0.051874804750000024,
+    "liquid_left_end_g": 23.501517187,
+    "captured_fraction": 0.06865783932165015
+   },
+   "27": {
+    "first6_g_per_rev": 1.0359772068190019,
+    "revs_3_8": 0.36886722364030494,
+    "revs_9_16": 0.1890844509681828,
+    "revs_17_24": 0.08808750012499994,
+    "liquid_left_end_g": 24.469720312000003,
+    "captured_fraction": 0.27564851864987716
+   },
+   "shared_inventory_g_after_rev2": [
+    24.469720312000003,
+    25.055578125
+   ],
+   "mean_rate_over_shared_inventory_g_per_rev": {
+    "19": 0.07473442612448346,
+    "27": 0.08405701024157443
+   }
+  }
+ },
+ "wall_penetration": {
+  "dp1_fill19_m1": {
+   "inside_housing_solid": 300,
+   "inside_gear_deeper_than_spacing": 8,
+   "share_of_liquid_left": 0.010971729510295139
+  },
+  "dp1_fill19_m2": {
+   "inside_housing_solid": 302,
+   "inside_gear_deeper_than_spacing": 8,
+   "share_of_liquid_left": 0.011040029245110583
+  },
+  "dp1_fill27_m1": {
+   "inside_housing_solid": 520,
+   "inside_gear_deeper_than_spacing": 7,
+   "share_of_liquid_left": 0.018616640412430187
+  },
+  "dp1_fill27_m2": {
+   "inside_housing_solid": 521,
+   "inside_gear_deeper_than_spacing": 29,
+   "share_of_liquid_left": 0.018635095500393446
+  },
+  "dp075_fill19_m1": {
+   "inside_housing_solid": 340,
+   "inside_gear_deeper_than_spacing": 48,
+   "share_of_liquid_left": 0.005492996429552321
+  },
+  "dp075_fill27_m1": {
+   "inside_housing_solid": 330,
+   "inside_gear_deeper_than_spacing": 61,
+   "share_of_liquid_left": 0.005120486601393393
+  }
+ }
+}
