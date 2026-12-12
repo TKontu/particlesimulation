@@ -1,0 +1,16 @@
+# M1-041 evidence tool, not part of the product: runs a dam_break case with the unmodified library and writes the full 3-D state.
+[package]
+name = "m1041-dump"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "m1041-dump"
+path = "main.rs"
+
+[dependencies]
+particlesimulation = { path = "../../../../crates/particlesimulation" }
+serde_json = "1"
+
+[workspace]

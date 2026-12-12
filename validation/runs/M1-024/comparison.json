@@ -1,0 +1,1909 @@
+{
+ "may_differ": {
+  "timing": "unix_time_s|elapsed_wall_time_s|performance\\.(wall_time_s|elapsed_s|steps_per_s|particle_steps_per_second|all_particle_steps_per_second|gpu_stage_sum_s_estimate|stages\\..*_(step|estimate|wall|s))|wall_time_s",
+  "memory": "device_memory\\.(peak_used_bytes|after_allocation_bytes|measured_bytes_per_slot_or_wall_particle|model_bytes_per_particle\\.(every_particle_fluid_or_wall|neighbour_list_part))|peak_device_memory_mib",
+  "layout": "performance\\.neighbour_(lists|pool)(\\..*)?|neighbour_pool_entries",
+  "path": "(csv|frames|csv_path|frames_path|frames_dir|capture_curve_csv|probe_csv)(\\[\\d+\\])?|.*\\.path"
+ },
+ "stored_against_default": {
+  "couette": {
+   "runs": [
+    "stored (--neighbour-pool 0)",
+    "default"
+   ],
+   "leaves": 1081,
+   "other_differences": [],
+   "allowed_differences": {
+    "layout": [
+     "case.wcsph.neighbour_pool_entries",
+     "couette.params.neighbour_pool_entries",
+     "neighbour_lists.entries",
+     "neighbour_lists.entries_per_particle",
+     "neighbour_lists.layout",
+     "neighbour_pool",
+     "neighbour_pool.entries",
+     "neighbour_pool.initial_build_demand",
+     "neighbour_pool.longest_list",
+     "neighbour_pool.max_demand_all_builds",
+     "neighbour_pool.max_demand_per_particle",
+     "neighbour_pool.max_demand_step_builds",
+     "neighbour_pool.max_demand_step_builds_time_s",
+     "neighbour_pool.max_used_at_guard_readbacks"
+    ],
+    "memory": [
+     "couette.device_memory.peak_used_bytes"
+    ],
+    "timing": [
+     "all_particle_steps_per_second",
+     "couette.wall_time_s",
+     "gpu_stage_sum_s_estimate",
+     "particle_steps_per_second",
+     "stages.collector.fraction_of_wall",
+     "stages.collector.mean_ms_per_step",
+     "stages.collector.total_s_estimate",
+     "stages.guard_readback.total_s",
+     "stages.integration.fraction_of_wall",
+     "stages.integration.mean_ms_per_step",
+     "stages.integration.total_s_estimate",
+     "stages.io.total_s",
+     "stages.neighbour_hash.fraction_of_wall",
+     "stages.neighbour_hash.mean_ms_per_step",
+     "stages.neighbour_hash.total_s_estimate",
+     "stages.neighbour_list.fraction_of_wall",
+     "stages.neighbour_list.mean_ms_per_step",
+     "stages.neighbour_list.total_s_estimate",
+     "stages.neighbour_sort.fraction_of_wall",
+     "stages.neighbour_sort.mean_ms_per_step",
+     "stages.neighbour_sort.total_s_estimate",
+     "stages.rates.fraction_of_wall",
+     "stages.rates.mean_ms_per_step",
+     "stages.rates.total_s_estimate",
+     "stages.wall_kinematics.fraction_of_wall",
+     "stages.wall_kinematics.mean_ms_per_step",
+     "stages.wall_kinematics.total_s_estimate",
+     "unix_time_s",
+     "wall_time_s"
+    ]
+   },
+   "code_revision": [
+    "5eab4eeaa965bb14bcabbd910784faa339cf5cb5",
+    "5eab4eeaa965bb14bcabbd910784faa339cf5cb5"
+   ],
+   "device": "NVIDIA RTX A2000 12GB",
+   "steps": 10667,
+   "particles": 58812,
+   "wall_time_s": [
+    454.829275764,
+    791.389786741
+   ],
+   "neighbour_lists": [
+    {
+     "entries": 11291904,
+     "entries_per_particle": 192,
+     "layout": "stored",
+     "max_neighbours": 192
+    },
+    {
+     "entries": 7527936,
+     "entries_per_particle": 128,
+     "layout": "pooled",
+     "max_neighbours": 192
+    }
+   ],
+   "neighbour_pool": {
+    "entries": 7527936,
+    "initial_build_demand": 5176344,
+    "longest_list": 118,
+    "max_demand_all_builds": 5176344,
+    "max_demand_per_particle": 88.01509895939604,
+    "max_demand_step_builds": 4920432,
+    "max_demand_step_builds_time_s": 0.03245523577388206,
+    "max_used_at_guard_readbacks": 5176344
+   }
+  },
+  "dam_adami": {
+   "runs": [
+    "stored (--neighbour-pool 0)",
+    "default"
+   ],
+   "leaves": 208,
+   "other_differences": [],
+   "allowed_differences": {
+    "layout": [
+     "case.wcsph.neighbour_pool_entries",
+     "dam_break.params.neighbour_pool_entries",
+     "neighbour_lists.entries",
+     "neighbour_lists.entries_per_particle",
+     "neighbour_lists.layout",
+     "neighbour_pool",
+     "neighbour_pool.entries",
+     "neighbour_pool.initial_build_demand",
+     "neighbour_pool.longest_list",
+     "neighbour_pool.max_demand_all_builds",
+     "neighbour_pool.max_demand_per_particle",
+     "neighbour_pool.max_demand_step_builds",
+     "neighbour_pool.max_demand_step_builds_time_s",
+     "neighbour_pool.max_used_at_guard_readbacks"
+    ],
+    "memory": [
+     "dam_break.device_memory.peak_used_bytes"
+    ],
+    "timing": [
+     "all_particle_steps_per_second",
+     "dam_break.wall_time_s",
+     "elapsed_wall_time_s",
+     "gpu_stage_sum_s_estimate",
+     "particle_steps_per_second",
+     "stages.collector.fraction_of_wall",
+     "stages.collector.mean_ms_per_step",
+     "stages.collector.total_s_estimate",
+     "stages.guard_readback.total_s",
+     "stages.integration.fraction_of_wall",
+     "stages.integration.mean_ms_per_step",
+     "stages.integration.total_s_estimate",
+     "stages.io.total_s",
+     "stages.neighbour_hash.fraction_of_wall",
+     "stages.neighbour_hash.mean_ms_per_step",
+     "stages.neighbour_hash.total_s_estimate",
+     "stages.neighbour_list.fraction_of_wall",
+     "stages.neighbour_list.mean_ms_per_step",
+     "stages.neighbour_list.total_s_estimate",
+     "stages.neighbour_sort.fraction_of_wall",
+     "stages.neighbour_sort.mean_ms_per_step",
+     "stages.neighbour_sort.total_s_estimate",
+     "stages.rates.fraction_of_wall",
+     "stages.rates.mean_ms_per_step",
+     "stages.rates.total_s_estimate",
+     "stages.wall_kinematics.fraction_of_wall",
+     "stages.wall_kinematics.mean_ms_per_step",
+     "stages.wall_kinematics.total_s_estimate",
+     "unix_time_s",
+     "wall_time_s"
+    ],
+    "path": [
+     "dam_break.probe_output.path"
+    ]
+   },
+   "code_revision": [
+    "5eab4eeaa965bb14bcabbd910784faa339cf5cb5",
+    "5eab4eeaa965bb14bcabbd910784faa339cf5cb5"
+   ],
+   "device": "NVIDIA RTX A2000 12GB",
+   "steps": 11734,
+   "particles": 98880,
+   "wall_time_s": [
+    1393.685841889,
+    857.249865649
+   ],
+   "neighbour_lists": [
+    {
+     "entries": 18984960,
+     "entries_per_particle": 192,
+     "layout": "stored",
+     "max_neighbours": 192
+    },
+    {
+     "entries": 12656640,
+     "entries_per_particle": 128,
+     "layout": "pooled",
+     "max_neighbours": 192
+    }
+   ],
+   "neighbour_pool": {
+    "entries": 12656640,
+    "initial_build_demand": 7467604,
+    "longest_list": 125,
+    "max_demand_all_builds": 7918206,
+    "max_demand_per_particle": 80.07894417475728,
+    "max_demand_step_builds": 7918206,
+    "max_demand_step_builds_time_s": 0.21694221919209136,
+    "max_used_at_guard_readbacks": 7917766
+   },
+   "csv": {
+    "identical_bytes": true,
+    "rows": 11736,
+    "sha256": "7e8ecf1410788b6bf505d39cfb49fc9a89cae6660f6938e49c6abec74eceb0f3"
+   },
+   "frames": {
+    "files": [
+     4,
+     4
+    ],
+    "identical_bytes": 4,
+    "differing": []
+   }
+  },
+  "dam": {
+   "runs": [
+    "stored (--neighbour-pool 0)",
+    "default"
+   ],
+   "leaves": 208,
+   "other_differences": [
+    {
+     "field": "dam_break.max_probe_pressure_pa[1].max_pa",
+     "a": 113396.46246520826,
+     "b": 113396.46246520824,
+     "relative": 1.2832777065538176e-16
+    },
+    {
+     "field": "dam_break.max_probe_pressure_pa[3].max_pa",
+     "a": 2853.632872835957,
+     "b": 2853.632872835958,
+     "relative": 3.1871468486030817e-16
+    }
+   ],
+   "allowed_differences": {
+    "layout": [
+     "case.wcsph.neighbour_pool_entries",
+     "dam_break.params.neighbour_pool_entries",
+     "neighbour_lists.entries",
+     "neighbour_lists.entries_per_particle",
+     "neighbour_lists.layout",
+     "neighbour_pool",
+     "neighbour_pool.entries",
+     "neighbour_pool.initial_build_demand",
+     "neighbour_pool.longest_list",
+     "neighbour_pool.max_demand_all_builds",
+     "neighbour_pool.max_demand_per_particle",
+     "neighbour_pool.max_demand_step_builds",
+     "neighbour_pool.max_demand_step_builds_time_s",
+     "neighbour_pool.max_used_at_guard_readbacks"
+    ],
+    "memory": [
+     "dam_break.device_memory.peak_used_bytes"
+    ],
+    "timing": [
+     "all_particle_steps_per_second",
+     "dam_break.wall_time_s",
+     "elapsed_wall_time_s",
+     "gpu_stage_sum_s_estimate",
+     "particle_steps_per_second",
+     "stages.collector.fraction_of_wall",
+     "stages.collector.mean_ms_per_step",
+     "stages.collector.total_s_estimate",
+     "stages.guard_readback.total_s",
+     "stages.integration.fraction_of_wall",
+     "stages.integration.mean_ms_per_step",
+     "stages.integration.total_s_estimate",
+     "stages.io.total_s",
+     "stages.neighbour_hash.fraction_of_wall",
+     "stages.neighbour_hash.mean_ms_per_step",
+     "stages.neighbour_hash.total_s_estimate",
+     "stages.neighbour_list.fraction_of_wall",
+     "stages.neighbour_list.mean_ms_per_step",
+     "stages.neighbour_list.total_s_estimate",
+     "stages.neighbour_sort.fraction_of_wall",
+     "stages.neighbour_sort.mean_ms_per_step",
+     "stages.neighbour_sort.total_s_estimate",
+     "stages.rates.fraction_of_wall",
+     "stages.rates.mean_ms_per_step",
+     "stages.rates.total_s_estimate",
+     "stages.wall_kinematics.fraction_of_wall",
+     "stages.wall_kinematics.mean_ms_per_step",
+     "stages.wall_kinematics.total_s_estimate",
+     "unix_time_s",
+     "wall_time_s"
+    ],
+    "path": [
+     "dam_break.probe_output.path"
+    ]
+   },
+   "code_revision": [
+    "5eab4eeaa965bb14bcabbd910784faa339cf5cb5",
+    "5eab4eeaa965bb14bcabbd910784faa339cf5cb5"
+   ],
+   "device": "NVIDIA RTX A2000 12GB",
+   "steps": 35200,
+   "particles": 98880,
+   "wall_time_s": [
+    3844.835082116,
+    4672.994329005
+   ],
+   "neighbour_lists": [
+    {
+     "entries": 18984960,
+     "entries_per_particle": 192,
+     "layout": "stored",
+     "max_neighbours": 192
+    },
+    {
+     "entries": 12656640,
+     "entries_per_particle": 128,
+     "layout": "pooled",
+     "max_neighbours": 192
+    }
+   ],
+   "neighbour_pool": {
+    "entries": 12656640,
+    "initial_build_demand": 7467604,
+    "longest_list": 124,
+    "max_demand_all_builds": 7771109,
+    "max_demand_per_particle": 78.59131270226537,
+    "max_demand_step_builds": 7771109,
+    "max_demand_step_builds_time_s": 0.21654545454545454,
+    "max_used_at_guard_readbacks": 7770692
+   },
+   "csv": {
+    "identical_bytes": true,
+    "rows": 35202,
+    "sha256": "ed5dfeb4d7a857c20402095d06a9d23fb09bb84e5602ec9c0c2b9f4f8eca921a"
+   },
+   "frames": {
+    "files": [
+     8,
+     8
+    ],
+    "identical_bytes": 8,
+    "differing": []
+   }
+  },
+  "flood": {
+   "runs": [
+    "stored (--neighbour-pool 0)",
+    "default"
+   ],
+   "leaves": 619,
+   "other_differences": [],
+   "allowed_differences": {
+    "layout": [
+     "case.wcsph.neighbour_pool_entries",
+     "tank_drain.params.neighbour_pool_entries"
+    ],
+    "timing": [
+     "all_particle_steps_per_second",
+     "elapsed_wall_time_s",
+     "gpu_stage_sum_s_estimate",
+     "particle_steps_per_second",
+     "stages.collector.fraction_of_wall",
+     "stages.collector.mean_ms_per_step",
+     "stages.collector.total_s_estimate",
+     "stages.guard_readback.total_s",
+     "stages.integration.fraction_of_wall",
+     "stages.integration.mean_ms_per_step",
+     "stages.integration.total_s_estimate",
+     "stages.io.total_s",
+     "stages.neighbour_hash.fraction_of_wall",
+     "stages.neighbour_hash.mean_ms_per_step",
+     "stages.neighbour_hash.total_s_estimate",
+     "stages.neighbour_list.fraction_of_wall",
+     "stages.neighbour_list.mean_ms_per_step",
+     "stages.neighbour_list.total_s_estimate",
+     "stages.neighbour_sort.fraction_of_wall",
+     "stages.neighbour_sort.mean_ms_per_step",
+     "stages.neighbour_sort.total_s_estimate",
+     "stages.rates.fraction_of_wall",
+     "stages.rates.mean_ms_per_step",
+     "stages.rates.total_s_estimate",
+     "stages.wall_kinematics.fraction_of_wall",
+     "stages.wall_kinematics.mean_ms_per_step",
+     "stages.wall_kinematics.total_s_estimate",
+     "tank_drain.wall_time_s",
+     "unix_time_s",
+     "wall_time_s"
+    ]
+   },
+   "code_revision": [
+    "5eab4eeaa965bb14bcabbd910784faa339cf5cb5",
+    "5eab4eeaa965bb14bcabbd910784faa339cf5cb5"
+   ],
+   "device": "NVIDIA RTX A2000 12GB",
+   "steps": 10400,
+   "particles": 33720,
+   "wall_time_s": [
+    62.060311848,
+    61.990362377
+   ],
+   "neighbour_lists": [
+    {
+     "entries": 17264640,
+     "entries_per_particle": 512,
+     "layout": "stored",
+     "max_neighbours": 512
+    },
+    {
+     "entries": 17264640,
+     "entries_per_particle": 512,
+     "layout": "stored",
+     "max_neighbours": 512
+    }
+   ],
+   "neighbour_pool": null,
+   "frames": {
+    "files": [
+     2,
+     2
+    ],
+    "identical_bytes": 2,
+    "differing": []
+   }
+  },
+  "gear19_f32": {
+   "runs": [
+    "stored (--neighbour-pool 0)",
+    "default"
+   ],
+   "leaves": 4362,
+   "other_differences": [],
+   "allowed_differences": {
+    "layout": [
+     "case.wcsph.neighbour_pool_entries",
+     "gear_sump.params.neighbour_pool_entries",
+     "neighbour_lists.entries",
+     "neighbour_lists.entries_per_particle",
+     "neighbour_lists.layout",
+     "neighbour_pool",
+     "neighbour_pool.entries",
+     "neighbour_pool.initial_build_demand",
+     "neighbour_pool.longest_list",
+     "neighbour_pool.max_demand_all_builds",
+     "neighbour_pool.max_demand_per_particle",
+     "neighbour_pool.max_demand_step_builds",
+     "neighbour_pool.max_demand_step_builds_time_s",
+     "neighbour_pool.max_used_at_guard_readbacks"
+    ],
+    "timing": [
+     "all_particle_steps_per_second",
+     "elapsed_wall_time_s",
+     "gear_sump.wall_time_s",
+     "gpu_stage_sum_s_estimate",
+     "particle_steps_per_second",
+     "stages.collector.fraction_of_wall",
+     "stages.collector.mean_ms_per_step",
+     "stages.collector.total_s_estimate",
+     "stages.guard_readback.total_s",
+     "stages.integration.fraction_of_wall",
+     "stages.integration.mean_ms_per_step",
+     "stages.integration.total_s_estimate",
+     "stages.io.total_s",
+     "stages.neighbour_hash.fraction_of_wall",
+     "stages.neighbour_hash.mean_ms_per_step",
+     "stages.neighbour_hash.total_s_estimate",
+     "stages.neighbour_list.fraction_of_wall",
+     "stages.neighbour_list.mean_ms_per_step",
+     "stages.neighbour_list.total_s_estimate",
+     "stages.neighbour_sort.fraction_of_wall",
+     "stages.neighbour_sort.mean_ms_per_step",
+     "stages.neighbour_sort.total_s_estimate",
+     "stages.rates.fraction_of_wall",
+     "stages.rates.mean_ms_per_step",
+     "stages.rates.total_s_estimate",
+     "stages.wall_kinematics.fraction_of_wall",
+     "stages.wall_kinematics.mean_ms_per_step",
+     "stages.wall_kinematics.total_s_estimate",
+     "unix_time_s",
+     "wall_time_s"
+    ],
+    "path": [
+     "gear_sump.collector.csv_path"
+    ],
+    "memory": [
+     "gear_sump.device_memory.peak_used_bytes"
+    ]
+   },
+   "code_revision": [
+    "5eab4eeaa965bb14bcabbd910784faa339cf5cb5",
+    "5eab4eeaa965bb14bcabbd910784faa339cf5cb5"
+   ],
+   "device": "NVIDIA RTX A2000 12GB",
+   "steps": 26519,
+   "particles": 99318,
+   "wall_time_s": [
+    89.675855763,
+    148.254001372
+   ],
+   "neighbour_lists": [
+    {
+     "entries": 19069056,
+     "entries_per_particle": 192,
+     "layout": "stored",
+     "max_neighbours": 192
+    },
+    {
+     "entries": 12712704,
+     "entries_per_particle": 128,
+     "layout": "pooled",
+     "max_neighbours": 192
+    }
+   ],
+   "neighbour_pool": {
+    "entries": 12712704,
+    "initial_build_demand": 3303350,
+    "longest_list": 132,
+    "max_demand_all_builds": 3303350,
+    "max_demand_per_particle": 33.26033548802835,
+    "max_demand_step_builds": 3037800,
+    "max_demand_step_builds_time_s": 0.28613420566386366,
+    "max_used_at_guard_readbacks": 3303350
+   },
+   "csv": {
+    "identical_bytes": true,
+    "rows": 103,
+    "sha256": "03053b3feab87010db326ee2a0339004e0deef10caf8ab78bc4a21265700b705"
+   },
+   "frames": {
+    "files": [
+     7,
+     7
+    ],
+    "identical_bytes": 7,
+    "differing": []
+   }
+  },
+  "hydrostatic": {
+   "runs": [
+    "stored (--neighbour-pool 0)",
+    "default"
+   ],
+   "leaves": 766,
+   "other_differences": [],
+   "allowed_differences": {
+    "timing": [
+     "all_particle_steps_per_second",
+     "gpu_stage_sum_s_estimate",
+     "particle_steps_per_second",
+     "stages.collector.fraction_of_wall",
+     "stages.collector.mean_ms_per_step",
+     "stages.collector.total_s_estimate",
+     "stages.guard_readback.total_s",
+     "stages.integration.fraction_of_wall",
+     "stages.integration.mean_ms_per_step",
+     "stages.integration.total_s_estimate",
+     "stages.io.total_s",
+     "stages.neighbour_hash.fraction_of_wall",
+     "stages.neighbour_hash.mean_ms_per_step",
+     "stages.neighbour_hash.total_s_estimate",
+     "stages.neighbour_list.fraction_of_wall",
+     "stages.neighbour_list.mean_ms_per_step",
+     "stages.neighbour_list.total_s_estimate",
+     "stages.neighbour_sort.fraction_of_wall",
+     "stages.neighbour_sort.mean_ms_per_step",
+     "stages.neighbour_sort.total_s_estimate",
+     "stages.rates.fraction_of_wall",
+     "stages.rates.mean_ms_per_step",
+     "stages.rates.total_s_estimate",
+     "stages.wall_kinematics.fraction_of_wall",
+     "stages.wall_kinematics.mean_ms_per_step",
+     "stages.wall_kinematics.total_s_estimate",
+     "unix_time_s",
+     "wall_time_s",
+     "wcsph.wall_time_s"
+    ],
+    "memory": [
+     "wcsph.device_memory.after_allocation_bytes",
+     "wcsph.device_memory.peak_used_bytes"
+    ],
+    "layout": [
+     "neighbour_lists.entries",
+     "neighbour_lists.entries_per_particle",
+     "neighbour_lists.layout",
+     "neighbour_pool",
+     "neighbour_pool.entries",
+     "neighbour_pool.initial_build_demand",
+     "neighbour_pool.longest_list",
+     "neighbour_pool.max_demand_all_builds",
+     "neighbour_pool.max_demand_per_particle",
+     "neighbour_pool.max_demand_step_builds",
+     "neighbour_pool.max_demand_step_builds_time_s",
+     "neighbour_pool.max_used_at_guard_readbacks",
+     "wcsph.params.neighbour_pool_entries"
+    ]
+   },
+   "code_revision": [
+    "5eab4eeaa965bb14bcabbd910784faa339cf5cb5",
+    "5eab4eeaa965bb14bcabbd910784faa339cf5cb5"
+   ],
+   "device": "NVIDIA RTX A2000 12GB",
+   "steps": 24653,
+   "particles": 31276,
+   "wall_time_s": [
+    490.723248438,
+    312.881981184
+   ],
+   "neighbour_lists": [
+    {
+     "entries": 6004992,
+     "entries_per_particle": 192,
+     "layout": "stored",
+     "max_neighbours": 192
+    },
+    {
+     "entries": 4003328,
+     "entries_per_particle": 128,
+     "layout": "pooled",
+     "max_neighbours": 192
+    }
+   ],
+   "neighbour_pool": {
+    "entries": 4003328,
+    "initial_build_demand": 1905840,
+    "longest_list": 122,
+    "max_demand_all_builds": 1905840,
+    "max_demand_per_particle": 60.93618109732702,
+    "max_demand_step_builds": 1759156,
+    "max_demand_step_builds_time_s": 0.22585486553360645,
+    "max_used_at_guard_readbacks": 1905840
+   }
+  },
+  "tank": {
+   "runs": [
+    "stored (--neighbour-pool 0)",
+    "default"
+   ],
+   "leaves": 1767,
+   "other_differences": [],
+   "allowed_differences": {
+    "layout": [
+     "case.wcsph.neighbour_pool_entries",
+     "neighbour_lists.entries",
+     "neighbour_lists.entries_per_particle",
+     "neighbour_lists.layout",
+     "neighbour_pool",
+     "neighbour_pool.entries",
+     "neighbour_pool.initial_build_demand",
+     "neighbour_pool.longest_list",
+     "neighbour_pool.max_demand_all_builds",
+     "neighbour_pool.max_demand_per_particle",
+     "neighbour_pool.max_demand_step_builds",
+     "neighbour_pool.max_demand_step_builds_time_s",
+     "neighbour_pool.max_used_at_guard_readbacks",
+     "tank_drain.params.neighbour_pool_entries"
+    ],
+    "timing": [
+     "all_particle_steps_per_second",
+     "elapsed_wall_time_s",
+     "gpu_stage_sum_s_estimate",
+     "particle_steps_per_second",
+     "stages.collector.fraction_of_wall",
+     "stages.collector.mean_ms_per_step",
+     "stages.collector.total_s_estimate",
+     "stages.guard_readback.total_s",
+     "stages.integration.fraction_of_wall",
+     "stages.integration.mean_ms_per_step",
+     "stages.integration.total_s_estimate",
+     "stages.io.total_s",
+     "stages.neighbour_hash.fraction_of_wall",
+     "stages.neighbour_hash.mean_ms_per_step",
+     "stages.neighbour_hash.total_s_estimate",
+     "stages.neighbour_list.fraction_of_wall",
+     "stages.neighbour_list.mean_ms_per_step",
+     "stages.neighbour_list.total_s_estimate",
+     "stages.neighbour_sort.fraction_of_wall",
+     "stages.neighbour_sort.mean_ms_per_step",
+     "stages.neighbour_sort.total_s_estimate",
+     "stages.rates.fraction_of_wall",
+     "stages.rates.mean_ms_per_step",
+     "stages.rates.total_s_estimate",
+     "stages.wall_kinematics.fraction_of_wall",
+     "stages.wall_kinematics.mean_ms_per_step",
+     "stages.wall_kinematics.total_s_estimate",
+     "tank_drain.wall_time_s",
+     "unix_time_s",
+     "wall_time_s"
+    ],
+    "memory": [
+     "tank_drain.device_memory.after_allocation_bytes",
+     "tank_drain.device_memory.measured_bytes_per_slot_or_wall_particle",
+     "tank_drain.device_memory.model_bytes_per_particle.every_particle_fluid_or_wall",
+     "tank_drain.device_memory.model_bytes_per_particle.neighbour_list_part",
+     "tank_drain.device_memory.peak_used_bytes"
+    ]
+   },
+   "code_revision": [
+    "5eab4eeaa965bb14bcabbd910784faa339cf5cb5",
+    "5eab4eeaa965bb14bcabbd910784faa339cf5cb5"
+   ],
+   "device": "NVIDIA RTX A2000 12GB",
+   "steps": 48400,
+   "particles": 33720,
+   "wall_time_s": [
+    733.87476554,
+    862.947594638
+   ],
+   "neighbour_lists": [
+    {
+     "entries": 8632320,
+     "entries_per_particle": 256,
+     "layout": "stored",
+     "max_neighbours": 256
+    },
+    {
+     "entries": 4316160,
+     "entries_per_particle": 128,
+     "layout": "pooled",
+     "max_neighbours": 256
+    }
+   ],
+   "neighbour_pool": {
+    "entries": 4316160,
+    "initial_build_demand": 288712,
+    "longest_list": 220,
+    "max_demand_all_builds": 1591767,
+    "max_demand_per_particle": 47.205427046263345,
+    "max_demand_step_builds": 1591767,
+    "max_demand_step_builds_time_s": 2.198090909090909,
+    "max_used_at_guard_readbacks": 1591654
+   },
+   "frames": {
+    "files": [
+     3,
+     3
+    ],
+    "identical_bytes": 3,
+    "differing": []
+   }
+  },
+  "two_gears": {
+   "runs": [
+    "stored (--neighbour-pool 0)",
+    "default"
+   ],
+   "leaves": 892,
+   "other_differences": [],
+   "allowed_differences": {
+    "layout": [
+     "case.wcsph.neighbour_pool_entries",
+     "neighbour_lists.entries",
+     "neighbour_lists.entries_per_particle",
+     "neighbour_lists.layout",
+     "neighbour_pool",
+     "neighbour_pool.entries",
+     "neighbour_pool.initial_build_demand",
+     "neighbour_pool.longest_list",
+     "neighbour_pool.max_demand_all_builds",
+     "neighbour_pool.max_demand_per_particle",
+     "neighbour_pool.max_demand_step_builds",
+     "neighbour_pool.max_demand_step_builds_time_s",
+     "neighbour_pool.max_used_at_guard_readbacks"
+    ],
+    "timing": [
+     "elapsed_s",
+     "steps_per_s",
+     "unix_time_s"
+    ],
+    "memory": [
+     "peak_device_memory_mib"
+    ]
+   },
+   "code_revision": [
+    "5eab4eeaa965bb14bcabbd910784faa339cf5cb5",
+    "5eab4eeaa965bb14bcabbd910784faa339cf5cb5"
+   ],
+   "device": "NVIDIA RTX A2000 12GB",
+   "steps": null,
+   "particles": null,
+   "wall_time_s": [
+    280.09961207,
+    333.22519687
+   ],
+   "neighbour_lists": [
+    {
+     "entries": 32327808,
+     "entries_per_particle": 192,
+     "layout": "stored",
+     "max_neighbours": 192
+    },
+    {
+     "entries": 21551872,
+     "entries_per_particle": 128,
+     "layout": "pooled",
+     "max_neighbours": 192
+    }
+   ],
+   "neighbour_pool": {
+    "entries": 21551872,
+    "initial_build_demand": 6714246,
+    "longest_list": 124,
+    "max_demand_all_builds": 6714246,
+    "max_demand_per_particle": 39.87697625524131,
+    "max_demand_step_builds": 6403066,
+    "max_demand_step_builds_time_s": 0.04263636363636363,
+    "max_used_at_guard_readbacks": 6714246
+   }
+  }
+ },
+ "base_against_default": {
+  "couette": {
+   "runs": [
+    "base binary 2eeca5e, no layout named",
+    "default"
+   ],
+   "leaves": 1081,
+   "other_differences": [
+    {
+     "field": "code_revision",
+     "a": "2eeca5e49ad0f6639400c3c70cf3aba2954062db",
+     "b": "5eab4eeaa965bb14bcabbd910784faa339cf5cb5",
+     "relative": null
+    }
+   ],
+   "allowed_differences": {
+    "memory": [
+     "couette.device_memory.peak_used_bytes"
+    ],
+    "timing": [
+     "all_particle_steps_per_second",
+     "couette.wall_time_s",
+     "gpu_stage_sum_s_estimate",
+     "particle_steps_per_second",
+     "stages.collector.fraction_of_wall",
+     "stages.collector.mean_ms_per_step",
+     "stages.collector.total_s_estimate",
+     "stages.guard_readback.total_s",
+     "stages.integration.fraction_of_wall",
+     "stages.integration.mean_ms_per_step",
+     "stages.integration.total_s_estimate",
+     "stages.io.total_s",
+     "stages.neighbour_hash.fraction_of_wall",
+     "stages.neighbour_hash.mean_ms_per_step",
+     "stages.neighbour_hash.total_s_estimate",
+     "stages.neighbour_list.fraction_of_wall",
+     "stages.neighbour_list.mean_ms_per_step",
+     "stages.neighbour_list.total_s_estimate",
+     "stages.neighbour_sort.fraction_of_wall",
+     "stages.neighbour_sort.mean_ms_per_step",
+     "stages.neighbour_sort.total_s_estimate",
+     "stages.rates.fraction_of_wall",
+     "stages.rates.mean_ms_per_step",
+     "stages.rates.total_s_estimate",
+     "stages.wall_kinematics.fraction_of_wall",
+     "stages.wall_kinematics.mean_ms_per_step",
+     "stages.wall_kinematics.total_s_estimate",
+     "unix_time_s",
+     "wall_time_s"
+    ],
+    "layout": [
+     "neighbour_lists.entries",
+     "neighbour_lists.entries_per_particle",
+     "neighbour_lists.layout",
+     "neighbour_lists.max_neighbours",
+     "neighbour_pool",
+     "neighbour_pool.entries",
+     "neighbour_pool.initial_build_demand",
+     "neighbour_pool.longest_list",
+     "neighbour_pool.max_demand_all_builds",
+     "neighbour_pool.max_demand_per_particle",
+     "neighbour_pool.max_demand_step_builds",
+     "neighbour_pool.max_demand_step_builds_time_s",
+     "neighbour_pool.max_used_at_guard_readbacks"
+    ]
+   },
+   "code_revision": [
+    "2eeca5e49ad0f6639400c3c70cf3aba2954062db",
+    "5eab4eeaa965bb14bcabbd910784faa339cf5cb5"
+   ],
+   "device": "NVIDIA RTX A2000 12GB",
+   "steps": 10667,
+   "particles": 58812,
+   "wall_time_s": [
+    647.337148649,
+    791.389786741
+   ],
+   "neighbour_lists": [
+    null,
+    {
+     "entries": 7527936,
+     "entries_per_particle": 128,
+     "layout": "pooled",
+     "max_neighbours": 192
+    }
+   ],
+   "neighbour_pool": {
+    "entries": 7527936,
+    "initial_build_demand": 5176344,
+    "longest_list": 118,
+    "max_demand_all_builds": 5176344,
+    "max_demand_per_particle": 88.01509895939604,
+    "max_demand_step_builds": 4920432,
+    "max_demand_step_builds_time_s": 0.03245523577388206,
+    "max_used_at_guard_readbacks": 5176344
+   }
+  },
+  "q70": {
+   "runs": [
+    "base binary 2eeca5e, no layout named",
+    "default"
+   ],
+   "record": {
+    "missing": [
+     "q70_base.json",
+     "q70_default.json"
+    ],
+    "last_log_line": [
+     [
+      "error: a particle has 257 neighbours, above max_neighbours = 256; raise it (lists were not truncated silently)"
+     ],
+     [
+      "error: a particle has 257 neighbours, above max_neighbours = 256; raise it (lists were not truncated silently)"
+     ]
+    ]
+   }
+  },
+  "q85": {
+   "runs": [
+    "base binary 2eeca5e, no layout named",
+    "default"
+   ],
+   "record": {
+    "missing": [
+     "q85_base.json",
+     "q85_default.json"
+    ],
+    "last_log_line": [
+     [
+      "error: a particle has 257 neighbours, above max_neighbours = 256; raise it (lists were not truncated silently)"
+     ],
+     [
+      "error: a particle has 257 neighbours, above max_neighbours = 256; raise it (lists were not truncated silently)"
+     ]
+    ]
+   }
+  },
+  "tank": {
+   "runs": [
+    "base binary 2eeca5e, no layout named",
+    "default"
+   ],
+   "leaves": 1767,
+   "other_differences": [
+    {
+     "field": "code_revision",
+     "a": "2eeca5e49ad0f6639400c3c70cf3aba2954062db",
+     "b": "5eab4eeaa965bb14bcabbd910784faa339cf5cb5",
+     "relative": null
+    },
+    {
+     "field": "tank_drain.device_memory.model_bytes_per_particle.note",
+     "a": "M1-007 model plus the pool's id and free stack (12 B per slot) and, not in the sum, 1 bit per slot marking the slots drained in a step; the stored neighbour list (4 * max_neighbours) dominates and is the M1-014 target",
+     "b": "M1-007 model plus the pool's id and free stack (12 B per slot) and, not in the sum, 1 bit per slot marking the slots drained in a step; neighbour_list_part follows the layout in performance.neighbour_lists: 4 * max_neighbours stored, 4 * entries per particle + 4 pooled (M1-024); it is the largest part",
+     "relative": null
+    }
+   ],
+   "allowed_differences": {
+    "timing": [
+     "all_particle_steps_per_second",
+     "elapsed_wall_time_s",
+     "gpu_stage_sum_s_estimate",
+     "particle_steps_per_second",
+     "stages.collector.fraction_of_wall",
+     "stages.collector.mean_ms_per_step",
+     "stages.collector.total_s_estimate",
+     "stages.guard_readback.total_s",
+     "stages.integration.fraction_of_wall",
+     "stages.integration.mean_ms_per_step",
+     "stages.integration.total_s_estimate",
+     "stages.io.total_s",
+     "stages.neighbour_hash.fraction_of_wall",
+     "stages.neighbour_hash.mean_ms_per_step",
+     "stages.neighbour_hash.total_s_estimate",
+     "stages.neighbour_list.fraction_of_wall",
+     "stages.neighbour_list.mean_ms_per_step",
+     "stages.neighbour_list.total_s_estimate",
+     "stages.neighbour_sort.fraction_of_wall",
+     "stages.neighbour_sort.mean_ms_per_step",
+     "stages.neighbour_sort.total_s_estimate",
+     "stages.rates.fraction_of_wall",
+     "stages.rates.mean_ms_per_step",
+     "stages.rates.total_s_estimate",
+     "stages.wall_kinematics.fraction_of_wall",
+     "stages.wall_kinematics.mean_ms_per_step",
+     "stages.wall_kinematics.total_s_estimate",
+     "tank_drain.wall_time_s",
+     "unix_time_s",
+     "wall_time_s"
+    ],
+    "memory": [
+     "tank_drain.device_memory.after_allocation_bytes",
+     "tank_drain.device_memory.measured_bytes_per_slot_or_wall_particle",
+     "tank_drain.device_memory.model_bytes_per_particle.every_particle_fluid_or_wall",
+     "tank_drain.device_memory.model_bytes_per_particle.neighbour_list_part",
+     "tank_drain.device_memory.peak_used_bytes"
+    ],
+    "layout": [
+     "neighbour_lists.entries",
+     "neighbour_lists.entries_per_particle",
+     "neighbour_lists.layout",
+     "neighbour_lists.max_neighbours",
+     "neighbour_pool",
+     "neighbour_pool.entries",
+     "neighbour_pool.initial_build_demand",
+     "neighbour_pool.longest_list",
+     "neighbour_pool.max_demand_all_builds",
+     "neighbour_pool.max_demand_per_particle",
+     "neighbour_pool.max_demand_step_builds",
+     "neighbour_pool.max_demand_step_builds_time_s",
+     "neighbour_pool.max_used_at_guard_readbacks"
+    ]
+   },
+   "code_revision": [
+    "2eeca5e49ad0f6639400c3c70cf3aba2954062db",
+    "5eab4eeaa965bb14bcabbd910784faa339cf5cb5"
+   ],
+   "device": "NVIDIA RTX A2000 12GB",
+   "steps": 48400,
+   "particles": 33720,
+   "wall_time_s": [
+    1250.156859535,
+    862.947594638
+   ],
+   "neighbour_lists": [
+    null,
+    {
+     "entries": 4316160,
+     "entries_per_particle": 128,
+     "layout": "pooled",
+     "max_neighbours": 256
+    }
+   ],
+   "neighbour_pool": {
+    "entries": 4316160,
+    "initial_build_demand": 288712,
+    "longest_list": 220,
+    "max_demand_all_builds": 1591767,
+    "max_demand_per_particle": 47.205427046263345,
+    "max_demand_step_builds": 1591767,
+    "max_demand_step_builds_time_s": 2.198090909090909,
+    "max_used_at_guard_readbacks": 1591654
+   },
+   "frames": {
+    "files": [
+     3,
+     3
+    ],
+    "identical_bytes": 3,
+    "differing": []
+   }
+  },
+  "two_gears": {
+   "runs": [
+    "base binary 2eeca5e, no layout named",
+    "default"
+   ],
+   "leaves": 892,
+   "other_differences": [
+    {
+     "field": "code_revision",
+     "a": "2eeca5e49ad0f6639400c3c70cf3aba2954062db",
+     "b": "5eab4eeaa965bb14bcabbd910784faa339cf5cb5",
+     "relative": null
+    }
+   ],
+   "allowed_differences": {
+    "timing": [
+     "elapsed_s",
+     "steps_per_s",
+     "unix_time_s"
+    ],
+    "layout": [
+     "neighbour_lists.entries",
+     "neighbour_lists.entries_per_particle",
+     "neighbour_lists.layout",
+     "neighbour_lists.max_neighbours",
+     "neighbour_pool",
+     "neighbour_pool.entries",
+     "neighbour_pool.initial_build_demand",
+     "neighbour_pool.longest_list",
+     "neighbour_pool.max_demand_all_builds",
+     "neighbour_pool.max_demand_per_particle",
+     "neighbour_pool.max_demand_step_builds",
+     "neighbour_pool.max_demand_step_builds_time_s",
+     "neighbour_pool.max_used_at_guard_readbacks"
+    ],
+    "memory": [
+     "peak_device_memory_mib"
+    ]
+   },
+   "code_revision": [
+    "2eeca5e49ad0f6639400c3c70cf3aba2954062db",
+    "5eab4eeaa965bb14bcabbd910784faa339cf5cb5"
+   ],
+   "device": "NVIDIA RTX A2000 12GB",
+   "steps": null,
+   "particles": null,
+   "wall_time_s": [
+    301.830367078,
+    333.22519687
+   ],
+   "neighbour_lists": [
+    null,
+    {
+     "entries": 21551872,
+     "entries_per_particle": 128,
+     "layout": "pooled",
+     "max_neighbours": 192
+    }
+   ],
+   "neighbour_pool": {
+    "entries": 21551872,
+    "initial_build_demand": 6714246,
+    "longest_list": 124,
+    "max_demand_all_builds": 6714246,
+    "max_demand_per_particle": 39.87697625524131,
+    "max_demand_step_builds": 6403066,
+    "max_demand_step_builds_time_s": 0.04263636363636363,
+    "max_used_at_guard_readbacks": 6714246
+   }
+  }
+ },
+ "default_runs": {
+  "couette_default": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 7527936,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 10667,
+   "neighbour_pool": {
+    "entries": 7527936,
+    "initial_build_demand": 5176344,
+    "longest_list": 118,
+    "max_demand_all_builds": 5176344,
+    "max_demand_per_particle": 88.01509895939604,
+    "max_demand_step_builds": 4920432,
+    "max_demand_step_builds_time_s": 0.03245523577388206,
+    "max_used_at_guard_readbacks": 5176344
+   }
+  },
+  "two_gears_default": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 21551872,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": null,
+   "neighbour_pool": {
+    "entries": 21551872,
+    "initial_build_demand": 6714246,
+    "longest_list": 124,
+    "max_demand_all_builds": 6714246,
+    "max_demand_per_particle": 39.87697625524131,
+    "max_demand_step_builds": 6403066,
+    "max_demand_step_builds_time_s": 0.04263636363636363,
+    "max_used_at_guard_readbacks": 6714246
+   }
+  },
+  "hydrostatic_default": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 4003328,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 24653,
+   "neighbour_pool": {
+    "entries": 4003328,
+    "initial_build_demand": 1905840,
+    "longest_list": 122,
+    "max_demand_all_builds": 1905840,
+    "max_demand_per_particle": 60.93618109732702,
+    "max_demand_step_builds": 1759156,
+    "max_demand_step_builds_time_s": 0.22585486553360645,
+    "max_used_at_guard_readbacks": 1905840
+   }
+  },
+  "gear19_f32_default": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12712704,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 26519,
+   "neighbour_pool": {
+    "entries": 12712704,
+    "initial_build_demand": 3303350,
+    "longest_list": 132,
+    "max_demand_all_builds": 3303350,
+    "max_demand_per_particle": 33.26033548802835,
+    "max_demand_step_builds": 3037800,
+    "max_demand_step_builds_time_s": 0.28613420566386366,
+    "max_used_at_guard_readbacks": 3303350
+   }
+  },
+  "dam_default": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12656640,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 35200,
+   "neighbour_pool": {
+    "entries": 12656640,
+    "initial_build_demand": 7467604,
+    "longest_list": 124,
+    "max_demand_all_builds": 7771109,
+    "max_demand_per_particle": 78.59131270226537,
+    "max_demand_step_builds": 7771109,
+    "max_demand_step_builds_time_s": 0.21654545454545454,
+    "max_used_at_guard_readbacks": 7770692
+   }
+  },
+  "tank_default": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 4316160,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 256
+   },
+   "steps": 48400,
+   "neighbour_pool": {
+    "entries": 4316160,
+    "initial_build_demand": 288712,
+    "longest_list": 220,
+    "max_demand_all_builds": 1591767,
+    "max_demand_per_particle": 47.205427046263345,
+    "max_demand_step_builds": 1591767,
+    "max_demand_step_builds_time_s": 2.198090909090909,
+    "max_used_at_guard_readbacks": 1591654
+   }
+  },
+  "dam_adami_default": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12656640,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 11734,
+   "neighbour_pool": {
+    "entries": 12656640,
+    "initial_build_demand": 7467604,
+    "longest_list": 125,
+    "max_demand_all_builds": 7918206,
+    "max_demand_per_particle": 80.07894417475728,
+    "max_demand_step_builds": 7918206,
+    "max_demand_step_builds_time_s": 0.21694221919209136,
+    "max_used_at_guard_readbacks": 7917766
+   }
+  },
+  "flood_default": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 17264640,
+    "entries_per_particle": 512,
+    "layout": "stored",
+    "max_neighbours": 512
+   },
+   "steps": 10400,
+   "neighbour_pool": null
+  },
+  "cover_lobovsky_h300": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12656640,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 587,
+   "neighbour_pool": {
+    "entries": 12656640,
+    "initial_build_demand": 7467604,
+    "longest_list": 122,
+    "max_demand_all_builds": 7640920,
+    "max_demand_per_particle": 77.27467637540452,
+    "max_demand_step_builds": 7640920,
+    "max_demand_step_builds_time_s": 0.019386712095400344,
+    "max_used_at_guard_readbacks": 7640790
+   }
+  },
+  "cover_lobovsky_h300_limiter": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12656640,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 587,
+   "neighbour_pool": {
+    "entries": 12656640,
+    "initial_build_demand": 7467604,
+    "longest_list": 122,
+    "max_demand_all_builds": 7638812,
+    "max_demand_per_particle": 77.253357605178,
+    "max_demand_step_builds": 7638812,
+    "max_demand_step_builds_time_s": 0.0196252129471891,
+    "max_used_at_guard_readbacks": 7638580
+   }
+  },
+  "cover_lobovsky_h300_limiter_c80": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12656640,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 939,
+   "neighbour_pool": {
+    "entries": 12656640,
+    "initial_build_demand": 7467604,
+    "longest_list": 122,
+    "max_demand_all_builds": 7640280,
+    "max_demand_per_particle": 77.26820388349515,
+    "max_demand_step_builds": 7640280,
+    "max_demand_step_builds_time_s": 0.01222577209797657,
+    "max_used_at_guard_readbacks": 7640090
+   }
+  },
+  "cover_lobovsky_h300_limiter_delta": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12656640,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 587,
+   "neighbour_pool": {
+    "entries": 12656640,
+    "initial_build_demand": 7467604,
+    "longest_list": 122,
+    "max_demand_all_builds": 7637964,
+    "max_demand_per_particle": 77.24478155339806,
+    "max_demand_step_builds": 7637964,
+    "max_demand_step_builds_time_s": 0.019761499148211247,
+    "max_used_at_guard_readbacks": 7637834
+   }
+  },
+  "cover_lobovsky_h300_limiter_delta_adami": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12656640,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 587,
+   "neighbour_pool": {
+    "entries": 12656640,
+    "initial_build_demand": 7467604,
+    "longest_list": 122,
+    "max_demand_all_builds": 7749560,
+    "max_demand_per_particle": 78.37338187702265,
+    "max_demand_step_builds": 7749560,
+    "max_demand_step_builds_time_s": 0.019284497444633734,
+    "max_used_at_guard_readbacks": 7749320
+   }
+  },
+  "cover_lobovsky_h300_limiter_delta_adami_nn": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12656640,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 587,
+   "neighbour_pool": {
+    "entries": 12656640,
+    "initial_build_demand": 7467604,
+    "longest_list": 122,
+    "max_demand_all_builds": 7751480,
+    "max_demand_per_particle": 78.39279935275081,
+    "max_demand_step_builds": 7751480,
+    "max_demand_step_builds_time_s": 0.0196252129471891,
+    "max_used_at_guard_readbacks": 7751240
+   }
+  },
+  "cover_lobovsky_h300_limiter_delta_c80": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12656640,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 939,
+   "neighbour_pool": {
+    "entries": 12656640,
+    "initial_build_demand": 7467604,
+    "longest_list": 122,
+    "max_demand_all_builds": 7639670,
+    "max_demand_per_particle": 77.26203478964402,
+    "max_demand_step_builds": 7639670,
+    "max_demand_step_builds_time_s": 0.01222577209797657,
+    "max_used_at_guard_readbacks": 7639120
+   }
+  },
+  "cover_lobovsky_h300_limiter_delta_g02": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12656640,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 640,
+   "neighbour_pool": {
+    "entries": 12656640,
+    "initial_build_demand": 7467604,
+    "longest_list": 122,
+    "max_demand_all_builds": 7637890,
+    "max_demand_per_particle": 77.24403317152104,
+    "max_demand_step_builds": 7637890,
+    "max_demand_step_builds_time_s": 0.01975,
+    "max_used_at_guard_readbacks": 7637640
+   }
+  },
+  "cover_lobovsky_h300_limiter_delta_pairnn": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12656640,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 587,
+   "neighbour_pool": {
+    "entries": 12656640,
+    "initial_build_demand": 7467604,
+    "longest_list": 122,
+    "max_demand_all_builds": 7638964,
+    "max_demand_per_particle": 77.25489482200648,
+    "max_demand_step_builds": 7638964,
+    "max_demand_step_builds_time_s": 0.019761499148211247,
+    "max_used_at_guard_readbacks": 7638854
+   }
+  },
+  "cover_lobovsky_h300_limiter_delta_shift": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12656640,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 587,
+   "neighbour_pool": {
+    "entries": 12656640,
+    "initial_build_demand": 7467604,
+    "longest_list": 122,
+    "max_demand_all_builds": 7625022,
+    "max_demand_per_particle": 77.11389563106796,
+    "max_demand_step_builds": 7625022,
+    "max_demand_step_builds_time_s": 0.019557069846678026,
+    "max_used_at_guard_readbacks": 7624622
+   }
+  },
+  "cover_lobovsky_h300_limiter_delta_shift_adami": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12656640,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 587,
+   "neighbour_pool": {
+    "entries": 12656640,
+    "initial_build_demand": 7467604,
+    "longest_list": 122,
+    "max_demand_all_builds": 7736600,
+    "max_demand_per_particle": 78.24231391585761,
+    "max_demand_step_builds": 7736600,
+    "max_demand_step_builds_time_s": 0.019284497444633734,
+    "max_used_at_guard_readbacks": 7736360
+   }
+  },
+  "cover_lobovsky_h300_limiter_delta_shift_adami_nn": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12656640,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 587,
+   "neighbour_pool": {
+    "entries": 12656640,
+    "initial_build_demand": 7467604,
+    "longest_list": 122,
+    "max_demand_all_builds": 7737860,
+    "max_demand_per_particle": 78.25505663430421,
+    "max_demand_step_builds": 7737860,
+    "max_demand_step_builds_time_s": 0.019386712095400344,
+    "max_used_at_guard_readbacks": 7737760
+   }
+  },
+  "cover_lobovsky_h300_limiter_delta_shift_adami_nn_tc0": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12656640,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 587,
+   "neighbour_pool": {
+    "entries": 12656640,
+    "initial_build_demand": 7467604,
+    "longest_list": 122,
+    "max_demand_all_builds": 7744440,
+    "max_demand_per_particle": 78.32160194174757,
+    "max_demand_step_builds": 7744440,
+    "max_demand_step_builds_time_s": 0.019795570698466783,
+    "max_used_at_guard_readbacks": 7744420
+   }
+  },
+  "cover_lobovsky_h300_limiter_delta_shift_g02": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12656640,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 640,
+   "neighbour_pool": {
+    "entries": 12656640,
+    "initial_build_demand": 7467604,
+    "longest_list": 122,
+    "max_demand_all_builds": 7624972,
+    "max_demand_per_particle": 77.11338996763754,
+    "max_demand_step_builds": 7624972,
+    "max_demand_step_builds_time_s": 0.01946875,
+    "max_used_at_guard_readbacks": 7624822
+   }
+  },
+  "cover_lobovsky_h300_limiter_delta_shift_pairnn": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12656640,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 587,
+   "neighbour_pool": {
+    "entries": 12656640,
+    "initial_build_demand": 7467604,
+    "longest_list": 122,
+    "max_demand_all_builds": 7625710,
+    "max_demand_per_particle": 77.12085355987055,
+    "max_demand_step_builds": 7625710,
+    "max_demand_step_builds_time_s": 0.019761499148211247,
+    "max_used_at_guard_readbacks": 7625600
+   }
+  },
+  "cover_lobovsky_h300_limiter_delta_shift_pairnn_c80": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12656640,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 939,
+   "neighbour_pool": {
+    "entries": 12656640,
+    "initial_build_demand": 7467604,
+    "longest_list": 122,
+    "max_demand_all_builds": 7626130,
+    "max_demand_per_particle": 77.12510113268608,
+    "max_demand_step_builds": 7626130,
+    "max_demand_step_builds_time_s": 0.012247071352502662,
+    "max_used_at_guard_readbacks": 7625900
+   }
+  },
+  "cover_lobovsky_h300_limiter_delta_shift_pairnn_tc0": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12656640,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 587,
+   "neighbour_pool": {
+    "entries": 12656640,
+    "initial_build_demand": 7467604,
+    "longest_list": 122,
+    "max_demand_all_builds": 7635034,
+    "max_demand_per_particle": 77.2151496763754,
+    "max_demand_step_builds": 7635034,
+    "max_demand_step_builds_time_s": 0.019761499148211247,
+    "max_used_at_guard_readbacks": 7634934
+   }
+  },
+  "cover_lobovsky_h300_limiter_delta_shift_pairnn_tc0_c80": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12656640,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 939,
+   "neighbour_pool": {
+    "entries": 12656640,
+    "initial_build_demand": 7467604,
+    "longest_list": 122,
+    "max_demand_all_builds": 7639040,
+    "max_demand_per_particle": 77.25566343042071,
+    "max_demand_step_builds": 7639040,
+    "max_demand_step_builds_time_s": 0.012310969116080936,
+    "max_used_at_guard_readbacks": 7639020
+   }
+  },
+  "cover_lobovsky_h300_limiter_delta_shift_pairnn_tc10k": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12656640,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 587,
+   "neighbour_pool": {
+    "entries": 12656640,
+    "initial_build_demand": 7467604,
+    "longest_list": 122,
+    "max_demand_all_builds": 7625710,
+    "max_demand_per_particle": 77.12085355987055,
+    "max_demand_step_builds": 7625710,
+    "max_demand_step_builds_time_s": 0.019761499148211247,
+    "max_used_at_guard_readbacks": 7625600
+   }
+  },
+  "cover_gear_sump_19": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12712704,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 176,
+   "neighbour_pool": {
+    "entries": 12712704,
+    "initial_build_demand": 3235808,
+    "longest_list": 122,
+    "max_demand_all_builds": 3235808,
+    "max_demand_per_particle": 32.580277492498844,
+    "max_demand_step_builds": 3012690,
+    "max_demand_step_builds_time_s": 0.004971590909090909,
+    "max_used_at_guard_readbacks": 3235808
+   }
+  },
+  "cover_gear_sump_27": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 13896448,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 176,
+   "neighbour_pool": {
+    "entries": 13896448,
+    "initial_build_demand": 4296138,
+    "longest_list": 122,
+    "max_demand_all_builds": 4296138,
+    "max_demand_per_particle": 39.571670688797596,
+    "max_demand_step_builds": 3959088,
+    "max_demand_step_builds_time_s": 0.004971590909090909,
+    "max_used_at_guard_readbacks": 4296138
+   }
+  },
+  "cover_gear_sump_collector_19": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12712704,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 4444,
+   "neighbour_pool": {
+    "entries": 12712704,
+    "initial_build_demand": 3235808,
+    "longest_list": 125,
+    "max_demand_all_builds": 3235808,
+    "max_demand_per_particle": 32.580277492498844,
+    "max_demand_step_builds": 3033232,
+    "max_demand_step_builds_time_s": 0.05020454545454546,
+    "max_used_at_guard_readbacks": 3235808
+   }
+  },
+  "cover_gear_sump_collector_27": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 13896448,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 4444,
+   "neighbour_pool": {
+    "entries": 13896448,
+    "initial_build_demand": 4296138,
+    "longest_list": 125,
+    "max_demand_all_builds": 4296138,
+    "max_demand_per_particle": 39.571670688797596,
+    "max_demand_step_builds": 4018844,
+    "max_demand_step_builds_time_s": 0.05013636363636364,
+    "max_used_at_guard_readbacks": 4296138
+   }
+  },
+  "cover_gear_sump_collector_dp05_19": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 65673728,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 8888,
+   "neighbour_pool": {
+    "entries": 65673728,
+    "initial_build_demand": 25058232,
+    "longest_list": 138,
+    "max_demand_all_builds": 25058232,
+    "max_demand_per_particle": 48.83922070024714,
+    "max_demand_step_builds": 25021855,
+    "max_demand_step_builds_time_s": 0.06494318181818183,
+    "max_used_at_guard_readbacks": 25058232
+   }
+  },
+  "cover_gear_sump_collector_dp05_27": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 75670016,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 8888,
+   "neighbour_pool": {
+    "entries": 75670016,
+    "initial_build_demand": 33473544,
+    "longest_list": 131,
+    "max_demand_all_builds": 33473544,
+    "max_demand_per_particle": 56.622343412746204,
+    "max_demand_step_builds": 33389982,
+    "max_demand_step_builds_time_s": 0.05675,
+    "max_used_at_guard_readbacks": 33473544
+   }
+  },
+  "cover_gear_sump_collector_dp075_19": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 24260352,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 5926,
+   "neighbour_pool": {
+    "entries": 24260352,
+    "initial_build_demand": 7615856,
+    "longest_list": 130,
+    "max_demand_all_builds": 7615856,
+    "max_demand_per_particle": 40.182004284191756,
+    "max_demand_step_builds": 7040523,
+    "max_demand_step_builds_time_s": 0.0,
+    "max_used_at_guard_readbacks": 7615856
+   }
+  },
+  "cover_gear_sump_collector_dp075_27": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 27141888,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 5926,
+   "neighbour_pool": {
+    "entries": 27141888,
+    "initial_build_demand": 10198514,
+    "longest_list": 127,
+    "max_demand_all_builds": 10198514,
+    "max_demand_per_particle": 48.09576224026862,
+    "max_demand_step_builds": 9416926,
+    "max_demand_step_builds_time_s": 0.04264292946338171,
+    "max_used_at_guard_readbacks": 10198514
+   }
+  },
+  "cover_gear_sump_collector_dry_19": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 12712704,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 4444,
+   "neighbour_pool": {
+    "entries": 12712704,
+    "initial_build_demand": 3235808,
+    "longest_list": 122,
+    "max_demand_all_builds": 3235808,
+    "max_demand_per_particle": 32.580277492498844,
+    "max_demand_step_builds": 3026562,
+    "max_demand_step_builds_time_s": 0.004750000000000001,
+    "max_used_at_guard_readbacks": 3235808
+   }
+  },
+  "cover_gear_sump_collector_dry_27": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 13896448,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 4444,
+   "neighbour_pool": {
+    "entries": 13896448,
+    "initial_build_demand": 4296138,
+    "longest_list": 122,
+    "max_demand_all_builds": 4296138,
+    "max_demand_per_particle": 39.571670688797596,
+    "max_demand_step_builds": 3984426,
+    "max_demand_step_builds_time_s": 0.00615909090909091,
+    "max_used_at_guard_readbacks": 4296138
+   }
+  },
+  "cover_gear_sump_collector_dry_dp075_19": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 24260352,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 5926,
+   "neighbour_pool": {
+    "entries": 24260352,
+    "initial_build_demand": 7615856,
+    "longest_list": 122,
+    "max_demand_all_builds": 7615856,
+    "max_demand_per_particle": 40.182004284191756,
+    "max_demand_step_builds": 7040523,
+    "max_demand_step_builds_time_s": 0.0,
+    "max_used_at_guard_readbacks": 7615856
+   }
+  },
+  "cover_gear_sump_collector_dry_dp075_27": {
+   "exit": 0,
+   "neighbour_lists": {
+    "entries": 27141888,
+    "entries_per_particle": 128,
+    "layout": "pooled",
+    "max_neighbours": 192
+   },
+   "steps": 5926,
+   "neighbour_pool": {
+    "entries": 27141888,
+    "initial_build_demand": 10198514,
+    "longest_list": 122,
+    "max_demand_all_builds": 10198514,
+    "max_demand_per_particle": 48.09576224026862,
+    "max_demand_step_builds": 9412932,
+    "max_demand_step_builds_time_s": 0.0,
+    "max_used_at_guard_readbacks": 10198514
+   }
+  },
+  "q70_default": {
+   "exit": 1,
+   "last_log_line": "error: a particle has 257 neighbours, above max_neighbours = 256; raise it (lists were not truncated silently)"
+  },
+  "q85_default": {
+   "exit": 1,
+   "last_log_line": "error: a particle has 257 neighbours, above max_neighbours = 256; raise it (lists were not truncated silently)"
+  }
+ }
+}

@@ -1,0 +1,91 @@
+{
+ "tank_drain": {
+  "slot": {
+   "floor_thickness_m": 0.012
+  },
+  "tank_size_m": [
+   0.1,
+   0.26,
+   0.01
+  ],
+  "spacing_m": 0.001,
+  "density_kg_m3": 997.0,
+  "sound_speed_m_s": 28.0,
+  "initial_fill_m": 0.24,
+  "pool_capacity": 240000,
+  "max_particles": 2000000,
+  "emitters": [],
+  "outlets": [
+   {
+    "centre_m": [
+     0.05,
+     -0.04,
+     0.005
+    ],
+    "normal": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "axis_u": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "half_extents_m": [
+     0.01,
+     0.005
+    ],
+    "hole_depth_m": 0.0,
+    "capture_half_extents_m": [
+     0.1,
+     0.005
+    ]
+   }
+  ],
+  "gauges": [
+   {
+    "name": "tank",
+    "min_m": [
+     -0.1,
+     0.0,
+     0.0
+    ],
+    "max_m": [
+     0.2,
+     0.26,
+     0.011
+    ]
+   }
+  ],
+  "max_holdup_m3": 1.0,
+  "head_reference_z_m": 0.0,
+  "steady": {
+   "window_s": 0.001,
+   "outflow_tolerance": 0.05,
+   "inventory_drift_tolerance": 0.02
+  },
+  "ledger_interval_steps": 200,
+  "ledger_tolerance_kg": 1e-12,
+  "wcsph": {
+   "h_ratio": 1.5,
+   "viscosity_pa_s": 0.00089,
+   "gravity_m_s2": 9.81,
+   "wall_layers": 3,
+   "cfl": 0.25,
+   "damping_time_s": 0.0,
+   "damping_end_s": 0.0,
+   "hydrostatic_init": true,
+   "riemann_dissipation_limiter": true,
+   "density_diffusion_delta": 0.1,
+   "particle_shifting": 2.0,
+   "wall_pressure": "pair",
+   "wall_pressure_non_negative": true,
+   "tensile_pressure_floor_pa": 0.0,
+   "end_time_s": 0.6,
+   "precision": "f32",
+   "guard_interval_steps": 50,
+   "max_neighbours": 256
+  }
+ }
+}

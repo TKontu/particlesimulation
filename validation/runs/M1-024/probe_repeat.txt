@@ -1,0 +1,12 @@
+step 500: positions, velocities and densities bitwise equal: true
+step 1000: positions, velocities and densities bitwise equal: true
+step 1500: positions, velocities and densities bitwise equal: true
+step 2000: positions, velocities and densities bitwise equal: true
+s1 stored  : 6 distinct values in 500 reads of one state, 2.2753950929653693e3 to 2.2753950929653715e3 Pa, relative spread 9.99e-16
+s1 default : 6 distinct values in 500 reads of one state, 2.2753950929653693e3 to 2.2753950929653715e3 Pa, relative spread 9.99e-16
+s2 stored  : 6 distinct values in 500 reads of one state, 2.1743381849345374e3 to 2.1743381849345396e3 Pa, relative spread 1.05e-15
+s2 default : 5 distinct values in 500 reads of one state, 2.1743381849345374e3 to 2.174338184934539e3 Pa, relative spread 8.37e-16
+s3 stored  : 7 distinct values in 500 reads of one state, 2.034466996773933e3 to 2.034466996773935e3 Pa, relative spread 1.01e-15
+s3 default : 7 distinct values in 500 reads of one state, 2.034466996773933e3 to 2.034466996773935e3 Pa, relative spread 1.01e-15
+s4 stored  : 10 distinct values in 500 reads of one state, 1.5918255956653613e3 to 1.5918255956653634e3 Pa, relative spread 1.29e-15
+s4 default : 8 distinct values in 500 reads of one state, 1.5918255956653616e3 to 1.5918255956653632e3 Pa, relative spread 1.00e-15

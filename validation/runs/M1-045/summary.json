@@ -1,0 +1,207 @@
+{
+ "identical_cases": {
+  "tank_drain_q55": {
+   "end_time_s": 6.0,
+   "revision": [
+    "ac7f3424372927eaf0a64524dabe44e623778a5a-dirty",
+    "0bfc0211c8a0a159fd743e4b8d0a5fd2cb8e6de2"
+   ],
+   "steps": [
+    48400,
+    48400
+   ],
+   "drained": [
+    3328,
+    3328
+   ],
+   "verdict": [
+    "flooding",
+    "flooding"
+   ],
+   "record_identical": true,
+   "frames": 3,
+   "frames_identical": true,
+   "excluded": [
+    "code_revision",
+    "unix_time_s",
+    "elapsed_wall_time_s",
+    "device",
+    "wall_time_s",
+    "performance",
+    "device_memory"
+   ]
+  },
+  "tank_drain_flood": {
+   "end_time_s": 4.0,
+   "revision": [
+    "ac7f3424372927eaf0a64524dabe44e623778a5a-dirty",
+    "0bfc0211c8a0a159fd743e4b8d0a5fd2cb8e6de2"
+   ],
+   "steps": [
+    10400,
+    10400
+   ],
+   "drained": [
+    790,
+    790
+   ],
+   "verdict": [
+    "flooding",
+    "flooding"
+   ],
+   "record_identical": true,
+   "frames": 2,
+   "frames_identical": true,
+   "excluded": [
+    "code_revision",
+    "unix_time_s",
+    "elapsed_wall_time_s",
+    "device",
+    "wall_time_s",
+    "performance",
+    "device_memory"
+   ]
+  },
+  "slot_n05": {
+   "end_time_s": 0.2,
+   "revision": [
+    "ac7f3424372927eaf0a64524dabe44e623778a5a-dirty",
+    "0bfc0211c8a0a159fd743e4b8d0a5fd2cb8e6de2"
+   ],
+   "steps": [
+    4107,
+    4107
+   ],
+   "drained": [
+    2920,
+    2920
+   ],
+   "verdict": [
+    "not_assessed",
+    "not_assessed"
+   ],
+   "record_identical": true,
+   "frames": 5,
+   "frames_identical": true,
+   "excluded": [
+    "code_revision",
+    "unix_time_s",
+    "elapsed_wall_time_s",
+    "device",
+    "wall_time_s",
+    "performance",
+    "device_memory"
+   ]
+  }
+ },
+ "shifting_cases": {
+  "shift_q70_f32": {
+   "base": {
+    "below_outlet_plane_by_frame": {
+     "frame_0_start": 0,
+     "frame_1_q1": 0,
+     "frame_2_mid": 0,
+     "frame_3_q3": 0,
+     "frame_4_end": 1
+    },
+    "error": "error: tank_drain integrity checks not met (record written)",
+    "revision": "ac7f3424372927eaf0a64524dabe44e623778a5a-dirty",
+    "steps": 17600,
+    "ledger_closes_every_step": true,
+    "steps_checked": 17600,
+    "steps_not_closing": 0,
+    "max_abs_residual": 0,
+    "emitted": 6768,
+    "drained": 1300,
+    "active": 13468,
+    "max_escaped": 1,
+    "integrity_pass": false
+   },
+   "head": {
+    "below_outlet_plane_by_frame": {
+     "frame_0_start": 0,
+     "frame_1_q1": 0,
+     "frame_2_mid": 0,
+     "frame_3_q3": 0,
+     "frame_4_end": 0
+    },
+    "error": null,
+    "revision": "0bfc0211c8a0a159fd743e4b8d0a5fd2cb8e6de2",
+    "steps": 17600,
+    "ledger_closes_every_step": true,
+    "steps_checked": 17600,
+    "steps_not_closing": 0,
+    "max_abs_residual": 0,
+    "emitted": 6768,
+    "drained": 1301,
+    "active": 13467,
+    "max_escaped": 0,
+    "integrity_pass": true
+   }
+  },
+  "opt_q70_f32": {
+   "base": {
+    "below_outlet_plane_by_frame": {
+     "frame_0_start": 0,
+     "frame_error": 2
+    },
+    "error": "error: max |u| = 1.517655323377271 m/s exceeds 0.1 c0 = 1.5 m/s at step 2000; first exceeding particle 1004 at step 1961: sound speed assumption broken"
+   },
+   "head": {
+    "below_outlet_plane_by_frame": {
+     "frame_0_start": 0,
+     "frame_1_q1": 0,
+     "frame_2_mid": 0,
+     "frame_3_q3": 0,
+     "frame_4_end": 0
+    },
+    "error": null,
+    "revision": "0bfc0211c8a0a159fd743e4b8d0a5fd2cb8e6de2",
+    "steps": 17600,
+    "ledger_closes_every_step": true,
+    "steps_checked": 17600,
+    "steps_not_closing": 0,
+    "max_abs_residual": 0,
+    "emitted": 6768,
+    "drained": 6661,
+    "active": 8107,
+    "max_escaped": 0,
+    "integrity_pass": true
+   }
+  },
+  "opt_q85_fill80": {
+   "base": {
+    "below_outlet_plane_by_frame": {
+     "frame_0_start": 0,
+     "frame_error": 4
+    },
+    "error": "error: max |u| = 1.5170549747146884 m/s exceeds 0.1 c0 = 1.5 m/s at step 1950; first exceeding particle 688 at step 1912: sound speed assumption broken"
+   },
+   "head": {
+    "below_outlet_plane_by_frame": {
+     "frame_0_start": 0,
+     "frame_1_q1": 0,
+     "frame_2_mid": 0,
+     "frame_3_q3": 0,
+     "frame_4_end": 0
+    },
+    "error": null,
+    "revision": "0bfc0211c8a0a159fd743e4b8d0a5fd2cb8e6de2",
+    "steps": 13200,
+    "ledger_closes_every_step": true,
+    "steps_checked": 13200,
+    "steps_not_closing": 0,
+    "max_abs_residual": 0,
+    "emitted": 6084,
+    "drained": 7525,
+    "active": 14559,
+    "max_escaped": 0,
+    "integrity_pass": true
+   }
+  }
+ },
+ "pass": {
+  "identical": true,
+  "shifting": true
+ }
+}

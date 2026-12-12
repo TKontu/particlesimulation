@@ -56,7 +56,9 @@ pub struct StepTimers {
     pub guard_readbacks: u64,
     /// Host wall time spent by the run loop outside `Solver::step` (CSV rows, frames, load readback, history).
     pub io_s: f64,
-    /// Pooled neighbour lists. None: stored layout.
+    /// Neighbour-list layout and size (M1-024, `NeighbourSearch::layout_report`); set by `wcsph::Solver::from_particles`.
+    pub neighbour_lists: serde_json::Value,
+    /// Use of the pooled neighbour lists. None: stored layout, or no guard readback yet.
     pub neighbour_pool: Option<NeighbourPoolUse>,
     armed: bool,
 }
@@ -66,7 +68,7 @@ impl StepTimers {
         let events = (0..=GPU_STAGES.len())
             .map(|_| ctx.new_event(Some(sys::CUevent_flags::CU_EVENT_DEFAULT)))
             .collect::<Result<Vec<_>, _>>()?;
-        Ok(Self { events, gpu_ms: [0.0; GPU_STAGES.len()], sampled_steps: 0, guard_readback_s: 0.0, guard_readbacks: 0, io_s: 0.0, neighbour_pool: None, armed: false })
+        Ok(Self { events, gpu_ms: [0.0; GPU_STAGES.len()], sampled_steps: 0, guard_readback_s: 0.0, guard_readbacks: 0, io_s: 0.0, neighbour_lists: serde_json::Value::Null, neighbour_pool: None, armed: false })
     }
 
     /// Start timing this step (call before its first launch); `sample` = this step reads the guard back.
@@ -117,6 +119,7 @@ impl StepTimers {
             "particle_steps_per_second": if wall_s > 0.0 { (n_fluid * steps) as f64 / wall_s } else { 0.0 },
             "particle_steps_per_second_definition": "fluid particles * steps / wall_time_s of the step loop (the M1-003 basis: 38 248 particles * 11 264 steps / 204 s ~ 2.1e6)",
             "all_particle_steps_per_second": if wall_s > 0.0 { (n_total * steps) as f64 / wall_s } else { 0.0 },
+            "neighbour_lists": self.neighbour_lists,
             "neighbour_pool": self.neighbour_pool.map(|u| u.report(n_total)),
             "timed_gpu_steps": self.sampled_steps,
             "gpu_stage_sum_s_estimate": gpu_sum,
