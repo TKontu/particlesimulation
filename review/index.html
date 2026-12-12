@@ -18,6 +18,20 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-050-splash-case">
+      <small><time datetime="2026-12-12">12 Dec 2026</time> · New case (<a href="https://github.com/TKontu/particlesimulation/pull/112">PR #112</a>) · <a href="#r25-m1-050-splash-case">Entry link</a></small>
+      <h2>Splash collector (M1-050): the case runs, but no oil reaches the window yet</h2>
+      <p>What changed since the <a href="#r25-m1-045-outlet-shift">last outlet fix</a>: the solver can now hold a fixed tank with an open window inside the housing, count the oil that enters and return it to the bath. The first case is the disk of Leprince et al. (2012): 161&nbsp;mm, 1000&nbsp;rpm.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/69b1bcfa9b320e78e5638503f902d32dec6e3182/validation/runs/M1-050/flow.png" alt="Side view of the oil at the end of three runs. Default scheme: a lump of oil is carried round the disk, stopped at 0.10 s. Opt-in scheme: the oil only piles up at the tank. Window moved below the level: counted and returned volumes rise together, M1-050" style="max-width:100%;width:800px">
+      <ul>
+        <li><strong>Count and return work.</strong> With the window moved below the oil level as a check, 76&nbsp;mL were counted and 55&nbsp;mL returned; the rest was on its way. The particle count balances on every step.</li>
+        <li><strong>Default scheme:</strong> it drags the oil round with the disk and stops on the speed limit at 0.10&nbsp;s.</li>
+        <li><strong>Opt-in scheme:</strong> it runs the full 0.5&nbsp;s, but the disk hardly moves the oil (at most 1.9&nbsp;m/s, rim 8.4&nbsp;m/s).</li>
+      </ul>
+      <p>Coarse 4&nbsp;mm runs, one each (LLM-built, revision ecad763, RTX A2000). They cannot be compared with the measured flow, and no such comparison was made. The rules for the real comparison were fixed before the first run. One was amended later: oil that slips in at the window edge now counts too.</p>
+      <p>Next check, proposed: 0.3&nbsp;s at 2&nbsp;mm, about 2&nbsp;hours, to see whether any oil reaches the window. The full set of runs would take about 100&nbsp;hours on a shared A2000. Feedback wanted: is our tank size (64&nbsp;mm wide, 80&nbsp;mm long, floor to ceiling) plausible? The sources do not give it.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/69b1bcfa9b320e78e5638503f902d32dec6e3182/validation/runs/M1-050/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/69b1bcfa9b320e78e5638503f902d32dec6e3182/validation/runs/M1-050/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/69b1bcfa9b320e78e5638503f902d32dec6e3182/validation/runs/M1-050/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/69b1bcfa9b320e78e5638503f902d32dec6e3182/cases/splash_collector/README.md">case</a>.</p>
+    </article>
     <article id="r25-m1-045-outlet-shift">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Fix (<a href="https://github.com/TKontu/particlesimulation/pull/108">PR #108</a>) · <a href="#r25-m1-045-outlet-shift">Entry link</a></small>
       <h2>Box-tank outlets (M1-045): no particle slips past with particle shifting on</h2>
