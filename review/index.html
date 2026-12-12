@@ -18,6 +18,23 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-024-pooled-default">
+      <small><time datetime="2026-12-12">12 Dec 2026</time> · Change (<a href="https://github.com/TKontu/particlesimulation/pull/111">PR #111</a>) · <a href="#r25-m1-024-pooled-default">Entry link</a></small>
+      <h2>Compact neighbour lists are now the default (M1-024), with the same results</h2>
+      <p>What changed since the <a href="#r25-m1-023-drain-order">drain order fix</a>: a case that does not choose a list layout now uses the compact list, where all particles share one memory pool (decision 0011). It takes 516 instead of 768&nbsp;bytes per particle and removes the limit of 2.8&nbsp;million particles. Cases that allow more than 256 neighbours keep the old list, and any case can ask for it with <code>--neighbour-pool 0</code>.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/cd3f550a7abf4a8f0e40ad909b772b44d92ab5ef/validation/runs/M1-024/pool_demand.png" alt="Largest pool demand of eight cases, 33 to 88 entries per particle, against the default pool of 128, M1-024" style="max-width:100%;width:800px">
+      <table>
+        <tr><th>old list against new default</th><th>ran to</th><th>differences</th></tr>
+        <tr><td>Couette, two gears, hydrostatic tank</td><td>their end</td><td>none</td></tr>
+        <tr><td>gear sump 19&nbsp;mm, single precision</td><td>its end</td><td>none</td></tr>
+        <tr><td>tank drain 55&nbsp;mL/s and flood case</td><td>flooding stop</td><td>none</td></tr>
+        <tr><td>dam break, Adami walls</td><td>0.4&nbsp;s</td><td>none</td></tr>
+        <tr><td>dam break, pair walls</td><td>1.2&nbsp;s, its end</td><td>2 probe maxima, at most 3.2e-16 relative</td></tr>
+      </table>
+      <p>Every value in the run records was compared, except timing, memory, file paths and the layout itself. The two probe maxima differ because the probe adds its terms in a free order on the GPU: reading one frozen state 500 times gives a larger spread with either list. No case that ran before fails now. The 70 and 85&nbsp;mL/s tank cases still stop on more than 256 neighbours, as before.</p>
+      <p>Revision 5eab4ee, RTX A2000. Other jobs shared the GPU, so speed was not measured again; earlier runs were about 1&nbsp;% slower with the compact list, and up to 7&nbsp;% in one single-precision case.</p>
+      <p>Records (LLM-built): <a href="https://github.com/TKontu/particlesimulation/blob/cd3f550a7abf4a8f0e40ad909b772b44d92ab5ef/validation/runs/M1-024/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/cd3f550a7abf4a8f0e40ad909b772b44d92ab5ef/validation/runs/M1-024/comparison.json">comparison.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/cd3f550a7abf4a8f0e40ad909b772b44d92ab5ef/validation/runs/M1-024/initial_demand.json">initial demand of every case</a>. No feedback is needed. Next check: a long run above one million particles on the default list.</p>
+    </article>
     <article id="r25-m1-045-outlet-shift">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Fix (<a href="https://github.com/TKontu/particlesimulation/pull/108">PR #108</a>) · <a href="#r25-m1-045-outlet-shift">Entry link</a></small>
       <h2>Box-tank outlets (M1-045): no particle slips past with particle shifting on</h2>
