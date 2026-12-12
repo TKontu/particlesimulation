@@ -435,7 +435,6 @@ fn run_fill_pair(case_path: &std::path::Path, text: &str, case: gear_sump::GearS
                  device: usize, frames: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
     case.validate()?;
     if case.collector.is_none() { return Err("--fill-pair needs a case with a collector block".into()); }
-    let gpu = Gpu::new(device)?;
     std::fs::create_dir_all(dir)?;
     let mut runs = Vec::new();
     let mut all_pass = true;
@@ -444,6 +443,9 @@ fn run_fill_pair(case_path: &std::path::Path, text: &str, case: gear_sump::GearS
         let rec_path = dir.join(format!("run_record_fill{mm}.json"));
         let csv_path = dir.join(format!("collected_fill{mm}.csv"));
         let fr = frames.as_ref().map(|d| d.join(format!("fill{mm}")));
+        // A context per fill: its release returns all device memory, so the free-memory baseline of the second
+        // fill does not include what the driver still holds from the first (M1-025).
+        let gpu = Gpu::new(device)?;
         let (record, pass) = gear_sump_device_run(&gpu, device, case_path, text, &case, f, fr.as_deref(), Some(&csv_path))?;
         write_record(&record, Some(rec_path.clone()))?;
         eprintln!("gear_sump fill {f} m: captured {} particles ({} kg), pass {pass}",
