@@ -18,6 +18,21 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-021-impact-repeatability">
+      <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (PRLINK) · <a href="#r25-m1-021-impact-repeatability">Entry link</a></small>
+      <h2>Dam break (M1-021): runs repeat exactly, but the first impact peak does not converge towards the band</h2>
+      <p>What changed since the probe audit: the rerun differences are explained in part. With one binary (revision 062c64d), three exact repeats give byte-identical probe histories, and an RTX&nbsp;3090 and an RTX&nbsp;A2000 agree byte for byte. A time-step change of one part in a million is enough to move the peak and to decide whether the run stops on the speed guard. One run is therefore one draw from a spread.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/main/validation/runs/M1-021/first_impact.png" alt="Sensor 1 first peak per run and pressure histories for three spacings and two sound speeds, M1-021" style="max-width:100%;width:800px">
+      <table>
+        <tr><th>spacing, c0</th><th>runs (stopped)</th><th>line probe, mb (mean &plusmn; sd)</th><th>4.2&nbsp;mm area probe, mb</th><th>front speed</th></tr>
+        <tr><td>5&nbsp;mm, 50&nbsp;m/s</td><td>7 (4)</td><td>1343 &plusmn; 77</td><td>1304 &plusmn; 98</td><td>1.635</td></tr>
+        <tr><td>3.33&nbsp;mm, 50&nbsp;m/s</td><td>7 (3)</td><td>1169 &plusmn; 95</td><td>1307 &plusmn; 229</td><td>1.664</td></tr>
+        <tr><td>2.5&nbsp;mm, 50&nbsp;m/s</td><td>4 (3)</td><td>1218 &plusmn; 53</td><td>1212 &plusmn; 85</td><td>1.685 (one run)</td></tr>
+        <tr><td>5&nbsp;mm, 80&nbsp;m/s</td><td>7 (0)</td><td>1979 &plusmn; 299</td><td>1986 &plusmn; 353</td><td>1.612</td></tr>
+      </table>
+      <p>The measured band is 75&ndash;131&nbsp;mb. Stopped runs are included and are lower bounds. The peak grows about 1.5 times when c0 goes from 50 to 80&nbsp;m/s, close to the water-hammer pressure &rho;&nbsp;c0&nbsp;U, which fits an acoustic first-contact pulse but does not prove it. The front speed stays in its band (1.40&ndash;1.72) but moves away from the reference 1.56 as the spacing shrinks. Not tested: spacings below 2.5&nbsp;mm, where the probe would start to resolve the sensor, and other schemes. The analysis is LLM-built.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-021/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-021/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/tree/main/validation/runs/M1-021/histories">sensor-1 histories</a>. Feedback wanted: should the raw first peak stay the metric, given that it follows c0 and refinement does not bring it into the band?</p>
+    </article>
     <article id="r25-m1-008-fresh-checkout">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/74">PR #74</a>, merged) · <a href="#r25-m1-008-fresh-checkout">Entry link</a></small>
       <h2>Fresh checkout (M1-008): a new clone reproduces the 19 and 27&nbsp;mm comparison exactly</h2>
