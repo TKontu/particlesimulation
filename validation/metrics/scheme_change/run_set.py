@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 # The scheme options of M1-032 with their "off" value. Every case states all of them, so a set does not depend on the solver's defaults.
-OPTIONS = {"riemann_dissipation_limiter": False, "density_diffusion_delta": 0.0, "particle_shifting": 0.0, "wall_pressure": "pair",
+OPTIONS = {"riemann_dissipation_limiter": False, "riemann_dissipation_factor": None, "density_diffusion_delta": 0.0, "particle_shifting": 0.0, "wall_pressure": "pair",
            "wall_acceleration_pressure": False, "wall_pressure_non_negative": False, "tensile_pressure_floor_pa": None,
            "wall_density_prescribed_velocity": False}
 REGRESSIONS = {"hydrostatic": "cases/hydrostatic/tank_h40.json", "couette": "cases/couette/couette.json",
@@ -36,7 +36,8 @@ def option(text):
     except ValueError:
         pass
     number = isinstance(v, (int, float)) and not isinstance(v, bool)
-    good = {"wall_pressure": v in ("pair", "adami"), "tensile_pressure_floor_pa": v is None or number}.get(k, isinstance(v, bool) if isinstance(OPTIONS.get(k), bool) else number)
+    good = {"wall_pressure": v in ("pair", "adami"), "tensile_pressure_floor_pa": v is None or number,
+            "riemann_dissipation_factor": v is None or number and v > 0}.get(k, isinstance(v, bool) if isinstance(OPTIONS.get(k), bool) else number)
     if k not in OPTIONS or not good:
         raise SystemExit(f"not a scheme option or value: {text}; options: {OPTIONS}")
     return k, v
@@ -96,6 +97,8 @@ def run_set(a):
     if not 1 <= a.draws <= len(DRAWS[a.dam]):
         raise SystemExit(f"--draws takes 1 to {len(DRAWS[a.dam])}")
     options = {**OPTIONS, **dict(option(x) for x in a.set)}
+    if options["riemann_dissipation_factor"] is not None and not options["riemann_dissipation_limiter"]:
+        raise SystemExit("refused: riemann_dissipation_factor has no effect without riemann_dissipation_limiter=true")
     binary = None if a.write_only else Path(a.binary).resolve()
     digest = binary and hashlib.sha256(binary.read_bytes()).hexdigest()
     cases = make_cases(options, a.dam, a.draws, a.dam_end_time, a.smoke)
@@ -143,12 +146,14 @@ def check():
                 os.environ["CUDA_VISIBLE_DEVICES"] = bad
             assert refused(lambda: run_set(args("none"))) and not (t / "none").exists(), bad
         os.environ["CUDA_VISIBLE_DEVICES"] = "0"
-        for bad in ("particle_shifting=yes", "wall_pressure=mirror", "riemann_dissipation_limiter=1", "wall_density_prescribed_velocity=1", "h_ratio=1.3"):
+        for bad in ("particle_shifting=yes", "wall_pressure=mirror", "riemann_dissipation_limiter=1", "wall_density_prescribed_velocity=1", "riemann_dissipation_factor=0", "riemann_dissipation_factor=6", "h_ratio=1.3"):
             assert refused(lambda: run_set(args("none", "--set", bad))), bad
-        run_set(args("a", "--set", "density_diffusion_delta=0.1", "--set", "wall_pressure=adami", "wall_density_prescribed_velocity=true", "--draws", "2"))  # repeated --set adds up
+        run_set(args("a", "--set", "density_diffusion_delta=0.1", "--set", "wall_pressure=adami", "wall_density_prescribed_velocity=true",
+                     "riemann_dissipation_limiter=true", "riemann_dissipation_factor=6", "--draws", "2"))  # repeated --set adds up
         m = json.loads((t / "a/setting.json").read_text())
         assert [r["run"] for r in m["runs"]] == [*REGRESSIONS, "dam_break_nom", "dam_break_p1e-6"] and not m["smoke"]
-        assert m["options"] == {**OPTIONS, "density_diffusion_delta": 0.1, "wall_pressure": "adami", "wall_density_prescribed_velocity": True}
+        assert m["options"] == {**OPTIONS, "density_diffusion_delta": 0.1, "wall_pressure": "adami", "wall_density_prescribed_velocity": True,
+                                "riemann_dissipation_limiter": True, "riemann_dissipation_factor": 6}
         for r in m["runs"]:
             block = inner(json.loads((t / "a" / f"{r['run']}.case.json").read_text()))[1]
             assert {k: block["wcsph"][k] for k in OPTIONS} == m["options"]

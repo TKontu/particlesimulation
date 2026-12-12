@@ -61,6 +61,11 @@ pub struct WcsphParams {
     /// Zhang et al. low-dissipation limiter on the Riemann pressure dissipation (false: full
     /// acoustic dissipation, beta = 1; see kernels/wcsph.cu and validation/runs/M1-001/NOTES.md).
     pub riemann_dissipation_limiter: bool,
+    /// Factor k of the limiter, beta = min(k max(u_L - u_R, 0) / c0, 1) ([`riemann_dissipation_beta`], M1-053). None (default)
+    /// is [`RIEMANN_DISSIPATION_FACTOR`] = 3 and keeps every earlier case unchanged. Without the limiter it has no effect, so a
+    /// case that sets it then is refused. Remove the option, or change the default, when a recorded scheme decision (M1-032,
+    /// decision 0012) settles the dissipation.
+    pub riemann_dissipation_factor: Option<f64>,
     /// No-slip ghost velocity rule at dummy wall particles (see [`WallVelocity`]). `mirror` keeps the
     /// M1-001 rule. Remove the option when the SDF ghost wall model (geometry_architecture.md)
     /// replaces dummy particles.
@@ -117,6 +122,15 @@ pub struct WcsphParams {
     /// Remove the option, or make it the default, when a recorded scheme decision (M1-032, decision 0012) settles the
     /// wall treatment.
     pub wall_density_prescribed_velocity: bool,
+}
+
+/// Limiter factor of Zhang et al. 2017, used unless a case sets [`WcsphParams::riemann_dissipation_factor`].
+pub const RIEMANN_DISSIPATION_FACTOR: f64 = 3.0;
+
+/// Host oracle of the dissipation coefficient beta in p* = ... + 0.5 beta rho_bar c0 du, du = u_L - u_R (> 0: approaching).
+/// `factor` None: no limiter, beta = 1.
+pub fn riemann_dissipation_beta(factor: Option<f64>, du: f64, c0: f64) -> f64 {
+    factor.map_or(1.0, |k| (k * du.max(0.0) / c0).min(1.0))
 }
 
 /// Host oracle of the M1-017 negative-pressure cut-off: the pressure used in the momentum flux.
@@ -281,6 +295,7 @@ impl Default for WcsphParams {
             neighbour_pool_entries: None,
             hydrostatic_init: true,
             riemann_dissipation_limiter: false,
+            riemann_dissipation_factor: None,
             wall_velocity: WallVelocity::Mirror,
             viscosity_form: ViscosityForm::Morris,
             viscous_cfl: 0.125,
@@ -478,6 +493,10 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     }
     if let Some(f) = prm.tensile_pressure_floor_pa {
         if !(f.is_finite() && f <= 0.0) { return Err(format!("wcsph.tensile_pressure_floor_pa must be finite and <= 0 (got {f})")); }
+    }
+    if let Some(k) = prm.riemann_dissipation_factor {
+        if !prm.riemann_dissipation_limiter { return Err("wcsph.riemann_dissipation_factor has no effect without riemann_dissipation_limiter".into()); }
+        if !(k.is_finite() && k > 0.0) { return Err(format!("wcsph.riemann_dissipation_factor must be finite and > 0 (got {k})")); }
     }
     Ok(())
 }
@@ -1094,6 +1113,7 @@ impl Solver {
         let max_nb = self.search.max_neighbours;
         let pooled: i32 = self.search.pool_entries().is_some().into();
         let limiter: i32 = self.prm.riemann_dissipation_limiter.into();
+        let diss_factor = self.prm.riemann_dissipation_factor.unwrap_or(RIEMANN_DISSIPATION_FACTOR);
         let visc_form: i32 = match self.prm.viscosity_form { ViscosityForm::Morris => 0, ViscosityForm::MonaghanCentral => 1 };
         let loads: i32 = self.record_loads.into();
         let wall_mode: i32 = match self.prm.wall_velocity { WallVelocity::Mirror => 0, WallVelocity::Shepard => 1, WallVelocity::Extrapolated => 2 };
@@ -1110,7 +1130,7 @@ impl Solver {
             let mut b = s.launch_builder(if by_body { &self.f_rates_bodies } else { &self.f_rates });
             b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho)
                 .arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb)
-                .arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&rho0).arg(&c0).arg(&mu).arg(&gx).arg(&gy).arg(&gz).arg(&limiter).arg(&visc_form)
+                .arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&rho0).arg(&c0).arg(&mu).arg(&gx).arg(&gy).arg(&gz).arg(&limiter).arg(&diss_factor).arg(&visc_form)
                 .arg(&self.wvx).arg(&self.wvy).arg(&self.wvz).arg(&self.wall_group)
                 .arg(&self.gvx).arg(&self.gvy).arg(&self.gvz).arg(&wall_mode)
                 .arg(&self.wnx).arg(&self.wny).arg(&self.wnz).arg(&self.wdepth).arg(&d_floor)
@@ -1522,6 +1542,23 @@ mod tests {
         }
         let rest = |on| wall_pair_density_rate(rho, [0.0; 3], wall_density_velocity(on, [0.0; 3], ghost_velocity([0.0; 3], [0.0; 3])), rij, v, h, c0, -2500.0);
         assert!(rest(true) == rest(false) && rest(true) > 0.0);
+    }
+
+    /// M1-053 host rule: 3 by default, beta proportional to the factor below the cap; refused without the limiter.
+    #[test]
+    fn dissipation_factor_rule() {
+        let d = WcsphParams::default();
+        assert!(d.riemann_dissipation_factor.is_none() && RIEMANN_DISSIPATION_FACTOR == 3.0);
+        let beta = |k, du| riemann_dissipation_beta(Some(k), du, 50.0);
+        assert!((beta(3.0, 2.0) - 0.12).abs() < 1e-15 && (beta(1.5, 2.0) - 0.06).abs() < 1e-15 && (beta(6.0, 2.0) - 0.24).abs() < 1e-15);
+        assert!(beta(6.0, 10.0) == 1.0 && beta(3.0, 10.0) < 1.0 && beta(6.0, -2.0) == 0.0 && riemann_dissipation_beta(None, -2.0, 50.0) == 1.0);
+        let check = |text: &str| validate_run_controls(&serde_json::from_str(text).unwrap());
+        assert!(check(r#"{"riemann_dissipation_limiter": true, "riemann_dissipation_factor": 1.5}"#).is_ok());
+        assert!(check(r#"{"riemann_dissipation_limiter": true, "riemann_dissipation_factor": null}"#).is_ok());
+        assert!(check(r#"{"riemann_dissipation_factor": 3.0}"#).unwrap_err().contains("without riemann_dissipation_limiter"));
+        for k in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+            assert!(validate_run_controls(&WcsphParams { riemann_dissipation_limiter: true, riemann_dissipation_factor: Some(k), ..d.clone() }).is_err(), "{k}");
+        }
     }
 
     #[test]

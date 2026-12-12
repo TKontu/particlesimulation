@@ -5,8 +5,8 @@
 // Pair convention (SPHinXsys): e = (r_j - r_i)/r, dW = dW/dr <= 0 (Wendland C2, support 2h).
 //   u_L = u_i.e, u_R = u_j.e, rho_bar = (rho_i + rho_j)/2
 //   p*  = (rho_j p_i + rho_i p_j)/(rho_i + rho_j) + 0.5 beta rho_bar c (u_L - u_R),
-//         beta = min(3 max(u_L - u_R, 0)/c, 1) with the low-dissipation limiter (Zhang et al. 2017,
-//         `limiter` = 1), else beta = 1 (full acoustic Riemann dissipation, M1-001 default: with
+//         beta = min(k max(u_L - u_R, 0)/c, 1) with the low-dissipation limiter (Zhang et al. 2017,
+//         `limiter` = 1; k = `diss_factor`, 3 unless a case sets it, M1-053), else beta = 1 (full acoustic Riemann dissipation, M1-001 default: with
 //         continuity density the limited form let a bulk lattice instability grow, see NOTES.md)
 //   du_i/dt  += 2 p* V_j dW e / rho_i                    (pressure)
 //            += 2 mu V_j dW/r (u_i - u_j) / rho_i        (Morris laminar viscosity, visc_form 0)
@@ -148,7 +148,7 @@ __device__ __forceinline__ void wcsph_rates_impl(
     unsigned int n_fluid,
     const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb,
     double h_d, double alpha_d, double mass_d, double wall_volume_d, double rho0, double c0_d, double mu_d,
-    double gx_d, double gy_d, double gz_d, int limiter, int visc_form,
+    double gx_d, double gy_d, double gz_d, int limiter, double diss_factor, int visc_form,
     const double *wvx, const double *wvy, const double *wvz, const unsigned int *wall_group,
     const double *gvx, const double *gvy, const double *gvz, int wall_mode,
     const double *wnx, const double *wny, const double *wnz, const double *wdepth, double d_floor_d,
@@ -227,7 +227,7 @@ __device__ __forceinline__ void wcsph_rates_impl(
         }
         R rbar = R(0.5) * (ri + rj);
         R du = uL - uR;
-        R beta = limiter ? fmin(R(3) * fmax(du, R(0)) / c0, R(1)) : R(1);
+        R beta = limiter ? fmin((R)diss_factor * fmax(du, R(0)) / c0, R(1)) : R(1);
         // M1-017 tensile control (opt-in): negative-pressure cut-off in the momentum flux only. Both pair pressures
         // (fluid and wall) are clipped at pfloor (<= 0) before the Riemann average; the density equation (dP) and
         // the EOS keep the raw pressures.
@@ -298,7 +298,7 @@ __device__ __forceinline__ void wcsph_rates_impl(
     unsigned int n_fluid, \
     const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb, \
     double h, double alpha, double mass, double wall_volume, double rho0, double c0, double mu, \
-    double gx, double gy, double gz, int limiter, int visc_form, \
+    double gx, double gy, double gz, int limiter, double diss_factor, int visc_form, \
     const double *wvx, const double *wvy, const double *wvz, const unsigned int *wall_group, \
     const double *gvx, const double *gvy, const double *gvz, int wall_mode, \
     const double *wnx, const double *wny, const double *wnz, const double *wdepth, double d_floor, \
@@ -307,7 +307,7 @@ __device__ __forceinline__ void wcsph_rates_impl(
     double delta, int wall_pmode, int wall_pclamp, const double *pw, int pfloor_on, double pfloor, int wall_vdens, \
     double *ax, double *ay, double *az, double *drho, double *wall_load
 #define PS_RATES_ARGS x, y, z, vx, vy, vz, rho, n_fluid, counts, list, offsets, pooled, max_nb, h, alpha, mass, wall_volume, rho0, c0, mu, \
-    gx, gy, gz, limiter, visc_form, wvx, wvy, wvz, wall_group, gvx, gvy, gvz, wall_mode, wnx, wny, wnz, wdepth, d_floor, \
+    gx, gy, gz, limiter, diss_factor, visc_form, wvx, wvy, wvz, wall_group, gvx, gvy, gvz, wall_mode, wnx, wny, wnz, wdepth, d_floor, \
     period_z, loads, wall_accel, wax, way, waz, delta, wall_pmode, wall_pclamp, pw, pfloor_on, pfloor, wall_vdens, ax, ay, az, drho, wall_load
 
 extern "C" __global__ void ps_wcsph_rates(PS_RATES_PARAMS) { wcsph_rates_impl<double, false>(PS_RATES_ARGS, nullptr, 0, nullptr, nullptr, nullptr); }
