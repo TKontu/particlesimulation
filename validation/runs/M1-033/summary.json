@@ -1,0 +1,237 @@
+{
+ "rules": "validation/runs/M1-033/RULES.md",
+ "drain": {
+  "drain_n05": {
+   "status": "completed",
+   "revision": "dc812074b62a6736ec882ef5921da656a1cf7058",
+   "device": "NVIDIA RTX A2000 12GB",
+   "spacing_mm": 4.0,
+   "precision": "f32",
+   "steps": 12320,
+   "ledger_steps_checked": 12320,
+   "ledger_max_residual_particles": 0,
+   "slots": 15000,
+   "walls": 4620,
+   "peak_memory_mb": 35.651584,
+   "wall_time_s": 109.157992189,
+   "max_speed_m_s": 2.2654839627381005,
+   "head_end_over_a": 4.3344,
+   "cd": 0.7540631472617603,
+   "rms_head_mm": 0.15252469613805972,
+   "samples": 121,
+   "window_s": [
+    0.15584415584415584,
+    0.44805194805194803
+   ],
+   "full_band": true,
+   "sub_bands": [
+    {
+     "head_over_a": [
+      10.0,
+      9.0
+     ],
+     "cd": 0.7471341324442626
+    },
+    {
+     "head_over_a": [
+      9.0,
+      8.0
+     ],
+     "cd": 0.7500070351189297
+    },
+    {
+     "head_over_a": [
+      8.0,
+      7.0
+     ],
+     "cd": 0.7555922550533382
+    },
+    {
+     "head_over_a": [
+      7.0,
+      6.0
+     ],
+     "cd": 0.7602989753386727
+    }
+   ],
+   "spread_over_cd": 0.017458541691389884,
+   "constant": true,
+   "in_range": false,
+   "passed": false
+  },
+  "drain_n10": {
+   "status": "completed",
+   "revision": "dc812074b62a6736ec882ef5921da656a1cf7058",
+   "device": "NVIDIA RTX A2000 12GB",
+   "spacing_mm": 2.0,
+   "precision": "f32",
+   "steps": 24640,
+   "ledger_steps_checked": 24640,
+   "ledger_max_residual_particles": 0,
+   "slots": 60000,
+   "walls": 10260,
+   "peak_memory_mb": 102.760448,
+   "wall_time_s": 685.089590519,
+   "max_speed_m_s": 2.319388189931493,
+   "head_end_over_a": 4.6082,
+   "cd": 0.7187907006776837,
+   "rms_head_mm": 0.03860429991292386,
+   "samples": 127,
+   "window_s": [
+    0.16071428571428573,
+    0.4675324675324675
+   ],
+   "full_band": true,
+   "sub_bands": [
+    {
+     "head_over_a": [
+      10.0,
+      9.0
+     ],
+     "cd": 0.7139975240217378
+    },
+    {
+     "head_over_a": [
+      9.0,
+      8.0
+     ],
+     "cd": 0.7184753941111675
+    },
+    {
+     "head_over_a": [
+      8.0,
+      7.0
+     ],
+     "cd": 0.7197125110660845
+    },
+    {
+     "head_over_a": [
+      7.0,
+      6.0
+     ],
+     "cd": 0.7213541419052046
+    }
+   ],
+   "spread_over_cd": 0.010234714885057592,
+   "constant": true,
+   "in_range": false,
+   "passed": false
+  },
+  "drain_n10_f64": {
+   "status": "completed",
+   "revision": "dc812074b62a6736ec882ef5921da656a1cf7058",
+   "device": "NVIDIA RTX A2000 12GB",
+   "spacing_mm": 2.0,
+   "precision": "f64",
+   "steps": 24640,
+   "ledger_steps_checked": 24640,
+   "ledger_max_residual_particles": 0,
+   "slots": 60000,
+   "walls": 10260,
+   "peak_memory_mb": 102.760448,
+   "wall_time_s": 2198.882966405,
+   "max_speed_m_s": 2.319875231646516,
+   "head_end_over_a": 4.6212,
+   "cd": 0.7162714044136553,
+   "rms_head_mm": 0.06756467526255988,
+   "samples": 128,
+   "window_s": [
+    0.16071428571428573,
+    0.4699675324675325
+   ],
+   "full_band": true,
+   "sub_bands": [
+    {
+     "head_over_a": [
+      10.0,
+      9.0
+     ],
+     "cd": 0.7110763353701247
+    },
+    {
+     "head_over_a": [
+      9.0,
+      8.0
+     ],
+     "cd": 0.7138048501784137
+    },
+    {
+     "head_over_a": [
+      8.0,
+      7.0
+     ],
+     "cd": 0.7170159889755561
+    },
+    {
+     "head_over_a": [
+      7.0,
+      6.0
+     ],
+     "cd": 0.721285511322524
+    }
+   ],
+   "spread_over_cd": 0.014253222855876317,
+   "constant": true,
+   "in_range": false,
+   "passed": false
+  },
+  "drain_n20": {
+   "status": "no record"
+  },
+  "drain_n40": {
+   "status": "no record"
+  }
+ },
+ "emitter": {
+  "emitter_n10": {
+   "status": "completed",
+   "revision": "dc812074b62a6736ec882ef5921da656a1cf7058",
+   "device": "NVIDIA RTX A2000 12GB",
+   "spacing_mm": 2.0,
+   "precision": "f32",
+   "steps": 53387,
+   "ledger_steps_checked": 53387,
+   "ledger_max_residual_particles": 0,
+   "slots": 10000,
+   "walls": 10260,
+   "peak_memory_mb": 35.651584,
+   "wall_time_s": 158.036275631,
+   "max_speed_m_s": 1.9468475623044799,
+   "relative_error": {
+    "plane_20mm": 0.00028527522858401433,
+    "plane_floor": 0.00028527522858401433,
+    "sink": 8.517815412356633e-05
+   },
+   "window_s": [
+    0.30048513683106376,
+    1.3
+   ],
+   "passed": true
+  },
+  "emitter_n20": {
+   "status": "completed",
+   "revision": "dc812074b62a6736ec882ef5921da656a1cf7058",
+   "device": "NVIDIA RTX A2000 12GB",
+   "spacing_mm": 1.0,
+   "precision": "f32",
+   "steps": 106774,
+   "ledger_steps_checked": 106774,
+   "ledger_max_residual_particles": 0,
+   "slots": 40000,
+   "walls": 24600,
+   "peak_memory_mb": 102.760448,
+   "wall_time_s": 651.340136306,
+   "max_speed_m_s": 1.9793079880685178,
+   "relative_error": {
+    "plane_20mm": -0.0001384015842891273,
+    "plane_floor": -0.0001584064180940592,
+    "sink": -0.0002084185026071106
+   },
+   "window_s": [
+    0.30024163185794295,
+    1.3
+   ],
+   "passed": true
+  }
+ }
+}

@@ -11,6 +11,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 A, W, G = 0.020, 0.100, 9.81
 HI, MID, LO = 10 * A, 8 * A, 6 * A      # head band of the fit; MID: least coverage that gives a Cd
 BANDS = 4                               # equal head sub-bands for the constancy test
+REFERENCE = 0.616                       # free-streamline theory at a/W = 0.2 (plot only)
 PASS, CONST_TOL, EMIT_TOL = (0.60, 0.63), 0.05, 0.01
 EMIT_WINDOW = (0.3, 1.3)
 
@@ -47,9 +48,9 @@ def drain(t, h):
     v = [s["cd"] for s in sub]
     spread = (max(v) - min(v)) / cd
     full = len(below) > 0
-    const = full and spread <= CONST_TOL
+    const = bool(full and spread <= CONST_TOL)
     return dict(cd=cd, rms_head_mm=rms, samples=len(tt), window_s=[float(tt[0]), float(tt[-1])], full_band=full, sub_bands=sub,
-                spread_over_cd=spread, constant=const, in_range=PASS[0] <= cd <= PASS[1], passed=bool(const and PASS[0] <= cd <= PASS[1]))
+                spread_over_cd=spread, constant=const, in_range=bool(PASS[0] <= cd <= PASS[1]), passed=bool(const and PASS[0] <= cd <= PASS[1]))
 
 
 def emitter(rows, vp, q):
@@ -76,7 +77,7 @@ def self_test():
         rng = np.random.default_rng(1)
         return t, np.array(out) + noise * rng.standard_normal(len(t))
     for cd, ok in ((0.611, True), (0.58, False), (0.65, False)):
-        d = drain(*hist(cd, noise=2e-5))
+        d = json.loads(json.dumps(drain(*hist(cd, noise=2e-5))))
         assert abs(d["cd"] / cd - 1) < 2e-3 and d["passed"] == ok and d["constant"], d
     d = drain(*hist(lambda h: 0.615 + 1.0 * (h - 0.16)))        # mean in range, 10 % drift
     assert d["in_range"] and not d["constant"] and not d["passed"], d
@@ -147,7 +148,7 @@ def plot(out, curves):
     main_runs = [(int(k[7:9]), v[2]) for k, v in curves.items() if k.count("_") == 1 and v[2].get("cd")]
     for ax in (p, q):
         ax.axhspan(*PASS, color="0.88", zorder=0)
-        ax.axhline(0.611, color="0.35", lw=1, ls="--")
+        ax.axhline(REFERENCE, color="0.35", lw=1, ls="--")
         ax.grid(alpha=0.25)
         ax.spines[["top", "right"]].set_visible(False)
         ax.set_ylabel("Cd")
@@ -171,7 +172,7 @@ def plot(out, curves):
         ax.set_ylim(min(lo, 0.55), max(hi, 0.66))
     if main_runs:
         q.legend(frameon=False, fontsize=9)
-    p.text(4.1, 0.6305, "pass range 0.60-0.63; dashed: 0.611", fontsize=8, color="0.3")
+    p.text(4.1, 0.6305, "pass range 0.60-0.63; dashed: theory 0.616", fontsize=8, color="0.3")
     fig.savefig(HERE / "cd.png", dpi=130, metadata={"Software": None})
 
 
