@@ -4,7 +4,9 @@
 //! - **Pool.** The fluid part of the solver buffers is a pool of `capacity` slots. A slot is active when its
 //!   removal flag (`Solver::removed`) is 0. Inactive slots are parked outside the neighbour grid and skipped by
 //!   the integrator (the M1-004 removal path). Free slots sit on a device stack; emission pops (LIFO: drained
-//!   slots are reused first), a drain pushes.
+//!   slots are reused first). The slots drained in one step are pushed together in descending slot index, so
+//!   the order does not depend on GPU scheduling and two runs reuse the same slots (M1-023). The collector
+//!   frees no slots: a captured particle's slot stays inactive.
 //! - **Identity.** `ids[slot]` is a u64 drawn from a monotone counter at every activation, so an id is never
 //!   reused even when its slot is. The buffer index is storage, the id is identity.
 //! - **Emitter** ([`Emitter`]): a rectangle on the fluid lattice with a prescribed volume flow Q (and linear
@@ -39,6 +41,9 @@ const C_NEXT_ID: usize = 1;
 const C_EMITTED: usize = 2;
 const C_DRAINED: usize = 3;
 const C_DEFICIT: usize = 4;
+
+/// Slots per thread block of ps_pool_push_freed (kernels/pool.cu): 256 mask words of 32 slots.
+const GROUP_SLOTS: u32 = 32 * BLOCK_SIZE;
 
 /// Relative tolerance for "extent is a whole number of lattice spacings".
 const LATTICE_EPS: f64 = 1e-6;
@@ -304,6 +309,9 @@ pub struct DevicePool {
     pub capacity: u32,
     pub ids: CudaSlice<u64>,
     pub free_stack: CudaSlice<u32>,
+    /// Slots freed in the current step: one bit per slot, and their number per group of `GROUP_SLOTS` slots.
+    freed_mask: CudaSlice<u32>,
+    freed_group: CudaSlice<u32>,
     cnt: CudaSlice<u64>,
     count: CudaSlice<u64>,
     led: CudaSlice<u64>,
@@ -319,6 +327,7 @@ pub struct DevicePool {
     f_emit: CudaFunction,
     f_commit: CudaFunction,
     f_drain: CudaFunction,
+    f_push: CudaFunction,
     f_count: CudaFunction,
     f_ledger: CudaFunction,
     f_gauge: CudaFunction,
@@ -357,10 +366,11 @@ impl DevicePool {
         Ok(DevicePool {
             capacity,
             ids: s.clone_htod(&layout.ids)?, free_stack: s.clone_htod(&stack)?,
+            freed_mask: s.alloc_zeros(capacity.div_ceil(32).max(1) as usize)?, freed_group: s.alloc_zeros(capacity.div_ceil(GROUP_SLOTS).max(1) as usize)?,
             cnt: s.clone_htod(&cnt)?, count: s.alloc_zeros(2)?, led: s.clone_htod(&led)?, gauge_out: s.alloc_zeros(gauges.len().max(1))?,
             parking, bounds, spacing, rho0, emitters: em, outlets: ou, gauges: gauges.to_vec(),
             f_emit: module.load_function("ps_pool_emit")?, f_commit: module.load_function("ps_pool_emit_commit")?,
-            f_drain: module.load_function("ps_pool_drain")?, f_count: module.load_function("ps_pool_count")?,
+            f_drain: module.load_function("ps_pool_drain")?, f_push: module.load_function("ps_pool_push_freed")?, f_count: module.load_function("ps_pool_count")?,
             f_ledger: module.load_function("ps_pool_ledger")?, f_gauge: module.load_function("ps_pool_gauge")?,
         })
     }
@@ -407,18 +417,30 @@ impl DevicePool {
         let s = gpu.stream.clone();
         let cap = self.capacity;
         let pk = self.parking;
+        if !self.outlets.is_empty() { s.memset_zeros(&mut self.freed_group)?; }
         for o in &self.outlets {
             let (c, f, h) = (o.o.centre_m, o.frame, o.o.capture());
             let geo = [c, f.n, f.u, f.v];
-            // SAFETY: argument order/types match ps_pool_drain; slot buffers hold >= capacity entries, the free
-            // stack has capacity entries and can never overflow (each slot is pushed at most once while inactive).
+            // SAFETY: argument order/types match ps_pool_drain; slot buffers hold >= capacity entries,
+            // freed_mask one bit and freed_group one counter per GROUP_SLOTS of them.
             unsafe {
                 let mut b = s.launch_builder(&self.f_drain);
                 b.arg(&mut *x).arg(&mut *y).arg(&mut *z).arg(&mut *vx).arg(&mut *vy).arg(&mut *vz).arg(&mut *removed).arg(&cap).arg(&dt);
                 for v in &geo { for k in v { b.arg(k); } }
                 b.arg(&h[0]).arg(&h[1]).arg(&pk.x0).arg(&pk.dx).arg(&pk.y0).arg(&pk.z0).arg(&pk.cell).arg(&pk.ny).arg(&pk.nz)
-                    .arg(&mut self.free_stack).arg(&mut self.cnt);
+                    .arg(&mut self.freed_mask).arg(&mut self.freed_group).arg(&mut self.cnt);
                 b.launch(cfg(cap))?;
+            }
+        }
+        if !self.outlets.is_empty() {
+            let words = cap.div_ceil(32);
+            // SAFETY: argument order/types match ps_pool_push_freed; freed_mask holds `words` entries and one block
+            // covers one freed_group entry. The free stack has capacity entries and cannot overflow: a slot is marked
+            // only when it turns inactive, so it is on the stack at most once.
+            unsafe {
+                let mut b = s.launch_builder(&self.f_push);
+                b.arg(&mut self.freed_mask).arg(&self.freed_group).arg(&words).arg(&mut self.free_stack).arg(&self.cnt);
+                b.launch(cfg(words))?;
             }
         }
         let (lo, hi) = (self.bounds.min, self.bounds.max);

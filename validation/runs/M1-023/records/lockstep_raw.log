@@ -1,0 +1,4 @@
+flooding stop at step 48400, t = 2.200000 s: active 14012, drained 3328, steps with >= 2 drained 1232
+stored B: first differing step [stack, ids, state] (0 = never) [0, 0, 0] over 48400 steps
+pooled: first differing step [stack, ids, state] (0 = never) [0, 0, 0] over 48400 steps
+pool: Some(NeighbourPoolUse { entries: 4316160, used_at_readbacks: 1591654, initial_demand: 288712, max_step_demand: 1591767, max_step_time_s: 2.198090909090909, longest_list: 220 })
