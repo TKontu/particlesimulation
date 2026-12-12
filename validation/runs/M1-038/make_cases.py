@@ -8,6 +8,7 @@ NN, FL, SH = {"wall_pressure_non_negative": True}, {"tensile_pressure_floor_pa":
 CASES = {
     "base": {}, "wallnn": NN, "floor0": FL, "adami": {"wall_pressure": "adami"}, "shift": SH,
     "shepard": {"wall_velocity": "shepard"}, "f64": {"precision": "f64"},
+    "floor0_nb384": {**FL, "max_neighbours": 384},  # departure 1 in DEPARTURES.md
     "wallnn+floor0": {**NN, **FL}, "wallnn+floor0+shift": {**NN, **FL, **SH},
 }
 (here / "cases").mkdir(exist_ok=True)
