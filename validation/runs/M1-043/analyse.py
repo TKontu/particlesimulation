@@ -46,7 +46,7 @@ class Budget:
         hist = np.where(early[kn], g_s[kn] - gf, 0).mean()
         entry = np.where(early[kn], 0, g_s[kn] - gf).mean()
         s.rows.append([f"{t:.3f}", "far", int(far.sum()), int(kf.sum()), gf, 0.0, s.g06[kf].mean(), s.g0[kf].mean(), *(sums[kf] - s.s06[kf]).mean(0), *s.s06[kf].mean(0)])
-        s.rows.append([f"{t:.3f}", "near", int(near.sum()), int(kn.sum()), g[kn].mean() - gf, part, hist, entry, *(sums[kn] - s_s[kn]).mean(0), *([0.0] * 7)])
+        s.rows.append([f"{t:.3f}", "near", int(near.sum()), int(kn.sum()), g[kn].mean() - gf, part, hist, entry, *(sums[kn] - s_s[kn]).mean(0), *np.where(early[kn][:, None], s.s06[kn], 0).mean(0)])
 
 
 HEAD = ["case", "t_s", "region", "n", "n_followed", "gap", "part_from_start", "history", "entry_or_g0", *TERMS, *(k + "_before_0.06" for k in TERMS)]
@@ -80,6 +80,7 @@ def shares(rows, region):
         s = stat(v / gap.mean())
         out["shares"][k] = s | {"amount": float(v.mean())} | ({} if k in ("entry", "unexplained") else {"verdict": verdict(s["mean"], s["half_range"])})
     out["e_parts"] = {k: stat(b[:, 6 + TERMS.index(k)] / gap.mean()) for k in ("e_ghost", "e_jump")}
+    if region == "near": out["terms_before_0.06_s_of_the_particles_counted_from_there"] = {k: float(b[:, 13 + i].mean()) for i, k in enumerate(TERMS)}
     if region == "far": out["terms_before_0.06_s"] = {k: float(b[:, 13 + i].mean()) for i, k in enumerate(TERMS)} | {"g_at_0": float(b[:, 5].mean())}
     return out
 
