@@ -18,6 +18,23 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-027-pressure-history">
+      <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/PRNUM">PR #PRNUM</a>) · <a href="#r25-m1-027-pressure-history">Entry link</a></small>
+      <h2>Dam break (M1-027): the wall pressure stays too high after the first pulse as well</h2>
+      <p>What changed since the last entry: the stored sensor&nbsp;1 histories (M1-021, runs at revision 062c64d, no new runs) were compared over time with the measured band of 100 tests, read from the paper's Fig.&nbsp;20. The accepted peak metric has already failed and is unchanged; a match in the later part would not have been a pass. The comparison rules were committed before any history was compared.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/main/validation/runs/M1-027/history.png" alt="Sensor 1 pressure over 88 ms after arrival for four settings against the measured median and band, and the ratio to the measured median, M1-027" style="max-width:100%;width:800px">
+      <table>
+        <tr><th>spacing, c0</th><th>runs used</th><th>highest pressure, mb</th><th>10&ndash;88&nbsp;ms: time inside the band</th><th>10&ndash;88&nbsp;ms: mean / measured median</th></tr>
+        <tr><td>measured, median (2.5&ndash;97.5&nbsp;%)</td><td>100 tests</td><td>91 (75&ndash;131)</td><td></td><td>1</td></tr>
+        <tr><td>5&nbsp;mm, 50&nbsp;m/s</td><td>3 of 7</td><td>1339</td><td>0&nbsp;% (0&ndash;4)</td><td>1.67 (1.58&ndash;1.76)</td></tr>
+        <tr><td>3.33&nbsp;mm, 50&nbsp;m/s</td><td>4 of 7</td><td>1122</td><td>3&nbsp;% (0&ndash;8)</td><td>1.59 (1.56&ndash;1.63)</td></tr>
+        <tr><td>2.5&nbsp;mm, 50&nbsp;m/s</td><td>1 of 4</td><td>1140</td><td>30&nbsp;%</td><td>1.36</td></tr>
+        <tr><td>5&nbsp;mm, 80&nbsp;m/s</td><td>7 of 7</td><td>2008</td><td>0&nbsp;% (0&ndash;1)</td><td>1.79 (1.68&ndash;1.87)</td></tr>
+      </table>
+      <p>Line probe, median (min&ndash;max), runs that cover 88&nbsp;ms. The first pulse disagrees at every setting. The later part disagrees too, always on the high side, but the gap closes with time: from 1.8&ndash;3.1 times the measured median at 10&ndash;20&nbsp;ms to 1.0&ndash;1.4 times at 80&ndash;88&nbsp;ms. The runs show no resolved change of the later part with spacing (5 to 3.33&nbsp;mm) or with c0. The single 2.5&nbsp;mm run is lowest, which one run cannot establish as a trend.</p>
+      <p>The measured band is taken at each instant, and the tests arrive up to 12&nbsp;ms apart. So before about 5&nbsp;ms it shows timing more than pressure, and the first pulse has to be judged by the single-test peaks. The measured median curve integrates to 4.28&nbsp;mb&middot;s over 88&nbsp;ms, below the 5.15 given in the paper's text. Timing does not explain that difference, and the cause is open. Against 4.28 our 88&nbsp;ms impulse is 1.9 to 2.4 times too high. The analysis is LLM-built.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-027/NOTES.md">notes with candidate causes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-027/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-027/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-027/fig20_curves.csv">Fig.&nbsp;20 curves</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-027/reference.json">reading checks</a>. Suggested next check: score the stored DualSPHysics run the same way, which shows whether the high later pressure is ours alone. Feedback wanted: should the 10&ndash;88&nbsp;ms mean become a secondary check beside the peak?</p>
+    </article>
     <article id="r25-m1-026-pressure-impulse">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/78">PR #78</a>) · <a href="#r25-m1-026-pressure-impulse">Entry link</a></small>
       <h2>Dam break (M1-026): the pressure impulse does not match the experiment either, but it does not grow with c0</h2>
