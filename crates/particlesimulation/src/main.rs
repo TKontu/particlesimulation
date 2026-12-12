@@ -343,6 +343,9 @@ fn gear_sump_device_run(gpu: &Gpu, device: usize, case_path: &std::path::Path, t
                         frames: Option<&std::path::Path>, csv: Option<&std::path::Path>) -> Result<(serde_json::Value, bool), Box<dyn std::error::Error>> {
     let mut case = case.clone();
     if fill != case.fill_height_m { case.fill_height_m = fill; case.report_fill_heights_m = vec![fill]; }
+    // Buffers of an earlier run on this context are freed in stream order; the driver returns them only at a
+    // synchronise. Without it the baseline of the second fill of a pair is too low (M1-025).
+    gpu.stream.synchronize()?;
     let mem_free_at_start = gpu.ctx.mem_get_info()?.0;
     let t0 = std::time::Instant::now();
     let result = gear_sump::run(gpu, &case, fill, mem_free_at_start, frames, csv)?;
@@ -435,6 +438,7 @@ fn run_fill_pair(case_path: &std::path::Path, text: &str, case: gear_sump::GearS
                  device: usize, frames: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
     case.validate()?;
     if case.collector.is_none() { return Err("--fill-pair needs a case with a collector block".into()); }
+    let gpu = Gpu::new(device)?;
     std::fs::create_dir_all(dir)?;
     let mut runs = Vec::new();
     let mut all_pass = true;
@@ -443,9 +447,6 @@ fn run_fill_pair(case_path: &std::path::Path, text: &str, case: gear_sump::GearS
         let rec_path = dir.join(format!("run_record_fill{mm}.json"));
         let csv_path = dir.join(format!("collected_fill{mm}.csv"));
         let fr = frames.as_ref().map(|d| d.join(format!("fill{mm}")));
-        // A context per fill: its release returns all device memory, so the free-memory baseline of the second
-        // fill does not include what the driver still holds from the first (M1-025).
-        let gpu = Gpu::new(device)?;
         let (record, pass) = gear_sump_device_run(&gpu, device, case_path, text, &case, f, fr.as_deref(), Some(&csv_path))?;
         write_record(&record, Some(rec_path.clone()))?;
         eprintln!("gear_sump fill {f} m: captured {} particles ({} kg), pass {pass}",
