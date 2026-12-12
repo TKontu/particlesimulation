@@ -371,7 +371,7 @@ pub fn run(gpu: &Gpu, case: &TankDrainCase, mem_free_at_start: usize, frames: Op
         "case_kind": "tank_drain",
         "solver": "Riemann WCSPH (acoustic Riemann p*/u*, limiter per params), Wendland C2, linear EOS, viscosity per params.viscosity_form, symplectic Euler; gravity -z",
         "wall_model": "dummy particles on the fluid lattice: open-top box, wall_layers thick (floor and sides up to the tank top), stationary, ghost velocity per params.wall_velocity; outlet holes = wall particles inside the outlet rectangle within hole_depth_m on the inflow side of the outlet plane, removed",
-        "pool_model": "fluid slots = pool; inactive slots parked outside the neighbour grid (x clamped into an empty padded cell column, y/z spread over the cells), skipped by the integrator; free-slot stack on the device (LIFO); ids from a monotone u64 counter at every activation (ids never reused; separate from the buffer index)",
+        "pool_model": "fluid slots = pool; inactive slots parked outside the neighbour grid (x clamped into an empty padded cell column, y/z spread over the cells), skipped by the integrator; free-slot stack on the device (LIFO), slots drained in one step pushed in descending slot index (lowest reused first); ids from a monotone u64 counter at every activation (ids never reused; separate from the buffer index)",
         "emitter_model": "lattice layer of the emitter rectangle emitted each time the accumulated travel Q(t)/A_in dt reaches dp, offset by the overshoot, velocity Q(t)/A_in along the normal, density rho0; supply = rho0 Q exactly per layer period",
         "drain_model": "outflow not prescribed: liquid leaves through the hole under its own head; a particle whose step segment (x - dt u, x) crosses the outlet plane in the outflow direction inside the rectangle leaves the pool (M1-004 collector rule, -fmad=false, host mirror Outlet::drains)",
         "ledger_definition": "every step on the device: residual = (active_after - active_before) - (emitted - drained - captured) in particles; active counted by an independent block reduction over the removal flags; kg = particles * particle mass",
@@ -402,7 +402,7 @@ pub fn run(gpu: &Gpu, case: &TankDrainCase, mem_free_at_start: usize, frames: Op
                 "neighbour_list_part": list_b,
                 "per_fluid_slot_extra": 64 + 4 + 96 + 8 + 4,
                 "per_fluid_slot_extra_terms": "state and rates 64, removal flag 4, wall loads 96, id 8, free-stack entry 4 (no collector)",
-                "note": "M1-007 model plus the pool's id and free stack (12 B per slot); the stored neighbour list (4 * max_neighbours) dominates and is the M1-014 target",
+                "note": "M1-007 model plus the pool's id and free stack (12 B per slot) and, not in the sum, 1 bit per slot marking the slots drained in a step; the stored neighbour list (4 * max_neighbours) dominates and is the M1-014 target",
             },
         },
         "ledger": {
