@@ -64,6 +64,9 @@ def score(path):
     arr = next((a for a, v in zip(t, line) if v is not None and v > 500), None)
     e["arrival_s"] = arr
     if arr is not None:
+        half = max(v for a, v in zip(t, line) if v is not None and arr <= a <= arr + WINDOW) / 2
+        # Line-probe time above half the peak within 20 ms of arrival [ms]; only meaningful for runs that did not stop.
+        e["line_time_above_half_ms"] = None if rc else 1e3 * (t[1] - t[0]) * sum(v is not None and v > half and a < arr + 0.02 for a, v in zip(t, line))
         e["window_complete"] = t[-1] >= arr + WINDOW - 1e-4
         e["recorded_after_arrival_s"] = t[-1] - arr
         for n, p in (("line", line), ("area", area)):
@@ -108,6 +111,7 @@ def spread(es):
         out[n + "_mb_all"] = s([e[n]["mb"] for e in es if n in e])
         out[n + "_mb_complete_window"] = s([e[n]["mb"] for e in es if e.get("window_complete")])
     out["front_speed"] = s([e["front_speed"] for e in es if e["front_fit_to_wall"]])
+    out["line_time_above_half_ms"] = s([e.get("line_time_above_half_ms") for e in es])
     out["arrival_s"] = s([e["arrival_s"] for e in es])
     out["stop_s"] = s([e["last_sample_s"] for e in es if e["stopped"]])
     return out
