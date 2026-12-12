@@ -18,6 +18,23 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-026-pressure-impulse">
+      <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (PRLINK) · <a href="#r25-m1-026-pressure-impulse">Entry link</a></small>
+      <h2>Dam break (M1-026): the pressure impulse does not match the experiment either, but it does not grow with c0</h2>
+      <p>What changed since the last entry: the pressure impulse at sensor&nbsp;1 was computed from the stored M1-021 histories (runs at revision 062c64d, no new runs). It was examined after the raw peak had failed, so agreement would not count as a pass, and the accepted metric is unchanged. The definitions were committed before any value was computed.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/main/validation/runs/M1-026/impulse.png" alt="Sensor 1 pressure impulse per run for two definitions against the measured range, and the impulse building up over 88 ms, M1-026" style="max-width:100%;width:800px">
+      <table>
+        <tr><th>spacing, c0</th><th>runs used</th><th>(a) paper's definition, mb·s</th><th>(b) 88&nbsp;ms from arrival, mb·s</th><th>raw peak, mb</th></tr>
+        <tr><td>measured, median (2.5&ndash;97.5&nbsp;%)</td><td>100 tests</td><td>5.15 (2.12&ndash;7.67)</td><td>not given</td><td>91 (75&ndash;131)</td></tr>
+        <tr><td>5&nbsp;mm, 50&nbsp;m/s</td><td>3 of 7</td><td>3.37 (3.31&ndash;3.37)</td><td>10.16 (9.02&ndash;10.47)</td><td>1339</td></tr>
+        <tr><td>3.33&nbsp;mm, 50&nbsp;m/s</td><td>4 of 7</td><td>2.53 (2.26&ndash;3.10)</td><td>9.08 (8.99&ndash;9.93)</td><td>1122</td></tr>
+        <tr><td>2.5&nbsp;mm, 50&nbsp;m/s</td><td>1 of 4</td><td>1.67</td><td>8.11</td><td>1140</td></tr>
+        <tr><td>5&nbsp;mm, 80&nbsp;m/s</td><td>7 of 7</td><td>2.61 (1.99&ndash;2.93)</td><td>8.18 (6.09&ndash;9.09)</td><td>2009</td></tr>
+      </table>
+      <p>Line probe, median (min&ndash;max); runs that stopped early are left out. Definition (a) integrates over the pulse's own length. Most of its values fall inside the measured range, but for the wrong reason: our peak is more than ten times too high and our pulse 17 to 47 times too short. Definition (b) is ours and uses the same 88&nbsp;ms for every run. It gives 1.6 to 2 times the measured median.</p>
+      <p>When c0 goes from 50 to 80&nbsp;m/s the peak rises 1.5 times, while both impulses fall by about a fifth. For (b) that fall is mostly negative pressure after the pulse. Definition (a) falls with finer spacing; for (b) the few full runs cannot resolve a change. The measured range was read from the vector curve in the paper's Fig.&nbsp;24, and the same reading recovers the paper's two medians within 0.3&nbsp;%. The analysis is LLM-built.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-026/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-026/DEFINITIONS.md">definitions</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-026/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-026/reference.json">Fig.&nbsp;24 reading</a>. Feedback wanted: should the 88&nbsp;ms impulse become a secondary check? It would first need a measured value over the same time span.</p>
+    </article>
     <article id="r25-m1-021-impact-repeatability">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/76">PR #76</a>) · <a href="#r25-m1-021-impact-repeatability">Entry link</a></small>
       <h2>Dam break (M1-021): runs repeat exactly, but the first impact peak does not converge towards the band</h2>
