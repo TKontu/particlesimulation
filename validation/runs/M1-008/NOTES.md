@@ -79,3 +79,12 @@ Found, not fixed (for the planner):
 
 - The host already had Rust, the CUDA toolkit, a compiler and a driver. This does not show that the prerequisites install cleanly on a new machine.
 - One host, one GPU model, one toolkit version.
+
+## The new text, exercised
+
+A second fresh clone, of the pushed branch at 15039d8, ran the "Build and check" block of `README.md` as written, with an empty Cargo
+cache. The only change was `-b task/m1-008-fresh-checkout` on the clone line. All commands exited 0, `--init-only` gave 29 000 and 38 248
+fluid particles, and the checkout stayed clean (`second_clone.log`, without the compile lines). The links between the three READMEs resolve.
+
+The comparison command in `README.md` was not run again on a GPU. It is the command run above with another output directory, without
+`--frames` and without the GPU selection. With no GPU visible it was accepted and stopped at device start, as expected.
