@@ -18,6 +18,22 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-029-still-water">
+      <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/101">PR #101</a>) · <a href="#r25-m1-029-still-water">Entry link</a></small>
+      <h2>Dam break (M1-029): in still water the wall pressure is right</h2>
+      <p>What changed since the dam-break pressure entries: the scheme and the wall probes were run where the answer is known, a tank filled wall to wall with 0.3&nbsp;m of still water (5&nbsp;mm, one run per setting, revision b1d3d40, RTX A2000). At the height of sensor&nbsp;1 the pressure is 0.06&ndash;0.23&nbsp;% above the known 29&nbsp;mb. Over seven heights it is within 0.31&nbsp;%, against a tolerance of 2&nbsp;% fixed before the runs.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/96efc32ddeb9eafb01ba12698ee30597d3345d9a/validation/runs/M1-029/still_water/still_water.png" alt="Sensor 1 pressure error over time in still water for a start without pressure and for a hydrostatic start, and the remaining error by height, M1-029" style="max-width:100%;width:800px">
+      <table>
+        <tr><th>start</th><th>c0</th><th>sensor 1, error of the level</th><th>largest error, 7 heights</th><th>sensor 1, oscillation (standard deviation)</th></tr>
+        <tr><td>hydrostatic</td><td>50&nbsp;m/s</td><td>+0.029&nbsp;mb, +0.10&nbsp;%</td><td>+0.23&nbsp;%</td><td>0.033&nbsp;mb</td></tr>
+        <tr><td>hydrostatic</td><td>80&nbsp;m/s</td><td>+0.018&nbsp;mb, +0.06&nbsp;%</td><td>+0.18&nbsp;%</td><td>0.022&nbsp;mb</td></tr>
+        <tr><td>no pressure</td><td>50&nbsp;m/s</td><td>+0.065&nbsp;mb, +0.23&nbsp;%</td><td>+0.23&nbsp;%</td><td>0.069&nbsp;mb</td></tr>
+        <tr><td>no pressure</td><td>80&nbsp;m/s</td><td>+0.033&nbsp;mb, +0.11&nbsp;%</td><td>+0.31&nbsp;%</td><td>0.020&nbsp;mb</td></tr>
+      </table>
+      <p>Last 0.25&nbsp;s of each run, line probe; the area probe agrees. A known reading offset of the probe at the floor (&minus;0.5&nbsp;% at sensor&nbsp;1) is taken out and reported in the notes. The runs that start without pressure find the right level by themselves.</p>
+      <p>The dam-break pressure is 20&ndash;40&nbsp;mb too high from 10 to 88&nbsp;ms. Still water explains at most 0.07&nbsp;mb of that. <strong>This does not clear the scheme for moving flow:</strong> the steady jet below does read too high. The failed peak metric stays failed. Seen in addition: the water keeps a small motion of up to 38&nbsp;mm/s, above the 17&nbsp;mm/s limit used in M1-001. It does not matter for the pressure, and its cause is open. The analysis is LLM-built.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/96efc32ddeb9eafb01ba12698ee30597d3345d9a/validation/runs/M1-029/still_water/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/96efc32ddeb9eafb01ba12698ee30597d3345d9a/validation/runs/M1-029/still_water/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/96efc32ddeb9eafb01ba12698ee30597d3345d9a/validation/runs/M1-029/still_water/summary.json">summary.json</a>. Suggested next check: repeat these cases after any change of the density treatment (M1-043). Feedback wanted: should the residual motion get its own item?</p>
+    </article>
     <article id="r25-m1-041-wall-layer">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/99">PR #99</a>) · <a href="#r25-m1-041-wall-layer">Entry link</a></small>
       <h2>Steady jet on a wall (M1-041): the pressure reading is too high, the push is right</h2>
