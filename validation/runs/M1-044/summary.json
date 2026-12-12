@@ -1,0 +1,289 @@
+{
+ "rules": "validation/runs/M1-044/RULES.md",
+ "drain": {
+  "drain_n10_re150": {
+   "status": "completed",
+   "revision": "ac7f3424372927eaf0a64524dabe44e623778a5a",
+   "device": "NVIDIA RTX A2000 12GB",
+   "spacing_mm": 2.0,
+   "precision": "f32",
+   "steps": 24640,
+   "ledger_steps_checked": 24640,
+   "ledger_max_residual_particles": 0,
+   "slots": 60000,
+   "walls": 10260,
+   "peak_memory_mb": 179.437568,
+   "wall_time_s": 1177.874362395,
+   "max_speed_m_s": 2.192977185300432,
+   "head_end_over_a": 4.6084,
+   "cd": 0.7198288953371733,
+   "rms_head_mm": 0.07067523388645111,
+   "samples": 127,
+   "window_s": [
+    0.16071428571428573,
+    0.4675324675324675
+   ],
+   "full_band": true,
+   "sub_bands": [
+    {
+     "head_over_a": [
+      10.0,
+      9.0
+     ],
+     "cd": 0.7141959407298877
+    },
+    {
+     "head_over_a": [
+      9.0,
+      8.0
+     ],
+     "cd": 0.7163620179443463
+    },
+    {
+     "head_over_a": [
+      8.0,
+      7.0
+     ],
+     "cd": 0.7219452760319268
+    },
+    {
+     "head_over_a": [
+      7.0,
+      6.0
+     ],
+     "cd": 0.7254867704949707
+    }
+   ],
+   "spread_over_cd": 0.01568543557812345,
+   "constant": true,
+   "in_range": false,
+   "passed": false,
+   "reynolds_10a_8a_6a": [
+    167.7,
+    150.0,
+    129.9
+   ]
+  },
+  "drain_n20_re150": {
+   "status": "completed",
+   "revision": "ac7f3424372927eaf0a64524dabe44e623778a5a",
+   "device": "NVIDIA RTX A2000 12GB",
+   "spacing_mm": 1.0,
+   "precision": "f32",
+   "steps": 49280,
+   "ledger_steps_checked": 49280,
+   "ledger_max_residual_particles": 0,
+   "slots": 240000,
+   "walls": 24600,
+   "peak_memory_mb": 505.413632,
+   "wall_time_s": 7855.264399658,
+   "max_speed_m_s": 2.215781209975615,
+   "head_end_over_a": 4.76535,
+   "cd": 0.6997232327970149,
+   "rms_head_mm": 0.0649823408997094,
+   "samples": 131,
+   "window_s": [
+    0.16558441558441558,
+    0.48214285714285715
+   ],
+   "full_band": true,
+   "sub_bands": [
+    {
+     "head_over_a": [
+      10.0,
+      9.0
+     ],
+     "cd": 0.6943672777989771
+    },
+    {
+     "head_over_a": [
+      9.0,
+      8.0
+     ],
+     "cd": 0.6969584437244396
+    },
+    {
+     "head_over_a": [
+      8.0,
+      7.0
+     ],
+     "cd": 0.7014871482835854
+    },
+    {
+     "head_over_a": [
+      7.0,
+      6.0
+     ],
+     "cd": 0.7047375452032452
+    }
+   ],
+   "spread_over_cd": 0.01482052748601017,
+   "constant": true,
+   "in_range": false,
+   "passed": false,
+   "reynolds_10a_8a_6a": [
+    167.7,
+    150.0,
+    129.9
+   ]
+  },
+  "drain_n20_re600": {
+   "status": "completed",
+   "revision": "ac7f3424372927eaf0a64524dabe44e623778a5a",
+   "device": "NVIDIA RTX A2000 12GB",
+   "spacing_mm": 1.0,
+   "precision": "f32",
+   "steps": 49280,
+   "ledger_steps_checked": 49280,
+   "ledger_max_residual_particles": 0,
+   "slots": 240000,
+   "walls": 24600,
+   "peak_memory_mb": 917.700608,
+   "wall_time_s": 7461.451276904,
+   "max_speed_m_s": 2.279047240262082,
+   "head_end_over_a": 4.79735,
+   "cd": 0.695030442535004,
+   "rms_head_mm": 0.04850885758768238,
+   "samples": 131,
+   "window_s": [
+    0.16558441558441558,
+    0.48214285714285715
+   ],
+   "full_band": true,
+   "sub_bands": [
+    {
+     "head_over_a": [
+      10.0,
+      9.0
+     ],
+     "cd": 0.6902838426959164
+    },
+    {
+     "head_over_a": [
+      9.0,
+      8.0
+     ],
+     "cd": 0.6933968045919453
+    },
+    {
+     "head_over_a": [
+      8.0,
+      7.0
+     ],
+     "cd": 0.6965369609923765
+    },
+    {
+     "head_over_a": [
+      7.0,
+      6.0
+     ],
+     "cd": 0.6981366846449044
+    }
+   ],
+   "spread_over_cd": 0.01129855826220527,
+   "constant": true,
+   "in_range": false,
+   "passed": false,
+   "reynolds_10a_8a_6a": [
+    670.6,
+    599.8,
+    519.5
+   ]
+  }
+ },
+ "comparison": {
+  "drain_n10_re150": {
+   "cd": 0.7198288953371733,
+   "cd_m1_033": 0.7187907006776837,
+   "rise": 0.0010381946594896219,
+   "contraction_part": 0.025929537830555294,
+   "speed_part": -0.024024680777546808,
+   "width_part_counted": 0.011187785995936518,
+   "jet": [
+    {
+     "head_over_a": 10.15,
+     "width_over_a": 0.72,
+     "speed_over_free_fall": 0.919
+    },
+    {
+     "head_over_a": 8.08,
+     "width_over_a": 0.76,
+     "speed_over_free_fall": 0.924
+    },
+    {
+     "head_over_a": 6.23,
+     "width_over_a": 0.755,
+     "speed_over_free_fall": 0.929
+    }
+   ]
+  },
+  "drain_n20_re150": {
+   "cd": 0.6997232327970149,
+   "cd_m1_033": 0.6897107560880297,
+   "rise": 0.010012476708985196,
+   "contraction_part": 0.03804824580595667,
+   "speed_part": -0.02657002036533844,
+   "width_part_counted": 0.03290435871868895,
+   "jet": [
+    {
+     "head_over_a": 10.19,
+     "width_over_a": 0.722,
+     "speed_over_free_fall": 0.937
+    },
+    {
+     "head_over_a": 8.17,
+     "width_over_a": 0.721,
+     "speed_over_free_fall": 0.942
+    },
+    {
+     "head_over_a": 6.36,
+     "width_over_a": 0.716,
+     "speed_over_free_fall": 0.945
+    }
+   ]
+  },
+  "drain_n20_re600": {
+   "cd": 0.695030442535004,
+   "cd_m1_033": 0.6897107560880297,
+   "rise": 0.005319686446974337,
+   "contraction_part": 0.012517655884759726,
+   "speed_part": -0.00706966117945373,
+   "width_part_counted": 0.007421616077032589,
+   "jet": [
+    {
+     "head_over_a": 10.18,
+     "width_over_a": 0.697,
+     "speed_over_free_fall": 0.965
+    },
+    {
+     "head_over_a": 8.18,
+     "width_over_a": 0.702,
+     "speed_over_free_fall": 0.969
+    },
+    {
+     "head_over_a": 6.38,
+     "width_over_a": 0.684,
+     "speed_over_free_fall": 0.973
+    }
+   ]
+  }
+ },
+ "runs_without_cd": [],
+ "gap": {
+  "m1_033": 0.029079944589654017,
+  "re150": 0.020105662540158442,
+  "reading": "fits numerical viscosity, not proof"
+ },
+ "limits": {
+  "low": {
+   "600": 0.005,
+   "150": 0.015
+  },
+  "clear": {
+   "600": 0.01,
+   "150": 0.025
+  },
+  "gap_open": 0.025
+ },
+ "verdict": "stays possible, not proven"
+}
