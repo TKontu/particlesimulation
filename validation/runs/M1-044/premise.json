@@ -1,0 +1,23 @@
+{
+ "case": "validation/runs/M1-033/cases/drain_n10.json",
+ "old_revision": "dc812074b62a6736ec882ef5921da656a1cf7058",
+ "new_revision": "ac7f3424372927eaf0a64524dabe44e623778a5a",
+ "device": [
+  "NVIDIA RTX A2000 12GB",
+  "NVIDIA RTX A2000 12GB"
+ ],
+ "all_samples_identical": true,
+ "samples": 248,
+ "frames_byte_identical": {
+  "frame_0_start": true,
+  "frame_1_q1": true,
+  "frame_2_mid": true,
+  "frame_3_q3": true,
+  "frame_4_end": true
+ },
+ "fields_that_differ": [
+  "device_memory",
+  "performance",
+  "wall_time_s"
+ ]
+}
