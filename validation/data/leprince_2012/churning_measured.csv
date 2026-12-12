@@ -1,0 +1,21 @@
+id,source,item,basis,method,body,fluid,T_C,h_over_Rp,L_mm,H_mm,N_rpm,quantity,value,read_err,sd,role,note,torque_Nm
+C001,thesis,Fig. II-6,figure,raster,disk1,oil,20,0.53,,,4000,loss_W,225.6,5,,primary,,0.539
+C002,thesis,Fig. II-6,figure,raster,disk1,oil,30,0.53,,,4000,loss_W,250.0,5,,primary,,0.597
+C003,thesis,Fig. II-6,figure,raster,disk1,oil,40,0.53,,,4000,loss_W,287.9,5,,primary,,0.687
+C004,thesis,Fig. II-6,figure,raster,disk1,oil,50,0.53,,,4000,loss_W,298.3,5,,primary,,0.712
+C005,thesis,Fig. II-6,figure,raster,disk1,oil,61,0.53,,,4000,loss_W,344.1,5,,primary,,0.821
+C006,thesis,Fig. II-6,figure,raster,disk1,oil,70,0.53,,,4000,loss_W,354.4,5,,primary,,0.846
+C007,thesis,Fig. II-6,figure,raster,disk1,oil,80,0.53,,,4000,loss_W,354.4,5,,primary,,0.846
+C008,thesis,Fig. II-6,figure,raster,disk1,oil,90,0.53,,,4000,loss_W,373.4,5,,primary,,0.891
+C009,thesis,Fig. II-6,figure,raster,disk1,oil,100,0.53,,,4000,loss_W,377.0,5,,primary,,0.900
+C010,thesis,Table II-11,figure,vector,gear1,oil,100,0.5,,,2000,loss_W,120,5,,primary,"bar chart, test 1",0.573
+C011,thesis,Table II-11,figure,vector,gear1,oil,100,0.5,,,4000,loss_W,418,5,,primary,"bar chart, test 2",0.998
+C012,thesis,Table II-11,figure,vector,gear1,oil,100,0.5,,,6000,loss_W,660,5,,primary,"bar chart, test 3",1.050
+C013,thesis,Table II-11,figure,vector,gear2,oil,100,0.5,,,6000,loss_W,690,5,,primary,"bar chart, test 13",1.098
+C014,thesis,Table II-11,figure,vector,gear3,oil,100,0.5,,,4000,loss_W,360,5,,primary,"bar chart, test 14",0.859
+C015,thesis,Table II-11,figure,vector,gear3,oil,100,0.5,,,6000,loss_W,630,5,,primary,"bar chart, test 15",1.003
+C016,thesis,Table II-11,figure,vector,gear4,oil,100,0.5,,,2000,loss_W,70,5,,primary,"bar chart, test 22",0.334
+C017,thesis,Table II-11,figure,vector,gear4,oil,100,0.5,,,4000,loss_W,210,5,,primary,"bar chart, test 23",0.501
+C018,thesis,Table II-11,figure,vector,gear4,oil,100,0.5,,,6000,loss_W,356,5,,primary,"bar chart, test 24",0.567
+C019,thesis,Table II-11,figure,vector,gear1,oil,100,0.3,,,4000,loss_W,125,5,,primary,"bar chart, test 25",0.298
+C020,thesis,Table II-11,figure,vector,gear1,oil,100,0.3,,,6000,loss_W,225,5,,primary,"bar chart, test 26",0.358
