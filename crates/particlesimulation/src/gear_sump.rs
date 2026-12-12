@@ -659,7 +659,7 @@ pub fn run(gpu: &Gpu, case: &GearSumpCase, fill: f64, mem_free_at_start: usize, 
         "wall_time_s": wall_s,
         "performance": solver.timers.report(solver.steps_done, nf as u64, solver.particles.count as u64, wall_s, case.wcsph.guard_interval_steps, &format!("{:?}", case.wcsph.precision).to_lowercase()),
         "device_memory": {
-            "method": "cuMemGetInfo free at context start minus minimum free observed (after allocation and every history sample); includes CUDA module/context overhead",
+            "method": "cuMemGetInfo free at the start of this fill minus minimum free observed (after allocation and every history sample); includes CUDA module overhead, except what the context already holds from the first fill when this is the second fill of a pair",
             "peak_used_bytes": peak,
             "after_allocation_bytes": mem_free_at_start.saturating_sub(mem_after_alloc),
         },

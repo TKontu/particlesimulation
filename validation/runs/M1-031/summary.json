@@ -1,0 +1,5520 @@
+{
+ "basis": "LLM-built (M1-031); rules: validation/metrics/dam_break/DEFINITIONS.md; reference: Lobovsky et al. 2014, H = 300 mm, sensor 1, 100 tests",
+ "bands": {
+  "front_speed": [
+   1.4,
+   1.72
+  ],
+  "impulse_mb_s": [
+   2.124,
+   7.672
+  ],
+  "impulse_b_fig20_envelope_mb_s": [
+   3.5796,
+   5.0212
+  ],
+  "area_peak_mb": [
+   75.06,
+   130.98
+  ],
+  "later_mean_over_measured_median": [
+   0.91658,
+   1.1348
+  ]
+ },
+ "sets": [
+  {
+   "name": "lobovsky_h300",
+   "item": "M1-012",
+   "scheme": "baseline, full Riemann dissipation",
+   "spacing_m": 0.005,
+   "c0_m_s": 50.0,
+   "runs": 1,
+   "stopped": 0,
+   "reached_impact": 0,
+   "cover_88ms": 0,
+   "front_speed": {
+    "n": 1,
+    "min": 0.29337,
+    "median": 0.29337,
+    "max": 0.29337,
+    "inside": 0
+   },
+   "probes": {},
+   "probe_for_verdicts": null,
+   "scores": {
+    "front": {
+     "verdict": "fail",
+     "n": 1,
+     "n_below_3": true
+    },
+    "impulse": {
+     "verdict": "not scored",
+     "reason": "no impact in any record"
+    },
+    "area_peak": {
+     "verdict": "not scored",
+     "reason": "no impact in any record"
+    },
+    "later": {
+     "verdict": "not scored",
+     "reason": "no impact in any record"
+    }
+   },
+   "verdict": "fail",
+   "per_run": [
+    {
+     "run": "lobovsky_h300",
+     "history": "validation/runs/M1-012/lobovsky_h300_probes.csv",
+     "stopped": false,
+     "front": {
+      "verdict": "fail",
+      "speed": 0.29337,
+      "reached_wall": false,
+      "source": "fitted"
+     },
+     "last_sample_s": 1.2,
+     "arrival_s": null,
+     "probe": null,
+     "impulse": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "area_peak": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "later": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "verdict": "fail"
+    }
+   ]
+  },
+  {
+   "name": "lobovsky_h300_limiter",
+   "item": "M1-012",
+   "scheme": "limiter",
+   "spacing_m": 0.005,
+   "c0_m_s": 50.0,
+   "runs": 1,
+   "stopped": 1,
+   "reached_impact": 0,
+   "cover_88ms": 0,
+   "front_speed": {
+    "n": 0
+   },
+   "probes": {},
+   "probe_for_verdicts": null,
+   "scores": {
+    "front": {
+     "verdict": "not scored",
+     "reason": "no run covers it"
+    },
+    "impulse": {
+     "verdict": "not scored",
+     "reason": "no impact in any record"
+    },
+    "area_peak": {
+     "verdict": "not scored",
+     "reason": "no impact in any record"
+    },
+    "later": {
+     "verdict": "not scored",
+     "reason": "no impact in any record"
+    }
+   },
+   "verdict": "not decided",
+   "per_run": [
+    {
+     "run": "lobovsky_h300_limiter",
+     "history": "validation/runs/M1-012/lobovsky_h300_limiter_probes.csv",
+     "stopped": true,
+     "front": {
+      "verdict": "not scored",
+      "reason": "record ends before the front reaches the wall",
+      "partial_speed": 1.4909
+     },
+     "last_sample_s": 0.44451,
+     "arrival_s": null,
+     "probe": null,
+     "impulse": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "area_peak": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "later": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "verdict": "not decided"
+    }
+   ]
+  },
+  {
+   "name": "lobovsky_h300_limiter_c80",
+   "item": "M1-012",
+   "scheme": "limiter",
+   "spacing_m": 0.005,
+   "c0_m_s": 80.0,
+   "runs": 1,
+   "stopped": 1,
+   "reached_impact": 0,
+   "cover_88ms": 0,
+   "front_speed": {
+    "n": 0
+   },
+   "probes": {},
+   "probe_for_verdicts": null,
+   "scores": {
+    "front": {
+     "verdict": "not scored",
+     "reason": "no run covers it"
+    },
+    "impulse": {
+     "verdict": "not scored",
+     "reason": "no impact in any record"
+    },
+    "area_peak": {
+     "verdict": "not scored",
+     "reason": "no impact in any record"
+    },
+    "later": {
+     "verdict": "not scored",
+     "reason": "no impact in any record"
+    }
+   },
+   "verdict": "not decided",
+   "per_run": [
+    {
+     "run": "lobovsky_h300_limiter_c80",
+     "history": "validation/runs/M1-012/lobovsky_h300_limiter_c80_probes.csv",
+     "stopped": true,
+     "front": {
+      "verdict": "not scored",
+      "reason": "record ends before the front reaches the wall",
+      "partial_speed": 1.391
+     },
+     "last_sample_s": 0.27313,
+     "arrival_s": null,
+     "probe": null,
+     "impulse": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "area_peak": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "later": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "verdict": "not decided"
+    }
+   ]
+  },
+  {
+   "name": "lobovsky_h300_limiter_delta",
+   "item": "M1-012",
+   "scheme": "limiter + density diffusion 0.1",
+   "spacing_m": 0.005,
+   "c0_m_s": 50.0,
+   "runs": 1,
+   "stopped": 1,
+   "reached_impact": 1,
+   "cover_88ms": 0,
+   "front_speed": {
+    "n": 1,
+    "min": 1.5201,
+    "median": 1.5201,
+    "max": 1.5201,
+    "inside": 1
+   },
+   "probes": {
+    "line": {
+     "impulse_a_mb_s": {
+      "n": 0
+     },
+     "impulse_b_mb_s": {
+      "n": 0
+     },
+     "impulse_b_inside_fig20_envelope": 0,
+     "later_mean_over_measured_median": {
+      "n": 0
+     },
+     "later_share_inside_band": {
+      "n": 0
+     },
+     "later_from_30ms": {
+      "n": 0
+     },
+     "raw_peak_mb_complete_window": {
+      "n": 0
+     },
+     "raw_peak_mb_lower_bounds": {
+      "n": 1,
+      "min": 476.22,
+      "median": 476.22,
+      "max": 476.22
+     },
+     "raw_peak_over_rho_c0_U": {
+      "n": 0
+     },
+     "peak_mb_by_mean_width_ms": {
+      "0.05": {
+       "n": 0
+      },
+      "0.1": {
+       "n": 0
+      },
+      "0.2": {
+       "n": 0
+      },
+      "0.5": {
+       "n": 0
+      },
+      "1": {
+       "n": 0
+      },
+      "2": {
+       "n": 0
+      },
+      "5": {
+       "n": 0
+      },
+      "10": {
+       "n": 0
+      },
+      "20": {
+       "n": 0
+      }
+     },
+     "verdicts": {
+      "impulse": {
+       "verdict": "not scored",
+       "reason": "no run covers it"
+      },
+      "later": {
+       "verdict": "not scored",
+       "reason": "no run covers it"
+      },
+      "area_peak": {
+       "verdict": "not scored",
+       "reason": "no sensor-area probe"
+      }
+     }
+    }
+   },
+   "probe_for_verdicts": "line",
+   "scores": {
+    "front": {
+     "verdict": "pass",
+     "n": 1,
+     "n_below_3": true
+    },
+    "impulse": {
+     "verdict": "not scored",
+     "reason": "no run covers it"
+    },
+    "area_peak": {
+     "verdict": "not scored",
+     "reason": "no sensor-area probe"
+    },
+    "later": {
+     "verdict": "not scored",
+     "reason": "no run covers it"
+    }
+   },
+   "verdict": "not decided",
+   "per_run": [
+    {
+     "run": "lobovsky_h300_limiter_delta",
+     "history": "validation/runs/M1-012/lobovsky_h300_limiter_delta_probes.csv",
+     "stopped": true,
+     "front": {
+      "verdict": "pass",
+      "speed": 1.5201,
+      "reached_wall": true,
+      "source": "fitted"
+     },
+     "last_sample_s": 0.51474,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 476.22,
+       "peak_window_complete": false,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 476.22,
+        "0.1": 474.04,
+        "0.2": 469.71,
+        "0.5": 422.32,
+        "1": 351.62,
+        "2": 300.02,
+        "5": 167.88,
+        "10": 141.91,
+        "20": 91.456
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms",
+        "a_mb_s": 0.45493,
+        "a_in_range": false,
+        "rt_ms": 0.57424,
+        "st_ms": 0.95445
+       },
+       "later": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "raw_peak_over_91.44": 5.208,
+       "raw_peak_over_rho_c0_U": 0.35697
+      }
+     },
+     "arrival_s": 0.46381,
+     "recorded_after_arrival_ms": 50.932,
+     "probe": "line",
+     "impulse": {
+      "verdict": "not scored",
+      "reason": "record ends before 88 ms",
+      "a_mb_s": 0.45493,
+      "a_in_range": false,
+      "rt_ms": 0.57424,
+      "st_ms": 0.95445
+     },
+     "area_peak": {
+      "verdict": "not scored",
+      "reason": "no sensor-area probe"
+     },
+     "later": {
+      "verdict": "not scored",
+      "reason": "record ends before 88 ms"
+     },
+     "verdict": "not decided"
+    }
+   ]
+  },
+  {
+   "name": "lobovsky_h300_limiter_delta_c80",
+   "item": "M1-012",
+   "scheme": "limiter + density diffusion 0.1",
+   "spacing_m": 0.005,
+   "c0_m_s": 80.0,
+   "runs": 1,
+   "stopped": 1,
+   "reached_impact": 0,
+   "cover_88ms": 0,
+   "front_speed": {
+    "n": 0
+   },
+   "probes": {},
+   "probe_for_verdicts": null,
+   "scores": {
+    "front": {
+     "verdict": "not scored",
+     "reason": "no run covers it"
+    },
+    "impulse": {
+     "verdict": "not scored",
+     "reason": "no impact in any record"
+    },
+    "area_peak": {
+     "verdict": "not scored",
+     "reason": "no impact in any record"
+    },
+    "later": {
+     "verdict": "not scored",
+     "reason": "no impact in any record"
+    }
+   },
+   "verdict": "not decided",
+   "per_run": [
+    {
+     "run": "lobovsky_h300_limiter_delta_c80",
+     "history": "validation/runs/M1-012/lobovsky_h300_limiter_delta_c80_probes.csv",
+     "stopped": true,
+     "front": {
+      "verdict": "not scored",
+      "reason": "record ends before the front reaches the wall",
+      "partial_speed": 1.5269
+     },
+     "last_sample_s": 0.40779,
+     "arrival_s": null,
+     "probe": null,
+     "impulse": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "area_peak": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "later": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "verdict": "not decided"
+    }
+   ]
+  },
+  {
+   "name": "dualsphysics",
+   "item": "M1-020",
+   "scheme": "DualSPHysics 5.4, 2-D, dynamic boundary",
+   "spacing_m": 0.005,
+   "c0_m_s": 34.023,
+   "runs": 1,
+   "stopped": 0,
+   "reached_impact": 1,
+   "cover_88ms": 1,
+   "front_speed": {
+    "n": 1,
+    "min": 1.6955,
+    "median": 1.6955,
+    "max": 1.6955,
+    "inside": 1
+   },
+   "probes": {
+    "7.5 mm": {
+     "impulse_a_mb_s": {
+      "n": 1,
+      "min": 0.18515,
+      "median": 0.18515,
+      "max": 0.18515,
+      "inside": 0
+     },
+     "impulse_b_mb_s": {
+      "n": 1,
+      "min": 1.8872,
+      "median": 1.8872,
+      "max": 1.8872,
+      "inside": 0
+     },
+     "impulse_b_inside_fig20_envelope": 0,
+     "later_mean_over_measured_median": {
+      "n": 1,
+      "min": 0.77477,
+      "median": 0.77477,
+      "max": 0.77477,
+      "inside": 0
+     },
+     "later_share_inside_band": {
+      "n": 1,
+      "min": 0.055111,
+      "median": 0.055111,
+      "max": 0.055111
+     },
+     "later_from_30ms": {
+      "n": 1,
+      "min": 1.2654,
+      "median": 1.2654,
+      "max": 1.2654
+     },
+     "raw_peak_mb_complete_window": {
+      "n": 1,
+      "min": 577.6,
+      "median": 577.6,
+      "max": 577.6
+     },
+     "raw_peak_mb_lower_bounds": {
+      "n": 0
+     },
+     "raw_peak_over_rho_c0_U": {
+      "n": 1,
+      "min": 0.63626,
+      "median": 0.63626,
+      "max": 0.63626
+     },
+     "peak_mb_by_mean_width_ms": {
+      "0.05": {
+       "n": 1,
+       "min": 577.6,
+       "median": 577.6,
+       "max": 577.6
+      },
+      "0.1": {
+       "n": 1,
+       "min": 575.84,
+       "median": 575.84,
+       "max": 575.84
+      },
+      "0.2": {
+       "n": 1,
+       "min": 551.81,
+       "median": 551.81,
+       "max": 551.81
+      },
+      "0.5": {
+       "n": 1,
+       "min": 467.43,
+       "median": 467.43,
+       "max": 467.43
+      },
+      "1": {
+       "n": 1,
+       "min": 411.82,
+       "median": 411.82,
+       "max": 411.82
+      },
+      "2": {
+       "n": 1,
+       "min": 250.1,
+       "median": 250.1,
+       "max": 250.1
+      },
+      "5": {
+       "n": 1,
+       "min": 184.92,
+       "median": 184.92,
+       "max": 184.92
+      },
+      "10": {
+       "n": 1,
+       "min": 82.687,
+       "median": 82.687,
+       "max": 82.687
+      },
+      "20": {
+       "n": 1,
+       "min": 72.421,
+       "median": 72.421,
+       "max": 72.421
+      }
+     },
+     "verdicts": {
+      "impulse": {
+       "verdict": "fail",
+       "n": 1,
+       "cancellation": false
+      },
+      "later": {
+       "verdict": "fail",
+       "n": 1
+      },
+      "area_peak": {
+       "verdict": "not scored",
+       "reason": "no sensor-area probe"
+      }
+     }
+    },
+    "8.75 mm": {
+     "impulse_a_mb_s": {
+      "n": 1,
+      "min": 0.17298,
+      "median": 0.17298,
+      "max": 0.17298,
+      "inside": 0
+     },
+     "impulse_b_mb_s": {
+      "n": 1,
+      "min": 2.0331,
+      "median": 2.0331,
+      "max": 2.0331,
+      "inside": 0
+     },
+     "impulse_b_inside_fig20_envelope": 0,
+     "later_mean_over_measured_median": {
+      "n": 1,
+      "min": 0.78226,
+      "median": 0.78226,
+      "max": 0.78226,
+      "inside": 0
+     },
+     "later_share_inside_band": {
+      "n": 1,
+      "min": 0.066222,
+      "median": 0.066222,
+      "max": 0.066222
+     },
+     "later_from_30ms": {
+      "n": 1,
+      "min": 1.1966,
+      "median": 1.1966,
+      "max": 1.1966
+     },
+     "raw_peak_mb_complete_window": {
+      "n": 1,
+      "min": 523.77,
+      "median": 523.77,
+      "max": 523.77
+     },
+     "raw_peak_mb_lower_bounds": {
+      "n": 0
+     },
+     "raw_peak_over_rho_c0_U": {
+      "n": 1,
+      "min": 0.57697,
+      "median": 0.57697,
+      "max": 0.57697
+     },
+     "peak_mb_by_mean_width_ms": {
+      "0.05": {
+       "n": 1,
+       "min": 523.77,
+       "median": 523.77,
+       "max": 523.77
+      },
+      "0.1": {
+       "n": 1,
+       "min": 517.64,
+       "median": 517.64,
+       "max": 517.64
+      },
+      "0.2": {
+       "n": 1,
+       "min": 500.18,
+       "median": 500.18,
+       "max": 500.18
+      },
+      "0.5": {
+       "n": 1,
+       "min": 432.02,
+       "median": 432.02,
+       "max": 432.02
+      },
+      "1": {
+       "n": 1,
+       "min": 382.0,
+       "median": 382.0,
+       "max": 382.0
+      },
+      "2": {
+       "n": 1,
+       "min": 263.79,
+       "median": 263.79,
+       "max": 263.79
+      },
+      "5": {
+       "n": 1,
+       "min": 202.09,
+       "median": 202.09,
+       "max": 202.09
+      },
+      "10": {
+       "n": 1,
+       "min": 80.137,
+       "median": 80.137,
+       "max": 80.137
+      },
+      "20": {
+       "n": 1,
+       "min": 69.741,
+       "median": 69.741,
+       "max": 69.741
+      }
+     },
+     "verdicts": {
+      "impulse": {
+       "verdict": "fail",
+       "n": 1,
+       "cancellation": false
+      },
+      "later": {
+       "verdict": "fail",
+       "n": 1
+      },
+      "area_peak": {
+       "verdict": "not scored",
+       "reason": "no sensor-area probe"
+      }
+     }
+    },
+    "10 mm": {
+     "impulse_a_mb_s": {
+      "n": 1,
+      "min": 0.17844,
+      "median": 0.17844,
+      "max": 0.17844,
+      "inside": 0
+     },
+     "impulse_b_mb_s": {
+      "n": 1,
+      "min": 2.1357,
+      "median": 2.1357,
+      "max": 2.1357,
+      "inside": 1
+     },
+     "impulse_b_inside_fig20_envelope": 0,
+     "later_mean_over_measured_median": {
+      "n": 1,
+      "min": 0.78436,
+      "median": 0.78436,
+      "max": 0.78436,
+      "inside": 0
+     },
+     "later_share_inside_band": {
+      "n": 1,
+      "min": 0.073778,
+      "median": 0.073778,
+      "max": 0.073778
+     },
+     "later_from_30ms": {
+      "n": 1,
+      "min": 1.1345,
+      "median": 1.1345,
+      "max": 1.1345
+     },
+     "raw_peak_mb_complete_window": {
+      "n": 1,
+      "min": 529.96,
+      "median": 529.96,
+      "max": 529.96
+     },
+     "raw_peak_mb_lower_bounds": {
+      "n": 0
+     },
+     "raw_peak_over_rho_c0_U": {
+      "n": 1,
+      "min": 0.58378,
+      "median": 0.58378,
+      "max": 0.58378
+     },
+     "peak_mb_by_mean_width_ms": {
+      "0.05": {
+       "n": 1,
+       "min": 529.96,
+       "median": 529.96,
+       "max": 529.96
+      },
+      "0.1": {
+       "n": 1,
+       "min": 522.56,
+       "median": 522.56,
+       "max": 522.56
+      },
+      "0.2": {
+       "n": 1,
+       "min": 507.07,
+       "median": 507.07,
+       "max": 507.07
+      },
+      "0.5": {
+       "n": 1,
+       "min": 421.89,
+       "median": 421.89,
+       "max": 421.89
+      },
+      "1": {
+       "n": 1,
+       "min": 369.38,
+       "median": 369.38,
+       "max": 369.38
+      },
+      "2": {
+       "n": 1,
+       "min": 259.07,
+       "median": 259.07,
+       "max": 259.07
+      },
+      "5": {
+       "n": 1,
+       "min": 208.64,
+       "median": 208.64,
+       "max": 208.64
+      },
+      "10": {
+       "n": 1,
+       "min": 77.864,
+       "median": 77.864,
+       "max": 77.864
+      },
+      "20": {
+       "n": 1,
+       "min": 67.728,
+       "median": 67.728,
+       "max": 67.728
+      }
+     },
+     "verdicts": {
+      "impulse": {
+       "verdict": "fail",
+       "n": 1,
+       "cancellation": false
+      },
+      "later": {
+       "verdict": "fail",
+       "n": 1
+      },
+      "area_peak": {
+       "verdict": "not scored",
+       "reason": "no sensor-area probe"
+      }
+     }
+    },
+    "11.25 mm": {
+     "impulse_a_mb_s": {
+      "n": 1,
+      "min": 0.18382,
+      "median": 0.18382,
+      "max": 0.18382,
+      "inside": 0
+     },
+     "impulse_b_mb_s": {
+      "n": 1,
+      "min": 2.1836,
+      "median": 2.1836,
+      "max": 2.1836,
+      "inside": 1
+     },
+     "impulse_b_inside_fig20_envelope": 0,
+     "later_mean_over_measured_median": {
+      "n": 1,
+      "min": 0.79751,
+      "median": 0.79751,
+      "max": 0.79751,
+      "inside": 0
+     },
+     "later_share_inside_band": {
+      "n": 1,
+      "min": 0.074222,
+      "median": 0.074222,
+      "max": 0.074222
+     },
+     "later_from_30ms": {
+      "n": 1,
+      "min": 1.0876,
+      "median": 1.0876,
+      "max": 1.0876
+     },
+     "raw_peak_mb_complete_window": {
+      "n": 1,
+      "min": 533.39,
+      "median": 533.39,
+      "max": 533.39
+     },
+     "raw_peak_mb_lower_bounds": {
+      "n": 0
+     },
+     "raw_peak_over_rho_c0_U": {
+      "n": 1,
+      "min": 0.58756,
+      "median": 0.58756,
+      "max": 0.58756
+     },
+     "peak_mb_by_mean_width_ms": {
+      "0.05": {
+       "n": 1,
+       "min": 533.39,
+       "median": 533.39,
+       "max": 533.39
+      },
+      "0.1": {
+       "n": 1,
+       "min": 526.17,
+       "median": 526.17,
+       "max": 526.17
+      },
+      "0.2": {
+       "n": 1,
+       "min": 511.36,
+       "median": 511.36,
+       "max": 511.36
+      },
+      "0.5": {
+       "n": 1,
+       "min": 451.62,
+       "median": 451.62,
+       "max": 451.62
+      },
+      "1": {
+       "n": 1,
+       "min": 271.08,
+       "median": 271.08,
+       "max": 271.08
+      },
+      "2": {
+       "n": 1,
+       "min": 204.38,
+       "median": 204.38,
+       "max": 204.38
+      },
+      "5": {
+       "n": 1,
+       "min": 168.39,
+       "median": 168.39,
+       "max": 168.39
+      },
+      "10": {
+       "n": 1,
+       "min": 75.683,
+       "median": 75.683,
+       "max": 75.683
+      },
+      "20": {
+       "n": 1,
+       "min": 66.187,
+       "median": 66.187,
+       "max": 66.187
+      }
+     },
+     "verdicts": {
+      "impulse": {
+       "verdict": "fail",
+       "n": 1,
+       "cancellation": false
+      },
+      "later": {
+       "verdict": "fail",
+       "n": 1
+      },
+      "area_peak": {
+       "verdict": "not scored",
+       "reason": "no sensor-area probe"
+      }
+     }
+    },
+    "12.5 mm": {
+     "impulse_a_mb_s": {
+      "n": 1,
+      "min": 0.24054,
+      "median": 0.24054,
+      "max": 0.24054,
+      "inside": 0
+     },
+     "impulse_b_mb_s": {
+      "n": 1,
+      "min": 2.301,
+      "median": 2.301,
+      "max": 2.301,
+      "inside": 1
+     },
+     "impulse_b_inside_fig20_envelope": 0,
+     "later_mean_over_measured_median": {
+      "n": 1,
+      "min": 0.81444,
+      "median": 0.81444,
+      "max": 0.81444,
+      "inside": 0
+     },
+     "later_share_inside_band": {
+      "n": 1,
+      "min": 0.076889,
+      "median": 0.076889,
+      "max": 0.076889
+     },
+     "later_from_30ms": {
+      "n": 1,
+      "min": 1.0562,
+      "median": 1.0562,
+      "max": 1.0562
+     },
+     "raw_peak_mb_complete_window": {
+      "n": 1,
+      "min": 606.3,
+      "median": 606.3,
+      "max": 606.3
+     },
+     "raw_peak_mb_lower_bounds": {
+      "n": 0
+     },
+     "raw_peak_over_rho_c0_U": {
+      "n": 1,
+      "min": 0.66788,
+      "median": 0.66788,
+      "max": 0.66788
+     },
+     "peak_mb_by_mean_width_ms": {
+      "0.05": {
+       "n": 1,
+       "min": 606.3,
+       "median": 606.3,
+       "max": 606.3
+      },
+      "0.1": {
+       "n": 1,
+       "min": 603.59,
+       "median": 603.59,
+       "max": 603.59
+      },
+      "0.2": {
+       "n": 1,
+       "min": 590.39,
+       "median": 590.39,
+       "max": 590.39
+      },
+      "0.5": {
+       "n": 1,
+       "min": 512.96,
+       "median": 512.96,
+       "max": 512.96
+      },
+      "1": {
+       "n": 1,
+       "min": 266.47,
+       "median": 266.47,
+       "max": 266.47
+      },
+      "2": {
+       "n": 1,
+       "min": 170.27,
+       "median": 170.27,
+       "max": 170.27
+      },
+      "5": {
+       "n": 1,
+       "min": 141.96,
+       "median": 141.96,
+       "max": 141.96
+      },
+      "10": {
+       "n": 1,
+       "min": 73.311,
+       "median": 73.311,
+       "max": 73.311
+      },
+      "20": {
+       "n": 1,
+       "min": 64.899,
+       "median": 64.899,
+       "max": 64.899
+      }
+     },
+     "verdicts": {
+      "impulse": {
+       "verdict": "fail",
+       "n": 1,
+       "cancellation": false
+      },
+      "later": {
+       "verdict": "fail",
+       "n": 1
+      },
+      "area_peak": {
+       "verdict": "not scored",
+       "reason": "no sensor-area probe"
+      }
+     }
+    },
+    "13.75 mm": {
+     "impulse_a_mb_s": {
+      "n": 1,
+      "min": 0.31934,
+      "median": 0.31934,
+      "max": 0.31934,
+      "inside": 0
+     },
+     "impulse_b_mb_s": {
+      "n": 1,
+      "min": 2.5537,
+      "median": 2.5537,
+      "max": 2.5537,
+      "inside": 1
+     },
+     "impulse_b_inside_fig20_envelope": 0,
+     "later_mean_over_measured_median": {
+      "n": 1,
+      "min": 0.82634,
+      "median": 0.82634,
+      "max": 0.82634,
+      "inside": 0
+     },
+     "later_share_inside_band": {
+      "n": 1,
+      "min": 0.095556,
+      "median": 0.095556,
+      "max": 0.095556
+     },
+     "later_from_30ms": {
+      "n": 1,
+      "min": 1.039,
+      "median": 1.039,
+      "max": 1.039
+     },
+     "raw_peak_mb_complete_window": {
+      "n": 1,
+      "min": 663.64,
+      "median": 663.64,
+      "max": 663.64
+     },
+     "raw_peak_mb_lower_bounds": {
+      "n": 0
+     },
+     "raw_peak_over_rho_c0_U": {
+      "n": 1,
+      "min": 0.73104,
+      "median": 0.73104,
+      "max": 0.73104
+     },
+     "peak_mb_by_mean_width_ms": {
+      "0.05": {
+       "n": 1,
+       "min": 663.64,
+       "median": 663.64,
+       "max": 663.64
+      },
+      "0.1": {
+       "n": 1,
+       "min": 660.06,
+       "median": 660.06,
+       "max": 660.06
+      },
+      "0.2": {
+       "n": 1,
+       "min": 644.67,
+       "median": 644.67,
+       "max": 644.67
+      },
+      "0.5": {
+       "n": 1,
+       "min": 575.53,
+       "median": 575.53,
+       "max": 575.53
+      },
+      "1": {
+       "n": 1,
+       "min": 349.29,
+       "median": 349.29,
+       "max": 349.29
+      },
+      "2": {
+       "n": 1,
+       "min": 199.67,
+       "median": 199.67,
+       "max": 199.67
+      },
+      "5": {
+       "n": 1,
+       "min": 165.12,
+       "median": 165.12,
+       "max": 165.12
+      },
+      "10": {
+       "n": 1,
+       "min": 70.422,
+       "median": 70.422,
+       "max": 70.422
+      },
+      "20": {
+       "n": 1,
+       "min": 63.578,
+       "median": 63.578,
+       "max": 63.578
+      }
+     },
+     "verdicts": {
+      "impulse": {
+       "verdict": "fail",
+       "n": 1,
+       "cancellation": false
+      },
+      "later": {
+       "verdict": "fail",
+       "n": 1
+      },
+      "area_peak": {
+       "verdict": "not scored",
+       "reason": "no sensor-area probe"
+      }
+     }
+    },
+    "15 mm": {
+     "impulse_a_mb_s": {
+      "n": 1,
+      "min": 0.37886,
+      "median": 0.37886,
+      "max": 0.37886,
+      "inside": 0
+     },
+     "impulse_b_mb_s": {
+      "n": 1,
+      "min": 2.7966,
+      "median": 2.7966,
+      "max": 2.7966,
+      "inside": 1
+     },
+     "impulse_b_inside_fig20_envelope": 0,
+     "later_mean_over_measured_median": {
+      "n": 1,
+      "min": 0.8268,
+      "median": 0.8268,
+      "max": 0.8268,
+      "inside": 0
+     },
+     "later_share_inside_band": {
+      "n": 1,
+      "min": 0.10267,
+      "median": 0.10267,
+      "max": 0.10267
+     },
+     "later_from_30ms": {
+      "n": 1,
+      "min": 1.0312,
+      "median": 1.0312,
+      "max": 1.0312
+     },
+     "raw_peak_mb_complete_window": {
+      "n": 1,
+      "min": 661.45,
+      "median": 661.45,
+      "max": 661.45
+     },
+     "raw_peak_mb_lower_bounds": {
+      "n": 0
+     },
+     "raw_peak_over_rho_c0_U": {
+      "n": 1,
+      "min": 0.72863,
+      "median": 0.72863,
+      "max": 0.72863
+     },
+     "peak_mb_by_mean_width_ms": {
+      "0.05": {
+       "n": 1,
+       "min": 661.45,
+       "median": 661.45,
+       "max": 661.45
+      },
+      "0.1": {
+       "n": 1,
+       "min": 658.03,
+       "median": 658.03,
+       "max": 658.03
+      },
+      "0.2": {
+       "n": 1,
+       "min": 643.46,
+       "median": 643.46,
+       "max": 643.46
+      },
+      "0.5": {
+       "n": 1,
+       "min": 575.82,
+       "median": 575.82,
+       "max": 575.82
+      },
+      "1": {
+       "n": 1,
+       "min": 406.96,
+       "median": 406.96,
+       "max": 406.96
+      },
+      "2": {
+       "n": 1,
+       "min": 226.83,
+       "median": 226.83,
+       "max": 226.83
+      },
+      "5": {
+       "n": 1,
+       "min": 185.75,
+       "median": 185.75,
+       "max": 185.75
+      },
+      "10": {
+       "n": 1,
+       "min": 68.352,
+       "median": 68.352,
+       "max": 68.352
+      },
+      "20": {
+       "n": 1,
+       "min": 62.019,
+       "median": 62.019,
+       "max": 62.019
+      }
+     },
+     "verdicts": {
+      "impulse": {
+       "verdict": "fail",
+       "n": 1,
+       "cancellation": false
+      },
+      "later": {
+       "verdict": "fail",
+       "n": 1
+      },
+      "area_peak": {
+       "verdict": "not scored",
+       "reason": "no sensor-area probe"
+      }
+     }
+    }
+   },
+   "probe_for_verdicts": "all gauges must agree",
+   "scores": {
+    "front": {
+     "verdict": "pass",
+     "n": 1,
+     "n_below_3": true
+    },
+    "impulse": {
+     "n": 1,
+     "verdict": "fail",
+     "n_below_3": true
+    },
+    "area_peak": {
+     "reason": "no sensor-area probe",
+     "verdict": "not scored"
+    },
+    "later": {
+     "n": 1,
+     "verdict": "fail",
+     "n_below_3": true
+    }
+   },
+   "verdict": "fail",
+   "per_run": [
+    {
+     "run": "dualsphysics",
+     "history": "validation/runs/M1-020/probes_raw.csv.gz",
+     "stopped": false,
+     "front": {
+      "verdict": "pass",
+      "speed": 1.6955,
+      "reached_wall": true,
+      "source": "fitted"
+     },
+     "last_sample_s": 1.2,
+     "probes": {
+      "7.5 mm": {
+       "raw_peak_mb": 577.6,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 577.6,
+        "0.1": 575.84,
+        "0.2": 551.81,
+        "0.5": 467.43,
+        "1": 411.82,
+        "2": 250.1,
+        "5": 184.92,
+        "10": 82.687,
+        "20": 72.421
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 0.18515,
+        "a_in_range": false,
+        "rt_ms": 0.37077,
+        "st_ms": 0.36697,
+        "b_mb_s": 1.8872,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": false
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 0.77477,
+        "share_inside_band": 0.055111,
+        "from_30ms": 1.2654
+       },
+       "raw_peak_over_91.44": 6.3167,
+       "raw_peak_over_rho_c0_U": 0.63626
+      },
+      "8.75 mm": {
+       "raw_peak_mb": 523.77,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 523.77,
+        "0.1": 517.64,
+        "0.2": 500.18,
+        "0.5": 432.02,
+        "1": 382.0,
+        "2": 263.79,
+        "5": 202.09,
+        "10": 80.137,
+        "20": 69.741
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 0.17298,
+        "a_in_range": false,
+        "rt_ms": 0.35429,
+        "st_ms": 0.43792,
+        "b_mb_s": 2.0331,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": false
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 0.78226,
+        "share_inside_band": 0.066222,
+        "from_30ms": 1.1966
+       },
+       "raw_peak_over_91.44": 5.7281,
+       "raw_peak_over_rho_c0_U": 0.57697
+      },
+      "10 mm": {
+       "raw_peak_mb": 529.96,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 529.96,
+        "0.1": 522.56,
+        "0.2": 507.07,
+        "0.5": 421.89,
+        "1": 369.38,
+        "2": 259.07,
+        "5": 208.64,
+        "10": 77.864,
+        "20": 67.728
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 0.17844,
+        "a_in_range": false,
+        "rt_ms": 0.37159,
+        "st_ms": 0.43619,
+        "b_mb_s": 2.1357,
+        "b_in_range": true,
+        "b_in_fig20_envelope": false,
+        "cancellation": false
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 0.78436,
+        "share_inside_band": 0.073778,
+        "from_30ms": 1.1345
+       },
+       "raw_peak_over_91.44": 5.7957,
+       "raw_peak_over_rho_c0_U": 0.58378
+      },
+      "11.25 mm": {
+       "raw_peak_mb": 533.39,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 533.39,
+        "0.1": 526.17,
+        "0.2": 511.36,
+        "0.5": 451.62,
+        "1": 271.08,
+        "2": 204.38,
+        "5": 168.39,
+        "10": 75.683,
+        "20": 66.187
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 0.18382,
+        "a_in_range": false,
+        "rt_ms": 0.38725,
+        "st_ms": 0.43627,
+        "b_mb_s": 2.1836,
+        "b_in_range": true,
+        "b_in_fig20_envelope": false,
+        "cancellation": false
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 0.79751,
+        "share_inside_band": 0.074222,
+        "from_30ms": 1.0876
+       },
+       "raw_peak_over_91.44": 5.8332,
+       "raw_peak_over_rho_c0_U": 0.58756
+      },
+      "12.5 mm": {
+       "raw_peak_mb": 606.3,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 606.3,
+        "0.1": 603.59,
+        "0.2": 590.39,
+        "0.5": 512.96,
+        "1": 266.47,
+        "2": 170.27,
+        "5": 141.96,
+        "10": 73.311,
+        "20": 64.899
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 0.24054,
+        "a_in_range": false,
+        "rt_ms": 0.46824,
+        "st_ms": 0.44128,
+        "b_mb_s": 2.301,
+        "b_in_range": true,
+        "b_in_fig20_envelope": false,
+        "cancellation": false
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 0.81444,
+        "share_inside_band": 0.076889,
+        "from_30ms": 1.0562
+       },
+       "raw_peak_over_91.44": 6.6306,
+       "raw_peak_over_rho_c0_U": 0.66788
+      },
+      "13.75 mm": {
+       "raw_peak_mb": 663.64,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 663.64,
+        "0.1": 660.06,
+        "0.2": 644.67,
+        "0.5": 575.53,
+        "1": 349.29,
+        "2": 199.67,
+        "5": 165.12,
+        "10": 70.422,
+        "20": 63.578
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 0.31934,
+        "a_in_range": false,
+        "rt_ms": 0.70582,
+        "st_ms": 0.47337,
+        "b_mb_s": 2.5537,
+        "b_in_range": true,
+        "b_in_fig20_envelope": false,
+        "cancellation": false
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 0.82634,
+        "share_inside_band": 0.095556,
+        "from_30ms": 1.039
+       },
+       "raw_peak_over_91.44": 7.2576,
+       "raw_peak_over_rho_c0_U": 0.73104
+      },
+      "15 mm": {
+       "raw_peak_mb": 661.45,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 661.45,
+        "0.1": 658.03,
+        "0.2": 643.46,
+        "0.5": 575.82,
+        "1": 406.96,
+        "2": 226.83,
+        "5": 185.75,
+        "10": 68.352,
+        "20": 62.019
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 0.37886,
+        "a_in_range": false,
+        "rt_ms": 0.76541,
+        "st_ms": 0.49077,
+        "b_mb_s": 2.7966,
+        "b_in_range": true,
+        "b_in_fig20_envelope": false,
+        "cancellation": false
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 0.8268,
+        "share_inside_band": 0.10267,
+        "from_30ms": 1.0312
+       },
+       "raw_peak_over_91.44": 7.2337,
+       "raw_peak_over_rho_c0_U": 0.72863
+      }
+     },
+     "arrival_s": 0.42671,
+     "recorded_after_arrival_ms": 773.28,
+     "probe": null,
+     "impulse": {
+      "verdict": "fail"
+     },
+     "area_peak": {
+      "verdict": "not scored",
+      "reason": "no sensor-area probe"
+     },
+     "later": {
+      "verdict": "fail"
+     },
+     "verdict": "fail"
+    }
+   ]
+  },
+  {
+   "name": "dp5_c50",
+   "item": "M1-021",
+   "scheme": "limiter_delta_shift_pairnn_tc0",
+   "spacing_m": 0.005,
+   "c0_m_s": 50.0,
+   "runs": 7,
+   "stopped": 4,
+   "reached_impact": 7,
+   "cover_88ms": 3,
+   "front_speed": {
+    "n": 4,
+    "min": 1.623,
+    "median": 1.6368,
+    "max": 1.6438,
+    "inside": 4
+   },
+   "probes": {
+    "line": {
+     "impulse_a_mb_s": {
+      "n": 3,
+      "min": 3.3097,
+      "median": 3.3711,
+      "max": 3.3713,
+      "inside": 3
+     },
+     "impulse_b_mb_s": {
+      "n": 3,
+      "min": 9.0237,
+      "median": 10.161,
+      "max": 10.469,
+      "inside": 0
+     },
+     "impulse_b_inside_fig20_envelope": 0,
+     "later_mean_over_measured_median": {
+      "n": 3,
+      "min": 1.5769,
+      "median": 1.6731,
+      "max": 1.7587,
+      "inside": 0
+     },
+     "later_share_inside_band": {
+      "n": 3,
+      "min": 0.0,
+      "median": 0.0,
+      "max": 0.036713
+     },
+     "later_from_30ms": {
+      "n": 3,
+      "min": 1.2818,
+      "median": 1.3152,
+      "max": 1.3995
+     },
+     "raw_peak_mb_complete_window": {
+      "n": 3,
+      "min": 1299.3,
+      "median": 1339.4,
+      "max": 1363.7
+     },
+     "raw_peak_mb_lower_bounds": {
+      "n": 4,
+      "min": 1206.8,
+      "median": 1371.1,
+      "max": 1446.3
+     },
+     "raw_peak_over_rho_c0_U": {
+      "n": 3,
+      "min": 0.97391,
+      "median": 1.004,
+      "max": 1.0222
+     },
+     "peak_mb_by_mean_width_ms": {
+      "0.05": {
+       "n": 3,
+       "min": 1299.3,
+       "median": 1339.4,
+       "max": 1363.7
+      },
+      "0.1": {
+       "n": 3,
+       "min": 1298.7,
+       "median": 1338.7,
+       "max": 1363.4
+      },
+      "0.2": {
+       "n": 3,
+       "min": 1297.5,
+       "median": 1337.4,
+       "max": 1362.8
+      },
+      "0.5": {
+       "n": 3,
+       "min": 1283.1,
+       "median": 1322.9,
+       "max": 1355.0
+      },
+      "1": {
+       "n": 3,
+       "min": 1240.5,
+       "median": 1292.3,
+       "max": 1330.0
+      },
+      "2": {
+       "n": 3,
+       "min": 1081.5,
+       "median": 1202.0,
+       "max": 1212.2
+      },
+      "5": {
+       "n": 3,
+       "min": 749.83,
+       "median": 782.73,
+       "max": 784.03
+      },
+      "10": {
+       "n": 3,
+       "min": 661.87,
+       "median": 672.62,
+       "max": 713.18
+      },
+      "20": {
+       "n": 3,
+       "min": 336.22,
+       "median": 384.63,
+       "max": 445.97
+      }
+     },
+     "verdicts": {
+      "impulse": {
+       "verdict": "fail",
+       "n": 3,
+       "cancellation": true
+      },
+      "later": {
+       "verdict": "fail",
+       "n": 3
+      },
+      "area_peak": {
+       "verdict": "not scored",
+       "reason": "no sensor-area probe"
+      }
+     }
+    },
+    "area": {
+     "impulse_a_mb_s": {
+      "n": 3,
+      "min": 2.7714,
+      "median": 3.2673,
+      "max": 3.488,
+      "inside": 3
+     },
+     "impulse_b_mb_s": {
+      "n": 3,
+      "min": 9.0738,
+      "median": 9.3644,
+      "max": 10.22,
+      "inside": 0
+     },
+     "impulse_b_inside_fig20_envelope": 0,
+     "later_mean_over_measured_median": {
+      "n": 3,
+      "min": 1.642,
+      "median": 1.7668,
+      "max": 1.7897,
+      "inside": 0
+     },
+     "later_share_inside_band": {
+      "n": 3,
+      "min": 0.0,
+      "median": 0.0,
+      "max": 0.0
+     },
+     "later_from_30ms": {
+      "n": 3,
+      "min": 1.326,
+      "median": 1.3292,
+      "max": 1.4266
+     },
+     "raw_peak_mb_complete_window": {
+      "n": 3,
+      "min": 1196.3,
+      "median": 1281.0,
+      "max": 1491.2
+     },
+     "raw_peak_mb_lower_bounds": {
+      "n": 4,
+      "min": 1237.9,
+      "median": 1281.7,
+      "max": 1358.5
+     },
+     "raw_peak_over_rho_c0_U": {
+      "n": 3,
+      "min": 0.89669,
+      "median": 0.96024,
+      "max": 1.1178
+     },
+     "peak_mb_by_mean_width_ms": {
+      "0.05": {
+       "n": 3,
+       "min": 1196.3,
+       "median": 1281.0,
+       "max": 1491.2
+      },
+      "0.1": {
+       "n": 3,
+       "min": 1195.8,
+       "median": 1280.2,
+       "max": 1490.0
+      },
+      "0.2": {
+       "n": 3,
+       "min": 1194.7,
+       "median": 1278.6,
+       "max": 1487.4
+      },
+      "0.5": {
+       "n": 3,
+       "min": 1183.3,
+       "median": 1259.4,
+       "max": 1456.7
+      },
+      "1": {
+       "n": 3,
+       "min": 1160.9,
+       "median": 1218.2,
+       "max": 1374.5
+      },
+      "2": {
+       "n": 3,
+       "min": 1106.1,
+       "median": 1131.1,
+       "max": 1149.3
+      },
+      "5": {
+       "n": 3,
+       "min": 567.25,
+       "median": 762.55,
+       "max": 793.83
+      },
+      "10": {
+       "n": 3,
+       "min": 520.23,
+       "median": 653.26,
+       "max": 668.24
+      },
+      "20": {
+       "n": 3,
+       "min": 302.26,
+       "median": 317.93,
+       "max": 379.43
+      }
+     },
+     "verdicts": {
+      "impulse": {
+       "verdict": "fail",
+       "n": 3,
+       "cancellation": true
+      },
+      "later": {
+       "verdict": "fail",
+       "n": 3
+      },
+      "area_peak": {
+       "verdict": "fail",
+       "n": 3,
+       "lower_bounds_above_band": 4
+      }
+     }
+    }
+   },
+   "probe_for_verdicts": "area",
+   "scores": {
+    "front": {
+     "verdict": "pass",
+     "n": 4
+    },
+    "impulse": {
+     "verdict": "fail",
+     "n": 3,
+     "cancellation": true
+    },
+    "area_peak": {
+     "verdict": "fail",
+     "n": 3,
+     "lower_bounds_above_band": 4
+    },
+    "later": {
+     "verdict": "fail",
+     "n": 3
+    }
+   },
+   "verdict": "fail",
+   "per_run": [
+    {
+     "run": "3090_0/dp5_c50_m1e-5",
+     "history": "validation/runs/M1-021/histories/3090_0__dp5_c50_m1e-5_s1.csv.gz",
+     "stopped": true,
+     "front": {
+      "verdict": "not scored",
+      "reason": "record ends before the front reaches the wall",
+      "partial_speed": 1.6445
+     },
+     "last_sample_s": 0.44722,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 1403.0,
+       "peak_window_complete": false,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1403.0,
+        "0.1": 1402.6,
+        "0.2": 1402.0,
+        "0.5": 1393.5,
+        "1": 1369.1,
+        "2": 1266.4,
+        "5": 1086.9,
+        "10": 767.13,
+        "20": 767.13
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "later": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "raw_peak_over_91.44": 15.343,
+       "raw_peak_over_rho_c0_U": 1.0516
+      },
+      "area": {
+       "raw_peak_mb": 1358.5,
+       "peak_window_complete": false,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1358.5,
+        "0.1": 1358.0,
+        "0.2": 1357.1,
+        "0.5": 1347.6,
+        "1": 1332.3,
+        "2": 1265.5,
+        "5": 1088.3,
+        "10": 737.19,
+        "20": 737.19
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 1358.5,
+        "lower_bound": true
+       },
+       "impulse": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "later": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "raw_peak_over_91.44": 14.857,
+       "raw_peak_over_rho_c0_U": 1.0183
+      }
+     },
+     "arrival_s": 0.44269,
+     "recorded_after_arrival_ms": 4.5339,
+     "probe": "area",
+     "impulse": {
+      "verdict": "not scored",
+      "reason": "record ends before 88 ms"
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 1358.5,
+      "lower_bound": true
+     },
+     "later": {
+      "verdict": "not scored",
+      "reason": "record ends before 88 ms"
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "3090_0/dp5_c50_m1e-6",
+     "history": "validation/runs/M1-021/histories/3090_0__dp5_c50_m1e-6_s1.csv.gz",
+     "stopped": true,
+     "front": {
+      "verdict": "pass",
+      "speed": 1.6438,
+      "reached_wall": true,
+      "source": "recorded, validation/runs/M1-021/summary.json"
+     },
+     "last_sample_s": 0.45404,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 1339.3,
+       "peak_window_complete": false,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1339.3,
+        "0.1": 1338.7,
+        "0.2": 1337.7,
+        "0.5": 1325.6,
+        "1": 1294.5,
+        "2": 1195.3,
+        "5": 786.1,
+        "10": 660.31,
+        "20": 296.27
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms",
+        "a_mb_s": 2.9737,
+        "a_in_range": true,
+        "rt_ms": 1.841,
+        "st_ms": 3.4876
+       },
+       "later": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "raw_peak_over_91.44": 14.646,
+       "raw_peak_over_rho_c0_U": 1.0039
+      },
+      "area": {
+       "raw_peak_mb": 1315.2,
+       "peak_window_complete": false,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1315.2,
+        "0.1": 1314.4,
+        "0.2": 1313.0,
+        "0.5": 1297.7,
+        "1": 1267.4,
+        "2": 1228.4,
+        "5": 845.59,
+        "10": 705.7,
+        "20": 318.88
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 1315.2,
+        "lower_bound": true
+       },
+       "impulse": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms",
+        "a_mb_s": 3.1133,
+        "a_in_range": true,
+        "rt_ms": 1.6421,
+        "st_ms": 4.1143
+       },
+       "later": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "raw_peak_over_91.44": 14.383,
+       "raw_peak_over_rho_c0_U": 0.98581
+      }
+     },
+     "arrival_s": 0.44283,
+     "recorded_after_arrival_ms": 11.216,
+     "probe": "area",
+     "impulse": {
+      "verdict": "not scored",
+      "reason": "record ends before 88 ms",
+      "a_mb_s": 3.1133,
+      "a_in_range": true,
+      "rt_ms": 1.6421,
+      "st_ms": 4.1143
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 1315.2,
+      "lower_bound": true
+     },
+     "later": {
+      "verdict": "not scored",
+      "reason": "record ends before 88 ms"
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "3090_0/dp5_c50_m2e-5",
+     "history": "validation/runs/M1-021/histories/3090_0__dp5_c50_m2e-5_s1.csv.gz",
+     "stopped": false,
+     "front": {
+      "verdict": "pass",
+      "speed": 1.6322,
+      "reached_wall": true,
+      "source": "recorded, validation/runs/M1-021/summary.json"
+     },
+     "last_sample_s": 0.56002,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 1363.7,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1363.7,
+        "0.1": 1363.4,
+        "0.2": 1362.8,
+        "0.5": 1355.0,
+        "1": 1330.0,
+        "2": 1212.2,
+        "5": 782.73,
+        "10": 661.87,
+        "20": 336.22
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 3.3097,
+        "a_in_range": true,
+        "rt_ms": 2.8142,
+        "st_ms": 1.9914,
+        "b_mb_s": 9.0237,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": true
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.5769,
+        "share_inside_band": 0.036713,
+        "from_30ms": 1.3152
+       },
+       "raw_peak_over_91.44": 14.913,
+       "raw_peak_over_rho_c0_U": 1.0222
+      },
+      "area": {
+       "raw_peak_mb": 1196.3,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1196.3,
+        "0.1": 1195.8,
+        "0.2": 1194.7,
+        "0.5": 1183.3,
+        "1": 1160.9,
+        "2": 1106.1,
+        "5": 762.55,
+        "10": 668.24,
+        "20": 317.93
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 1196.3,
+        "lower_bound": false
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 3.488,
+        "a_in_range": true,
+        "rt_ms": 1.7921,
+        "st_ms": 3.3268,
+        "b_mb_s": 9.0738,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": true
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.642,
+        "share_inside_band": 0.0,
+        "from_30ms": 1.3292
+       },
+       "raw_peak_over_91.44": 13.082,
+       "raw_peak_over_rho_c0_U": 0.89669
+      }
+     },
+     "arrival_s": 0.44285,
+     "recorded_after_arrival_ms": 117.16,
+     "probe": "area",
+     "impulse": {
+      "verdict": "fail",
+      "a_mb_s": 3.488,
+      "a_in_range": true,
+      "rt_ms": 1.7921,
+      "st_ms": 3.3268,
+      "b_mb_s": 9.0738,
+      "b_in_range": false,
+      "b_in_fig20_envelope": false,
+      "cancellation": true
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 1196.3,
+      "lower_bound": false
+     },
+     "later": {
+      "verdict": "fail",
+      "mean_over_measured_median": 1.642,
+      "share_inside_band": 0.0,
+      "from_30ms": 1.3292
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "3090_0/dp5_c50_nom_r1",
+     "history": "validation/runs/M1-021/histories/3090_0__dp5_c50_nom_r1_s1.csv.gz",
+     "stopped": false,
+     "front": {
+      "verdict": "pass",
+      "speed": 1.6413,
+      "reached_wall": true,
+      "source": "recorded, validation/runs/M1-021/summary.json"
+     },
+     "last_sample_s": 0.56003,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 1299.3,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1299.3,
+        "0.1": 1298.7,
+        "0.2": 1297.5,
+        "0.5": 1283.1,
+        "1": 1240.5,
+        "2": 1081.5,
+        "5": 749.83,
+        "10": 713.18,
+        "20": 445.97
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 3.3711,
+        "a_in_range": true,
+        "rt_ms": 2.1984,
+        "st_ms": 2.1108,
+        "b_mb_s": 10.469,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": true
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.6731,
+        "share_inside_band": 0.0,
+        "from_30ms": 1.2818
+       },
+       "raw_peak_over_91.44": 14.209,
+       "raw_peak_over_rho_c0_U": 0.97391
+      },
+      "area": {
+       "raw_peak_mb": 1491.2,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1491.2,
+        "0.1": 1490.0,
+        "0.2": 1487.4,
+        "0.5": 1456.7,
+        "1": 1374.5,
+        "2": 1131.1,
+        "5": 567.25,
+        "10": 520.23,
+        "20": 302.26
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 1491.2,
+        "lower_bound": false
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 2.7714,
+        "a_in_range": true,
+        "rt_ms": 1.6276,
+        "st_ms": 1.9359,
+        "b_mb_s": 9.3644,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": true
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.7668,
+        "share_inside_band": 0.0,
+        "from_30ms": 1.326
+       },
+       "raw_peak_over_91.44": 16.308,
+       "raw_peak_over_rho_c0_U": 1.1178
+      }
+     },
+     "arrival_s": 0.4418,
+     "recorded_after_arrival_ms": 118.22,
+     "probe": "area",
+     "impulse": {
+      "verdict": "fail",
+      "a_mb_s": 2.7714,
+      "a_in_range": true,
+      "rt_ms": 1.6276,
+      "st_ms": 1.9359,
+      "b_mb_s": 9.3644,
+      "b_in_range": false,
+      "b_in_fig20_envelope": false,
+      "cancellation": true
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 1491.2,
+      "lower_bound": false
+     },
+     "later": {
+      "verdict": "fail",
+      "mean_over_measured_median": 1.7668,
+      "share_inside_band": 0.0,
+      "from_30ms": 1.326
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "3090_0/dp5_c50_p1e-5",
+     "history": "validation/runs/M1-021/histories/3090_0__dp5_c50_p1e-5_s1.csv.gz",
+     "stopped": true,
+     "front": {
+      "verdict": "not scored",
+      "reason": "record ends before the front reaches the wall",
+      "partial_speed": 1.6522
+     },
+     "last_sample_s": 0.44791,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 1446.3,
+       "peak_window_complete": false,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1446.3,
+        "0.1": 1444.4,
+        "0.2": 1440.8,
+        "0.5": 1397.3,
+        "1": 1287.4,
+        "2": 1082.8,
+        "5": 989.6,
+        "10": 853.97,
+        "20": 756.04
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "later": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "raw_peak_over_91.44": 15.817,
+       "raw_peak_over_rho_c0_U": 1.0841
+      },
+      "area": {
+       "raw_peak_mb": 1237.9,
+       "peak_window_complete": false,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1237.9,
+        "0.1": 1236.7,
+        "0.2": 1234.2,
+        "0.5": 1204.3,
+        "1": 1127.6,
+        "2": 997.14,
+        "5": 897.69,
+        "10": 755.23,
+        "20": 665.35
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 1237.9,
+        "lower_bound": true
+       },
+       "impulse": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "later": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "raw_peak_over_91.44": 13.538,
+       "raw_peak_over_rho_c0_U": 0.92793
+      }
+     },
+     "arrival_s": 0.44225,
+     "recorded_after_arrival_ms": 5.659,
+     "probe": "area",
+     "impulse": {
+      "verdict": "not scored",
+      "reason": "record ends before 88 ms"
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 1237.9,
+      "lower_bound": true
+     },
+     "later": {
+      "verdict": "not scored",
+      "reason": "record ends before 88 ms"
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "3090_0/dp5_c50_p1e-6",
+     "history": "validation/runs/M1-021/histories/3090_0__dp5_c50_p1e-6_s1.csv.gz",
+     "stopped": false,
+     "front": {
+      "verdict": "pass",
+      "speed": 1.623,
+      "reached_wall": true,
+      "source": "recorded, validation/runs/M1-021/summary.json"
+     },
+     "last_sample_s": 0.56003,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 1339.4,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1339.4,
+        "0.1": 1338.7,
+        "0.2": 1337.4,
+        "0.5": 1322.9,
+        "1": 1292.3,
+        "2": 1202.0,
+        "5": 784.03,
+        "10": 672.62,
+        "20": 384.63
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 3.3713,
+        "a_in_range": true,
+        "rt_ms": 1.7025,
+        "st_ms": 3.3867,
+        "b_mb_s": 10.161,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": true
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.7587,
+        "share_inside_band": 0.0,
+        "from_30ms": 1.3995
+       },
+       "raw_peak_over_91.44": 14.648,
+       "raw_peak_over_rho_c0_U": 1.004
+      },
+      "area": {
+       "raw_peak_mb": 1281.0,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1281.0,
+        "0.1": 1280.2,
+        "0.2": 1278.6,
+        "0.5": 1259.4,
+        "1": 1218.2,
+        "2": 1149.3,
+        "5": 793.83,
+        "10": 653.26,
+        "20": 379.43
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 1281.0,
+        "lower_bound": false
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 3.2673,
+        "a_in_range": true,
+        "rt_ms": 1.5936,
+        "st_ms": 3.6287,
+        "b_mb_s": 10.22,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": true
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.7897,
+        "share_inside_band": 0.0,
+        "from_30ms": 1.4266
+       },
+       "raw_peak_over_91.44": 14.01,
+       "raw_peak_over_rho_c0_U": 0.96024
+      }
+     },
+     "arrival_s": 0.44331,
+     "recorded_after_arrival_ms": 116.72,
+     "probe": "area",
+     "impulse": {
+      "verdict": "fail",
+      "a_mb_s": 3.2673,
+      "a_in_range": true,
+      "rt_ms": 1.5936,
+      "st_ms": 3.6287,
+      "b_mb_s": 10.22,
+      "b_in_range": false,
+      "b_in_fig20_envelope": false,
+      "cancellation": true
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 1281.0,
+      "lower_bound": false
+     },
+     "later": {
+      "verdict": "fail",
+      "mean_over_measured_median": 1.7897,
+      "share_inside_band": 0.0,
+      "from_30ms": 1.4266
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "3090_0/dp5_c50_p2e-5",
+     "history": "validation/runs/M1-021/histories/3090_0__dp5_c50_p2e-5_s1.csv.gz",
+     "stopped": true,
+     "front": {
+      "verdict": "not scored",
+      "reason": "record ends before the front reaches the wall",
+      "partial_speed": 1.6481
+     },
+     "last_sample_s": 0.44723,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 1206.8,
+       "peak_window_complete": false,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1206.8,
+        "0.1": 1206.3,
+        "0.2": 1205.4,
+        "0.5": 1194.3,
+        "1": 1168.2,
+        "2": 1135.8,
+        "5": 1110.7,
+        "10": 771.48,
+        "20": 771.48
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "later": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "raw_peak_over_91.44": 13.198,
+       "raw_peak_over_rho_c0_U": 0.90458
+      },
+      "area": {
+       "raw_peak_mb": 1248.3,
+       "peak_window_complete": false,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1248.3,
+        "0.1": 1247.9,
+        "0.2": 1247.1,
+        "0.5": 1236.9,
+        "1": 1211.4,
+        "2": 1144.0,
+        "5": 1108.0,
+        "10": 721.16,
+        "20": 721.16
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 1248.3,
+        "lower_bound": true
+       },
+       "impulse": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "later": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "raw_peak_over_91.44": 13.652,
+       "raw_peak_over_rho_c0_U": 0.9357
+      }
+     },
+     "arrival_s": 0.44263,
+     "recorded_after_arrival_ms": 4.6022,
+     "probe": "area",
+     "impulse": {
+      "verdict": "not scored",
+      "reason": "record ends before 88 ms"
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 1248.3,
+      "lower_bound": true
+     },
+     "later": {
+      "verdict": "not scored",
+      "reason": "record ends before 88 ms"
+     },
+     "verdict": "fail"
+    }
+   ]
+  },
+  {
+   "name": "dp333_c50",
+   "item": "M1-021",
+   "scheme": "limiter_delta_shift_pairnn_tc0",
+   "spacing_m": 0.0033333,
+   "c0_m_s": 50.0,
+   "runs": 7,
+   "stopped": 3,
+   "reached_impact": 7,
+   "cover_88ms": 4,
+   "front_speed": {
+    "n": 4,
+    "min": 1.6617,
+    "median": 1.6629,
+    "max": 1.6665,
+    "inside": 4
+   },
+   "probes": {
+    "line": {
+     "impulse_a_mb_s": {
+      "n": 4,
+      "min": 2.2601,
+      "median": 2.532,
+      "max": 3.0989,
+      "inside": 4
+     },
+     "impulse_b_mb_s": {
+      "n": 4,
+      "min": 8.9895,
+      "median": 9.0828,
+      "max": 9.935,
+      "inside": 0
+     },
+     "impulse_b_inside_fig20_envelope": 0,
+     "later_mean_over_measured_median": {
+      "n": 4,
+      "min": 1.5632,
+      "median": 1.5861,
+      "max": 1.6286,
+      "inside": 0
+     },
+     "later_share_inside_band": {
+      "n": 4,
+      "min": 0.0,
+      "median": 0.025932,
+      "max": 0.082751
+     },
+     "later_from_30ms": {
+      "n": 4,
+      "min": 1.3205,
+      "median": 1.3578,
+      "max": 1.3711
+     },
+     "raw_peak_mb_complete_window": {
+      "n": 4,
+      "min": 1047.0,
+      "median": 1122.0,
+      "max": 1172.7
+     },
+     "raw_peak_mb_lower_bounds": {
+      "n": 3,
+      "min": 1149.9,
+      "median": 1232.7,
+      "max": 1337.3
+     },
+     "raw_peak_over_rho_c0_U": {
+      "n": 4,
+      "min": 0.78481,
+      "median": 0.84101,
+      "max": 0.87903
+     },
+     "peak_mb_by_mean_width_ms": {
+      "0.05": {
+       "n": 4,
+       "min": 1046.4,
+       "median": 1120.8,
+       "max": 1171.9
+      },
+      "0.1": {
+       "n": 4,
+       "min": 1045.1,
+       "median": 1118.5,
+       "max": 1170.4
+      },
+      "0.2": {
+       "n": 4,
+       "min": 1040.7,
+       "median": 1111.7,
+       "max": 1165.4
+      },
+      "0.5": {
+       "n": 4,
+       "min": 1009.3,
+       "median": 1080.9,
+       "max": 1131.3
+      },
+      "1": {
+       "n": 4,
+       "min": 962.33,
+       "median": 1011.0,
+       "max": 1061.9
+      },
+      "2": {
+       "n": 4,
+       "min": 903.18,
+       "median": 930.06,
+       "max": 939.25
+      },
+      "5": {
+       "n": 4,
+       "min": 690.32,
+       "median": 714.53,
+       "max": 740.14
+      },
+      "10": {
+       "n": 4,
+       "min": 462.13,
+       "median": 507.51,
+       "max": 620.39
+      },
+      "20": {
+       "n": 4,
+       "min": 329.81,
+       "median": 343.0,
+       "max": 408.76
+      }
+     },
+     "verdicts": {
+      "impulse": {
+       "verdict": "fail",
+       "n": 4,
+       "cancellation": true
+      },
+      "later": {
+       "verdict": "fail",
+       "n": 4
+      },
+      "area_peak": {
+       "verdict": "not scored",
+       "reason": "no sensor-area probe"
+      }
+     }
+    },
+    "area": {
+     "impulse_a_mb_s": {
+      "n": 4,
+      "min": 1.4133,
+      "median": 1.525,
+      "max": 2.0468,
+      "inside": 0
+     },
+     "impulse_b_mb_s": {
+      "n": 4,
+      "min": 7.8049,
+      "median": 8.3469,
+      "max": 9.0143,
+      "inside": 0
+     },
+     "impulse_b_inside_fig20_envelope": 0,
+     "later_mean_over_measured_median": {
+      "n": 4,
+      "min": 1.5358,
+      "median": 1.5783,
+      "max": 1.6466,
+      "inside": 0
+     },
+     "later_share_inside_band": {
+      "n": 4,
+      "min": 0.0,
+      "median": 0.0071387,
+      "max": 0.12238
+     },
+     "later_from_30ms": {
+      "n": 4,
+      "min": 1.3102,
+      "median": 1.3512,
+      "max": 1.3817
+     },
+     "raw_peak_mb_complete_window": {
+      "n": 4,
+      "min": 1154.9,
+      "median": 1280.4,
+      "max": 1408.2
+     },
+     "raw_peak_mb_lower_bounds": {
+      "n": 3,
+      "min": 1087.2,
+      "median": 1191.5,
+      "max": 1745.5
+     },
+     "raw_peak_over_rho_c0_U": {
+      "n": 4,
+      "min": 0.86568,
+      "median": 0.95976,
+      "max": 1.0555
+     },
+     "peak_mb_by_mean_width_ms": {
+      "0.05": {
+       "n": 4,
+       "min": 1153.8,
+       "median": 1279.0,
+       "max": 1406.9
+      },
+      "0.1": {
+       "n": 4,
+       "min": 1151.6,
+       "median": 1276.2,
+       "max": 1404.3
+      },
+      "0.2": {
+       "n": 4,
+       "min": 1143.9,
+       "median": 1266.5,
+       "max": 1395.6
+      },
+      "0.5": {
+       "n": 4,
+       "min": 1087.3,
+       "median": 1203.2,
+       "max": 1336.8
+      },
+      "1": {
+       "n": 4,
+       "min": 946.85,
+       "median": 1040.2,
+       "max": 1161.1
+      },
+      "2": {
+       "n": 4,
+       "min": 682.63,
+       "median": 757.55,
+       "max": 843.55
+      },
+      "5": {
+       "n": 4,
+       "min": 410.23,
+       "median": 481.44,
+       "max": 585.38
+      },
+      "10": {
+       "n": 4,
+       "min": 319.03,
+       "median": 346.17,
+       "max": 415.19
+      },
+      "20": {
+       "n": 4,
+       "min": 229.47,
+       "median": 268.35,
+       "max": 310.38
+      }
+     },
+     "verdicts": {
+      "impulse": {
+       "verdict": "fail",
+       "n": 4,
+       "cancellation": false
+      },
+      "later": {
+       "verdict": "fail",
+       "n": 4
+      },
+      "area_peak": {
+       "verdict": "fail",
+       "n": 4,
+       "lower_bounds_above_band": 3
+      }
+     }
+    }
+   },
+   "probe_for_verdicts": "area",
+   "scores": {
+    "front": {
+     "verdict": "pass",
+     "n": 4
+    },
+    "impulse": {
+     "verdict": "fail",
+     "n": 4,
+     "cancellation": false
+    },
+    "area_peak": {
+     "verdict": "fail",
+     "n": 4,
+     "lower_bounds_above_band": 3
+    },
+    "later": {
+     "verdict": "fail",
+     "n": 4
+    }
+   },
+   "verdict": "fail",
+   "per_run": [
+    {
+     "run": "3090_0/dp333_c50_m1e-5",
+     "history": "validation/runs/M1-021/histories/3090_0__dp333_c50_m1e-5_s1.csv.gz",
+     "stopped": false,
+     "front": {
+      "verdict": "pass",
+      "speed": 1.6665,
+      "reached_wall": true,
+      "source": "recorded, validation/runs/M1-021/summary.json"
+     },
+     "last_sample_s": 0.56001,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 1155.2,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1154.3,
+        "0.1": 1152.5,
+        "0.2": 1146.3,
+        "0.5": 1102.0,
+        "1": 1016.5,
+        "2": 926.31,
+        "5": 740.14,
+        "10": 620.39,
+        "20": 408.76
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 3.0989,
+        "a_in_range": true,
+        "rt_ms": 3.0912,
+        "st_ms": 0.97978,
+        "b_mb_s": 9.935,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": true
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.6286,
+        "share_inside_band": 0.022436,
+        "from_30ms": 1.3694
+       },
+       "raw_peak_over_91.44": 12.633,
+       "raw_peak_over_rho_c0_U": 0.8659
+      },
+      "area": {
+       "raw_peak_mb": 1167.0,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1165.9,
+        "0.1": 1163.7,
+        "0.2": 1156.2,
+        "0.5": 1107.8,
+        "1": 991.71,
+        "2": 843.55,
+        "5": 465.64,
+        "10": 415.19,
+        "20": 310.38
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 1167.0,
+        "lower_bound": false
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 2.0468,
+        "a_in_range": false,
+        "rt_ms": 0.99104,
+        "st_ms": 2.8714,
+        "b_mb_s": 9.0143,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": false
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.6466,
+        "share_inside_band": 0.014277,
+        "from_30ms": 1.3641
+       },
+       "raw_peak_over_91.44": 12.763,
+       "raw_peak_over_rho_c0_U": 0.87478
+      }
+     },
+     "arrival_s": 0.43442,
+     "recorded_after_arrival_ms": 125.59,
+     "probe": "area",
+     "impulse": {
+      "verdict": "fail",
+      "a_mb_s": 2.0468,
+      "a_in_range": false,
+      "rt_ms": 0.99104,
+      "st_ms": 2.8714,
+      "b_mb_s": 9.0143,
+      "b_in_range": false,
+      "b_in_fig20_envelope": false,
+      "cancellation": false
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 1167.0,
+      "lower_bound": false
+     },
+     "later": {
+      "verdict": "fail",
+      "mean_over_measured_median": 1.6466,
+      "share_inside_band": 0.014277,
+      "from_30ms": 1.3641
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "3090_0/dp333_c50_m1e-6",
+     "history": "validation/runs/M1-021/histories/3090_0__dp333_c50_m1e-6_s1.csv.gz",
+     "stopped": true,
+     "front": {
+      "verdict": "not scored",
+      "reason": "record ends before the front reaches the wall",
+      "partial_speed": 1.6656
+     },
+     "last_sample_s": 0.4386,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 1232.7,
+       "peak_window_complete": false,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1232.2,
+        "0.1": 1231.3,
+        "0.2": 1228.2,
+        "0.5": 1205.5,
+        "1": 1133.5,
+        "2": 1029.8,
+        "5": 721.12,
+        "10": 690.43,
+        "20": 690.43
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "later": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "raw_peak_over_91.44": 13.481,
+       "raw_peak_over_rho_c0_U": 0.92398
+      },
+      "area": {
+       "raw_peak_mb": 1191.5,
+       "peak_window_complete": false,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1190.5,
+        "0.1": 1188.6,
+        "0.2": 1182.0,
+        "0.5": 1139.8,
+        "1": 1095.4,
+        "2": 1076.4,
+        "5": 820.39,
+        "10": 785.6,
+        "20": 785.6
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 1191.5,
+        "lower_bound": true
+       },
+       "impulse": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "later": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "raw_peak_over_91.44": 13.031,
+       "raw_peak_over_rho_c0_U": 0.89313
+      }
+     },
+     "arrival_s": 0.43599,
+     "recorded_after_arrival_ms": 2.6136,
+     "probe": "area",
+     "impulse": {
+      "verdict": "not scored",
+      "reason": "record ends before 88 ms"
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 1191.5,
+      "lower_bound": true
+     },
+     "later": {
+      "verdict": "not scored",
+      "reason": "record ends before 88 ms"
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "3090_0/dp333_c50_nom",
+     "history": "validation/runs/M1-021/histories/3090_0__dp333_c50_nom_s1.csv.gz",
+     "stopped": false,
+     "front": {
+      "verdict": "pass",
+      "speed": 1.6621,
+      "reached_wall": true,
+      "source": "recorded, validation/runs/M1-021/summary.json"
+     },
+     "last_sample_s": 0.56001,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 1047.0,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1046.4,
+        "0.1": 1045.1,
+        "0.2": 1040.7,
+        "0.5": 1009.3,
+        "1": 962.33,
+        "2": 903.18,
+        "5": 703.37,
+        "10": 491.74,
+        "20": 334.46
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 2.413,
+        "a_in_range": true,
+        "rt_ms": 3.9417,
+        "st_ms": 1.0906,
+        "b_mb_s": 8.9895,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": true
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.5727,
+        "share_inside_band": 0.029429,
+        "from_30ms": 1.3462
+       },
+       "raw_peak_over_91.44": 11.45,
+       "raw_peak_over_rho_c0_U": 0.78481
+      },
+      "area": {
+       "raw_peak_mb": 1408.2,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1406.9,
+        "0.1": 1404.3,
+        "0.2": 1395.6,
+        "0.5": 1336.8,
+        "1": 1161.1,
+        "2": 796.17,
+        "5": 585.38,
+        "10": 357.04,
+        "20": 264.55
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 1408.2,
+        "lower_bound": false
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 1.6348,
+        "a_in_range": false,
+        "rt_ms": 1.0346,
+        "st_ms": 1.1802,
+        "b_mb_s": 8.2197,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": false
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.5533,
+        "share_inside_band": 0.0,
+        "from_30ms": 1.3383
+       },
+       "raw_peak_over_91.44": 15.4,
+       "raw_peak_over_rho_c0_U": 1.0555
+      }
+     },
+     "arrival_s": 0.43554,
+     "recorded_after_arrival_ms": 124.47,
+     "probe": "area",
+     "impulse": {
+      "verdict": "fail",
+      "a_mb_s": 1.6348,
+      "a_in_range": false,
+      "rt_ms": 1.0346,
+      "st_ms": 1.1802,
+      "b_mb_s": 8.2197,
+      "b_in_range": false,
+      "b_in_fig20_envelope": false,
+      "cancellation": false
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 1408.2,
+      "lower_bound": false
+     },
+     "later": {
+      "verdict": "fail",
+      "mean_over_measured_median": 1.5533,
+      "share_inside_band": 0.0,
+      "from_30ms": 1.3383
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "3090_0/dp333_c50_p1e-5",
+     "history": "validation/runs/M1-021/histories/3090_0__dp333_c50_p1e-5_s1.csv.gz",
+     "stopped": false,
+     "front": {
+      "verdict": "pass",
+      "speed": 1.6637,
+      "reached_wall": true,
+      "source": "recorded, validation/runs/M1-021/summary.json"
+     },
+     "last_sample_s": 0.56002,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 1088.8,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1087.4,
+        "0.1": 1084.5,
+        "0.2": 1077.0,
+        "0.5": 1059.9,
+        "1": 1005.5,
+        "2": 939.25,
+        "5": 725.68,
+        "10": 523.29,
+        "20": 351.54
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 2.6511,
+        "a_in_range": true,
+        "rt_ms": 0.88127,
+        "st_ms": 4.0004,
+        "b_mb_s": 9.1266,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": true
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.5632,
+        "share_inside_band": 0.082751,
+        "from_30ms": 1.3205
+       },
+       "raw_peak_over_91.44": 11.907,
+       "raw_peak_over_rho_c0_U": 0.81611
+      },
+      "area": {
+       "raw_peak_mb": 1393.8,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1392.0,
+        "0.1": 1388.6,
+        "0.2": 1376.7,
+        "0.5": 1298.6,
+        "1": 1088.7,
+        "2": 718.92,
+        "5": 410.23,
+        "10": 319.03,
+        "20": 229.47
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 1393.8,
+        "lower_bound": false
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 1.4152,
+        "a_in_range": false,
+        "rt_ms": 1.0073,
+        "st_ms": 0.87273,
+        "b_mb_s": 7.8049,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": false
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.5358,
+        "share_inside_band": 0.12238,
+        "from_30ms": 1.3102
+       },
+       "raw_peak_over_91.44": 15.242,
+       "raw_peak_over_rho_c0_U": 1.0447
+      }
+     },
+     "arrival_s": 0.43543,
+     "recorded_after_arrival_ms": 124.59,
+     "probe": "area",
+     "impulse": {
+      "verdict": "fail",
+      "a_mb_s": 1.4152,
+      "a_in_range": false,
+      "rt_ms": 1.0073,
+      "st_ms": 0.87273,
+      "b_mb_s": 7.8049,
+      "b_in_range": false,
+      "b_in_fig20_envelope": false,
+      "cancellation": false
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 1393.8,
+      "lower_bound": false
+     },
+     "later": {
+      "verdict": "fail",
+      "mean_over_measured_median": 1.5358,
+      "share_inside_band": 0.12238,
+      "from_30ms": 1.3102
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "3090_0/dp333_c50_p1e-6",
+     "history": "validation/runs/M1-021/histories/3090_0__dp333_c50_p1e-6_s1.csv.gz",
+     "stopped": true,
+     "front": {
+      "verdict": "not scored",
+      "reason": "record ends before the front reaches the wall",
+      "partial_speed": 1.6674
+     },
+     "last_sample_s": 0.43861,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 1149.9,
+       "peak_window_complete": false,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1149.1,
+        "0.1": 1147.6,
+        "0.2": 1142.5,
+        "0.5": 1108.5,
+        "1": 1061.0,
+        "2": 965.01,
+        "5": 882.91,
+        "10": 692.62,
+        "20": 692.62
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "later": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "raw_peak_over_91.44": 12.575,
+       "raw_peak_over_rho_c0_U": 0.86192
+      },
+      "area": {
+       "raw_peak_mb": 1087.2,
+       "peak_window_complete": false,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1086.6,
+        "0.1": 1085.4,
+        "0.2": 1081.1,
+        "0.5": 1052.5,
+        "1": 972.25,
+        "2": 849.94,
+        "5": 710.32,
+        "10": 540.56,
+        "20": 540.56
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 1087.2,
+        "lower_bound": true
+       },
+       "impulse": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "later": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "raw_peak_over_91.44": 11.89,
+       "raw_peak_over_rho_c0_U": 0.81495
+      }
+     },
+     "arrival_s": 0.43495,
+     "recorded_after_arrival_ms": 3.659,
+     "probe": "area",
+     "impulse": {
+      "verdict": "not scored",
+      "reason": "record ends before 88 ms"
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 1087.2,
+      "lower_bound": true
+     },
+     "later": {
+      "verdict": "not scored",
+      "reason": "record ends before 88 ms"
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "a2000_4/dp333_c50_m1.4e-5",
+     "history": "validation/runs/M1-021/histories/a2000_4__dp333_c50_m1.4e-5_s1.csv.gz",
+     "stopped": false,
+     "front": {
+      "verdict": "pass",
+      "speed": 1.6617,
+      "reached_wall": true,
+      "source": "recorded, validation/runs/M1-021/summary.json"
+     },
+     "last_sample_s": 0.56,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 1172.7,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1171.9,
+        "0.1": 1170.4,
+        "0.2": 1165.4,
+        "0.5": 1131.3,
+        "1": 1061.9,
+        "2": 933.81,
+        "5": 690.32,
+        "10": 462.13,
+        "20": 329.81
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 2.2601,
+        "a_in_range": true,
+        "rt_ms": 3.4615,
+        "st_ms": 0.89348,
+        "b_mb_s": 9.0389,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": true
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.5996,
+        "share_inside_band": 0.0,
+        "from_30ms": 1.3711
+       },
+       "raw_peak_over_91.44": 12.825,
+       "raw_peak_over_rho_c0_U": 0.87903
+      },
+      "area": {
+       "raw_peak_mb": 1154.9,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1153.8,
+        "0.1": 1151.6,
+        "0.2": 1143.9,
+        "0.5": 1087.3,
+        "1": 946.85,
+        "2": 682.63,
+        "5": 497.25,
+        "10": 335.31,
+        "20": 272.15
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 1154.9,
+        "lower_bound": false
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 1.4133,
+        "a_in_range": false,
+        "rt_ms": 1.0222,
+        "st_ms": 1.3167,
+        "b_mb_s": 8.4742,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": false
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.6033,
+        "share_inside_band": 0.0,
+        "from_30ms": 1.3817
+       },
+       "raw_peak_over_91.44": 12.63,
+       "raw_peak_over_rho_c0_U": 0.86568
+      }
+     },
+     "arrival_s": 0.43549,
+     "recorded_after_arrival_ms": 124.52,
+     "probe": "area",
+     "impulse": {
+      "verdict": "fail",
+      "a_mb_s": 1.4133,
+      "a_in_range": false,
+      "rt_ms": 1.0222,
+      "st_ms": 1.3167,
+      "b_mb_s": 8.4742,
+      "b_in_range": false,
+      "b_in_fig20_envelope": false,
+      "cancellation": false
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 1154.9,
+      "lower_bound": false
+     },
+     "later": {
+      "verdict": "fail",
+      "mean_over_measured_median": 1.6033,
+      "share_inside_band": 0.0,
+      "from_30ms": 1.3817
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "a2000_4/dp333_c50_p1.4e-5",
+     "history": "validation/runs/M1-021/histories/a2000_4__dp333_c50_p1.4e-5_s1.csv.gz",
+     "stopped": true,
+     "front": {
+      "verdict": "not scored",
+      "reason": "record ends before the front reaches the wall",
+      "partial_speed": 1.6741
+     },
+     "last_sample_s": 0.43952,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 1337.3,
+       "peak_window_complete": false,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1336.3,
+        "0.1": 1334.3,
+        "0.2": 1327.3,
+        "0.5": 1281.7,
+        "1": 1182.5,
+        "2": 942.78,
+        "5": 787.55,
+        "10": 687.42,
+        "20": 687.42
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "later": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "raw_peak_over_91.44": 14.625,
+       "raw_peak_over_rho_c0_U": 1.0024
+      },
+      "area": {
+       "raw_peak_mb": 1745.5,
+       "peak_window_complete": false,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1743.8,
+        "0.1": 1740.3,
+        "0.2": 1728.3,
+        "0.5": 1647.8,
+        "1": 1411.7,
+        "2": 872.08,
+        "5": 645.42,
+        "10": 335.98,
+        "20": 335.98
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 1745.5,
+        "lower_bound": true
+       },
+       "impulse": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms",
+        "a_mb_s": 1.6595,
+        "a_in_range": false,
+        "rt_ms": 0.94134,
+        "st_ms": 1.0268
+       },
+       "later": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "raw_peak_over_91.44": 19.089,
+       "raw_peak_over_rho_c0_U": 1.3084
+      }
+     },
+     "arrival_s": 0.43468,
+     "recorded_after_arrival_ms": 4.8409,
+     "probe": "area",
+     "impulse": {
+      "verdict": "not scored",
+      "reason": "record ends before 88 ms",
+      "a_mb_s": 1.6595,
+      "a_in_range": false,
+      "rt_ms": 0.94134,
+      "st_ms": 1.0268
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 1745.5,
+      "lower_bound": true
+     },
+     "later": {
+      "verdict": "not scored",
+      "reason": "record ends before 88 ms"
+     },
+     "verdict": "fail"
+    }
+   ]
+  },
+  {
+   "name": "dp25_c50",
+   "item": "M1-021",
+   "scheme": "limiter_delta_shift_pairnn_tc0",
+   "spacing_m": 0.0025,
+   "c0_m_s": 50.0,
+   "runs": 4,
+   "stopped": 3,
+   "reached_impact": 4,
+   "cover_88ms": 1,
+   "front_speed": {
+    "n": 1,
+    "min": 1.6847,
+    "median": 1.6847,
+    "max": 1.6847,
+    "inside": 1
+   },
+   "probes": {
+    "line": {
+     "impulse_a_mb_s": {
+      "n": 1,
+      "min": 1.6653,
+      "median": 1.6653,
+      "max": 1.6653,
+      "inside": 0
+     },
+     "impulse_b_mb_s": {
+      "n": 1,
+      "min": 8.1127,
+      "median": 8.1127,
+      "max": 8.1127,
+      "inside": 0
+     },
+     "impulse_b_inside_fig20_envelope": 0,
+     "later_mean_over_measured_median": {
+      "n": 1,
+      "min": 1.3618,
+      "median": 1.3618,
+      "max": 1.3618,
+      "inside": 0
+     },
+     "later_share_inside_band": {
+      "n": 1,
+      "min": 0.30135,
+      "median": 0.30135,
+      "max": 0.30135
+     },
+     "later_from_30ms": {
+      "n": 1,
+      "min": 1.2178,
+      "median": 1.2178,
+      "max": 1.2178
+     },
+     "raw_peak_mb_complete_window": {
+      "n": 1,
+      "min": 1140.4,
+      "median": 1140.4,
+      "max": 1140.4
+     },
+     "raw_peak_mb_lower_bounds": {
+      "n": 3,
+      "min": 1230.4,
+      "median": 1248.9,
+      "max": 1254.1
+     },
+     "raw_peak_over_rho_c0_U": {
+      "n": 1,
+      "min": 0.85485,
+      "median": 0.85485,
+      "max": 0.85485
+     },
+     "peak_mb_by_mean_width_ms": {
+      "0.05": {
+       "n": 1,
+       "min": 1140.0,
+       "median": 1140.0,
+       "max": 1140.0
+      },
+      "0.1": {
+       "n": 1,
+       "min": 1139.0,
+       "median": 1139.0,
+       "max": 1139.0
+      },
+      "0.2": {
+       "n": 1,
+       "min": 1133.5,
+       "median": 1133.5,
+       "max": 1133.5
+      },
+      "0.5": {
+       "n": 1,
+       "min": 1096.6,
+       "median": 1096.6,
+       "max": 1096.6
+      },
+      "1": {
+       "n": 1,
+       "min": 1004.6,
+       "median": 1004.6,
+       "max": 1004.6
+      },
+      "2": {
+       "n": 1,
+       "min": 776.05,
+       "median": 776.05,
+       "max": 776.05
+      },
+      "5": {
+       "n": 1,
+       "min": 637.15,
+       "median": 637.15,
+       "max": 637.15
+      },
+      "10": {
+       "n": 1,
+       "min": 410.82,
+       "median": 410.82,
+       "max": 410.82
+      },
+      "20": {
+       "n": 1,
+       "min": 322.69,
+       "median": 322.69,
+       "max": 322.69
+      }
+     },
+     "verdicts": {
+      "impulse": {
+       "verdict": "fail",
+       "n": 1,
+       "cancellation": false
+      },
+      "later": {
+       "verdict": "fail",
+       "n": 1
+      },
+      "area_peak": {
+       "verdict": "not scored",
+       "reason": "no sensor-area probe"
+      }
+     }
+    },
+    "area": {
+     "impulse_a_mb_s": {
+      "n": 1,
+      "min": 1.3484,
+      "median": 1.3484,
+      "max": 1.3484,
+      "inside": 0
+     },
+     "impulse_b_mb_s": {
+      "n": 1,
+      "min": 8.0142,
+      "median": 8.0142,
+      "max": 8.0142,
+      "inside": 0
+     },
+     "impulse_b_inside_fig20_envelope": 0,
+     "later_mean_over_measured_median": {
+      "n": 1,
+      "min": 1.3744,
+      "median": 1.3744,
+      "max": 1.3744,
+      "inside": 0
+     },
+     "later_share_inside_band": {
+      "n": 1,
+      "min": 0.31709,
+      "median": 0.31709,
+      "max": 0.31709
+     },
+     "later_from_30ms": {
+      "n": 1,
+      "min": 1.2167,
+      "median": 1.2167,
+      "max": 1.2167
+     },
+     "raw_peak_mb_complete_window": {
+      "n": 1,
+      "min": 1268.1,
+      "median": 1268.1,
+      "max": 1268.1
+     },
+     "raw_peak_mb_lower_bounds": {
+      "n": 3,
+      "min": 1087.0,
+      "median": 1227.0,
+      "max": 1265.4
+     },
+     "raw_peak_over_rho_c0_U": {
+      "n": 1,
+      "min": 0.95053,
+      "median": 0.95053,
+      "max": 0.95053
+     },
+     "peak_mb_by_mean_width_ms": {
+      "0.05": {
+       "n": 1,
+       "min": 1267.3,
+       "median": 1267.3,
+       "max": 1267.3
+      },
+      "0.1": {
+       "n": 1,
+       "min": 1265.7,
+       "median": 1265.7,
+       "max": 1265.7
+      },
+      "0.2": {
+       "n": 1,
+       "min": 1256.2,
+       "median": 1256.2,
+       "max": 1256.2
+      },
+      "0.5": {
+       "n": 1,
+       "min": 1191.8,
+       "median": 1191.8,
+       "max": 1191.8
+      },
+      "1": {
+       "n": 1,
+       "min": 1014.8,
+       "median": 1014.8,
+       "max": 1014.8
+      },
+      "2": {
+       "n": 1,
+       "min": 688.68,
+       "median": 688.68,
+       "max": 688.68
+      },
+      "5": {
+       "n": 1,
+       "min": 539.37,
+       "median": 539.37,
+       "max": 539.37
+      },
+      "10": {
+       "n": 1,
+       "min": 358.15,
+       "median": 358.15,
+       "max": 358.15
+      },
+      "20": {
+       "n": 1,
+       "min": 308.34,
+       "median": 308.34,
+       "max": 308.34
+      }
+     },
+     "verdicts": {
+      "impulse": {
+       "verdict": "fail",
+       "n": 1,
+       "cancellation": false,
+       "n_below_3": true
+      },
+      "later": {
+       "verdict": "fail",
+       "n": 1,
+       "n_below_3": true
+      },
+      "area_peak": {
+       "verdict": "fail",
+       "n": 1,
+       "lower_bounds_above_band": 3,
+       "n_below_3": true
+      }
+     }
+    }
+   },
+   "probe_for_verdicts": "area",
+   "scores": {
+    "front": {
+     "verdict": "pass",
+     "n": 1,
+     "n_below_3": true
+    },
+    "impulse": {
+     "verdict": "fail",
+     "n": 1,
+     "cancellation": false,
+     "n_below_3": true
+    },
+    "area_peak": {
+     "verdict": "fail",
+     "n": 1,
+     "lower_bounds_above_band": 3,
+     "n_below_3": true
+    },
+    "later": {
+     "verdict": "fail",
+     "n": 1,
+     "n_below_3": true
+    }
+   },
+   "verdict": "fail",
+   "per_run": [
+    {
+     "run": "3090_0/dp25_c50_m1e-6",
+     "history": "validation/runs/M1-021/histories/3090_0__dp25_c50_m1e-6_s1.csv.gz",
+     "stopped": true,
+     "front": {
+      "verdict": "not scored",
+      "reason": "record ends before the front reaches the wall",
+      "partial_speed": 1.6879
+     },
+     "last_sample_s": 0.43361,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 1254.1,
+       "peak_window_complete": false,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1253.7,
+        "0.1": 1252.8,
+        "0.2": 1247.9,
+        "0.5": 1208.1,
+        "1": 1059.9,
+        "2": 888.84,
+        "5": 714.15,
+        "10": 651.16,
+        "20": 651.16
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "later": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "raw_peak_over_91.44": 13.715,
+       "raw_peak_over_rho_c0_U": 0.94001
+      },
+      "area": {
+       "raw_peak_mb": 1087.0,
+       "peak_window_complete": false,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1086.2,
+        "0.1": 1084.5,
+        "0.2": 1074.6,
+        "0.5": 1019.4,
+        "1": 1006.4,
+        "2": 809.2,
+        "5": 571.85,
+        "10": 518.86,
+        "20": 518.86
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 1087.0,
+        "lower_bound": true
+       },
+       "impulse": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "later": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "raw_peak_over_91.44": 11.888,
+       "raw_peak_over_rho_c0_U": 0.81481
+      }
+     },
+     "arrival_s": 0.43087,
+     "recorded_after_arrival_ms": 2.7443,
+     "probe": "area",
+     "impulse": {
+      "verdict": "not scored",
+      "reason": "record ends before 88 ms"
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 1087.0,
+      "lower_bound": true
+     },
+     "later": {
+      "verdict": "not scored",
+      "reason": "record ends before 88 ms"
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "3090_0/dp25_c50_nom",
+     "history": "validation/runs/M1-021/histories/3090_0__dp25_c50_nom_s1.csv.gz",
+     "stopped": false,
+     "front": {
+      "verdict": "pass",
+      "speed": 1.6847,
+      "reached_wall": true,
+      "source": "recorded, validation/runs/M1-021/summary.json"
+     },
+     "last_sample_s": 0.56,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 1140.4,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1140.0,
+        "0.1": 1139.0,
+        "0.2": 1133.5,
+        "0.5": 1096.6,
+        "1": 1004.6,
+        "2": 776.05,
+        "5": 637.15,
+        "10": 410.82,
+        "20": 322.69
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 1.6653,
+        "a_in_range": false,
+        "rt_ms": 1.6875,
+        "st_ms": 1.2573,
+        "b_mb_s": 8.1127,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": false
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.3618,
+        "share_inside_band": 0.30135,
+        "from_30ms": 1.2178
+       },
+       "raw_peak_over_91.44": 12.472,
+       "raw_peak_over_rho_c0_U": 0.85485
+      },
+      "area": {
+       "raw_peak_mb": 1268.1,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1267.3,
+        "0.1": 1265.7,
+        "0.2": 1256.2,
+        "0.5": 1191.8,
+        "1": 1014.8,
+        "2": 688.68,
+        "5": 539.37,
+        "10": 358.15,
+        "20": 308.34
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 1268.1,
+        "lower_bound": false
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 1.3484,
+        "a_in_range": false,
+        "rt_ms": 1.0139,
+        "st_ms": 0.98651,
+        "b_mb_s": 8.0142,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": false
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.3744,
+        "share_inside_band": 0.31709,
+        "from_30ms": 1.2167
+       },
+       "raw_peak_over_91.44": 13.868,
+       "raw_peak_over_rho_c0_U": 0.95053
+      }
+     },
+     "arrival_s": 0.43172,
+     "recorded_after_arrival_ms": 128.28,
+     "probe": "area",
+     "impulse": {
+      "verdict": "fail",
+      "a_mb_s": 1.3484,
+      "a_in_range": false,
+      "rt_ms": 1.0139,
+      "st_ms": 0.98651,
+      "b_mb_s": 8.0142,
+      "b_in_range": false,
+      "b_in_fig20_envelope": false,
+      "cancellation": false
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 1268.1,
+      "lower_bound": false
+     },
+     "later": {
+      "verdict": "fail",
+      "mean_over_measured_median": 1.3744,
+      "share_inside_band": 0.31709,
+      "from_30ms": 1.2167
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "3090_0/dp25_c50_p1e-5",
+     "history": "validation/runs/M1-021/histories/3090_0__dp25_c50_p1e-5_s1.csv.gz",
+     "stopped": true,
+     "front": {
+      "verdict": "not scored",
+      "reason": "record ends before the front reaches the wall",
+      "partial_speed": 1.6879
+     },
+     "last_sample_s": 0.43396,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 1248.9,
+       "peak_window_complete": false,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1248.4,
+        "0.1": 1247.3,
+        "0.2": 1240.9,
+        "0.5": 1201.1,
+        "1": 1094.0,
+        "2": 835.16,
+        "5": 675.04,
+        "10": 652.99,
+        "20": 652.99
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms",
+        "a_mb_s": 1.6923,
+        "a_in_range": false,
+        "rt_ms": 2.1192,
+        "st_ms": 0.79124
+       },
+       "later": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "raw_peak_over_91.44": 13.658,
+       "raw_peak_over_rho_c0_U": 0.93615
+      },
+      "area": {
+       "raw_peak_mb": 1227.0,
+       "peak_window_complete": false,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1225.5,
+        "0.1": 1222.5,
+        "0.2": 1205.0,
+        "0.5": 1097.3,
+        "1": 930.47,
+        "2": 641.49,
+        "5": 526.65,
+        "10": 509.8,
+        "20": 509.8
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 1227.0,
+        "lower_bound": true
+       },
+       "impulse": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms",
+        "a_mb_s": 1.2449,
+        "a_in_range": false,
+        "rt_ms": 1.5297,
+        "st_ms": 0.65364
+       },
+       "later": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "raw_peak_over_91.44": 13.418,
+       "raw_peak_over_rho_c0_U": 0.91971
+      }
+     },
+     "arrival_s": 0.43138,
+     "recorded_after_arrival_ms": 2.5738,
+     "probe": "area",
+     "impulse": {
+      "verdict": "not scored",
+      "reason": "record ends before 88 ms",
+      "a_mb_s": 1.2449,
+      "a_in_range": false,
+      "rt_ms": 1.5297,
+      "st_ms": 0.65364
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 1227.0,
+      "lower_bound": true
+     },
+     "later": {
+      "verdict": "not scored",
+      "reason": "record ends before 88 ms"
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "3090_0/dp25_c50_p1e-6",
+     "history": "validation/runs/M1-021/histories/3090_0__dp25_c50_p1e-6_s1.csv.gz",
+     "stopped": true,
+     "front": {
+      "verdict": "not scored",
+      "reason": "record ends before the front reaches the wall",
+      "partial_speed": 1.6895
+     },
+     "last_sample_s": 0.43361,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 1230.4,
+       "peak_window_complete": false,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1229.9,
+        "0.1": 1228.9,
+        "0.2": 1222.7,
+        "0.5": 1182.8,
+        "1": 1078.7,
+        "2": 1059.1,
+        "5": 658.98,
+        "10": 658.98,
+        "20": 658.98
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "later": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "raw_peak_over_91.44": 13.456,
+       "raw_peak_over_rho_c0_U": 0.9223
+      },
+      "area": {
+       "raw_peak_mb": 1265.4,
+       "peak_window_complete": false,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1265.1,
+        "0.1": 1264.6,
+        "0.2": 1261.8,
+        "0.5": 1258.2,
+        "1": 1214.0,
+        "2": 1152.2,
+        "5": 549.19,
+        "10": 549.19,
+        "20": 549.19
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 1265.4,
+        "lower_bound": true
+       },
+       "impulse": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "later": {
+        "verdict": "not scored",
+        "reason": "record ends before 88 ms"
+       },
+       "raw_peak_over_91.44": 13.838,
+       "raw_peak_over_rho_c0_U": 0.9485
+      }
+     },
+     "arrival_s": 0.43128,
+     "recorded_after_arrival_ms": 2.3352,
+     "probe": "area",
+     "impulse": {
+      "verdict": "not scored",
+      "reason": "record ends before 88 ms"
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 1265.4,
+      "lower_bound": true
+     },
+     "later": {
+      "verdict": "not scored",
+      "reason": "record ends before 88 ms"
+     },
+     "verdict": "fail"
+    }
+   ]
+  },
+  {
+   "name": "dp5_c80",
+   "item": "M1-021",
+   "scheme": "limiter_delta_shift_pairnn_tc0",
+   "spacing_m": 0.005,
+   "c0_m_s": 80.0,
+   "runs": 7,
+   "stopped": 0,
+   "reached_impact": 7,
+   "cover_88ms": 7,
+   "front_speed": {
+    "n": 7,
+    "min": 1.6052,
+    "median": 1.6134,
+    "max": 1.6144,
+    "inside": 7
+   },
+   "probes": {
+    "line": {
+     "impulse_a_mb_s": {
+      "n": 7,
+      "min": 1.9895,
+      "median": 2.605,
+      "max": 2.9271,
+      "inside": 6
+     },
+     "impulse_b_mb_s": {
+      "n": 7,
+      "min": 6.0888,
+      "median": 8.1796,
+      "max": 9.0865,
+      "inside": 3
+     },
+     "impulse_b_inside_fig20_envelope": 0,
+     "later_mean_over_measured_median": {
+      "n": 7,
+      "min": 1.6771,
+      "median": 1.789,
+      "max": 1.8651,
+      "inside": 0
+     },
+     "later_share_inside_band": {
+      "n": 7,
+      "min": 0.0,
+      "median": 0.0,
+      "max": 0.012838
+     },
+     "later_from_30ms": {
+      "n": 7,
+      "min": 1.3298,
+      "median": 1.4445,
+      "max": 1.5759
+     },
+     "raw_peak_mb_complete_window": {
+      "n": 7,
+      "min": 1688.9,
+      "median": 2008.5,
+      "max": 2531.3
+     },
+     "raw_peak_mb_lower_bounds": {
+      "n": 0
+     },
+     "raw_peak_over_rho_c0_U": {
+      "n": 7,
+      "min": 0.79124,
+      "median": 0.94095,
+      "max": 1.1859
+     },
+     "peak_mb_by_mean_width_ms": {
+      "0.05": {
+       "n": 7,
+       "min": 1687.7,
+       "median": 2007.6,
+       "max": 2529.7
+      },
+      "0.1": {
+       "n": 7,
+       "min": 1685.1,
+       "median": 2005.8,
+       "max": 2526.6
+      },
+      "0.2": {
+       "n": 7,
+       "min": 1676.3,
+       "median": 1999.6,
+       "max": 2515.9
+      },
+      "0.5": {
+       "n": 7,
+       "min": 1609.0,
+       "median": 1951.4,
+       "max": 2436.3
+      },
+      "1": {
+       "n": 7,
+       "min": 1403.8,
+       "median": 1787.2,
+       "max": 2193.9
+      },
+      "2": {
+       "n": 7,
+       "min": 978.45,
+       "median": 1288.2,
+       "max": 1571.6
+      },
+      "5": {
+       "n": 7,
+       "min": 760.68,
+       "median": 915.38,
+       "max": 1147.9
+      },
+      "10": {
+       "n": 7,
+       "min": 191.42,
+       "median": 272.06,
+       "max": 514.56
+      },
+      "20": {
+       "n": 7,
+       "min": 144.53,
+       "median": 179.78,
+       "max": 306.89
+      }
+     },
+     "verdicts": {
+      "impulse": {
+       "verdict": "fail",
+       "n": 7,
+       "cancellation": true
+      },
+      "later": {
+       "verdict": "fail",
+       "n": 7
+      },
+      "area_peak": {
+       "verdict": "not scored",
+       "reason": "no sensor-area probe"
+      }
+     }
+    },
+    "area": {
+     "impulse_a_mb_s": {
+      "n": 7,
+      "min": 1.953,
+      "median": 2.4422,
+      "max": 2.9185,
+      "inside": 5
+     },
+     "impulse_b_mb_s": {
+      "n": 7,
+      "min": 5.9453,
+      "median": 8.5346,
+      "max": 9.5601,
+      "inside": 3
+     },
+     "impulse_b_inside_fig20_envelope": 0,
+     "later_mean_over_measured_median": {
+      "n": 7,
+      "min": 1.6042,
+      "median": 1.7823,
+      "max": 1.8242,
+      "inside": 0
+     },
+     "later_share_inside_band": {
+      "n": 7,
+      "min": 0.0,
+      "median": 0.0062824,
+      "max": 0.018301
+     },
+     "later_from_30ms": {
+      "n": 7,
+      "min": 1.3026,
+      "median": 1.4905,
+      "max": 1.5566
+     },
+     "raw_peak_mb_complete_window": {
+      "n": 7,
+      "min": 1472.5,
+      "median": 1972.6,
+      "max": 2490.6
+     },
+     "raw_peak_mb_lower_bounds": {
+      "n": 0
+     },
+     "raw_peak_over_rho_c0_U": {
+      "n": 7,
+      "min": 0.68982,
+      "median": 0.92412,
+      "max": 1.1668
+     },
+     "peak_mb_by_mean_width_ms": {
+      "0.05": {
+       "n": 7,
+       "min": 1471.5,
+       "median": 1971.7,
+       "max": 2489.3
+      },
+      "0.1": {
+       "n": 7,
+       "min": 1469.5,
+       "median": 1969.9,
+       "max": 2486.6
+      },
+      "0.2": {
+       "n": 7,
+       "min": 1462.5,
+       "median": 1963.9,
+       "max": 2477.4
+      },
+      "0.5": {
+       "n": 7,
+       "min": 1409.8,
+       "median": 1918.9,
+       "max": 2408.0
+      },
+      "1": {
+       "n": 7,
+       "min": 1248.1,
+       "median": 1781.4,
+       "max": 2194.7
+      },
+      "2": {
+       "n": 7,
+       "min": 928.7,
+       "median": 1260.5,
+       "max": 1598.2
+      },
+      "5": {
+       "n": 7,
+       "min": 641.68,
+       "median": 833.67,
+       "max": 1165.4
+      },
+      "10": {
+       "n": 7,
+       "min": 194.95,
+       "median": 447.4,
+       "max": 515.81
+      },
+      "20": {
+       "n": 7,
+       "min": 145.05,
+       "median": 249.14,
+       "max": 306.16
+      }
+     },
+     "verdicts": {
+      "impulse": {
+       "verdict": "fail",
+       "n": 7,
+       "cancellation": true
+      },
+      "later": {
+       "verdict": "fail",
+       "n": 7
+      },
+      "area_peak": {
+       "verdict": "fail",
+       "n": 7,
+       "lower_bounds_above_band": 0
+      }
+     }
+    }
+   },
+   "probe_for_verdicts": "area",
+   "scores": {
+    "front": {
+     "verdict": "pass",
+     "n": 7
+    },
+    "impulse": {
+     "verdict": "fail",
+     "n": 7,
+     "cancellation": true
+    },
+    "area_peak": {
+     "verdict": "fail",
+     "n": 7,
+     "lower_bounds_above_band": 0
+    },
+    "later": {
+     "verdict": "fail",
+     "n": 7
+    }
+   },
+   "verdict": "fail",
+   "per_run": [
+    {
+     "run": "a2000_4/dp5_c80_m1.4e-5",
+     "history": "validation/runs/M1-021/histories/a2000_4__dp5_c80_m1.4e-5_s1.csv.gz",
+     "stopped": false,
+     "front": {
+      "verdict": "pass",
+      "speed": 1.6134,
+      "reached_wall": true,
+      "source": "recorded, validation/runs/M1-021/summary.json"
+     },
+     "last_sample_s": 0.56001,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 1693.7,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1692.9,
+        "0.1": 1691.3,
+        "0.2": 1685.9,
+        "0.5": 1645.2,
+        "1": 1525.3,
+        "2": 1236.2,
+        "5": 828.23,
+        "10": 514.56,
+        "20": 248.59
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 2.9271,
+        "a_in_range": true,
+        "rt_ms": 1.9216,
+        "st_ms": 1.3269,
+        "b_mb_s": 8.5964,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": true
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.7033,
+        "share_inside_band": 0.0,
+        "from_30ms": 1.3298
+       },
+       "raw_peak_over_91.44": 18.522,
+       "raw_peak_over_rho_c0_U": 0.79346
+      },
+      "area": {
+       "raw_peak_mb": 1682.2,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1681.0,
+        "0.1": 1678.5,
+        "0.2": 1670.0,
+        "0.5": 1605.4,
+        "1": 1408.0,
+        "2": 1024.7,
+        "5": 641.68,
+        "10": 447.4,
+        "20": 249.14
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 1682.2,
+        "lower_bound": false
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 2.1059,
+        "a_in_range": false,
+        "rt_ms": 1.1952,
+        "st_ms": 1.0692,
+        "b_mb_s": 8.5346,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": false
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.6844,
+        "share_inside_band": 0.01557,
+        "from_30ms": 1.3157
+       },
+       "raw_peak_over_91.44": 18.397,
+       "raw_peak_over_rho_c0_U": 0.78808
+      }
+     },
+     "arrival_s": 0.44504,
+     "recorded_after_arrival_ms": 114.97,
+     "probe": "area",
+     "impulse": {
+      "verdict": "fail",
+      "a_mb_s": 2.1059,
+      "a_in_range": false,
+      "rt_ms": 1.1952,
+      "st_ms": 1.0692,
+      "b_mb_s": 8.5346,
+      "b_in_range": false,
+      "b_in_fig20_envelope": false,
+      "cancellation": false
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 1682.2,
+      "lower_bound": false
+     },
+     "later": {
+      "verdict": "fail",
+      "mean_over_measured_median": 1.6844,
+      "share_inside_band": 0.01557,
+      "from_30ms": 1.3157
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "a2000_4/dp5_c80_m1e-5",
+     "history": "validation/runs/M1-021/histories/a2000_4__dp5_c80_m1e-5_s1.csv.gz",
+     "stopped": false,
+     "front": {
+      "verdict": "pass",
+      "speed": 1.6144,
+      "reached_wall": true,
+      "source": "recorded, validation/runs/M1-021/summary.json"
+     },
+     "last_sample_s": 0.56001,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 1773.0,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1772.1,
+        "0.1": 1770.2,
+        "0.2": 1763.6,
+        "0.5": 1711.6,
+        "1": 1540.3,
+        "2": 1106.8,
+        "5": 807.23,
+        "10": 211.12,
+        "20": 160.68
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "pass",
+        "a_mb_s": 2.1903,
+        "a_in_range": true,
+        "rt_ms": 1.4142,
+        "st_ms": 1.063,
+        "b_mb_s": 6.6852,
+        "b_in_range": true,
+        "b_in_fig20_envelope": false,
+        "cancellation": true
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.8651,
+        "share_inside_band": 0.0,
+        "from_30ms": 1.4819
+       },
+       "raw_peak_over_91.44": 19.39,
+       "raw_peak_over_rho_c0_U": 0.83065
+      },
+      "area": {
+       "raw_peak_mb": 2261.6,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 2259.7,
+        "0.1": 2255.9,
+        "0.2": 2242.8,
+        "0.5": 2142.6,
+        "1": 1838.5,
+        "2": 1208.5,
+        "5": 833.67,
+        "10": 200.14,
+        "20": 149.07
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 2261.6,
+        "lower_bound": false
+       },
+       "impulse": {
+        "verdict": "pass",
+        "a_mb_s": 2.3272,
+        "a_in_range": true,
+        "rt_ms": 1.1059,
+        "st_ms": 0.93154,
+        "b_mb_s": 5.9453,
+        "b_in_range": true,
+        "b_in_fig20_envelope": false,
+        "cancellation": true
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.8242,
+        "share_inside_band": 0.018301,
+        "from_30ms": 1.4905
+       },
+       "raw_peak_over_91.44": 24.733,
+       "raw_peak_over_rho_c0_U": 1.0595
+      }
+     },
+     "arrival_s": 0.44547,
+     "recorded_after_arrival_ms": 114.54,
+     "probe": "area",
+     "impulse": {
+      "verdict": "pass",
+      "a_mb_s": 2.3272,
+      "a_in_range": true,
+      "rt_ms": 1.1059,
+      "st_ms": 0.93154,
+      "b_mb_s": 5.9453,
+      "b_in_range": true,
+      "b_in_fig20_envelope": false,
+      "cancellation": true
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 2261.6,
+      "lower_bound": false
+     },
+     "later": {
+      "verdict": "fail",
+      "mean_over_measured_median": 1.8242,
+      "share_inside_band": 0.018301,
+      "from_30ms": 1.4905
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "a2000_4/dp5_c80_m1e-6",
+     "history": "validation/runs/M1-021/histories/a2000_4__dp5_c80_m1e-6_s1.csv.gz",
+     "stopped": false,
+     "front": {
+      "verdict": "pass",
+      "speed": 1.612,
+      "reached_wall": true,
+      "source": "recorded, validation/runs/M1-021/summary.json"
+     },
+     "last_sample_s": 0.56002,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 2008.5,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 2007.6,
+        "0.1": 2005.8,
+        "0.2": 1999.6,
+        "0.5": 1951.4,
+        "1": 1787.2,
+        "2": 1330.3,
+        "5": 943.51,
+        "10": 309.32,
+        "20": 239.69
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 2.605,
+        "a_in_range": true,
+        "rt_ms": 1.3845,
+        "st_ms": 1.3178,
+        "b_mb_s": 8.6594,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": true
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.789,
+        "share_inside_band": 0.0,
+        "from_30ms": 1.4416
+       },
+       "raw_peak_over_91.44": 21.965,
+       "raw_peak_over_rho_c0_U": 0.94095
+      },
+      "area": {
+       "raw_peak_mb": 1838.7,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1838.1,
+        "0.1": 1836.9,
+        "0.2": 1832.7,
+        "0.5": 1801.0,
+        "1": 1695.2,
+        "2": 1339.2,
+        "5": 953.07,
+        "10": 498.26,
+        "20": 306.16
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 1838.7,
+        "lower_bound": false
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 2.6238,
+        "a_in_range": true,
+        "rt_ms": 1.4215,
+        "st_ms": 1.6814,
+        "b_mb_s": 9.5601,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": true
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.8229,
+        "share_inside_band": 0.0013657,
+        "from_30ms": 1.5011
+       },
+       "raw_peak_over_91.44": 20.108,
+       "raw_peak_over_rho_c0_U": 0.86141
+      }
+     },
+     "arrival_s": 0.44579,
+     "recorded_after_arrival_ms": 114.22,
+     "probe": "area",
+     "impulse": {
+      "verdict": "fail",
+      "a_mb_s": 2.6238,
+      "a_in_range": true,
+      "rt_ms": 1.4215,
+      "st_ms": 1.6814,
+      "b_mb_s": 9.5601,
+      "b_in_range": false,
+      "b_in_fig20_envelope": false,
+      "cancellation": true
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 1838.7,
+      "lower_bound": false
+     },
+     "later": {
+      "verdict": "fail",
+      "mean_over_measured_median": 1.8229,
+      "share_inside_band": 0.0013657,
+      "from_30ms": 1.5011
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "a2000_4/dp5_c80_nom",
+     "history": "validation/runs/M1-021/histories/a2000_4__dp5_c80_nom_s1.csv.gz",
+     "stopped": false,
+     "front": {
+      "verdict": "pass",
+      "speed": 1.6052,
+      "reached_wall": true,
+      "source": "recorded, validation/runs/M1-021/summary.json"
+     },
+     "last_sample_s": 0.56002,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 2531.3,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 2529.7,
+        "0.1": 2526.6,
+        "0.2": 2515.9,
+        "0.5": 2436.3,
+        "1": 2193.9,
+        "2": 1571.6,
+        "5": 1147.9,
+        "10": 191.42,
+        "20": 144.53
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "pass",
+        "a_mb_s": 2.9066,
+        "a_in_range": true,
+        "rt_ms": 1.1748,
+        "st_ms": 1.3237,
+        "b_mb_s": 6.0888,
+        "b_in_range": true,
+        "b_in_fig20_envelope": false,
+        "cancellation": true
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.8193,
+        "share_inside_band": 0.0035509,
+        "from_30ms": 1.5759
+       },
+       "raw_peak_over_91.44": 27.683,
+       "raw_peak_over_rho_c0_U": 1.1859
+      },
+      "area": {
+       "raw_peak_mb": 2490.6,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 2489.3,
+        "0.1": 2486.6,
+        "0.2": 2477.4,
+        "0.5": 2408.0,
+        "1": 2194.7,
+        "2": 1598.2,
+        "5": 1165.4,
+        "10": 194.95,
+        "20": 145.05
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 2490.6,
+        "lower_bound": false
+       },
+       "impulse": {
+        "verdict": "pass",
+        "a_mb_s": 2.9185,
+        "a_in_range": true,
+        "rt_ms": 1.2314,
+        "st_ms": 1.3769,
+        "b_mb_s": 6.0847,
+        "b_in_range": true,
+        "b_in_fig20_envelope": false,
+        "cancellation": true
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.8098,
+        "share_inside_band": 0.0040972,
+        "from_30ms": 1.5566
+       },
+       "raw_peak_over_91.44": 27.237,
+       "raw_peak_over_rho_c0_U": 1.1668
+      }
+     },
+     "arrival_s": 0.44592,
+     "recorded_after_arrival_ms": 114.1,
+     "probe": "area",
+     "impulse": {
+      "verdict": "pass",
+      "a_mb_s": 2.9185,
+      "a_in_range": true,
+      "rt_ms": 1.2314,
+      "st_ms": 1.3769,
+      "b_mb_s": 6.0847,
+      "b_in_range": true,
+      "b_in_fig20_envelope": false,
+      "cancellation": true
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 2490.6,
+      "lower_bound": false
+     },
+     "later": {
+      "verdict": "fail",
+      "mean_over_measured_median": 1.8098,
+      "share_inside_band": 0.0040972,
+      "from_30ms": 1.5566
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "a2000_4/dp5_c80_p1.4e-5",
+     "history": "validation/runs/M1-021/histories/a2000_4__dp5_c80_p1.4e-5_s1.csv.gz",
+     "stopped": false,
+     "front": {
+      "verdict": "pass",
+      "speed": 1.6124,
+      "reached_wall": true,
+      "source": "recorded, validation/runs/M1-021/summary.json"
+     },
+     "last_sample_s": 0.56003,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 2101.2,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 2100.0,
+        "0.1": 2097.5,
+        "0.2": 2088.8,
+        "0.5": 2021.8,
+        "1": 1807.3,
+        "2": 1288.2,
+        "5": 951.37,
+        "10": 272.06,
+        "20": 179.78
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 2.5562,
+        "a_in_range": true,
+        "rt_ms": 1.2629,
+        "st_ms": 1.1656,
+        "b_mb_s": 8.1796,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": true
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.8301,
+        "share_inside_band": 0.0,
+        "from_30ms": 1.4979
+       },
+       "raw_peak_over_91.44": 22.979,
+       "raw_peak_over_rho_c0_U": 0.9844
+      },
+      "area": {
+       "raw_peak_mb": 1972.6,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1971.7,
+        "0.1": 1969.9,
+        "0.2": 1963.9,
+        "0.5": 1918.9,
+        "1": 1781.4,
+        "2": 1385.5,
+        "5": 1012.2,
+        "10": 484.63,
+        "20": 285.78
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 1972.6,
+        "lower_bound": false
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 2.678,
+        "a_in_range": true,
+        "rt_ms": 1.2944,
+        "st_ms": 1.6886,
+        "b_mb_s": 9.2278,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": true
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.7755,
+        "share_inside_band": 0.0,
+        "from_30ms": 1.5131
+       },
+       "raw_peak_over_91.44": 21.572,
+       "raw_peak_over_rho_c0_U": 0.92412
+      }
+     },
+     "arrival_s": 0.44578,
+     "recorded_after_arrival_ms": 114.25,
+     "probe": "area",
+     "impulse": {
+      "verdict": "fail",
+      "a_mb_s": 2.678,
+      "a_in_range": true,
+      "rt_ms": 1.2944,
+      "st_ms": 1.6886,
+      "b_mb_s": 9.2278,
+      "b_in_range": false,
+      "b_in_fig20_envelope": false,
+      "cancellation": true
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 1972.6,
+      "lower_bound": false
+     },
+     "later": {
+      "verdict": "fail",
+      "mean_over_measured_median": 1.7755,
+      "share_inside_band": 0.0,
+      "from_30ms": 1.5131
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "a2000_4/dp5_c80_p1e-5",
+     "history": "validation/runs/M1-021/histories/a2000_4__dp5_c80_p1e-5_s1.csv.gz",
+     "stopped": false,
+     "front": {
+      "verdict": "pass",
+      "speed": 1.6139,
+      "reached_wall": true,
+      "source": "recorded, validation/runs/M1-021/summary.json"
+     },
+     "last_sample_s": 0.56002,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 2058.2,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 2056.9,
+        "0.1": 2054.3,
+        "0.2": 2045.6,
+        "0.5": 1979.5,
+        "1": 1791.4,
+        "2": 1373.1,
+        "5": 915.38,
+        "10": 252.56,
+        "20": 159.74
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "pass",
+        "a_mb_s": 2.8512,
+        "a_in_range": true,
+        "rt_ms": 1.8392,
+        "st_ms": 0.95983,
+        "b_mb_s": 7.645,
+        "b_in_range": true,
+        "b_in_fig20_envelope": false,
+        "cancellation": true
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.7521,
+        "share_inside_band": 0.0076482,
+        "from_30ms": 1.4445
+       },
+       "raw_peak_over_91.44": 22.509,
+       "raw_peak_over_rho_c0_U": 0.96426
+      },
+      "area": {
+       "raw_peak_mb": 2181.6,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 2180.0,
+        "0.1": 2176.7,
+        "0.2": 2165.4,
+        "0.5": 2079.3,
+        "1": 1823.9,
+        "2": 1260.5,
+        "5": 801.01,
+        "10": 199.76,
+        "20": 169.25
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 2181.6,
+        "lower_bound": false
+       },
+       "impulse": {
+        "verdict": "pass",
+        "a_mb_s": 2.4422,
+        "a_in_range": true,
+        "rt_ms": 1.3509,
+        "st_ms": 0.89901,
+        "b_mb_s": 6.5357,
+        "b_in_range": true,
+        "b_in_fig20_envelope": false,
+        "cancellation": true
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.7823,
+        "share_inside_band": 0.0062824,
+        "from_30ms": 1.4096
+       },
+       "raw_peak_over_91.44": 23.858,
+       "raw_peak_over_rho_c0_U": 1.022
+      }
+     },
+     "arrival_s": 0.44578,
+     "recorded_after_arrival_ms": 114.25,
+     "probe": "area",
+     "impulse": {
+      "verdict": "pass",
+      "a_mb_s": 2.4422,
+      "a_in_range": true,
+      "rt_ms": 1.3509,
+      "st_ms": 0.89901,
+      "b_mb_s": 6.5357,
+      "b_in_range": true,
+      "b_in_fig20_envelope": false,
+      "cancellation": true
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 2181.6,
+      "lower_bound": false
+     },
+     "later": {
+      "verdict": "fail",
+      "mean_over_measured_median": 1.7823,
+      "share_inside_band": 0.0062824,
+      "from_30ms": 1.4096
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "a2000_4/dp5_c80_p1e-6",
+     "history": "validation/runs/M1-021/histories/a2000_4__dp5_c80_p1e-6_s1.csv.gz",
+     "stopped": false,
+     "front": {
+      "verdict": "pass",
+      "speed": 1.6137,
+      "reached_wall": true,
+      "source": "recorded, validation/runs/M1-021/summary.json"
+     },
+     "last_sample_s": 0.56002,
+     "probes": {
+      "line": {
+       "raw_peak_mb": 1688.9,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1687.7,
+        "0.1": 1685.1,
+        "0.2": 1676.3,
+        "0.5": 1609.0,
+        "1": 1403.8,
+        "2": 978.45,
+        "5": 760.68,
+        "10": 510.9,
+        "20": 306.89
+       },
+       "area_peak": {
+        "verdict": "not scored",
+        "reason": "no sensor-area probe"
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 1.9895,
+        "a_in_range": false,
+        "rt_ms": 1.1577,
+        "st_ms": 1.0398,
+        "b_mb_s": 9.0865,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": false
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.6771,
+        "share_inside_band": 0.012838,
+        "from_30ms": 1.3667
+       },
+       "raw_peak_over_91.44": 18.47,
+       "raw_peak_over_rho_c0_U": 0.79124
+      },
+      "area": {
+       "raw_peak_mb": 1472.5,
+       "peak_window_complete": true,
+       "peak_mb_by_mean_width_ms": {
+        "0.05": 1471.5,
+        "0.1": 1469.5,
+        "0.2": 1462.5,
+        "0.5": 1409.8,
+        "1": 1248.1,
+        "2": 928.7,
+        "5": 694.81,
+        "10": 515.81,
+        "20": 303.45
+       },
+       "area_peak": {
+        "verdict": "fail",
+        "mb": 1472.5,
+        "lower_bound": false
+       },
+       "impulse": {
+        "verdict": "fail",
+        "a_mb_s": 1.953,
+        "a_in_range": false,
+        "rt_ms": 1.2093,
+        "st_ms": 1.1798,
+        "b_mb_s": 8.7909,
+        "b_in_range": false,
+        "b_in_fig20_envelope": false,
+        "cancellation": false
+       },
+       "later": {
+        "verdict": "fail",
+        "mean_over_measured_median": 1.6042,
+        "share_inside_band": 0.017482,
+        "from_30ms": 1.3026
+       },
+       "raw_peak_over_91.44": 16.103,
+       "raw_peak_over_rho_c0_U": 0.68982
+      }
+     },
+     "arrival_s": 0.44535,
+     "recorded_after_arrival_ms": 114.67,
+     "probe": "area",
+     "impulse": {
+      "verdict": "fail",
+      "a_mb_s": 1.953,
+      "a_in_range": false,
+      "rt_ms": 1.2093,
+      "st_ms": 1.1798,
+      "b_mb_s": 8.7909,
+      "b_in_range": false,
+      "b_in_fig20_envelope": false,
+      "cancellation": false
+     },
+     "area_peak": {
+      "verdict": "fail",
+      "mb": 1472.5,
+      "lower_bound": false
+     },
+     "later": {
+      "verdict": "fail",
+      "mean_over_measured_median": 1.6042,
+      "share_inside_band": 0.017482,
+      "from_30ms": 1.3026
+     },
+     "verdict": "fail"
+    }
+   ]
+  }
+ ]
+}

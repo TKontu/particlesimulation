@@ -6,7 +6,7 @@ Expected: 32 cell-centred particles, 0.032 kg.
 
 ## First run
 
-Requires Rust/Cargo, CUDA toolkit (`nvcc` on PATH, or set `NVCC`; tested with 12.8) and an NVIDIA GPU.
+Prerequisites: see the [top-level README](../../README.md#prerequisites).
 The build compiles `kernels/tank_fill.cu` to PTX with nvcc (`build.rs`); cudarc's driver API loads and launches it.
 
 ```sh
