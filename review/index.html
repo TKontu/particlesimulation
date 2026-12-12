@@ -18,6 +18,20 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-047-wall-density">
+      <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/114">PR #114</a>) · <a href="#r25-m1-047-wall-density">Entry link</a></small>
+      <h2>Wall rule changed in the density equation (M1-047): the false pressure at the wall is gone, but more liquid slips into the wall</h2>
+      <p>What changed since the <a href="#r25-m1-043-density-drift">last jet result</a>: that test named the wall rule as the reason why we read too much pressure at a wall. The solver now has a switch, off by default, that uses the wall&rsquo;s real speed in the density equation. The forces are unchanged. Same jet, same dam breaks, switch on (LLM-built, rules committed before the runs).</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/09b2a2dc5a03a4d645ac40a1e6a6cc162b7bbe90/validation/runs/M1-047/effect.png" alt="Left: with the switch on the particles fill the space near the wall as well as further out. Middle: the total head no longer rises towards the wall. Right: in the dam break the reading falls towards the measured value while the push stays at 0.4 of it, M1-047" style="max-width:100%;width:800px">
+      <ul>
+        <li><strong>Jet: fixed at the wall.</strong> The gap between density and spacing falls from 5.3&nbsp;% to zero (&plusmn;0.5&nbsp;%), and the extra pressure from 13&nbsp;% of stagnation to zero (&plusmn;1&nbsp;%). The wall force stays within 3&nbsp;% of the momentum of the jet.</li>
+        <li><strong>Open: liquid inside the wall.</strong> Up to 11 of 48&nbsp;000 particles are beyond the wall surface, at most 1.3&nbsp;mm deep; before it was 1. The number was still rising at the end. By the rules this &ldquo;cannot be told&rdquo;, so the switch stays off.</li>
+        <li><strong>Dam break: we read less, the push stays too small.</strong> The reading falls from 1.5&ndash;1.7 to 1.35&ndash;1.4 times the measured value, the push stays at 0.4. One of three runs stopped because a particle got too fast. The dam-break pressure check has failed and stays failed.</li>
+        <li>Still water, Couette and the tank pass as before. With the switch off the results are exactly the old ones.</li>
+      </ul>
+      <p>One run per setting, at 5&nbsp;mm only; no gear case yet. Proposal: run the jet longer and a gear case, and count the liquid in the walls, before this becomes a default. The planner decides.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/09b2a2dc5a03a4d645ac40a1e6a6cc162b7bbe90/validation/runs/M1-047/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/09b2a2dc5a03a4d645ac40a1e6a6cc162b7bbe90/validation/runs/M1-047/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/09b2a2dc5a03a4d645ac40a1e6a6cc162b7bbe90/validation/runs/M1-047/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/09b2a2dc5a03a4d645ac40a1e6a6cc162b7bbe90/validation/runs/M1-047/regressions/comparison.md">regressions</a>, <a href="https://github.com/TKontu/particlesimulation/blob/09b2a2dc5a03a4d645ac40a1e6a6cc162b7bbe90/validation/runs/M1-047/walls.csv">liquid beyond the walls over time</a>, <a href="https://github.com/TKontu/particlesimulation/blob/09b2a2dc5a03a4d645ac40a1e6a6cc162b7bbe90/validation/runs/M1-047/dam/push.csv">dam break, reading and push per state</a>, <a href="https://github.com/TKontu/particlesimulation/blob/09b2a2dc5a03a4d645ac40a1e6a6cc162b7bbe90/validation/runs/M1-047/identity.json">switch off against the old solver</a>.</p>
+    </article>
     <article id="r25-m1-024-pooled-default">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Change (<a href="https://github.com/TKontu/particlesimulation/pull/111">PR #111</a>) · <a href="#r25-m1-024-pooled-default">Entry link</a></small>
       <h2>Compact neighbour lists are now the default (M1-024), with the same results</h2>
