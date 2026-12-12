@@ -12,7 +12,7 @@ LLM-built (R25/A28 executor), not expert-reviewed. No flow here may be compared 
 
 seen: [summary.json](summary.json), [flow.png](flow.png). Rules for M1-035: [RULES.md](RULES.md).
 
-## The runs (4 mm, 132 462 particles, sound speed 100 m/s, revision ecad763, RTX A2000)
+## The runs (4 mm, 132 462 particles, sound speed 100 m/s, revision 772fbec, RTX A2000)
 
 | run | end | fastest oil | counted | returned | level near wall / behind tank, start 76.0 | checks |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -51,6 +51,8 @@ This is noted in RULES.md.
 - **Cost:** 12 bytes per liquid slot, 36 with particle shifting; nothing for cases without the block. No readback per step: count and gauges every 50 steps.
 - **Unchanged cases:** `two_body` (5280 steps) and `tank_drain` q55 (48400 steps) give identical records before and after, q55 also identical frames.
 
+The same runs before main was merged (ecad763, stored neighbour lists) gave the same results; the pooled lists of M1-024 are now the default.
+
 ## Cost of M1-035, an estimate
 
 3 simulated seconds. Particles are counted (`--init-only`), the time step is scaled from 4 mm, the speed is that of the 4 mm runs. The A2000 was shared with jobs of A17
@@ -59,10 +61,10 @@ and A25 and our own regression runs, so this is not a clean speed. Memory: 755 B
 | spacing | liquid + wall particles | steps | default scheme, FP64 | opt-in scheme, FP32 | memory |
 | --- | --- | --- | --- | --- | --- |
 | 3 mm | 0.10 + 0.16 M | 293 k | 8 h | 4 h | 0.2 GB |
-| 2 mm | 0.34 + 0.36 M | 440 k | 33 h | 17 h | 0.5 GB |
-| 1.5 mm | 0.81 + 0.64 M | 587 k | 91 h | 47 h | 1.1 GB |
+| 2 mm | 0.34 + 0.36 M | 440 k | 33 h | 16 h | 0.5 GB |
+| 1.5 mm | 0.81 + 0.64 M | 587 k | 91 h | 43 h | 1.1 GB |
 
-With the opt-in scheme: 68 h for the three spacings, and about 30 h more for seven tests of the assumptions at 3 mm. At 2 mm those would take about 120 h.
+With the opt-in scheme: 63 h for the three spacings, and about 27 h more for seven tests of the assumptions at 3 mm. At 2 mm those would take about 110 h.
 
 ## Before M1-035
 
@@ -70,8 +72,7 @@ With the opt-in scheme: 68 h for the three spacings, and about 30 h more for sev
    "does not agree" at a flow of zero. The oil layer on the disk is about 1.3 mm by the paper's formula, less than one particle at 2 mm.
 2. **The default scheme stops.** A higher limit or sound speed may only hide that the oil turns with the disk.
 3. M1-047 (wall reading) is still open, and the choice of scheme with it.
-4. Use pooled neighbour lists. This case file uses the fixed 256 entries, fine at 4 mm.
-5. Not tested: more than 0.5 s, a steady state, 3 mm and finer (only their states at rest), the return under splash.
+4. Not tested: more than 0.5 s, a steady state, 3 mm and finer (only their states at rest), the return under splash.
 
 ## Reproduce
 

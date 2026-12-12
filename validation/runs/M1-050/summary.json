@@ -2,12 +2,12 @@
  "note": "LLM-built. Smoke runs at 4 mm: no comparison with the measured flow (RULES.md).",
  "smoke_runs": {
   "default_4mm": {
-   "revision": "ecad7632c93542969b0a6460ad6dac218284a850",
+   "revision": "772fbece38e3d6e4332892525a6f5d89a83e0adb",
    "device": "NVIDIA RTX A2000 12GB",
    "steps_planned": 36667,
    "steps_done": 7100,
    "end_time_s": 0.09681730166089399,
-   "stopped": "max |u| = 10.339695494323212 m/s exceeds 0.1 c0 = 10 m/s at step 7100; first exceeding particle 26190 at step 7062: sound speed assumption broken",
+   "stopped": "max |u| = 10.339695494323212 m/s exceeds 0.1 c0 = 10 m/s at step 7100; first exceeding particle 16539 at step 7062: sound speed assumption broken",
    "checks_pass": false,
    "max_speed_m_s": 9.899469592809346,
    "speed_limit_m_s": 10.0,
@@ -85,15 +85,15 @@
    ],
    "liquid_inside_tank_end": 0,
    "highest_liquid_above_axis_mm": 110.63600000000001,
-   "elapsed_s": 361.029610728,
-   "particle_steps_per_s": 2604994.637707317,
-   "peak_memory_mib": 162.0,
+   "elapsed_s": 361.280965941,
+   "particle_steps_per_s": 2603182.2560881544,
+   "peak_memory_mib": 98.0,
    "pool_bytes_per_liquid_slot": 12,
    "dt_s": 1.3636239670548449e-05,
    "precision": "f64"
   },
   "opt_in_4mm": {
-   "revision": "ecad7632c93542969b0a6460ad6dac218284a850",
+   "revision": "772fbece38e3d6e4332892525a6f5d89a83e0adb",
    "device": "NVIDIA RTX A2000 12GB",
    "steps_planned": 36667,
    "steps_done": 36667,
@@ -176,15 +176,15 @@
    ],
    "liquid_inside_tank_end": 0,
    "highest_liquid_above_axis_mm": 8.023699999999995,
-   "elapsed_s": 958.91306209,
-   "particle_steps_per_s": 5065093.32912199,
-   "peak_memory_mib": 193.9375,
+   "elapsed_s": 886.854003153,
+   "particle_steps_per_s": 5476644.562388104,
+   "peak_memory_mib": 98.0,
    "pool_bytes_per_liquid_slot": 36,
    "dt_s": 1.3636239670548449e-05,
    "precision": "f32"
   },
   "window_low_4mm": {
-   "revision": "ecad7632c93542969b0a6460ad6dac218284a850",
+   "revision": "772fbece38e3d6e4332892525a6f5d89a83e0adb",
    "device": "NVIDIA RTX A2000 12GB",
    "steps_planned": 22000,
    "steps_done": 22000,
@@ -267,9 +267,9 @@
    ],
    "liquid_inside_tank_end": 0,
    "highest_liquid_above_axis_mm": -20.595699999999994,
-   "elapsed_s": 794.292662091,
-   "particle_steps_per_s": 3685497.97790354,
-   "peak_memory_mib": 427.1875,
+   "elapsed_s": 637.864216164,
+   "particle_steps_per_s": 4589321.560636584,
+   "peak_memory_mib": 331.125,
    "pool_bytes_per_liquid_slot": 36,
    "dt_s": 1.3636363636363637e-05,
    "precision": "f32"
@@ -291,7 +291,7 @@
   "two_gears": {
    "revision": [
     "222c85576c42091112dd9bd99bc585967a1f68f8",
-    "ecad7632c93542969b0a6460ad6dac218284a850"
+    "772fbece38e3d6e4332892525a6f5d89a83e0adb"
    ],
    "steps": [
     5280,
@@ -305,7 +305,7 @@
   "q55": {
    "revision": [
     "222c85576c42091112dd9bd99bc585967a1f68f8",
-    "ecad7632c93542969b0a6460ad6dac218284a850"
+    "772fbece38e3d6e4332892525a6f5d89a83e0adb"
    ],
    "steps": [
     48400,
@@ -332,7 +332,7 @@
     "liquid": 98731,
     "wall": 160226,
     "steps": 293336,
-    "hours_for_3_s": 4.2,
+    "hours_for_3_s": 3.9,
     "memory_gb_at_755_B": 0.2,
     "rest_check_ok": true
    },
@@ -340,7 +340,7 @@
     "liquid": 344068,
     "wall": 364146,
     "steps": 440004,
-    "hours_for_3_s": 33.2,
+    "hours_for_3_s": 33.3,
     "memory_gb_at_755_B": 0.53,
     "rest_check_ok": true
    },
@@ -348,7 +348,7 @@
     "liquid": 344068,
     "wall": 364146,
     "steps": 440004,
-    "hours_for_3_s": 17.1,
+    "hours_for_3_s": 15.8,
     "memory_gb_at_755_B": 0.53,
     "rest_check_ok": true
    },
@@ -356,7 +356,7 @@
     "liquid": 807514,
     "wall": 644499,
     "steps": 586672,
-    "hours_for_3_s": 90.8,
+    "hours_for_3_s": 90.9,
     "memory_gb_at_755_B": 1.1,
     "rest_check_ok": true
    },
@@ -364,7 +364,7 @@
     "liquid": 807514,
     "wall": 644499,
     "steps": 586672,
-    "hours_for_3_s": 46.7,
+    "hours_for_3_s": 43.2,
     "memory_gb_at_755_B": 1.1,
     "rest_check_ok": true
    }
