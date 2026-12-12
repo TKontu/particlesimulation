@@ -110,6 +110,12 @@ pub struct WcsphParams {
     /// and the EOS keep the raw pressures. None (default) is off and keeps every earlier case unchanged. Remove the
     /// option, or make it the default, when a recorded scheme decision (M1-017 proposal) settles tensile control.
     pub tensile_pressure_floor_pa: Option<f64>,
+    /// Density rate at walls (M1-047): wall pairs use the wall's prescribed velocity v_w instead of the ghost velocity,
+    /// so a particle nearing a wall gains density as fast as the spacing closes ([`wall_density_velocity`]). Forces and
+    /// wall loads keep the ghost velocity, u* keeps its pressure jump. Default off keeps every earlier case unchanged.
+    /// Remove the option, or make it the default, when a recorded scheme decision (M1-032, decision 0012) settles the
+    /// wall treatment.
+    pub wall_density_prescribed_velocity: bool,
 }
 
 /// Host oracle of the M1-017 negative-pressure cut-off: the pressure used in the momentum flux.
@@ -286,6 +292,7 @@ impl Default for WcsphParams {
             wall_pressure: WallPressure::Pair,
             wall_pressure_non_negative: false,
             tensile_pressure_floor_pa: None,
+            wall_density_prescribed_velocity: false,
         }
     }
 }
@@ -318,6 +325,28 @@ pub fn eos_density(p: f64, rho0: f64, c0: f64) -> f64 { rho0 + p / (c0 * c0) }
 /// M1-001 stationary rule −u_i. Mirrors the wall branch of `ps_wcsph_rates` in kernels/wcsph.cu.
 pub fn ghost_velocity(u_i: [f64; 3], v_w: [f64; 3]) -> [f64; 3] {
     std::array::from_fn(|d| 2.0 * v_w[d] - u_i[d])
+}
+
+/// Velocity a wall particle has in the density rate (M1-047): the prescribed v_w if `prescribed`
+/// ([`WcsphParams::wall_density_prescribed_velocity`]), else the ghost velocity `u_ghost` that the forces use.
+pub fn wall_density_velocity(prescribed: bool, v_w: [f64; 3], u_ghost: [f64; 3]) -> [f64; 3] {
+    if prescribed { v_w } else { u_ghost }
+}
+
+/// Density rate fluid i gains from one wall pair, pair wall pressure (host oracle of `ps_wcsph_rates`): 2 rho_i V_w (u_L - u*)(-dW/dr),
+/// u* = (u_L + u_R)/2 + dP/(2 rho c0). `u_w`: [`wall_density_velocity`]; `r_ij` = r_w - r_i; `dp_jump` = dP [Pa], 0 unless the wall pressure is floored.
+#[allow(clippy::too_many_arguments)]
+pub fn wall_pair_density_rate(rho_i: f64, u_i: [f64; 3], u_w: [f64; 3], r_ij: [f64; 3], v_wall: f64, h: f64, c0: f64, dp_jump: f64) -> f64 {
+    let r = (r_ij[0] * r_ij[0] + r_ij[1] * r_ij[1] + r_ij[2] * r_ij[2]).sqrt();
+    let dot = |u: [f64; 3]| (0..3).map(|k| u[k] * r_ij[k] / r).sum::<f64>();
+    let (ul, ur) = (dot(u_i), dot(u_w));
+    let ustar = 0.5 * (ul + ur) + 0.5 * dp_jump / (rho_i * c0);
+    2.0 * rho_i * v_wall * (ul - ustar) * -wendland_dw(r, h)
+}
+
+/// Addition to a run record's `wall_model` text: empty unless the density rate uses the prescribed wall velocity.
+pub fn wall_density_note(prm: &WcsphParams) -> &'static str {
+    if prm.wall_density_prescribed_velocity { "; density rate only: wall pairs use the prescribed wall velocity v_w, not the ghost velocity" } else { "" }
 }
 
 /// Per-wall-particle variant (Adami et al. 2012): u_ghost = 2 v_w − ũ with ũ the W-weighted mean of
@@ -1031,6 +1060,7 @@ impl Solver {
         let wall_pclamp: i32 = self.prm.wall_pressure_non_negative.into();
         let pfloor_on: i32 = self.prm.tensile_pressure_floor_pa.is_some().into();
         let pfloor: f64 = self.prm.tensile_pressure_floor_pa.unwrap_or(0.0);
+        let wall_vdens: i32 = self.prm.wall_density_prescribed_velocity.into();
         let p = &self.particles;
         // SAFETY: argument order/types match kernels/wcsph.cu; fluid buffers hold >= n_fluid entries,
         // positions and neighbour lists hold >= count (fluid + wall) entries.
@@ -1044,7 +1074,7 @@ impl Solver {
                 .arg(&self.wnx).arg(&self.wny).arg(&self.wnz).arg(&self.wdepth).arg(&d_floor)
                 .arg(&self.period_z).arg(&loads)
                 .arg(&wall_accel).arg(&self.wax).arg(&self.way).arg(&self.waz).arg(&self.prm.density_diffusion_delta)
-                .arg(&wall_pmode).arg(&wall_pclamp).arg(&self.pw).arg(&pfloor_on).arg(&pfloor)
+                .arg(&wall_pmode).arg(&wall_pclamp).arg(&self.pw).arg(&pfloor_on).arg(&pfloor).arg(&wall_vdens)
                 .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
             let cap;
             if let Some(x) = self.body_split.as_mut().filter(|_| by_body) {
@@ -1065,6 +1095,13 @@ impl Solver {
         let s = &gpu.stream;
         let (a, b, c) = (s.clone_dtoh(&self.ax)?, s.clone_dtoh(&self.ay)?, s.clone_dtoh(&self.az)?);
         Ok((0..self.n_fluid as usize).map(|i| [a[i], b[i], c[i]]).collect())
+    }
+
+    /// Density rates [kg/(m^3 s)] of the last rates launch (verification, tests/gpu_wall_density.rs, M1-047).
+    pub fn density_rates(&self, gpu: &Gpu) -> Result<Vec<f64>, DynErr> {
+        let mut v = gpu.stream.clone_dtoh(&self.drho)?;
+        v.truncate(self.n_fluid as usize);
+        Ok(v)
     }
 
     /// Particle shift of every fluid particle from the current positions, velocities and the last neighbour
@@ -1364,6 +1401,26 @@ mod tests {
         assert!(fluid.iter().all(|f| w.iter().all(|x| (0..3).any(|d| (x[d] - f[d]).abs() > 1e-9))));
         let dom = solver_domain(&c, 3);
         assert!(w.iter().all(|x| (0..3).all(|d| x[d] >= dom.min[d] && x[d] <= dom.max[d])));
+    }
+
+    /// M1-047 host rule: off by default and off keeps the ghost velocity; on, one wall pair gives the density rate at which its
+    /// kernel value grows, for a resting and a moving wall; the ghost velocity gives twice that; at rest both give the jump alone.
+    #[test]
+    fn wall_density_rate_rule() {
+        let d = WcsphParams::default();
+        assert!(!d.wall_density_prescribed_velocity && wall_density_note(&d).is_empty());
+        let j: WcsphParams = serde_json::from_str(r#"{"wall_density_prescribed_velocity": true}"#).unwrap();
+        assert!(j.wall_density_prescribed_velocity && wall_density_note(&j).contains("prescribed wall velocity"));
+        let (dp, h, rho, c0) = (0.005, 0.0075, 1002.0, 50.0);
+        let (u, rij, v) = ([0.3, -1.0, 0.2], [0.2 * dp, -0.9 * dp, 0.4 * dp], dp * dp * dp);
+        for vw in [[0.0; 3], [0.1, 0.4, -0.2]] {
+            let w = |t: f64| { let q: [f64; 3] = std::array::from_fn(|k| rij[k] + t * (vw[k] - u[k])); wendland((q[0] * q[0] + q[1] * q[1] + q[2] * q[2]).sqrt(), h) };
+            let want = rho * v * (w(1e-7) - w(-1e-7)) / 2e-7;
+            let rate = |on| wall_pair_density_rate(rho, u, wall_density_velocity(on, vw, ghost_velocity(u, vw)), rij, v, h, c0, 0.0);
+            assert!((rate(true) / want - 1.0).abs() < 1e-7 && (rate(false) / want - 2.0).abs() < 1e-7, "{vw:?}: {} {} {want}", rate(true), rate(false));
+        }
+        let rest = |on| wall_pair_density_rate(rho, [0.0; 3], wall_density_velocity(on, [0.0; 3], ghost_velocity([0.0; 3], [0.0; 3])), rij, v, h, c0, -2500.0);
+        assert!(rest(true) == rest(false) && rest(true) > 0.0);
     }
 
     #[test]
