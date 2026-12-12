@@ -20,7 +20,7 @@ for a, t, y in ((ax[0], "Jet: do the particles fill the space?\n(1 = as full as 
 ax[0].set_ylim(0.9, 1.01); ax[1].set_ylim(0.95, 1.2)
 D, rows = S["dam_break"], []
 for c, r in D.items():
-    if "10-88" in r["windows"]: rows.append((c, r["windows"]["10-88"]["over_measured_median"]["box_10mm"]))
+    if "10-87" in r["after"]["windows"]: rows.append((c, {k: {v: r[v]["windows"]["10-87"]["over_measured_median"]["box_10mm"][k] for v in ("before", "after")} for k in ("reading", "push")}))
 a = ax[2]
 for i, (c, q) in enumerate(rows):
     for j, k in enumerate(("reading", "push")):
@@ -32,5 +32,5 @@ for i, (c, q) in enumerate(rows):
 a.axvline(1, color=INK, lw=1, ls="--"); a.text(1.01, 0.62, "tests", fontsize=8, color=MUTED)
 a.set_yticks([-(i + j * (len(rows) + 0.6)) for j in range(2) for i in range(len(rows))], [f"{k}, {c}" for k in ("reading", "push") for c, _ in rows])
 a.grid(axis="y", visible=False); a.set(xlim=(0, 2), ylim=(-2 * len(rows) - 0.2, 0.9), xlabel="pressure / measured median")
-a.set_title("Dam break, sensor 1, 10-88 ms after arrival\n(reading = what we read, push = what the particles press)", fontsize=9, loc="left")
+a.set_title("Dam break, sensor 1, 10-87 ms after arrival\n(push = what the particles press with)", fontsize=9, loc="left")
 fig.savefig(HERE / "effect.png", dpi=110, metadata={"Software": None})

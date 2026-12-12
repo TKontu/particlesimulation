@@ -60,29 +60,34 @@ def jet():
 
 
 def dam():
+    """Before and after by the M1-042 code from the tracked tables of both. The window 10-87 is a logged departure: with the option the front arrives later and the last saved state, 0.534 s,
+    falls just short of 88 ms. The probes are saved to 0.56 s, so they are also given for the full window."""
     E = load("M1-042", "evaluate")
-    E.HERE = HERE / "dam"
-    C, recs, old, out = E.K.constants(), json.loads((HERE / "dam/runs.json").read_text()), json.loads((HERE.parent / "M1-042/summary.json").read_text())["runs"], {}
-    beyond = {c: r["fluid_beyond_a_wall_most"] for c, r in recs.items()}
-    for c, rec in recs.items():
+    C, recs, out = E.K.constants(), json.loads((HERE / "dam/runs.json").read_text()), {}
+    windows = {"0-10": (0, 10), "10-87": (10, 87), "10-88": (10, 88)}
+
+    def side(home, c):
+        E.HERE = home
         hist = E.history(c)
         hit = hist[1] > 5
-        o = out[c] = {"run": rec, "stopped": rec["rc"] != 0, "arrival_s": {"before": old[c]["arrival_s"], "after": float(hist[0][np.argmax(hit)]) if hit.any() else None}, "walls": count_word(beyond[c], 72000) if beyond[c] is not None else OPEN, "windows": {}}
-        if not hit.any(): continue
-        arr = o["arrival_s"]["after"]
+        r = {"arrival_s": float(hist[0][np.argmax(hit)]) if hit.any() else None, "windows": {}, "line_probe": {}}
         push, bal = E.table("push.csv", c), E.table("balance.csv", c)
-        if not push: continue
-        t, ser = E.series(push, C)
-        for w, (a, b) in E.WINDOWS.items():
+        if r["arrival_s"] is None or not push: return r
+        (t, ser), arr = E.series(push, C), r["arrival_s"]
+        for w, (a, b) in windows.items():
+            M = E.median(a, b)
+            if 1e3 * (hist[0][-1] - arr) >= b: r["line_probe"][w] = E.mean(1e3 * (hist[0] - arr), hist[1], a, b) / M
             if 1e3 * (min(t[-1], hist[0][-1]) - arr) < b: continue
-            M, q = E.median(a, b), E.one(t, ser, hist, arr, a, b)
-            x = 1e3 * (t - arr)
+            q, x = E.one(t, ser, hist, arr, a, b), 1e3 * (t - arr)
             k = (x >= a) & (x <= b)
-            den = float(np.mean(np.array([r["density"] for r in push if r["height_m"] == 0.01])[k]))
-            before = old[c]["windows"][w]
-            o["windows"][w] = {"measured_median_mb": M, "over_measured_median": {n: {v: {"before": before["definitions"][n][v] / M, "after": q["definitions"][n][v] / M} for v in ("reading", "push")} for n in q["definitions"]},
-                               "share_of_the_excess": {"before": before["definitions"][E.MAIN]["share"], "after": q["definitions"][E.MAIN]["share"]}, "density_10mm_box": {"before": before["density"], "after": den},
-                               "balance_40x10mm_mb": {v: {"before": before["balance"]["40x10mm"][v], "after": E.balance(bal, arr, a, b, 0.04, 0.01)[v]} for v in ("wall", "needed")}}
+            balance = E.balance(bal, arr, a, b, 0.04, 0.01)
+            r["windows"][w] = {"over_measured_median": {n: {v: d[v] / M for v in ("reading", "push")} for n, d in q["definitions"].items()}, "share_of_the_excess": q["definitions"][E.MAIN]["share"],
+                               "density_10mm_box": float(np.array([p["density"] for p in push if p["height_m"] == 0.01])[k].mean()), "balance_40x10mm_mb": {v: balance[v] for v in ("wall", "needed")}}
+        return r
+
+    for c, rec in recs.items():
+        n = rec["fluid_beyond_a_wall_most"]
+        out[c] = {"run": rec, "stopped": rec["rc"] != 0, "walls": count_word(n, 72000) if n is not None else OPEN, "before": side(HERE.parent / "M1-042", c), "after": side(HERE / "dam", c)}
     return out
 
 
