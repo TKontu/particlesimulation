@@ -18,6 +18,22 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-031-dam-break-scores">
+      <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/89">PR #89</a>) · <a href="#r25-m1-031-dam-break-scores">Entry link</a></small>
+      <h2>Dam break (M1-031): by the new scores only the front speed passes</h2>
+      <p>What changed since the last entry: one script now scores any dam-break run by decision 0012, and it was applied to the stored runs of M1-012, M1-020 and M1-021 (no new run). The definitions were committed before the scores, but most values were already known, so the choice was not blind.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/fd97003b12082b78b8302cee0d449cb9eedb64b6/validation/runs/M1-031/scores.png" alt="Front speed, two impulses, sensor-area peak and later pressure of each run against the limits, and the sensor-area peak against the width of a running mean, M1-031" style="max-width:100%;width:800px">
+      <table>
+        <tr><th>spacing, c0</th><th>complete / all runs</th><th>front speed (1.40&ndash;1.72)</th><th>impulse, paper / 88&nbsp;ms, mb&middot;s (2.12&ndash;7.67)</th><th>sensor-area peak, mb (75&ndash;131)</th><th>10&ndash;88&nbsp;ms / measured (0.92&ndash;1.13)</th></tr>
+        <tr><td>5&nbsp;mm, 50&nbsp;m/s</td><td>3 / 7</td><td>1.64 pass</td><td>3.27 / 9.36 fail</td><td>1281 fail</td><td>1.77 fail</td></tr>
+        <tr><td>3.33&nbsp;mm, 50&nbsp;m/s</td><td>4 / 7</td><td>1.66 pass</td><td>1.52 / 8.35 fail</td><td>1280 fail</td><td>1.58 fail</td></tr>
+        <tr><td>2.5&nbsp;mm, 50&nbsp;m/s</td><td>1 / 4</td><td>1.68 pass</td><td>1.35 / 8.01 fail</td><td>1268 fail</td><td>1.37 fail</td></tr>
+        <tr><td>5&nbsp;mm, 80&nbsp;m/s</td><td>7 / 7</td><td>1.61 pass</td><td>2.44 / 8.53 fail</td><td>1973 fail</td><td>1.78 fail</td></tr>
+      </table>
+      <p>Medians over the runs that cover the score, M1-021, sensor-area probe; limits in brackets. At 5&nbsp;mm the paper's impulse is in range only because a far too high peak is multiplied by a far too short pulse. The 88&nbsp;ms value shows this, so it must be in range too. The DualSPHysics run (M1-020) passes on front speed, fails on impulse and later pressure (0.80, too low), and has no sensor-area peak. The M1-012 runs stopped too early or never reached the wall, so only their front speed could be scored, for two of five: 1.52 passes, the old default scheme at 0.29 fails.</p>
+      <p>No time filter is used: no published width was found for this case. A width chosen from results would mislead, since a 20&nbsp;ms mean happens to bring one old run exactly to the measured peak. The analysis is LLM-built.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/fd97003b12082b78b8302cee0d449cb9eedb64b6/validation/runs/M1-031/NOTES.md">notes with all run sets</a>, <a href="https://github.com/TKontu/particlesimulation/blob/fd97003b12082b78b8302cee0d449cb9eedb64b6/validation/metrics/dam_break/DEFINITIONS.md">definitions</a>, <a href="https://github.com/TKontu/particlesimulation/blob/fd97003b12082b78b8302cee0d449cb9eedb64b6/validation/runs/M1-031/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/fd97003b12082b78b8302cee0d449cb9eedb64b6/validation/metrics/dam_break/dam_break_scores.py">script</a>. Next: these are the "before" values for the scheme changes of M1-032. Feedback wanted: the paper gives no limits for the 88&nbsp;ms impulse and for the 10&ndash;88&nbsp;ms mean. Are the proposed ones acceptable?</p>
+    </article>
     <article id="r25-m1-034-splash-data">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Reference data (<a href="https://github.com/TKontu/particlesimulation/pull/90">PR #90</a>) · <a href="#r25-m1-034-splash-data">Entry link</a></small>
       <h2>Splash collector (M1-034): the published test can be simulated, with four assumptions</h2>
