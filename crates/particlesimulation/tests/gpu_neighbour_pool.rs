@@ -93,11 +93,15 @@ fn gpu_pooled_overflow_and_exhaustion_are_errors() {
         other => panic!("expected exhaustion, got {other:?}"),
     }
     s.defer_overflow_check = true;
+    s.reset_pool_peak(&gpu).unwrap();
+    s.build_time_s = 0.25;
     s.update(&gpu, &dev).unwrap();
+    s.build_time_s = 0.5;
     let lone = gpu.upload(&[[0.01; 3]]).unwrap();
     s.update(&gpu, &lone).unwrap();
     assert!(matches!(s.check_overflow(&gpu), Err(NeighbourError::PoolExhausted { .. })));
     s.check_overflow(&gpu).unwrap(); // reported once, then reset
+    assert_eq!(s.pool_peak(&gpu).unwrap(), (total, 0.25)); // M1-022: the demand of a build that did not fit counts
 }
 
 /// The stored layout refuses 3M particles at 192 neighbours (MAX_LIST_ENTRIES); the pool takes them.
@@ -133,4 +137,45 @@ fn gpu_pooled_solver_state_is_bit_identical() {
         assert!(a.vel.iter().flatten().any(|v| *v != 0.0));
         assert!(a.pos == b.pos && a.vel == b.vel && a.rho == b.rho, "{precision:?}");
     }
+}
+
+/// M1-022: the run record reports the largest pool demand over ALL builds and when it occurred, not only the use at
+/// guard readbacks. Reference: the same run with a readback after every build.
+#[test]
+fn gpu_record_reports_largest_pool_demand_over_all_builds() {
+    let c: TankCase = serde_json::from_str(include_str!("../../../cases/hydrostatic/tank_h40.json")).unwrap();
+    let plan = c.plan().unwrap();
+    let gpu = Gpu::new(0).unwrap();
+    let solver = |guard: u32| {
+        let prm = WcsphParams { neighbour_pool_entries: Some(128), hydrostatic_init: false, damping_time_s: 0.0, guard_interval_steps: guard, ..Default::default() };
+        Solver::new(&gpu, &c, &plan, prm).unwrap()
+    };
+    let (steps, mut s) = (170u64, solver(1));
+    let initial: u64 = s.search.read_lists(&gpu).unwrap().iter().map(|v| v.len() as u64).sum();
+    let (mut best, mut at, mut longest, mut uses) = (0u64, 0.0f64, 0usize, vec![]);
+    for _ in 0..steps {
+        let t = s.time_s; // the positions the build of this step reads
+        s.step(&gpu).unwrap();
+        let lists = s.search.read_lists(&gpu).unwrap();
+        let total: u64 = lists.iter().map(|v| v.len() as u64).sum();
+        longest = longest.max(lists.iter().map(Vec::len).max().unwrap());
+        if total > best { (best, at) = (total, t); }
+        uses.push(total);
+    }
+    let n = s.particles.count as u64;
+    let mut s = solver(50);
+    for _ in 0..steps { s.step(&gpu).unwrap(); }
+    s.force_guard = true; // the run loops read back on the last step
+    let last = s.time_s;
+    s.step(&gpu).unwrap();
+    let r = s.timers.report(s.steps_done, s.n_fluid as u64, n, 1.0, 50, "f64")["neighbour_pool"].clone();
+    let seen = [50, 100, 150].map(|k| uses[k - 1]).into_iter().max().unwrap();
+    assert!(best > seen, "the case must peak between readbacks ({best} vs {seen})");
+    assert!(at < last);
+    assert_eq!(r["max_demand_step_builds"], best, "{r}");
+    assert_eq!(r["max_demand_step_builds_time_s"], at, "{r}");
+    assert_eq!(r["initial_build_demand"], initial, "{r}");
+    assert_eq!(r["max_demand_all_builds"], best.max(initial), "{r}");
+    assert_eq!(r["max_demand_per_particle"], best.max(initial) as f64 / n as f64, "{r}");
+    assert!(r["longest_list"].as_u64().unwrap() >= longest as u64, "{r}");
 }

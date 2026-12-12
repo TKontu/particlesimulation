@@ -1,0 +1,11 @@
+step 2724 t = 0.123818 s: stored B differs from stored A in free stack (drained in this step: [2, 2, 2]; steps with >= 2 drained so far: 2)
+  top of stack: [185, 205] vs [205, 185]
+  same set of free slots: true
+step 2739 t = 0.124500 s: stored B differs from stored A in ids by slot (drained in this step: [0, 0, 0]; steps with >= 2 drained so far: 2)
+step 2739 t = 0.124500 s: stored B differs from stored A in pos/vel/rho by slot (drained in this step: [0, 0, 0]; steps with >= 2 drained so far: 2)
+step 4269 t = 0.194045 s: pooled differs from stored A in free stack (drained in this step: [2, 2, 2]; steps with >= 2 drained so far: 18)
+  top of stack: [183, 203] vs [203, 183]
+  same set of free slots: true
+step 4352 t = 0.197818 s: pooled differs from stored A in ids by slot (drained in this step: [0, 0, 0]; steps with >= 2 drained so far: 19)
+step 4352 t = 0.197818 s: pooled differs from stored A in pos/vel/rho by slot (drained in this step: [0, 0, 0]; steps with >= 2 drained so far: 19)
+all runs differ, stop

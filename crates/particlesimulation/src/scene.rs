@@ -261,7 +261,7 @@ pub fn run(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize) -> Result<(ser
         "fluid_inside_bodies_end": inside.iter().zip(&case.bodies).map(|(x, b)| json!({"label": b.label, "inside": x.0, "deeper_than_spacing": x.1})).collect::<Vec<_>>(),
         "history_columns": ["t_s", "max_u_m_s", "moving_bodies_force_n", "housing_force_n"],
         "history": history,
-        "performance": {"elapsed_s": elapsed, "steps_per_s": d.steps as f64 / elapsed,
+        "performance": {"neighbour_pool": solver.timers.neighbour_pool.map(|u| u.report(solver.particles.count as u64)), "elapsed_s": elapsed, "steps_per_s": d.steps as f64 / elapsed,
             "peak_device_memory_mib": (mem_free_at_start.saturating_sub(mem_min)) as f64 / 1048576.0},
         "acceptance": {
             "pass": pass,

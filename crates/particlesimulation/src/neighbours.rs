@@ -137,6 +137,12 @@ pub struct NeighbourSearch {
     pool_entries: Option<u64>,
     /// Largest pool use seen at the overflow checks (entries).
     pub pool_used: u64,
+    /// Device maximum over all builds (M1-022): [largest demand in entries, time of that build (f64 bits)].
+    pool_peak: CudaSlice<u64>,
+    /// Time the next build is stamped with [s] (M1-022; set by `wcsph::Solver::step`).
+    pub build_time_s: f64,
+    /// Largest true neighbour count of a particle over all checked builds (M1-022; run record, `wcsph::Solver::step`).
+    pub longest_list: u32,
     max_count: CudaSlice<u32>,
     n: u32,
     f_hash: CudaFunction,
@@ -144,6 +150,7 @@ pub struct NeighbourSearch {
     f_bounds: CudaFunction,
     f_nb: CudaFunction,
     f_nb32: CudaFunction,
+    f_peak: CudaFunction,
     /// Wall list policy (M1-014; production caller: `wcsph::Solver`). Default [`WallLists::All`].
     pub wall_lists: WallLists,
     /// FP32 distance test (`ps_neighbours_f32`, M1-007); false: the FP64 oracle-identical test.
@@ -230,12 +237,16 @@ impl NeighbourSearch {
             pool_state: s.alloc_zeros(2)?,
             pool_entries: pool.map(|_| entries),
             pool_used: 0,
+            pool_peak: s.alloc_zeros(2)?,
+            build_time_s: 0.0,
+            longest_list: 0,
             max_count: s.alloc_zeros(1)?,
             n: 0,
             f_hash: module.load_function("ps_cell_hash")?,
             f_fill: module.load_function("ps_fill_u32")?,
             f_bounds: module.load_function("ps_cell_bounds")?,
             f_nb: module.load_function(if pool.is_some() { "ps_neighbours_pooled" } else { "ps_neighbours" })?,
+            f_peak: module.load_function("ps_pool_peak")?,
             f_nb32: module.load_function(if pool.is_some() { "ps_neighbours_pooled_f32" } else { "ps_neighbours_f32" })?,
             wall_lists: WallLists::All,
             use_f32: false,
@@ -245,6 +256,20 @@ impl NeighbourSearch {
 
     /// Pool size in entries (None: stored layout).
     pub fn pool_entries(&self) -> Option<u64> { self.pool_entries }
+
+    /// Largest pool demand [entries] over all builds since the last [`NeighbourSearch::reset_pool_peak`] and the
+    /// `build_time_s` of the first build that reached it (M1-022; production caller: `wcsph::Solver`). Includes builds
+    /// that did not fit; (0, 0.0) in the stored layout.
+    pub fn pool_peak(&self, gpu: &Gpu) -> Result<(u64, f64), NeighbourError> {
+        if self.pool_entries.is_none() { return Ok((0, 0.0)); }
+        let p = gpu.stream.clone_dtoh(&self.pool_peak)?;
+        Ok((p[0], f64::from_bits(p[1])))
+    }
+
+    /// Restart [`NeighbourSearch::pool_peak`] (production caller: `wcsph::Solver::from_particles`, after the initial build).
+    pub fn reset_pool_peak(&mut self, gpu: &Gpu) -> Result<(), NeighbourError> {
+        Ok(gpu.stream.memset_zeros(&mut self.pool_peak)?)
+    }
 
     pub fn grid_dims(&self) -> [u32; 3] { self.dims }
 
@@ -278,6 +303,7 @@ impl NeighbourSearch {
     pub fn check_overflow(&mut self, gpu: &Gpu) -> Result<(), NeighbourError> {
         let max_count = gpu.stream.clone_dtoh(&self.max_count)?[0];
         gpu.stream.memset_zeros(&mut self.max_count)?;
+        self.longest_list = self.longest_list.max(max_count);
         if max_count > self.max_neighbours {
             return Err(NeighbourError::Overflow { max_count, max_neighbours: self.max_neighbours });
         }
@@ -348,6 +374,11 @@ impl NeighbourSearch {
                 .arg(&wall_from).arg(&wall_mode);
             if let Some(entries) = &self.pool_entries { b.arg(&mut self.offsets).arg(&mut self.pool_state).arg(entries); }
             b.launch(cfg(n))?;
+            if self.pool_entries.is_some() {
+                let mut b = s.launch_builder(&self.f_peak);
+                b.arg(&self.pool_state).arg(&mut self.pool_peak).arg(&self.build_time_s);
+                b.launch(LaunchConfig { grid_dim: (1, 1, 1), block_dim: (1, 1, 1), shared_mem_bytes: 0 })?;
+            }
         }
         if let Some(t) = timers.as_deref_mut() { t.mark(&s, 3)?; }
         if self.defer_overflow_check { return Ok(()); }

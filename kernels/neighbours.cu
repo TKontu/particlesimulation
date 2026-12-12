@@ -122,6 +122,14 @@ __device__ __forceinline__ void neighbours_impl(const double *x, const double *y
     counts[i] = c;
 }
 
+// M1-022: largest pool demand over all builds, one thread per build. pool_state[0] holds the whole demand of the build
+// just done, also when it did not fit. peak[0] = largest demand, peak[1] = time of its build (bits of a double).
+extern "C" __global__ void ps_pool_peak(const unsigned long long *pool_state, unsigned long long *peak, double time) {
+    if (blockIdx.x || threadIdx.x || pool_state[0] <= peak[0]) return;
+    peak[0] = pool_state[0];
+    peak[1] = (unsigned long long)__double_as_longlong(time);
+}
+
 #define PS_NB_PARAMS const double *x, const double *y, const double *z, unsigned int n, const unsigned int *sorted_vals, \
     const unsigned int *cell_start, const unsigned int *cell_end, double ox, double oy, double oz, double cell, double cell_z, \
     double period_z, unsigned int nx, unsigned int ny, unsigned int nz, double h2, unsigned int max_nb, \

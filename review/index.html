@@ -18,6 +18,15 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-022-pooled-full-length">
+      <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (PR open, not merged) · <a href="#r25-m1-022-pooled-full-length">Entry link</a></small>
+      <h2>Pooled neighbour lists (M1-022): full-length runs fit the pool, so it can become the default</h2>
+      <p>What changed since the last entry: the compact neighbour list had only been run for a few milliseconds. It has now run a full 1.2&nbsp;s dam break and a tank drain up to its flooding stop at 2.2&nbsp;s (revision 7564190, RTX 3090, f64, LLM-built). Neither ran out of space. The largest demand in any of the four cases was 88 of 128 entries per particle.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/main/validation/runs/M1-022/pool_demand.png" alt="Left: largest pool demand per particle in four cases against the pool size of 128. Right: active particles in repeated tank-drain runs minus the first stored run" style="max-width:100%;width:800px">
+      <p>The dam break, Couette and two-gear results are the same with both list types, apart from one probe maximum that differs in its last digit. The tank drain differs by a few particles out of 14&nbsp;000, but so do two runs with the old list. When two particles drain in the same step, the GPU frees their slots in varying order. With that order fixed, both list types give bit-identical results at every step.</p>
+      <p>Proposal: make the compact list the default and keep the old one for cases that need more than 256 neighbours. It costs about 1&nbsp;% in run time here; M1-014 measured up to 7&nbsp;% on an f32 gear case. No long run above 10<sup>6</sup> particles has been made yet.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-022/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-022/comparison.json">comparison.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-022/records/dam_pooled.json">dam-break record</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-022/records/tank_pooled.json">tank record</a> (image and links resolve once the PR is merged). Feedback wanted: should the compact list become the default, and should drained slots be freed in a fixed order so that tank runs repeat exactly?</p>
+    </article>
     <article id="r25-m1-018-per-body-loads">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/67">PR #67</a>, merged) · <a href="#r25-m1-018-per-body-loads">Entry link</a></small>
       <h2>Per-body loads (M1-018): each gear now reports its own force and torque</h2>

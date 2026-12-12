@@ -1,0 +1,3 @@
+couette: 45240 fluid + 13572 wall particles (20 across the gap), dt = 2.812e-5 s, 10667 steps to t = 0.3 s, Re = 0.1000
+wrote run record validation/runs/M1-022/out/couette_stored.json
+couette acceptance: {"fluid_conserved_inside_gap":true,"pass":true,"profile_max_abs_error_over_omega_r1":0.0022949607453920905,"profile_ok":true,"profile_tolerance":0.03,"torque_ok":true,"torque_relative_error":-0.005191706965280728,"torque_tolerance":0.03}
