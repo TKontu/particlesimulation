@@ -1,0 +1,139 @@
+{
+ "rule": "sound speed >= 10 x speed scale",
+ "seen": 76,
+ "below": [
+  {
+   "file": "validation/runs/M1-011/tank_flood.json",
+   "sound_speed_m_s": 15.0,
+   "old_scale_m_s": 1.4421,
+   "corrected_scale_m_s": 1.7658,
+   "needs_m_s": 17.66
+  },
+  {
+   "file": "validation/runs/M1-032/step1/sets/A/tank_flood.json",
+   "sound_speed_m_s": 15.0,
+   "old_scale_m_s": 1.4421,
+   "corrected_scale_m_s": 1.7658,
+   "needs_m_s": 17.66
+  },
+  {
+   "file": "validation/runs/M1-032/step1/sets/B/tank_flood.json",
+   "sound_speed_m_s": 15.0,
+   "old_scale_m_s": 1.4421,
+   "corrected_scale_m_s": 1.7658,
+   "needs_m_s": 17.66
+  },
+  {
+   "file": "validation/runs/M1-032/step1/sets/C/tank_flood.json",
+   "sound_speed_m_s": 15.0,
+   "old_scale_m_s": 1.4421,
+   "corrected_scale_m_s": 1.7658,
+   "needs_m_s": 17.66
+  },
+  {
+   "file": "validation/runs/M1-054/sets/L/tank_flood.json",
+   "sound_speed_m_s": 15.0,
+   "old_scale_m_s": 1.4421,
+   "corrected_scale_m_s": 1.7658,
+   "needs_m_s": 17.66
+  },
+  {
+   "file": "validation/runs/M1-054/sets/LDF/tank_flood.json",
+   "sound_speed_m_s": 15.0,
+   "old_scale_m_s": 1.4421,
+   "corrected_scale_m_s": 1.7658,
+   "needs_m_s": 17.66
+  },
+  {
+   "file": "validation/runs/M1-054/sets/LDN/tank_flood.json",
+   "sound_speed_m_s": 15.0,
+   "old_scale_m_s": 1.4421,
+   "corrected_scale_m_s": 1.7658,
+   "needs_m_s": 17.66
+  },
+  {
+   "file": "validation/runs/M1-054/sets/LDNF/tank_flood.json",
+   "sound_speed_m_s": 15.0,
+   "old_scale_m_s": 1.4421,
+   "corrected_scale_m_s": 1.7658,
+   "needs_m_s": 17.66
+  },
+  {
+   "file": "validation/runs/M1-054/sets/LDS/tank_flood.json",
+   "sound_speed_m_s": 15.0,
+   "old_scale_m_s": 1.4421,
+   "corrected_scale_m_s": 1.7658,
+   "needs_m_s": 17.66
+  },
+  {
+   "file": "validation/runs/M1-054/sets/LDSF/tank_flood.json",
+   "sound_speed_m_s": 15.0,
+   "old_scale_m_s": 1.4421,
+   "corrected_scale_m_s": 1.7658,
+   "needs_m_s": 17.66
+  },
+  {
+   "file": "validation/runs/M1-054/sets/LDSN/tank_flood.json",
+   "sound_speed_m_s": 15.0,
+   "old_scale_m_s": 1.4421,
+   "corrected_scale_m_s": 1.7658,
+   "needs_m_s": 17.66
+  },
+  {
+   "file": "validation/runs/M1-054/sets/LDSNF/tank_flood.json",
+   "sound_speed_m_s": 15.0,
+   "old_scale_m_s": 1.4421,
+   "corrected_scale_m_s": 1.7658,
+   "needs_m_s": 17.66
+  },
+  {
+   "file": "validation/runs/M1-054/sets/LF/tank_flood.json",
+   "sound_speed_m_s": 15.0,
+   "old_scale_m_s": 1.4421,
+   "corrected_scale_m_s": 1.7658,
+   "needs_m_s": 17.66
+  },
+  {
+   "file": "validation/runs/M1-054/sets/LN/tank_flood.json",
+   "sound_speed_m_s": 15.0,
+   "old_scale_m_s": 1.4421,
+   "corrected_scale_m_s": 1.7658,
+   "needs_m_s": 17.66
+  },
+  {
+   "file": "validation/runs/M1-054/sets/LNF/tank_flood.json",
+   "sound_speed_m_s": 15.0,
+   "old_scale_m_s": 1.4421,
+   "corrected_scale_m_s": 1.7658,
+   "needs_m_s": 17.66
+  },
+  {
+   "file": "validation/runs/M1-054/sets/LS/tank_flood.json",
+   "sound_speed_m_s": 15.0,
+   "old_scale_m_s": 1.4421,
+   "corrected_scale_m_s": 1.7658,
+   "needs_m_s": 17.66
+  },
+  {
+   "file": "validation/runs/M1-054/sets/LSF/tank_flood.json",
+   "sound_speed_m_s": 15.0,
+   "old_scale_m_s": 1.4421,
+   "corrected_scale_m_s": 1.7658,
+   "needs_m_s": 17.66
+  },
+  {
+   "file": "validation/runs/M1-054/sets/LSN/tank_flood.json",
+   "sound_speed_m_s": 15.0,
+   "old_scale_m_s": 1.4421,
+   "corrected_scale_m_s": 1.7658,
+   "needs_m_s": 17.66
+  },
+  {
+   "file": "validation/runs/M1-054/sets/LSNF/tank_flood.json",
+   "sound_speed_m_s": 15.0,
+   "old_scale_m_s": 1.4421,
+   "corrected_scale_m_s": 1.7658,
+   "needs_m_s": 17.66
+  }
+ ]
+}

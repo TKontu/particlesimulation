@@ -1,0 +1,52 @@
+{
+ "h = 1.3 spacings": {
+  "liquid": 0.8687,
+  "liquid, shear along the lattice diagonal": 1.1442,
+  "wall, extrapolated": 0.8687,
+  "wall, mirror": 0.8687,
+  "numerical, 0.5 mm": 0.0341,
+  "numerical, 0.25 mm": 0.0171,
+  "liquid, non-central form (2 mu V dW u_ij / r)": 0.9789,
+  "liquid, central form with the kernel gradient correction of SPHinXsys": 0.8874
+ },
+ "h = 1.5 spacings": {
+  "liquid": 0.9326,
+  "liquid, shear along the lattice diagonal": 1.1027,
+  "wall, extrapolated": 0.9326,
+  "wall, mirror": 0.9326,
+  "numerical, 0.5 mm": 0.0409,
+  "numerical, 0.25 mm": 0.0204,
+  "liquid, non-central form (2 mu V dW u_ij / r)": 1.0006,
+  "liquid, central form with the kernel gradient correction of SPHinXsys": 0.932
+ },
+ "h = 1.7 spacings": {
+  "liquid": 0.9619,
+  "liquid, shear along the lattice diagonal": 1.0512,
+  "wall, extrapolated": 0.9619,
+  "wall, mirror": 0.9619,
+  "numerical, 0.5 mm": 0.0468,
+  "numerical, 0.25 mm": 0.0234,
+  "liquid, non-central form (2 mu V dW u_ij / r)": 0.9976,
+  "liquid, central form with the kernel gradient correction of SPHinXsys": 0.9642
+ },
+ "h = 2.0 spacings": {
+  "liquid": 0.981,
+  "liquid, shear along the lattice diagonal": 1.0271,
+  "wall, extrapolated": 0.981,
+  "wall, mirror": 0.981,
+  "numerical, 0.5 mm": 0.0553,
+  "numerical, 0.25 mm": 0.0276,
+  "liquid, non-central form (2 mu V dW u_ij / r)": 0.9994,
+  "liquid, central form with the kernel gradient correction of SPHinXsys": 0.9815
+ },
+ "h = 3.0 spacings": {
+  "liquid": 0.9973,
+  "liquid, shear along the lattice diagonal": 1.004,
+  "wall, extrapolated": 0.9973,
+  "wall, mirror": 0.9973,
+  "numerical, 0.5 mm": 0.0833,
+  "numerical, 0.25 mm": 0.0416,
+  "liquid, non-central form (2 mu V dW u_ij / r)": 1.0,
+  "liquid, central form with the kernel gradient correction of SPHinXsys": 0.9973
+ }
+}
