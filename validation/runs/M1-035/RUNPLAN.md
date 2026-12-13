@@ -31,7 +31,7 @@ python3 -I validation/runs/M1-035/make_cases.py . SCHEME.json CASES --tests-at 3
 python3 -I validation/runs/M1-035/verdict.py RAW/base_*mm.json RAW/{width,length}*.json RAW/{noreturn,level,housing}_*.json --out RAW/verdict.json
 ```
 
-**The look after 0.3 s.** Did the run stop? Does the ledger close? Is the fastest oil well below the limit? Is oil inside the tank or disk? Has any oil crossed the window at 2 mm?
+**The look after 0.3 s.** Did the run stop? Does the ledger close? Is the fastest oil well below the limit? Is oil inside the tank, the disk or the housing walls? Has any oil crossed the window at 2 mm?
 Do the pictures show oil on the disk? The **planner** decides whether to go on, and records it. Do not change the scheme because of how much oil crossed.
 
 **When something breaks**

@@ -87,3 +87,7 @@ its own verdict.
   - **Q(1.5) = 0 gives U_in = 0, and the assumption tests are not needed.** Reason: the formula multiplies by Q(1.5). A base flow of zero at the spacing of the
     tests, with Q(1.5) above zero, stays "cannot be told": d is not defined.
   - **If the 3 mm run is missing or gives no flow, the assumption tests run at 2 mm.** Reason: the 3 mm run is not required, and its flow is what would allow tests at 3 mm.
+- 2026-12-13, planner (LLM), item M1-067. No run of the case long enough to give a flow exists yet, so the reason is not a simulated flow.
+  - **The housing walls get the limit the tank has:** the liquid found inside them at the end is at most 1 % of the liquid counted in the window used. The tank and the
+    housing walls are held to it separately. A record that does not say how much liquid is inside the housing walls does not count. Reason: the rules say that no particle may
+    leave the housing, but the record saw a particle leave only three spacings outside. Oil that sinks into the walls was not seen.
