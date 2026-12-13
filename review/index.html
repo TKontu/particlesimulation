@@ -18,6 +18,23 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r26-m1-077-profile-splash">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Result, step 2 of 2 · <a href="#r26-m1-077-profile-splash">Entry link</a></small>
+      <h2>The splash case with the profile like DualSPHysics (M1-077): it stops earlier than before, with oil inside the disk</h2>
+      <p>What changed since <a href="#r26-m1-074-dualsphysics-profile">step 1</a>: the profile ran on the splash case, at 4 and 2&nbsp;mm side by side on two cards. A stop was expected, because the turning ring had failed in both codes. The limits were committed before the runs.</p>
+      <p><strong>The long splash runs (M1-035) cannot start.</strong> The 2&nbsp;mm run stopped at 0.080&nbsp;s of 0.30&nbsp;s, before the disk was at full speed. Earlier variants lasted 0.145 to 0.162&nbsp;s. The 4&nbsp;mm run stopped at 0.095 of 0.15&nbsp;s.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/a59fb6372864db78140f9570e20892445c573858/validation/runs/M1-077/splash.png" alt="Cut through the disk at 80 ms, 2 mm, coloured by speed. With no-slip and shifting (M1-073) an even layer of oil rides up the disk. With the profile and in DualSPHysics the layer breaks into clumps and oil sits inside the disk" style="max-width:100%;width:1000px">
+      <ul>
+        <li><strong>Enough oil on the disk:</strong> not shown, because the run stopped. At the end 44&nbsp;% of the rim below the oil level was covered (limit 50&nbsp;%).</li>
+        <li><strong>Oil in walls:</strong> no, it does not stay out. It goes up to 3.5 spacings into the disk (limit 0.5).</li>
+        <li><strong>Clumps near the disk:</strong> 52&nbsp;% (limit 5&nbsp;%). The runs that shift particles everywhere have none.</li>
+        <li><strong>DualSPHysics does the same</strong> at that time: 48&nbsp;% clumps, oil 5.7 spacings deep, up to 14&nbsp;m/s. It has no speed limit that stops it.</li>
+        <li><strong>What drives the fast oil:</strong> at 2&nbsp;mm a particle just inside the disk surface, pushed by oil and pulled by the wall in equal parts. At 4&nbsp;mm suction, half from oil and half from the wall. The pressures are tens to hundreds of kPa; before it was a few.</li>
+      </ul>
+      <p>We had suspected that these walls pull too hard because they count their own turning. In the last 5&nbsp;ms that part is small: about 1&nbsp;% of the gain at 2&nbsp;mm. One run per spacing, LLM-built, not expert-reviewed, RTX A2000, run at 6c950f0. No flow is compared with the measured one.</p>
+      <p><strong>Next, for the planner:</strong> the numbers speak for the shifting of delta-plus SPH, on the M1-073 settings and not on top of this profile. Its control of suction does not deal with the wall. If walls like these are kept, they also need a rule against oil passing through.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/a59fb6372864db78140f9570e20892445c573858/validation/runs/M1-077/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/a59fb6372864db78140f9570e20892445c573858/validation/runs/M1-077/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/a59fb6372864db78140f9570e20892445c573858/validation/runs/M1-077/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/a59fb6372864db78140f9570e20892445c573858/validation/runs/M1-077/history.png">curves over time</a>.</p>
+    </article>
     <article id="r26-m1-074-dualsphysics-profile">
       <small><time datetime="2026-12-13">13 Dec 2026</time> · Result, step 1 of 2 (<a href="https://github.com/TKontu/particlesimulation/pull/172">PR #172</a>) · <a href="#r26-m1-074-dualsphysics-profile">Entry link</a></small>
       <h2>A whole profile like DualSPHysics (M1-074, step 1): it works on small checks, and fails the turning ring as DualSPHysics does</h2>
