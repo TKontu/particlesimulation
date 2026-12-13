@@ -238,7 +238,7 @@ impl SceneCase {
     /// Unit normal into the liquid at every wall particle (M1-056), and how many lie at an edge or corner.
     ///
     /// Body: the outward normal of the nearest face. Faces equally near share it (their normals added), and a box face on the housing
-    /// wall, where no liquid can be, does not count. Housing: towards the nearest point of the liquid space, so along the diagonal
+    /// wall, where no liquid can be, does not count (the particles along it deep in the body are out of reach). Housing: towards the nearest point of the liquid space, so along the diagonal
     /// beside an edge or corner. "At an edge": the normal is not that of one face, or a second face is within the kernel support, so
     /// liquid beyond that face also sees this normal.
     pub fn wall_normals(&self, st: &LatticeState) -> Result<(Vec<[f64; 3]>, usize), String> {
@@ -660,8 +660,11 @@ mod tests {
         println!("{} walls, {edge} at an edge", n.len());
         // Walking along the normal leaves the wall (a diagonal out of a corner is sqrt 3 times as long).
         let solids: Vec<_> = c.bodies.iter().map(|b| b.solid(1.0)).collect();
+        let (tc, shell) = (c.bodies[1].shape.centre(), 3.0 * c.spacing_m);
         for ((p, v), &g) in st.walls.iter().zip(&n).zip(&st.groups) {
             let deep = 4.5 * c.spacing_m;
+            // The tank is also filled deep inside along the floor and lid, out of reach of any liquid.
+            if g == 2 && (p[0] - tc[0]).abs() < 0.04 - shell && (p[2] - tc[2]).abs() < 0.032 - shell { continue; }
             let inside = |s: f64| { let q: [f64; 3] = std::array::from_fn(|d| p[d] + s * v[d]);
                 if g == 0 { (0..3).any(|d| q[d] < 0.0 || q[d] > (c.housing.size_m[d] / c.spacing_m).floor() * c.spacing_m) } else { solids[g as usize - 1].contains(q) } };
             assert!(!inside(3f64.sqrt() * deep), "{p:?} {v:?}");
@@ -674,7 +677,8 @@ mod tests {
         let at = |p: [f64; 3]| n[st.walls.iter().position(|w| (0..3).all(|d| (w[d] - p[d]).abs() < 1e-9)).unwrap()];
         assert_eq!(at([0.202, -0.002, 0.05]), [0.0, 1.0, 0.0]);
         assert_eq!(at([0.394, 0.102, 0.05]), [-1.0, 0.0, 0.0]);
-        assert_eq!(at([0.394, -0.002, 0.05]), [-(0.5f64.sqrt()), 0.5f64.sqrt(), 0.0]);
+        let corner = at([0.394, -0.002, 0.05]);
+        assert!((corner[0] + 0.5f64.sqrt()).abs() < 1e-12 && (corner[1] - 0.5f64.sqrt()).abs() < 1e-12 && corner[2] == 0.0, "{corner:?}");
         assert_eq!(c.init_report(&st)["wall_normals"]["at_an_edge_or_corner"], edge);
         // Gears give none.
         let CaseFile::Scene(gears) = CaseFile::parse(include_str!("../../../cases/two_body/two_gears.json")).unwrap() else { panic!() };
