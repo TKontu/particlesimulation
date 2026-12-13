@@ -81,3 +81,9 @@ its own verdict.
 - 2026-12-12, before any flow through the window of the splash case was known: a particle that enters the tank at the edge of the opening, just
   outside the rectangle, is counted one spacing behind the window. Reason: in a check with the window moved below the oil level, 20 particles
   got in there uncounted (1171 were counted). The opening in a wall of particles is up to a spacing wider than the rectangle. The flow metric includes these particles.
+- 2026-12-13, planner (LLM), before any run of the case long enough to give a flow (item M1-066). None of the reasons is a simulated flow.
+  - **The other housing size runs at 2 mm, against Q(2), also when the other tests run at 3 mm.** Reason: at 3 mm the solver refuses the case. The window would be
+    6.6 mm below the ceiling; three spacings, 9 mm, are needed.
+  - **Q(1.5) = 0 gives U_in = 0, and the assumption tests are not needed.** Reason: the formula multiplies by Q(1.5). A base flow of zero at the spacing of the
+    tests, with Q(1.5) above zero, stays "cannot be told": d is not defined.
+  - **If the 3 mm run is missing or gives no flow, the assumption tests run at 2 mm.** Reason: the 3 mm run is not required, and its flow is what would allow tests at 3 mm.

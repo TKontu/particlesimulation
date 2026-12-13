@@ -5,9 +5,9 @@ LLM-built (R25/A43 executor, item M1-066), not expert-reviewed. No simulation wa
 ## Answer
 
 - `verdict.py` turns the run records into flow, steadiness, uncertainties and one of the three words of the [rules](../M1-050/RULES.md). [RUNPLAN.md](RUNPLAN.md) says how to run M1-035.
-- **One test of the rules cannot be built: the other housing size at 3 mm.** Until the planner decides (first point below), tests at 3 mm can only end in "cannot be told".
+- **The other housing size cannot run at 3 mm:** the solver refuses the case. The planner decided that this test runs at 2 mm ([rules](../M1-050/RULES.md), Changes, 2026-12-13).
 - Nine stored 4 mm records: each "does not count", with its reasons. seen: [stored_4mm.json](stored_4mm.json). The killed and resumed run and the continued run read the same as the one that never stopped.
-- 33 tests on made-up records. `broken_versions.py` breaks the program in 60 places, one at a time; the tests catch all 60.
+- 35 tests on made-up records. `broken_versions.py` breaks the program in 65 places, one at a time; the tests catch all 65.
 
 ```sh
 python3 validation/runs/M1-035/test_verdict.py
@@ -34,15 +34,17 @@ Fields of the record under `scene`; `c` is `scene.circulation`, `case` is at the
 
 Saving, resuming and a later end work together as the README says, by the code and the M1-063 records. A run writes its record only at its end. So the plan ends the first leg at 0.3 s to have something to look at.
 
-## Open for the planner
+## Points the rules left open
+
+Points 1, 2 and 4 are decided by the planner (LLM, supervised round 43) and noted in the rules. The other readings are accepted as they are.
 
 The program names its reading of each point in its output. Unless stated, the reading is also the proposal.
 
-1. **Housing test at 3 mm.** The window must stay 9 mm below the ceiling; in the 260 mm housing it has 6.6 mm. The solver refuses the case. Lowering the axis by the 2 mm the rules allow does not help,
-   because the level must be whole layers. At 2 mm the case is fine at rest. *Proposal:* run this one test at 2 mm against Q(2). The program does not accept that yet; it needs the ruling and a small change.
-2. **A flow of zero.** The relative change of the tests is then not defined, so the answer is "cannot be told". *Proposal:* U_in = 0 when Q(1.5) = 0, since the formula multiplies by Q(1.5). Decide before the runs.
+1. **Housing test at 3 mm: decided 2026-12-13.** The window must stay 9 mm below the ceiling; in the 260 mm housing it has 6.6 mm. The solver refuses the case. Lowering the axis by the 2 mm the rules allow does not help,
+   because the level must be whole layers. The test runs at 2 mm, against Q(2).
+2. **A flow of zero: decided 2026-12-13.** Q(1.5) = 0 gives U_in = 0, and the tests are not needed.
 3. **The test without return** has no rule for U_stat, for steadiness, or for a run where 192 mL take longer than 3 s. Reading: 8 equal blocks of its own time; no steady test; go on to a later end.
-4. **The 3 mm run is missing or does not count.** It is not required, but the spacing of the tests depends on it. Reading: U_in unknown. *Proposal:* run the tests at 2 mm.
+4. **The 3 mm run is missing or does not count.** It is not required, but the spacing of the tests depends on it. Decided 2026-12-13: the tests run at 2 mm.
 5. **The level test.** Reading: the drop is the near_wall level at t = 0 minus its mean in the steady window, and the test must match it to 0.1 mm.
 6. **30 %** is taken of Q(2). The combined U_stat is the root sum of squares of the two runs.
 7. **One run steady over 1-3 s, another only over 3-5 s.** Reading: both count, each with its window named.
@@ -53,4 +55,4 @@ Smaller readings (interpolation between rows, holes in the series) are in the ou
 
 ## Checked at rest, without a device
 
-Every case of `make_cases.py` at 3 and 2 mm with `--init-only`: no liquid inside a wall and the stated level. The only one refused is `housing_3mm`. The scheme settings were not part of this check.
+Every case of `make_cases.py` at 3 and 2 mm with `--init-only`: no liquid inside a wall and the stated level. The only one refused was the housing test at 3 mm, which is no longer written. The scheme settings were not part of this check.

@@ -2,6 +2,7 @@
 """Every case of M1-035: three spacings, the assumption tests at 3 or 2 mm, and the 4 mm rehearsal. LLM-built (R25/A43).
 
 usage: python3 -I make_cases.py REPO_ROOT SCHEME.json OUT_DIR [--tests-at 3|2] [--level-drop MM]
+The housing test is always at 2 mm: the solver refuses it at 3 mm (RULES "Changes").
 SCHEME.json holds the solver settings (block wcsph) of every case. --level-drop is near_wall_drop_mm of the base run, from verdict.py; without
 it the level test is not written."""
 import argparse, copy, json, pathlib, subprocess, sys, tempfile
@@ -21,11 +22,11 @@ def build(root, scheme, tests_at=3, drop=None):
         c["scene"]["wcsph"].update(scheme)
     out = {("rehearsal_4mm" if k == "4" else f"base_{k}mm"): c for k, c in base.items()}
 
-    def test(name, change):
-        c = copy.deepcopy(base[f"{tests_at}"])
+    def test(name, change, at=tests_at):
+        c = copy.deepcopy(base[f"{at}"])
         s = c["scene"]
         change(s, s["bodies"][0]["shape"]["cylinder"], s["bodies"][1]["shape"]["box"], s["circulation"])
-        out[f"{name}_{tests_at}mm"] = c
+        out[f"{name}_{at}mm"] = c
 
     def width(w):
         return lambda s, disk, tank, circ: tank["size_m"].__setitem__(2, w)
@@ -58,7 +59,7 @@ def build(root, scheme, tests_at=3, drop=None):
     for v in (60, 90):
         test(f"length{v}", length(v / 1e3))
     test("noreturn", lambda s, disk, tank, circ: circ.pop("return"))
-    test("housing", housing)
+    test("housing", housing, 2)
     if drop is not None:
         test("level", level)
     return out
@@ -74,4 +75,4 @@ if __name__ == "__main__":
     a.out.mkdir(parents=True, exist_ok=True)
     for name, case in build(a.root.resolve(), json.loads(a.scheme.read_text()), a.tests_at, a.level_drop).items():
         (a.out / f"{name}.json").write_text(json.dumps(case, indent=1) + "\n")
-        print(name + (": the solver refuses this one, see NOTES.md, Open for the planner" if name == "housing_3mm" else ""))
+        print(name)

@@ -44,11 +44,12 @@ def record(case, q=177.5, end=3.0, level=((99, 75.0),), tests_at=3, drop=3.0):
 
 
 def full_set(q3=176.0, q2=177.0, q15=177.5, tests=None, tests_at=3):
-    """Three spacings and the tests. At 3 mm the solver refuses the real housing test (NOTES.md); here only its record is made up. tests: {case name: flow}, default the flow of the base run."""
-    base = {3: q3, 2: q2}[tests_at]
-    out = {"base_3mm": record("base_3mm", q3), "base_2mm": record("base_2mm", q2), "base_1.5mm": record("base_1.5mm", q15)}
+    """Three spacings and the tests. The housing test is always at 2 mm. tests: {case name: flow}, default the flow of the base run."""
+    out = {} if q3 is None else {"base_3mm": record("base_3mm", q3)}                      # None: no 3 mm run
+    out |= {"base_2mm": record("base_2mm", q2), "base_1.5mm": record("base_1.5mm", q15)}
     for t in ("width60", "width84", "length60", "length90", "noreturn", "housing", "level"):
-        out[f"{t}_{tests_at}mm"] = record(f"{t}_{tests_at}mm", (tests or {}).get(t, base), tests_at=tests_at)
+        at = 2 if t == "housing" else tests_at
+        out[f"{t}_{at}mm"] = record(f"{t}_{at}mm", (tests or {}).get(t, {3: q3, 2: q2}[at]), tests_at=tests_at)
     return out
 
 

@@ -23,14 +23,31 @@
       <h2>The splash runs can now be judged (M1-066): the program is fixed before any flow is known</h2>
       <p>What changed: the rules for comparing the splash case with the measured flow existed, but no program applied them. Now one command reads the run records and answers &ldquo;agrees&rdquo;, &ldquo;does not agree&rdquo; or &ldquo;cannot be told&rdquo;. A run plan says how to start, watch and resume the long runs. Nothing was simulated, and no flow of the splash case was computed.</p>
       <ul>
-        <li><strong>Tested on made-up records</strong> with answers worked out by hand: 33 tests. We broke the program in 60 places, one at a time, and the tests caught all 60.</li>
+        <li><strong>Tested on made-up records</strong> with answers worked out by hand: 35 tests. We broke the program in 65 places, one at a time, and the tests caught all 65.</li>
         <li><strong>A missing, stopped, unsteady or leaking run never gives &ldquo;agrees&rdquo;.</strong></li>
         <li><strong>The nine stored 4&nbsp;mm records</strong> are read and do not count: they end long before 3&nbsp;s. The resumed runs read the same as the one that never stopped.</li>
-        <li><strong>One test of the rules cannot be built:</strong> the other housing size at 3&nbsp;mm. The window then lies too close to the ceiling, and the solver refuses the case.</li>
+        <li><strong>Three gaps in the rules are closed</strong> before any flow is known. The other housing size runs at 2&nbsp;mm, because the solver refuses it at 3&nbsp;mm. If no oil crosses at 1.5&nbsp;mm, the assumption tests are not needed. Without a usable 3&nbsp;mm run, the tests run at 2&nbsp;mm.</li>
       </ul>
       <p>LLM-built, not expert-reviewed. Device time in the plan is an estimate: 63 to 105&nbsp;hours for the three spacings.</p>
-      <p><strong>Next:</strong> the scheme settings are still blank in the plan; they follow from M1-065. Feedback wanted: may the housing test run at 2&nbsp;mm instead (16 to 26&nbsp;hours)? Without a decision, the answer can only be &ldquo;cannot be told&rdquo; when the tests run at 3&nbsp;mm.</p>
+      <p><strong>Next:</strong> the scheme settings are still blank in the plan. They follow from the density reset (M1-064), which is running. Feedback wanted: do you agree with the three decisions above?</p>
       <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/a51daa99a0a741e1baa55a43207e0773d78cc182/validation/runs/M1-035/NOTES.md">notes and open points</a>, <a href="https://github.com/TKontu/particlesimulation/blob/a51daa99a0a741e1baa55a43207e0773d78cc182/validation/runs/M1-035/RUNPLAN.md">run plan</a>, <a href="https://github.com/TKontu/particlesimulation/blob/a51daa99a0a741e1baa55a43207e0773d78cc182/validation/runs/M1-035/verdict.py">program</a>, <a href="https://github.com/TKontu/particlesimulation/blob/a51daa99a0a741e1baa55a43207e0773d78cc182/validation/runs/M1-035/stored_4mm.json">stored 4&nbsp;mm records, read</a>.</p>
+    </article>
+    <article id="r25-m1-065-disk-new-order">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/141">PR #141</a>) · <a href="#r25-m1-065-disk-new-order">Entry link</a></small>
+      <h2>The disk now holds oil at full speed (M1-065), but the run still stops too early to start the long runs</h2>
+      <p>What changed since the last splash result (M1-062): the same runs with the two no-suction settings off, now with the new update order, where density follows from the new velocity (M1-060). The decision rules were committed before the runs.</p>
+      <p><strong>At 2&nbsp;mm the run lives to 162&nbsp;ms; before it stopped at 33&nbsp;ms.</strong> The disk is at full speed from 100&nbsp;ms, and the goal was 300. The torque there is 0.17&nbsp;N&nbsp;m, against 0.03 with both settings on.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/64cac3e5bb297f4d369b5bce6921bc21f428f61a/validation/runs/M1-065/splash.png" alt="Cut through the middle of the disk at 150 ms, 2 mm. Left, both settings on: the rim is bare. Right, both off with the new order: oil covers part of the rim below the level, and a thin film and clumps ride over the top of the disk, M1-065" style="max-width:100%;width:900px">
+      <ul>
+        <li><strong>The settings keep the rim dry, not the update order.</strong> With both settings on, the new order changes nothing at 4&nbsp;mm. It only removes the early stop.</li>
+        <li><strong>The contact is thinner than our measure says.</strong> By the rules 56&nbsp;% of the first layer is filled. But that counts oil riding over the top. Of the rim below the oil level 39&nbsp;% is covered, and contact and torque were still falling.</li>
+        <li><strong>Why it stops:</strong> oil that has ridden over the top moves faster than the disk itself, up to 10&nbsp;m/s against 8.4. That is wrong, and it trips the speed limit.</li>
+        <li><strong>A second fault:</strong> oil gets up to 1.0 particle spacings into walls; our limit is 0.5.</li>
+        <li><strong>What proven codes do:</strong> SPHinXsys and DualSPHysics both allow suction inside the oil and remove it where there is little oil. We have it either everywhere or nowhere.</li>
+      </ul>
+      <p>One run per setting, LLM-built, RTX A2000, on the solver branch of M1-060, which is not merged yet. No flow is compared with the measured one.</p>
+      <p><strong>Next, decided by the planner:</strong> the long runs (M1-035) do not start. First we try the density reset of SPHinXsys, as a switch that is off by default (M1-064). It removes suction where there is little oil and may also keep oil out of walls. If it fails, the fallback is suction inside the oil only. Feedback is welcome.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/64cac3e5bb297f4d369b5bce6921bc21f428f61a/validation/runs/M1-065/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/64cac3e5bb297f4d369b5bce6921bc21f428f61a/validation/runs/M1-065/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/64cac3e5bb297f4d369b5bce6921bc21f428f61a/validation/runs/M1-065/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/64cac3e5bb297f4d369b5bce6921bc21f428f61a/validation/runs/M1-065/contact.png">contact and torque over time</a>.</p>
     </article>
     <article id="r25-m1-063-save-resume">
       <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/139">PR #139</a>) · <a href="#r25-m1-063-save-resume">Entry link</a></small>

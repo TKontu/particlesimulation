@@ -2,7 +2,7 @@
 
 LLM-built (R25/A43 executor), not expert-reviewed. The [rules](../M1-050/RULES.md) decide; [NOTES.md](NOTES.md) lists what they leave open.
 
-**Still open, do not start without it.** Scheme settings, from M1-065: `SCHEME.json = { ____________ }` (block `wcsph`, the same for every case). The planner fills this in.
+**Still open, do not start without it.** Scheme settings, from M1-064 (the density reset; M1-065 did not settle them): `SCHEME.json = { ____________ }` (block `wcsph`, the same for every case). The planner fills this in.
 
 **Cases**, written by `make_cases.py`. Hours are an **estimate** from M1-050 (opt-in scheme, FP32, shared RTX A2000, 3 s simulated). Another scheme changes them.
 
@@ -11,7 +11,7 @@ LLM-built (R25/A43 executor), not expert-reviewed. The [rules](../M1-050/RULES.m
 | 1 | `base_3mm`, `base_2mm`, `base_1.5mm`, each to 0.3 s, then the look below | a tenth of the hours below |
 | 2 | the same three on to 3 s | 4-6, 16-26, 43-72 (63-105 together) |
 | 3 | `width60`, `width84`, `length60`, `length90`, `noreturn`, `level` at 3 mm, or at 2 mm if Q(3) and Q(2) differ by more than 30 % | 23-39 at 3 mm |
-| 4 | `housing`: the solver refuses it at 3 mm; waits for the planner | 16-26 at 2 mm |
+| 4 | `housing_2mm`, always at 2 mm: the solver refuses it at 3 mm | 16-26 |
 
 A run that is not steady goes on once to 5 s: two thirds of its hours more. `verdict.py` says so, and gives the spacing and the level drop for step 3.
 

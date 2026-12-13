@@ -219,6 +219,20 @@ class Uncertainty(unittest.TestCase):
         r = run(full_set(69, 100, 100, dict(level=110), tests_at=2))
         self.assertAlmostEqual(r["uncertainty"]["U_in_mL_s"], 10.0, 6)
 
+    def test_housing_is_judged_at_2_mm(self):
+        # Tests at 3 mm, Q(3) = 100, Q(2) = 110: the housing run gives 121 at 2 mm, d = 0.1 against Q(2), not 0.21 against Q(3).
+        r = run(full_set(100, 110, 112, dict(housing=121)))
+        self.assertEqual(r["uncertainty"]["assumption_tests_at_mm"], 3)
+        self.assertAlmostEqual(r["uncertainty"]["d"]["housing"], 0.1, 6)
+        self.assertAlmostEqual(r["uncertainty"]["U_in_mL_s"], 11.2, 6)
+
+    def test_without_a_3_mm_flow_the_tests_run_at_2_mm(self):
+        s = full_set(None, 177.0, 177.5, tests_at=2)
+        short = dict(s, base_3mm=record("base_3mm", 177.0, end=2.0))
+        for x in (s, short):
+            r = run(x)
+            self.assertEqual((r["verdict"], r["uncertainty"]["assumption_tests_at_mm"]), ("agrees", 2), r["reasons"])
+
     def test_level_test_follows_the_drop(self):
         # The base run drops from 78 to 75 mm: 3 mm. A test at 2 mm does not serve; a drop of 1 or 6 mm asks for 2 or 4.
         s = full_set()
@@ -302,9 +316,17 @@ class Verdict(unittest.TestCase):
         self.assertIn("two records", r["reasons"][0])
 
     def test_zero_flow(self):
+        # Nothing crosses at any spacing: U_in = 0 by the formula, E = -177.5, with or without the tests.
         r = run(full_set(0, 0, 0))
-        self.assertEqual(r["verdict"], "cannot be told")
+        self.assertEqual((r["verdict"], r["uncertainty"]["U_sim_mL_s"]), ("does not agree", 0.0))
         self.assertEqual([j["status"] for j in r["runs"][:3]], ["counts"] * 3)
+        self.assertEqual(run({k: x for k, x in full_set(0, 0, 0).items() if k.startswith("base")})["verdict"], "does not agree")
+        self.assertIn("not needed", v.show(r))
+        # 60 at 2 mm and none at 1.5 mm: U_num = 180 covers E. A zero at the spacing of the tests only: d is not defined.
+        self.assertEqual(run(full_set(0, 60, 0))["verdict"], "cannot be told")
+        r = run(full_set(0, 0, 10))
+        self.assertEqual(r["verdict"], "cannot be told")
+        self.assertIn("is not defined", " ".join(r["reasons"]))
 
     def test_made_up_records_are_named(self):
         self.assertIn("MADE-UP", v.show(run(full_set())))

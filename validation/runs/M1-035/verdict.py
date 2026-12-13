@@ -15,6 +15,7 @@ FLOW_DRIFT, LEVEL_DRIFT = 14.0, 0.5                        # mL/s, mm
 INSIDE_SHARE = 0.01                                        # of the liquid counted at the window
 REFILL, REFILL_FROM = 192.0, 1.0                           # mL, s: the test without return
 SWITCH = 0.30                                              # Q(3) against Q(2): tests move to 2 mm
+HOUSING_AT = 2                                             # mm: the solver refuses the other housing at 3 mm (RULES "Changes")
 DROP = (2.0, 4.0)                                          # mm: range of the level test
 EPS = 1e-9                                                 # round-off only: a value on a limit is inside it
 AGREES, NOT, OPEN = "agrees", "does not agree", "cannot be told"
@@ -33,11 +34,11 @@ ASSUMPTIONS = {
     "revision": "runs or resumes with different code revisions are named, not refused",
     "U_exp": "14.2 mL/s as printed in the rules (the root sum of squares is 14.24)",
     "30 %": "|Q(3) - Q(2)| / Q(2)",
-    "3 mm missing": "U_num comes from 2 and 1.5 mm alone; the spacing of the assumption tests cannot be chosen, so U_in is unknown",
+    "3 mm missing": "U_num comes from 2 and 1.5 mm alone; the assumption tests run at 2 mm",
     "combined U_stat": "root sum of squares of the two runs, over Q(base); the floor applies to each changed run, then the largest d of an assumption is used",
     "no return": "Q = 192 mL over the time they need after t = 1 s; that time is cut into 8 equal blocks for U_stat; the steady test does not apply, the level falls on purpose",
     "level test": "drop = near_wall level at t = 0 minus its mean in the steady window of the base run, at least 2 and at most 4 mm; the test must match it to 0.1 mm",
-    "flow of zero": "with Q(base) = 0 the relative change d is not defined, so U_in is unknown",
+    "flow of zero": "Q(1.5) = 0 gives U_in = 0 without tests; a base flow of zero at the spacing of a test leaves d undefined, so U_in is unknown",
 }
 
 
@@ -271,16 +272,17 @@ def numerical(q3, q2, q15):
 
 def assumptions(runs, cases, base):
     """U_in / Q(1.5), the spacing of the tests, one line per assumption, and what is missing."""
-    b3, b2 = base.get(3), base.get(2)
-    if not (b3 and b2):
-        return None, None, {}, ["the spacing of the assumption tests cannot be chosen without Q(3) and Q(2)"]
-    q3, q2 = b3["Q_mL_s"], b2["Q_mL_s"]
-    dp = 2 if abs(q3 - q2) > SWITCH * q2 + EPS else 3
-    ref, parts, missing, total = base[dp], {}, [], 0.0
-    if ref["Q_mL_s"] <= 0:
-        return None, dp, {}, [f"the flow of the base run at {dp} mm is zero: the relative change is not defined"]
+    if base[1.5]["Q_mL_s"] <= 0:
+        return 0.0, None, {}, []
+    b3, q2 = base.get(3), base[2]["Q_mL_s"]
+    tests_at = 3 if b3 and abs(b3["Q_mL_s"] - q2) <= SWITCH * q2 + EPS else 2
+    parts, missing, total = {}, [], 0.0
     for name, tests in TESTS.items():
-        ds = []
+        dp = HOUSING_AT if name == "housing" else tests_at
+        ref, ds = base[dp], []
+        if ref["Q_mL_s"] <= 0:
+            missing.append(f"the flow of the base run at {dp} mm is zero: the relative change of '{name}' is not defined")
+            continue
         for test in tests:
             r = runs.get((test, dp))
             why = None
@@ -305,7 +307,7 @@ def assumptions(runs, cases, base):
         if len(ds) == len(tests):
             parts[name] = max(ds)
             total += parts[name] ** 2
-    return (None if missing else math.sqrt(total)), dp, parts, missing
+    return (None if missing else math.sqrt(total)), tests_at, parts, missing
 
 
 def word(e, u_sim):
@@ -373,7 +375,8 @@ def show(r):
             p.append(f"  Q = {j['Q_mL_s']:.2f}, U_stat = {j['U_stat_mL_s']:.2f}" + (f", E = {j['E_mL_s']:+.2f}" if "E_mL_s" in j else "") + f" mL/s over {j['window_s'][0]:g}-{j['window_s'][1]:.4g} s")
     if u := r.get("uncertainty"):
         p += ["", "uncertainties of the 1.5 mm run [mL/s]: " + ", ".join(f"{k[:-5]} {v:.2f}" for k, v in u.items() if k.endswith("_mL_s")), f"  U_num: {u['U_num_from']}",
-              f"  assumption tests at {u['assumption_tests_at_mm']} mm, d = " + (", ".join(f"{k} {v:.3f}" for k, v in u["d"].items()) or "none")]
+              "  assumption tests: " + (f"at {u['assumption_tests_at_mm']} mm (housing at {HOUSING_AT} mm), d = " + (", ".join(f"{k} {v:.3f}" for k, v in u["d"].items()) or "none")
+                                         if u["assumption_tests_at_mm"] else "not needed, Q(1.5) = 0")]
     p += ["", f"VERDICT: {r['verdict']}"] + [f"  - {w}" for w in r["reasons"]]
     p += [f"  {r['always_said']}", "", "Assumptions made where the rules are open:"] + [f"  - {k}: {v}" for k, v in r["assumptions"].items()]
     return "\n".join(p)
