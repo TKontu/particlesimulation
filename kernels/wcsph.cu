@@ -20,6 +20,8 @@
 //          at hydrostatic rest has dP = 0 and the density dissipation does not drift it)
 //         With wall_vdens = 1 (M1-047, opt-in) u_R of a wall pair is v_w.e here, in the density rate only: with the ghost
 //         velocity 2 v_w - u_i a particle nearing a wall gains density at twice the rate the spacing closes.
+//         With wall_vnear > 0 as well (M1-055, opt-in) a wall pair closer than wall_vnear and closing, (u_i - v_w).e > 0,
+//         keeps the ghost velocity here: liquid that drifts into the wall builds up pressure sooner.
 //   drho_i/dt += 2 rho_i V_j (u_L - u*) (-dW)            (continuity with Riemann dissipation)
 //            += delta h c 2 psi V_j (-dW)/r, psi = rho_j - rho_i - rho0 g.(r_j - r_i)/c^2 (delta-SPH, fluid j, delta > 0)
 // Gravity is a vector g = (gx, gy, gz) (M1-003; M1-001/M1-002 pass (0, 0, -g) or 0).
@@ -156,7 +158,7 @@ __device__ __forceinline__ void wcsph_rates_impl(
     const double *wnx, const double *wny, const double *wnz, const double *wdepth, double d_floor_d,
     double period_z, int loads,
     int wall_accel, const double *wax, const double *way, const double *waz,
-    double delta, int wall_pmode, int wall_pclamp, const double *pw, int pfloor_on, double pfloor_d, int wall_vdens, int wall_dnormal,
+    double delta, int wall_pmode, int wall_pclamp, const double *pw, int pfloor_on, double pfloor_d, int wall_vdens, double wall_vnear, int wall_dnormal,
     double *ax, double *ay, double *az, double *drho, double *wall_load,
     unsigned int *body_owner, unsigned int shared_cap, unsigned int *shared_count, unsigned int *shared_key, double *shared_load) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
@@ -224,7 +226,11 @@ __device__ __forceinline__ void wcsph_rates_impl(
                 uj = a - ratio * (ui - a); vj = b - ratio * (vi - b); wj = e - ratio * (wi - e);
             } else { uj = R(2) * (R)wvx[w] - ui; vj = R(2) * (R)wvy[w] - vi; wj = R(2) * (R)wvz[w] - wi; }
             uR = uj * ex + vj * ey + wj * ez;
-            uRd = wall_vdens ? (R)wvx[w] * ex + (R)wvy[w] * ey + (R)wvz[w] * ez : uR;
+            uRd = uR;
+            if (wall_vdens) {
+                const R uw = (R)wvx[w] * ex + (R)wvy[w] * ey + (R)wvz[w] * ez;
+                if (!(r < (R)wall_vnear && uL > uw)) uRd = uw;
+            }
             Vj = wall_volume;
         }
         R rbar = R(0.5) * (ri + rj);
@@ -311,11 +317,11 @@ __device__ __forceinline__ void wcsph_rates_impl(
     const double *wnx, const double *wny, const double *wnz, const double *wdepth, double d_floor, \
     double period_z, int loads, \
     int wall_accel, const double *wax, const double *way, const double *waz, \
-    double delta, int wall_pmode, int wall_pclamp, const double *pw, int pfloor_on, double pfloor, int wall_vdens, int wall_dnormal, \
+    double delta, int wall_pmode, int wall_pclamp, const double *pw, int pfloor_on, double pfloor, int wall_vdens, double wall_vnear, int wall_dnormal, \
     double *ax, double *ay, double *az, double *drho, double *wall_load
 #define PS_RATES_ARGS x, y, z, vx, vy, vz, rho, n_fluid, counts, list, offsets, pooled, max_nb, h, alpha, mass, wall_volume, rho0, c0, mu, \
     gx, gy, gz, limiter, visc_form, wvx, wvy, wvz, wall_group, gvx, gvy, gvz, wall_mode, wnx, wny, wnz, wdepth, d_floor, \
-    period_z, loads, wall_accel, wax, way, waz, delta, wall_pmode, wall_pclamp, pw, pfloor_on, pfloor, wall_vdens, wall_dnormal, ax, ay, az, drho, wall_load
+    period_z, loads, wall_accel, wax, way, waz, delta, wall_pmode, wall_pclamp, pw, pfloor_on, pfloor, wall_vdens, wall_vnear, wall_dnormal, ax, ay, az, drho, wall_load
 
 extern "C" __global__ void ps_wcsph_rates(PS_RATES_PARAMS) { wcsph_rates_impl<double, false>(PS_RATES_ARGS, nullptr, 0, nullptr, nullptr, nullptr); }
 extern "C" __global__ void ps_wcsph_rates_f32(PS_RATES_PARAMS) { wcsph_rates_impl<float, false>(PS_RATES_ARGS, nullptr, 0, nullptr, nullptr, nullptr); }

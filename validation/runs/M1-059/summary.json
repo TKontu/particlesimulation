@@ -1,0 +1,2412 @@
+{
+ "basis": "LLM-built (M1-059), not expert-reviewed; rules: RULES.md. 'ours' and 'D' were run; S, 'M1-055', 'M1-056' and '+ reset' were evaluated by refterms.py",
+ "test 4": {
+  "approaching": {
+   "ours, run": {
+    "acceleration of the lower sheet [m/s2], + = towards the other": -2285.156230405004,
+    "work of the term [W], - = damping": -18.281249843240033
+   },
+   "ours, limiter, run": {
+    "acceleration of the lower sheet [m/s2], + = towards the other": -106.81203891114002,
+    "work of the term [W], - = damping": -0.8544963112891205
+   },
+   "S, evaluated": {
+    "acceleration of the lower sheet [m/s2], + = towards the other": 0.0,
+    "work of the term [W], - = damping": 0.0
+   },
+   "S, InterfaceState sign, evaluated": {
+    "acceleration of the lower sheet [m/s2], + = towards the other": -106.81203891114001,
+    "work of the term [W], - = damping": -0.8544963112891204
+   },
+   "density rate, S against ours": "equal"
+  },
+  "separating": {
+   "ours, run": {
+    "acceleration of the lower sheet [m/s2], + = towards the other": 2285.156230405004,
+    "work of the term [W], - = damping": -18.281249843240033
+   },
+   "ours, limiter, run": {
+    "acceleration of the lower sheet [m/s2], + = towards the other": 0.0,
+    "work of the term [W], - = damping": 0.0
+   },
+   "S, evaluated": {
+    "acceleration of the lower sheet [m/s2], + = towards the other": 106.81203891114001,
+    "work of the term [W], - = damping": -0.8544963112891204
+   },
+   "S, InterfaceState sign, evaluated": {
+    "acceleration of the lower sheet [m/s2], + = towards the other": 0.0,
+    "work of the term [W], - = damping": 0.0
+   },
+   "density rate, S against ours": "equal"
+  }
+ },
+ "test 3": [
+  {
+   "wall": "flat",
+   "height": 0.5,
+   "motion": "sliding 8.43 m/s",
+   "push": {
+    "ours": 6.0381196570480355e-12,
+    "ours, limiter": 9520.369044651407,
+    "M1-056": 0.0,
+    "S": 0.0,
+    "S, other sign": 0.0
+   },
+   "drag": {
+    "ours": 60485.28633019177,
+    "ours, limiter": 9845.70920737311,
+    "M1-056": 0.0,
+    "S": 0.0,
+    "S, other sign": 0.0
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "equal",
+    "S, other sign": "equal"
+   },
+   "against S, other sign": {
+    "ours, limiter": "different",
+    "M1-056": "equal"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  },
+  {
+   "wall": "flat",
+   "height": 0.5,
+   "motion": "approaching 0.2 m/s",
+   "push": {
+    "ours": 3200.7346321830787,
+    "ours, limiter": 30.03308473607389,
+    "M1-056": 30.033084736073903,
+    "S": 0.0,
+    "S, other sign": 72.84883627242716
+   },
+   "drag": {
+    "ours": 1.6372257824644187e-13,
+    "ours, limiter": 2.1112025159770315e-15,
+    "M1-056": 1.6652025056770815e-15,
+    "S": 0.0,
+    "S, other sign": 0.0
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "different",
+    "S, other sign": "different"
+   },
+   "against S, other sign": {
+    "ours, limiter": "different",
+    "M1-056": "different"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  },
+  {
+   "wall": "flat",
+   "height": 0.5,
+   "motion": "approaching 2 m/s",
+   "push": {
+    "ours": 32007.346321830788,
+    "ours, limiter": 3003.308473607388,
+    "M1-056": 3003.3084736073897,
+    "S": 0.0,
+    "S, other sign": 7284.883627242716
+   },
+   "drag": {
+    "ours": 1.6594852662171755e-12,
+    "ours, limiter": 1.4206381025987785e-13,
+    "M1-056": 1.4319833296569384e-13,
+    "S": 0.0,
+    "S, other sign": 0.0
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "different",
+    "S, other sign": "different"
+   },
+   "against S, other sign": {
+    "ours, limiter": "different",
+    "M1-056": "different"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  },
+  {
+   "wall": "flat",
+   "height": 0.5,
+   "motion": "receding 2 m/s",
+   "push": {
+    "ours": -32007.346321830788,
+    "ours, limiter": 0.0,
+    "M1-056": 0.0,
+    "S": -7284.883627242716,
+    "S, other sign": 0.0
+   },
+   "drag": {
+    "ours": -1.6594852662171755e-12,
+    "ours, limiter": 0.0,
+    "M1-056": 0.0,
+    "S": 0.0,
+    "S, other sign": 0.0
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "different",
+    "S, other sign": "different"
+   },
+   "against S, other sign": {
+    "ours, limiter": "equal",
+    "M1-056": "equal"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  },
+  {
+   "wall": "flat",
+   "height": 1.0,
+   "motion": "sliding 8.43 m/s",
+   "push": {
+    "ours": 1.6505685707102202e-12,
+    "ours, limiter": 3451.873809921639,
+    "M1-056": 0.0,
+    "S": 0.0,
+    "S, other sign": 0.0
+   },
+   "drag": {
+    "ours": 18037.15111712365,
+    "ours, limiter": 2448.8615836584363,
+    "M1-056": 0.0,
+    "S": 0.0,
+    "S, other sign": 0.0
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "equal",
+    "S, other sign": "equal"
+   },
+   "against S, other sign": {
+    "ours, limiter": "different",
+    "M1-056": "equal"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  },
+  {
+   "wall": "flat",
+   "height": 1.0,
+   "motion": "approaching 0.2 m/s",
+   "push": {
+    "ours": 1885.426793401936,
+    "ours, limiter": 19.25833384920113,
+    "M1-056": 19.258333849201136,
+    "S": 0.0,
+    "S, other sign": 32.89538550210362
+   },
+   "drag": {
+    "ours": 4.7803557987058376e-14,
+    "ours, limiter": 4.88180662886438e-16,
+    "M1-056": 6.529184067320323e-16,
+    "S": 0.0,
+    "S, other sign": 0.0
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "different",
+    "S, other sign": "different"
+   },
+   "against S, other sign": {
+    "ours, limiter": "different",
+    "M1-056": "different"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  },
+  {
+   "wall": "flat",
+   "height": 1.0,
+   "motion": "approaching 2 m/s",
+   "push": {
+    "ours": 18854.267934019364,
+    "ours, limiter": 1925.833384920113,
+    "M1-056": 1925.8333849201135,
+    "S": 0.0,
+    "S, other sign": 3289.538550210362
+   },
+   "drag": {
+    "ours": 3.911419799162985e-13,
+    "ours, limiter": 3.782195910628783e-14,
+    "M1-056": 6.54349621362349e-14,
+    "S": 0.0,
+    "S, other sign": 0.0
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "different",
+    "S, other sign": "different"
+   },
+   "against S, other sign": {
+    "ours, limiter": "different",
+    "M1-056": "different"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  },
+  {
+   "wall": "flat",
+   "height": 1.0,
+   "motion": "receding 2 m/s",
+   "push": {
+    "ours": -18854.267934019364,
+    "ours, limiter": 0.0,
+    "M1-056": 0.0,
+    "S": -3289.538550210362,
+    "S, other sign": 0.0
+   },
+   "drag": {
+    "ours": -3.911419799162985e-13,
+    "ours, limiter": 0.0,
+    "M1-056": 0.0,
+    "S": 0.0,
+    "S, other sign": 0.0
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "different",
+    "S, other sign": "different"
+   },
+   "against S, other sign": {
+    "ours, limiter": "equal",
+    "M1-056": "equal"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  },
+  {
+   "wall": "flat",
+   "height": 1.5,
+   "motion": "sliding 8.43 m/s",
+   "push": {
+    "ours": 5.569156247275941e-13,
+    "ours, limiter": 635.3153170168985,
+    "M1-056": 0.0,
+    "S": 0.0,
+    "S, other sign": 0.0
+   },
+   "drag": {
+    "ours": 2923.1270740799196,
+    "ours, limiter": 309.47682889535065,
+    "M1-056": 0.0,
+    "S": 0.0,
+    "S, other sign": 0.0
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "equal",
+    "S, other sign": "equal"
+   },
+   "against S, other sign": {
+    "ours, limiter": "different",
+    "M1-056": "equal"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  },
+  {
+   "wall": "flat",
+   "height": 1.5,
+   "motion": "approaching 0.2 m/s",
+   "push": {
+    "ours": 640.1478831927283,
+    "ours, limiter": 7.019573978674096,
+    "M1-056": 7.019573978674102,
+    "S": 0.0,
+    "S, other sign": 9.34618859067142
+   },
+   "drag": {
+    "ours": 1.4498818812214154e-14,
+    "ours, limiter": 1.5863233036178537e-16,
+    "M1-056": 2.1511926354828015e-16,
+    "S": 0.0,
+    "S, other sign": 0.0
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "different",
+    "S, other sign": "different"
+   },
+   "against S, other sign": {
+    "ours, limiter": "different",
+    "M1-056": "different"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  },
+  {
+   "wall": "flat",
+   "height": 1.5,
+   "motion": "approaching 2 m/s",
+   "push": {
+    "ours": 6401.478831927283,
+    "ours, limiter": 701.9573978674094,
+    "M1-056": 701.9573978674101,
+    "S": 0.0,
+    "S, other sign": 934.6188590671418
+   },
+   "drag": {
+    "ours": 1.3963136202832516e-13,
+    "ours, limiter": 1.3953248279019448e-14,
+    "M1-056": 2.0852677223848204e-14,
+    "S": 0.0,
+    "S, other sign": 0.0
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "different",
+    "S, other sign": "different"
+   },
+   "against S, other sign": {
+    "ours, limiter": "different",
+    "M1-056": "different"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  },
+  {
+   "wall": "flat",
+   "height": 1.5,
+   "motion": "receding 2 m/s",
+   "push": {
+    "ours": -6401.478831927283,
+    "ours, limiter": 0.0,
+    "M1-056": 0.0,
+    "S": -934.6188590671418,
+    "S, other sign": 0.0
+   },
+   "drag": {
+    "ours": -1.3963136202832516e-13,
+    "ours, limiter": 0.0,
+    "M1-056": 0.0,
+    "S": 0.0,
+    "S, other sign": 0.0
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "different",
+    "S, other sign": "different"
+   },
+   "against S, other sign": {
+    "ours, limiter": "equal",
+    "M1-056": "equal"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  },
+  {
+   "wall": "disk",
+   "height": 0.5,
+   "motion": "sliding 8.43 m/s",
+   "push": {
+    "ours": 4.32081717794893,
+    "ours, limiter": 9501.634524125286,
+    "M1-056": 1.9850516799123472e-29,
+    "S": -9.829626250581299e-29,
+    "S, other sign": 7.464417242250299e-29
+   },
+   "drag": {
+    "ours": 57157.18542985315,
+    "ours, limiter": 9295.312860794093,
+    "M1-056": -4.74244130282835e-31,
+    "S": -1.4970703791547975e-30,
+    "S, other sign": -1.5088402793444222e-31
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "equal",
+    "S, other sign": "equal"
+   },
+   "against S, other sign": {
+    "ours, limiter": "different",
+    "M1-056": "equal"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  },
+  {
+   "wall": "disk",
+   "height": 0.5,
+   "motion": "approaching 0.2 m/s",
+   "push": {
+    "ours": 3171.852351743534,
+    "ours, limiter": 29.88453263701328,
+    "M1-056": 28.714117578152063,
+    "S": 0.0,
+    "S, other sign": 70.4801296418086
+   },
+   "drag": {
+    "ours": 0.10003026538550075,
+    "ours, limiter": 0.006513430412787023,
+    "M1-056": 0.006926693429228683,
+    "S": 0.0,
+    "S, other sign": 0.0005051007816431512
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "different",
+    "S, other sign": "different"
+   },
+   "against S, other sign": {
+    "ours, limiter": "different",
+    "M1-056": "different"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  },
+  {
+   "wall": "disk",
+   "height": 0.5,
+   "motion": "approaching 2 m/s",
+   "push": {
+    "ours": 31718.52351743534,
+    "ours, limiter": 2988.453263701327,
+    "M1-056": 2871.411757815206,
+    "S": 0.0,
+    "S, other sign": 7048.01296418086
+   },
+   "drag": {
+    "ours": 1.0003026538544855,
+    "ours, limiter": 0.6513430412787544,
+    "M1-056": 0.6926693429228753,
+    "S": 0.0,
+    "S, other sign": 0.050510078164147806
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "different",
+    "S, other sign": "different"
+   },
+   "against S, other sign": {
+    "ours, limiter": "different",
+    "M1-056": "different"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  },
+  {
+   "wall": "disk",
+   "height": 0.5,
+   "motion": "receding 2 m/s",
+   "push": {
+    "ours": -31718.52351743534,
+    "ours, limiter": 0.0,
+    "M1-056": 0.0,
+    "S": -7048.01296418086,
+    "S, other sign": 0.0
+   },
+   "drag": {
+    "ours": -1.0003026538544855,
+    "ours, limiter": 0.0,
+    "M1-056": 0.0,
+    "S": -0.050510078164147806,
+    "S, other sign": 0.0
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "different",
+    "S, other sign": "different"
+   },
+   "against S, other sign": {
+    "ours, limiter": "equal",
+    "M1-056": "equal"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  },
+  {
+   "wall": "disk",
+   "height": 1.0,
+   "motion": "sliding 8.43 m/s",
+   "push": {
+    "ours": -0.5692070827616866,
+    "ours, limiter": 3465.602083143106,
+    "M1-056": 1.298585499046999e-29,
+    "S": -4.570436785931485e-29,
+    "S, other sign": 3.0805312934582204e-29
+   },
+   "drag": {
+    "ours": 16907.91183575726,
+    "ours, limiter": 2320.9971327015164,
+    "M1-056": -6.167794403376786e-32,
+    "S": -6.67485447911591e-31,
+    "S, other sign": -4.2897425068064925e-32
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "equal",
+    "S, other sign": "equal"
+   },
+   "against S, other sign": {
+    "ours, limiter": "different",
+    "M1-056": "equal"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  },
+  {
+   "wall": "disk",
+   "height": 1.0,
+   "motion": "approaching 0.2 m/s",
+   "push": {
+    "ours": 1841.4458616335796,
+    "ours, limiter": 18.910996589180947,
+    "M1-056": 18.325818786245627,
+    "S": 0.0,
+    "S, other sign": 31.549256767793217
+   },
+   "drag": {
+    "ours": -0.012863907082227448,
+    "ours, limiter": 0.00029484299381537106,
+    "M1-056": 0.00036917770250429784,
+    "S": 0.0,
+    "S, other sign": 0.0002416508675889462
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "different",
+    "S, other sign": "different"
+   },
+   "against S, other sign": {
+    "ours, limiter": "different",
+    "M1-056": "different"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  },
+  {
+   "wall": "disk",
+   "height": 1.0,
+   "motion": "approaching 2 m/s",
+   "push": {
+    "ours": 18414.458616335793,
+    "ours, limiter": 1891.099658918094,
+    "M1-056": 1832.5818786245625,
+    "S": 0.0,
+    "S, other sign": 3154.9256767793213
+   },
+   "drag": {
+    "ours": -0.1286390708210136,
+    "ours, limiter": 0.02948429938159236,
+    "M1-056": 0.03691777025040762,
+    "S": 0.0,
+    "S, other sign": 0.024165086758983614
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "different",
+    "S, other sign": "different"
+   },
+   "against S, other sign": {
+    "ours, limiter": "different",
+    "M1-056": "different"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  },
+  {
+   "wall": "disk",
+   "height": 1.0,
+   "motion": "receding 2 m/s",
+   "push": {
+    "ours": -18414.458616335793,
+    "ours, limiter": 0.0,
+    "M1-056": 0.0,
+    "S": -3154.9256767793213,
+    "S, other sign": 0.0
+   },
+   "drag": {
+    "ours": 0.1286390708210136,
+    "ours, limiter": 0.0,
+    "M1-056": 0.0,
+    "S": -0.024165086758983614,
+    "S, other sign": 0.0
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "different",
+    "S, other sign": "different"
+   },
+   "against S, other sign": {
+    "ours, limiter": "equal",
+    "M1-056": "equal"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  },
+  {
+   "wall": "disk",
+   "height": 1.5,
+   "motion": "sliding 8.43 m/s",
+   "push": {
+    "ours": 0.2830354074961971,
+    "ours, limiter": 639.3880260401718,
+    "M1-056": 4.08538896463544e-30,
+    "S": -1.279422288251126e-29,
+    "S, other sign": 6.861722652179366e-30
+   },
+   "drag": {
+    "ours": 2702.77865299566,
+    "ours, limiter": 292.7211157686339,
+    "M1-056": -3.5975890273965777e-32,
+    "S": -1.6426779925932808e-31,
+    "S, other sign": -2.8806384886725408e-33
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "equal",
+    "S, other sign": "equal"
+   },
+   "against S, other sign": {
+    "ours, limiter": "different",
+    "M1-056": "equal"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  },
+  {
+   "wall": "disk",
+   "height": 1.5,
+   "motion": "approaching 0.2 m/s",
+   "push": {
+    "ours": 614.3004265209477,
+    "ours, limiter": 6.764936110609417,
+    "M1-056": 6.625111415869161,
+    "S": 0.0,
+    "S, other sign": 8.861610138126801
+   },
+   "drag": {
+    "ours": 0.006248923111910578,
+    "ours, limiter": -5.277949661746181e-05,
+    "M1-056": -7.64983758617732e-05,
+    "S": 0.0,
+    "S, other sign": -8.474708692765552e-05
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "different",
+    "S, other sign": "different"
+   },
+   "against S, other sign": {
+    "ours, limiter": "different",
+    "M1-056": "different"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  },
+  {
+   "wall": "disk",
+   "height": 1.5,
+   "motion": "approaching 2 m/s",
+   "push": {
+    "ours": 6143.004265209474,
+    "ours, limiter": 676.4936110609416,
+    "M1-056": 662.511141586916,
+    "S": 0.0,
+    "S, other sign": 886.16101381268
+   },
+   "drag": {
+    "ours": 0.062489231119258665,
+    "ours, limiter": -0.005277949661757868,
+    "M1-056": -0.007649837586173162,
+    "S": 0.0,
+    "S, other sign": -0.008474708692758851
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "different",
+    "S, other sign": "different"
+   },
+   "against S, other sign": {
+    "ours, limiter": "different",
+    "M1-056": "different"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  },
+  {
+   "wall": "disk",
+   "height": 1.5,
+   "motion": "receding 2 m/s",
+   "push": {
+    "ours": -6143.004265209474,
+    "ours, limiter": 0.0,
+    "M1-056": 0.0,
+    "S": -886.16101381268,
+    "S, other sign": 0.0
+   },
+   "drag": {
+    "ours": -0.062489231119258665,
+    "ours, limiter": 0.0,
+    "M1-056": 0.0,
+    "S": 0.008474708692758851,
+    "S, other sign": 0.0
+   },
+   "against S": {
+    "ours": "different",
+    "ours, limiter": "different",
+    "M1-056": "different",
+    "S, other sign": "different"
+   },
+   "against S, other sign": {
+    "ours, limiter": "equal",
+    "M1-056": "equal"
+   },
+   "density rate": {
+    "ours, ghost": "equal",
+    "v_w over S": 0.5
+   }
+  }
+ ],
+ "all terms at once": {
+  "ours, limiter": {
+   "pressure": {
+    "rms ours": 361.250204121423,
+    "rms S": 361.3552602917632,
+    "difference over larger": 0.004535643201638035,
+    "the same, S with the other sign": 0.004535643201638035
+   },
+   "dissipation": {
+    "rms ours": 48.94790373622724,
+    "rms S": 55.66824528502158,
+    "difference over larger": 0.8001908608948596,
+    "the same, S with the other sign": 0.44969779907177176
+   },
+   "viscosity": {
+    "rms ours": 0.03636533394846568,
+    "rms S": 0.036368742262468334,
+    "difference over larger": 0.002994656633991361,
+    "the same, S with the other sign": 0.002994656633991361
+   },
+   "drho_velocity": {
+    "rms ours": 25367.71889590018,
+    "rms S": 25368.582060954184,
+    "difference over larger": 0.002594405714793358,
+    "the same, S with the other sign": 0.002594405714793358
+   },
+   "drho_jump": {
+    "rms ours": 47273.7652743268,
+    "rms S": 47277.35116302787,
+    "difference over larger": 0.0038284610303242696,
+    "the same, S with the other sign": 0.0038284610303242696
+   }
+  },
+  "M1-056": {
+   "pressure": {
+    "rms ours": 361.250204121423,
+    "rms S": 361.3552602917632,
+    "difference over larger": 0.004535643201638035,
+    "the same, S with the other sign": 0.004535643201638035
+   },
+   "dissipation": {
+    "rms ours": 39.00206315926628,
+    "rms S": 55.66824528502158,
+    "difference over larger": 0.7424607693725017,
+    "the same, S with the other sign": 0.4428269465047266
+   },
+   "viscosity": {
+    "rms ours": 0.03636533394846568,
+    "rms S": 0.036368742262468334,
+    "difference over larger": 0.002994656633991361,
+    "the same, S with the other sign": 0.002994656633991361
+   },
+   "drho_velocity": {
+    "rms ours": 25367.71889590018,
+    "rms S": 25368.582060954184,
+    "difference over larger": 0.002594405714793358,
+    "the same, S with the other sign": 0.002594405714793358
+   },
+   "drho_jump": {
+    "rms ours": 47273.7652743268,
+    "rms S": 47277.35116302787,
+    "difference over larger": 0.0038284610303242696,
+    "the same, S with the other sign": 0.0038284610303242696
+   }
+  },
+  "ours": {
+   "pressure": {
+    "rms ours": 361.250204121423,
+    "rms S": 361.3552602917632,
+    "difference over larger": 0.004535643201638035,
+    "the same, S with the other sign": 0.004535643201638035
+   },
+   "dissipation": {
+    "rms ours": 2225.9302235309406,
+    "rms S": 55.66824528502158,
+    "difference over larger": 0.9800120522187981,
+    "the same, S with the other sign": 0.9803573526211209
+   },
+   "viscosity": {
+    "rms ours": 0.03636533394846568,
+    "rms S": 0.036368742262468334,
+    "difference over larger": 0.002994656633991361,
+    "the same, S with the other sign": 0.002994656633991361
+   },
+   "drho_velocity": {
+    "rms ours": 25367.71889590018,
+    "rms S": 25368.582060954184,
+    "difference over larger": 0.002594405714793358,
+    "the same, S with the other sign": 0.002594405714793358
+   },
+   "drho_jump": {
+    "rms ours": 47273.7652743268,
+    "rms S": 47277.35116302787,
+    "difference over larger": 0.0038284610303242696,
+    "the same, S with the other sign": 0.0038284610303242696
+   }
+  }
+ },
+ "test 2a, sum over rest density minus 1": [
+  {
+   "kind": "one",
+   "depth": 0.1,
+   "h 1.3": 0.05425405410858142,
+   "h 1.5": 0.029859072072237147
+  },
+  {
+   "kind": "one",
+   "depth": 0.3,
+   "h 1.3": 0.08867706590798163,
+   "h 1.5": 0.048503841364129885
+  },
+  {
+   "kind": "one",
+   "depth": 0.6,
+   "h 1.3": 0.13120390963385864,
+   "h 1.5": 0.07406405001001337
+  },
+  {
+   "kind": "one",
+   "depth": 0.9,
+   "h 1.3": 0.15413031280374723,
+   "h 1.5": 0.09198314978325839
+  },
+  {
+   "kind": "one_between",
+   "depth": 0.1,
+   "h 1.3": 0.09540390026265921,
+   "h 1.5": 0.05602935800796249
+  },
+  {
+   "kind": "one_between",
+   "depth": 0.3,
+   "h 1.3": 0.1153771829957626,
+   "h 1.5": 0.06778239529141583
+  },
+  {
+   "kind": "one_between",
+   "depth": 0.6,
+   "h 1.3": 0.1416128658055804,
+   "h 1.5": 0.08513493518973059
+  },
+  {
+   "kind": "one_between",
+   "depth": 0.9,
+   "h 1.3": 0.15777028021883188,
+   "h 1.5": 0.09888291680991368
+  },
+  {
+   "kind": "layer",
+   "depth": 0.1,
+   "h 1.3": 0.15650759895921018,
+   "h 1.5": 0.10628630952983077
+  },
+  {
+   "kind": "layer",
+   "depth": 0.3,
+   "h 1.3": 0.24985634230146117,
+   "h 1.5": 0.17219785098008092
+  },
+  {
+   "kind": "layer",
+   "depth": 0.6,
+   "h 1.3": 0.3737500834097423,
+   "h 1.5": 0.2694715683998089
+  },
+  {
+   "kind": "layer",
+   "depth": 0.9,
+   "h 1.3": 0.45373969386191587,
+   "h 1.5": 0.3467068710957248
+  },
+  {
+   "kind": "followed",
+   "depth": 0.1,
+   "h 1.3": 0.52063484337885,
+   "h 1.5": 0.44545352417239154
+  },
+  {
+   "kind": "followed",
+   "depth": 0.3,
+   "h 1.3": 0.5247541490251646,
+   "h 1.5": 0.4468729729219197
+  },
+  {
+   "kind": "followed",
+   "depth": 0.6,
+   "h 1.3": 0.5269341517925527,
+   "h 1.5": 0.4476511049734284
+  },
+  {
+   "kind": "followed",
+   "depth": 0.9,
+   "h 1.3": 0.5206348433788501,
+   "h 1.5": 0.4452186297396651
+  }
+ ],
+ "test 2b, false pressure of the sum at once": {
+  "lattice, h 1.3": {
+   "mean [Pa]": -465.9749999985507,
+   "scatter [Pa]": 6.270514507935482e-10,
+   "largest [Pa]": -465.9749999970586
+  },
+  "lattice, h 1.5": {
+   "mean [Pa]": -465.9749999996733,
+   "scatter [Pa]": 4.939166631553187e-10,
+   "largest [Pa]": -465.97499999791125
+  },
+  "5 %, seed 1, h 1.3": {
+   "mean [Pa]": 8245.6829309272,
+   "scatter [Pa]": 12353.604974469226,
+   "largest [Pa]": 65586.18490269282
+  },
+  "5 %, seed 1, h 1.5": {
+   "mean [Pa]": 5243.660721271789,
+   "scatter [Pa]": 7894.225705922242,
+   "largest [Pa]": 39314.23277037652
+  },
+  "5 %, seed 2, h 1.3": {
+   "mean [Pa]": 9917.428721661321,
+   "scatter [Pa]": 16204.018710410119,
+   "largest [Pa]": 61202.61793339495
+  },
+  "5 %, seed 2, h 1.5": {
+   "mean [Pa]": 7068.9049897586865,
+   "scatter [Pa]": 11711.070106009987,
+   "largest [Pa]": 47137.48397932619
+  },
+  "5 %, seed 3, h 1.3": {
+   "mean [Pa]": 9956.387484750741,
+   "scatter [Pa]": 13480.22216113101,
+   "largest [Pa]": 57078.8482061414
+  },
+  "5 %, seed 3, h 1.5": {
+   "mean [Pa]": 6775.529507742098,
+   "scatter [Pa]": 9802.582433457266,
+   "largest [Pa]": 36219.29220914609
+  },
+  "10 %, seed 1, h 1.3": {
+   "mean [Pa]": 18068.269300543045,
+   "scatter [Pa]": 25609.059163415088,
+   "largest [Pa]": 133612.75635745784
+  },
+  "10 %, seed 1, h 1.5": {
+   "mean [Pa]": 11429.805994819277,
+   "scatter [Pa]": 16126.372741623283,
+   "largest [Pa]": 78848.67037993985
+  },
+  "10 %, seed 2, h 1.3": {
+   "mean [Pa]": 21706.928437145292,
+   "scatter [Pa]": 33486.83531796304,
+   "largest [Pa]": 123916.44791922573
+  },
+  "10 %, seed 2, h 1.5": {
+   "mean [Pa]": 15427.755083034399,
+   "scatter [Pa]": 24024.861875064562,
+   "largest [Pa]": 96142.77681312273
+  },
+  "10 %, seed 3, h 1.3": {
+   "mean [Pa]": 21391.30583145296,
+   "scatter [Pa]": 27764.730049846014,
+   "largest [Pa]": 117861.89776135927
+  },
+  "10 %, seed 3, h 1.5": {
+   "mean [Pa]": 14429.269226017826,
+   "scatter [Pa]": 19948.268386399028,
+   "largest [Pa]": 74867.07362206005
+  }
+ },
+ "test 2a": {
+  "followed | S": {
+   "pushed out": true,
+   "out at [ms]": 0.6646666093567399,
+   "height at the end": 2.034245398686492,
+   "highest": 2.034245398686492,
+   "end [ms]": 30.03935495016876,
+   "liquid in walls at the end": 4,
+   "most liquid in walls": 100,
+   "fastest [m/s]": 18.095682367493215
+  },
+  "followed | S, 1.5": {
+   "pushed out": true,
+   "out at [ms]": 5.77704359121205,
+   "height at the end": 1.725969447931688,
+   "highest": 1.725969447931688,
+   "end [ms]": 30.05409633039063,
+   "liquid in walls at the end": 4,
+   "most liquid in walls": 100,
+   "fastest [m/s]": 14.328018013914908
+  },
+  "followed | ours": {
+   "pushed out": false,
+   "out at [ms]": null,
+   "height at the end": -0.3006214866712699,
+   "highest": -0.29995621811665873,
+   "end [ms]": 29.999999999999996,
+   "liquid in walls at the end": 100,
+   "most liquid in walls": 100,
+   "fastest [m/s]": 0.0038476324443881675
+  },
+  "followed | ours + reset": {
+   "pushed out": true,
+   "out at [ms]": 1.329545454545455,
+   "height at the end": 0.45161813331861456,
+   "highest": 0.45396671107959435,
+   "end [ms]": 30.00000000000063,
+   "liquid in walls at the end": 0,
+   "most liquid in walls": 100,
+   "fastest [m/s]": 7.794686056996544
+  },
+  "followed | ours + reset, limiter": {
+   "pushed out": true,
+   "out at [ms]": 0.5454545454545453,
+   "height at the end": 2.7264353502240675,
+   "highest": 2.728292853697707,
+   "end [ms]": 30.00000000000063,
+   "liquid in walls at the end": 0,
+   "most liquid in walls": 100,
+   "fastest [m/s]": 14.202264013775928
+  },
+  "followed | ours, limiter": {
+   "pushed out": false,
+   "out at [ms]": null,
+   "height at the end": -0.43387105319244007,
+   "highest": -0.29999387074931916,
+   "end [ms]": 29.999999999999996,
+   "liquid in walls at the end": 100,
+   "most liquid in walls": 100,
+   "fastest [m/s]": 0.16728523443983984
+  },
+  "followed | ours, limiter, v_w": {
+   "pushed out": false,
+   "out at [ms]": null,
+   "height at the end": -0.7635797729317884,
+   "highest": -0.3000000000000005,
+   "end [ms]": 29.999999999999996,
+   "liquid in walls at the end": 100,
+   "most liquid in walls": 100,
+   "fastest [m/s]": 0.23240622834326788
+  },
+  "layer | D": {
+   "pushed out": false,
+   "out at [ms]": null,
+   "height at the end": -0.008202576703999999,
+   "highest": -0.008202576703999999,
+   "end [ms]": 30.017100000000003,
+   "liquid in walls at the end": 56,
+   "most liquid in walls": 100,
+   "fastest [m/s]": 0.5110476209205371
+  },
+  "layer | D, no-penetration": {
+   "pushed out": false,
+   "out at [ms]": null,
+   "height at the end": 0.02134589818,
+   "highest": 0.02134589818,
+   "end [ms]": 30.0212,
+   "liquid in walls at the end": 28,
+   "most liquid in walls": 100,
+   "fastest [m/s]": 0.4874984779075833
+  },
+  "layer | S": {
+   "pushed out": true,
+   "out at [ms]": 19.80548249590103,
+   "height at the end": 2.283326403948972,
+   "highest": 2.283326403948972,
+   "end [ms]": 30.013831653209515,
+   "liquid in walls at the end": 40,
+   "most liquid in walls": 100,
+   "fastest [m/s]": 11.302011798817155
+  },
+  "layer | S, 1.5": {
+   "pushed out": false,
+   "out at [ms]": null,
+   "height at the end": 1.1954455499815853,
+   "highest": 1.1954455499815853,
+   "end [ms]": 30.01113512249257,
+   "liquid in walls at the end": 36,
+   "most liquid in walls": 100,
+   "fastest [m/s]": 7.047894556458277
+  },
+  "layer | ours": {
+   "pushed out": false,
+   "out at [ms]": null,
+   "height at the end": -0.28740785136961156,
+   "highest": -0.28740785136961156,
+   "end [ms]": 29.999999999999996,
+   "liquid in walls at the end": 100,
+   "most liquid in walls": 100,
+   "fastest [m/s]": 0.013981612691211254
+  },
+  "layer | ours + reset": {
+   "pushed out": true,
+   "out at [ms]": 1.53409090909091,
+   "height at the end": 0.15649139729789616,
+   "highest": 0.15649139729789616,
+   "end [ms]": 30.00000000000063,
+   "liquid in walls at the end": 0,
+   "most liquid in walls": 100,
+   "fastest [m/s]": 5.342804832652608
+  },
+  "layer | ours + reset, limiter": {
+   "pushed out": true,
+   "out at [ms]": 0.443181818181818,
+   "height at the end": 1.4888749054820225,
+   "highest": 1.4888749054820225,
+   "end [ms]": 30.00000000000063,
+   "liquid in walls at the end": 0,
+   "most liquid in walls": 100,
+   "fastest [m/s]": 8.952492836974976
+  },
+  "layer | ours, limiter": {
+   "pushed out": false,
+   "out at [ms]": null,
+   "height at the end": -0.1736901446392533,
+   "highest": -0.1736901446392533,
+   "end [ms]": 29.999999999999996,
+   "liquid in walls at the end": 80,
+   "most liquid in walls": 100,
+   "fastest [m/s]": 0.1805884088547113
+  },
+  "layer | ours, limiter, v_w": {
+   "pushed out": false,
+   "out at [ms]": null,
+   "height at the end": -0.20276994672243207,
+   "highest": -0.1598689237774872,
+   "end [ms]": 29.999999999999996,
+   "liquid in walls at the end": 100,
+   "most liquid in walls": 100,
+   "fastest [m/s]": 0.18449300765308344
+  },
+  "one | S": {
+   "pushed out": true,
+   "out at [ms]": 24.364765351239775,
+   "height at the end": 0.13325730491693996,
+   "highest": 0.13325730491693996,
+   "end [ms]": 30.044313350859795,
+   "liquid in walls at the end": 0,
+   "most liquid in walls": 1,
+   "fastest [m/s]": 2.3547963342938742
+  },
+  "one | S, 1.5": {
+   "pushed out": true,
+   "out at [ms]": 29.62950863713931,
+   "height at the end": 0.009307300343828255,
+   "highest": 0.009307300343828255,
+   "end [ms]": 30.07856411087501,
+   "liquid in walls at the end": 0,
+   "most liquid in walls": 1,
+   "fastest [m/s]": 1.3198900350954197
+  },
+  "one | ours": {
+   "pushed out": false,
+   "out at [ms]": null,
+   "height at the end": -0.29239560870744413,
+   "highest": -0.29239560870744413,
+   "end [ms]": 29.999999999999996,
+   "liquid in walls at the end": 1,
+   "most liquid in walls": 1,
+   "fastest [m/s]": 0.0013809355533889677
+  },
+  "one | ours + reset": {
+   "pushed out": false,
+   "out at [ms]": null,
+   "height at the end": -0.019187843835666834,
+   "highest": -0.019187843835666834,
+   "end [ms]": 30.00000000000063,
+   "liquid in walls at the end": 1,
+   "most liquid in walls": 1,
+   "fastest [m/s]": 0.7392201368188608
+  },
+  "one | ours + reset, limiter": {
+   "pushed out": true,
+   "out at [ms]": 2.1477272727272743,
+   "height at the end": 0.507649506918283,
+   "highest": 0.507649506918283,
+   "end [ms]": 30.00000000000063,
+   "liquid in walls at the end": 0,
+   "most liquid in walls": 1,
+   "fastest [m/s]": 1.5870781336843642
+  },
+  "one | ours, limiter": {
+   "pushed out": false,
+   "out at [ms]": null,
+   "height at the end": -0.255886346973025,
+   "highest": -0.255886346973025,
+   "end [ms]": 29.999999999999996,
+   "liquid in walls at the end": 1,
+   "most liquid in walls": 1,
+   "fastest [m/s]": 0.034191136443573925
+  },
+  "one | ours, limiter, v_w": {
+   "pushed out": false,
+   "out at [ms]": null,
+   "height at the end": -0.35976598803628873,
+   "highest": -0.2923570521214264,
+   "end [ms]": 29.999999999999996,
+   "liquid in walls at the end": 1,
+   "most liquid in walls": 1,
+   "fastest [m/s]": 0.06342792255396151
+  },
+  "one_between | D": {
+   "pushed out": false,
+   "out at [ms]": null,
+   "height at the end": -0.19351216,
+   "highest": -0.19351216,
+   "end [ms]": 30.0017,
+   "liquid in walls at the end": 1,
+   "most liquid in walls": 1,
+   "fastest [m/s]": 0.0877790979411851
+  },
+  "one_between | D, no-penetration": {
+   "pushed out": false,
+   "out at [ms]": null,
+   "height at the end": -0.19245973,
+   "highest": -0.19245973,
+   "end [ms]": 30.0016,
+   "liquid in walls at the end": 1,
+   "most liquid in walls": 1,
+   "fastest [m/s]": 0.08795938727808768
+  },
+  "one_between | S": {
+   "pushed out": true,
+   "out at [ms]": 15.75686231753567,
+   "height at the end": 0.14836332316499432,
+   "highest": 0.14836332316499432,
+   "end [ms]": 30.04868830470389,
+   "liquid in walls at the end": 0,
+   "most liquid in walls": 1,
+   "fastest [m/s]": 2.758308611391695
+  },
+  "one_between | S, 1.5": {
+   "pushed out": true,
+   "out at [ms]": 26.155073723503293,
+   "height at the end": 0.06522563969700225,
+   "highest": 0.06522563969700225,
+   "end [ms]": 30.01636466471763,
+   "liquid in walls at the end": 0,
+   "most liquid in walls": 1,
+   "fastest [m/s]": 1.6765037090688082
+  },
+  "one_between | ours": {
+   "pushed out": false,
+   "out at [ms]": null,
+   "height at the end": -0.29483290537004164,
+   "highest": -0.29483290537004164,
+   "end [ms]": 29.999999999999996,
+   "liquid in walls at the end": 1,
+   "most liquid in walls": 1,
+   "fastest [m/s]": 0.0013669952603013221
+  },
+  "one_between | ours + reset": {
+   "pushed out": true,
+   "out at [ms]": 6.170454545454532,
+   "height at the end": 0.07260933257073966,
+   "highest": 0.07260933257073966,
+   "end [ms]": 30.00000000000063,
+   "liquid in walls at the end": 0,
+   "most liquid in walls": 1,
+   "fastest [m/s]": 0.9643733792293102
+  },
+  "one_between | ours + reset, limiter": {
+   "pushed out": true,
+   "out at [ms]": 1.125,
+   "height at the end": 0.46398074856723115,
+   "highest": 0.4642327670789212,
+   "end [ms]": 30.00000000000063,
+   "liquid in walls at the end": 0,
+   "most liquid in walls": 1,
+   "fastest [m/s]": 2.1207915114847196
+  },
+  "one_between | ours, limiter": {
+   "pushed out": false,
+   "out at [ms]": null,
+   "height at the end": -0.2904342796834647,
+   "highest": -0.28964283502861804,
+   "end [ms]": 29.999999999999996,
+   "liquid in walls at the end": 1,
+   "most liquid in walls": 1,
+   "fastest [m/s]": 0.056874922632961816
+  },
+  "one_between | ours, limiter, v_w": {
+   "pushed out": false,
+   "out at [ms]": null,
+   "height at the end": -0.4411635694054994,
+   "highest": -0.29884189026796504,
+   "end [ms]": 29.999999999999996,
+   "liquid in walls at the end": 1,
+   "most liquid in walls": 1,
+   "fastest [m/s]": 0.11260403940150855
+  }
+ },
+ "test 2b": {
+  "10 %, seed 1 | D": {
+   "false pressure of the lowest layer [Pa]": 3.4215143043588414,
+   "floor force over weight": null,
+   "its swing (std)": null,
+   "most liquid in walls": 1,
+   "fastest after 0.05 s [m/s]": 0.09522109409150192
+  },
+  "10 %, seed 1 | S": {
+   "false pressure of the lowest layer [Pa]": 102.82929681805297,
+   "floor force over weight": 1.0735913742674152,
+   "its swing (std)": 0.2004500892414908,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.2808739925532577
+  },
+  "10 %, seed 1 | S, 1.5": {
+   "false pressure of the lowest layer [Pa]": -13.697034106312593,
+   "floor force over weight": 1.0192758764420033,
+   "its swing (std)": 0.32188284269893386,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.16163006592947574
+  },
+  "10 %, seed 1 | ours": {
+   "false pressure of the lowest layer [Pa]": -7.295525615989746,
+   "floor force over weight": 1.000038857154084,
+   "its swing (std)": 2.5055950814872354e-06,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.001127018639652079
+  },
+  "10 %, seed 1 | ours + reset": {
+   "false pressure of the lowest layer [Pa]": -66.05723258150996,
+   "floor force over weight": 1.0016941049825752,
+   "its swing (std)": 0.051987649408100335,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.008833470970642238
+  },
+  "10 %, seed 1 | ours + reset, limiter": {
+   "false pressure of the lowest layer [Pa]": 10.496704333128747,
+   "floor force over weight": 1.0205347489498897,
+   "its swing (std)": 0.09464375350818975,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.10388337477102515
+  },
+  "10 %, seed 1 | ours, limiter": {
+   "false pressure of the lowest layer [Pa]": -5.6478292758428745,
+   "floor force over weight": 1.0000769655330535,
+   "its swing (std)": 0.0018625892360334786,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.03620465405564799
+  },
+  "10 %, seed 2 | S": {
+   "false pressure of the lowest layer [Pa]": 163.5664040420432,
+   "floor force over weight": 1.1099601505894958,
+   "its swing (std)": 0.3565164399928437,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.4946298046304397
+  },
+  "10 %, seed 2 | S, 1.5": {
+   "false pressure of the lowest layer [Pa]": -1.1112851748381933,
+   "floor force over weight": 1.0203749872906402,
+   "its swing (std)": 0.301074007162753,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.16541145251583034
+  },
+  "10 %, seed 2 | ours": {
+   "false pressure of the lowest layer [Pa]": -7.295520406280395,
+   "floor force over weight": 1.0000381505664449,
+   "its swing (std)": 2.4895664517219785e-06,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.0009247541931907702
+  },
+  "10 %, seed 2 | ours + reset": {
+   "false pressure of the lowest layer [Pa]": -78.81763236459553,
+   "floor force over weight": 1.0022500454303775,
+   "its swing (std)": 0.05605366720387069,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.009830031204936624
+  },
+  "10 %, seed 2 | ours + reset, limiter": {
+   "false pressure of the lowest layer [Pa]": 9.681462391108798,
+   "floor force over weight": 1.0148403676187567,
+   "its swing (std)": 0.14431558155527133,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.16030542376254417
+  },
+  "10 %, seed 2 | ours, limiter": {
+   "false pressure of the lowest layer [Pa]": -4.364549579395822,
+   "floor force over weight": 0.9999312046364712,
+   "its swing (std)": 0.001616195797327276,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.038024177561686745
+  },
+  "10 %, seed 3 | S": {
+   "false pressure of the lowest layer [Pa]": 168.86016670442157,
+   "floor force over weight": 1.1311064971999436,
+   "its swing (std)": 0.33462537784735225,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.5041805552910833
+  },
+  "10 %, seed 3 | S, 1.5": {
+   "false pressure of the lowest layer [Pa]": 2.958889838948648,
+   "floor force over weight": 1.01957508779518,
+   "its swing (std)": 0.28860463589266505,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.17471322690130411
+  },
+  "10 %, seed 3 | ours": {
+   "false pressure of the lowest layer [Pa]": -7.477175969012673,
+   "floor force over weight": 1.0000400327526833,
+   "its swing (std)": 2.587020335547634e-06,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.001254569771777793
+  },
+  "10 %, seed 3 | ours + reset": {
+   "false pressure of the lowest layer [Pa]": -55.874775688792255,
+   "floor force over weight": 1.0022443467438347,
+   "its swing (std)": 0.029707518111269704,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.009561200366359834
+  },
+  "10 %, seed 3 | ours + reset, limiter": {
+   "false pressure of the lowest layer [Pa]": 14.208653251588865,
+   "floor force over weight": 1.0224181327172537,
+   "its swing (std)": 0.15419359778286082,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.16374166200274257
+  },
+  "10 %, seed 3 | ours, limiter": {
+   "false pressure of the lowest layer [Pa]": -4.150223919463248,
+   "floor force over weight": 1.0000926366287881,
+   "its swing (std)": 0.0018134791233796609,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.037796196939178364
+  },
+  "5 %, seed 1 | S": {
+   "false pressure of the lowest layer [Pa]": -1.1867381699738304,
+   "floor force over weight": 1.002462885521694,
+   "its swing (std)": 0.2608468921744727,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.13232564879596723
+  },
+  "5 %, seed 1 | S, 1.5": {
+   "false pressure of the lowest layer [Pa]": -27.838745066632782,
+   "floor force over weight": 1.0020761212030114,
+   "its swing (std)": 0.3808652987381878,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.1537101669708582
+  },
+  "5 %, seed 1 | ours": {
+   "false pressure of the lowest layer [Pa]": -2.94628589572228,
+   "floor force over weight": 1.000009820471143,
+   "its swing (std)": 6.329577493954446e-07,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.000542558916664656
+  },
+  "5 %, seed 1 | ours + reset": {
+   "false pressure of the lowest layer [Pa]": -32.58681400628681,
+   "floor force over weight": 1.001564988543417,
+   "its swing (std)": 0.02670194476312977,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.008237632756453735
+  },
+  "5 %, seed 1 | ours + reset, limiter": {
+   "false pressure of the lowest layer [Pa]": -2.9033819713406706,
+   "floor force over weight": 0.9989707320717143,
+   "its swing (std)": 0.032162986941745325,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.037053198396502784
+  },
+  "5 %, seed 1 | ours, limiter": {
+   "false pressure of the lowest layer [Pa]": -2.6100052432648697,
+   "floor force over weight": 1.0000157075959373,
+   "its swing (std)": 0.0010262192703193922,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.020914025696349824
+  },
+  "5 %, seed 2 | S": {
+   "false pressure of the lowest layer [Pa]": 1.009615888746149,
+   "floor force over weight": 0.9947535071176232,
+   "its swing (std)": 0.2360092859672749,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.13710739000760774
+  },
+  "5 %, seed 2 | S, 1.5": {
+   "false pressure of the lowest layer [Pa]": -22.3913617488265,
+   "floor force over weight": 1.001880535636834,
+   "its swing (std)": 0.35644043853295426,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.15154154445121287
+  },
+  "5 %, seed 2 | ours": {
+   "false pressure of the lowest layer [Pa]": -2.982495380031896,
+   "floor force over weight": 1.0000096727400856,
+   "its swing (std)": 6.258902609527671e-07,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.00046514153582080897
+  },
+  "5 %, seed 2 | ours + reset": {
+   "false pressure of the lowest layer [Pa]": -37.236076269428025,
+   "floor force over weight": 1.0019650299265568,
+   "its swing (std)": 0.02745271340482398,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.00620008649300053
+  },
+  "5 %, seed 2 | ours + reset, limiter": {
+   "false pressure of the lowest layer [Pa]": -0.6371686269946399,
+   "floor force over weight": 1.002962839886051,
+   "its swing (std)": 0.022817869779803466,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.05068344406065461
+  },
+  "5 %, seed 2 | ours, limiter": {
+   "false pressure of the lowest layer [Pa]": -1.864059431260477,
+   "floor force over weight": 0.9999739330742311,
+   "its swing (std)": 0.0009484004837053874,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.021040359392951763
+  },
+  "5 %, seed 3 | S": {
+   "false pressure of the lowest layer [Pa]": -1.6964133939418502,
+   "floor force over weight": 0.988052079207051,
+   "its swing (std)": 0.2817734421751682,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.15923898597181546
+  },
+  "5 %, seed 3 | S, 1.5": {
+   "false pressure of the lowest layer [Pa]": -30.374867106452864,
+   "floor force over weight": 1.0022249883380434,
+   "its swing (std)": 0.39688878730466365,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.15328996923019855
+  },
+  "5 %, seed 3 | ours": {
+   "false pressure of the lowest layer [Pa]": -3.0897157549384704,
+   "floor force over weight": 1.0000104739194222,
+   "its swing (std)": 6.779593070243023e-07,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.0006004965693296119
+  },
+  "5 %, seed 3 | ours + reset": {
+   "false pressure of the lowest layer [Pa]": -32.797961918758304,
+   "floor force over weight": 1.0014913349073216,
+   "its swing (std)": 0.017957305842696995,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.008393446594276656
+  },
+  "5 %, seed 3 | ours + reset, limiter": {
+   "false pressure of the lowest layer [Pa]": -1.4330246598809138,
+   "floor force over weight": 1.0014662005406862,
+   "its swing (std)": 0.02600938557406113,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.04696706390411069
+  },
+  "5 %, seed 3 | ours, limiter": {
+   "false pressure of the lowest layer [Pa]": -1.7624730181975927,
+   "floor force over weight": 1.0000089978560833,
+   "its swing (std)": 0.0010635022790287127,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.021459766941008877
+  },
+  "lattice | D": {
+   "false pressure of the lowest layer [Pa]": 0.7118884186491334,
+   "floor force over weight": null,
+   "its swing (std)": null,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.07194977434319329
+  },
+  "lattice | S": {
+   "false pressure of the lowest layer [Pa]": 5.515241015354569,
+   "floor force over weight": 0.9926186274558751,
+   "its swing (std)": 0.24236772238608564,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.13004011007486405
+  },
+  "lattice | S, 1.5": {
+   "false pressure of the lowest layer [Pa]": -32.095128689473235,
+   "floor force over weight": 1.0021806958466946,
+   "its swing (std)": 0.4392060599352954,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.14714929075249242
+  },
+  "lattice | ours": {
+   "false pressure of the lowest layer [Pa]": -0.08763786538501925,
+   "floor force over weight": 1.0000000193787089,
+   "its swing (std)": 2.6631502954060586e-10,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 7.868739788929863e-05
+  },
+  "lattice | ours + reset": {
+   "false pressure of the lowest layer [Pa]": -3.5782958038951325,
+   "floor force over weight": 0.9999925074031724,
+   "its swing (std)": 0.002878491410584819,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.000764519671634811
+  },
+  "lattice | ours + reset, limiter": {
+   "false pressure of the lowest layer [Pa]": 0.059846476147407145,
+   "floor force over weight": 1.0001585246598597,
+   "its swing (std)": 0.007344898828569073,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.006455804388538822
+  },
+  "lattice | ours, limiter": {
+   "false pressure of the lowest layer [Pa]": 0.09116883748732885,
+   "floor force over weight": 1.0000827896342717,
+   "its swing (std)": 7.579196851283232e-05,
+   "most liquid in walls": 0,
+   "fastest after 0.05 s [m/s]": 0.005125868297322607
+  }
+ },
+ "test 5": {
+  "alone 0.2 | D": {
+   "depth": -1.46212606,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.50676184,
+   "speed at the end [m/s], + = away": -0.19866179
+  },
+  "alone 0.2 | D, no-penetration": {
+   "depth": -1.46212606,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.50676184,
+   "speed at the end [m/s], + = away": -0.19866179
+  },
+  "alone 0.2 | S": {
+   "depth": -1.2925364474324108,
+   "lost": false,
+   "still going in": true,
+   "height at the end": 1.2925364474324108,
+   "speed at the end [m/s], + = away": -4.5133838213831435e-14
+  },
+  "alone 0.2 | S without reset": {
+   "depth": -1.393145419727766,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.39327238799773,
+   "speed at the end [m/s], + = away": 0.01348163675098991
+  },
+  "alone 0.2 | S, 1.5": {
+   "depth": -1.4269843163359504,
+   "lost": false,
+   "still going in": true,
+   "height at the end": 1.4269843163359504,
+   "speed at the end [m/s], + = away": -2.9930463244531145e-14
+  },
+  "alone 0.2 | S, other sign of the limiter": {
+   "depth": -1.2994484424647732,
+   "lost": false,
+   "still going in": true,
+   "height at the end": 1.2994484424647732,
+   "speed at the end [m/s], + = away": -4.3632903426747156e-14
+  },
+  "alone 0.2 | ours, M1-055 at 1.0": {
+   "depth": -1.482124972007751,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.5013981085310324,
+   "speed at the end [m/s], + = away": -1.8755726964381068e-14
+  },
+  "alone 0.2 | ours, M1-055 at 1.0, limiter": {
+   "depth": -1.4371538678274556,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.5845591330852284,
+   "speed at the end [m/s], + = away": -0.29893754396535854
+  },
+  "alone 0.2 | ours, M1-055 at 1.25": {
+   "depth": -1.482124972007751,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.5013981085310324,
+   "speed at the end [m/s], + = away": -1.8755726964381068e-14
+  },
+  "alone 0.2 | ours, M1-055 at 1.25, limiter": {
+   "depth": -1.4371538678274556,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.5845591330852284,
+   "speed at the end [m/s], + = away": -0.29893754396535854
+  },
+  "alone 0.2 | ours, ghost": {
+   "depth": -1.4849709161132312,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.5013983225659766,
+   "speed at the end [m/s], + = away": -1.8755726392406112e-14
+  },
+  "alone 0.2 | ours, ghost, limiter": {
+   "depth": -1.424162977007223,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.4295633525373799,
+   "speed at the end [m/s], + = away": -0.06704923886722458
+  },
+  "alone 0.2 | ours, v_w": {
+   "depth": -1.4821329694951906,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.501398108531033,
+   "speed at the end [m/s], + = away": -1.8755726964381062e-14
+  },
+  "alone 0.2 | ours, v_w + reset": {
+   "depth": -1.474775595473818,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.474775595473818,
+   "speed at the end [m/s], + = away": -8.100370138685842e-44
+  },
+  "alone 0.2 | ours, v_w + reset, limiter": {
+   "depth": -1.3501889072248947,
+   "lost": false,
+   "still going in": true,
+   "height at the end": 1.3501889072248947,
+   "speed at the end [m/s], + = away": -6.747812554235757e-14
+  },
+  "alone 0.2 | ours, v_w, limiter": {
+   "depth": -1.4377645236662955,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.5923932306966506,
+   "speed at the end [m/s], + = away": -0.2673241300244958
+  },
+  "alone 1.0 | D": {
+   "depth": -1.3426178199999999,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 4.0739044,
+   "speed at the end [m/s], + = away": 0.60487187
+  },
+  "alone 1.0 | D, no-penetration": {
+   "depth": -1.3426178199999999,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 4.0739044,
+   "speed at the end [m/s], + = away": 0.60487187
+  },
+  "alone 1.0 | S": {
+   "depth": -1.0921064663313462,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.0921064663313462,
+   "speed at the end [m/s], + = away": -1.0319146267896289e-14
+  },
+  "alone 1.0 | S without reset": {
+   "depth": -1.2738394476245007,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 2.689977162839234,
+   "speed at the end [m/s], + = away": 0.2727452208066785
+  },
+  "alone 1.0 | S, 1.5": {
+   "depth": -1.2553115729182849,
+   "lost": false,
+   "still going in": true,
+   "height at the end": 1.2553115729182849,
+   "speed at the end [m/s], + = away": -2.0629491624108747e-14
+  },
+  "alone 1.0 | S, other sign of the limiter": {
+   "depth": -1.1222934958961457,
+   "lost": false,
+   "still going in": true,
+   "height at the end": 1.1222934958961457,
+   "speed at the end [m/s], + = away": -1.773760421004967e-14
+  },
+  "alone 1.0 | ours, M1-055 at 1.0": {
+   "depth": -1.418851983149672,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.507669358843059,
+   "speed at the end [m/s], + = away": -6.38083518632992e-07
+  },
+  "alone 1.0 | ours, M1-055 at 1.0, limiter": {
+   "depth": -1.3534932734620397,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.4741415426144167,
+   "speed at the end [m/s], + = away": -0.8060855875439304
+  },
+  "alone 1.0 | ours, M1-055 at 1.25": {
+   "depth": -1.418851983149672,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.507669358843059,
+   "speed at the end [m/s], + = away": -6.38083518632992e-07
+  },
+  "alone 1.0 | ours, M1-055 at 1.25, limiter": {
+   "depth": -1.3534932734620397,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.4741415426144167,
+   "speed at the end [m/s], + = away": -0.8060855875439304
+  },
+  "alone 1.0 | ours, ghost": {
+   "depth": -1.4315726031804084,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.507680839700235,
+   "speed at the end [m/s], + = away": 1.2213201271046748e-06
+  },
+  "alone 1.0 | ours, ghost, limiter": {
+   "depth": -1.3889773390621212,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.7440379566070567,
+   "speed at the end [m/s], + = away": -0.39274416942698004
+  },
+  "alone 1.0 | ours, v_w": {
+   "depth": -1.4197000932535453,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.5076693762119582,
+   "speed at the end [m/s], + = away": -6.322481563828635e-07
+  },
+  "alone 1.0 | ours, v_w + reset": {
+   "depth": -1.3910767126688057,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.3910767126688057,
+   "speed at the end [m/s], + = away": -1.8193213915803272e-20
+  },
+  "alone 1.0 | ours, v_w + reset, limiter": {
+   "depth": -1.1556624037877357,
+   "lost": false,
+   "still going in": true,
+   "height at the end": 1.1556624037877357,
+   "speed at the end [m/s], + = away": -5.472422560544924e-10
+  },
+  "alone 1.0 | ours, v_w, limiter": {
+   "depth": -1.3540295850860167,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.4964874173472629,
+   "speed at the end [m/s], + = away": -0.83782314847665
+  },
+  "alone 2.0 | D": {
+   "depth": -1.23251592,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 4.954638399999999,
+   "speed at the end [m/s], + = away": 1.8374405
+  },
+  "alone 2.0 | D, no-penetration": {
+   "depth": -1.23251592,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 4.954638399999999,
+   "speed at the end [m/s], + = away": 1.8374405
+  },
+  "alone 2.0 | S": {
+   "depth": -0.9331999292521034,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.9333519497393779,
+   "speed at the end [m/s], + = away": -1.2627055705559256e-14
+  },
+  "alone 2.0 | S without reset": {
+   "depth": -1.0624827927474128,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.1436805780519566,
+   "speed at the end [m/s], + = away": 1.0214011199158324
+  },
+  "alone 2.0 | S, 1.5": {
+   "depth": -1.0726289555532462,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.0730094473569927,
+   "speed at the end [m/s], + = away": -6.605236299990501e-15
+  },
+  "alone 2.0 | S, other sign of the limiter": {
+   "depth": -1.0037476987272567,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.0037476987272567,
+   "speed at the end [m/s], + = away": -2.193720455160898e-15
+  },
+  "alone 2.0 | ours, M1-055 at 1.0": {
+   "depth": -1.3527560057875612,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.5168631044749457,
+   "speed at the end [m/s], + = away": 0.0016866759785480545
+  },
+  "alone 2.0 | ours, M1-055 at 1.0, limiter": {
+   "depth": -1.2619238173326865,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 4.455997296591355,
+   "speed at the end [m/s], + = away": 1.55523410575162
+  },
+  "alone 2.0 | ours, M1-055 at 1.25": {
+   "depth": -1.3527560057875612,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.5168631044749457,
+   "speed at the end [m/s], + = away": 0.0016866759785480545
+  },
+  "alone 2.0 | ours, M1-055 at 1.25, limiter": {
+   "depth": -1.2619238173326865,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 4.455997296591355,
+   "speed at the end [m/s], + = away": 1.55523410575162
+  },
+  "alone 2.0 | ours, ghost": {
+   "depth": -1.3758661917417943,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.5167145658835455,
+   "speed at the end [m/s], + = away": 0.0008707750622327623
+  },
+  "alone 2.0 | ours, ghost, limiter": {
+   "depth": -1.3137696735423532,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 4.250762934968712,
+   "speed at the end [m/s], + = away": 1.3663679666242952
+  },
+  "alone 2.0 | ours, v_w": {
+   "depth": -1.3527560057875612,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.5168276778578715,
+   "speed at the end [m/s], + = away": 0.001822596156529389
+  },
+  "alone 2.0 | ours, v_w + reset": {
+   "depth": -1.3105907699787325,
+   "lost": false,
+   "still going in": true,
+   "height at the end": 1.3105907699787325,
+   "speed at the end [m/s], + = away": -3.142541252264821e-14
+  },
+  "alone 2.0 | ours, v_w + reset, limiter": {
+   "depth": -1.054857665009783,
+   "lost": false,
+   "still going in": true,
+   "height at the end": 1.054857665009783,
+   "speed at the end [m/s], + = away": -1.0424848438457402e-07
+  },
+  "alone 2.0 | ours, v_w, limiter": {
+   "depth": -1.2676874388853732,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 4.4241856898828,
+   "speed at the end [m/s], + = away": 1.5552341057516204
+  },
+  "in liquid 0.2 | D": {
+   "depth": -0.172711688,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.178805844,
+   "speed at the end [m/s], + = away": 0.01549619
+  },
+  "in liquid 0.2 | D, no-penetration": {
+   "depth": -0.25055004,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.27870268,
+   "speed at the end [m/s], + = away": 0.029235652
+  },
+  "in liquid 0.2 | S": {
+   "depth": -0.4422632879349722,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.4640995956981785,
+   "speed at the end [m/s], + = away": 0.022394223897267942
+  },
+  "in liquid 0.2 | S without reset": {
+   "depth": -0.44183732919362734,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.48502976501855893,
+   "speed at the end [m/s], + = away": 0.004362554131730888
+  },
+  "in liquid 0.2 | S, 1.5": {
+   "depth": -0.44423473745631487,
+   "lost": false,
+   "still going in": true,
+   "height at the end": 0.44423473745631487,
+   "speed at the end [m/s], + = away": -0.0006104223875297218
+  },
+  "in liquid 0.2 | S, other sign of the limiter": {
+   "depth": -0.4485278410224601,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.46633937972549505,
+   "speed at the end [m/s], + = away": 0.019286407773607836
+  },
+  "in liquid 0.2 | ours, M1-055 at 1.0": {
+   "depth": -0.4972523267848662,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.49730356728771297,
+   "speed at the end [m/s], + = away": 8.809573149055051e-06
+  },
+  "in liquid 0.2 | ours, M1-055 at 1.0, limiter": {
+   "depth": -0.3809345723443634,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.4255312043148076,
+   "speed at the end [m/s], + = away": 0.023450281124752857
+  },
+  "in liquid 0.2 | ours, M1-055 at 1.25": {
+   "depth": -0.4972897179198333,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.4973407059471538,
+   "speed at the end [m/s], + = away": 8.757691524569964e-06
+  },
+  "in liquid 0.2 | ours, M1-055 at 1.25, limiter": {
+   "depth": -0.38028606513005114,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.42491606566216866,
+   "speed at the end [m/s], + = away": 0.023657406166754644
+  },
+  "in liquid 0.2 | ours, ghost": {
+   "depth": -0.4977144704385052,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.49775364319211285,
+   "speed at the end [m/s], + = away": 6.683120401010416e-06
+  },
+  "in liquid 0.2 | ours, ghost, limiter": {
+   "depth": -0.45399904380291967,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.4734506428312097,
+   "speed at the end [m/s], + = away": 0.006005511525152655
+  },
+  "in liquid 0.2 | ours, v_w": {
+   "depth": -0.49717444020971524,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.4972262673581628,
+   "speed at the end [m/s], + = away": 8.918781988649275e-06
+  },
+  "in liquid 0.2 | ours, v_w + reset": {
+   "depth": -0.4970639819174813,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.4976745503758348,
+   "speed at the end [m/s], + = away": 8.882593640021476e-06
+  },
+  "in liquid 0.2 | ours, v_w + reset, limiter": {
+   "depth": -0.3875958424841876,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.4035216237631548,
+   "speed at the end [m/s], + = away": -0.011244173215586791
+  },
+  "in liquid 0.2 | ours, v_w, limiter": {
+   "depth": -0.2732428979570392,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.2815243141561104,
+   "speed at the end [m/s], + = away": 0.00984589158630878
+  },
+  "in liquid 1.0 | D": {
+   "depth": 0.29599572,
+   "lost": false,
+   "still going in": false,
+   "height at the end": -0.122277438,
+   "speed at the end [m/s], + = away": 0.17322554
+  },
+  "in liquid 1.0 | D, no-penetration": {
+   "depth": -0.26372932,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 1.95426624,
+   "speed at the end [m/s], + = away": 0.055307768
+  },
+  "in liquid 1.0 | S": {
+   "depth": -0.28289528645952816,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.4127896008959475,
+   "speed at the end [m/s], + = away": 0.053477399956800745
+  },
+  "in liquid 1.0 | S without reset": {
+   "depth": -0.2770542158906176,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.41362365019728153,
+   "speed at the end [m/s], + = away": 0.005643549070835155
+  },
+  "in liquid 1.0 | S, 1.5": {
+   "depth": -0.2956195060811022,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.34088186033562295,
+   "speed at the end [m/s], + = away": 0.00605176891158583
+  },
+  "in liquid 1.0 | S, other sign of the limiter": {
+   "depth": -0.3504664982921011,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.4320802144058019,
+   "speed at the end [m/s], + = away": 0.022790067300524713
+  },
+  "in liquid 1.0 | ours, M1-055 at 1.0": {
+   "depth": -0.48629638768051847,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.48650544835700205,
+   "speed at the end [m/s], + = away": 3.594263105192593e-05
+  },
+  "in liquid 1.0 | ours, M1-055 at 1.0, limiter": {
+   "depth": -0.18569255714819183,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.2914361837238898,
+   "speed at the end [m/s], + = away": 0.04587140574125318
+  },
+  "in liquid 1.0 | ours, M1-055 at 1.25": {
+   "depth": -0.48648379763336896,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.4866916118098223,
+   "speed at the end [m/s], + = away": 3.5689913383518196e-05
+  },
+  "in liquid 1.0 | ours, M1-055 at 1.25, limiter": {
+   "depth": -0.21325101256929246,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.34241319229662465,
+   "speed at the end [m/s], + = away": 0.057866509020091994
+  },
+  "in liquid 1.0 | ours, ghost": {
+   "depth": -0.4886220052123668,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.4887835220235054,
+   "speed at the end [m/s], + = away": 2.7668966664781075e-05
+  },
+  "in liquid 1.0 | ours, ghost, limiter": {
+   "depth": -0.3317176214347378,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.40724557603185885,
+   "speed at the end [m/s], + = away": 0.01944956664850989
+  },
+  "in liquid 1.0 | ours, v_w": {
+   "depth": -0.4859026162021191,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.486114825459251,
+   "speed at the end [m/s], + = away": 3.648545748908948e-05
+  },
+  "in liquid 1.0 | ours, v_w + reset": {
+   "depth": -0.4860398786546275,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.4896173614174608,
+   "speed at the end [m/s], + = away": 5.972602981999485e-05
+  },
+  "in liquid 1.0 | ours, v_w + reset, limiter": {
+   "depth": -0.24885890232425725,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.34937222535546913,
+   "speed at the end [m/s], + = away": -0.03407183573416135
+  },
+  "in liquid 1.0 | ours, v_w, limiter": {
+   "depth": -0.0674460782428473,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.09638139852313728,
+   "speed at the end [m/s], + = away": 0.01869202069735123
+  },
+  "in liquid 2.0 | D": {
+   "depth": 0.45582340000000005,
+   "lost": false,
+   "still going in": false,
+   "height at the end": -0.15963609399999998,
+   "speed at the end [m/s], + = away": 0.2515693
+  },
+  "in liquid 2.0 | D, no-penetration": {
+   "depth": -0.27010468,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 2.916013,
+   "speed at the end [m/s], + = away": 0.12586512
+  },
+  "in liquid 2.0 | S": {
+   "depth": -0.14933501475259808,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.3406279426684668,
+   "speed at the end [m/s], + = away": 0.03650689792346746
+  },
+  "in liquid 2.0 | S without reset": {
+   "depth": -0.1474425584130267,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.3281342372876928,
+   "speed at the end [m/s], + = away": 0.011109100683006405
+  },
+  "in liquid 2.0 | S, 1.5": {
+   "depth": -0.1513160515355542,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.22847684544543695,
+   "speed at the end [m/s], + = away": 0.018166289046034803
+  },
+  "in liquid 2.0 | S, other sign of the limiter": {
+   "depth": -0.2915319959458656,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.4320067798870568,
+   "speed at the end [m/s], + = away": 0.03513392986940874
+  },
+  "in liquid 2.0 | ours, M1-055 at 1.0": {
+   "depth": -0.47268382716868573,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.47308865603454237,
+   "speed at the end [m/s], + = away": 6.95578525768279e-05
+  },
+  "in liquid 2.0 | ours, M1-055 at 1.0, limiter": {
+   "depth": -0.07526837216841085,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.1942880784610073,
+   "speed at the end [m/s], + = away": 0.04463811859037903
+  },
+  "in liquid 2.0 | ours, M1-055 at 1.25": {
+   "depth": -0.47305961318399675,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.473462023054697,
+   "speed at the end [m/s], + = away": 6.906893923076358e-05
+  },
+  "in liquid 2.0 | ours, M1-055 at 1.25, limiter": {
+   "depth": -0.13979423453862677,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.3289523586621215,
+   "speed at the end [m/s], + = away": 0.08240530466380337
+  },
+  "in liquid 2.0 | ours, ghost": {
+   "depth": -0.47734860016998687,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.4776820324949467,
+   "speed at the end [m/s], + = away": 5.3568315962943146e-05
+  },
+  "in liquid 2.0 | ours, ghost, limiter": {
+   "depth": -0.24074738987776173,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.35852824920902515,
+   "speed at the end [m/s], + = away": 0.027377191237786737
+  },
+  "in liquid 2.0 | ours, v_w": {
+   "depth": -0.47188632268669706,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.47229742777858374,
+   "speed at the end [m/s], + = away": 7.063460579971015e-05
+  },
+  "in liquid 2.0 | ours, v_w + reset": {
+   "depth": -0.47224788233574294,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.47911155082217366,
+   "speed at the end [m/s], + = away": 0.00012055729971516239
+  },
+  "in liquid 2.0 | ours, v_w + reset, limiter": {
+   "depth": -0.14954595953705746,
+   "lost": false,
+   "still going in": false,
+   "height at the end": 0.30073077723521424,
+   "speed at the end [m/s], + = away": -0.031019306847391064
+  },
+  "in liquid 2.0 | ours, v_w, limiter": {
+   "depth": 0.03466146686817589,
+   "lost": false,
+   "still going in": false,
+   "height at the end": -0.0014666910338677088,
+   "speed at the end [m/s], + = away": 0.020093674103482274
+  }
+ },
+ "stopped runs of our solver": {}
+}

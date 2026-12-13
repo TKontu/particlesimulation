@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[3]
 # The scheme options of M1-032 with their "off" value. Every case states all of them, so a set does not depend on the solver's defaults.
 OPTIONS = {"riemann_dissipation_limiter": False, "density_diffusion_delta": 0.0, "particle_shifting": 0.0, "wall_pressure": "pair",
            "wall_acceleration_pressure": False, "wall_pressure_non_negative": False, "tensile_pressure_floor_pa": None,
-           "wall_density_prescribed_velocity": False, "wall_dissipation_normal_only": False}
+           "wall_density_prescribed_velocity": False, "wall_density_ghost_within_spacings": 0.0,
+           "wall_dissipation_normal_only": False}
 REGRESSIONS = {"hydrostatic": "cases/hydrostatic/tank_h40.json", "couette": "cases/couette/couette.json",
                "tank_q55": "cases/tank_drain/tank_drain_q55.json", "tank_flood": "cases/tank_drain/tank_drain_flood.json"}
 DAM_CASES = ROOT / "validation/runs/M1-021/cases"
@@ -143,12 +144,12 @@ def check():
                 os.environ["CUDA_VISIBLE_DEVICES"] = bad
             assert refused(lambda: run_set(args("none"))) and not (t / "none").exists(), bad
         os.environ["CUDA_VISIBLE_DEVICES"] = "0"
-        for bad in ("particle_shifting=yes", "wall_pressure=mirror", "riemann_dissipation_limiter=1", "wall_density_prescribed_velocity=1", "wall_dissipation_normal_only=1", "h_ratio=1.3"):
+        for bad in ("particle_shifting=yes", "wall_pressure=mirror", "riemann_dissipation_limiter=1", "wall_density_prescribed_velocity=1", "wall_density_ghost_within_spacings=true", "wall_dissipation_normal_only=1", "h_ratio=1.3"):
             assert refused(lambda: run_set(args("none", "--set", bad))), bad
-        run_set(args("a", "--set", "density_diffusion_delta=0.1", "--set", "wall_pressure=adami", "wall_density_prescribed_velocity=true", "--draws", "2"))  # repeated --set adds up
+        run_set(args("a", "--set", "density_diffusion_delta=0.1", "--set", "wall_pressure=adami", "wall_density_prescribed_velocity=true", "wall_density_ghost_within_spacings=1.0", "--draws", "2"))  # repeated --set adds up
         m = json.loads((t / "a/setting.json").read_text())
         assert [r["run"] for r in m["runs"]] == [*REGRESSIONS, "dam_break_nom", "dam_break_p1e-6"] and not m["smoke"]
-        assert m["options"] == {**OPTIONS, "density_diffusion_delta": 0.1, "wall_pressure": "adami", "wall_density_prescribed_velocity": True}
+        assert m["options"] == {**OPTIONS, "density_diffusion_delta": 0.1, "wall_pressure": "adami", "wall_density_prescribed_velocity": True, "wall_density_ghost_within_spacings": 1.0}
         for r in m["runs"]:
             block = inner(json.loads((t / "a" / f"{r['run']}.case.json").read_text()))[1]
             assert {k: block["wcsph"][k] for k in OPTIONS} == m["options"]
