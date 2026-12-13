@@ -76,12 +76,12 @@ One particle over the limit (id 124470), one more above 9 m/s. Replayed over the
 
 ## Proposal (LLM-built; the planner decides)
 
-**One change to try: keep this option and stop the clumping by a force instead.** A short-range push between oil particles in suction (Monaghan 2000), as an opt-in.
+The operator has ruled meanwhile that no single option for this stop follows this item ([decision 0016](https://github.com/TKontu/particlesimulation/pull/164)). So no new rule is proposed, but one thing to carry into that order:
 
-- Shifting did two things at the wall: it kept the oil apart and it fed speed. This run shows that both matter. A force keeps the oil apart too, but it acts on the velocity, equal and opposite on both particles, so it cannot add to the momentum of the oil.
-- A reference form: DualSPHysics has that term in its pair force (v5.4.0, `JSphCpu.cpp:861`, `FunSphKernel.h:143`), but uses it with its cubic kernel only. For our Wendland kernel it would be our own use, to be recorded as a difference.
-- First cheaply at 4 mm: clumps below 5 % and the rim at least as wet as with shifting? Only then 2 mm.
-- It may not be enough: the wall alone also pulls particles forward (2.9 J/kg above).
+**Judge the clumps at the disk in every next run, M1-073 and M1-074 first, with the limit of 5 % used here.**
+
+- Shifting did two things at the wall: it kept the oil apart and it fed speed. Without it the oil clumps. M1-074 runs without any shifting, so the same may show there.
+- A floor on suction (M1-073) takes hold of the cause that the clumps and the fast oil seem to share. If clumps stay, that speaks for taking the tension control of delta-plus SPH, third in that order, earlier.
 
 The no-penetration correction should not go on the main path as it is.
 
