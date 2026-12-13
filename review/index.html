@@ -18,6 +18,27 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-032-density-diffusion">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/117">PR #117</a>) · <a href="#r25-m1-032-density-diffusion">Entry link</a></small>
+      <h2>Density diffusion as a default (M1-032, step 1): not kept, with or without the limiter</h2>
+      <p>What changed since the <a href="#r25-m1-029-still-water">still-water result</a>: the first full before/after comparison of a scheme change. Three settings went through still water, Couette flow, a tank drain at two inflow rates, and three dam breaks each (revision d8e4130, RTX A2000, rules committed before the runs). No default was changed.</p>
+      <p><strong>Today&rsquo;s defaults pass all nine checks. Density diffusion does not:</strong> the solver stopped the tank run at 160&nbsp;mL/s because the particles became far too fast. With the dissipation limiter as well, both tank runs stopped and the Couette torque is 4.6&nbsp;% off.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/5598f0dbdbc385c75809ea0b7a3daea2a7fe9dd4/validation/runs/M1-032/step1/step1.png" alt="Left: water front in the dam break over time; with today's defaults and with density diffusion it never reaches the far wall, with the limiter it is fast but the runs stop at 0.41 s. Right: fastest particle in still water for six settings; with the limiter it is about 200 times faster but below the limit, M1-032" style="max-width:100%;width:800px">
+      <table>
+        <tr><th></th><th>limit</th><th>today&rsquo;s defaults</th><th>density diffusion</th><th>density diffusion and limiter</th></tr>
+        <tr><td>still water, pressure error</td><td>2&nbsp;%</td><td>0.56&nbsp;%</td><td>0.54&nbsp;%</td><td>0.73&nbsp;%</td></tr>
+        <tr><td>still water, fastest particle</td><td>9.9&nbsp;mm/s</td><td>0.03&nbsp;mm/s</td><td>0.03&nbsp;mm/s</td><td>6.2&nbsp;mm/s</td></tr>
+        <tr><td>Couette, torque error</td><td>3&nbsp;%</td><td>0.5&nbsp;%</td><td>0.5&nbsp;%</td><td><strong>4.6&nbsp;%, fails</strong></td></tr>
+        <tr><td>tank, 55&nbsp;mL/s</td><td>bookkeeping right</td><td>passes</td><td>passes</td><td><strong>stopped</strong></td></tr>
+        <tr><td>tank, 160&nbsp;mL/s</td><td>bookkeeping right, floods</td><td>passes</td><td><strong>stopped</strong></td><td><strong>stopped</strong></td></tr>
+        <tr><td>dam break, front speed</td><td>1.40&ndash;1.72</td><td>0.25, fails</td><td>0.25, fails</td><td>not scored, 3 of 3 stopped</td></tr>
+        <tr><td>dam break, time per step</td><td>none</td><td>49&ndash;50&nbsp;ms</td><td>51&ndash;55&nbsp;ms</td><td>46&ndash;49&nbsp;ms, until the stop</td></tr>
+      </table>
+      <p>One run per regression, so whether the stop at 160&nbsp;mL/s would come back with a slightly different time step is not known. The device was shared, so the times are rough.</p>
+      <p><strong>Without the limiter the dam break cannot judge a scheme change:</strong> the water never reaches the far wall, so three of its four scores are empty. With it the runs stop before the impact.</p>
+      <p>Still water, extra runs: the remaining motion seen in M1-029 comes with the limiter. Alone it gives 8.6&nbsp;mm/s, close to the limit; shifting or density diffusion alone add nothing. All six settings pass in this smaller tank.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/5598f0dbdbc385c75809ea0b7a3daea2a7fe9dd4/validation/runs/M1-032/step1/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/5598f0dbdbc385c75809ea0b7a3daea2a7fe9dd4/validation/runs/M1-032/step1/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/5598f0dbdbc385c75809ea0b7a3daea2a7fe9dd4/validation/runs/M1-032/step1/tables.md">all tables</a>, <a href="https://github.com/TKontu/particlesimulation/blob/5598f0dbdbc385c75809ea0b7a3daea2a7fe9dd4/validation/runs/M1-032/step1/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/5598f0dbdbc385c75809ea0b7a3daea2a7fe9dd4/validation/runs/M1-032/step1/comparison_AB.md">comparison without</a> and <a href="https://github.com/TKontu/particlesimulation/blob/5598f0dbdbc385c75809ea0b7a3daea2a7fe9dd4/validation/runs/M1-032/step1/comparison_AC.md">with the limiter</a>. Suggested next check (LLM-built): find out why the limiter stops the tank within 1000 steps, which takes seconds to run. Feedback wanted: should the limiter be decided before any further scheme step?</p>
+    </article>
     <article id="r25-m1-044-drain-viscosity">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/115">PR #115</a>) · <a href="#r25-m1-044-drain-viscosity">Entry link</a></small>
       <h2>Why the slot drain discharges too much (M1-044): numerical viscosity stays possible, not proven</h2>

@@ -67,10 +67,17 @@ def flat(x, at=""):
     return {at: x}
 
 
+def same(x, y):
+    """Equal, or numbers apart by rounding only."""
+    if isinstance(x, list) and isinstance(y, list):
+        return len(x) == len(y) and all(map(same, x, y))
+    return x == y or isinstance(x, float) and isinstance(y, float) and math.isclose(x, y, rel_tol=1e-12)
+
+
 def other_fields(a, b):
     """Case fields, scheme options aside, that both state with different values."""
     a, b = flat(a), flat(b)
-    return sorted(k for k in a.keys() & b.keys() if k.rpartition(".")[2] not in OPTIONS and a[k] != b[k])
+    return sorted(k for k in a.keys() & b.keys() if k.rpartition(".")[2] not in OPTIONS and not same(a[k], b[k]))
 
 
 def load(path):
@@ -315,6 +322,10 @@ def check():
         assert {r["after"]["verdict"] for r in o["regressions"]} == {"refused"} and o["dam_break"]["after"]["verdict"] == "missing"
         o, _ = broken("dam_break_nom", lambda r: r["dam_break"]["params"].update(end_time_s=1.2))
         assert o["differences"] == {"dam_break_nom": ["wcsph.end_time_s"]} and "not the scheme alone" in table(o)
+        # The solver writes a number back one rounding step off; a stop record keeps the case's own. That is no difference, but a draw's change of 1e-6 is.
+        nudge = lambda f: lambda r: r["dam_break"]["params"].update(end_time_s=f(r["dam_break"]["params"]["end_time_s"]))
+        assert not broken("dam_break_nom", nudge(lambda v: math.nextafter(v, 0)))[0]["differences"]
+        assert broken("dam_break_nom", nudge(lambda v: v * (1 + 1e-6)))[0]["differences"] == {"dam_break_nom": ["wcsph.end_time_s"]}
     print("check passed")
 
 
