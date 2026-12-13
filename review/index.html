@@ -36,6 +36,116 @@
       <p><strong>Next, proposed:</strong> allow suction only where there is enough oil around a particle, checked in every step. The leak into walls needs its own item. Feedback wanted: should the leak be repaired first, or in parallel?</p>
       <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/8f98e28bcb399d9da5f3f63a55348dba209073ec/validation/runs/M1-064/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/8f98e28bcb399d9da5f3f63a55348dba209073ec/validation/runs/M1-064/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/8f98e28bcb399d9da5f3f63a55348dba209073ec/validation/runs/M1-064/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/8f98e28bcb399d9da5f3f63a55348dba209073ec/validation/runs/M1-064/contact.png">curves over time</a>.</p>
     </article>
+    <article id="r25-m1-067-housing-walls">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Tool (<a href="https://github.com/TKontu/particlesimulation/pull/147">PR #147</a>) · <a href="#r25-m1-067-housing-walls">Entry link</a></small>
+      <h2>Oil that sinks into the housing walls is now seen (M1-067)</h2>
+      <p>What changed: until now a run record noticed lost oil only three particle spacings outside the housing. A long splash run could leak into the walls and still count. The record now says at its end how many oil particles are inside the housing walls and how deep. The verdict program refuses a run with more than 1&nbsp;% there, the limit the tank already has, and any record that does not say.</p>
+      <ul>
+        <li><strong>A short 4&nbsp;mm splash run has none:</strong> 0 of 41&nbsp;510 particles after 0.15&nbsp;s. So a count above zero is shown only by a test with known points, not yet by a run.</li>
+        <li><strong>The simulation did not change.</strong> The old and the new program gave the same 8418 recorded values, apart from times, memory, revision and file names. Picture data and final state are equal in every bit.</li>
+        <li><strong>The nine stored 4&nbsp;mm records</strong> still do not count.</li>
+        <li><strong>A thin blind spot is left.</strong> At 1.5&nbsp;mm the housing is not a whole number of spacings, and some walls start up to 1&nbsp;mm inside the stated size. Oil in that strip is not counted. At 2&nbsp;mm there is no such strip.</li>
+      </ul>
+      <p>LLM-built, RTX A2000, new program at revision 2dccf16. No flow is compared with the measured one.</p>
+      <p><strong>Next, proposed:</strong> decide before the 1.5&nbsp;mm run whether to count from the first wall particles instead of the stated size.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/97325c1042e02fadf2b7a50d1fb404e6f4707fce/validation/runs/M1-067/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/97325c1042e02fadf2b7a50d1fb404e6f4707fce/validation/runs/M1-067/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/97325c1042e02fadf2b7a50d1fb404e6f4707fce/validation/runs/M1-050/RULES.md">rules with the dated note</a>, <a href="https://github.com/TKontu/particlesimulation/blob/97325c1042e02fadf2b7a50d1fb404e6f4707fce/validation/runs/M1-035/stored_4mm.json">stored records read again</a>.</p>
+    </article>
+    <article id="r25-m1-060-update-order">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/148">PR #148</a>) · <a href="#r25-m1-060-update-order">Entry link</a></small>
+      <h2>Updating velocity before density (M1-060): the 55&nbsp;mL/s tank now runs to the end with the limiter</h2>
+      <p>What changed since the <a href="#r25-m1-054-limiter-sets">limiter result</a>: the solver has a new option, off by default, that computes the density change from the new velocity, as SPHinXsys does. The limiter alone and the full option set went through the nine checks with the old and the new order.</p>
+      <p><strong>The update order was the cause of the early stop, but no set passes all nine checks yet.</strong></p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/f307f530d5e7af5edb0e362ef077d47555197e9d/validation/runs/M1-060/order.png" alt="Left: the largest pressure in the falling jet grows until the run stops at step 931 with the old update order, and stays below 0.6 kPa with the new one. Right: with the limiter alone the 55 mL/s tank completes only with the new order; all 160 mL/s runs still stop at 0.6 to 2.6 percent of the planned time, M1-060" style="max-width:100%;width:1000px">
+      <ul>
+        <li><strong>55&nbsp;mL/s, limiter alone:</strong> runs its full 6&nbsp;s; before, it stopped after 0.04&nbsp;s.</li>
+        <li><strong>160&nbsp;mL/s still stops,</strong> now in the falling jet at close to free-fall speed. That case needs a higher sound speed (M1-061).</li>
+        <li><strong>Couette torque is still 4.6&nbsp;% low</strong> (limit 3&nbsp;%), as expected.</li>
+        <li><strong>The small motion left in still water does not change,</strong> so it has another cause.</li>
+        <li><strong>Cost:</strong> about 30 to 43&nbsp;% more time per step on a shared card, no extra memory measured.</li>
+      </ul>
+      <p>With the option off, earlier records are reproduced exactly. The three dam breaks were not run: one graphics card was paused for overheating and the main path needed the other. Whether the new order also cures the dam-break stops at 0.41&nbsp;s is the next check. One run per case, runs at revision ac3df07. LLM-built, not expert-reviewed.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/f307f530d5e7af5edb0e362ef077d47555197e9d/validation/runs/M1-060/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/f307f530d5e7af5edb0e362ef077d47555197e9d/validation/runs/M1-060/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/f307f530d5e7af5edb0e362ef077d47555197e9d/validation/runs/M1-060/tables.md">all tables</a>, <a href="https://github.com/TKontu/particlesimulation/blob/f307f530d5e7af5edb0e362ef077d47555197e9d/validation/runs/M1-060/summary.json">summary.json</a>.</p>
+    </article>
+    <article id="r25-m1-061-couette-torque">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/145">PR #145</a>) · <a href="#r25-m1-061-couette-torque">Entry link</a></small>
+      <h2>A finer spacing does not bring back the missing torque (M1-061)</h2>
+      <p>What changed since the <a href="https://github.com/TKontu/particlesimulation/blob/05e85353871125df53bea71105f6442ebd5ee23a/validation/runs/M1-054/NOTES.md">limiter result (M1-054)</a>: the rotating-cylinder case was run at half the spacing, and the tank case with the strong jet got a higher sound speed. The decision rules were committed before the runs.</p>
+      <p><strong>With the limiter on, the torque is 4.6&nbsp;% too low at 0.5&nbsp;mm and 4.5&nbsp;% at 0.25&nbsp;mm. The limit is 3&nbsp;%.</strong></p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/05e85353871125df53bea71105f6442ebd5ee23a/validation/runs/M1-061/torque.png" alt="Couette with the limiter on. Torque on the wall: 95.4 % of the exact value at 0.5 mm, 95.5 % at 0.25 mm. Shear in the liquid: 99.7 and 99.9 %. Kernel sum on the particle positions: 95.7 and 95.6 %. The limit is 97 %, M1-061" style="max-width:100%;width:800px">
+      <ul>
+        <li><strong>The wall is not the cause.</strong> The liquid flows almost exactly as it should, but it carries only 95.6&nbsp;% of its viscosity. The viscosity formula of this case sums over too few neighbours. A finer spacing keeps that number the same; a wider kernel should help.</li>
+        <li><strong>The tank rule for the sound speed was wrong and is corrected.</strong> It ignored that a jet has its emitter speed and its fall. The 160&nbsp;mL/s case now uses 18&nbsp;m/s instead of 15.</li>
+        <li><strong>With the limiter, shifting and the tensile floor, that tank now runs</strong> until it floods, as it should. Before, it stopped in free fall.</li>
+        <li><strong>Today&rsquo;s defaults now stop in the same tank.</strong> Their jet backs up below the emitter, about three times too dense, and one particle is thrown out too fast. So this check has no passing &ldquo;before&rdquo; run any more, and older 160&nbsp;mL/s results cannot be compared with new ones.</li>
+      </ul>
+      <p>One run per case, LLM-built, not expert-reviewed. Solver revision e70588c. Records: <a href="https://github.com/TKontu/particlesimulation/blob/05e85353871125df53bea71105f6442ebd5ee23a/validation/runs/M1-061/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/05e85353871125df53bea71105f6442ebd5ee23a/validation/runs/M1-061/RULES.md">rules committed before the runs</a>, <a href="https://github.com/TKontu/particlesimulation/blob/05e85353871125df53bea71105f6442ebd5ee23a/validation/runs/M1-061/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/05e85353871125df53bea71105f6442ebd5ee23a/validation/runs/M1-061/stop.json">the stop of today&rsquo;s defaults</a>, <a href="https://github.com/TKontu/particlesimulation/blob/05e85353871125df53bea71105f6442ebd5ee23a/validation/runs/M1-061/affected.json">older records below the corrected rule</a>. Suggested next check: one run of the cylinder case with a kernel of 2 spacings instead of 1.5. Feedback wanted: what should the 160&nbsp;mL/s check be compared with from now on?</p>
+    </article>
+    <article id="r25-m1-058-dualsphysics-splash">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/144">PR #144</a>) · <a href="#r25-m1-058-dualsphysics-splash">Entry link</a></small>
+      <h2>The splash case in DualSPHysics (M1-058): it gets oil to the window, so the gap was in our scheme</h2>
+      <p>What changed: until now we could not tell whether the missing oil at the window came from our solver or from the case itself. The same disk, tank, window and oil now ran in DualSPHysics 5.4, an established open-source code, from the same starting particles.</p>
+      <p><strong>At 2&nbsp;mm 2.0&nbsp;mL came through the window in 0.16&nbsp;s.</strong> Our solver first had 0.016&nbsp;mL in 0.3&nbsp;s (M1-051). With the new wall rule (M1-056) it has 1.1&nbsp;mL at the same time, so most of the gap is already closed.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/e25e1a91fdd19078ddef86a19ca3559bf5af2fb8/validation/runs/M1-058/splash.png" alt="Side view at 0.15 s at 4 and 2 mm. Top, DualSPHysics: oil clings to the disk and is thrown towards the window, some oil is inside the disk. Middle, our solver in M1-051: a gap under the disk and no thrown oil. Bottom, our solver with the new wall rule: a thin spray reaches the tank, M1-058" style="max-width:100%;width:800px">
+      <ul>
+        <li><strong>By the rules fixed before the runs the answer is still &ldquo;cannot be told&rdquo;.</strong> We ended the 2&nbsp;mm run half way, when the 4&nbsp;hours on the shared card were nearly used up. At 4&nbsp;mm the code threw away 2.6&nbsp;% of the oil; our limit is 1&nbsp;%.</li>
+        <li><strong>DualSPHysics has faults here too.</strong> Oil gets into the disk and the walls, and some reaches 40 to 70&nbsp;m/s beside a rim at 8.4. Leaving out all such oil, 1.3&nbsp;mL still reaches the window at 2&nbsp;mm.</li>
+        <li><strong>What still differs:</strong> its rim stays wet, with 5.2&nbsp;mL of oil close to it. Ours holds 0.25&nbsp;mL.</li>
+      </ul>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/e25e1a91fdd19078ddef86a19ca3559bf5af2fb8/validation/runs/M1-058/history.png" alt="Left: oil through the window over time. DualSPHysics at 2 mm rises to 2.0 mL at 0.16 s, at 4 mm to 11.5 mL; ours with the new wall rule reaches 2.3 mL at 0.3 s, ours in M1-051 stays at zero. Middle: oil thrown above the axis. Right: nearest oil to the disk, with a gap only in M1-051, M1-058" style="max-width:100%;width:900px">
+      <p>One run per spacing, LLM-built, RTX A2000, one wall model. Three earlier runs are invalid because of two mistakes in our setup; they are reported in the notes. No flow is compared with the measured one.</p>
+      <p><strong>Next, proposed:</strong> keep working on the scheme, and do not tune towards the amounts of DualSPHysics. Feedback wanted: is a cleaner reference run worth about 4&nbsp;more hours on the card? It would use the option of DualSPHysics that keeps oil out of walls.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/e25e1a91fdd19078ddef86a19ca3559bf5af2fb8/validation/runs/M1-058/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/e25e1a91fdd19078ddef86a19ca3559bf5af2fb8/validation/runs/M1-058/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/e25e1a91fdd19078ddef86a19ca3559bf5af2fb8/validation/runs/M1-058/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/e25e1a91fdd19078ddef86a19ca3559bf5af2fb8/validation/runs/M1-058/make_case.py">case</a>.</p>
+    </article>
+    <article id="r25-m1-066-splash-verdict">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Tool and plan (<a href="https://github.com/TKontu/particlesimulation/pull/143">PR #143</a>) · <a href="#r25-m1-066-splash-verdict">Entry link</a></small>
+      <h2>The splash runs can now be judged (M1-066): the program is fixed before any flow is known</h2>
+      <p>What changed: the rules for comparing the splash case with the measured flow existed, but no program applied them. Now one command reads the run records and answers &ldquo;agrees&rdquo;, &ldquo;does not agree&rdquo; or &ldquo;cannot be told&rdquo;. A run plan says how to start, watch and resume the long runs. Nothing was simulated, and no flow of the splash case was computed.</p>
+      <ul>
+        <li><strong>Tested on made-up records</strong> with answers worked out by hand: 37 tests. We broke the program in 67 places, one at a time, and the tests caught all 67.</li>
+        <li><strong>A missing, stopped, unsteady or leaking run never gives &ldquo;agrees&rdquo;.</strong> One leak is not visible yet: oil inside the housing walls is not in the run record.</li>
+        <li><strong>The nine stored 4&nbsp;mm records</strong> are read and do not count: they end long before 3&nbsp;s. The resumed runs read the same as the one that never stopped.</li>
+        <li><strong>Three gaps in the rules are closed</strong> before any flow is known. The other housing size runs at 2&nbsp;mm, because the solver refuses it at 3&nbsp;mm. If no oil crosses at 1.5&nbsp;mm, the assumption tests are not needed. Without a usable 3&nbsp;mm run, the tests run at 2&nbsp;mm.</li>
+      </ul>
+      <p>LLM-built, not expert-reviewed. Device time in the plan is an estimate: 63 to 105&nbsp;hours for the three spacings.</p>
+      <p><strong>Next:</strong> the scheme settings are still blank in the plan. They follow from the density reset (M1-064), which is running. Feedback wanted: do you agree with the three decisions above?</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/78ae781b1c8dcbe222c50e27a18286f9cabb9f4c/validation/runs/M1-035/NOTES.md">notes and open points</a>, <a href="https://github.com/TKontu/particlesimulation/blob/78ae781b1c8dcbe222c50e27a18286f9cabb9f4c/validation/runs/M1-035/RUNPLAN.md">run plan</a>, <a href="https://github.com/TKontu/particlesimulation/blob/78ae781b1c8dcbe222c50e27a18286f9cabb9f4c/validation/runs/M1-035/verdict.py">program</a>, <a href="https://github.com/TKontu/particlesimulation/blob/78ae781b1c8dcbe222c50e27a18286f9cabb9f4c/validation/runs/M1-035/stored_4mm.json">stored 4&nbsp;mm records, read</a>.</p>
+    </article>
+    <article id="r25-m1-065-disk-new-order">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/141">PR #141</a>) · <a href="#r25-m1-065-disk-new-order">Entry link</a></small>
+      <h2>The disk now holds oil at full speed (M1-065), but the run still stops too early to start the long runs</h2>
+      <p>What changed since the last splash result (M1-062): the same runs with the two no-suction settings off, now with the new update order, where density follows from the new velocity (M1-060). The decision rules were committed before the runs.</p>
+      <p><strong>At 2&nbsp;mm the run lives to 162&nbsp;ms; before it stopped at 33&nbsp;ms.</strong> The disk is at full speed from 100&nbsp;ms, and the goal was 300. The torque there is 0.17&nbsp;N&nbsp;m, against 0.03 with both settings on.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/64cac3e5bb297f4d369b5bce6921bc21f428f61a/validation/runs/M1-065/splash.png" alt="Cut through the middle of the disk at 150 ms, 2 mm. Left, both settings on: the rim is bare. Right, both off with the new order: oil covers part of the rim below the level, and a thin film and clumps ride over the top of the disk, M1-065" style="max-width:100%;width:900px">
+      <ul>
+        <li><strong>The settings keep the rim dry, not the update order.</strong> With both settings on, the new order changes nothing at 4&nbsp;mm. It only removes the early stop.</li>
+        <li><strong>The contact is thinner than our measure says.</strong> By the rules 56&nbsp;% of the first layer is filled. But that counts oil riding over the top. Of the rim below the oil level 39&nbsp;% is covered, and contact and torque were still falling.</li>
+        <li><strong>Why it stops:</strong> oil that has ridden over the top moves faster than the disk itself, up to 10&nbsp;m/s against 8.4. That is wrong, and it trips the speed limit.</li>
+        <li><strong>A second fault:</strong> oil gets up to 1.0 particle spacings into walls; our limit is 0.5.</li>
+        <li><strong>What proven codes do:</strong> SPHinXsys and DualSPHysics both allow suction inside the oil and remove it where there is little oil. We have it either everywhere or nowhere.</li>
+      </ul>
+      <p>One run per setting, LLM-built, RTX A2000, on the solver branch of M1-060, which is not merged yet. No flow is compared with the measured one.</p>
+      <p><strong>Next, decided by the planner:</strong> the long runs (M1-035) do not start. First we try the density reset of SPHinXsys, as a switch that is off by default (M1-064). It removes suction where there is little oil and may also keep oil out of walls. If it fails, the fallback is suction inside the oil only. Feedback is welcome.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/64cac3e5bb297f4d369b5bce6921bc21f428f61a/validation/runs/M1-065/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/64cac3e5bb297f4d369b5bce6921bc21f428f61a/validation/runs/M1-065/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/64cac3e5bb297f4d369b5bce6921bc21f428f61a/validation/runs/M1-065/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/64cac3e5bb297f4d369b5bce6921bc21f428f61a/validation/runs/M1-065/contact.png">contact and torque over time</a>.</p>
+    </article>
+    <article id="r25-m1-063-save-resume">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/139">PR #139</a>) · <a href="#r25-m1-063-save-resume">Entry link</a></small>
+      <h2>A splash run can be stopped and resumed (M1-063): the same numbers, bit for bit</h2>
+      <p>What changed: until now a crash or a lost card cost the whole run, and a finished run could not go on. The long splash runs take days, so both were blocking them. Two new options save the state at an interval and go on from it. Without them nothing changes. The rules were committed before the runs.</p>
+      <table>
+        <tr><th>4 mm splash case to 0.15 s</th><th>recorded values</th><th>different</th></tr>
+        <tr><td>killed without warning, resumed at 0.06 s</td><td>8325</td><td>0</td></tr>
+        <tr><td>ended at 0.1 s, continued to 0.15 s</td><td>8325</td><td>0</td></tr>
+        <tr><td>option off, before and after the change</td><td>8288</td><td>0</td></tr>
+      </table>
+      <ul>
+        <li><strong>The final state is equal in every bit too</strong> for both resumed runs, and the particle count closed on every step.</li>
+        <li><strong>Small files:</strong> 72&nbsp;MB per million liquid particles. For 1.5&nbsp;mm we expect 61&nbsp;MB and about 2&nbsp;s per save. The last two are kept.</li>
+        <li><strong>Wrong files are refused</strong> with a plain message: a damaged one, another case, another code revision. The record names every resume.</li>
+      </ul>
+      <p>At 4&nbsp;mm no oil reaches the window in this time. That counted and returned oil survives a stop was tested in a small tank instead. Same card only; other flows than the splash type cannot be saved yet. LLM-built, RTX A2000, runs at revision c8af721.</p>
+      <p><strong>Next, proposed:</strong> save the long runs every 0.05&nbsp;s of simulated time. That costs about 2&nbsp;minutes per run, and a crash then costs at most about an hour. Feedback wanted: is an hour acceptable?</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/d2e49230fc82e437212b1aa6ac88d7dfc59fa146/validation/runs/M1-063/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/d2e49230fc82e437212b1aa6ac88d7dfc59fa146/validation/runs/M1-063/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/d2e49230fc82e437212b1aa6ac88d7dfc59fa146/validation/runs/M1-063/summary.json">summary.json</a>.</p>
+    </article>
     <article id="r25-m1-062-disk-contact">
       <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/137">PR #137</a>) · <a href="#r25-m1-062-disk-contact">Entry link</a></small>
       <h2>Why the disk keeps so little oil (M1-062): without the two no-suction settings the rim stays wet, but the run stops</h2>

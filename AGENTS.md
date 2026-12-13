@@ -1,6 +1,6 @@
 # particlesimulation agent contract
 
-Workflow: Reconcile-loop (see SPEC.md, .agent/commands/). Pack files are MIT, see LICENSE.reconcile-loop.
+Workflow: Reconcile-loop (see SPEC.md, .agent/commands/). Licence: PolyForm Noncommercial 1.0.0 (LICENSE.md, NOTICE, COMMERCIAL.md; decision 0014).
 
 
 Architecture and the sole backlog registry are named in `.agent/config.toml`; read complete linked

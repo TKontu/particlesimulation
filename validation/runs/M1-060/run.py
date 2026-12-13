@@ -58,12 +58,13 @@ def main(what, *args):
         run_folder(binaries[0], raw / "sets/LD_new", cases_of(SETS["LD"], True, dam=True), options={**EIGHT, **SETS["LD"]}, new_order=True, smoke=False)
     elif what == "identity":
         for which, b in zip(("before", "after"), binaries, strict=True):
+            # The full runs of "checks" cover FP64; here FP32, and moving walls in both precisions.
+            for n in ("L", "LDSNF"):
+                cases = cases_of(SETS[n], None, smoke=True)
+                for c in cases.values():
+                    R.inner(c)[1]["wcsph"]["precision"] = "f32"
+                run_folder(b, raw / "identity" / which / f"{n}_f32", cases)
             for precision in ("f64", "f32"):
-                for s, o in (("A", {}), ("L", SETS["L"]), ("LDSNF", SETS["LDSNF"])):
-                    cases = cases_of(o, None, smoke=True)
-                    for c in cases.values():
-                        R.inner(c)[1]["wcsph"]["precision"] = precision
-                    run_folder(b, raw / "identity" / which / f"{s}_{precision}", cases)
                 run_folder(b, raw / "identity" / which / f"gears_{precision}", {"two_gears": short("cases/two_body/two_gears.json", "scene", precision, 0.002), "gear_sump": short("cases/gear_sump/gear_sump.json", "gear_sump", precision, 0.002)})
     elif what == "cost":
         for k in range(3):

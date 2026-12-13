@@ -22,6 +22,7 @@ use crate::gear_sump::Housing;
 use crate::kinematics::RotatingBody;
 use crate::neighbours::Domain;
 use crate::pool::{DevicePool, LevelGauge, Outlet, Parking, PoolLayout, ReturnFlow, PARK_PAD_CELLS};
+use crate::saved_state::{self, SavedState, Saver};
 use crate::wcsph::{eos_density, Derived, Solver, WallGeometry, WcsphParams};
 use crate::Gpu;
 
@@ -326,6 +327,19 @@ impl SceneCase {
         }).collect()
     }
 
+    /// Liquid inside the housing walls, measured from the stated housing size: particles, those deeper than one spacing, greatest depth.
+    /// Report only; it takes no part in the pass or fail of a run.
+    fn inside_housing_walls(&self, fluid: &[[f64; 3]]) -> serde_json::Value {
+        let (mut inside, mut deeper, mut max) = (0usize, 0usize, 0.0f64);
+        for p in fluid.iter().filter(|p| self.housing.contains_solid(**p)) {
+            let depth = self.housing.depth_in_walls(*p);
+            inside += 1;
+            deeper += (depth > self.spacing_m) as usize;
+            max = max.max(depth);
+        }
+        json!({"inside": inside, "deeper_than_spacing": deeper, "max_depth_m": max})
+    }
+
     /// Check of the state at rest from both sides of every wall: no liquid in a solid (for a box body its hollow inside
     /// counts as solid), no wall particle on the liquid side, the smallest distance between liquid and each surface, and the level.
     pub fn rest_check(&self, st: &LatticeState) -> serde_json::Value {
@@ -432,10 +446,80 @@ impl SumCheck {
     }
 }
 
+/// What the run loop collects for the record; saved and restored with the state (M1-063). Rows lie one after another.
+struct RunLog {
+    /// [t, max |u|, force on the moving bodies (3), on the housing (3)]
+    history: Vec<f64>,
+    total_moment: Vec<f64>,
+    /// [`circulate`] rows.
+    flow: Vec<f64>,
+    /// Per body: [t, force (3), torque, moment (3)] (M1-018).
+    bodies: Vec<Vec<f64>>,
+    /// Largest |sum of bodies - moving total| (force, moment) with the scale sum_k |load of body k| it is judged against.
+    sum_check: [SumCheck; 2],
+    shared_max: usize,
+    umax_all: f64,
+    /// Run time of the parts before this one [s].
+    elapsed: f64,
+    /// Neighbour pool: largest demand of a step and its time, before this part.
+    pool_peak: (u64, f64),
+}
+
+impl RunLog {
+    fn new(bodies: usize) -> Self {
+        RunLog { history: Vec::new(), total_moment: Vec::new(), flow: Vec::new(), bodies: vec![Vec::new(); bodies], sum_check: Default::default(),
+            shared_max: 0, umax_all: 0.0, elapsed: 0.0, pool_peak: (0, 0.0) }
+    }
+    /// Larger of the two demands; the earlier one when equal.
+    fn peak(&self, now: (u64, f64)) -> (u64, f64) { if now.0 > self.pool_peak.0 { now } else { self.pool_peak } }
+    /// All rows and figures as arrays, `elapsed` and the figures of the neighbour search included.
+    fn to_arrays(&self, gpu: &Gpu, solver: &Solver, elapsed: f64) -> Result<Vec<Vec<f64>>, DynErr> {
+        let (s, p) = (&self.sum_check, self.peak(solver.search.pool_peak(gpu)?));
+        let figures = vec![s[0].max_abs, s[0].max_rel, s[1].max_abs, s[1].max_rel, self.shared_max as f64, self.umax_all, elapsed,
+            p.0 as f64, p.1, solver.search.pool_used as f64, solver.search.longest_list as f64];
+        Ok([vec![figures, self.history.clone(), self.total_moment.clone(), self.flow.clone()], self.bodies.clone()].concat())
+    }
+    fn from_arrays(a: &[Vec<f64>], bodies: usize, solver: &mut Solver) -> Result<Self, DynErr> {
+        let [f, history, total_moment, flow, rows @ ..] = a else { return Err("saved state: rows missing".into()) };
+        if f.len() != 11 || rows.len() != bodies { return Err("saved state: rows do not fit the case".into()); }
+        solver.search.pool_used = f[9] as u64;
+        solver.search.longest_list = solver.search.longest_list.max(f[10] as u32);
+        Ok(RunLog { history: history.clone(), total_moment: total_moment.clone(), flow: flow.clone(), bodies: rows.to_vec(),
+            sum_check: [SumCheck { max_abs: f[0], max_rel: f[1] }, SumCheck { max_abs: f[2], max_rel: f[3] }],
+            shared_max: f[4] as usize, umax_all: f[5], elapsed: f[6], pool_peak: (f[7] as u64, f[8]) })
+    }
+}
+
+/// Saving and going on (M1-063); both off by default.
+#[derive(Default)]
+pub struct Continuation {
+    pub save: Option<Saver>,
+    /// State to go on from; the caller has run [`SavedState::check`].
+    pub resume: Option<SavedState>,
+}
+
+/// [`run_with`] without saving.
+pub fn run(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: Option<&std::path::Path>) -> Result<(serde_json::Value, bool), DynErr> {
+    run_with(gpu, case, mem_free_at_start, frames, Continuation::default())
+}
+
 /// Run a scene case on the device; returns the result block and whether its checks passed.
 /// `frames`: directory for five CSV frames of the liquid (only with `circulation`).
-pub fn run(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: Option<&std::path::Path>) -> Result<(serde_json::Value, bool), DynErr> {
-    let (mut solver, st, d) = build_solver(gpu, case)?;
+/// `cont`: save the state at an interval, or go on from a saved one. The record then also names the saved states, every resume and
+/// a hash of the final state.
+pub fn run_with(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: Option<&std::path::Path>, cont: Continuation) -> Result<(serde_json::Value, bool), DynErr> {
+    let Continuation { save: mut saver, resume } = cont;
+    let (mut solver, st, mut d) = build_solver(gpu, case)?;
+    let mut resumes: Vec<serde_json::Value> = Vec::new();
+    if let Some(s) = &resume {
+        // The end time decides the step size of a new run; a run that goes on keeps the one it has.
+        (d.dt_s, d.steps) = (s.dt_s(), s.steps_to(case.wcsph.end_time_s));
+        solver.d = d;
+        s.restore(gpu, &mut solver)?;
+        resumes.clone_from(&s.header.resumes);
+        resumes.push(json!({"step": s.header.step, "time_s": s.header.time_s, "state": s.path.file_name().and_then(|n| n.to_str()),
+            "stopped": s.header.saved_by, "resumed": saved_state::whoami(gpu), "end_time_before_s": s.end_time_s(), "end_time_s": case.wcsph.end_time_s}));
+    }
     let init = case.init_report(&st);
     if init["fluid_inside_bodies"].as_u64() != Some(0) { return Err(format!("initial state has fluid inside a body: {init}").into()); }
     if init.get("rest_check").is_some_and(|r| r["ok"] != true) { return Err(format!("the state at rest is wrong: {init}").into()); }
@@ -444,23 +528,23 @@ pub fn run(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: Option
     eprintln!("scene: {} bodies, {} fluid + {} wall particles, dt = {:.3e} s, {} steps to t = {} s",
         case.bodies.len(), nf, solver.n_wall(), d.dt_s, d.steps, case.wcsph.end_time_s);
     let t0 = std::time::Instant::now();
-    let mut history = Vec::new();
-    // M1-018: per-body rows, the moving total's moment and the largest |sum of bodies - total| (force, moment)
-    // with the scale sum_k |load of body k| it is judged against.
-    let mut body_rows: Vec<Vec<serde_json::Value>> = vec![Vec::new(); case.bodies.len()];
-    let mut total_moment = Vec::new();
-    let mut sum_check = [SumCheck::default(); 2];
-    let mut shared_max = 0usize;
-    let mut umax_all: f64 = 0.0;
+    let mut log = match &resume {
+        Some(s) => {
+            eprintln!("scene: going on from step {} (t = {} s) of {}", solver.steps_done, solver.time_s, s.path.display());
+            RunLog::from_arrays(&s.host, case.bodies.len(), &mut solver)?
+        }
+        None => RunLog::new(case.bodies.len()),
+    };
     let mut mem_min = gpu.ctx.mem_get_info()?.0;
     let frame = |name: &str, solver: &Solver| -> Result<(), DynErr> {
         let (Some(dir), Some((ids, rem))) = (frames, solver.pool_ids(gpu)?) else { return Ok(()) };
         let s = solver.snapshot(gpu)?;
         crate::tank_drain::write_frame(dir, name, solver.time_s, &s.pos, &s.vel, &ids, &rem)
     };
-    frame("frame_0", &solver)?;
-    let mut flow_rows = Vec::new();
-    if let Some(c) = &case.circulation { flow_rows.push(circulate(gpu, c, &mut solver)?); }
+    if resume.is_none() {
+        frame("frame_0", &solver)?;
+        if let Some(c) = &case.circulation { log.flow.extend(circulate(gpu, c, &mut solver)?); }
+    }
     let mut stopped: Option<String> = None;
     while solver.steps_done < d.steps {
         let k = solver.steps_done + 1;
@@ -473,26 +557,36 @@ pub fn run(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: Option
             Err(e) if case.circulation.is_some() => { stopped = Some(e.to_string()); break; }
             Err(e) => return Err(e),
         };
-        umax_all = umax_all.max(umax);
+        log.umax_all = log.umax_all.max(umax);
         if sample {
             let l = solver.wall_loads_by_body(gpu)?;
-            history.push(json!([t_start, umax, l.moving_total.force_n, l.stationary.force_n]));
-            total_moment.push(json!(l.moving_total.moment_origin_nm));
-            for ((b, m), rows) in l.bodies.iter().zip(&motions).zip(&mut body_rows) {
-                rows.push(json!([t_start, b.force_n, b.torque_about(m.origin_m, m.unit_axis()), b.moment_origin_nm]));
+            let ([a, b, c], [p, q, r]) = (l.moving_total.force_n, l.stationary.force_n);
+            log.history.extend([t_start, umax, a, b, c, p, q, r]);
+            log.total_moment.extend(l.moving_total.moment_origin_nm);
+            for ((b, m), rows) in l.bodies.iter().zip(&motions).zip(&mut log.bodies) {
+                let (f, o) = (b.force_n, b.moment_origin_nm);
+                rows.extend([t_start, f[0], f[1], f[2], b.torque_about(m.origin_m, m.unit_axis()), o[0], o[1], o[2]]);
             }
-            sum_check[0].add(l.bodies.iter().map(|b| b.force_n), l.moving_total.force_n);
-            sum_check[1].add(l.bodies.iter().map(|b| b.moment_origin_nm), l.moving_total.moment_origin_nm);
-            shared_max = shared_max.max(solver.shared_contacts().map_or(0, |s| s.0));
+            log.sum_check[0].add(l.bodies.iter().map(|b| b.force_n), l.moving_total.force_n);
+            log.sum_check[1].add(l.bodies.iter().map(|b| b.moment_origin_nm), l.moving_total.moment_origin_nm);
+            log.shared_max = log.shared_max.max(solver.shared_contacts().map_or(0, |s| s.0));
             mem_min = mem_min.min(gpu.ctx.mem_get_info()?.0);
         }
         if let Some(c) = &case.circulation {
-            if k % c.readback_interval_steps as u64 == 0 || k == d.steps { flow_rows.push(circulate(gpu, c, &mut solver)?); }
+            if k % c.readback_interval_steps as u64 == 0 || k == d.steps { log.flow.extend(circulate(gpu, c, &mut solver)?); }
             if let Some(q) = (1..4).find(|q| k == q * d.steps / 4) { frame(&format!("frame_{q}"), &solver)?; }
+        }
+        if let Some(s) = saver.as_mut().filter(|s| s.due(k, d.steps, d.dt_s)) {
+            match solver.check_lists(gpu) {
+                Err(e) if case.circulation.is_some() => { stopped = Some(e.to_string()); break; }
+                r => r?,
+            }
+            let rows = log.to_arrays(gpu, &solver, log.elapsed + t0.elapsed().as_secs_f64())?;
+            s.save(gpu, case, &mut solver, &rows, &resumes);
         }
     }
     frame(if stopped.is_some() { "frame_stopped" } else { "frame_4" }, &solver)?;
-    let elapsed = t0.elapsed().as_secs_f64();
+    let elapsed = log.elapsed + t0.elapsed().as_secs_f64();
     let t_end = solver.time_s;
     // The last kinematics update ran at the start of the last step.
     let t_pose = t_end - d.dt_s;
@@ -530,7 +624,7 @@ pub fn run(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: Option
     let mut pass = pose_ok && housing_err == 0.0 && deep == 0 && finite;
     let circulation = match (&case.circulation, &ids) {
         (Some(c), Some((ids, removed))) => {
-            let (r, ok) = circulation_report(gpu, case, c, &solver, flow_rows, ids, removed, stopped, elapsed)?;
+            let (r, ok) = circulation_report(gpu, case, c, &solver, log.flow.chunks_exact(5 + c.gauges.len()).map(<[f64]>::to_vec).collect(), ids, removed, stopped, elapsed)?;
             pass &= ok;
             Some(r)
         }
@@ -540,13 +634,17 @@ pub fn run(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: Option
         "bodies": case.bodies.len(),
         "initial_state": init,
         "steps": d.steps, "dt_s": d.dt_s, "end_time_s": t_end,
-        "max_speed_m_s": umax_all, "guard_speed_m_s": 0.1 * d.c0_m_s,
+        "max_speed_m_s": log.umax_all, "guard_speed_m_s": 0.1 * d.c0_m_s,
         "body_poses": pose,
         "housing_max_displacement_m": housing_err,
         "fluid_inside_bodies_end": inside.iter().zip(&case.bodies).map(|(x, b)| json!({"label": b.label, "inside": x.0, "deeper_than_spacing": x.1})).collect::<Vec<_>>(),
+        "fluid_inside_housing_walls_end": case.inside_housing_walls(&snap.pos),
         "history_columns": ["t_s", "max_u_m_s", "moving_bodies_force_n", "housing_force_n"],
-        "history": history,
-        "performance": {"neighbour_lists": solver.timers.neighbour_lists, "neighbour_pool": solver.timers.neighbour_pool.map(|u| u.report(solver.particles.count as u64)), "elapsed_s": elapsed, "steps_per_s": solver.steps_done as f64 / elapsed,
+        "history": log.history.chunks_exact(8).map(|r| json!([r[0], r[1], r[2..5], r[5..8]])).collect::<Vec<_>>(),
+        "performance": {"neighbour_lists": solver.timers.neighbour_lists, "neighbour_pool": solver.timers.neighbour_pool.map(|mut u| {
+            (u.max_step_demand, u.max_step_time_s) = log.peak((u.max_step_demand, u.max_step_time_s));
+            u.report(solver.particles.count as u64)
+        }), "elapsed_s": elapsed, "steps_per_s": solver.steps_done as f64 / elapsed,
             "peak_device_memory_mib": (mem_free_at_start.saturating_sub(mem_min)) as f64 / 1048576.0},
         "acceptance": {
             "pass": pass,
@@ -557,16 +655,17 @@ pub fn run(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: Option
         "body_loads": {
             "series_columns": ["t_s", "force_n", "torque_about_axis_nm", "moment_about_global_origin_nm"],
             "definition": "force and moment the fluid exerts on the body's wall particles; torque = moment about the axis through torque_axis.origin_m along torque_axis.direction (right-handed), the body's own rotation axis",
-            "bodies": case.bodies.iter().zip(&motions).zip(&body_rows).map(|((b, m), rows)| json!({
-                "label": b.label, "torque_axis": {"origin_m": m.origin_m, "direction": m.unit_axis()}, "series": rows})).collect::<Vec<_>>(),
-            "moving_bodies_moment_about_global_origin_nm": total_moment,
-            "max_shared_contact_records": shared_max,
+            "bodies": case.bodies.iter().zip(&motions).zip(&log.bodies).map(|((b, m), rows)| json!({
+                "label": b.label, "torque_axis": {"origin_m": m.origin_m, "direction": m.unit_axis()},
+                "series": rows.chunks_exact(8).map(|r| json!([r[0], r[1..4], r[4], r[5..8]])).collect::<Vec<_>>()})).collect::<Vec<_>>(),
+            "moving_bodies_moment_about_global_origin_nm": log.total_moment.chunks_exact(3).map(|r| json!(r)).collect::<Vec<_>>(),
+            "max_shared_contact_records": log.shared_max,
             "sum_check": {
                 "definition": "largest |sum over bodies - moving-body total| of any component and sample, relative to the sum of the bodies' load magnitudes in that sample",
                 "relative_tolerance": SUM_CHECK_RTOL,
-                "force_max_abs_n": sum_check[0].max_abs, "force_max_relative": sum_check[0].max_rel,
-                "moment_max_abs_nm": sum_check[1].max_abs, "moment_max_relative": sum_check[1].max_rel,
-                "within_tolerance": sum_check.iter().all(|c| c.max_rel <= SUM_CHECK_RTOL),
+                "force_max_abs_n": log.sum_check[0].max_abs, "force_max_relative": log.sum_check[0].max_rel,
+                "moment_max_abs_nm": log.sum_check[1].max_abs, "moment_max_relative": log.sum_check[1].max_rel,
+                "within_tolerance": log.sum_check.iter().all(|c| c.max_rel <= SUM_CHECK_RTOL),
             },
         },
     });
@@ -574,6 +673,9 @@ pub fn run(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: Option
         result["steps_done"] = json!(solver.steps_done);
         result["circulation"] = c;
     }
+    if let Some(s) = &saver { result["saved_states"] = s.report(d.dt_s, nf as u64); }
+    if !resumes.is_empty() { result["resumes"] = json!(resumes); }
+    if saver.is_some() || resume.is_some() { result["final_state_fnv1a64"] = json!(saved_state::state_hash(gpu, &mut solver)?); }
     Ok((result, pass))
 }
 
@@ -646,6 +748,39 @@ mod tests {
             bad.fluid.push(p);
             assert_eq!(c.rest_check(&bad)["ok"], false, "{p:?}");
         }
+    }
+
+    /// M1-067: liquid in the housing walls is counted at the end of a run, with its depth behind a face, an edge and a corner.
+    #[test]
+    fn liquid_inside_the_housing_walls_is_counted_with_its_depth() {
+        let c = splash();
+        let ([x, y, z], dp) = (c.housing.size_m, c.spacing_m);
+        let check = |fluid: &[[f64; 3]], inside: u64, deeper: u64, depth: f64| {
+            let r = c.inside_housing_walls(fluid);
+            assert_eq!((r["inside"].as_u64(), r["deeper_than_spacing"].as_u64()), (Some(inside), Some(deeper)), "{r}");
+            assert!((r["max_depth_m"].as_f64().unwrap() - depth).abs() < 1e-12, "{r} instead of {depth}");
+        };
+        // The liquid at rest, the middle, points on the surface, and one in the disk: none is in a housing wall.
+        check(&c.initial_state().unwrap().fluid, 0, 0, 0.0);
+        let clean = [[0.5 * x, 0.5 * y, 0.5 * z], [0.0, 0.0, 0.0], [x, y, z], c.bodies[0].shape.centre()];
+        check(&clean, 0, 0, 0.0);
+        // Each of the six faces.
+        for d in 0..3 {
+            for (wall, out) in [(0.0, -1.0), (c.housing.size_m[d], 1.0)] {
+                let mut p = clean[0];
+                p[d] = wall + out * 0.5 * dp;
+                check(&[p], 1, 0, 0.5 * dp);
+                p[d] = wall + out * 1.5 * dp;
+                check(&[p], 1, 1, 1.5 * dp);
+            }
+        }
+        // Edge 3-4-5 and corner 1-2-2: the straight distance to the edge or corner, not the largest part of it.
+        let u = 0.3 * dp;
+        check(&[[-3.0 * u, y + 4.0 * u, 0.5 * z]], 1, 1, 5.0 * u);
+        check(&[[x + u, -2.0 * u, z + 2.0 * u]], 1, 0, 3.0 * u);
+        // All together: only what is in a wall counts, and the deepest gives the depth.
+        let mixed = [clean[0], [-0.5 * dp, 0.5 * y, 0.5 * z], clean[3], [-3.0 * u, y + 4.0 * u, 0.5 * z], [x + u, -2.0 * u, z + 2.0 * u], [0.5 * x, y + 1.2 * dp, 0.5 * z]];
+        check(&mixed, 4, 2, 1.5 * dp);
     }
 
     /// M1-056: every wall particle of the splash case has a unit normal that points to the liquid side.

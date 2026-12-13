@@ -1,0 +1,86 @@
+{
+ "hydrostatic": {
+  "new": [
+   {
+    "steps": 1644,
+    "ms_per_step": 16.678824566301703,
+    "rates_ms_per_step": 11.531971883309728,
+    "peak_bytes": 35651584
+   },
+   {
+    "steps": 1644,
+    "ms_per_step": 16.64004151946472,
+    "rates_ms_per_step": 11.504545521562116,
+    "peak_bytes": 35651584
+   },
+   {
+    "steps": 1644,
+    "ms_per_step": 16.608965506082725,
+    "rates_ms_per_step": 11.483235660840705,
+    "peak_bytes": 35651584
+   }
+  ],
+  "old": [
+   {
+    "steps": 1644,
+    "ms_per_step": 11.711125836374697,
+    "rates_ms_per_step": 6.5523228639523765,
+    "peak_bytes": 35651584
+   },
+   {
+    "steps": 1644,
+    "ms_per_step": 11.659981199513382,
+    "rates_ms_per_step": 6.515710969911004,
+    "peak_bytes": 35651584
+   },
+   {
+    "steps": 1644,
+    "ms_per_step": 11.667399404501216,
+    "rates_ms_per_step": 6.520807273486525,
+    "peak_bytes": 35651584
+   }
+  ]
+ },
+ "tank_flood": {
+  "new": [
+   {
+    "steps": 1760,
+    "ms_per_step": 10.789770805113637,
+    "rates_ms_per_step": 6.5867377916971845,
+    "peak_bytes": 102760448
+   },
+   {
+    "steps": 1760,
+    "ms_per_step": 10.776210817613636,
+    "rates_ms_per_step": 6.578887104988098,
+    "peak_bytes": 102760448
+   },
+   {
+    "steps": 1760,
+    "ms_per_step": 10.765924069318181,
+    "rates_ms_per_step": 6.573798192871942,
+    "peak_bytes": 102760448
+   }
+  ],
+  "old": [
+   {
+    "steps": 1760,
+    "ms_per_step": 8.34119958465909,
+    "rates_ms_per_step": 4.1174470980962115,
+    "peak_bytes": 102760448
+   },
+   {
+    "steps": 1760,
+    "ms_per_step": 8.320710694318182,
+    "rates_ms_per_step": 4.109199980894725,
+    "peak_bytes": 102760448
+   },
+   {
+    "steps": 1760,
+    "ms_per_step": 8.308604069886364,
+    "rates_ms_per_step": 4.099498649438222,
+    "peak_bytes": 102760448
+   }
+  ]
+ }
+}
