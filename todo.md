@@ -130,7 +130,7 @@ Schedule each spike when its inputs exist and its result would change an upcomin
 - [ ] Golden-result regression suite guarding agent-written changes
 
 ### C6 — Licensing and attribution
-- [ ] [M1-070 licence check, manifest and audit](backlog/items/M1-070.md) (R25, PR #153 merged; two answers owed by the operator)
+- [ ] [M1-070 licence check, manifest and audit](backlog/items/M1-070.md) (R25, PR #153 merged; PR #154 merged; one answer owed by the operator)
 - [x] Attribution file for adapted MIT/Apache code (THIRD_PARTY_NOTICES)
 - [ ] Rule: no code copied from LGPL sources; reference-solver use only
 
