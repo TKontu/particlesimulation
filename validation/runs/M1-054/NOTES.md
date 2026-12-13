@@ -88,6 +88,7 @@ today's defaults too. The total agrees with the solver's own load to 1e-13. Whet
 ## Proposals for the order of M1-032 (LLM-built, not decisions)
 
 1. Fix the update order in the solver first, as an opt-in with its own item: density rate from the new velocity. The test exists: 55 mL/s with the limiter alone must pass step 931. Every result with the limiter may change.
+   By decision 0013 (made while this ran) the order of the update should come from a reference code. How those codes order it was not read here; it fits the time-step stage of M1-057.
 2. Give the 160 mL/s case a sound speed that covers emitter speed plus fall, and correct `speed_scale`. Both sides of a comparison then need a new run. This is a case change and needs the planner.
 3. Treat the viscous torque at the wall as its own question: one Couette run at half the spacing. Until then no set with the limiter can pass the 3 % limit, whatever else it has.
 4. Then repeat this screening with few sets. Do not adopt limiter, shifting and floor together as they are: the floor hides the first fault and lets the density drift.
@@ -99,6 +100,7 @@ today's defaults too. The total agrees with the solver's own load to 1e-13. Whet
 - LD was not run again: it is set C of M1-032 step 1 (d8e4130). Its two tank stops were found again here at the same step and particle.
 - One run per case. The time-step runs change `cfl` in the case and belong to the exploration.
 - The three premises of the assignment hold. The solver's own frames hold no density, so a small program on the unmodified library (`probe/`) read the states.
+- Main was merged after the runs. It changes the scene case, the pool and one line of the tank case, not the solver kernel or the cases used here. Nothing was rerun on it.
 
 ## Run facts
 
