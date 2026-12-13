@@ -1,0 +1,93 @@
+{
+ "note": "LLM-built forecast from the stored M1-065 states (both no-suction settings off, new order). Negative speed: into the wall.",
+ "both_off_4mm": {
+  "dt_s": 1.36e-05,
+  "deepest_spacings": {
+   "disk": 0.607,
+   "tank": 0.0,
+   "housing": 0.0
+  },
+  "states": 61,
+  "within_a_quarter_above": {
+   "particles_in_all_states": 1391,
+   "closing_share": 0.4,
+   "speed_along_the_normal_m_s_5_50_95": [
+    -0.608,
+    0.0853,
+    0.757
+   ],
+   "spacings_per_step_at_the_fastest_5_percent": 0.00207,
+   "in_the_zone_of_the_rule": 0.903,
+   "caught_by_the_rule_now": 0.459
+  },
+  "inside": {
+   "particles_in_all_states": 249,
+   "closing_share": 0.367,
+   "speed_along_the_normal_m_s_5_50_95": [
+    -0.631,
+    0.153,
+    1.01
+   ],
+   "spacings_per_step_at_the_fastest_5_percent": 0.00215,
+   "in_the_zone_of_the_rule": 0.996,
+   "caught_by_the_rule_now": 0.546
+  },
+  "deeper_than_half": {
+   "particles_in_all_states": 3,
+   "closing_share": 0.667,
+   "speed_along_the_normal_m_s_5_50_95": [
+    -0.456,
+    -0.00755,
+    0.046
+   ],
+   "spacings_per_step_at_the_fastest_5_percent": 0.00155,
+   "in_the_zone_of_the_rule": 1.0,
+   "caught_by_the_rule_now": 0.667
+  }
+ },
+ "both_off_2mm": {
+  "dt_s": 6.82e-06,
+  "deepest_spacings": {
+   "disk": 0.766,
+   "tank": 0.996,
+   "housing": 0.0879
+  },
+  "states": 34,
+  "within_a_quarter_above": {
+   "particles_in_all_states": 4318,
+   "closing_share": 0.431,
+   "speed_along_the_normal_m_s_5_50_95": [
+    -0.324,
+    0.0176,
+    0.538
+   ],
+   "spacings_per_step_at_the_fastest_5_percent": 0.00111,
+   "in_the_zone_of_the_rule": 0.883,
+   "caught_by_the_rule_now": 0.441
+  },
+  "inside": {
+   "particles_in_all_states": 1442,
+   "closing_share": 0.416,
+   "speed_along_the_normal_m_s_5_50_95": [
+    -0.379,
+    0.0401,
+    0.775
+   ],
+   "spacings_per_step_at_the_fastest_5_percent": 0.00129,
+   "in_the_zone_of_the_rule": 0.914,
+   "caught_by_the_rule_now": 0.518
+  },
+  "deeper_than_half": {
+   "particles_in_all_states": 142,
+   "closing_share": 0.781,
+   "speed_along_the_normal_m_s_5_50_95": [
+    -0.486,
+    -0.0845,
+    0.223
+   ],
+   "spacings_per_step_at_the_fastest_5_percent": 0.00166,
+   "in_the_zone_of_the_rule": 0.676,
+   "caught_by_the_rule_now": 0.563
+  }
+ }
+}
