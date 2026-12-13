@@ -5,18 +5,19 @@ Code copied into this repository from other projects is listed here with its sou
 
 Formulas reimplemented independently from papers or from reading other code are not copies. They are recorded in docs/research/scheme-term-map.md, not here.
 
-Entries: none. One finding is open, see below.
+Entries: none. One finding was made and closed, see below.
 
 Audit of 2026-12-13 (decision 0014, item 4)
 -------------------------------------------
 
 LLM-built, not reviewed by a lawyer. Checked: all tracked source code, scripts, patches, XML, pages and notes at revision 76dc4a8, and the older versions of these files in its history.
 
-Open finding, for the operator to decide:
+Finding, closed on 2026-12-13 (M1-071, operator ruling: rewrite from the documented format):
 
-- validation/runs/M1-020/CaseLobovskyH300_Def.xml is derived from examples/main/01_DamBreak/CaseDambreakVal2D_Def.xml of DualSPHysics v5.4.0 (https://github.com/DualSPHysics/DualSPHysics, commit c00d28bc, LGPL-2.1), as its own header says. Leaving out comments and blank lines, 74 of its 123 lines are the same as there, mainly lines 6-18, 27-50, 97-119 and 122-131. It is a settings file for that program, not part of the simulator. The file has not been changed.
-
-Weaker, same kind: the case templates in validation/runs/M1-058/make_case.py (lines 63-159) and validation/runs/M1-059/dsph.py (lines 16-49) use the same file format. 35 and 11 of their lines equal that example. Most of these are words the program requires, some are the example's values.
+- What was found: validation/runs/M1-020/CaseLobovskyH300_Def.xml was derived from examples/main/01_DamBreak/CaseDambreakVal2D_Def.xml of DualSPHysics v5.4.0 (https://github.com/DualSPHysics/DualSPHysics, commit c00d28bc, LGPL-2.1). Leaving out comments and blank lines, 74 of its 123 lines were the same as there. Weaker, same kind: the case templates in validation/runs/M1-058/make_case.py and validation/runs/M1-059/dsph.py, with 35 and 11 equal lines. These are settings for that program, not part of the simulator.
+- What was done: the XML file was removed. validation/runs/M1-020/make_case.py and the case() functions of the other two files now build the input from our own settings and structure. Element and parameter names come from the format documentation of the program. The three texts now have no line and no run of 12 words in common with that example.
+- What remains: the files they generate, which are not kept here, still share the tags, parameter names and values that the program needs.
+- The old texts remain in the git history at earlier revisions, up to 0dbe07c, and the recorded runs used them.
 
 No copied program code was found in kernels/, crates/ or scripts/, nor in the other files. What matched there is common phrasing such as a squared distance or a thread index.
 

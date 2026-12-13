@@ -87,8 +87,12 @@ here is shown to be the cause.
   The build took about 50 min under gq cpu leases.
 - Run: RTX 3090 GPU 0, gq lease a2901d8005, 225.7 s wall, 30 929 steps, 7200 fluid + 563 boundary particles, exit
   code 0. A first run under lease e6f8f32a90 was discarded because of the gauge kclimit above.
-- Files: `CaseLobovskyH300_Def.xml` (case), `run.sh` (GenCase → solver → PartVTK → `front.py`), `score.py`,
+- Files: `make_case.py` (writes the case file), `run.sh` (GenCase → solver → PartVTK → `front.py`), `score.py`,
   `scores.json`, `run_record.json`, `front.csv`, `probes_raw.csv.gz` (t_s and p in Pa for s1-s4 at 17 offsets,
   every step, 25.8 kHz mean), `front_and_pressure.png`.
 - Reproduce:
   `gq run -c gpu.3090#0 -e 10m -- validation/runs/M1-020/run.sh /work/tools/m1020_out && python3 validation/runs/M1-020/score.py /work/tools/m1020_out`
+- **Input file rewritten on 2026-12-13** (M1-071, LLM-built), values unchanged. `make_case.py` now writes the case from our own settings. The recorded run used the old file,
+  which was derived from the LGPL example named above; it is in the git history. How equality was shown: GenCase makes a byte-identical start file from both,
+  with the same checksum as in the recorded run. The solver gives byte-identical frames and probe values up to 0.05 s (1218 steps, CPU, one thread). The full run was not repeated.
+  Entries whose documented default is our value are no longer written.
