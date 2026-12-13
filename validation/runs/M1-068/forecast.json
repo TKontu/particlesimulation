@@ -1,0 +1,478 @@
+{
+ "note": "LLM-built forecast from stored states; not a run. below: kernel sum over rest under 0.56.",
+ "threshold": 0.56,
+ "rest_lattice": {
+  "flat_surface": 0.7505,
+  "straight_edge": 0.5626,
+  "corner": 0.4214,
+  "free_film_one_layer": 0.501,
+  "alone": 0.1234
+ },
+ "states": {
+  "no_reset_m1_065/state_020": {
+   "t_s": 0.1,
+   "all_oil": {
+    "particles": 344068,
+    "below": 291,
+    "share_below": 0.000846,
+    "share_of_the_suction_lost": 0.0416,
+    "median_sum": 1.0
+   },
+   "rim_dipped": {
+    "particles": 292,
+    "below": 4,
+    "share_below": 0.0137,
+    "share_of_the_suction_lost": 0.000874,
+    "median_sum": 0.758
+   },
+   "rim_above": {
+    "particles": 257,
+    "below": 20,
+    "share_below": 0.0778,
+    "share_of_the_suction_lost": 0.0681,
+    "median_sum": 0.791
+   },
+   "bath": {
+    "particles": 176343,
+    "below": 0,
+    "share_below": 0.0,
+    "share_of_the_suction_lost": 0.0,
+    "median_sum": 1.0
+   },
+   "in_walls": {
+    "particles": 51,
+    "below": 1,
+    "share_below": 0.0196,
+    "share_of_the_suction_lost": 0.0143,
+    "median_sum": 0.808
+   },
+   "above_9_m_s": {
+    "particles": 0
+   },
+   "above_8_43_m_s": {
+    "particles": 0
+   }
+  },
+  "no_reset_m1_065/state_024": {
+   "t_s": 0.12,
+   "all_oil": {
+    "particles": 344024,
+    "below": 763,
+    "share_below": 0.00222,
+    "share_of_the_suction_lost": 0.088,
+    "median_sum": 1.0
+   },
+   "rim_dipped": {
+    "particles": 288,
+    "below": 4,
+    "share_below": 0.0139,
+    "share_of_the_suction_lost": 0.00712,
+    "median_sum": 0.781
+   },
+   "rim_above": {
+    "particles": 241,
+    "below": 31,
+    "share_below": 0.129,
+    "share_of_the_suction_lost": 0.129,
+    "median_sum": 0.768
+   },
+   "bath": {
+    "particles": 176293,
+    "below": 0,
+    "share_below": 0.0,
+    "share_of_the_suction_lost": 0.0,
+    "median_sum": 1.0
+   },
+   "in_walls": {
+    "particles": 69,
+    "below": 4,
+    "share_below": 0.058,
+    "share_of_the_suction_lost": 0.0451,
+    "median_sum": 0.791
+   },
+   "above_9_m_s": {
+    "particles": 0
+   },
+   "above_8_43_m_s": {
+    "particles": 8,
+    "below": 2,
+    "share_below": 0.25,
+    "share_of_the_suction_lost": 0.594,
+    "median_sum": 0.741
+   }
+  },
+  "no_reset_m1_065/state_028": {
+   "t_s": 0.14,
+   "all_oil": {
+    "particles": 342955,
+    "below": 1329,
+    "share_below": 0.00388,
+    "share_of_the_suction_lost": 0.151,
+    "median_sum": 1.0
+   },
+   "rim_dipped": {
+    "particles": 298,
+    "below": 13,
+    "share_below": 0.0436,
+    "share_of_the_suction_lost": 0.0263,
+    "median_sum": 0.775
+   },
+   "rim_above": {
+    "particles": 229,
+    "below": 40,
+    "share_below": 0.175,
+    "share_of_the_suction_lost": 0.208,
+    "median_sum": 0.733
+   },
+   "bath": {
+    "particles": 177032,
+    "below": 0,
+    "share_below": 0.0,
+    "share_of_the_suction_lost": 0.0,
+    "median_sum": 1.0
+   },
+   "in_walls": {
+    "particles": 91,
+    "below": 8,
+    "share_below": 0.0879,
+    "share_of_the_suction_lost": 0.017,
+    "median_sum": 0.783
+   },
+   "above_9_m_s": {
+    "particles": 2,
+    "below": 2,
+    "share_below": 1.0,
+    "share_of_the_suction_lost": 1.0,
+    "median_sum": 0.282
+   },
+   "above_8_43_m_s": {
+    "particles": 12,
+    "below": 4,
+    "share_below": 0.333,
+    "share_of_the_suction_lost": 0.409,
+    "median_sum": 0.692
+   }
+  },
+  "no_reset_m1_065/state_030": {
+   "t_s": 0.15,
+   "all_oil": {
+    "particles": 342618,
+    "below": 1536,
+    "share_below": 0.00448,
+    "share_of_the_suction_lost": 0.128,
+    "median_sum": 1.0
+   },
+   "rim_dipped": {
+    "particles": 278,
+    "below": 4,
+    "share_below": 0.0144,
+    "share_of_the_suction_lost": 0.0,
+    "median_sum": 0.78
+   },
+   "rim_above": {
+    "particles": 219,
+    "below": 39,
+    "share_below": 0.178,
+    "share_of_the_suction_lost": 0.179,
+    "median_sum": 0.757
+   },
+   "bath": {
+    "particles": 176936,
+    "below": 0,
+    "share_below": 0.0,
+    "share_of_the_suction_lost": 0.0,
+    "median_sum": 1.0
+   },
+   "in_walls": {
+    "particles": 102,
+    "below": 13,
+    "share_below": 0.127,
+    "share_of_the_suction_lost": 0.0463,
+    "median_sum": 0.758
+   },
+   "above_9_m_s": {
+    "particles": 5,
+    "below": 1,
+    "share_below": 0.2,
+    "share_of_the_suction_lost": 0.246,
+    "median_sum": 0.703
+   },
+   "above_8_43_m_s": {
+    "particles": 17,
+    "below": 4,
+    "share_below": 0.235,
+    "share_of_the_suction_lost": 0.488,
+    "median_sum": 0.703
+   }
+  },
+  "no_reset_m1_065/state_031": {
+   "t_s": 0.155,
+   "all_oil": {
+    "particles": 342527,
+    "below": 1618,
+    "share_below": 0.00472,
+    "share_of_the_suction_lost": 0.18,
+    "median_sum": 1.0
+   },
+   "rim_dipped": {
+    "particles": 278,
+    "below": 8,
+    "share_below": 0.0288,
+    "share_of_the_suction_lost": 0.0303,
+    "median_sum": 0.782
+   },
+   "rim_above": {
+    "particles": 233,
+    "below": 41,
+    "share_below": 0.176,
+    "share_of_the_suction_lost": 0.099,
+    "median_sum": 0.742
+   },
+   "bath": {
+    "particles": 176859,
+    "below": 0,
+    "share_below": 0.0,
+    "share_of_the_suction_lost": 0.0,
+    "median_sum": 1.0
+   },
+   "in_walls": {
+    "particles": 95,
+    "below": 16,
+    "share_below": 0.168,
+    "share_of_the_suction_lost": 0.124,
+    "median_sum": 0.783
+   },
+   "above_9_m_s": {
+    "particles": 6,
+    "below": 0,
+    "share_below": 0.0,
+    "share_of_the_suction_lost": 0.0,
+    "median_sum": 0.786
+   },
+   "above_8_43_m_s": {
+    "particles": 15,
+    "below": 4,
+    "share_below": 0.267,
+    "share_of_the_suction_lost": 0.59,
+    "median_sum": 0.761
+   }
+  },
+  "no_reset_m1_065/state_032": {
+   "t_s": 0.16,
+   "all_oil": {
+    "particles": 342756,
+    "below": 2088,
+    "share_below": 0.00609,
+    "share_of_the_suction_lost": 0.188,
+    "median_sum": 1.0
+   },
+   "rim_dipped": {
+    "particles": 247,
+    "below": 14,
+    "share_below": 0.0567,
+    "share_of_the_suction_lost": 0.0229,
+    "median_sum": 0.784
+   },
+   "rim_above": {
+    "particles": 238,
+    "below": 41,
+    "share_below": 0.172,
+    "share_of_the_suction_lost": 0.106,
+    "median_sum": 0.722
+   },
+   "bath": {
+    "particles": 176728,
+    "below": 0,
+    "share_below": 0.0,
+    "share_of_the_suction_lost": 0.0,
+    "median_sum": 1.0
+   },
+   "in_walls": {
+    "particles": 90,
+    "below": 14,
+    "share_below": 0.156,
+    "share_of_the_suction_lost": 0.0765,
+    "median_sum": 0.779
+   },
+   "above_9_m_s": {
+    "particles": 4,
+    "below": 2,
+    "share_below": 0.5,
+    "share_of_the_suction_lost": 0.844,
+    "median_sum": 0.601
+   },
+   "above_8_43_m_s": {
+    "particles": 16,
+    "below": 8,
+    "share_below": 0.5,
+    "share_of_the_suction_lost": 0.713,
+    "median_sum": 0.58
+   }
+  },
+  "no_reset_m1_065/state_999": {
+   "t_s": 0.162,
+   "all_oil": {
+    "particles": 342728,
+    "below": 2126,
+    "share_below": 0.0062,
+    "share_of_the_suction_lost": 0.146,
+    "median_sum": 1.0
+   },
+   "rim_dipped": {
+    "particles": 250,
+    "below": 12,
+    "share_below": 0.048,
+    "share_of_the_suction_lost": 0.0262,
+    "median_sum": 0.788
+   },
+   "rim_above": {
+    "particles": 244,
+    "below": 47,
+    "share_below": 0.193,
+    "share_of_the_suction_lost": 0.198,
+    "median_sum": 0.718
+   },
+   "bath": {
+    "particles": 176701,
+    "below": 0,
+    "share_below": 0.0,
+    "share_of_the_suction_lost": 0.0,
+    "median_sum": 1.0
+   },
+   "in_walls": {
+    "particles": 99,
+    "below": 14,
+    "share_below": 0.141,
+    "share_of_the_suction_lost": 0.33,
+    "median_sum": 0.775
+   },
+   "above_9_m_s": {
+    "particles": 5,
+    "below": 3,
+    "share_below": 0.6,
+    "share_of_the_suction_lost": 0.879,
+    "median_sum": 0.473
+   },
+   "above_8_43_m_s": {
+    "particles": 15,
+    "below": 7,
+    "share_below": 0.467,
+    "share_of_the_suction_lost": 0.721,
+    "median_sum": 0.617
+   },
+   "named_particle": {
+    "id": 125077,
+    "kernel_sum": 0.473,
+    "pressure_pa": -3440.0,
+    "speed_m_s": 10.0,
+    "neighbours": [
+     {
+      "kernel_sum": 0.226,
+      "pressure_pa": -5330.0,
+      "keeps_suction": false
+     },
+     {
+      "kernel_sum": 0.756,
+      "pressure_pa": -2010.0,
+      "keeps_suction": true
+     },
+     {
+      "kernel_sum": 0.829,
+      "pressure_pa": -2240.0,
+      "keeps_suction": true
+     }
+    ]
+   }
+  },
+  "reset_m1_064/state_999": {
+   "t_s": 0.165,
+   "all_oil": {
+    "particles": 342601,
+    "below": 2149,
+    "share_below": 0.00627,
+    "share_of_the_suction_lost": 0.126,
+    "median_sum": 1.0
+   },
+   "rim_dipped": {
+    "particles": 301,
+    "below": 6,
+    "share_below": 0.0199,
+    "share_of_the_suction_lost": 0.0291,
+    "median_sum": 0.822
+   },
+   "rim_above": {
+    "particles": 245,
+    "below": 44,
+    "share_below": 0.18,
+    "share_of_the_suction_lost": 0.172,
+    "median_sum": 0.766
+   },
+   "bath": {
+    "particles": 176514,
+    "below": 0,
+    "share_below": 0.0,
+    "share_of_the_suction_lost": 0.0,
+    "median_sum": 1.0
+   },
+   "in_walls": {
+    "particles": 89,
+    "below": 17,
+    "share_below": 0.191,
+    "share_of_the_suction_lost": 0.0195,
+    "median_sum": 0.741
+   },
+   "above_9_m_s": {
+    "particles": 8,
+    "below": 4,
+    "share_below": 0.5,
+    "share_of_the_suction_lost": 0.57,
+    "median_sum": 0.679
+   },
+   "above_8_43_m_s": {
+    "particles": 28,
+    "below": 14,
+    "share_below": 0.5,
+    "share_of_the_suction_lost": 0.49,
+    "median_sum": 0.594
+   },
+   "named_particle": {
+    "id": 224131,
+    "kernel_sum": 0.269,
+    "pressure_pa": -8260.0,
+    "speed_m_s": 10.0,
+    "neighbours": [
+     {
+      "kernel_sum": 0.481,
+      "pressure_pa": -4160.0,
+      "keeps_suction": false
+     },
+     {
+      "kernel_sum": 0.89,
+      "pressure_pa": -3470.0,
+      "keeps_suction": true
+     },
+     {
+      "kernel_sum": 0.75,
+      "pressure_pa": -3780.0,
+      "keeps_suction": true
+     },
+     {
+      "kernel_sum": 0.544,
+      "pressure_pa": -4200.0,
+      "keeps_suction": false
+     },
+     {
+      "kernel_sum": 0.194,
+      "pressure_pa": -5610.0,
+      "keeps_suction": false
+     },
+     {
+      "kernel_sum": 0.329,
+      "pressure_pa": -3970.0,
+      "keeps_suction": false
+     }
+    ]
+   }
+  }
+ }
+}

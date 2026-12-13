@@ -35,6 +35,22 @@
       <p><strong>Next, proposed:</strong> keep the option, find out why the thin film speeds up, then judge the splash case again by the same rules.</p>
       <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/f9c4e578a1f34e7c48c100c0763ba163b2754232/validation/runs/M1-069/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/f9c4e578a1f34e7c48c100c0763ba163b2754232/validation/runs/M1-069/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/f9c4e578a1f34e7c48c100c0763ba163b2754232/validation/runs/M1-069/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/f9c4e578a1f34e7c48c100c0763ba163b2754232/validation/runs/M1-069/identity.json">stored runs repeated</a>.</p>
     </article>
+    <article id="r25-m1-068-suction-by-kernel-sum">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/158">PR #158</a>) · <a href="#r25-m1-068-suction-by-kernel-sum">Entry link</a></small>
+      <h2>No suction where there is little oil (M1-068): the 2&nbsp;mm splash run still stops, and now we know what drives the fast oil</h2>
+      <p>What changed since the density reset (M1-064): a new option, off by default, removes suction only from oil particles with few neighbours, in every step. The limits were committed before the runs.</p>
+      <p><strong>The long splash runs (M1-035) cannot start.</strong> The 2&nbsp;mm run stopped at 0.139&nbsp;s of 0.30&nbsp;s. Without the option it stopped at 0.162&nbsp;s.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/2d893c0012cb924c92e0cb20fbf53a3cd89ebcc6/validation/runs/M1-068/splash.png" alt="Cut through the disk at 135 ms, 2 mm, with suction everywhere and with suction only where there is enough oil, coloured by pressure. The rim looks the same in both: bare where it enters the bath, with a few oil particles riding over the top" style="max-width:100%;width:1000px">
+      <ul>
+        <li><strong>Oil on the disk:</strong> as before. 40&nbsp;% of the rim below the oil level is covered (limit 50&nbsp;%), and the torque is 0.17&nbsp;N&nbsp;m.</li>
+        <li><strong>Oil in walls:</strong> still up to one particle spacing deep. That is worked on apart (M1-069).</li>
+        <li><strong>The fast oil is not oil with few neighbours.</strong> Seven of the eight fastest particles were never below the threshold in the last 9&nbsp;ms. So another threshold would not help.</li>
+        <li><strong>What drives them:</strong> suction from other oil and from the disk. Three of the eight do not even overtake the rim: their stored velocity is 9.2 to 9.3&nbsp;m/s, but they move at 8.4&nbsp;m/s like the rim. Particle shifting, which evens out the particles, sets them back in every step and leaves their velocity unchanged.</li>
+      </ul>
+      <p>That shifting feeds the speed is our reading of the numbers, not yet tested. For two of the eight it plays no part. One run per setting, LLM-built, RTX A2000, solver code at 68de321. No flow is compared with the measured one.</p>
+      <p><strong>Next, proposed:</strong> switch particle shifting off for oil next to a wall. The reference code DualSPHysics offers this, and its splash runs (M1-058) used no shifting at all.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/2d893c0012cb924c92e0cb20fbf53a3cd89ebcc6/validation/runs/M1-068/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/2d893c0012cb924c92e0cb20fbf53a3cd89ebcc6/validation/runs/M1-068/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/2d893c0012cb924c92e0cb20fbf53a3cd89ebcc6/validation/runs/M1-068/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/2d893c0012cb924c92e0cb20fbf53a3cd89ebcc6/validation/runs/M1-068/contact.png">curves over time</a>.</p>
+    </article>
     <article id="r25-m1-064-density-reset">
       <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/151">PR #151</a>) · <a href="#r25-m1-064-density-reset">Entry link</a></small>
       <h2>Density reset, as in SPHinXsys (M1-064): the 2&nbsp;mm splash run still stops, and oil still gets into walls</h2>

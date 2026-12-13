@@ -7,73 +7,72 @@ import re
 import shutil
 import struct
 import subprocess
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import numpy as np
 
 import setups as st
 
-T = """<?xml version="1.0" encoding="UTF-8" ?>
-<case>
-    <casedef>
-        <constantsdef>
-            <gravity x="0" y="0" z="{g}" /><rhop0 value="1000" /><rhopgradient value="2" /><hswl value="{depth}" auto="false" /><gamma value="7" />
-            <speedsystem value="{cs}" auto="false" /><coefsound value="10" /><speedsound value="0" auto="true" /><coefh value="0.8660254" /><cflnumber value="0.2" />
-        </constantsdef>
-        <mkconfig boundcount="240" fluidcount="9" />
-        <geometry>
-            <definition dp="{dp}"><pointref x="{p}" y="{p}" z="{p}" /><pointmin x="{lo}" y="{lo}" z="{lo}" /><pointmax x="{hi}" y="{hi}" z="{zhi}" /></definition>
-            <commands><mainlist>
-                <setshapemode>actual | bound</setshapemode>
-                <setactive drawpoints="true" drawshapes="false" />
-                <setdrawmode mode="full" />
-{points}
-                <setactive drawpoints="false" drawshapes="true" />
-                <setdrawmode mode="face" />
-                <setmkbound mk="0" />
-{faces}
-                <shapeout file="walls" />
-            </mainlist></commands>
-        </geometry>
-        <normals active="true"><norgeometry><geometryfile file="[CaseName]_walls_Actual.vtk" /><distanceh v="2" /></norgeometry></normals>
-    </casedef>
-    <execution><parameters>
-        <parameter key="SavePosDouble" value="1" /><parameter key="Boundary" value="2" /><parameter key="SlipMode" value="2" /><parameter key="NoPenetration" value="{nopen}" />
-        <parameter key="StepAlgorithm" value="2" /><parameter key="Kernel" value="2" /><parameter key="ViscoTreatment" value="3" /><parameter key="Visco" value="0.000001" />
-        <parameter key="ViscoBoundFactor" value="1" /><parameter key="DensityDT" value="2" /><parameter key="DensityDTvalue" value="0.1" /><parameter key="Shifting" value="0" />
-        <parameter key="CoefDtMin" value="0.0001" /><parameter key="TimeMax" value="{end}" /><parameter key="TimeOut" value="{every}" />
-        <parameter key="RhopOutMin" value="500" /><parameter key="RhopOutMax" value="2000" />
-        <simulationdomain><posmin x="default - 0.01" y="default - 0.01" z="default - 0.05" /><posmax x="default + 0.01" y="default + 0.01" z="default + 0.5" /></simulationdomain>
-    </parameters></execution>
-</case>
-"""
+SPEED_FACTOR, WALL_LAYERS = 10, 3
+FLUID = dict(StepAlgorithm=2, ViscoTreatment=3, Visco="0.000001", DensityDT=2)      # symplectic; laminar, 1 mm2/s; Fourtakas density diffusion
+WALLS = dict(Boundary=2, SlipMode=2)                                                # mirrored values from normals, no slip
+LIMITS = dict(SavePosDouble=1, CoefDtMin=0.0001, RhopOutMin=500, RhopOutMax=2000)   # liquid inside walls must neither be excluded nor stop the time step
+ROOM = dict(posmin=(0.01, 0.01, 0.05), posmax=(0.01, 0.01, 0.5))                    # the domain is this much larger than the particles on each side [m]
 
 
-def draw(kind, a, b):
-    f = lambda p: " ".join(f'{n}="{v:.9g}"' for n, v in zip("xyz", p))
-    return f'                <set{kind} />\n                <drawbox><boxfill>solid</boxfill><point {f(a)} /><endpoint {f(b)} /></drawbox>'
+def node(tag, *children, **attributes):
+    """element; a child that is a string becomes its text"""
+    e = ET.Element(tag, {k: str(v) for k, v in attributes.items()})
+    e.text = "".join(c for c in children if isinstance(c, str)) or None
+    e.extend(c for c in children if not isinstance(c, str))
+    return e
 
 
-def quad(*p):
-    return "                <drawquadri>" + "".join(f'<point x="{a:.9g}" y="{b:.9g}" z="{c:.9g}" />' for a, b, c in p) + "</drawquadri>"
+def at(tag, p):
+    return node(tag, **{k: v if isinstance(v, str) else f"{v:.9g}" for k, v in zip("xyz", p)})
+
+
+def block(a, b):
+    return node("drawbox", node("boxfill", "solid"), at("point", a), at("endpoint", b))
+
+
+def surface(*corners):
+    return node("drawquadri", *(at("point", c) for c in corners))
 
 
 def case(liquid_box, end, every, nopen, g):
-    """liquid_box: the box of setups.box; else the flat plate of setups.plate with one liquid particle"""
+    """liquid_box: the box of setups.box; else the flat plate of setups.plate with one liquid particle.
+    Left out: what the format documentation gives as default, i.e. Wendland kernel, density diffusion constant 0.1, no shifting."""
     d = st.DP
     n = st.NX if liquid_box else 12
-    L, eps, top = n * d, d / 100, (st.NZ + 4) * d
+    L, eps, top, low = n * d, d / 100, (st.NZ + 4) * d, -WALL_LAYERS * d            # eps keeps box edges clear of particle places
+    wall, liquid = node("setmkbound", mk=0), node("setmkfluid", mk=0)
     if liquid_box:
-        pts = [draw('mkbound mk="0"', [-3 * d + eps] * 3, [L + 3 * d - eps] * 2 + [top - eps]), draw("mkvoid", [eps] * 3, [L - eps] * 2 + [top - eps]),
-               draw('mkfluid mk="0"', [eps] * 3, [L - eps] * 2 + [st.NZ * d - eps])]
-        faces = [quad((0, 0, 0), (L, 0, 0), (L, L, 0), (0, L, 0)), quad((0, 0, 0), (0, L, 0), (0, L, top), (0, 0, top)), quad((L, 0, top), (L, L, top), (L, L, 0), (L, 0, 0)),
-                 quad((0, 0, 0), (0, 0, top), (L, 0, top), (L, 0, 0)), quad((L, L, 0), (L, L, top), (0, L, top), (0, L, 0))]
+        depth = st.NZ * d
+        drawn = [wall, block([low + eps] * 3, (L - low - eps, L - low - eps, top - eps)), node("setmkvoid"), block([eps] * 3, (L - eps, L - eps, top - eps)),
+                 liquid, block([eps] * 3, (L - eps, L - eps, depth - eps))]
+        # floor, then the walls at x = 0, x = L, y = 0 and y = L; each winding faces the liquid
+        faces = [surface((0, 0, 0), (L, 0, 0), (L, L, 0), (0, L, 0)), surface((0, 0, 0), (0, L, 0), (0, L, top), (0, 0, top)), surface((L, 0, top), (L, L, top), (L, L, 0), (L, 0, 0)),
+                 surface((0, 0, 0), (0, 0, top), (L, 0, top), (L, 0, 0)), surface((L, L, 0), (L, L, top), (0, L, top), (0, L, 0))]
     else:
-        m = 6 * d
-        pts = [draw('mkbound mk="0"', [eps, eps, -3 * d + eps], [L - eps, L - eps, -eps]), draw('mkfluid mk="0"', [m + eps, m + eps, 2 * d + eps], [m + d - eps, m + d - eps, 3 * d - eps])]
-        faces = [quad((-L, -L, 0), (2 * L, -L, 0), (2 * L, 2 * L, 0), (-L, 2 * L, 0))]
-    return T.format(g=g, depth=st.NZ * d if liquid_box else d, cs=st.C / 10, dp=d, p=d / 2, lo=-2.9 * d, hi=L + 2.9 * d, zhi=top + d, points="\n".join(pts), faces="\n".join(faces),
-                    nopen=int(nopen), end=end, every=every)
+        depth, m = d, 6 * d
+        drawn = [wall, block((eps, eps, low + eps), (L - eps, L - eps, -eps)), liquid, block((m + eps, m + eps, 2 * d + eps), (m + d - eps, m + d - eps, 3 * d - eps))]
+        faces = [surface((-L, -L, 0), (2 * L, -L, 0), (2 * L, 2 * L, 0), (-L, 2 * L, 0))]
+    constants = [at("gravity", (0, 0, g))] + [node(k, value=v) for k, v in dict(rhop0=st.RHO, gamma=7, coefsound=SPEED_FACTOR, coefh=0.8660254, cflnumber=0.2).items()]
+    constants += [node("speedsystem", value=st.C / SPEED_FACTOR, auto="false"), node("hswl", value=depth, auto="false"), node("speedsound", value=0, auto="true")]
+    grid = node("definition", at("pointref", [d / 2] * 3), at("pointmin", [-2.9 * d] * 3), at("pointmax", (L + 2.9 * d, L + 2.9 * d, top + d)), dp=d)
+    commands = node("mainlist", node("setdrawmode", mode="full"), node("setactive", drawpoints="true", drawshapes="false"), *drawn,
+                    node("setshapemode", "actual | bound"), node("setdrawmode", mode="face"), node("setactive", drawpoints="false", drawshapes="true"),
+                    node("setmkbound", mk=0), *faces, node("shapeout", file="walls"))
+    numbers = dict(TimeMax=end, TimeOut=every, **FLUID, **WALLS, NoPenetration=int(nopen), **LIMITS)
+    domain = node("simulationdomain", *(at(k, [f"default {'-' if k == 'posmin' else '+'} {v}" for v in size]) for k, size in ROOM.items()))
+    top_node = node("case",
+                    node("casedef", node("constantsdef", *constants), node("mkconfig", boundcount=240, fluidcount=9), node("geometry", grid, node("commands", commands)),
+                         node("normals", node("norgeometry", node("geometryfile", file="[CaseName]_walls_Actual.vtk")))),
+                    node("execution", node("parameters", *(node("parameter", key=k, value=v) for k, v in numbers.items()), domain)))
+    ET.indent(top_node)
+    return ET.tostring(top_node, encoding="unicode") + "\n"
 
 
 def arrays(b):

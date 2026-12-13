@@ -40,6 +40,9 @@
 // above the local tangent plane (n_j = surface normal into the fluid, rotated with the body), floored
 // at d_floor. wall_mode: 0 mirror (2 v_w - u_i), 1 Shepard (adami), 2 extrapolated.
 // Optional periodic z (period_z > 0): dz is the minimum image, positions wrap into [0, period_z).
+// No suction where there is little liquid (M1-068, opt-in, floor_below > 0): a fluid particle whose kernel sum over rest (ksum,
+// ps_kernel_sum, once per step) is below floor_below is floored at 0 as a fluid by the M1-017 cut-off (momentum flux only) and, for its wall
+// pairs, as by the M1-016 clamp (the wall pressure it sees, also in dP). The Shepard mean of ps_wall_pressure keeps the raw pressures.
 // Wall loads: for each fluid i the force its wall pairs exert on wall group b (0 = stationary,
 // 1 = all moving bodies together), F_b = -m_i * sum a_ij, and its moment about the global origin, r_j x F_ij, are
 // written per fluid particle (f64); the host sums them (Solver::wall_loads).
@@ -160,6 +163,7 @@ __device__ __forceinline__ void wcsph_rates_impl(
     double period_z, int loads,
     int wall_accel, const double *wax, const double *way, const double *waz,
     double delta, int wall_pmode, int wall_pclamp, const double *pw, int pfloor_on, double pfloor_d, int wall_vdens, double wall_vnear, int wall_dnormal,
+    const double *ksum, double floor_below,
     double *ax, double *ay, double *az, double *drho, double *wall_load,
     unsigned int *body_owner, unsigned int shared_cap, unsigned int *shared_count, unsigned int *shared_key, double *shared_load) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
@@ -171,6 +175,7 @@ __device__ __forceinline__ void wcsph_rates_impl(
     R ui = (R)vx[i], vi = (R)vy[i], wi = (R)vz[i];
     R ri = (R)rho[i];
     R pi = c02 * (R)(rho[i] - rho0);
+    const bool thin = floor_below > 0.0 && ksum[i] < floor_below;  // M1-068: little liquid around i, no suction on it
     R fx = R(0), fy = R(0), fz = R(0), dr = R(0);
     double L[12] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};  // F0, M0, F1, M1
     unsigned int c = counts[i];
@@ -213,10 +218,11 @@ __device__ __forceinline__ void wcsph_rates_impl(
             if (wall_pmode == 1) {
                 // Adami 2012 per-wall pressure (ps_wall_pressure, M1-016); wall density from the EOS.
                 pj = (R)pw[w];
+                if (thin && pj < R(0)) pj = R(0);
                 rj = (R)rho0 + pj / c02;
             } else {
                 pj = pi + ri * gdx;
-                if (wall_pclamp && pj < R(0)) pj = R(0);  // M1-016 tensile control at walls (no suction)
+                if ((wall_pclamp || thin) && pj < R(0)) pj = R(0);  // M1-016 tensile control at walls (no suction)
             }
             if (wall_mode == 1) { uj = (R)gvx[w]; vj = (R)gvy[w]; wj = (R)gvz[w]; }
             else if (wall_mode == 2) {
@@ -247,6 +253,10 @@ __device__ __forceinline__ void wcsph_rates_impl(
         // the EOS keep the raw pressures.
         R pim = pi, pjm = pj;
         if (pfloor_on) { const R pf = (R)pfloor_d; if (pim < pf) pim = pf; if (pjm < pf) pjm = pf; }
+        if (floor_below > 0.0) {  // M1-068: each liquid particle by its own sum, so both sides of a pair see the same two pressures
+            if (thin && pim < R(0)) pim = R(0);
+            if (j < n_fluid && ksum[j] < floor_below && pjm < R(0)) pjm = R(0);
+        }
         R pstar = (rj * pim + ri * pjm) / (ri + rj) + R(0.5) * beta * rbar * c0 * du;
         R fp = R(2) * pstar * Vj * dw / ri;
         R fv = R(2) * mu * Vj * dw / (r * ri);
@@ -319,11 +329,11 @@ __device__ __forceinline__ void wcsph_rates_impl(
     const double *wnx, const double *wny, const double *wnz, const double *wdepth, double d_floor, \
     double period_z, int loads, \
     int wall_accel, const double *wax, const double *way, const double *waz, \
-    double delta, int wall_pmode, int wall_pclamp, const double *pw, int pfloor_on, double pfloor, int wall_vdens, double wall_vnear, int wall_dnormal, \
+    double delta, int wall_pmode, int wall_pclamp, const double *pw, int pfloor_on, double pfloor, int wall_vdens, double wall_vnear, int wall_dnormal, const double *ksum, double floor_below, \
     double *ax, double *ay, double *az, double *drho, double *wall_load
 #define PS_RATES_ARGS x, y, z, vx, vy, vz, rho, n_fluid, counts, list, offsets, pooled, max_nb, h, alpha, mass, wall_volume, rho0, c0, mu, \
     gx, gy, gz, limiter, visc_form, wvx, wvy, wvz, wall_group, gvx, gvy, gvz, wall_mode, wnx, wny, wnz, wdepth, d_floor, \
-    period_z, loads, wall_accel, wax, way, waz, delta, wall_pmode, wall_pclamp, pw, pfloor_on, pfloor, wall_vdens, wall_vnear, wall_dnormal, ax, ay, az, drho, wall_load
+    period_z, loads, wall_accel, wax, way, waz, delta, wall_pmode, wall_pclamp, pw, pfloor_on, pfloor, wall_vdens, wall_vnear, wall_dnormal, ksum, floor_below, ax, ay, az, drho, wall_load
 
 extern "C" __global__ void ps_wcsph_rates(PS_RATES_PARAMS) { wcsph_rates_impl<double, false>(PS_RATES_ARGS, nullptr, 0, nullptr, nullptr, nullptr); }
 extern "C" __global__ void ps_wcsph_rates_f32(PS_RATES_PARAMS) { wcsph_rates_impl<float, false>(PS_RATES_ARGS, nullptr, 0, nullptr, nullptr, nullptr); }
@@ -344,11 +354,13 @@ extern "C" __global__ void ps_wcsph_density_rate_f32(PS_RATES_PARAMS) { wcsph_ra
 // writes the density in place. Run every N steps on the step's new lists, before the forces (Solver::step). R = float: kernel values in
 // FP32, their sum in FP64, since 1e-6 of the density is already 9 Pa at 100 m/s.
 // Not taken over: the neighbour lists stay those of every step (SPHinXsys keeps one set from reset to reset); the interval is fixed.
-template <typename R>
-__device__ __forceinline__ void density_reset_impl(
+// RESET = false (ps_kernel_sum, M1-068, opt-in): the sum over sigma0 itself, 1 on the full lattice, into `out`; once per step, for the
+// floors of wcsph_rates_impl.
+template <typename R, bool RESET>
+__device__ __forceinline__ void lattice_sum_impl(
     const double *x, const double *y, const double *z, unsigned int n_fluid,
     const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb,
-    double h_d, double alpha_d, double period_z, double rho0, double sigma0, double wall_weight, const unsigned int *removed, double *rho) {
+    double h_d, double alpha_d, double period_z, double rho0, double sigma0, double wall_weight, const unsigned int *removed, double *out) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid || removed[i]) return;
     const R h = (R)h_d;
@@ -369,15 +381,18 @@ __device__ __forceinline__ void density_reset_impl(
         R w = t * t * t * t * (R(2) * q + R(1));
         if (j < n_fluid) fluid += (double)w; else wall += (double)w;
     }
-    rho[i] = fmax(rho0, rho0 * (alpha_d / sigma0) * (fluid + wall_weight * wall));
+    if (RESET) out[i] = fmax(rho0, rho0 * (alpha_d / sigma0) * (fluid + wall_weight * wall));
+    else out[i] = (alpha_d / sigma0) * (fluid + wall_weight * wall);
 }
 
 #define PS_RESET_PARAMS const double *x, const double *y, const double *z, unsigned int n_fluid, \
     const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb, \
-    double h, double alpha, double period_z, double rho0, double sigma0, double wall_weight, const unsigned int *removed, double *rho
-#define PS_RESET_ARGS x, y, z, n_fluid, counts, list, offsets, pooled, max_nb, h, alpha, period_z, rho0, sigma0, wall_weight, removed, rho
-extern "C" __global__ void ps_density_reset(PS_RESET_PARAMS) { density_reset_impl<double>(PS_RESET_ARGS); }
-extern "C" __global__ void ps_density_reset_f32(PS_RESET_PARAMS) { density_reset_impl<float>(PS_RESET_ARGS); }
+    double h, double alpha, double period_z, double rho0, double sigma0, double wall_weight, const unsigned int *removed, double *out
+#define PS_RESET_ARGS x, y, z, n_fluid, counts, list, offsets, pooled, max_nb, h, alpha, period_z, rho0, sigma0, wall_weight, removed, out
+extern "C" __global__ void ps_density_reset(PS_RESET_PARAMS) { lattice_sum_impl<double, true>(PS_RESET_ARGS); }
+extern "C" __global__ void ps_density_reset_f32(PS_RESET_PARAMS) { lattice_sum_impl<float, true>(PS_RESET_ARGS); }
+extern "C" __global__ void ps_kernel_sum(PS_RESET_PARAMS) { lattice_sum_impl<double, false>(PS_RESET_ARGS); }
+extern "C" __global__ void ps_kernel_sum_f32(PS_RESET_PARAMS) { lattice_sum_impl<float, false>(PS_RESET_ARGS); }
 
 // M1-018: rates plus per-body loads (see the header).
 #define PS_BODY_PARAMS unsigned int *body_owner, unsigned int shared_cap, unsigned int *shared_count, unsigned int *shared_key, double *shared_load

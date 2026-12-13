@@ -132,6 +132,15 @@ pub struct WcsphParams {
     /// 0 (default) is off and keeps every earlier case unchanged. Remove the option, or make it the default, when a recorded scheme
     /// decision (M1-032) settles the density treatment; remove it too if M1-035 runs on another rule.
     pub density_reset_interval_steps: u32,
+    /// No suction only where there is little liquid (M1-068): the two floors at 0, [`Self::wall_pressure_non_negative`] and
+    /// [`Self::tensile_pressure_floor_pa`], act only on liquid particles whose kernel sum over its value on a full lattice, walls included
+    /// ([`kernel_sum_over_rest`], `ps_kernel_sum`), is below this value; found anew in every step. A wall pair goes by its liquid particle.
+    /// The density is not changed. On the rest lattice at h_ratio 1.5: straight edge 0.5626, flat surface 0.7505, free film one layer thick
+    /// 0.5010. A form of our own (decision 0013, item 4: the reference's form, the density reset, was tested first); the idea is shared by SPHinXsys
+    /// (reset to rest density) and DualSPHysics (wall particles off where the sum is small). 0 (default) is off and keeps every earlier
+    /// case unchanged; > 0 is refused beside either floor for all. Remove the option, or make it the default, when a recorded scheme
+    /// decision (M1-032) settles tensile control; remove it too if M1-035 runs on another rule.
+    pub no_suction_below_kernel_sum: f64,
     /// Exception to `wall_density_prescribed_velocity` (M1-055): a wall pair closer than this many particle spacings and
     /// still closing keeps the ghost velocity in the density rate, so liquid drifting into a wall builds up pressure sooner
     /// ([`wall_density_velocity_near`]). 0 (default) is off and keeps every earlier case unchanged; > 0 is refused without
@@ -328,6 +337,7 @@ impl Default for WcsphParams {
             wall_density_prescribed_velocity: false,
             density_rate_from_new_velocity: false,
             density_reset_interval_steps: 0,
+            no_suction_below_kernel_sum: 0.0,
             wall_density_ghost_within_spacings: 0.0,
             wall_dissipation_normal_only: false,
             wall_no_penetration: false,
@@ -397,13 +407,17 @@ pub fn lattice_number_density(dp: f64, h: f64) -> f64 {
     line().flat_map(|i| line().flat_map(move |j| line().map(move |k| ((i * i + j * j + k * k) as f64).sqrt() * dp))).map(|r| wendland(r, h)).sum()
 }
 
-/// Density of one liquid particle after a reset (host oracle of `ps_density_reset`, M1-064):
-/// max(rho0, rho0 / sigma0 (W(0) + sum_f W + sum_w W V_w rho0 / m)), sigma0 = [`lattice_number_density`] at the liquid's own spacing
+/// Kernel sum of one liquid particle over its value on a full lattice (host oracle of `ps_kernel_sum`, M1-068; also that of the density
+/// reset, M1-064): (W(0) + sum_f W + sum_w W V_w rho0 / m) / sigma0, sigma0 = [`lattice_number_density`] at the liquid's own spacing
 /// (m / rho0)^(1/3). `fluid`, `walls`: distances to the other liquid and to the wall particles.
-pub fn reset_density(fluid: &[f64], walls: &[f64], mass: f64, v_wall: f64, h: f64, rho0: f64) -> f64 {
+pub fn kernel_sum_over_rest(fluid: &[f64], walls: &[f64], mass: f64, v_wall: f64, h: f64, rho0: f64) -> f64 {
     let sum = |d: &[f64]| d.iter().map(|r| wendland(*r, h)).sum::<f64>();
-    let sigma = wendland(0.0, h) + sum(fluid) + sum(walls) * v_wall * rho0 / mass;
-    (rho0 * sigma / lattice_number_density((mass / rho0).cbrt(), h)).max(rho0)
+    (wendland(0.0, h) + sum(fluid) + sum(walls) * v_wall * rho0 / mass) / lattice_number_density((mass / rho0).cbrt(), h)
+}
+
+/// Density of one liquid particle after a reset (host oracle of `ps_density_reset`, M1-064): max(rho0, rho0 times [`kernel_sum_over_rest`]).
+pub fn reset_density(fluid: &[f64], walls: &[f64], mass: f64, v_wall: f64, h: f64, rho0: f64) -> f64 {
+    (rho0 * kernel_sum_over_rest(fluid, walls, mass, v_wall, h, rho0)).max(rho0)
 }
 
 /// Whether the step after `steps_done` steps starts with a density reset. It depends on the step count alone, so a run continued from
@@ -626,6 +640,11 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     if let Some(f) = prm.tensile_pressure_floor_pa {
         if !(f.is_finite() && f <= 0.0) { return Err(format!("wcsph.tensile_pressure_floor_pa must be finite and <= 0 (got {f})")); }
     }
+    let below = prm.no_suction_below_kernel_sum;
+    if !(below.is_finite() && below >= 0.0) { return Err(format!("wcsph.no_suction_below_kernel_sum must be finite and >= 0 (got {below})")); }
+    if below > 0.0 && (prm.wall_pressure_non_negative || prm.tensile_pressure_floor_pa.is_some()) {
+        return Err("wcsph.no_suction_below_kernel_sum needs wall_pressure_non_negative and tensile_pressure_floor_pa off (they floor every particle)".into());
+    }
     // Without the limiter a sliding wall does not push, and the missing drag would hide that the oil itself is far too viscous (M1-051).
     if prm.wall_dissipation_normal_only && !prm.riemann_dissipation_limiter {
         return Err("wcsph.wall_dissipation_normal_only needs riemann_dissipation_limiter".into());
@@ -749,6 +768,9 @@ pub struct Solver {
     f_kick: CudaFunction,
     f_no_pen: CudaFunction,
     f_reset: CudaFunction,
+    f_sum: CudaFunction,
+    /// Kernel sum over rest of each liquid particle, from the positions at the start of the step (M1-068; one entry if the option is off).
+    ksum: CudaSlice<f64>,
     f_int: CudaFunction,
     f_kin: CudaFunction,
     f_shift: CudaFunction,
@@ -1006,6 +1028,8 @@ impl Solver {
             f_no_pen: module.load_function("ps_wall_no_penetration")?,
             f_kick: module.load_function("ps_wcsph_kick")?,
             f_reset: module.load_function(match prm.precision { Precision::F64 => "ps_density_reset", Precision::F32 => "ps_density_reset_f32" })?,
+            f_sum: module.load_function(match prm.precision { Precision::F64 => "ps_kernel_sum", Precision::F32 => "ps_kernel_sum_f32" })?,
+            ksum: s.alloc_zeros(if prm.no_suction_below_kernel_sum > 0.0 { nf } else { 1 })?,
             f_int: module.load_function("ps_wcsph_integrate")?,
             f_kin: module.load_function("ps_wall_kinematics")?,
             f_shift: module.load_function("ps_particle_shift")?,
@@ -1112,7 +1136,8 @@ impl Solver {
     }
 
     /// Advance one step: moving-wall kinematics at the step start time t (pose and velocity of each
-    /// moving wall group), neighbour rebuild on the live buffers, density reset if due ([`density_reset_due`]), rates, kick-drift (with
+    /// moving wall group), neighbour rebuild on the live buffers, density reset if due ([`density_reset_due`]),
+    /// kernel sums if `no_suction_below_kernel_sum` is on, rates, kick-drift (with
     /// `density_rate_from_new_velocity`: rates, kick, density rate again, density and drift). Returns max |u| over the fluid
     /// across the steps since the previous guard readback, read on the steps where [`Solver::guard_due`]
     /// holds; on other steps it returns the value of the last readback. With `guard_interval_steps` = 1 this is
@@ -1164,6 +1189,7 @@ impl Solver {
         let (dt, damp) = (self.d.dt_s, self.damping_factor());
         // M1-064: on the new lists and before anything reads the density, so forces, loads and both rates of this step see the reset.
         if density_reset_due(self.prm.density_reset_interval_steps, self.steps_done) { self.launch_density_reset(gpu)?; }
+        self.launch_kernel_sum(gpu)?; // M1-068: once per step, so both rate passes see the same sums
         self.launch_ghost_velocity(gpu)?;
         if self.prm.wall_pressure == WallPressure::Adami && nw > 0 { self.launch_wall_pressure(gpu)?; }
         let collect = self.collector.as_ref().is_some_and(|c| c.active);
@@ -1335,19 +1361,29 @@ impl Solver {
     }
 
     /// Density reset of the active liquid from the current positions and neighbour lists, in place (`ps_density_reset`, M1-064).
-    fn launch_density_reset(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+    fn launch_density_reset(&mut self, gpu: &Gpu) -> Result<(), DynErr> { self.launch_lattice_sum(gpu, true) }
+
+    /// Kernel sums of the active liquid from the current positions and neighbour lists into `ksum` (`ps_kernel_sum`, M1-068; no launch
+    /// if `no_suction_below_kernel_sum` is off).
+    fn launch_kernel_sum(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        if self.prm.no_suction_below_kernel_sum > 0.0 { self.launch_lattice_sum(gpu, false) } else { Ok(()) }
+    }
+
+    /// The kernel sum over its lattice value, as a density into `rho` (`reset`) or as it is into `ksum`.
+    fn launch_lattice_sum(&mut self, gpu: &Gpu, reset: bool) -> Result<(), DynErr> {
         let n = self.n_fluid;
         let (h, m, rho0) = (self.d.h_m, self.d.particle_mass_kg, self.rho0);
         let (alpha, sigma0, wall_weight) = (wendland_alpha(h), lattice_number_density((m / rho0).cbrt(), h), self.d.wall_volume_m3 * rho0 / m);
         let max_nb = self.search.max_neighbours;
         let pooled: i32 = self.search.pool_entries().is_some().into();
         let p = &self.particles;
-        // SAFETY: argument order/types match ps_density_reset; rho/removed hold n_fluid entries, positions and neighbour lists
-        // cover fluid + wall ids.
+        let (f, out) = if reset { (&self.f_reset, &mut self.rho) } else { (&self.f_sum, &mut self.ksum) };
+        // SAFETY: argument order/types match ps_density_reset and ps_kernel_sum, which are the same; rho, ksum (option on) and removed
+        // hold n_fluid entries, positions and neighbour lists cover fluid + wall ids.
         unsafe {
-            let mut b = gpu.stream.launch_builder(&self.f_reset);
+            let mut b = gpu.stream.launch_builder(f);
             b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb)
-                .arg(&h).arg(&alpha).arg(&self.period_z).arg(&rho0).arg(&sigma0).arg(&wall_weight).arg(&self.removed).arg(&mut self.rho);
+                .arg(&h).arg(&alpha).arg(&self.period_z).arg(&rho0).arg(&sigma0).arg(&wall_weight).arg(&self.removed).arg(out);
             b.launch(cfg(n))?;
         }
         Ok(())
@@ -1360,6 +1396,16 @@ impl Solver {
         self.launch_density_reset(gpu)?;
         let mut v = gpu.stream.clone_dtoh(&self.rho)?;
         v.truncate(self.n_fluid as usize);
+        Ok(v)
+    }
+
+    /// Kernel sums over rest the next step would use (verification, tests/floor_by_kernel_sum.rs): rebuilds the neighbour lists, sums and
+    /// reads back; zeros if the option is off. No time advance.
+    pub fn kernel_sum_preview(&mut self, gpu: &Gpu) -> Result<Vec<f64>, DynErr> {
+        self.search.update(gpu, &self.particles)?;
+        self.launch_kernel_sum(gpu)?;
+        let mut v = gpu.stream.clone_dtoh(&self.ksum)?;
+        v.resize(self.n_fluid as usize, 0.0);
         Ok(v)
     }
 
@@ -1385,8 +1431,9 @@ impl Solver {
         let wall_vdens: i32 = self.prm.wall_density_prescribed_velocity.into();
         let wall_vnear = self.prm.wall_density_ghost_within_spacings * self.d.wall_volume_m3.cbrt(); // V_w = dp^3
         let wall_dnormal: i32 = self.prm.wall_dissipation_normal_only.into();
+        let floor_below = self.prm.no_suction_below_kernel_sum;
         let p = &self.particles;
-        // SAFETY: argument order/types match kernels/wcsph.cu; fluid buffers hold >= n_fluid entries,
+        // SAFETY: argument order/types match kernels/wcsph.cu; ksum holds n_fluid entries if floor_below > 0 and is not read otherwise; fluid buffers hold >= n_fluid entries,
         // positions and neighbour lists hold >= count (fluid + wall) entries.
         unsafe {
             let mut b = s.launch_builder(match pass { RatesPass::All => &self.f_rates, RatesPass::ByBody => &self.f_rates_bodies, RatesPass::DensityRate => &self.f_density_rate });
@@ -1398,7 +1445,7 @@ impl Solver {
                 .arg(&self.wnx).arg(&self.wny).arg(&self.wnz).arg(&self.wdepth).arg(&d_floor)
                 .arg(&self.period_z).arg(&loads)
                 .arg(&wall_accel).arg(&self.wax).arg(&self.way).arg(&self.waz).arg(&self.prm.density_diffusion_delta)
-                .arg(&wall_pmode).arg(&wall_pclamp).arg(&self.pw).arg(&pfloor_on).arg(&pfloor).arg(&wall_vdens).arg(&wall_vnear).arg(&wall_dnormal)
+                .arg(&wall_pmode).arg(&wall_pclamp).arg(&self.pw).arg(&pfloor_on).arg(&pfloor).arg(&wall_vdens).arg(&wall_vnear).arg(&wall_dnormal).arg(&self.ksum).arg(&floor_below)
                 .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
             let cap;
             if let Some(x) = self.body_split.as_mut().filter(|_| pass == RatesPass::ByBody) {
@@ -1414,6 +1461,7 @@ impl Solver {
     /// lists, runs the wall pressure (adami) and rates kernels and reads back. No time advance.
     pub fn rates_preview(&mut self, gpu: &Gpu) -> Result<Vec<[f64; 3]>, DynErr> {
         self.search.update(gpu, &self.particles)?;
+        self.launch_kernel_sum(gpu)?;
         if self.prm.wall_pressure == WallPressure::Adami && self.n_wall() > 0 { self.launch_wall_pressure(gpu)?; }
         self.launch_rates(gpu)?;
         let s = &gpu.stream;

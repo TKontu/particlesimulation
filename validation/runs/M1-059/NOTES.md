@@ -112,3 +112,7 @@ python3 compare.py && python3 report.py
 ```
 
 The last line was run twice on the same raw files: identical output.
+
+**Input rewritten on 2026-12-13** (M1-071, LLM-built), values unchanged. `case()` in `dsph.py` now builds the file from our own structure; the recorded runs used the old text, which is in the git history.
+How equality was shown: GenCase makes byte-identical particles and normals from both, for box and plate, with and without `NoPenetration`.
+`dsph.run` on the CPU with one thread gives byte-identical frames: box 0.01 s (330 steps), plate 0.005 s (166 steps), each with and without `NoPenetration`. The recorded runs were not repeated.
