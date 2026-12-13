@@ -1,0 +1,105 @@
+{
+ "basis": "LLM-built, host only, oil at rest",
+ "cases": [
+  {
+   "spacing_mm": 4.0,
+   "oil_particles": 41510,
+   "tank_wall_particles_between_two_opposite_faces_equally_near": 0,
+   "housing": {
+    "wall_particles": 71448,
+    "deepest_spacings": 4.33,
+    "at_an_edge_or_corner": 7056,
+    "mirror_point_in_a_solid": 1920,
+    "of_these_at_an_edge_or_corner": 0,
+    "seen_by_oil_at_rest": 18325,
+    "seen": {
+     "mirror_point_in_a_solid": 256,
+     "no_oil_in_reach_of_the_point_(switched_off)": 0,
+     "thin_(kernel_sum_below_0.1)": 620,
+     "enough_oil": 17705,
+     "at_an_edge_or_corner": 1335
+    }
+   },
+   "disk": {
+    "wall_particles": 7644,
+    "deepest_spacings": 2.625,
+    "at_an_edge_or_corner": 2124,
+    "mirror_point_in_a_solid": 0,
+    "of_these_at_an_edge_or_corner": 0,
+    "seen_by_oil_at_rest": 589,
+    "seen": {
+     "mirror_point_in_a_solid": 0,
+     "no_oil_in_reach_of_the_point_(switched_off)": 0,
+     "thin_(kernel_sum_below_0.1)": 104,
+     "enough_oil": 485,
+     "at_an_edge_or_corner": 441
+    }
+   },
+   "tank": {
+    "wall_particles": 11860,
+    "deepest_spacings": 7.5,
+    "at_an_edge_or_corner": 2376,
+    "mirror_point_in_a_solid": 0,
+    "of_these_at_an_edge_or_corner": 0,
+    "seen_by_oil_at_rest": 2992,
+    "seen": {
+     "mirror_point_in_a_solid": 0,
+     "no_oil_in_reach_of_the_point_(switched_off)": 0,
+     "thin_(kernel_sum_below_0.1)": 128,
+     "enough_oil": 2864,
+     "at_an_edge_or_corner": 710
+    }
+   }
+  },
+  {
+   "spacing_mm": 2.0,
+   "oil_particles": 344068,
+   "tank_wall_particles_between_two_opposite_faces_equally_near": 0,
+   "housing": {
+    "wall_particles": 274134,
+    "deepest_spacings": 4.33,
+    "at_an_edge_or_corner": 13968,
+    "mirror_point_in_a_solid": 7680,
+    "of_these_at_an_edge_or_corner": 0,
+    "seen_by_oil_at_rest": 69652,
+    "seen": {
+     "mirror_point_in_a_solid": 544,
+     "no_oil_in_reach_of_the_point_(switched_off)": 0,
+     "thin_(kernel_sum_below_0.1)": 1267,
+     "enough_oil": 68385,
+     "at_an_edge_or_corner": 2661
+    }
+   },
+   "disk": {
+    "wall_particles": 34920,
+    "deepest_spacings": 2.995,
+    "at_an_edge_or_corner": 4392,
+    "mirror_point_in_a_solid": 0,
+    "of_these_at_an_edge_or_corner": 0,
+    "seen_by_oil_at_rest": 2356,
+    "seen": {
+     "mirror_point_in_a_solid": 0,
+     "no_oil_in_reach_of_the_point_(switched_off)": 0,
+     "thin_(kernel_sum_below_0.1)": 112,
+     "enough_oil": 2244,
+     "at_an_edge_or_corner": 908
+    }
+   },
+   "tank": {
+    "wall_particles": 55092,
+    "deepest_spacings": 15.5,
+    "at_an_edge_or_corner": 4788,
+    "mirror_point_in_a_solid": 0,
+    "of_these_at_an_edge_or_corner": 0,
+    "seen_by_oil_at_rest": 11152,
+    "seen": {
+     "mirror_point_in_a_solid": 0,
+     "no_oil_in_reach_of_the_point_(switched_off)": 0,
+     "thin_(kernel_sum_below_0.1)": 272,
+     "enough_oil": 10880,
+     "at_an_edge_or_corner": 1312
+    }
+   }
+  }
+ ]
+}

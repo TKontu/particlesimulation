@@ -385,7 +385,7 @@ impl SceneCase {
             "realised_mass_kg": st.fluid.len() as f64 * self.particle_mass_kg(),
         });
         if self.circulation.is_some() { r["rest_check"] = self.rest_check(st); }
-        if self.wcsph.wall_dissipation_normal_only || self.wcsph.wall_no_penetration {
+        if self.wcsph.wall_dissipation_normal_only || self.wcsph.wall_no_penetration || self.wcsph.scheme_profile.is_some() {
             r["wall_normals"] = match self.wall_normals(st) {
                 Ok((n, edge)) => json!({"walls": n.len(), "at_an_edge_or_corner": edge}),
                 Err(e) => json!({"error": e}),
@@ -403,10 +403,11 @@ pub fn build_solver(gpu: &Gpu, case: &SceneCase) -> Result<(Solver, LatticeState
     let (rho0, g, fill) = (case.density_kg_m3, case.wcsph.gravity_m_s2, case.fill_height_m);
     let rho_init: Vec<f64> = st.fluid.iter().map(|x| if case.wcsph.hydrostatic_init { eos_density(rho0 * g * (fill - x[1]), rho0, d.c0_m_s) } else { rho0 }).collect();
     let (mut normals, mut depths) = (vec![[0.0; 3]; st.walls.len()], vec![0.0; st.walls.len()]);
-    if case.wcsph.wall_dissipation_normal_only || case.wcsph.wall_no_penetration {
+    let profile = case.wcsph.scheme_profile.is_some(); // M1-074: mirror points need normals and depths
+    if case.wcsph.wall_dissipation_normal_only || case.wcsph.wall_no_penetration || profile {
         let (n, d, _) = case.wall_surface(&st)?;
         normals = n;
-        if case.wcsph.wall_no_penetration { depths = d; }
+        if case.wcsph.wall_no_penetration || profile { depths = d; }
     }
     let wg = WallGeometry { groups: st.groups.clone(), normals, depths };
     let mut solver = Solver::from_particles(gpu, &st.fluid, &rho_init, &st.walls, &wg, st.domain, 0.0, &case.motions(), rho0, d, case.wcsph.clone())?;
