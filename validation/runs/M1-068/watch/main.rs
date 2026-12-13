@@ -115,9 +115,12 @@ const TERMS: [&str; 8] = ["push_oil", "suction_oil", "push_wall", "suction_wall"
 /// push, suction: pairs whose mean pressure in the force is above or below that of the air.
 fn split(s: &Solver, case: &SceneCase, q: &Snapshot, on: &[bool], w: &Walls, i: usize) -> ([V; 8], f64, usize, usize) {
     let (h, c0, rho0, m, vw, mu, below) = (s.d.h_m, s.d.c0_m_s, case.density_kg_m3, s.d.particle_mass_kg, s.d.wall_volume_m3, case.wcsph.viscosity_pa_s, case.wcsph.no_suction_below_kernel_sum);
+    // Everything that particle i or a neighbour of it can see, then the 2 h around one of them.
+    let around = |p: V| (0..3).all(|k| (p[k] - q.pos[i][k]).abs() < 4.0 * h);
+    let pool: (Vec<usize>, Vec<usize>) = ((0..q.pos.len()).filter(|&j| on[j] && around(q.pos[j])).collect(), (0..w.now.len()).filter(|&k| around(w.now[k].0)).collect());
     let close = |x: V| -> (Vec<usize>, Vec<usize>) {
-        let near = |p: V| (0..3).all(|k| (p[k] - x[k]).abs() < 2.0 * h) && norm(sub(p, x)) < 2.0 * h;
-        ((0..q.pos.len()).filter(|&j| on[j] && near(q.pos[j])).collect(), (0..w.now.len()).filter(|&k| near(w.now[k].0)).collect())
+        let near = |p: V| norm(sub(p, x)) < 2.0 * h;
+        (pool.0.iter().copied().filter(|&j| near(q.pos[j])).collect(), pool.1.iter().copied().filter(|&k| near(w.now[k].0)).collect())
     };
     let sum = |k: usize| {
         let (f, g) = close(q.pos[k]);

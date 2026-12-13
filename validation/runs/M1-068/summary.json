@@ -1,0 +1,2509 @@
+{
+ "note": "LLM-built. Rules: RULES.md. One run per setting. No flow is compared with the measurement. Each spacing is read with its own disk centre.",
+ "limits": {
+  "filled": 0.5,
+  "torque_nm": 0.1,
+  "window_mL": 1.0,
+  "leak_spacings": 0.5,
+  "clumps": 0.05,
+  "rim_dipped": 0.5,
+  "false_mean_pa": 200.0,
+  "false_scatter_pa": 881.0,
+  "spread": 0.02
+ },
+ "runs": {
+  "thin_4mm": {
+   "revision": "3f15be0726e25782b35284960540112e70772ec9",
+   "source": "this item",
+   "end_time_s": 0.15,
+   "stopped": null,
+   "ledger_closes_every_step": true,
+   "contact_from_s": [
+    0.1125,
+    0.15
+   ],
+   "filled": {
+    "all": 0.788,
+    "rim": 1.02,
+    "sides": 0.295
+   },
+   "torque_nm": 0.2499,
+   "torque_from": "0.10 s to the end",
+   "above_axis_free_mL": 29.18,
+   "at_window_mL": 0.704,
+   "fastest_oil_m_s": 8.071,
+   "in_walls": {
+    "disk": {
+     "most_particles": 19,
+     "deepest_spacings": 0.534
+    },
+    "tank": {
+     "most_particles": 0,
+     "deepest_spacings": 0.0
+    },
+    "housing": {
+     "most_particles": 0,
+     "deepest_spacings": 0.0
+    }
+   },
+   "leak": true,
+   "pressure_pa": {
+    "rim": {
+     "particles": 3764,
+     "lowest": -133000.0,
+     "five_percent": -24600.0,
+     "median": -682.0,
+     "share_below_0": 0.553
+    },
+    "sides": {
+     "particles": 1262,
+     "lowest": -44800.0,
+     "five_percent": -8340.0,
+     "median": -36.7,
+     "share_below_0": 0.51
+    },
+    "bath": {
+     "particles": 196573,
+     "lowest": -1320.0,
+     "five_percent": -243.0,
+     "median": 340.0,
+     "share_below_0": 0.175
+    },
+    "states": 21,
+    "clump_share": 0.0026,
+    "particles_below_minus_101_kpa": 526
+   },
+   "pressure_from_s": [
+    0.1,
+    0.15
+   ],
+   "elapsed_s": 344.9,
+   "full_speed": true,
+   "parts": {
+    "mean": {
+     "rim_dipped": 0.441,
+     "rim_above": 0.163,
+     "sides_dipped": 0.276
+    },
+    "last": {
+     "rim_dipped": 0.385,
+     "rim_above": 0.143,
+     "sides_dipped": 0.196
+    },
+    "states": 21
+   },
+   "filled_last": {
+    "all": 0.649,
+    "rim": 0.864,
+    "sides": 0.196
+   },
+   "bath": {
+    "false_mean_pa": 29.2,
+    "false_scatter_pa": 436.0,
+    "largest_scatter_pa": 1130.0,
+    "spread_worst": 0.0259,
+    "spread_last": 0.0249,
+    "first_10_to_50_ms": {
+     "false_mean_pa": 0.75,
+     "false_scatter_pa": 73.4
+    }
+   },
+   "deepest_by_state": [
+    [
+     0.0,
+     0.0,
+     0
+    ],
+    [
+     0.01001,
+     0.0,
+     0
+    ],
+    [
+     0.02,
+     0.0,
+     0
+    ],
+    [
+     0.03,
+     0.0,
+     0
+    ],
+    [
+     0.04001,
+     0.0,
+     0
+    ],
+    [
+     0.05,
+     0.000689,
+     2
+    ],
+    [
+     0.06,
+     0.0,
+     0
+    ],
+    [
+     0.07001,
+     0.0,
+     0
+    ],
+    [
+     0.08,
+     0.113,
+     6
+    ],
+    [
+     0.09,
+     0.0,
+     0
+    ],
+    [
+     0.1,
+     0.0485,
+     2
+    ],
+    [
+     0.11,
+     0.296,
+     11
+    ],
+    [
+     0.12,
+     0.366,
+     14
+    ],
+    [
+     0.13,
+     0.526,
+     8
+    ],
+    [
+     0.14,
+     0.29,
+     15
+    ],
+    [
+     0.15,
+     0.267,
+     11
+    ]
+   ],
+   "fastest_by_state_from_0.1_s": [
+    [
+     0.1,
+     6.48
+    ],
+    [
+     0.1025,
+     6.01
+    ],
+    [
+     0.105,
+     6.77
+    ],
+    [
+     0.1075,
+     5.67
+    ],
+    [
+     0.11,
+     6.38
+    ],
+    [
+     0.1125,
+     6.65
+    ],
+    [
+     0.115,
+     6.33
+    ],
+    [
+     0.1175,
+     6.41
+    ],
+    [
+     0.12,
+     6.34
+    ],
+    [
+     0.1225,
+     6.49
+    ],
+    [
+     0.125,
+     7.16
+    ],
+    [
+     0.1275,
+     7.46
+    ],
+    [
+     0.13,
+     7.23
+    ],
+    [
+     0.1325,
+     7.44
+    ],
+    [
+     0.135,
+     7.11
+    ],
+    [
+     0.1375,
+     6.99
+    ],
+    [
+     0.14,
+     7.24
+    ],
+    [
+     0.1425,
+     7.37
+    ],
+    [
+     0.145,
+     7.6
+    ],
+    [
+     0.1475,
+     7.73
+    ],
+    [
+     0.15,
+     8.02
+    ]
+   ],
+   "old_reading_with_the_2mm_centre": {
+    "filled": {
+     "all": 0.467,
+     "rim": 0.559,
+     "sides": 0.191
+    },
+    "in_walls": {
+     "disk": {
+      "most_particles": 39,
+      "deepest_spacings": 0.921
+     },
+     "tank": {
+      "most_particles": 0,
+      "deepest_spacings": 0.0
+     },
+     "housing": {
+      "most_particles": 0,
+      "deepest_spacings": 0.0
+     }
+    },
+    "leak": true,
+    "rim_dipped": 0.14
+   },
+   "ms_per_step": 31.36
+  },
+  "thin_2mm": {
+   "revision": "3f15be0726e25782b35284960540112e70772ec9",
+   "source": "this item",
+   "end_time_s": 0.1391,
+   "stopped": "max |u| = 10.025720916157825 m/s exceeds 0.1 c0 = 10 m/s at step 20400; first exceeding particle 147692 at step 20359: sound speed assumption broken",
+   "ledger_closes_every_step": true,
+   "contact_from_s": [
+    0.135
+   ],
+   "filled": {
+    "all": 0.525,
+    "rim": 0.667,
+    "sides": 0.256
+   },
+   "torque_nm": 0.159,
+   "torque_from": "last 10 ms before the stop",
+   "above_axis_free_mL": 16.85,
+   "at_window_mL": 6.896,
+   "fastest_oil_m_s": 9.995,
+   "in_walls": {
+    "disk": {
+     "most_particles": 99,
+     "deepest_spacings": 0.78
+    },
+    "tank": {
+     "most_particles": 10,
+     "deepest_spacings": 0.953
+    },
+    "housing": {
+     "most_particles": 2,
+     "deepest_spacings": 0.0238
+    }
+   },
+   "leak": true,
+   "pressure_pa": {
+    "rim": {
+     "particles": 4010,
+     "lowest": -210000.0,
+     "five_percent": -20400.0,
+     "median": -858.0,
+     "share_below_0": 0.626
+    },
+    "sides": {
+     "particles": 1684,
+     "lowest": -165000.0,
+     "five_percent": -5580.0,
+     "median": 161.0,
+     "share_below_0": 0.435
+    },
+    "bath": {
+     "particles": 1411227,
+     "lowest": -843.0,
+     "five_percent": 110.0,
+     "median": 370.0,
+     "share_below_0": 0.0115
+    },
+    "states": 8,
+    "clump_share": 0.001,
+    "particles_below_minus_101_kpa": 2099
+   },
+   "pressure_from_s": [
+    0.1,
+    0.135
+   ],
+   "elapsed_s": 5637.0,
+   "full_speed": true,
+   "parts": {
+    "mean": {
+     "rim_dipped": 0.401,
+     "rim_above": 0.0861,
+     "sides_dipped": 0.27
+    },
+    "last": {
+     "rim_dipped": 0.422,
+     "rim_above": 0.0731,
+     "sides_dipped": 0.254
+    },
+    "states": 8
+   },
+   "filled_last": {
+    "all": 0.525,
+    "rim": 0.667,
+    "sides": 0.256
+   },
+   "bath": {
+    "false_mean_pa": -23.1,
+    "false_scatter_pa": 128.0,
+    "largest_scatter_pa": 188.0,
+    "spread_worst": 0.00543,
+    "spread_last": 0.00148,
+    "first_10_to_50_ms": {
+     "false_mean_pa": 2.96,
+     "false_scatter_pa": 36.2
+    }
+   },
+   "to_the_stop": {
+    "filled": {
+     "all": 0.545,
+     "rim": 0.69,
+     "sides": 0.287
+    },
+    "torque_nm": 0.173
+   },
+   "deepest_by_state": [
+    [
+     0.0,
+     0.0,
+     0
+    ],
+    [
+     0.02,
+     0.0,
+     0
+    ],
+    [
+     0.04,
+     0.214,
+     16
+    ],
+    [
+     0.06,
+     0.445,
+     32
+    ],
+    [
+     0.08,
+     0.564,
+     43
+    ],
+    [
+     0.1,
+     0.455,
+     69
+    ],
+    [
+     0.12,
+     0.767,
+     82
+    ]
+   ],
+   "fastest_by_state_from_0.1_s": [
+    [
+     0.1,
+     8.92
+    ],
+    [
+     0.105,
+     9.33
+    ],
+    [
+     0.11,
+     9.0
+    ],
+    [
+     0.115,
+     9.2
+    ],
+    [
+     0.12,
+     9.29
+    ],
+    [
+     0.125,
+     9.57
+    ],
+    [
+     0.13,
+     9.28
+    ],
+    [
+     0.135,
+     9.44
+    ]
+   ],
+   "ms_per_step": 276.3
+  },
+  "off_4mm": {
+   "revision": "1170328d51e4f173e3be02cc403dae14b070a3e3",
+   "source": "this item",
+   "end_time_s": 0.15,
+   "stopped": null,
+   "ledger_closes_every_step": true,
+   "contact_from_s": [
+    0.1125,
+    0.15
+   ],
+   "filled": {
+    "all": 0.781,
+    "rim": 0.977,
+    "sides": 0.308
+   },
+   "torque_nm": 0.2506,
+   "torque_from": "0.10 s to the end",
+   "above_axis_free_mL": 28.03,
+   "at_window_mL": 0.576,
+   "fastest_oil_m_s": 8.259,
+   "in_walls": {
+    "disk": {
+     "most_particles": 17,
+     "deepest_spacings": 0.607
+    },
+    "tank": {
+     "most_particles": 0,
+     "deepest_spacings": 0.0
+    },
+    "housing": {
+     "most_particles": 0,
+     "deepest_spacings": 0.0
+    }
+   },
+   "leak": true,
+   "pressure_pa": {
+    "rim": {
+     "particles": 3752,
+     "lowest": -53100.0,
+     "five_percent": -23900.0,
+     "median": -693.0,
+     "share_below_0": 0.559
+    },
+    "sides": {
+     "particles": 1301,
+     "lowest": -27000.0,
+     "five_percent": -6580.0,
+     "median": 91.1,
+     "share_below_0": 0.462
+    },
+    "bath": {
+     "particles": 196606,
+     "lowest": -1160.0,
+     "five_percent": -442.0,
+     "median": 186.0,
+     "share_below_0": 0.294
+    },
+    "states": 21,
+    "clump_share": 0.00211,
+    "particles_below_minus_101_kpa": 0
+   },
+   "pressure_from_s": [
+    0.1,
+    0.15
+   ],
+   "elapsed_s": 258.4,
+   "full_speed": true,
+   "parts": {
+    "mean": {
+     "rim_dipped": 0.402,
+     "rim_above": 0.174,
+     "sides_dipped": 0.269
+    },
+    "last": {
+     "rim_dipped": 0.407,
+     "rim_above": 0.168,
+     "sides_dipped": 0.207
+    },
+    "states": 21
+   },
+   "filled_last": {
+    "all": 0.737,
+    "rim": 0.969,
+    "sides": 0.246
+   },
+   "bath": {
+    "false_mean_pa": -152.0,
+    "false_scatter_pa": 438.0,
+    "largest_scatter_pa": 760.0,
+    "spread_worst": 0.0261,
+    "spread_last": 0.0261,
+    "first_10_to_50_ms": {
+     "false_mean_pa": 1.5,
+     "false_scatter_pa": 73.0
+    }
+   },
+   "deepest_by_state": [
+    [
+     0.0,
+     0.0,
+     0
+    ],
+    [
+     0.01001,
+     0.0,
+     0
+    ],
+    [
+     0.02,
+     0.0,
+     0
+    ],
+    [
+     0.03,
+     0.0,
+     0
+    ],
+    [
+     0.04001,
+     0.0,
+     0
+    ],
+    [
+     0.05,
+     0.000675,
+     2
+    ],
+    [
+     0.06,
+     0.0,
+     0
+    ],
+    [
+     0.07001,
+     0.0,
+     0
+    ],
+    [
+     0.08,
+     0.113,
+     8
+    ],
+    [
+     0.09,
+     0.0991,
+     4
+    ],
+    [
+     0.1,
+     0.0922,
+     2
+    ],
+    [
+     0.11,
+     0.263,
+     11
+    ],
+    [
+     0.12,
+     0.161,
+     16
+    ],
+    [
+     0.13,
+     0.256,
+     5
+    ],
+    [
+     0.14,
+     0.383,
+     17
+    ],
+    [
+     0.15,
+     0.297,
+     11
+    ]
+   ],
+   "fastest_by_state_from_0.1_s": [
+    [
+     0.1,
+     5.42
+    ],
+    [
+     0.1025,
+     5.61
+    ],
+    [
+     0.105,
+     6.02
+    ],
+    [
+     0.1075,
+     5.88
+    ],
+    [
+     0.11,
+     6.08
+    ],
+    [
+     0.1125,
+     6.27
+    ],
+    [
+     0.115,
+     6.19
+    ],
+    [
+     0.1175,
+     6.12
+    ],
+    [
+     0.12,
+     6.27
+    ],
+    [
+     0.1225,
+     6.23
+    ],
+    [
+     0.125,
+     6.53
+    ],
+    [
+     0.1275,
+     6.42
+    ],
+    [
+     0.13,
+     7.46
+    ],
+    [
+     0.1325,
+     7.75
+    ],
+    [
+     0.135,
+     8.13
+    ],
+    [
+     0.1375,
+     8.03
+    ],
+    [
+     0.14,
+     7.48
+    ],
+    [
+     0.1425,
+     7.31
+    ],
+    [
+     0.145,
+     7.11
+    ],
+    [
+     0.1475,
+     7.26
+    ],
+    [
+     0.15,
+     7.21
+    ]
+   ],
+   "old_reading_with_the_2mm_centre": {
+    "filled": {
+     "all": 0.503,
+     "rim": 0.592,
+     "sides": 0.205
+    },
+    "in_walls": {
+     "disk": {
+      "most_particles": 42,
+      "deepest_spacings": 0.886
+     },
+     "tank": {
+      "most_particles": 0,
+      "deepest_spacings": 0.0
+     },
+     "housing": {
+      "most_particles": 0,
+      "deepest_spacings": 0.0
+     }
+    },
+    "leak": true,
+    "rim_dipped": 0.117
+   },
+   "ms_per_step": 23.49
+  },
+  "off_2mm": {
+   "revision": "1170328d51e4f173e3be02cc403dae14b070a3e3",
+   "source": "this item",
+   "end_time_s": 0.1616,
+   "stopped": "max |u| = 10.002322937535515 m/s exceeds 0.1 c0 = 10 m/s at step 23700; first exceeding particle 125077 at step 23698: sound speed assumption broken",
+   "ledger_closes_every_step": true,
+   "contact_from_s": [
+    0.16
+   ],
+   "filled": {
+    "all": 0.532,
+    "rim": 0.667,
+    "sides": 0.285
+   },
+   "torque_nm": 0.1525,
+   "torque_from": "last 10 ms before the stop",
+   "above_axis_free_mL": 17.37,
+   "at_window_mL": 14.18,
+   "fastest_oil_m_s": 9.93,
+   "in_walls": {
+    "disk": {
+     "most_particles": 86,
+     "deepest_spacings": 0.766
+    },
+    "tank": {
+     "most_particles": 27,
+     "deepest_spacings": 0.996
+    },
+    "housing": {
+     "most_particles": 3,
+     "deepest_spacings": 0.0879
+    }
+   },
+   "leak": true,
+   "pressure_pa": {
+    "rim": {
+     "particles": 6799,
+     "lowest": -49400.0,
+     "five_percent": -17100.0,
+     "median": -929.0,
+     "share_below_0": 0.627
+    },
+    "sides": {
+     "particles": 2726,
+     "lowest": -25600.0,
+     "five_percent": -4840.0,
+     "median": 147.0,
+     "share_below_0": 0.423
+    },
+    "bath": {
+     "particles": 2295637,
+     "lowest": -830.0,
+     "five_percent": 108.0,
+     "median": 365.0,
+     "share_below_0": 0.00263
+    },
+    "states": 13,
+    "clump_share": 0.0011,
+    "particles_below_minus_101_kpa": 4
+   },
+   "pressure_from_s": [
+    0.1,
+    0.16
+   ],
+   "elapsed_s": 2753.0,
+   "full_speed": true,
+   "parts": {
+    "mean": {
+     "rim_dipped": 0.394,
+     "rim_above": 0.0971,
+     "sides_dipped": 0.274
+    },
+    "last": {
+     "rim_dipped": 0.34,
+     "rim_above": 0.0978,
+     "sides_dipped": 0.281
+    },
+    "states": 13
+   },
+   "filled_last": {
+    "all": 0.532,
+    "rim": 0.667,
+    "sides": 0.285
+   },
+   "bath": {
+    "false_mean_pa": -6.82,
+    "false_scatter_pa": 159.0,
+    "largest_scatter_pa": 246.0,
+    "spread_worst": 0.00543,
+    "spread_last": 0.00231,
+    "first_10_to_50_ms": {
+     "false_mean_pa": 2.92,
+     "false_scatter_pa": 36.3
+    }
+   },
+   "to_the_stop": {
+    "filled": {
+     "all": 0.558,
+     "rim": 0.72,
+     "sides": 0.286
+    },
+    "torque_nm": 0.17
+   },
+   "deepest_by_state": [
+    [
+     0.0,
+     0.0,
+     0
+    ],
+    [
+     0.02,
+     0.0,
+     0
+    ],
+    [
+     0.04,
+     0.214,
+     10
+    ],
+    [
+     0.06,
+     0.237,
+     26
+    ],
+    [
+     0.08,
+     0.248,
+     36
+    ],
+    [
+     0.1,
+     0.639,
+     51
+    ],
+    [
+     0.12,
+     0.766,
+     69
+    ],
+    [
+     0.14,
+     0.996,
+     91
+    ],
+    [
+     0.16,
+     0.877,
+     90
+    ]
+   ],
+   "fastest_by_state_from_0.1_s": [
+    [
+     0.1,
+     7.64
+    ],
+    [
+     0.105,
+     8.06
+    ],
+    [
+     0.11,
+     8.55
+    ],
+    [
+     0.115,
+     8.8
+    ],
+    [
+     0.12,
+     8.83
+    ],
+    [
+     0.125,
+     9.17
+    ],
+    [
+     0.13,
+     9.53
+    ],
+    [
+     0.135,
+     9.1
+    ],
+    [
+     0.14,
+     9.15
+    ],
+    [
+     0.145,
+     9.23
+    ],
+    [
+     0.15,
+     9.64
+    ],
+    [
+     0.155,
+     9.81
+    ],
+    [
+     0.16,
+     9.37
+    ]
+   ],
+   "ms_per_step": 116.2
+  },
+  "reset_4mm": {
+   "revision": "2659dfe9ea84a0c37d14bde62a55d72343db15d0",
+   "source": "this item",
+   "end_time_s": 0.15,
+   "stopped": null,
+   "ledger_closes_every_step": true,
+   "contact_from_s": [
+    0.1125,
+    0.15
+   ],
+   "filled": {
+    "all": 0.78,
+    "rim": 0.991,
+    "sides": 0.306
+   },
+   "torque_nm": 0.2556,
+   "torque_from": "0.10 s to the end",
+   "above_axis_free_mL": 29.57,
+   "at_window_mL": 0.256,
+   "fastest_oil_m_s": 8.191,
+   "in_walls": {
+    "disk": {
+     "most_particles": 20,
+     "deepest_spacings": 0.558
+    },
+    "tank": {
+     "most_particles": 0,
+     "deepest_spacings": 0.0
+    },
+    "housing": {
+     "most_particles": 0,
+     "deepest_spacings": 0.0
+    }
+   },
+   "leak": true,
+   "pressure_pa": {
+    "rim": {
+     "particles": 3938,
+     "lowest": -95600.0,
+     "five_percent": -23600.0,
+     "median": -442.0,
+     "share_below_0": 0.547
+    },
+    "sides": {
+     "particles": 1259,
+     "lowest": -20100.0,
+     "five_percent": -7970.0,
+     "median": -12.8,
+     "share_below_0": 0.505
+    },
+    "bath": {
+     "particles": 195776,
+     "lowest": -25.9,
+     "five_percent": 141.0,
+     "median": 362.0,
+     "share_below_0": 3.58e-05
+    },
+    "states": 21,
+    "clump_share": 0.00212,
+    "particles_below_minus_101_kpa": 0
+   },
+   "pressure_from_s": [
+    0.1,
+    0.15
+   ],
+   "elapsed_s": 130.1,
+   "full_speed": true,
+   "parts": {
+    "mean": {
+     "rim_dipped": 0.438,
+     "rim_above": 0.177,
+     "sides_dipped": 0.272
+    },
+    "last": {
+     "rim_dipped": 0.418,
+     "rim_above": 0.156,
+     "sides_dipped": 0.235
+    },
+    "states": 21
+   },
+   "filled_last": {
+    "all": 0.721,
+    "rim": 0.941,
+    "sides": 0.235
+   },
+   "bath": {
+    "false_mean_pa": -11.7,
+    "false_scatter_pa": 112.0,
+    "largest_scatter_pa": 197.0,
+    "spread_worst": 0.027,
+    "spread_last": 0.0204,
+    "first_10_to_50_ms": {
+     "false_mean_pa": -0.456,
+     "false_scatter_pa": 70.8
+    }
+   },
+   "deepest_by_state": [
+    [
+     0.0,
+     0.0,
+     0
+    ],
+    [
+     0.01001,
+     0.0,
+     0
+    ],
+    [
+     0.02,
+     0.0,
+     0
+    ],
+    [
+     0.03,
+     0.0,
+     0
+    ],
+    [
+     0.04001,
+     0.0,
+     0
+    ],
+    [
+     0.05,
+     0.00207,
+     2
+    ],
+    [
+     0.06,
+     0.0,
+     0
+    ],
+    [
+     0.07001,
+     0.0248,
+     4
+    ],
+    [
+     0.08,
+     0.0519,
+     6
+    ],
+    [
+     0.09,
+     0.146,
+     7
+    ],
+    [
+     0.1,
+     0.316,
+     4
+    ],
+    [
+     0.11,
+     0.357,
+     14
+    ],
+    [
+     0.12,
+     0.541,
+     11
+    ],
+    [
+     0.13,
+     0.482,
+     12
+    ],
+    [
+     0.14,
+     0.212,
+     15
+    ],
+    [
+     0.15,
+     0.483,
+     20
+    ]
+   ],
+   "fastest_by_state_from_0.1_s": [
+    [
+     0.1,
+     7.09
+    ],
+    [
+     0.1025,
+     6.22
+    ],
+    [
+     0.105,
+     6.46
+    ],
+    [
+     0.1075,
+     6.58
+    ],
+    [
+     0.11,
+     6.0
+    ],
+    [
+     0.1125,
+     6.44
+    ],
+    [
+     0.115,
+     6.76
+    ],
+    [
+     0.1175,
+     6.99
+    ],
+    [
+     0.12,
+     7.21
+    ],
+    [
+     0.1225,
+     7.42
+    ],
+    [
+     0.125,
+     7.62
+    ],
+    [
+     0.1275,
+     7.8
+    ],
+    [
+     0.13,
+     7.98
+    ],
+    [
+     0.1325,
+     8.04
+    ],
+    [
+     0.135,
+     7.51
+    ],
+    [
+     0.1375,
+     6.98
+    ],
+    [
+     0.14,
+     7.14
+    ],
+    [
+     0.1425,
+     7.24
+    ],
+    [
+     0.145,
+     7.32
+    ],
+    [
+     0.1475,
+     7.58
+    ],
+    [
+     0.15,
+     8.19
+    ]
+   ],
+   "old_reading_with_the_2mm_centre": {
+    "filled": {
+     "all": 0.47,
+     "rim": 0.537,
+     "sides": 0.194
+    },
+    "in_walls": {
+     "disk": {
+      "most_particles": 51,
+      "deepest_spacings": 1.01
+     },
+     "tank": {
+      "most_particles": 0,
+      "deepest_spacings": 0.0
+     },
+     "housing": {
+      "most_particles": 0,
+      "deepest_spacings": 0.0
+     }
+    },
+    "leak": true,
+    "rim_dipped": 0.139
+   },
+   "ms_per_step": 11.83
+  },
+  "reset_2mm": {
+   "revision": "2659dfe9ea84a0c37d14bde62a55d72343db15d0",
+   "source": "this item",
+   "end_time_s": 0.1647,
+   "stopped": "max |u| = 10.033736215014502 m/s exceeds 0.1 c0 = 10 m/s at step 24150; first exceeding particle 224131 at step 24122: sound speed assumption broken",
+   "ledger_closes_every_step": true,
+   "contact_from_s": [
+    0.16
+   ],
+   "filled": {
+    "all": 0.576,
+    "rim": 0.754,
+    "sides": 0.281
+   },
+   "torque_nm": 0.1691,
+   "torque_from": "last 10 ms before the stop",
+   "above_axis_free_mL": 18.5,
+   "at_window_mL": 15.19,
+   "fastest_oil_m_s": 9.969,
+   "in_walls": {
+    "disk": {
+     "most_particles": 100,
+     "deepest_spacings": 0.723
+    },
+    "tank": {
+     "most_particles": 25,
+     "deepest_spacings": 0.992
+    },
+    "housing": {
+     "most_particles": 0,
+     "deepest_spacings": 0.0
+    }
+   },
+   "leak": true,
+   "pressure_pa": {
+    "rim": {
+     "particles": 7117,
+     "lowest": -44600.0,
+     "five_percent": -16200.0,
+     "median": -389.0,
+     "share_below_0": 0.567
+    },
+    "sides": {
+     "particles": 2768,
+     "lowest": -18500.0,
+     "five_percent": -3700.0,
+     "median": 155.0,
+     "share_below_0": 0.397
+    },
+    "bath": {
+     "particles": 2295858,
+     "lowest": -577.0,
+     "five_percent": 166.0,
+     "median": 386.0,
+     "share_below_0": 0.000208
+    },
+    "states": 13,
+    "clump_share": 0.00116,
+    "particles_below_minus_101_kpa": 0
+   },
+   "pressure_from_s": [
+    0.1,
+    0.16
+   ],
+   "elapsed_s": 3226.0,
+   "full_speed": true,
+   "parts": {
+    "mean": {
+     "rim_dipped": 0.434,
+     "rim_above": 0.0955,
+     "sides_dipped": 0.279
+    },
+    "last": {
+     "rim_dipped": 0.44,
+     "rim_above": 0.0937,
+     "sides_dipped": 0.269
+    },
+    "states": 13
+   },
+   "filled_last": {
+    "all": 0.576,
+    "rim": 0.754,
+    "sides": 0.281
+   },
+   "bath": {
+    "false_mean_pa": -15.3,
+    "false_scatter_pa": 61.8,
+    "largest_scatter_pa": 123.0,
+    "spread_worst": 0.00538,
+    "spread_last": 0.00281,
+    "first_10_to_50_ms": {
+     "false_mean_pa": -8.18,
+     "false_scatter_pa": 104.0
+    }
+   },
+   "to_the_stop": {
+    "filled": {
+     "all": 0.578,
+     "rim": 0.753,
+     "sides": 0.29
+    },
+    "torque_nm": 0.174
+   },
+   "deepest_by_state": [
+    [
+     0.0,
+     0.0,
+     0
+    ],
+    [
+     0.02,
+     0.0,
+     0
+    ],
+    [
+     0.04,
+     0.048,
+     6
+    ],
+    [
+     0.06,
+     0.137,
+     16
+    ],
+    [
+     0.08,
+     0.408,
+     46
+    ],
+    [
+     0.1,
+     0.456,
+     50
+    ],
+    [
+     0.12,
+     0.666,
+     64
+    ],
+    [
+     0.14,
+     0.955,
+     89
+    ],
+    [
+     0.16,
+     0.943,
+     99
+    ]
+   ],
+   "fastest_by_state_from_0.1_s": [
+    [
+     0.1,
+     8.84
+    ],
+    [
+     0.105,
+     9.26
+    ],
+    [
+     0.11,
+     8.6
+    ],
+    [
+     0.115,
+     9.31
+    ],
+    [
+     0.12,
+     8.9
+    ],
+    [
+     0.125,
+     8.97
+    ],
+    [
+     0.13,
+     9.13
+    ],
+    [
+     0.135,
+     9.32
+    ],
+    [
+     0.14,
+     9.69
+    ],
+    [
+     0.145,
+     9.6
+    ],
+    [
+     0.15,
+     9.54
+    ],
+    [
+     0.155,
+     9.5
+    ],
+    [
+     0.16,
+     9.35
+    ]
+   ],
+   "ms_per_step": 133.6
+  },
+  "both_on_4mm": {
+   "revision": "1170328d51e4f173e3be02cc403dae14b070a3e3",
+   "source": "this item",
+   "end_time_s": 0.15,
+   "stopped": null,
+   "ledger_closes_every_step": true,
+   "contact_from_s": [
+    0.1125,
+    0.15
+   ],
+   "filled": {
+    "all": 0.227,
+    "rim": 0.0,
+    "sides": 0.382
+   },
+   "torque_nm": 0.03393,
+   "torque_from": "0.10 s to the end",
+   "above_axis_free_mL": 4.096,
+   "at_window_mL": 0.0,
+   "fastest_oil_m_s": 5.931,
+   "in_walls": {
+    "disk": {
+     "most_particles": 0,
+     "deepest_spacings": 0.0
+    },
+    "tank": {
+     "most_particles": 0,
+     "deepest_spacings": 0.0
+    },
+    "housing": {
+     "most_particles": 0,
+     "deepest_spacings": 0.0
+    }
+   },
+   "leak": false,
+   "pressure_pa": {
+    "rim": {
+     "particles": 26,
+     "lowest": -162000.0,
+     "five_percent": -137000.0,
+     "median": -17300.0,
+     "share_below_0": 0.615
+    },
+    "sides": {
+     "particles": 1313,
+     "lowest": -182000.0,
+     "five_percent": -80700.0,
+     "median": -1710.0,
+     "share_below_0": 0.703
+    },
+    "bath": {
+     "particles": 199721,
+     "lowest": 44.3,
+     "five_percent": 154.0,
+     "median": 393.0,
+     "share_below_0": 0.0
+    },
+    "states": 21,
+    "clump_share": 0.00181,
+    "particles_below_minus_101_kpa": 1907
+   },
+   "pressure_from_s": [
+    0.1,
+    0.15
+   ],
+   "elapsed_s": 258.0,
+   "full_speed": true,
+   "parts": {
+    "mean": {
+     "rim_dipped": 0.00681,
+     "rim_above": 0.0,
+     "sides_dipped": 0.23
+    },
+    "last": {
+     "rim_dipped": 0.0,
+     "rim_above": 0.0,
+     "sides_dipped": 0.229
+    },
+    "states": 21
+   },
+   "filled_last": {
+    "all": 0.17,
+    "rim": 0.0,
+    "sides": 0.316
+   },
+   "bath": {
+    "false_mean_pa": 13.7,
+    "false_scatter_pa": 95.4,
+    "largest_scatter_pa": 236.0,
+    "spread_worst": 0.00545,
+    "spread_last": 0.00471,
+    "first_10_to_50_ms": {
+     "false_mean_pa": 17.2,
+     "false_scatter_pa": 49.9
+    }
+   },
+   "deepest_by_state": [
+    [
+     0.0,
+     0.0,
+     0
+    ],
+    [
+     0.01001,
+     0.0,
+     0
+    ],
+    [
+     0.02,
+     0.0,
+     0
+    ],
+    [
+     0.03,
+     0.0,
+     0
+    ],
+    [
+     0.04001,
+     0.0,
+     0
+    ],
+    [
+     0.05,
+     0.0,
+     0
+    ],
+    [
+     0.06,
+     0.0,
+     0
+    ],
+    [
+     0.07001,
+     0.0,
+     0
+    ],
+    [
+     0.08,
+     0.0,
+     0
+    ],
+    [
+     0.09,
+     0.0,
+     0
+    ],
+    [
+     0.1,
+     0.0,
+     0
+    ],
+    [
+     0.11,
+     0.0,
+     0
+    ],
+    [
+     0.12,
+     0.0,
+     0
+    ],
+    [
+     0.13,
+     0.0,
+     0
+    ],
+    [
+     0.14,
+     0.0,
+     0
+    ],
+    [
+     0.15,
+     0.0,
+     0
+    ]
+   ],
+   "fastest_by_state_from_0.1_s": [
+    [
+     0.1,
+     2.56
+    ],
+    [
+     0.1025,
+     2.55
+    ],
+    [
+     0.105,
+     2.57
+    ],
+    [
+     0.1075,
+     2.6
+    ],
+    [
+     0.11,
+     3.15
+    ],
+    [
+     0.1125,
+     3.14
+    ],
+    [
+     0.115,
+     3.12
+    ],
+    [
+     0.1175,
+     3.11
+    ],
+    [
+     0.12,
+     3.09
+    ],
+    [
+     0.1225,
+     3.07
+    ],
+    [
+     0.125,
+     3.97
+    ],
+    [
+     0.1275,
+     3.75
+    ],
+    [
+     0.13,
+     5.07
+    ],
+    [
+     0.1325,
+     3.46
+    ],
+    [
+     0.135,
+     3.14
+    ],
+    [
+     0.1375,
+     3.45
+    ],
+    [
+     0.14,
+     5.0
+    ],
+    [
+     0.1425,
+     4.84
+    ],
+    [
+     0.145,
+     3.98
+    ],
+    [
+     0.1475,
+     3.71
+    ],
+    [
+     0.15,
+     3.64
+    ]
+   ],
+   "old_reading_with_the_2mm_centre": {
+    "filled": {
+     "all": 0.218,
+     "rim": 0.0,
+     "sides": 0.336
+    },
+    "in_walls": {
+     "disk": {
+      "most_particles": 0,
+      "deepest_spacings": 0.0
+     },
+     "tank": {
+      "most_particles": 0,
+      "deepest_spacings": 0.0
+     },
+     "housing": {
+      "most_particles": 0,
+      "deepest_spacings": 0.0
+     }
+    },
+    "leak": false,
+    "rim_dipped": 0.000262
+   },
+   "ms_per_step": 23.45
+  }
+ },
+ "verdict": {
+  "thin_4mm": {
+   "met": {
+    "reaches_the_end": true,
+    "filled": true,
+    "torque": true,
+    "window": false,
+    "no_oil_in_walls": false,
+    "clumps": true,
+    "dipped_rim": false,
+    "false_pressure_mean": true,
+    "false_pressure_scatter": true,
+    "spread": false
+   },
+   "a_disk_holds_its_oil": false,
+   "b_oil_stays_out_of_walls": false,
+   "missed": [
+    "window",
+    "no_oil_in_walls",
+    "dipped_rim",
+    "spread"
+   ]
+  },
+  "thin_2mm": {
+   "met": {
+    "reaches_the_end": false,
+    "filled": true,
+    "torque": true,
+    "window": true,
+    "no_oil_in_walls": false,
+    "clumps": true,
+    "dipped_rim": false,
+    "false_pressure_mean": true,
+    "false_pressure_scatter": true,
+    "spread": true
+   },
+   "a_disk_holds_its_oil": "not shown, the run stopped",
+   "b_oil_stays_out_of_walls": false,
+   "missed": [
+    "reaches_the_end",
+    "no_oil_in_walls",
+    "dipped_rim"
+   ]
+  },
+  "m1_035": "does not start: the stop comes first"
+ },
+ "where_it_stopped": {
+  "thin_2mm": {
+   "named_by_solver": {
+    "id": 147692,
+    "first_over_at_step": 20359,
+    "stop_at_step": 20400
+   },
+   "named_particle": {
+    "id": 147692,
+    "speed_m_s": 10.03,
+    "outward_m_s": 0.6565,
+    "pressure_pa": -1940.0,
+    "off_the_rim_spacings": -0.132,
+    "beyond_the_side_spacings": -6.24,
+    "degrees_past_the_lowest_point": -107.0,
+    "nearest_neighbour_spacings": 0.94,
+    "neighbours_within_2h": 3
+   },
+   "fastest": {
+    "id": 147692,
+    "speed_m_s": 10.03,
+    "outward_m_s": 0.6565,
+    "pressure_pa": -1940.0,
+    "off_the_rim_spacings": -0.132,
+    "beyond_the_side_spacings": -6.24,
+    "degrees_past_the_lowest_point": -107.0,
+    "nearest_neighbour_spacings": 0.94,
+    "neighbours_within_2h": 3
+   },
+   "over_limit": 1,
+   "rim_leaves_the_level_at_degrees": 41.4,
+   "forces": {
+    "particles": [
+     {
+      "id": 124763,
+      "steps": 1275,
+      "from_s": 0.13012,
+      "to_s": 0.13881,
+      "speed_m_s": [
+       8.973,
+       9.319
+      ],
+      "work_per_mass_j_kg": {
+       "push_oil": 0.0,
+       "suction_oil": -2.37,
+       "push_wall": 0.0,
+       "suction_wall": 13.0,
+       "dissipation_oil": -0.968,
+       "dissipation_wall": 0.00796,
+       "viscosity_oil": -0.315,
+       "viscosity_wall": -6.7,
+       "gravity": 0.521
+      },
+      "sum_of_work": 3.164,
+      "change_of_kinetic_energy": 3.164,
+      "largest": "suction_wall",
+      "split_off_by": 8.4e-07,
+      "kernel_sum_p10_50_90": [
+       0.589,
+       0.841,
+       0.89
+      ],
+      "share_of_steps_below": 0.0588,
+      "suction_work_while_above_the_threshold": 11.1,
+      "oil_neighbours_median": 4.0,
+      "wall_neighbours_median": 56.0,
+      "off_the_rim_spacings": [
+       -0.172,
+       0.658
+      ],
+      "degrees_past_the_lowest_point": [
+       -162.3,
+       -107.2
+      ],
+      "added_along_the_turn": {
+       "stored_velocity_m_s": 9.28,
+       "shifting_m_s": -0.33,
+       "way_made_m_s": 8.95,
+       "rim_at_that_radius_m_s": 8.46,
+       "suction_oil_m_s2": -31.5,
+       "suction_wall_m_s2": 191.0,
+       "inward_suction_wall_m_s2": 888.0
+      },
+      "kernel_sum_at_the_end": 0.486,
+      "pressure_at_the_end_pa": -58400.0
+     },
+     {
+      "id": 130889,
+      "steps": 1275,
+      "from_s": 0.13012,
+      "to_s": 0.13881,
+      "speed_m_s": [
+       8.327,
+       9.173
+      ],
+      "work_per_mass_j_kg": {
+       "push_oil": 0.0,
+       "suction_oil": 7.43,
+       "push_wall": 0.0,
+       "suction_wall": 5.54,
+       "dissipation_oil": -5.98,
+       "dissipation_wall": 0.259,
+       "viscosity_oil": -0.347,
+       "viscosity_wall": -0.127,
+       "gravity": 0.621
+      },
+      "sum_of_work": 7.4,
+      "change_of_kinetic_energy": 7.4,
+      "largest": "suction_oil",
+      "split_off_by": 4e-07,
+      "kernel_sum_p10_50_90": [
+       0.582,
+       0.593,
+       0.62
+      ],
+      "share_of_steps_below": 0.0,
+      "suction_work_while_above_the_threshold": 13.0,
+      "oil_neighbours_median": 7.0,
+      "wall_neighbours_median": 40.0,
+      "off_the_rim_spacings": [
+       0.639,
+       0.604
+      ],
+      "degrees_past_the_lowest_point": [
+       -140.3,
+       -89.47
+      ],
+      "added_along_the_turn": {
+       "stored_velocity_m_s": 8.32,
+       "shifting_m_s": 0.023,
+       "way_made_m_s": 8.34,
+       "rim_at_that_radius_m_s": 8.56,
+       "suction_oil_m_s2": 91.1,
+       "suction_wall_m_s2": 85.6,
+       "inward_suction_wall_m_s2": 720.0
+      },
+      "kernel_sum_at_the_end": 0.582,
+      "pressure_at_the_end_pa": -1680.0
+     },
+     {
+      "id": 131506,
+      "steps": 1275,
+      "from_s": 0.13012,
+      "to_s": 0.13881,
+      "speed_m_s": [
+       7.933,
+       9.214
+      ],
+      "work_per_mass_j_kg": {
+       "push_oil": 0.0,
+       "suction_oil": 30.9,
+       "push_wall": 0.0,
+       "suction_wall": 8.05,
+       "dissipation_oil": -24.3,
+       "dissipation_wall": 0.107,
+       "viscosity_oil": -0.912,
+       "viscosity_wall": -3.28,
+       "gravity": 0.415
+      },
+      "sum_of_work": 10.98,
+      "change_of_kinetic_energy": 10.98,
+      "largest": "suction_oil",
+      "split_off_by": 6.1e-07,
+      "kernel_sum_p10_50_90": [
+       0.659,
+       0.721,
+       0.773
+      ],
+      "share_of_steps_below": 0.0,
+      "suction_work_while_above_the_threshold": 39.0,
+      "oil_neighbours_median": 6.0,
+      "wall_neighbours_median": 52.0,
+      "off_the_rim_spacings": [
+       0.375,
+       -0.422
+      ],
+      "degrees_past_the_lowest_point": [
+       -168.7,
+       -118.2
+      ],
+      "added_along_the_turn": {
+       "stored_velocity_m_s": 8.71,
+       "shifting_m_s": -0.54,
+       "way_made_m_s": 8.17,
+       "rim_at_that_radius_m_s": 8.44,
+       "suction_oil_m_s2": 405.0,
+       "suction_wall_m_s2": 129.0,
+       "inward_suction_wall_m_s2": 920.0
+      },
+      "kernel_sum_at_the_end": 0.787,
+      "pressure_at_the_end_pa": -1510.0
+     },
+     {
+      "id": 131678,
+      "steps": 1275,
+      "from_s": 0.13012,
+      "to_s": 0.13881,
+      "speed_m_s": [
+       9.018,
+       9.405
+      ],
+      "work_per_mass_j_kg": {
+       "push_oil": 0.0,
+       "suction_oil": 9.66,
+       "push_wall": 0.0,
+       "suction_wall": 6.93,
+       "dissipation_oil": -5.21,
+       "dissipation_wall": 0.236,
+       "viscosity_oil": -0.197,
+       "viscosity_wall": -8.57,
+       "gravity": 0.731
+      },
+      "sum_of_work": 3.568,
+      "change_of_kinetic_energy": 3.568,
+      "largest": "suction_oil",
+      "split_off_by": 5.1e-07,
+      "kernel_sum_p10_50_90": [
+       0.673,
+       0.717,
+       0.781
+      ],
+      "share_of_steps_below": 0.0,
+      "suction_work_while_above_the_threshold": 16.6,
+      "oil_neighbours_median": 1.0,
+      "wall_neighbours_median": 59.0,
+      "off_the_rim_spacings": [
+       -0.251,
+       -0.51
+      ],
+      "degrees_past_the_lowest_point": [
+       -98.3,
+       -46.11
+      ],
+      "added_along_the_turn": {
+       "stored_velocity_m_s": 9.27,
+       "shifting_m_s": -0.9,
+       "way_made_m_s": 8.37,
+       "rim_at_that_radius_m_s": 8.36,
+       "suction_oil_m_s2": 120.0,
+       "suction_wall_m_s2": 102.0,
+       "inward_suction_wall_m_s2": 947.0
+      },
+      "kernel_sum_at_the_end": 0.799,
+      "pressure_at_the_end_pa": -1800.0
+     },
+     {
+      "id": 131823,
+      "steps": 1275,
+      "from_s": 0.13012,
+      "to_s": 0.13881,
+      "speed_m_s": [
+       8.977,
+       9.553
+      ],
+      "work_per_mass_j_kg": {
+       "push_oil": 0.0,
+       "suction_oil": -4.65,
+       "push_wall": 0.0,
+       "suction_wall": 20.3,
+       "dissipation_oil": -0.571,
+       "dissipation_wall": -1.71,
+       "viscosity_oil": -0.075,
+       "viscosity_wall": -8.49,
+       "gravity": 0.511
+      },
+      "sum_of_work": 5.335,
+      "change_of_kinetic_energy": 5.335,
+      "largest": "suction_wall",
+      "split_off_by": 6.6e-07,
+      "kernel_sum_p10_50_90": [
+       0.873,
+       0.882,
+       0.889
+      ],
+      "share_of_steps_below": 0.0,
+      "suction_work_while_above_the_threshold": 15.7,
+      "oil_neighbours_median": 4.0,
+      "wall_neighbours_median": 65.0,
+      "off_the_rim_spacings": [
+       -0.212,
+       -0.318
+      ],
+      "degrees_past_the_lowest_point": [
+       -161.4,
+       -109.0
+      ],
+      "added_along_the_turn": {
+       "stored_velocity_m_s": 9.18,
+       "shifting_m_s": -0.76,
+       "way_made_m_s": 8.42,
+       "rim_at_that_radius_m_s": 8.39,
+       "suction_oil_m_s2": -87.4,
+       "suction_wall_m_s2": 298.0,
+       "inward_suction_wall_m_s2": 936.0
+      },
+      "kernel_sum_at_the_end": 0.878,
+      "pressure_at_the_end_pa": -1900.0
+     },
+     {
+      "id": 142120,
+      "steps": 1275,
+      "from_s": 0.13012,
+      "to_s": 0.13881,
+      "speed_m_s": [
+       6.983,
+       9.436
+      ],
+      "work_per_mass_j_kg": {
+       "push_oil": 0.0,
+       "suction_oil": 13.7,
+       "push_wall": 0.0,
+       "suction_wall": 8.32,
+       "dissipation_oil": -2.08,
+       "dissipation_wall": 0.747,
+       "viscosity_oil": -0.218,
+       "viscosity_wall": -1.01,
+       "gravity": 0.632
+      },
+      "sum_of_work": 20.14,
+      "change_of_kinetic_energy": 20.14,
+      "largest": "suction_oil",
+      "split_off_by": 8.8e-07,
+      "kernel_sum_p10_50_90": [
+       0.703,
+       0.721,
+       0.771
+      ],
+      "share_of_steps_below": 0.0,
+      "suction_work_while_above_the_threshold": 22.1,
+      "oil_neighbours_median": 6.0,
+      "wall_neighbours_median": 54.0,
+      "off_the_rim_spacings": [
+       0.202,
+       0.306
+      ],
+      "degrees_past_the_lowest_point": [
+       -140.2,
+       -88.56
+      ],
+      "added_along_the_turn": {
+       "stored_velocity_m_s": 8.38,
+       "shifting_m_s": 0.019,
+       "way_made_m_s": 8.4,
+       "rim_at_that_radius_m_s": 8.47,
+       "suction_oil_m_s2": 182.0,
+       "suction_wall_m_s2": 120.0,
+       "inward_suction_wall_m_s2": 931.0
+      },
+      "kernel_sum_at_the_end": 0.697,
+      "pressure_at_the_end_pa": -1890.0
+     },
+     {
+      "id": 147692,
+      "steps": 1275,
+      "from_s": 0.13012,
+      "to_s": 0.13881,
+      "speed_m_s": [
+       7.969,
+       10.0
+      ],
+      "work_per_mass_j_kg": {
+       "push_oil": 0.0,
+       "suction_oil": 23.2,
+       "push_wall": 0.0,
+       "suction_wall": 5.66,
+       "dissipation_oil": -3.9,
+       "dissipation_wall": -0.0442,
+       "viscosity_oil": 0.0527,
+       "viscosity_wall": -7.21,
+       "gravity": 0.521
+      },
+      "sum_of_work": 18.26,
+      "change_of_kinetic_energy": 18.26,
+      "largest": "suction_oil",
+      "split_off_by": 5.3e-07,
+      "kernel_sum_p10_50_90": [
+       0.799,
+       0.847,
+       0.886
+      ],
+      "share_of_steps_below": 0.0,
+      "suction_work_while_above_the_threshold": 28.8,
+      "oil_neighbours_median": 5.0,
+      "wall_neighbours_median": 63.0,
+      "off_the_rim_spacings": [
+       -0.11,
+       -0.129
+      ],
+      "degrees_past_the_lowest_point": [
+       -162.9,
+       -109.1
+      ],
+      "added_along_the_turn": {
+       "stored_velocity_m_s": 9.13,
+       "shifting_m_s": -0.45,
+       "way_made_m_s": 8.68,
+       "rim_at_that_radius_m_s": 8.4,
+       "suction_oil_m_s2": 294.0,
+       "suction_wall_m_s2": 86.8,
+       "inward_suction_wall_m_s2": 927.0
+      },
+      "kernel_sum_at_the_end": 0.846,
+      "pressure_at_the_end_pa": -1860.0
+     },
+     {
+      "id": 218140,
+      "steps": 1275,
+      "from_s": 0.13012,
+      "to_s": 0.13881,
+      "speed_m_s": [
+       9.266,
+       9.708
+      ],
+      "work_per_mass_j_kg": {
+       "push_oil": 0.0,
+       "suction_oil": -2.0,
+       "push_wall": 0.0,
+       "suction_wall": 20.4,
+       "dissipation_oil": -0.44,
+       "dissipation_wall": -2.99,
+       "viscosity_oil": -0.17,
+       "viscosity_wall": -11.1,
+       "gravity": 0.517
+      },
+      "sum_of_work": 4.187,
+      "change_of_kinetic_energy": 4.187,
+      "largest": "suction_wall",
+      "split_off_by": 6.4e-07,
+      "kernel_sum_p10_50_90": [
+       0.873,
+       0.882,
+       0.891
+      ],
+      "share_of_steps_below": 0.0,
+      "suction_work_while_above_the_threshold": 18.4,
+      "oil_neighbours_median": 4.0,
+      "wall_neighbours_median": 67.0,
+      "off_the_rim_spacings": [
+       -0.187,
+       -0.351
+      ],
+      "degrees_past_the_lowest_point": [
+       -161.2,
+       -109.0
+      ],
+      "added_along_the_turn": {
+       "stored_velocity_m_s": 9.33,
+       "shifting_m_s": -0.94,
+       "way_made_m_s": 8.4,
+       "rim_at_that_radius_m_s": 8.38,
+       "suction_oil_m_s2": -69.2,
+       "suction_wall_m_s2": 301.0,
+       "inward_suction_wall_m_s2": 930.0
+      },
+      "kernel_sum_at_the_end": 0.893,
+      "pressure_at_the_end_pa": -1960.0
+     }
+    ],
+    "work_summed_over_the_particles": {
+     "push_oil": 0.0,
+     "suction_oil": 75.9,
+     "push_wall": 0.0,
+     "suction_wall": 88.2,
+     "dissipation_oil": -43.4,
+     "dissipation_wall": -3.39,
+     "viscosity_oil": -2.18,
+     "viscosity_wall": -46.5,
+     "gravity": 4.47
+    },
+    "largest": "suction_wall"
+   }
+  }
+ },
+ "added": {
+  "note": "No role in the verdict.",
+  "oil_with_very_low_pressure_2mm": {
+   "off_2mm": [
+    {
+     "t_s": 0.1,
+     "lowest_pa": -34300.0,
+     "below_minus_20_kpa": 31,
+     "of_them_above_the_threshold": 31
+    },
+    {
+     "t_s": 0.12,
+     "lowest_pa": -36700.0,
+     "below_minus_20_kpa": 36,
+     "of_them_above_the_threshold": 33
+    },
+    {
+     "t_s": 0.14,
+     "lowest_pa": -57800.0,
+     "below_minus_20_kpa": 38,
+     "of_them_above_the_threshold": 30
+    },
+    {
+     "t_s": 0.16,
+     "lowest_pa": -127000.0,
+     "below_minus_20_kpa": 35,
+     "of_them_above_the_threshold": 26
+    }
+   ],
+   "thin_2mm": [
+    {
+     "t_s": 0.1,
+     "lowest_pa": -1370000.0,
+     "below_minus_20_kpa": 256,
+     "of_them_above_the_threshold": 43
+    },
+    {
+     "t_s": 0.12,
+     "lowest_pa": -1530000.0,
+     "below_minus_20_kpa": 450,
+     "of_them_above_the_threshold": 17
+    }
+   ]
+  },
+  "oil_above_9_m_s": {
+   "off_2mm": {
+    "states": 13,
+    "particles": 28,
+    "degrees_past_the_lowest_point_p10_50_90": [
+     -111.0,
+     -71.0,
+     -36.0
+    ],
+    "off_the_rim_spacings_p10_50_90": [
+     -0.311,
+     0.00879,
+     1.6
+    ],
+    "liquid_neighbours_p10_50_90": [
+     0.0,
+     3.0,
+     10.6
+    ],
+    "pressure_pa_p10_50_90": [
+     -4940.0,
+     -2010.0,
+     -1590.0
+    ],
+    "speed_along_the_rim_m_s_p10_50_90": [
+     9.0,
+     9.16,
+     9.48
+    ],
+    "above_the_level": 0.857,
+    "share_below_0_pa": 1.0
+   },
+   "reset_2mm": {
+    "states": 13,
+    "particles": 33,
+    "degrees_past_the_lowest_point_p10_50_90": [
+     -100.0,
+     -58.2,
+     -25.6
+    ],
+    "off_the_rim_spacings_p10_50_90": [
+     -0.572,
+     0.359,
+     1.73
+    ],
+    "liquid_neighbours_p10_50_90": [
+     1.0,
+     4.0,
+     11.6
+    ],
+    "pressure_pa_p10_50_90": [
+     -5720.0,
+     -2360.0,
+     -15.4
+    ],
+    "speed_along_the_rim_m_s_p10_50_90": [
+     9.0,
+     9.23,
+     9.48
+    ],
+    "above_the_level": 0.758,
+    "share_below_0_pa": 0.879
+   },
+   "thin_2mm": {
+    "states": 8,
+    "particles": 21,
+    "degrees_past_the_lowest_point_p10_50_90": [
+     -132.0,
+     -46.0,
+     138.0
+    ],
+    "off_the_rim_spacings_p10_50_90": [
+     -0.447,
+     -0.292,
+     -0.0669
+    ],
+    "liquid_neighbours_p10_50_90": [
+     0.0,
+     4.0,
+     13.0
+    ],
+    "pressure_pa_p10_50_90": [
+     -2130.0,
+     -1900.0,
+     -1510.0
+    ],
+    "speed_along_the_rim_m_s_p10_50_90": [
+     9.01,
+     9.2,
+     9.35
+    ],
+    "above_the_level": 0.905,
+    "share_below_0_pa": 0.952
+   }
+  },
+  "floored_by_the_option_2mm": [
+   {
+    "t_s": 0.1,
+    "all_oil": {
+     "particles": 344066,
+     "below": 366,
+     "share_below": 0.00106,
+     "share_of_the_suction_lost": 0.804,
+     "median_sum": 1.0
+    },
+    "rim_dipped": {
+     "particles": 325,
+     "below": 4,
+     "share_below": 0.0123,
+     "share_of_the_suction_lost": 0.0316,
+     "median_sum": 0.792
+    },
+    "rim_above": {
+     "particles": 244,
+     "below": 8,
+     "share_below": 0.0328,
+     "share_of_the_suction_lost": 0.252,
+     "median_sum": 0.797
+    },
+    "bath": {
+     "particles": 176394,
+     "below": 0,
+     "share_below": 0.0,
+     "share_of_the_suction_lost": 0.0,
+     "median_sum": 1.0
+    },
+    "in_walls": {
+     "particles": 69,
+     "below": 0,
+     "share_below": 0.0,
+     "share_of_the_suction_lost": 0.0,
+     "median_sum": 0.843
+    },
+    "above_9_m_s": {
+     "particles": 0
+    }
+   },
+   {
+    "t_s": 0.12,
+    "all_oil": {
+     "particles": 344057,
+     "below": 790,
+     "share_below": 0.0023,
+     "share_of_the_suction_lost": 0.96,
+     "median_sum": 1.0
+    },
+    "rim_dipped": {
+     "particles": 288,
+     "below": 3,
+     "share_below": 0.0104,
+     "share_of_the_suction_lost": 0.0255,
+     "median_sum": 0.797
+    },
+    "rim_above": {
+     "particles": 199,
+     "below": 13,
+     "share_below": 0.0653,
+     "share_of_the_suction_lost": 0.671,
+     "median_sum": 0.805
+    },
+    "bath": {
+     "particles": 176293,
+     "below": 0,
+     "share_below": 0.0,
+     "share_of_the_suction_lost": 0.0,
+     "median_sum": 1.0
+    },
+    "in_walls": {
+     "particles": 82,
+     "below": 2,
+     "share_below": 0.0244,
+     "share_of_the_suction_lost": 0.00756,
+     "median_sum": 0.831
+    },
+    "above_9_m_s": {
+     "particles": 4,
+     "below": 0,
+     "share_below": 0.0,
+     "share_of_the_suction_lost": 0.0,
+     "median_sum": 0.85
+    }
+   }
+  ]
+ },
+ "cost_ms_per_step": {},
+ "device_time_h": 1.66
+}
