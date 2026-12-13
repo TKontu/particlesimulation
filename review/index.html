@@ -18,6 +18,21 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-052-wall-leak">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/120">PR #120</a>) · <a href="#r25-m1-052-wall-leak">Entry link</a></small>
+      <h2>Does the new wall rule let liquid into the walls (M1-052)? In a long jet, yes</h2>
+      <p>What changed since the <a href="#r25-m1-047-wall-density">wall rule result</a>: that test could not tell whether liquid keeps slipping into the wall, because the jet ended too early. The same jet now runs three times as long, and the gear case has been run with the switch for the first time (solver revision a4e712f, LLM-built, rules committed before the runs).</p>
+      <p><strong>The switch stays off and does not join the new default settings yet.</strong> In the jet up to 93 particles are inside the plate, and the number is still rising. The limit was 48.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/7f6aba25042105842f6a764907a821c142ec658e/validation/runs/M1-052/leak.png" alt="Left: particles inside the plate over 0.96 s, rising to 93 with the switch and to 34 without. Middle: particles inside the gear housing, 540 with the switch after 12 revolutions, 188 without, none when negative wall pressure is off too. Right: with negative wall pressure off, the closest particle stays 0.2 spacings or more from the wall with the switch, M1-052" style="max-width:100%;width:800px">
+      <ul>
+        <li><strong>The old rule leaks in the jet too</strong>, later and about a third as much: 34 particles at most. The earlier run was too short to show it.</li>
+        <li><strong>Gear, switch alone: worse.</strong> 540 particles are inside the housing after 12 revolutions, 188 without the switch. Most of them are the thin film on the side walls that we already know.</li>
+        <li><strong>Gear, switch and no negative wall pressure: clean.</strong> Nothing is inside the housing or the gear after 24 revolutions, at both fills. The captured mass changes by 1&nbsp;% at 19&nbsp;mm and 3&nbsp;% at 27&nbsp;mm. No reference says which is right.</li>
+        <li>The jet already runs without negative wall pressure, so that setting does not help there.</li>
+        <li>Likely cause in the jet: slow particles drift into the wall without building up any pressure, so nothing pushes them back. This fits the data but was not tested on its own.</li>
+      </ul>
+      <p>One run per setting. Records: <a href="https://github.com/TKontu/particlesimulation/blob/7f6aba25042105842f6a764907a821c142ec658e/validation/runs/M1-052/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/7f6aba25042105842f6a764907a821c142ec658e/validation/runs/M1-052/RULES.md">rules committed before the runs</a>, <a href="https://github.com/TKontu/particlesimulation/blob/7f6aba25042105842f6a764907a821c142ec658e/validation/runs/M1-052/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/7f6aba25042105842f6a764907a821c142ec658e/validation/runs/M1-052/posthoc.json">how the particles enter</a>. Suggested next check: a small change to the switch, so that it uses the old rule for particles closer than one spacing to a wall particle. Feedback wanted: since the old rule leaks as well, how much liquid inside a wall is acceptable in a long steady flow?</p>
+    </article>
     <article id="r25-m1-044-drain-viscosity">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/115">PR #115</a>) · <a href="#r25-m1-044-drain-viscosity">Entry link</a></small>
       <h2>Why the slot drain discharges too much (M1-044): numerical viscosity stays possible, not proven</h2>
