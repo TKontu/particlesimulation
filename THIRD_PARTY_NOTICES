@@ -5,4 +5,30 @@ Code copied into this repository from other projects is listed here with its sou
 
 Formulas reimplemented independently from papers or from reading other code are not copies. They are recorded in docs/research/scheme-term-map.md, not here.
 
-Entries: none recorded yet. An audit of the existing code is pending (decision 0014, item 4).
+Entries: none. One finding is open, see below.
+
+Audit of 2026-12-13 (decision 0014, item 4)
+-------------------------------------------
+
+LLM-built, not reviewed by a lawyer. Checked: all tracked source code, scripts, patches, XML, pages and notes at revision 76dc4a8, and the older versions of these files in its history.
+
+Open finding, for the operator to decide:
+
+- validation/runs/M1-020/CaseLobovskyH300_Def.xml is derived from examples/main/01_DamBreak/CaseDambreakVal2D_Def.xml of DualSPHysics v5.4.0 (https://github.com/DualSPHysics/DualSPHysics, commit c00d28bc, LGPL-2.1), as its own header says. Leaving out comments and blank lines, 74 of its 123 lines are the same as there, mainly lines 6-18, 27-50, 97-119 and 122-131. It is a settings file for that program, not part of the simulator. The file has not been changed.
+
+Weaker, same kind: the case templates in validation/runs/M1-058/make_case.py (lines 63-159) and validation/runs/M1-059/dsph.py (lines 16-49) use the same file format. 35 and 11 of their lines equal that example. Most of these are words the program requires, some are the example's values.
+
+No copied program code was found in kernels/, crates/ or scripts/, nor in the other files. What matched there is common phrasing such as a squared distance or a thread index.
+
+Compared with, licence read from the licence file of each source:
+
+- DualSPHysics v5.4.0, commit c00d28bc, LGPL-2.1
+- SPHinXsys v1.5_update_sycl_2000, commit 64d6069f, Apache-2.0
+- GPUSPH v5.0, commit ec5e7b15, GPL-3.0
+- PySPH 1.0b2, commit 82df33fc, BSD-3-Clause
+
+The comparison looked for equal lines, equal runs of 12 code words, equal runs of 28 code words with all names ignored, and equal runs of 8 words in comments and text. The files were also searched for copyright lines, licence headers, web addresses, words such as "adapted" or "copied", minified code and large single additions. The solver kernel kernels/wcsph.cu was also read in full, and the formulas and comments of wcsph.rs in part.
+
+The workflow files (SPEC.md, .agent/, .agents/, .claude/, templates/ and scripts/) came from the Reconcile-loop project of the same copyright holder. They are the holder's own work and fall under the licence of this repository (decision 0014, item 5).
+
+What the audit cannot show: it finds marked copies and copies from the four sources above. Code from any other source, or code rewritten with another structure, would not be found. Pictures, JSON files (cases and results) and data tables were not compared. The CUDA toolkit, which the build uses and links, is not copied here and is not seen by the dependency check (deny.toml).
