@@ -76,3 +76,5 @@ Decided on the mDBC runs, per spacing, and overall by the 2 mm run:
   roughly; a few particles began 0.12 spacings from it). `check_start.py` now tests every start state: holes in every wall, direction of the normals, oil inside walls, level. It passes at both spacings.
   The first note's sentence that the 2 mm run was not affected is true for the tank only. All three runs are reported as invalid, without a role in the answer.
   Still no limit, measure or numerical setting is changed. If the repeated runs show oil in walls or fast oil again, that is the result and no further change follows, unless a check of the start state fails.
+- 2026-12-13, after the runs. The 2 mm run was ended by us at 0.1575 s, when the 4 h of device time were nearly used up. By the table above this makes it "cannot be told"; the table is not changed.
+  The run with the dynamic boundary was not started. Added to the analysis after the runs, and marked so in NOTES.md: whether the oil at the window was ever inside the disk or faster than the rim.
