@@ -1,0 +1,27 @@
+{
+ "made_by": "LLM-built (R25/A33)",
+ "hydrostatic": {
+  "fields": 698,
+  "differ": 0,
+  "first": [],
+  "any_difference": false
+ },
+ "couette": {
+  "fields": 1017,
+  "differ": 0,
+  "first": [],
+  "any_difference": false
+ },
+ "tank_q55": {
+  "fields": 1688,
+  "differ": 0,
+  "first": [],
+  "any_difference": false
+ },
+ "tank_flood": {
+  "fields": 548,
+  "differ": 0,
+  "first": [],
+  "any_difference": false
+ }
+}
