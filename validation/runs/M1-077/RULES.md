@@ -76,3 +76,9 @@ Step 2 starts although the ring of step 1 failed. DualSPHysics fails that ring t
 Less if a run stops.
 
 ## Notes added later
+
+2026-12-13, after both runs had stopped. **No limit above is changed.**
+
+1. In the last state only the named particle is above 9 m/s at 2 mm, and one more at 4 mm. Added to the replay, without a role in the rule: the others above 7.5 m/s (two at 2 mm, three at 4 mm).
+2. Added to the force sums: the same sums up to the first pressure above 100 kPa on the particle. At 2 mm a hard hit in the last 0.33 ms gives and takes 70 J/kg and hides what had made the particle fast.
+3. Both runs stopped before 0.10 s, so every figure is of the last regular state, as written above. The comparison with other runs is made at the time of the stop.
