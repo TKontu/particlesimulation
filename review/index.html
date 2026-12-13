@@ -18,6 +18,19 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-057-term-map">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Reading, no runs (<a href="https://github.com/TKontu/particlesimulation/tree/task/m1-057-term-map">branch</a>) · <a href="#r25-m1-057-term-map">Entry link</a></small>
+      <h2>What proven SPH codes do where ours fails (M1-057)</h2>
+      <p>What changed since <a href="#r25-m1-051-disk-drag">the disk that turns in a gap</a>: we read the source of SPHinXsys and DualSPHysics for every step of the solver and put it beside ours in <a href="https://github.com/TKontu/particlesimulation/blob/d172a1475d17ca4b3b16efe027bca3b23e3f4da5/docs/research/scheme-term-map.md">one table</a>. Nothing was run or changed.</p>
+      <ul>
+        <li><strong>A wall that only slides does not push the liquid</strong> in SPHinXsys: its damping at walls looks only along the wall&rsquo;s normal. The correction now being tested in M1-056 follows the same idea.</li>
+        <li><strong>Liquid in walls:</strong> both codes have a safeguard that we lack. SPHinXsys recomputes the density from the particle positions; DualSPHysics can correct the speed of a particle that is about to enter a wall.</li>
+        <li><strong>Runs that stop with the limiter:</strong> the limiter is the same as in SPHinXsys, but we update the density from the old velocity and it uses the new one. Our order lets pressure waves grow. A small model in M1-054 stops failing when only this order is changed; the solver itself has not been tried.</li>
+        <li>Kernel size, pressure law, viscosity formula and outflow differ in ways that hurt nothing we measured, or not at all.</li>
+      </ul>
+      <p>LLM-built, not expert-reviewed. The original 2017 paper on the limiter could not be read; a later paper by the same group quotes it.</p>
+      <p><strong>Next, proposed:</strong> six small tests for M1-059, the update order first and the density from positions second. Feedback wanted: may several terms be taken over together as one block? Decision 0012 asks for one change at a time.</p>
+    </article>
     <article id="r25-m1-051-disk-drag">
       <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/123">PR #123</a>) · <a href="#r25-m1-051-disk-drag">Entry link</a></small>
       <h2>Why no oil reaches the window (M1-051): the disk turns in a gap that the solver makes itself</h2>
