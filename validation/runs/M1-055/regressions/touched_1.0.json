@@ -1,0 +1,51 @@
+{
+ "made_by": "LLM-built (R25/A33)",
+ "hydrostatic": {
+  "fields": 698,
+  "differ": 254,
+  "first": [
+   ".wcsph.acceptance.residual_velocity_m_s",
+   ".wcsph.final_max_speed_from_step_m_s",
+   ".wcsph.highest_fluid_z_m",
+   ".wcsph.max_speed_history_m_s[0][1]",
+   ".wcsph.max_speed_history_m_s[100][1]"
+  ],
+  "rule_acts": true
+ },
+ "couette": {
+  "fields": 1017,
+  "differ": 635,
+  "first": [
+   ".couette.acceptance.profile_max_abs_error_over_omega_r1",
+   ".couette.acceptance.torque_relative_error",
+   ".couette.final_density_range_kg_m3[0]",
+   ".couette.final_density_range_kg_m3[1]",
+   ".couette.final_max_speed_m_s"
+  ],
+  "rule_acts": true
+ },
+ "tank_q55": {
+  "fields": 1688,
+  "differ": 733,
+  "first": [
+   ".tank_drain.flooding.max_inventory_m3",
+   ".tank_drain.ids.active_slots",
+   ".tank_drain.ledger.state.active",
+   ".tank_drain.ledger.state.drained",
+   ".tank_drain.ledger.state.free_slots"
+  ],
+  "rule_acts": true
+ },
+ "tank_flood": {
+  "fields": 554,
+  "differ": 108,
+  "first": [
+   ".tank_drain.flooding.flagged_at_s",
+   ".tank_drain.flooding.max_inventory_m3",
+   ".tank_drain.ids.active_slots",
+   ".tank_drain.ids.next_id",
+   ".tank_drain.ledger.state.active"
+  ],
+  "rule_acts": true
+ }
+}
