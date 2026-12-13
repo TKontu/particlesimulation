@@ -90,15 +90,28 @@ for name in ("noslip_4mm", "floor_4mm", "both_4mm", "both_2mm"):
                     del d[k]
                 d["pressure_pa_median_and_lowest"] = [num(np.median(w), 3), num(w.min(), 3)]
                 d["steps_below_the_floor"] = int((w < FLOOR).sum())
+# Added after the runs, no role in the verdict: the two 2 mm runs stopped at different times, so the same measures over the time both lived.
+common = None
+if "both_2mm" in runs:
+    centre("2mm")
+    end = min(A["A"]["head"](files(*KEYS[n])[-1]) for n in ("without_2mm", "both_2mm"))
+    common = dict(note="Added after the runs, no role in the verdict.", from_s=0.1, to_s=num(end, 3))
+    for n in ("without_2mm", "both_2mm"):
+        got = [state(f)[1] for f in files(*KEYS[n]) if 0.1 - 1e-6 <= A["A"]["head"](f) <= end + 1e-6]
+        d = np.array([[q[0], -q[2]] for q in recs[n]["disk"]])
+        deep = [max(v[1] for v in g["deepest"](a[:, :3], 0.002).values()) for a in got]
+        common[n] = dict(states=len(got), filled=num(np.mean([g["filled"](a[:, :3], 0.002)["all"] for a in got]), 3), dipped_rim=num(np.mean([g["dipped"](a, 0.002)["rim_dipped"] for a in got]), 3),
+                         torque_nm=num(d[(d[:, 0] >= 0.1) & (d[:, 0] <= end), 1].mean(), 3), deepest_in_a_wall_spacings=num(max(deep), 3), particles_above_9_m_s_per_state=num(np.mean([(np.linalg.norm(a[:, 3:6], axis=1) > 9).sum() for a in got]), 3),
+                         fastest_m_s=num(max(q[1] for q in recs[n]["umax"] if 0.1 <= q[0] <= end), 3))
 cost = {}
 for p in cost_dir.glob("*/*/record.json") if cost_dir else ():
     r = json.loads(p.read_text())
     cost[f"{p.parent.parent.name}/{p.parent.name}"] = num(1e3 * r["elapsed_s"] / r["steps_done"], 4)
 out = dict(note="LLM-built. Rules: RULES.md. One run per setting. No flow is compared with the measurement. Each spacing is read with its own disk centre. without: M1-065, both floors off.", limits=A["A"]["LIMITS"], verdict=verdict, ring_drag=ring,
-           oil_below_the_floor=reach, runs=runs, where_it_stopped=stops, oil_above_9_m_s={n: fast(*KEYS[n]) for n in ("without_2mm", "both_2mm") if n in runs}, cost_ms_per_step=dict(sorted(cost.items())),
+           oil_below_the_floor=reach, runs=runs, where_it_stopped=stops, same_time_at_2mm=common, oil_above_9_m_s={n: fast(*KEYS[n]) for n in ("without_2mm", "both_2mm") if n in runs}, cost_ms_per_step=dict(sorted(cost.items())),
            device_time_h=num((sum(recs[n]["elapsed_s"] for n in runs if not n.startswith("without")) + json.loads((prem / "both_off_4mm/record.json").read_text())["elapsed_s"] + sum(r.get("wall_time_s", 0) for k, r in ring.items() if k.startswith("noslip"))) / 3600, 3))
 (here / "summary.json").write_text(json.dumps(out, indent=1) + "\n")
-print(json.dumps(dict(verdict=verdict, ring=ring, reach=reach, stops=stops, cost=cost, h=out["device_time_h"]), indent=1))
+print(json.dumps(dict(verdict=verdict, ring=ring, reach=reach, stops=stops, common=common, cost=cost, h=out["device_time_h"]), indent=1))
 for k, r in runs.items():
     print(k, {a: r[a] for a in ("end_time_s", "stopped", "filled", "filled_last", "parts", "torque_nm", "at_window_mL", "in_walls", "bath", "ms_per_step", "to_the_stop") if a in r}, r["pressure_pa"] and r["pressure_pa"]["clump_share"])
 
@@ -109,7 +122,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Circle
 
 INK, MUTED = "#52514e", "#8b8a84"
-KINDS = dict(without=("#8b8a84", "without (M1-065)", "-"), noslip=("#1baf7a", "no-slip alone", "-"), floor=("#eda100", "floor alone", "--"), both=("#257de0", "both", "-"))
+KINDS = dict(without=("#8b8a84", "without (M1-065)", "-"), noslip=("#1baf7a", "no-slip alone", "-"), floor=("#eda100", "floor alone", "--"), both=("#257de0", "both", "--"))
 plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": "#c3c2b7", "text.color": INK, "axes.labelcolor": INK, "xtick.color": INK, "ytick.color": INK, "figure.facecolor": "#fcfcfb", "axes.facecolor": "#fcfcfb"})
 fig, ax = plt.subplots(3, 2, figsize=(11, 9), constrained_layout=True, sharex="col", sharey="row")
 for j, size in enumerate(("4mm", "2mm")):
@@ -124,7 +137,7 @@ for j, size in enumerate(("4mm", "2mm")):
         w = 8 if size == "4mm" else 15
         avg = [np.convolve(d[:, k], np.ones(w) / w, "valid") for k in (0, 1)]
         for a, x, y in ((ax[0][j], rim[:, 0], 100 * rim[:, 1]), (ax[1][j], *avg), (ax[2][j], u[:, 0], u[:, 1])):
-            a.plot(1e3 * x, y, color=col, lw=2, ls=ls, label=label)
+            a.plot(1e3 * x, y, color=col, lw=2, ls=ls if size == "4mm" else "-", label=label)
             if runs[name]["stopped"]:
                 a.plot(1e3 * x[-1], y[-1], "x", color=col, ms=10, mew=3)
     t = np.linspace(0, 0.15 if size == "4mm" else 0.3, 300)
