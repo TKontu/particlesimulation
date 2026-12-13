@@ -1,0 +1,578 @@
+{
+ "note": "LLM-built forecast from stored states of M1-065 (2 mm, both settings off, no reset). One reset at once; not a run.",
+ "states": {
+  "state_000": {
+   "t_s": 0.0,
+   "rim_dipped": {
+    "particles": 360,
+    "now_pa": {
+     "mean": 136.0,
+     "median": 148.0,
+     "std": 46.4,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 182.0
+    },
+    "after_a_reset_pa": {
+     "mean": 0.186,
+     "median": 0.0,
+     "std": 1.17,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 0.0
+    },
+    "sum_over_rest": {
+     "median": 0.873,
+     "share_above_rest": 0.0278
+    }
+   },
+   "rim_above": {
+    "particles": 24,
+    "now_pa": {
+     "mean": 8.68,
+     "median": 8.68,
+     "std": 0.0,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 8.68
+    },
+    "after_a_reset_pa": {
+     "mean": 0.0,
+     "median": 0.0,
+     "std": 0.0,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 0.0
+    },
+    "sum_over_rest": {
+     "median": 0.702,
+     "share_above_rest": 0.0
+    }
+   },
+   "bath": {
+    "particles": 177138,
+    "now_pa": {
+     "mean": 402.0,
+     "median": 408.0,
+     "std": 132.0,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 599.0
+    },
+    "after_a_reset_pa": {
+     "mean": 5.12,
+     "median": 0.0,
+     "std": 9.41,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 35.7
+    },
+    "sum_over_rest": {
+     "median": 1.0,
+     "share_above_rest": 0.418
+    },
+    "hydrostatic_mean_pa": 402.0
+   }
+  },
+  "state_020": {
+   "t_s": 0.1,
+   "rim_dipped": {
+    "particles": 292,
+    "now_pa": {
+     "mean": 695.0,
+     "median": 1040.0,
+     "std": 13200.0,
+     "share_below_0": 0.404,
+     "mean_negative_part": -4030.0,
+     "p95": 25900.0
+    },
+    "after_a_reset_pa": {
+     "mean": 0.0,
+     "median": 0.0,
+     "std": 0.0,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 0.0
+    },
+    "sum_over_rest": {
+     "median": 0.758,
+     "share_above_rest": 0.0
+    }
+   },
+   "rim_above": {
+    "particles": 257,
+    "now_pa": {
+     "mean": -1120.0,
+     "median": -1200.0,
+     "std": 5970.0,
+     "share_below_0": 0.735,
+     "mean_negative_part": -2290.0,
+     "p95": 6730.0
+    },
+    "after_a_reset_pa": {
+     "mean": 0.0,
+     "median": 0.0,
+     "std": 0.0,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 0.0
+    },
+    "sum_over_rest": {
+     "median": 0.791,
+     "share_above_rest": 0.0
+    }
+   },
+   "bath": {
+    "particles": 176343,
+    "now_pa": {
+     "mean": 312.0,
+     "median": 284.0,
+     "std": 176.0,
+     "share_below_0": 0.000442,
+     "mean_negative_part": -0.00445,
+     "p95": 666.0
+    },
+    "after_a_reset_pa": {
+     "mean": 150.0,
+     "median": 0.0,
+     "std": 567.0,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 730.0
+    },
+    "sum_over_rest": {
+     "median": 1.0,
+     "share_above_rest": 0.389
+    },
+    "hydrostatic_mean_pa": 403.0
+   },
+   "in_walls_over_half_a_spacing": {
+    "particles": 2,
+    "now_pa": {
+     "mean": -1640.0,
+     "median": -1640.0,
+     "std": 67.7,
+     "share_below_0": 1.0,
+     "mean_negative_part": -1640.0,
+     "p95": -1580.0
+    },
+    "after_a_reset_pa": {
+     "mean": 0.0,
+     "median": 0.0,
+     "std": 0.0,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 0.0
+    },
+    "sum_over_rest": {
+     "median": 0.873,
+     "share_above_rest": 0.0
+    }
+   },
+   "in_walls": {
+    "particles": 51,
+    "now_pa": {
+     "mean": -721.0,
+     "median": -804.0,
+     "std": 3770.0,
+     "share_below_0": 0.784,
+     "mean_negative_part": -1260.0,
+     "p95": 883.0
+    },
+    "after_a_reset_pa": {
+     "mean": 0.0,
+     "median": 0.0,
+     "std": 0.0,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 0.0
+    },
+    "sum_over_rest": {
+     "median": 0.808,
+     "share_above_rest": 0.0
+    }
+   }
+  },
+  "state_026": {
+   "t_s": 0.13,
+   "rim_dipped": {
+    "particles": 306,
+    "now_pa": {
+     "mean": -448.0,
+     "median": -274.0,
+     "std": 10000.0,
+     "share_below_0": 0.516,
+     "mean_negative_part": -3560.0,
+     "p95": 17400.0
+    },
+    "after_a_reset_pa": {
+     "mean": 0.0,
+     "median": 0.0,
+     "std": 0.0,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 0.0
+    },
+    "sum_over_rest": {
+     "median": 0.779,
+     "share_above_rest": 0.0
+    }
+   },
+   "rim_above": {
+    "particles": 231,
+    "now_pa": {
+     "mean": -1450.0,
+     "median": -1400.0,
+     "std": 5360.0,
+     "share_below_0": 0.818,
+     "mean_negative_part": -2190.0,
+     "p95": 4630.0
+    },
+    "after_a_reset_pa": {
+     "mean": 0.0,
+     "median": 0.0,
+     "std": 0.0,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 0.0
+    },
+    "sum_over_rest": {
+     "median": 0.744,
+     "share_above_rest": 0.0
+    }
+   },
+   "bath": {
+    "particles": 176567,
+    "now_pa": {
+     "mean": 394.0,
+     "median": 389.0,
+     "std": 200.0,
+     "share_below_0": 0.00658,
+     "mean_negative_part": -0.102,
+     "p95": 718.0
+    },
+    "after_a_reset_pa": {
+     "mean": 403.0,
+     "median": 75.0,
+     "std": 1130.0,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 2210.0
+    },
+    "sum_over_rest": {
+     "median": 1.0,
+     "share_above_rest": 0.682
+    },
+    "hydrostatic_mean_pa": 403.0
+   },
+   "in_walls_over_half_a_spacing": {
+    "particles": 9,
+    "now_pa": {
+     "mean": -928.0,
+     "median": -1520.0,
+     "std": 1340.0,
+     "share_below_0": 0.778,
+     "mean_negative_part": -1190.0,
+     "p95": 1350.0
+    },
+    "after_a_reset_pa": {
+     "mean": 0.0,
+     "median": 0.0,
+     "std": 0.0,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 0.0
+    },
+    "sum_over_rest": {
+     "median": 0.888,
+     "share_above_rest": 0.0
+    }
+   },
+   "in_walls": {
+    "particles": 76,
+    "now_pa": {
+     "mean": -1290.0,
+     "median": -1520.0,
+     "std": 2610.0,
+     "share_below_0": 0.855,
+     "mean_negative_part": -1670.0,
+     "p95": 2350.0
+    },
+    "after_a_reset_pa": {
+     "mean": 0.0,
+     "median": 0.0,
+     "std": 0.0,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 0.0
+    },
+    "sum_over_rest": {
+     "median": 0.848,
+     "share_above_rest": 0.0
+    }
+   }
+  },
+  "state_032": {
+   "t_s": 0.16,
+   "rim_dipped": {
+    "particles": 247,
+    "now_pa": {
+     "mean": -326.0,
+     "median": 608.0,
+     "std": 10500.0,
+     "share_below_0": 0.453,
+     "mean_negative_part": -3590.0,
+     "p95": 17800.0
+    },
+    "after_a_reset_pa": {
+     "mean": 0.0,
+     "median": 0.0,
+     "std": 0.0,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 0.0
+    },
+    "sum_over_rest": {
+     "median": 0.784,
+     "share_above_rest": 0.0
+    }
+   },
+   "rim_above": {
+    "particles": 238,
+    "now_pa": {
+     "mean": -874.0,
+     "median": -1270.0,
+     "std": 6190.0,
+     "share_below_0": 0.782,
+     "mean_negative_part": -2130.0,
+     "p95": 5700.0
+    },
+    "after_a_reset_pa": {
+     "mean": 0.0,
+     "median": 0.0,
+     "std": 0.0,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 0.0
+    },
+    "sum_over_rest": {
+     "median": 0.722,
+     "share_above_rest": 0.0
+    }
+   },
+   "bath": {
+    "particles": 176728,
+    "now_pa": {
+     "mean": 326.0,
+     "median": 292.0,
+     "std": 191.0,
+     "share_below_0": 0.00263,
+     "mean_negative_part": -0.0985,
+     "p95": 768.0
+    },
+    "after_a_reset_pa": {
+     "mean": 702.0,
+     "median": 0.0,
+     "std": 1930.0,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 4280.0
+    },
+    "sum_over_rest": {
+     "median": 1.0,
+     "share_above_rest": 0.442
+    },
+    "hydrostatic_mean_pa": 402.0
+   },
+   "in_walls_over_half_a_spacing": {
+    "particles": 22,
+    "now_pa": {
+     "mean": -136.0,
+     "median": -471.0,
+     "std": 1720.0,
+     "share_below_0": 0.636,
+     "mean_negative_part": -763.0,
+     "p95": 3030.0
+    },
+    "after_a_reset_pa": {
+     "mean": 0.0,
+     "median": 0.0,
+     "std": 0.0,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 0.0
+    },
+    "sum_over_rest": {
+     "median": 0.625,
+     "share_above_rest": 0.0
+    }
+   },
+   "in_walls": {
+    "particles": 90,
+    "now_pa": {
+     "mean": -958.0,
+     "median": -1180.0,
+     "std": 1570.0,
+     "share_below_0": 0.8,
+     "mean_negative_part": -1220.0,
+     "p95": 1740.0
+    },
+    "after_a_reset_pa": {
+     "mean": 0.0,
+     "median": 0.0,
+     "std": 0.0,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 0.0
+    },
+    "sum_over_rest": {
+     "median": 0.779,
+     "share_above_rest": 0.0
+    }
+   }
+  },
+  "state_999": {
+   "t_s": 0.162,
+   "rim_dipped": {
+    "particles": 250,
+    "now_pa": {
+     "mean": -968.0,
+     "median": 568.0,
+     "std": 10800.0,
+     "share_below_0": 0.444,
+     "mean_negative_part": -4220.0,
+     "p95": 14100.0
+    },
+    "after_a_reset_pa": {
+     "mean": 0.0,
+     "median": 0.0,
+     "std": 0.0,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 0.0
+    },
+    "sum_over_rest": {
+     "median": 0.788,
+     "share_above_rest": 0.0
+    }
+   },
+   "rim_above": {
+    "particles": 244,
+    "now_pa": {
+     "mean": -1460.0,
+     "median": -1480.0,
+     "std": 3410.0,
+     "share_below_0": 0.807,
+     "mean_negative_part": -1980.0,
+     "p95": 2950.0
+    },
+    "after_a_reset_pa": {
+     "mean": 0.0,
+     "median": 0.0,
+     "std": 0.0,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 0.0
+    },
+    "sum_over_rest": {
+     "median": 0.718,
+     "share_above_rest": 0.0
+    }
+   },
+   "bath": {
+    "particles": 176701,
+    "now_pa": {
+     "mean": 388.0,
+     "median": 379.0,
+     "std": 175.0,
+     "share_below_0": 0.00452,
+     "mean_negative_part": -0.296,
+     "p95": 674.0
+    },
+    "after_a_reset_pa": {
+     "mean": 743.0,
+     "median": 0.0,
+     "std": 2010.0,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 4530.0
+    },
+    "sum_over_rest": {
+     "median": 1.0,
+     "share_above_rest": 0.403
+    },
+    "hydrostatic_mean_pa": 403.0
+   },
+   "in_walls_over_half_a_spacing": {
+    "particles": 22,
+    "now_pa": {
+     "mean": -2000.0,
+     "median": -1090.0,
+     "std": 3110.0,
+     "share_below_0": 0.682,
+     "mean_negative_part": -2120.0,
+     "p95": 428.0
+    },
+    "after_a_reset_pa": {
+     "mean": 0.0,
+     "median": 0.0,
+     "std": 0.0,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 0.0
+    },
+    "sum_over_rest": {
+     "median": 0.52,
+     "share_above_rest": 0.0
+    }
+   },
+   "in_walls": {
+    "particles": 99,
+    "now_pa": {
+     "mean": -908.0,
+     "median": -1120.0,
+     "std": 3510.0,
+     "share_below_0": 0.818,
+     "mean_negative_part": -1350.0,
+     "p95": 1120.0
+    },
+    "after_a_reset_pa": {
+     "mean": 0.0,
+     "median": 0.0,
+     "std": 0.0,
+     "share_below_0": 0.0,
+     "mean_negative_part": 0.0,
+     "p95": 0.0
+    },
+    "sum_over_rest": {
+     "median": 0.775,
+     "share_above_rest": 0.0
+    }
+   },
+   "named_particle": {
+    "id": 125077,
+    "sum_over_rest": 0.473,
+    "of_it_walls": 0.194,
+    "pressure_now_pa": -3440.0,
+    "after_a_reset_pa": 0.0,
+    "neighbours": [
+     {
+      "pressure_now_pa": -5330.0,
+      "sum_over_rest": 0.226,
+      "after_a_reset_pa": 0.0
+     },
+     {
+      "pressure_now_pa": -2010.0,
+      "sum_over_rest": 0.756,
+      "after_a_reset_pa": 0.0
+     },
+     {
+      "pressure_now_pa": -2240.0,
+      "sum_over_rest": 0.829,
+      "after_a_reset_pa": 0.0
+     }
+    ]
+   }
+  }
+ }
+}

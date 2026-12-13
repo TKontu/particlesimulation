@@ -337,6 +337,48 @@ extern "C" __global__ void ps_wcsph_rates_f32(PS_RATES_PARAMS) { wcsph_rates_imp
 extern "C" __global__ void ps_wcsph_density_rate(PS_RATES_PARAMS) { wcsph_rates_impl<double, false, true>(PS_RATES_ARGS, nullptr, 0, nullptr, nullptr, nullptr); }
 extern "C" __global__ void ps_wcsph_density_rate_f32(PS_RATES_PARAMS) { wcsph_rates_impl<float, false, true>(PS_RATES_ARGS, nullptr, 0, nullptr, nullptr, nullptr); }
 
+// Density reset (M1-064, opt-in), after the free-surface density summation of SPHinXsys (Apache-2.0, commit 64d6069f,
+// density_summation.cpp:8-16 and 74-78, density_summation.hpp:29-32; Zhang, Rezavand, Hu, arXiv 1905.12302). Written independently:
+//   rho_i = max(rho0, rho0 / sigma0 (W(0) + sum_f W_if + wall_weight sum_w W_iw)),
+// sigma0 = the same sum on a full lattice (so the lattice at rest reads rho0), wall_weight = V_w rho0 / m. Reads positions only and
+// writes the density in place. Run every N steps on the step's new lists, before the forces (Solver::step). R = float: kernel values in
+// FP32, their sum in FP64, since 1e-6 of the density is already 9 Pa at 100 m/s.
+// Not taken over: the neighbour lists stay those of every step (SPHinXsys keeps one set from reset to reset); the interval is fixed.
+template <typename R>
+__device__ __forceinline__ void density_reset_impl(
+    const double *x, const double *y, const double *z, unsigned int n_fluid,
+    const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb,
+    double h_d, double alpha_d, double period_z, double rho0, double sigma0, double wall_weight, const unsigned int *removed, double *rho) {
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n_fluid || removed[i]) return;
+    const R h = (R)h_d;
+    const double xi = x[i], yi = y[i], zi = z[i];
+    double fluid = 1.0, wall = 0.0;  // in units of W(0) = alpha
+    unsigned int c = counts[i];
+    if (c > max_nb) c = max_nb;
+    const unsigned int *ids = neighbour_ids(list, offsets, pooled, max_nb, i);
+    for (unsigned int k = 0; k < c; ++k) {
+        unsigned int j = ids[k];
+        if (j < n_fluid && removed[j]) continue;
+        double dzd = z[j] - zi;
+        if (period_z > 0.0) dzd -= period_z * rint(dzd / period_z);
+        R dx = (R)(x[j] - xi), dy = (R)(y[j] - yi), dz = (R)dzd;
+        R q = sqrt(dx * dx + dy * dy + dz * dz) / h;
+        if (q >= R(2)) continue;
+        R t = R(1) - R(0.5) * q;
+        R w = t * t * t * t * (R(2) * q + R(1));
+        if (j < n_fluid) fluid += (double)w; else wall += (double)w;
+    }
+    rho[i] = fmax(rho0, rho0 * (alpha_d / sigma0) * (fluid + wall_weight * wall));
+}
+
+#define PS_RESET_PARAMS const double *x, const double *y, const double *z, unsigned int n_fluid, \
+    const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb, \
+    double h, double alpha, double period_z, double rho0, double sigma0, double wall_weight, const unsigned int *removed, double *rho
+#define PS_RESET_ARGS x, y, z, n_fluid, counts, list, offsets, pooled, max_nb, h, alpha, period_z, rho0, sigma0, wall_weight, removed, rho
+extern "C" __global__ void ps_density_reset(PS_RESET_PARAMS) { density_reset_impl<double>(PS_RESET_ARGS); }
+extern "C" __global__ void ps_density_reset_f32(PS_RESET_PARAMS) { density_reset_impl<float>(PS_RESET_ARGS); }
+
 // M1-018: rates plus per-body loads (see the header).
 #define PS_BODY_PARAMS unsigned int *body_owner, unsigned int shared_cap, unsigned int *shared_count, unsigned int *shared_key, double *shared_load
 #define PS_BODY_ARGS body_owner, shared_cap, shared_count, shared_key, shared_load

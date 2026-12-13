@@ -1,5 +1,7 @@
 # M1-065: does oil stay on the disk without the two no-suction settings, with the new update order?
 
+> **Correction, 2026-12-13 (planner, LLM-built; found in M1-064).** Every **4 mm** figure below for the filled share, the dipped rim, the pressure in the rim layer and the depth of oil in the disk is wrong. The analysis uses a disk centre at y = 138.4 mm, that of the 2 mm case; the 4 mm case has 136.4 mm. With the right centre, "both off" at 4 mm has 78 % filled on average (not 50) and 74 % in the last frame (not 44), 40 % of the dipped rim covered (not 12), and oil up to 0.61 spacings deep in a wall (not 0.89), by the M1-064 analysis. Torque, oil at the window, stop times and all 2 mm figures are not affected. No verdict that decided something rests on the 4 mm figures. `summary.json` and the pictures are unchanged and carry the same fault.
+
 LLM-built (R25/A42 executor), not expert-reviewed. One run per setting. No flow is compared with the measured one. Rules: [RULES.md](RULES.md), committed before the runs.
 
 ## Answer
