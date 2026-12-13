@@ -235,6 +235,53 @@ impl SceneCase {
         Ok(n)
     }
 
+    /// Unit normal into the liquid at every wall particle (M1-056), and how many lie at an edge or corner.
+    ///
+    /// Body: the outward normal of the nearest face. Faces equally near share it (their normals added), and a box face on the housing
+    /// wall, where no liquid can be, does not count. Housing: towards the nearest point of the liquid space, so along the diagonal
+    /// beside an edge or corner. "At an edge": the normal is not that of one face, or a second face is within the kernel support, so
+    /// liquid beyond that face also sees this normal.
+    pub fn wall_normals(&self, st: &LatticeState) -> Result<(Vec<[f64; 3]>, usize), String> {
+        let (dp, tol) = (self.spacing_m, 1e-9);
+        let support = 2.0 * self.wcsph.h_ratio * dp;
+        let space: [f64; 3] = std::array::from_fn(|d| (self.housing.size_m[d] / dp * (1.0 + 1e-9)).floor() * dp); // as lattice_state
+        let unit = |v: [f64; 3]| { let l = v.iter().map(|x| x * x).sum::<f64>().sqrt(); v.map(|x| x / l) };
+        let mut edge = 0;
+        let mut out = Vec::with_capacity(st.walls.len());
+        for (p, &g) in st.walls.iter().zip(&st.groups) {
+            if g == 0 {
+                let to: [f64; 3] = std::array::from_fn(|d| p[d].clamp(0.0, space[d]) - p[d]);
+                edge += (to.iter().filter(|v| **v != 0.0).count() > 1) as usize;
+                out.push(unit(to));
+                continue;
+            }
+            let b = &self.bodies[g as usize - 1];
+            let c = b.shape.centre();
+            let q: [f64; 3] = std::array::from_fn(|d| p[d] - c[d]);
+            // (depth below the face, its normal)
+            let faces: Vec<(f64, [f64; 3])> = match b.shape {
+                Shape::Gear(_) => return Err(format!("wcsph.wall_dissipation_normal_only: no wall normals for the gear {}", b.label)),
+                Shape::Cylinder { radius_m, length_m, .. } => {
+                    let r = q[0].hypot(q[1]);
+                    let side = if r > 0.0 { [q[0] / r, q[1] / r, 0.0] } else { [1.0, 0.0, 0.0] };
+                    vec![(radius_m - r, side), (0.5 * length_m - q[2].abs(), [0.0, 0.0, 1f64.copysign(q[2])])]
+                }
+                Shape::Box { size_m, .. } => (0..3).flat_map(|d| [-1.0, 1.0].map(|s| (d, s))).filter(|&(d, s)| {
+                    let face = c[d] + s * 0.5 * size_m[d];
+                    face > tol && face < self.housing.size_m[d] - tol
+                }).map(|(d, s)| { let mut n = [0.0; 3]; n[d] = s; (0.5 * size_m[d] - s * q[d], n) }).collect(),
+            };
+            let near = faces.iter().map(|f| f.0).fold(f64::INFINITY, f64::min);
+            let mut n = [0.0; 3];
+            // Opposite faces equally near: the first one, or they would cancel.
+            for (t, f) in &faces { if t - near < tol && (0..3).all(|k| n[k] * f[k] >= 0.0) { for k in 0..3 { n[k] += f[k]; } } }
+            if n == [0.0; 3] { return Err(format!("body {} has no face inside the housing", b.label)); }
+            edge += (faces.iter().filter(|f| f.0 < support).count() > 1) as usize;
+            out.push(unit(n));
+        }
+        Ok((out, edge))
+    }
+
     /// Time step from acoustic (u_max = 0.1 c0), viscous and body-force criteria (as gear_sump).
     pub fn derive(&self) -> Result<Derived, String> {
         self.validate()?;
@@ -319,6 +366,12 @@ impl SceneCase {
             "realised_mass_kg": st.fluid.len() as f64 * self.particle_mass_kg(),
         });
         if self.circulation.is_some() { r["rest_check"] = self.rest_check(st); }
+        if self.wcsph.wall_dissipation_normal_only {
+            r["wall_normals"] = match self.wall_normals(st) {
+                Ok((n, edge)) => json!({"walls": n.len(), "at_an_edge_or_corner": edge}),
+                Err(e) => json!({"error": e}),
+            };
+        }
         r
     }
 }
@@ -330,7 +383,8 @@ pub fn build_solver(gpu: &Gpu, case: &SceneCase) -> Result<(Solver, LatticeState
     let d = case.derive()?;
     let (rho0, g, fill) = (case.density_kg_m3, case.wcsph.gravity_m_s2, case.fill_height_m);
     let rho_init: Vec<f64> = st.fluid.iter().map(|x| if case.wcsph.hydrostatic_init { eos_density(rho0 * g * (fill - x[1]), rho0, d.c0_m_s) } else { rho0 }).collect();
-    let wg = WallGeometry { groups: st.groups.clone(), normals: vec![[0.0; 3]; st.walls.len()], depths: vec![0.0; st.walls.len()] };
+    let normals = if case.wcsph.wall_dissipation_normal_only { case.wall_normals(&st)?.0 } else { vec![[0.0; 3]; st.walls.len()] };
+    let wg = WallGeometry { groups: st.groups.clone(), normals, depths: vec![0.0; st.walls.len()] };
     let mut solver = Solver::from_particles(gpu, &st.fluid, &rho_init, &st.walls, &wg, st.domain, 0.0, &case.motions(), rho0, d, case.wcsph.clone())?;
     solver.gravity = [0.0, -g, 0.0];
     if let Some(c) = &case.circulation {
@@ -592,6 +646,39 @@ mod tests {
             bad.fluid.push(p);
             assert_eq!(c.rest_check(&bad)["ok"], false, "{p:?}");
         }
+    }
+
+    /// M1-056: every wall particle of the splash case has a unit normal that points to the liquid side.
+    #[test]
+    fn wall_normals_point_into_the_liquid() {
+        let mut c = splash();
+        c.wcsph.wall_dissipation_normal_only = true;
+        let st = c.initial_state().unwrap();
+        let (n, edge) = c.wall_normals(&st).unwrap();
+        assert_eq!(n.len(), st.walls.len());
+        assert!(n.iter().all(|v| (v.iter().map(|x| x * x).sum::<f64>().sqrt() - 1.0).abs() < 1e-12));
+        println!("{} walls, {edge} at an edge", n.len());
+        // Walking along the normal leaves the wall (a diagonal out of a corner is sqrt 3 times as long).
+        let solids: Vec<_> = c.bodies.iter().map(|b| b.solid(1.0)).collect();
+        for ((p, v), &g) in st.walls.iter().zip(&n).zip(&st.groups) {
+            let deep = 4.5 * c.spacing_m;
+            let inside = |s: f64| { let q: [f64; 3] = std::array::from_fn(|d| p[d] + s * v[d]);
+                if g == 0 { (0..3).any(|d| q[d] < 0.0 || q[d] > (c.housing.size_m[d] / c.spacing_m).floor() * c.spacing_m) } else { solids[g as usize - 1].contains(q) } };
+            assert!(!inside(3f64.sqrt() * deep), "{p:?} {v:?}");
+        }
+        // The disk only slides: its velocity has no part along any of its normals. The tank's faces on the floor and lid are no faces.
+        let disk = st.housing_walls..st.housing_walls + st.body_walls[0];
+        let o = c.bodies[0].shape.centre();
+        for k in disk.clone() { let p = st.walls[k]; assert!((-(p[1] - o[1]) * n[k][0] + (p[0] - o[0]) * n[k][1]).abs() < 1e-15); }
+        assert!(n[disk.end..].iter().all(|v| v[1] == 0.0));
+        let at = |p: [f64; 3]| n[st.walls.iter().position(|w| (0..3).all(|d| (w[d] - p[d]).abs() < 1e-9)).unwrap()];
+        assert_eq!(at([0.202, -0.002, 0.05]), [0.0, 1.0, 0.0]);
+        assert_eq!(at([0.394, 0.102, 0.05]), [-1.0, 0.0, 0.0]);
+        assert_eq!(at([0.394, -0.002, 0.05]), [-(0.5f64.sqrt()), 0.5f64.sqrt(), 0.0]);
+        assert_eq!(c.init_report(&st)["wall_normals"]["at_an_edge_or_corner"], edge);
+        // Gears give none.
+        let CaseFile::Scene(gears) = CaseFile::parse(include_str!("../../../cases/two_body/two_gears.json")).unwrap() else { panic!() };
+        assert!(gears.wall_normals(&gears.initial_state().unwrap()).unwrap_err().contains("no wall normals for the gear"));
     }
 
     /// The opening between wall particles is up to a spacing wider than the rectangle: liquid that slips in at the edge is
