@@ -1,0 +1,8 @@
+Third-party notices
+===================
+
+Code copied into this repository from other projects is listed here with its source URL, licence, commit and the original copyright notice and licence text (decision 0013, item 5). For Apache-2.0 sources, any NOTICE file is carried over as well, and modified files are marked as changed.
+
+Formulas reimplemented independently from papers or from reading other code are not copies. They are recorded in docs/research/scheme-term-map.md, not here.
+
+Entries: none recorded yet. An audit of the existing code is pending (decision 0014, item 4).
