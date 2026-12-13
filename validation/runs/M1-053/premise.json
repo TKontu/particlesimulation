@@ -1,0 +1,80 @@
+{
+ "drain_n10": {
+  "old_revision": "dc812074b62a6736ec882ef5921da656a1cf7058",
+  "new_revision": "648087a0857c7f7d765744569334a1bf316f7455",
+  "device": [
+   "NVIDIA RTX A2000 12GB",
+   "NVIDIA RTX A2000 12GB"
+  ],
+  "all_samples_identical": true,
+  "samples": 248,
+  "frames_byte_identical": {
+   "frame_0_start": true,
+   "frame_1_q1": true,
+   "frame_2_mid": true,
+   "frame_3_q3": true,
+   "frame_4_end": true
+  },
+  "fields_that_differ": [
+   "device_memory",
+   "params",
+   "performance",
+   "wall_time_s"
+  ],
+  "params_that_differ": {
+   "riemann_dissipation_factor": [
+    "absent",
+    null
+   ],
+   "wall_density_prescribed_velocity": [
+    "absent",
+    false
+   ]
+  }
+ },
+ "drain_n10_f64": {
+  "old_revision": "dc812074b62a6736ec882ef5921da656a1cf7058",
+  "new_revision": "648087a0857c7f7d765744569334a1bf316f7455",
+  "device": [
+   "NVIDIA RTX A2000 12GB",
+   "NVIDIA RTX A2000 12GB"
+  ],
+  "all_samples_identical": true,
+  "samples": 248,
+  "frames_byte_identical": {
+   "frame_0_start": true,
+   "frame_1_q1": true,
+   "frame_2_mid": true,
+   "frame_3_q3": true,
+   "frame_4_end": true
+  },
+  "fields_that_differ": [
+   "device_memory",
+   "params",
+   "performance",
+   "wall_time_s"
+  ],
+  "params_that_differ": {
+   "riemann_dissipation_factor": [
+    "absent",
+    null
+   ],
+   "wall_density_prescribed_velocity": [
+    "absent",
+    false
+   ]
+  }
+ },
+ "beta_upper_bound_over_the_whole_run": {
+  "drain_n10": {
+   "factor 1.5": 0.2485,
+   "factor 3": 0.497,
+   "factor 6": 0.994
+  },
+  "drain_n20": {
+   "factor 1.5": 0.2471,
+   "factor 3": 0.4943,
+   "factor 6": 0.9886
+  }
+ }
+}

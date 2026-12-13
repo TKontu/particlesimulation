@@ -50,7 +50,8 @@ def premise(new, old):
     for name in ("drain_n10", "drain_n10_f64"):
         a, b = (json.loads((d / f"{name}.json").read_text()) for d in (old, new))
         da, db = a["tank_drain"], b["tank_drain"]
-        frames = {f.stem: f.read_bytes() == (new / f"frames_{name}" / f.name).read_bytes() for f in sorted((old / f"frames_{name}").glob("*.csv"))}
+        frames = {f.stem: f.read_bytes() == (new / f"frames_{name}" / f.name).read_bytes() for f in sorted((old / f"frames_{name}").glob("frame_[0-4]_*.csv"))}
+        assert len(frames) == 5
         out[name] = dict(old_revision=a["code_revision"], new_revision=b["code_revision"], device=[r["device"]["name"] for r in (a, b)],
                          all_samples_identical=da["samples"] == db["samples"], samples=len(db["samples"]), frames_byte_identical=frames,
                          fields_that_differ=sorted(k for k in da.keys() | db.keys() if da.get(k) != db.get(k)),
