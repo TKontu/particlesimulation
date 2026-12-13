@@ -18,6 +18,25 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-063-save-resume">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/139">PR #139</a>) · <a href="#r25-m1-063-save-resume">Entry link</a></small>
+      <h2>A splash run can be stopped and resumed (M1-063): the same numbers, bit for bit</h2>
+      <p>What changed: until now a crash or a lost card cost the whole run, and a finished run could not go on. The long splash runs take days, so both were blocking them. Two new options save the state at an interval and go on from it. Without them nothing changes. The rules were committed before the runs.</p>
+      <table>
+        <tr><th>4 mm splash case to 0.15 s</th><th>recorded values</th><th>different</th></tr>
+        <tr><td>killed without warning, resumed at 0.06 s</td><td>8325</td><td>0</td></tr>
+        <tr><td>ended at 0.1 s, continued to 0.15 s</td><td>8325</td><td>0</td></tr>
+        <tr><td>option off, before and after the change</td><td>8288</td><td>0</td></tr>
+      </table>
+      <ul>
+        <li><strong>The final state is equal in every bit too</strong> for both resumed runs, and the particle count closed on every step.</li>
+        <li><strong>Small files:</strong> 72&nbsp;MB per million liquid particles. For 1.5&nbsp;mm we expect 61&nbsp;MB and about 2&nbsp;s per save. The last two are kept.</li>
+        <li><strong>Wrong files are refused</strong> with a plain message: a damaged one, another case, another code revision. The record names every resume.</li>
+      </ul>
+      <p>At 4&nbsp;mm no oil reaches the window in this time. That counted and returned oil survives a stop was tested in a small tank instead. Same card only; other flows than the splash type cannot be saved yet. LLM-built, RTX A2000, runs at revision c8af721.</p>
+      <p><strong>Next, proposed:</strong> save the long runs every 0.05&nbsp;s of simulated time. That costs about 2&nbsp;minutes per run, and a crash then costs at most about an hour. Feedback wanted: is an hour acceptable?</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/d2e49230fc82e437212b1aa6ac88d7dfc59fa146/validation/runs/M1-063/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/d2e49230fc82e437212b1aa6ac88d7dfc59fa146/validation/runs/M1-063/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/d2e49230fc82e437212b1aa6ac88d7dfc59fa146/validation/runs/M1-063/summary.json">summary.json</a>.</p>
+    </article>
     <article id="r25-m1-062-disk-contact">
       <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/137">PR #137</a>) · <a href="#r25-m1-062-disk-contact">Entry link</a></small>
       <h2>Why the disk keeps so little oil (M1-062): without the two no-suction settings the rim stays wet, but the run stops</h2>

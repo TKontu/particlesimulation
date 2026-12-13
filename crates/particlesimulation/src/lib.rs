@@ -8,6 +8,7 @@ pub mod gear_sump;
 pub mod kinematics;
 pub mod neighbours;
 pub mod pool;
+pub mod saved_state;
 pub mod scene;
 pub mod tank_drain;
 pub mod timing;

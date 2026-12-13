@@ -593,6 +593,22 @@ impl DevicePool {
         Ok(v)
     }
 
+    /// Ids, counters and ledger: with `free_stack` and [`Self::schedules`] all a step reads from the one before (M1-063;
+    /// the freed-slot marks, the count and the step start are used up within a step). Caller: `saved_state`.
+    pub fn carried_u64(&mut self) -> [&mut CudaSlice<u64>; 3] { [&mut self.ids, &mut self.cnt, &mut self.led] }
+
+    /// Emission schedules and set flows as [travel, layers, flow is set, flow] per emitter, floats as bits. Caller: `saved_state`.
+    pub fn schedules(&self) -> Vec<u64> {
+        self.emitters.iter().flat_map(|d| [d.sched.travel_m.to_bits(), d.sched.layers, d.flow.is_some() as u64, d.flow.unwrap_or(0.0).to_bits()]).collect()
+    }
+    /// Take back what [`Self::schedules`] gave.
+    pub fn set_schedules(&mut self, v: &[u64]) {
+        for (d, s) in self.emitters.iter_mut().zip(v.chunks_exact(4)) {
+            d.sched = EmissionSchedule { travel_m: f64::from_bits(s[0]), layers: s[1] };
+            d.flow = (s[2] != 0).then(|| f64::from_bits(s[3]));
+        }
+    }
+
     pub fn emitters(&self) -> impl Iterator<Item = (&Emitter, &EmissionSchedule)> { self.emitters.iter().map(|d| (&d.e, &d.sched)) }
     pub fn outlets(&self) -> impl Iterator<Item = &Outlet> { self.outlets.iter().map(|d| &d.o) }
 }
