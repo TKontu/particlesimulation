@@ -1,0 +1,263 @@
+{
+ "note": "LLM-built, by validation/runs/M1-050/RULES.md",
+ "measured_mL_s": 177.5,
+ "U_exp_mL_s": 14.2,
+ "reported_beside_mL_s": 9.9,
+ "runs": [
+  {
+   "record": "whole.json",
+   "role": "base",
+   "spacing_mm": 4.0,
+   "status": "does not count",
+   "reasons": [
+    "it ends at 0.15 s, before the window of 1 to 3 s is over",
+    "4 mm is not a spacing of the rules"
+   ],
+   "notes": [],
+   "seen": {
+    "end_s": 0.15,
+    "crossed_the_window_particles": 0.0,
+    "fastest_oil_m_s": 5.328099360842135,
+    "speed_limit_m_s": 10.0,
+    "code_revision": "c8af721b12c55bd84cde5405b18f0da22cfad80f",
+    "precision": "f32",
+    "resumes": [],
+    "inside_at_end_particles": {
+     "disk": 0,
+     "collector_tank": 0
+    }
+   }
+  },
+  {
+   "record": "killed.json",
+   "role": "base",
+   "spacing_mm": 4.0,
+   "status": "does not count",
+   "reasons": [
+    "it ends at 0.15 s, before the window of 1 to 3 s is over",
+    "4 mm is not a spacing of the rules"
+   ],
+   "notes": [],
+   "seen": {
+    "end_s": 0.15,
+    "crossed_the_window_particles": 0.0,
+    "fastest_oil_m_s": 5.328099360842135,
+    "speed_limit_m_s": 10.0,
+    "code_revision": "c8af721b12c55bd84cde5405b18f0da22cfad80f",
+    "precision": "f32",
+    "resumes": [
+     {
+      "at_s": 0.06001635322976288,
+      "end_before_s": 0.15,
+      "end_s": 0.15
+     }
+    ],
+    "inside_at_end_particles": {
+     "disk": 0,
+     "collector_tank": 0
+    }
+   }
+  },
+  {
+   "record": "ended.json",
+   "role": "base",
+   "spacing_mm": 4.0,
+   "status": "does not count",
+   "reasons": [
+    "it ends at 0.1 s, before the window of 1 to 3 s is over",
+    "4 mm is not a spacing of the rules"
+   ],
+   "notes": [],
+   "seen": {
+    "end_s": 0.1,
+    "crossed_the_window_particles": 0.0,
+    "fastest_oil_m_s": 3.7634291881502313,
+    "speed_limit_m_s": 10.0,
+    "code_revision": "c8af721b12c55bd84cde5405b18f0da22cfad80f",
+    "precision": "f32",
+    "resumes": [],
+    "inside_at_end_particles": {
+     "disk": 0,
+     "collector_tank": 0
+    }
+   }
+  },
+  {
+   "record": "later.json",
+   "role": "base",
+   "spacing_mm": 4.0,
+   "status": "does not count",
+   "reasons": [
+    "it ends at 0.15 s, before the window of 1 to 3 s is over",
+    "4 mm is not a spacing of the rules"
+   ],
+   "notes": [],
+   "seen": {
+    "end_s": 0.15,
+    "crossed_the_window_particles": 0.0,
+    "fastest_oil_m_s": 5.328099360842135,
+    "speed_limit_m_s": 10.0,
+    "code_revision": "c8af721b12c55bd84cde5405b18f0da22cfad80f",
+    "precision": "f32",
+    "resumes": [
+     {
+      "at_s": 0.09998637230853094,
+      "end_before_s": 0.1,
+      "end_s": 0.15
+     }
+    ],
+    "inside_at_end_particles": {
+     "disk": 0,
+     "collector_tank": 0
+    }
+   }
+  },
+  {
+   "record": "default_4mm.json",
+   "role": "base",
+   "spacing_mm": 4.0,
+   "status": "does not count",
+   "reasons": [
+    "the run stopped: max |u| = 10.339695494323212 m/s exceeds 0.1 c0 = 10 m/s at step 7100; first exceeding particle 16539 at step 7062: sound speed assumption broken",
+    "it ends at 0.09614 s, before the window of 1 to 3 s is over",
+    "4 mm is not a spacing of the rules"
+   ],
+   "notes": [
+    "the solver's own checks failed (scene.acceptance); the rules judge by their own list"
+   ],
+   "seen": {
+    "end_s": 0.09613548967736657,
+    "crossed_the_window_particles": 0.0,
+    "fastest_oil_m_s": 9.899469592809346,
+    "speed_limit_m_s": 10.0,
+    "code_revision": "4584ffe0f49f555fe6983152c9be7a51a9b0bf41",
+    "precision": "f64",
+    "resumes": [],
+    "inside_at_end_particles": {
+     "disk": 0,
+     "collector_tank": 0
+    }
+   }
+  },
+  {
+   "record": "opt_in_4mm.json",
+   "role": "base",
+   "spacing_mm": 4.0,
+   "status": "does not count",
+   "reasons": [
+    "it ends at 0.5 s, before the window of 1 to 3 s is over",
+    "4 mm is not a spacing of the rules"
+   ],
+   "notes": [],
+   "seen": {
+    "end_s": 0.5,
+    "crossed_the_window_particles": 0.0,
+    "fastest_oil_m_s": 1.9338959613562035,
+    "speed_limit_m_s": 10.0,
+    "code_revision": "4584ffe0f49f555fe6983152c9be7a51a9b0bf41",
+    "precision": "f32",
+    "resumes": [],
+    "inside_at_end_particles": {
+     "disk": 0,
+     "collector_tank": 0
+    }
+   }
+  },
+  {
+   "record": "window_low_4mm.json",
+   "role": null,
+   "spacing_mm": 4.0,
+   "status": "does not count",
+   "reasons": [
+    "not the operating point of the rules: window bottom above axis -90.4 instead of 20; window top above axis -70.4 instead of 115",
+    "it ends at 0.3 s, before the window of 1 to 3 s is over",
+    "4 mm is not a spacing of the rules"
+   ],
+   "notes": [],
+   "seen": {
+    "end_s": 0.3,
+    "crossed_the_window_particles": 1189.0,
+    "fastest_oil_m_s": 1.6958823675825558,
+    "speed_limit_m_s": 10.0,
+    "code_revision": "4584ffe0f49f555fe6983152c9be7a51a9b0bf41",
+    "precision": "f32",
+    "resumes": [],
+    "inside_at_end_particles": {
+     "disk": 0,
+     "collector_tank": 0
+    }
+   }
+  },
+  {
+   "record": "opt_4mm.json",
+   "role": "base",
+   "spacing_mm": 4.0,
+   "status": "does not count",
+   "reasons": [
+    "it ends at 0.15 s, before the window of 1 to 3 s is over",
+    "4 mm is not a spacing of the rules"
+   ],
+   "notes": [],
+   "seen": {
+    "end_s": 0.15,
+    "crossed_the_window_particles": 0.0,
+    "fastest_oil_m_s": 1.389511339619423,
+    "speed_limit_m_s": 10.0,
+    "code_revision": "babf00fcf235641d1f9935e2334dcabdbe0071a3",
+    "precision": "f32",
+    "resumes": [],
+    "inside_at_end_particles": {
+     "disk": 0,
+     "collector_tank": 0
+    }
+   }
+  },
+  {
+   "record": "new_4mm.json",
+   "role": "base",
+   "spacing_mm": 4.0,
+   "status": "does not count",
+   "reasons": [
+    "it ends at 0.15 s, before the window of 1 to 3 s is over",
+    "4 mm is not a spacing of the rules"
+   ],
+   "notes": [],
+   "seen": {
+    "end_s": 0.15,
+    "crossed_the_window_particles": 0.0,
+    "fastest_oil_m_s": 5.065275311959733,
+    "speed_limit_m_s": 10.0,
+    "code_revision": "babf00fcf235641d1f9935e2334dcabdbe0071a3",
+    "precision": "f32",
+    "resumes": [],
+    "inside_at_end_particles": {
+     "disk": 0,
+     "collector_tank": 0
+    }
+   }
+  }
+ ],
+ "verdict": "cannot be told",
+ "reasons": [
+  "the 2 mm run is missing",
+  "the 1.5 mm run is missing"
+ ],
+ "always_said": "Two or three spacings this close do not prove an order. The oil layer on the disk is about 1.3 mm by the paper's own formula, so it is at most one particle thick at both spacings.",
+ "assumptions": {
+  "count between rows": "the count at a block edge is interpolated linearly between two rows of the series (one row every readback)",
+  "level": "the mean level of a half is the plain mean of the near_wall rows in it",
+  "housing": "a particle has left the housing when it is beyond the outer edge of the wall particles (max_escaped); liquid inside the housing walls is not in the record",
+  "ledger": "a doubled particle id, or a count in the ledger that differs from the last row of the series, also counts as a ledger that does not close",
+  "holes": "a series with a gap longer than 1.5 readback intervals does not count",
+  "inside": "the 1 % is taken of all liquid counted since t = 0; liquid inside the disk is reported, not limited",
+  "window choice": "a run that is steady over 1-3 s is judged there even if it goes on to 5 s",
+  "revision": "runs or resumes with different code revisions are named, not refused",
+  "U_exp": "14.2 mL/s as printed in the rules (the root sum of squares is 14.24)",
+  "30 %": "|Q(3) - Q(2)| / Q(2)",
+  "3 mm missing": "U_num comes from 2 and 1.5 mm alone; the spacing of the assumption tests cannot be chosen, so U_in is unknown",
+  "combined U_stat": "root sum of squares of the two runs, over Q(base); the floor applies to each changed run, then the largest d of an assumption is used",
+  "no return": "Q = 192 mL over the time they need after t = 1 s; that time is cut into 8 equal blocks for U_stat; the steady test does not apply, the level falls on purpose",
+  "level test": "drop = near_wall level at t = 0 minus its mean in the steady window of the base run, at least 2 and at most 4 mm; the test must match it to 0.1 mm",
+  "flow of zero": "with Q(base) = 0 the relative change d is not defined, so U_in is unknown"
+ }
+}
