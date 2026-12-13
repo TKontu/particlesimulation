@@ -3,7 +3,7 @@
 Not part of the solver. It answers one question: does the stop come from the order of the update? Two orders, everything else the same:
   old  what the solver does: density rate from the velocity before the step, velocity from the density before the step (forward Euler for sound)
   new  density rate from the velocity after the kick (semi-implicit); positions as before
-Usage: jet_model.py [--out FILE]   prints and writes the table; needs numpy, no device."""
+Usage: jet_model.py [--out FILE]   prints the table and writes it, with the pressure history of two runs (.csv); needs numpy, no device."""
 import json, math, sys
 from pathlib import Path
 import numpy as np
@@ -82,11 +82,14 @@ CASES = [("q55", True, 0.0, "old", 0.25), ("q55", True, 0.1, "old", 0.25), ("flo
          ("q55", True, 0.0, "new", 0.25), ("q55", True, 0.1, "new", 0.25), ("flood", True, 0.0, "new", 0.25), ("flood", True, 0.1, "new", 0.25),
          ("q55", False, 0.0, "old", 0.25), ("flood", False, 0.0, "old", 0.25)]
 if __name__ == "__main__":
-    res = []
+    res, history = [], []
     for flow, lim, delta, order, cfl in CASES:
-        r, _ = run(flow, lim, delta, order, cfl)
+        r, hist = run(flow, lim, delta, order, cfl)
         res.append(r)
+        if flow == "q55" and lim and not delta and cfl == 0.25:
+            history += [f"model_{order},{t:.6e},{max(-a, b):.4e}" for _, t, _, _, a, b in hist]
         print(r, flush=True)
     if "--out" in sys.argv:
+        Path(sys.argv[sys.argv.index("--out") + 1]).with_suffix(".csv").write_text("\n".join(["run,t_s,largest_pressure_pa", *history]) + "\n")
         f = lambda v: float(f"{v:.6g}") if isinstance(v, float) else v
         Path(sys.argv[sys.argv.index("--out") + 1]).write_text(json.dumps([{k: f(v) for k, v in r.items()} for r in res], indent=1) + "\n")
