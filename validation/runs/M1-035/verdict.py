@@ -29,7 +29,7 @@ ASSUMPTIONS = {
     "housing": "a particle has left the housing when it is beyond the outer edge of the wall particles (max_escaped); liquid inside the housing walls is not in the record",
     "ledger": "a doubled particle id, or a count in the ledger that differs from the last row of the series, also counts as a ledger that does not close",
     "holes": "a series with a gap longer than 1.5 readback intervals does not count",
-    "inside": "the 1 % is taken of all liquid counted since t = 0; liquid inside the disk is reported, not limited",
+    "inside": "the 1 % is taken of the liquid counted in the window used for the flow; a run that gives no flow is held against all it counted; liquid inside the disk is reported, not limited",
     "window choice": "a run that is steady over 1-3 s is judged there even if it goes on to 5 s",
     "revision": "runs or resumes with different code revisions are named, not refused",
     "U_exp": "14.2 mL/s as printed in the rules (the root sum of squares is 14.24)",
@@ -249,6 +249,10 @@ def judge(rec, name):
                 return out
             a, b = tried[-1]["window_s"]
             out["near_wall_drop_mm"] = lev[0] - sum(r := [v for s_, v in zip(lt, lev) if a - EPS <= s_ < b - EPS]) / len(r)
+        crossed = (at(t, ml, b) - at(t, ml, a)) / vp
+        if ends[tank] > INSIDE_SHARE * crossed + EPS:
+            why.append(f"{ends[tank]} particles inside the tank or its walls at the end, more than 1 % of the {crossed:.0f} counted from {a:g} to {b:.4g} s")
+            return out
         q, u = flow(t, ml, a, b)
         out |= dict(status="counts", window_s=[a, b], Q_mL_s=q, U_stat_mL_s=u, level_below_axis_mm=g["level below axis"])
         if out["role"] == "base":
@@ -373,6 +377,8 @@ def show(r):
                      f"inside at the end {s.get('inside_at_end_particles')}, resumed at {[x['at_s'] for x in s['resumes']] or 'never'}")
         if j["status"] == "counts":
             p.append(f"  Q = {j['Q_mL_s']:.2f}, U_stat = {j['U_stat_mL_s']:.2f}" + (f", E = {j['E_mL_s']:+.2f}" if "E_mL_s" in j else "") + f" mL/s over {j['window_s'][0]:g}-{j['window_s'][1]:.4g} s")
+        if j["status"] == "counts" and j["role"] == "base":
+            p.append(f"  near_wall_drop_mm = {j['near_wall_drop_mm']:.3f} (for make_cases.py --level-drop)")
     if u := r.get("uncertainty"):
         p += ["", "uncertainties of the 1.5 mm run [mL/s]: " + ", ".join(f"{k[:-5]} {v:.2f}" for k, v in u.items() if k.endswith("_mL_s")), f"  U_num: {u['U_num_from']}",
               "  assumption tests: " + (f"at {u['assumption_tests_at_mm']} mm (housing at {HOUSING_AT} mm), d = " + (", ".join(f"{k} {v:.3f}" for k, v in u["d"].items()) or "none")

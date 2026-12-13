@@ -23,8 +23,8 @@
       <h2>The splash runs can now be judged (M1-066): the program is fixed before any flow is known</h2>
       <p>What changed: the rules for comparing the splash case with the measured flow existed, but no program applied them. Now one command reads the run records and answers &ldquo;agrees&rdquo;, &ldquo;does not agree&rdquo; or &ldquo;cannot be told&rdquo;. A run plan says how to start, watch and resume the long runs. Nothing was simulated, and no flow of the splash case was computed.</p>
       <ul>
-        <li><strong>Tested on made-up records</strong> with answers worked out by hand: 35 tests. We broke the program in 65 places, one at a time, and the tests caught all 65.</li>
-        <li><strong>A missing, stopped, unsteady or leaking run never gives &ldquo;agrees&rdquo;.</strong></li>
+        <li><strong>Tested on made-up records</strong> with answers worked out by hand: 37 tests. We broke the program in 67 places, one at a time, and the tests caught all 67.</li>
+        <li><strong>A missing, stopped, unsteady or leaking run never gives &ldquo;agrees&rdquo;.</strong> One leak is not visible yet: oil inside the housing walls is not in the run record.</li>
         <li><strong>The nine stored 4&nbsp;mm records</strong> are read and do not count: they end long before 3&nbsp;s. The resumed runs read the same as the one that never stopped.</li>
         <li><strong>Three gaps in the rules are closed</strong> before any flow is known. The other housing size runs at 2&nbsp;mm, because the solver refuses it at 3&nbsp;mm. If no oil crosses at 1.5&nbsp;mm, the assumption tests are not needed. Without a usable 3&nbsp;mm run, the tests run at 2&nbsp;mm.</li>
       </ul>

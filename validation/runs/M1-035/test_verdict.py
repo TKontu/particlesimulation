@@ -113,11 +113,21 @@ class OneRun(unittest.TestCase):
         self.refused(lambda s, c: s.pop("circulation"), "circulation is missing")
 
     def test_one_percent_inside_the_tank(self):
-        # 2 mm: 8e-3 mL each. 3 s x 160 mL/s = 60 000 particles, 1 % = 600. The disk has no limit.
-        for n, want in ((600, "counts"), (601, "does not count")):
+        # 2 mm: 8e-3 mL each. 2 s x 160 mL/s = 40 000 particles from 1 to 3 s, 1 % = 400. The disk has no limit.
+        for n, want in ((400, "counts"), (401, "does not count")):
             r = record("base_2mm", 160.0)
             r["scene"]["fluid_inside_bodies_end"] = [dict(label="disk", inside=5000), dict(label="collector_tank", inside=n)]
             self.assertEqual(v.judge(r, "r")["status"], want, n)
+
+    def test_one_percent_is_of_the_window_used(self):
+        # 177.5 mL/s: 44375 particles of 2 mm cross from 1 to 3 s, so 443 may be inside. What crossed before 1 s does not help.
+        for inside, status in ((443, "counts"), (444, "does not count")):
+            r = record("base_2mm", [(1.0, 3000.0), (99, 177.5)])
+            r["scene"]["fluid_inside_bodies_end"][1]["inside"] = inside
+            self.assertEqual(v.judge(r, "r")["status"], status)
+
+    def test_level_drop_is_shown(self):
+        self.assertIn("near_wall_drop_mm = 3.000", v.show(run(full_set())))
 
     def test_hole_in_the_series(self):
         def cut(s, c):

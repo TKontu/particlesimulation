@@ -7,7 +7,7 @@ LLM-built (R25/A43 executor, item M1-066), not expert-reviewed. No simulation wa
 - `verdict.py` turns the run records into flow, steadiness, uncertainties and one of the three words of the [rules](../M1-050/RULES.md). [RUNPLAN.md](RUNPLAN.md) says how to run M1-035.
 - **The other housing size cannot run at 3 mm:** the solver refuses the case. The planner decided that this test runs at 2 mm ([rules](../M1-050/RULES.md), Changes, 2026-12-13).
 - Nine stored 4 mm records: each "does not count", with its reasons. seen: [stored_4mm.json](stored_4mm.json). The killed and resumed run and the continued run read the same as the one that never stopped.
-- 35 tests on made-up records. `broken_versions.py` breaks the program in 65 places, one at a time; the tests catch all 65.
+- 37 tests on made-up records. `broken_versions.py` breaks the program in 67 places, one at a time; the tests catch all 67.
 
 ```sh
 python3 validation/runs/M1-035/test_verdict.py
@@ -24,7 +24,7 @@ Fields of the record under `scene`; `c` is `scene.circulation`, `case` is at the
 | flow, blocks | `c.series` (time, counted), `case.spacing_m` |
 | level at the near wall | `c.levels`, gauge `near_wall` |
 | ledger on every step | `c.ledger_closes_every_step`, `c.ledger` (`max_abs_residual`, `steps_not_closing`, `steps_checked`), `c.ids_unique` |
-| pool never empty | `c.ledger.emit_deficit` |
+| pool never empty | `c.ledger.emit_deficit`; in practice the solver ends with an error and writes no record, so the run is missing |
 | liquid inside the tank or its walls at the end | `fluid_inside_bodies_end`, the tank: everything inside its outline |
 | no particle leaves the housing | `c.ledger.max_escaped`, **only in part:** it counts beyond the outer edge of the wall particles, three spacings outside the housing |
 | a run that stops | `c.stopped`, `steps_done` |
