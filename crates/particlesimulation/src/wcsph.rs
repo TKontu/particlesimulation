@@ -94,6 +94,12 @@ pub struct WcsphParams {
     /// every earlier case unchanged. Remove the option, or make it the default, when a recorded scheme decision
     /// (M1-015 proposal) settles particle regularisation.
     pub particle_shifting: f64,
+    /// No shifting next to a wall (M1-072, after the mode NoBound of DualSPHysics 5.4): a liquid particle with a fixed or moving wall particle
+    /// within 2h is not shifted; all other liquid is shifted as before ([`shift_displacement_off_walls`], `ps_particle_shift`). Shifting moves a
+    /// particle and leaves its velocity, so beside a wall it can hold a particle in place while suction goes on adding speed (M1-068). Refused without
+    /// `particle_shifting`. Default off keeps every earlier case unchanged. Remove the option, or make it the only form, when a recorded scheme
+    /// decision (M1-032, decision 0013) settles particle regularisation; remove it too if M1-035 runs on another rule.
+    pub no_shift_at_walls: bool,
     /// Speed guard: a run stops when max |u| > speed_guard_fraction × c0 (0.1 default, the weakly compressible
     /// assumption behind c0). The dam break also uses it as u_max in the acoustic time step. Raising it trades
     /// compressibility error (Ma² ~ fraction²) for not stopping on a legitimate fast jet (M1-015 diagnosis).
@@ -366,6 +372,14 @@ pub fn shift_displacement(nb: &[([f64; 3], f64)], v_i: f64, u: f64, h: f64, dp: 
     (e, gam)
 }
 
+/// [`shift_displacement`] with `no_shift_at_walls` on: exactly none with a wall particle of any kind within 2h. `walls`: r_j - r_i of the wall particles,
+/// `oil`: (r_j - r_i, V_j) of the liquid neighbours; the other arguments as there.
+#[allow(clippy::too_many_arguments)]
+pub fn shift_displacement_off_walls(oil: &[([f64; 3], f64)], walls: &[[f64; 3]], v_i: f64, u: f64, h: f64, dp: f64, coef: f64, dt: f64) -> [f64; 3] {
+    let near = |d: &[f64; 3]| (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt() < 2.0 * h;
+    if walls.iter().any(near) { [0.0; 3] } else { shift_displacement(oil, v_i, u, h, dp, coef, dt).0 }
+}
+
 /// Arithmetic of the particle maths in the rates and neighbour kernels (kernels/wcsph.cu, neighbours.cu).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -446,6 +460,7 @@ impl Default for WcsphParams {
             guard_interval_steps: 1,
             density_diffusion_delta: 0.0,
             particle_shifting: 0.0,
+            no_shift_at_walls: false,
             speed_guard_fraction: 0.1,
             wall_pressure: WallPressure::Pair,
             wall_pressure_non_negative: false,
@@ -749,6 +764,7 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     if !(prm.particle_shifting.is_finite() && prm.particle_shifting >= 0.0) {
         return Err(format!("wcsph.particle_shifting must be >= 0 (got {})", prm.particle_shifting));
     }
+    if prm.no_shift_at_walls && prm.particle_shifting == 0.0 { return Err("wcsph.no_shift_at_walls needs particle_shifting (there is no shift to leave out)".into()); }
     if !(prm.speed_guard_fraction > 0.0 && prm.speed_guard_fraction <= 0.3) {
         return Err(format!("wcsph.speed_guard_fraction must be in (0, 0.3] (got {})", prm.speed_guard_fraction));
     }
@@ -1625,6 +1641,7 @@ impl Solver {
         let dp = vw.cbrt();
         let w_dp = wendland(dp, h);
         let max_shift = SHIFT_MAX_FRACTION * dp;
+        let off_walls: i32 = self.prm.no_shift_at_walls.into();
         let max_nb = self.search.max_neighbours;
         let pooled: i32 = self.search.pool_entries().is_some().into();
         let p = &self.particles;
@@ -1634,7 +1651,7 @@ impl Solver {
             let mut b = s.launch_builder(&self.f_shift);
             b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho).arg(&n)
                 .arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb).arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&self.period_z)
-                .arg(&self.prm.particle_shifting).arg(&self.d.dt_s).arg(&w_dp).arg(&SHIFT_SURFACE_LO).arg(&SHIFT_SURFACE_HI).arg(&max_shift)
+                .arg(&self.prm.particle_shifting).arg(&self.d.dt_s).arg(&w_dp).arg(&SHIFT_SURFACE_LO).arg(&SHIFT_SURFACE_HI).arg(&max_shift).arg(&off_walls)
                 .arg(&self.removed).arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
             b.launch(cfg(n))?;
         }
