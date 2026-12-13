@@ -2,7 +2,7 @@
 """DualSPHysics v5.4 case file for the splash collector of M1-050/M1-051: make_case.py SPACING_MM mdbc|dbc OUT_Def.xml [END_S] [FRAME_S]. LLM-built.
 
 Our own case text; option names from the documentation shipped with v5.4.0. Axes: DualSPHysics x = our x, y = our z (along the shaft), z = our y (up)."""
-import math, sys
+import math, os, sys
 
 NU, RHO, OMEGA, RAMP = 0.103545 / 885, 885.0, 104.71975511965977, 0.1
 R, WIDTH, WALL, LAYERS = 0.0805, 0.025, 0.012, 3                # tank wall 12 mm at both spacings
@@ -96,16 +96,15 @@ def case(dp, wall, end, frame):
                     {box('solid', (e, e, e), (sx - e, sy - e, sz - e))}
                     <setmkfluid mk="0" />
                     {box('solid', (e, e, e), (sx - e, sy - e, g['level'] - e))}
+                    <!-- no oil in the disk or closer than 0.49 spacings to it: the same start state as in our solver -->
+                    <setmkvoid />
+                    <drawfilevtk file="void_points.vtk"><polyselec>points</polyselec></drawfilevtk>
                     <!-- tank with its inside and its window -->
                     <setmkbound mk="1" />
                     {box('solid', (x0 + e, y0 + e, e), (x1 - e, y1 - e, sz - e))}
                     <setmkvoid />
                     {box('solid', (ix0 + e, iy0 + e, e), (ix1 - e, iy1 - e, sz - e))}
                     {box('solid', (x0 + e, wy0 + e, wz0 + e), (ix0 + e, wy1 - e, wz1 - e))}
-                    <!-- no oil in the disk or closer than 0.49 spacings to it, as in our case -->
-                    <setdrawmode mode="solid" />
-                    {cyl(R + 0.49 * dp, WIDTH / 2 + 0.49 * dp)}
-                    <setdrawmode mode="full" />
                     <setmkbound mk="2" />
                     DISK
                     <!-- wall surfaces, for the normals only -->
@@ -158,12 +157,57 @@ def case(dp, wall, end, frame):
         </parameters>
     </execution>
 </case>
-""".replace("DISK", "\n                    ".join(
-        ["<setfrdrawmode auto=\"true\" />"] +
-        [cyl(R - (k + 0.5) * dp, WIDTH / 2 - (k + 0.5) * dp) for k in range(LAYERS) if WIDTH / 2 - (k + 0.5) * dp > 0] + ["<setfrdrawmode auto=\"false\" />"]))
+""".replace("DISK", """<setfrdrawmode auto="true" />
+                    <drawfilevtk file="disk_points.vtk"><polyselec>points</polyselec></drawfilevtk>
+                    <setfrdrawmode auto="false" />""")
+
+
+def disk_points(dp):
+    """Wall particles of the disk: three closed shells 0.5, 1.5 and 2.5 spacings below its surface, each of rings about one spacing apart.
+    Nested GenCase cylinders left holes in the outer shell (RULES.md, second note of 2026-12-13)."""
+    ax, ay, az = geometry(dp)["axis"]
+    out = []
+
+    def ring(r, y, turn):
+        n = max(1, round(2 * math.pi * r / dp))
+        out.extend((ax + r * math.cos(2 * math.pi * (i + turn) / n), y, az + r * math.sin(2 * math.pi * (i + turn) / n)) for i in range(n))
+    for k in range(LAYERS):
+        r, h = R - (k + 0.5) * dp, WIDTH / 2 - (k + 0.5) * dp
+        n = max(1, round(2 * h / dp))
+        for j in range(1, n):
+            ring(r, ay - h + 2 * h * j / n, 0.5 * (j % 2))
+        m = round(r / dp)
+        for side in (-1, 1):
+            for j in range(m + 1):
+                ring(r * j / m, ay + side * h, 0.0)
+    return out
+
+
+def void_points(dp):
+    """Cell centres below the level that our solver leaves empty for the disk: in it or closer than 0.49 spacings. GenCase's own cylinder cuts too roughly."""
+    g = geometry(dp)
+    ax, ay, az = g["axis"]
+    out = []
+    for k in range(round(g["level"] / dp)):
+        for j in range(round(g["size"][1] / dp)):
+            for i in range(round(g["size"][0] / dp)):
+                x, y, z = (i + 0.5) * dp, (j + 0.5) * dp, (k + 0.5) * dp
+                if math.hypot(max(math.hypot(x - ax, z - az) - R, 0), max(abs(y - ay) - WIDTH / 2, 0)) < 0.49 * dp:
+                    out.append((x, y, z))
+    return out
+
+
+def write_points(path, pts):
+    with open(path, "w") as f:
+        f.write(f"# vtk DataFile Version 3.0\npoints of M1-058\nASCII\nDATASET POLYDATA\nPOINTS {len(pts)} float\n")
+        f.writelines("%.8g %.8g %.8g\n" % p for p in pts)
+        f.write(f"VERTICES {len(pts)} {2 * len(pts)}\n")
+        f.writelines(f"1 {i}\n" for i in range(len(pts)))
 
 
 if __name__ == "__main__":
     dp, wall, out = float(sys.argv[1]) / 1000, sys.argv[2], sys.argv[3]
     assert wall in ("mdbc", "dbc")
     open(out, "w").write(case(dp, wall, float(sys.argv[4]) if len(sys.argv) > 4 else 0.3, float(sys.argv[5]) if len(sys.argv) > 5 else 0.0025))
+    write_points(os.path.join(os.path.dirname(os.path.abspath(out)), "disk_points.vtk"), disk_points(dp))
+    write_points(os.path.join(os.path.dirname(os.path.abspath(out)), "void_points.vtk"), void_points(dp))

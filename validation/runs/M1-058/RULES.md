@@ -70,3 +70,9 @@ Decided on the mDBC runs, per spacing, and overall by the 2 mm run:
   after 0.05 s, 11 mL of oil stood inside the tank wall below the level. Fix: the middle layer looks at the bath. Nothing else is changed. At 2 mm the wall has six layers, there is no such tie, and the case file is
   the same before and after. The first run is kept as `splash_mdbc_4mm_first` and reported, without a role in the answer.
   No limit, measure or numerical setting is changed. The first run also had very fast oil near the disk (up to 72 m/s); no setting is changed for that.
+- 2026-12-13, after 0.12 s of the first 2 mm run and 0.25 s of the repeated 4 mm run. **A second setup error of ours; both runs were stopped and are invalid.** The disk was drawn as nested GenCase
+  cylinders, which left its outer shell mostly empty (2421 particles at 2 mm where 12 800 belong, holes of 2.8 spacings). Oil entered the disk through the holes and became very fast. The look that found this showed oil in the disk and
+  fast oil, and no oil at the window yet at 2 mm. Now the disk is built from listed points without holes, and the oil starts from exactly the particles of our own start state (GenCase had cut the hole for the disk too
+  roughly; a few particles began 0.12 spacings from it). `check_start.py` now tests every start state: holes in every wall, direction of the normals, oil inside walls, level. It passes at both spacings.
+  The first note's sentence that the 2 mm run was not affected is true for the tank only. All three runs are reported as invalid, without a role in the answer.
+  Still no limit, measure or numerical setting is changed. If the repeated runs show oil in walls or fast oil again, that is the result and no further change follows, unless a check of the start state fails.

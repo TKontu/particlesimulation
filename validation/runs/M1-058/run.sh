@@ -19,4 +19,6 @@ SECONDS=0
 echo "{\"exit_code\": $code, \"wall_s\": $SECONDS}" > exit.json
 "$bin/PartVTK_linux64" -dirdata run/data -savevtk vtk/fluid -onlytype:-all,+fluid -vars:-all,+idp,+vel,+rhop -threads:4 > partvtk.log 2>&1
 "$bin/PartVTKOut_linux64" -dirdata run/data -saveresume out_resume -savecsv out_particles > partvtkout.log 2>&1 || true
+# the state at rest; with dynamic boundaries there are no normals to check, the particles are those of the mDBC case
+if [ "$2" = mdbc ]; then python3 "$here/check_start.py" "$PWD" "$1" > start.json || echo "$name START STATE WRONG"; fi
 echo "$name exit $code, $SECONDS s"
