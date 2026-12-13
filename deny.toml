@@ -1,0 +1,23 @@
+# Licence check of the dependencies (decision 0014, item 4), with cargo-deny:
+#   cargo deny --locked check licenses
+# A crate fails if its licence is not allowed here or if it has none. Only this check is configured;
+# advisories, bans and sources are not.
+
+[graph]
+all-features = true
+
+[licenses]
+include-dev = true
+# The licences present in Cargo.lock. Apache-2.0 occurs only as the alternative to MIT.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "ISC",         # libloading
+    "Unicode-3.0", # unicode-ident, for its character tables; permissive, asks only to keep the notice
+]
+
+# Our own crate and no other: LICENSE.md at the root. It is checked too, not skipped as private, so that
+# an unpublished path dependency cannot slip through.
+[[licenses.exceptions]]
+crate = "particlesimulation"
+allow = ["PolyForm-Noncommercial-1.0.0"]
