@@ -3,9 +3,11 @@
 
 Our own case text; option names from the documentation shipped with v5.4.0. Axes: DualSPHysics x = our x, y = our z (along the shaft), z = our y (up)."""
 import math, os, sys
+import xml.etree.ElementTree as ET
 
 NU, RHO, OMEGA, RAMP = 0.103545 / 885, 885.0, 104.71975511965977, 0.1
 R, WIDTH, WALL, LAYERS = 0.0805, 0.025, 0.012, 3                # tank wall 12 mm at both spacings
+DISK = 2                                                        # wall group of the disk, the one that turns
 
 
 def geometry(dp):
@@ -16,150 +18,111 @@ def geometry(dp):
                 window=((0.032, 0.072), (0.1564 + up, 0.2514 + up)))
 
 
-def case(dp, wall, end, frame):
+def node(tag, *children, **attributes):
+    e = ET.Element(tag, {k: v if isinstance(v, str) else "%.10g" % v for k, v in attributes.items()})
+    for c in children:
+        if isinstance(c, str):
+            e.text = c
+        else:
+            e.append(c)
+    return e
+
+
+def at(tag, *xyz):
+    """a place; seven digits, as in the recorded runs"""
+    return node(tag, **{k: "%.7g" % v for k, v in zip("xyz", xyz)})
+
+
+def block(a, b):
+    return node("drawbox", node("boxfill", "solid"), at("point", *a), at("endpoint", *b))
+
+
+def points_of(file):
+    return node("drawfilevtk", node("polyselec", "points"), file=file)
+
+
+def face(axis, side, level, u, v):
+    """Rectangle at `level` of `axis`; u, v = ranges on the next two axes in cyclic order. Empty ranges give none.
+    A wall particle gets its normal only from surfaces whose winding faces the liquid, so every face names its liquid side (+1 or -1 along its axis)."""
+    if u[1] - u[0] < 1e-9 or v[1] - v[0] < 1e-9:
+        return []
+    corners = []
+    for m, n in [(u[0], v[0]), (u[1], v[0]), (u[1], v[1]), (u[0], v[1])][::side]:
+        q = [0.0] * 3
+        q[axis], q[(axis + 1) % 3], q[(axis + 2) % 3] = level, m, n
+        corners.append(at("point", *q))
+    return [node("drawquadri", *corners)]
+
+
+def surfaces(dp):
+    """true wall surfaces, from which the normals are made: housing, tank with its window, disk"""
     g = geometry(dp)
     (sx, sy, sz), (ax, ay, az) = g["size"], g["axis"]
     ((x0, y0), (x1, y1)), ((wy0, wy1), (wz0, wz1)) = g["tank"], g["window"]
-    p = lambda tag, *v: "<%s x=\"%.7g\" y=\"%.7g\" z=\"%.7g\" />" % (tag, *v)
-    box = lambda fill, a, b, extra="": f"<drawbox><boxfill>{fill}</boxfill>{p('point', *a)}{p('endpoint', *b)}{extra}</drawbox>"
-    quad = lambda *q: "<drawquadri>" + "".join(p("point", *v) for v in q) + "</drawquadri>"
-    # A wall particle gets its normal only from surfaces whose winding faces the liquid, so every face names its liquid side (+1 or -1 along its axis).
-    def rect(axis, side, at, u, v):
-        """face at coordinate `at` of `axis`; u, v = ranges on the next two axes in cyclic order"""
-        if u[1] - u[0] < 1e-9 or v[1] - v[0] < 1e-9:
-            return ""
-        c = [(u[0], v[0]), (u[1], v[0]), (u[1], v[1]), (u[0], v[1])][::side]
-        pts = []
-        for m, n in c:
-            q = [0.0] * 3
-            q[axis], q[(axis + 1) % 3], q[(axis + 2) % 3] = at, m, n
-            pts.append(q)
-        return quad(*pts)
-    ix0, ix1, iy0, iy1 = x0 + WALL, x1 - WALL, y0 + WALL, y1 - WALL
-    room = (ix0, ix1, iy0, iy1)
     # An odd number of wall layers (4 mm) leaves the middle one at equal distance from both faces. It must look at the bath, not into the empty tank,
     # so the inner surface used for the normals is moved by a thousandth of a spacing. No effect at 2 mm (six layers). See RULES.md, note of 2026-12-13.
-    tie = dp * 1e-3 if round(WALL / dp) % 2 else 0.0
-    ix0, ix1, iy0, iy1 = ix0 + tie, ix1 - tie, iy0 + tie, iy1 - tie
-    X, Y, Z = (0, sx), (0, sy), (0, sz)
-    def with_hole(side, x, ya, yb):
-        return (rect(0, side, x, (ya, yb), (0, wz0)) + rect(0, side, x, (ya, yb), (wz1, sz)) + rect(0, side, x, (ya, wy0), (wz0, wz1)) + rect(0, side, x, (wy1, yb), (wz0, wz1)))
-    faces = [rect(0, 1, 0, Y, Z), rect(0, -1, sx, Y, Z), rect(1, 1, 0, Z, X), rect(1, -1, sy, Z, X), rect(2, 1, 0, X, Y), rect(2, -1, sz, X, Y),   # housing
-             with_hole(-1, x0, y0, y1), rect(0, 1, x1, (y0, y1), Z), rect(1, -1, y0, Z, (x0, x1)), rect(1, 1, y1, Z, (x0, x1)),                       # tank, outside
-             with_hole(1, ix0, iy0, iy1), rect(0, -1, ix1, (iy0, iy1), Z), rect(1, 1, iy0, Z, (ix0, ix1)), rect(1, -1, iy1, Z, (ix0, ix1)),           # tank, inside
-             rect(1, 1, wy0, (wz0, wz1), (x0, ix0)), rect(1, -1, wy1, (wz0, wz1), (x0, ix0)),                                                         # window edges
-             rect(2, 1, wz0, (x0, ix0), (wy0, wy1)), rect(2, -1, wz1, (x0, ix0), (wy0, wy1))]
-    ix0, ix1, iy0, iy1 = room
+    inset = WALL + (dp * 1e-3 if round(WALL / dp) % 2 else 0.0)
+    ix0, ix1, iy0, iy1 = x0 + inset, x1 - inset, y0 + inset, y1 - inset
+    X, Y, Z, WY, WZ, edge = (0, sx), (0, sy), (0, sz), (wy0, wy1), (wz0, wz1), (x0, ix0)
+
+    def front(side, x, ya, yb):
+        """the tank's front wall: below, above and on both sides of the window"""
+        return face(0, side, x, (ya, yb), (0, wz0)) + face(0, side, x, (ya, yb), (wz1, sz)) + face(0, side, x, (ya, wy0), WZ) + face(0, side, x, (wy1, yb), WZ)
+    housing = face(0, 1, 0, Y, Z) + face(0, -1, sx, Y, Z) + face(1, 1, 0, Z, X) + face(1, -1, sy, Z, X) + face(2, 1, 0, X, Y) + face(2, -1, sz, X, Y)
+    outside = front(-1, x0, y0, y1) + face(0, 1, x1, (y0, y1), Z) + face(1, -1, y0, Z, (x0, x1)) + face(1, 1, y1, Z, (x0, x1))
+    inside = front(1, ix0, iy0, iy1) + face(0, -1, ix1, (iy0, iy1), Z) + face(1, 1, iy0, Z, (ix0, ix1)) + face(1, -1, iy1, Z, (ix0, ix1))
+    window = face(1, 1, wy0, WZ, edge) + face(1, -1, wy1, WZ, edge) + face(2, 1, wz0, edge, WY) + face(2, -1, wz1, edge, WY)
+    disk = node("drawcylinder", at("point", ax, ay - WIDTH / 2, az), at("point", ax, ay + WIDTH / 2, az), radius="%.7g" % R)
+    return housing + outside + inside + window + [disk]
+
+
+def particles(dp):
+    """Drawing steps in order, each over the one before: walls everywhere, the room, the oil up to its level, the place of the disk, the tank, its inside and window, the disk.
+    The oil starts as in our solver: none in the disk or closer than 0.49 spacings to it (void_points)."""
+    g = geometry(dp)
+    (sx, sy, sz), ((x0, y0), (x1, y1)), ((wy0, wy1), (wz0, wz1)) = g["size"], g["tank"], g["window"]
+    e, shell = dp * 1e-3, LAYERS * dp                       # e keeps every box edge clear of particle places
+    low = (e, e, e)
+    ix0, ix1, iy0, iy1 = x0 + WALL, x1 - WALL, y0 + WALL, y1 - WALL
+    wall, empty = lambda mk: node("setmkbound", mk=mk), lambda: node("setmkvoid")
+    return [wall(0), block([e - shell] * 3, [s + shell - e for s in g["size"]]),
+            empty(), block(low, (sx - e, sy - e, sz - e)),
+            node("setmkfluid", mk=0), block(low, (sx - e, sy - e, g["level"] - e)),
+            empty(), points_of("void_points.vtk"),
+            wall(1), block((x0 + e, y0 + e, e), (x1 - e, y1 - e, sz - e)),
+            empty(), block((ix0 + e, iy0 + e, e), (ix1 - e, iy1 - e, sz - e)), block((x0 + e, wy0 + e, wz0 + e), (ix0 + e, wy1 - e, wz1 - e)),
+            wall(DISK), node("setfrdrawmode", auto="true"), points_of("disk_points.vtk"), node("setfrdrawmode", auto="false")]       # disk particles lie off the lattice
+
+
+def turning(axis):
+    """The disk from rest to full speed at a steady rate, then on at that speed. The bottom of the disk moves towards the tank (+x)."""
+    def part(kind, i, duration, speed, **more):
+        ends = [at("axisp%d" % (k + 1), axis[0], k, axis[2]) for k in (0, 1)]
+        return node(kind, *speed, *ends, id=i, duration=duration, anglesunits="radians", **more)
+    return node("motion", node("objreal", node("begin", mov=1, start=0), part("mvrotace", 1, RAMP, [node("ace", ang=OMEGA / RAMP), node("velini", ang=0)], next=2),
+                               part("mvrot", 2, 100, [node("vel", ang=OMEGA)]), ref=DISK))
+
+
+def case(dp, wall, end, frame):
+    """The whole input as text. Left out are the parameters whose documented default is what we want: Wendland kernel, density diffusion constant 0.1, no shifting,
+    no-penetration correction off, density limits 700 to 1300 kg/m3, smallest time step 0.05 h/c, positions in single precision."""
+    g = geometry(dp)
     pad = LAYERS * dp + dp / 2
-    e = dp * 1e-3
-    cyl = lambda r, half, extra="": f"<drawcylinder radius=\"{r:.7g}\">{p('point', ax, ay - half, az)}{p('point', ax, ay + half, az)}{extra}</drawcylinder>"
-    normals = "" if wall == "dbc" else """
-        <normals active="true">
-            <norgeometry>
-                <geometryfile file="[CaseName]_walls_Actual.vtk" />
-                <distanceh v="2" />
-            </norgeometry>
-        </normals>"""
-    return f"""<?xml version="1.0" encoding="UTF-8" ?>
-<!-- M1-058 (R25/A36): splash collector of M1-050 for DualSPHysics v5.4.0, {dp * 1e3:g} mm, walls: {wall}. Written by make_case.py (LLM-built). -->
-<case>
-    <casedef>
-        <constantsdef>
-            <gravity x="0" y="0" z="-9.81" />
-            <rhop0 value="{RHO:g}" />
-            <rhopgradient value="2" />
-            <hswl value="0" auto="true" />
-            <gamma value="7" />
-            <speedsystem value="{OMEGA * R:.6g}" auto="false" />
-            <coefsound value="20" />
-            <speedsound value="0" auto="true" />
-            <coefh value="0.866025" />
-            <cflnumber value="0.2" />
-        </constantsdef>
-        <mkconfig boundcount="240" fluidcount="9" />
-        <geometry>
-            <definition dp="{dp:g}">
-                {p('pointref', dp / 2, dp / 2, dp / 2)}
-                {p('pointmin', -pad, -pad, -pad)}
-                {p('pointmax', sx + pad, sy + pad, sz + pad)}
-            </definition>
-            <commands>
-                <mainlist>
-                    <setshapemode>actual | bound</setshapemode>
-                    <setdpctes ctecylindernumsides="360" />
-                    <setactive drawpoints="true" drawshapes="false" />
-                    <setdrawmode mode="full" />
-                    <!-- everything wall, then the room, then the oil up to the level -->
-                    <setmkbound mk="0" />
-                    {box('solid', [e - LAYERS * dp] * 3, (sx + LAYERS * dp - e, sy + LAYERS * dp - e, sz + LAYERS * dp - e))}
-                    <setmkvoid />
-                    {box('solid', (e, e, e), (sx - e, sy - e, sz - e))}
-                    <setmkfluid mk="0" />
-                    {box('solid', (e, e, e), (sx - e, sy - e, g['level'] - e))}
-                    <!-- no oil in the disk or closer than 0.49 spacings to it: the same start state as in our solver -->
-                    <setmkvoid />
-                    <drawfilevtk file="void_points.vtk"><polyselec>points</polyselec></drawfilevtk>
-                    <!-- tank with its inside and its window -->
-                    <setmkbound mk="1" />
-                    {box('solid', (x0 + e, y0 + e, e), (x1 - e, y1 - e, sz - e))}
-                    <setmkvoid />
-                    {box('solid', (ix0 + e, iy0 + e, e), (ix1 - e, iy1 - e, sz - e))}
-                    {box('solid', (x0 + e, wy0 + e, wz0 + e), (ix0 + e, wy1 - e, wz1 - e))}
-                    <setmkbound mk="2" />
-                    DISK
-                    <!-- wall surfaces, for the normals only -->
-                    <setactive drawpoints="false" drawshapes="true" />
-                    <setdrawmode mode="face" />
-                    <setmkbound mk="0" />
-                    {(chr(10) + ' ' * 20).join(f for f in faces)}
-                    {cyl(R, WIDTH / 2)}
-                    <shapeout file="walls" />
-                </mainlist>
-            </commands>
-        </geometry>{normals}
-        <!-- turns so that the bottom of the disk moves towards the tank (+x) -->
-        <motion>
-            <objreal ref="2">
-                <begin mov="1" start="0" />
-                <mvrotace id="1" duration="{RAMP}" anglesunits="radians" next="2">
-                    <ace ang="{OMEGA / RAMP:.10g}" />
-                    <velini ang="0" />
-                    {p('axisp1', ax, 0, az)}
-                    {p('axisp2', ax, 1, az)}
-                </mvrotace>
-                <mvrot id="2" duration="100" anglesunits="radians">
-                    <vel ang="{OMEGA:.10g}" />
-                    {p('axisp1', ax, 0, az)}
-                    {p('axisp2', ax, 1, az)}
-                </mvrot>
-            </objreal>
-        </motion>
-    </casedef>
-    <execution>
-        <parameters>
-            <parameter key="SavePosDouble" value="0" />
-            <parameter key="Boundary" value="{1 if wall == 'dbc' else 2}" />
-            <parameter key="SlipMode" value="2" />
-            <parameter key="NoPenetration" value="0" />
-            <parameter key="StepAlgorithm" value="2" />
-            <parameter key="Kernel" value="2" />
-            <parameter key="ViscoTreatment" value="3" />
-            <parameter key="Visco" value="{NU:.8g}" />
-            <parameter key="ViscoBoundFactor" value="1" />
-            <parameter key="DensityDT" value="2" />
-            <parameter key="DensityDTvalue" value="0.1" />
-            <parameter key="Shifting" value="0" />
-            <parameter key="CoefDtMin" value="0.05" />
-            <parameter key="TimeMax" value="{end:g}" />
-            <parameter key="TimeOut" value="{frame:g}" />
-            <parameter key="RhopOutMin" value="700" />
-            <parameter key="RhopOutMax" value="1300" />
-        </parameters>
-    </execution>
-</case>
-""".replace("DISK", """<setfrdrawmode auto="true" />
-                    <drawfilevtk file="disk_points.vtk"><polyselec>points</polyselec></drawfilevtk>
-                    <setfrdrawmode auto="false" />""")
+    value = lambda **settings: [node(k, value=v) for k, v in settings.items()]
+    constants = [at("gravity", 0, 0, -9.81), *value(rhop0=RHO, gamma=7, coefsound=20, coefh=0.866025, cflnumber=0.2),       # sound speed 20 times the rim speed, h = 1.5 spacings
+                 node("speedsystem", value="%.6g" % (OMEGA * R), auto="false"), *(node(k, value=0, auto="true") for k in ("speedsound", "hswl"))]
+    room = node("definition", at("pointref", *[dp / 2] * 3), at("pointmin", *[-pad] * 3), at("pointmax", *(s + pad for s in g["size"])), dp=dp)
+    drawing = node("mainlist", node("setdrawmode", mode="full"), node("setactive", drawpoints="true", drawshapes="false"), *particles(dp),
+                   node("setshapemode", "actual | bound"), node("setdpctes", ctecylindernumsides=360), node("setdrawmode", mode="face"),
+                   node("setactive", drawpoints="false", drawshapes="true"), node("setmkbound", mk=0), *surfaces(dp), node("shapeout", file="walls"))
+    definition = node("casedef", node("constantsdef", *constants), node("mkconfig", boundcount=240, fluidcount=9), node("geometry", room, node("commands", drawing)), turning(g["axis"]))
+    run = dict(TimeMax=end, TimeOut=frame, StepAlgorithm=2, ViscoTreatment=3, Visco="%.8g" % NU, DensityDT=2)               # symplectic; laminar; Fourtakas
+    if wall == "mdbc":
+        run.update(Boundary=2, SlipMode=2)                                                                                  # mirrored values, no slip
+        definition.append(node("normals", node("norgeometry", node("geometryfile", file="[CaseName]_walls_Actual.vtk"))))
+    top = node("case", definition, node("execution", node("parameters", *(node("parameter", key=k, value=v) for k, v in run.items()))))
+    ET.indent(top)
+    return ET.tostring(top, encoding="unicode", xml_declaration=True) + "\n"
 
 
 def disk_points(dp):

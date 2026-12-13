@@ -106,3 +106,7 @@ validation/runs/M1-058/run.sh 4 mdbc 0.3 RAW
 validation/runs/M1-058/run.sh 2 mdbc 0.3 RAW     # ours was ended at 0.1575 s with the file run/TERMINATE
 python3 validation/runs/M1-058/analyse.py RAW M1_051_RAW M1_056_RAW
 ```
+
+**Input rewritten on 2026-12-13** (M1-071, LLM-built), values unchanged. `case()` in `make_case.py` now builds the file from our own structure; the recorded runs used the old text, which is in the git history.
+How equality was shown: GenCase makes byte-identical particles and normals from both, at 4 and 2 mm, mDBC and DBC. For mDBC they are also identical to the recorded start files.
+At 4 mm the solver gives byte-identical frames for 39 steps (0.0003 s, CPU, one thread), with both wall models. The full runs were not repeated.

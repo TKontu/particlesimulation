@@ -9,7 +9,7 @@ DSPH=${DSPH:-/work/tools/DualSPHysics-5.4.0}
 B=$DSPH/bin/linux
 export LD_LIBRARY_PATH=$B${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
 rm -rf "$OUT"; mkdir -p "$OUT"
-cp "$HERE/CaseLobovskyH300_Def.xml" "$OUT/"
+python3 "$HERE/make_case.py" "$OUT/CaseLobovskyH300_Def.xml"
 cd "$OUT"
 "$B/GenCase_linux64" CaseLobovskyH300_Def run/CaseLobovskyH300 -save:all > gencase.log 2>&1
 t0=$(date +%s); "$B/DualSPHysics5.4_linux64" -gpu run/CaseLobovskyH300 run > dsph.log 2>&1; echo "wall_s=$(( $(date +%s) - t0 ))" > time.log
