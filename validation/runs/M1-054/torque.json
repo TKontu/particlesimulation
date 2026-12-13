@@ -1,0 +1,104 @@
+{
+ "A": {
+  "analytic_torque_n": 0.0016755160819145565,
+  "closest_particle_over_dp": 0.4979047082798414,
+  "device": "NVIDIA RTX A2000 12GB",
+  "inner_relative_error": -0.00519170696528034,
+  "largest_difference_to_solver_over_analytic": 2.9636516196905327e-14,
+  "mean_over_analytic": {
+   "dissipation": 0.04092392979516174,
+   "mean_pressure": -1.3076837020704091e-07,
+   "solver": 0.9948082930347196,
+   "viscous": 0.9538844940079274
+  },
+  "mean_pressure_near_wall_pa": -0.007894228986522332,
+  "samples": 72,
+  "steps": 10667,
+  "wall_pairs_per_near_particle": 17.844735939643346
+ },
+ "L": {
+  "analytic_torque_n": 0.0016755160819145565,
+  "closest_particle_over_dp": 0.4978648795641964,
+  "device": "NVIDIA RTX A2000 12GB",
+  "inner_relative_error": -0.04613081477790411,
+  "largest_difference_to_solver_over_analytic": 3.390728053969081e-14,
+  "mean_over_analytic": {
+   "dissipation": 0.00011085870771913141,
+   "mean_pressure": -1.3473935792827232e-07,
+   "solver": 0.9538691852220959,
+   "viscous": 0.953758461253734
+  },
+  "mean_pressure_near_wall_pa": -0.008116209283608223,
+  "samples": 72,
+  "steps": 10667,
+  "wall_pairs_per_near_particle": 17.84425582990398
+ },
+ "LD": {
+  "analytic_torque_n": 0.0016755160819145565,
+  "closest_particle_over_dp": 0.4978823252159703,
+  "device": "NVIDIA RTX A2000 12GB",
+  "inner_relative_error": -0.04614774266342678,
+  "largest_difference_to_solver_over_analytic": 3.5719119957842225e-14,
+  "mean_over_analytic": {
+   "dissipation": 0.00011084462411552769,
+   "mean_pressure": -9.956241301640346e-08,
+   "solver": 0.9538522573365732,
+   "viscous": 0.9537415122748666
+  },
+  "mean_pressure_near_wall_pa": -0.007699383151028563,
+  "samples": 72,
+  "steps": 10667,
+  "wall_pairs_per_near_particle": 17.842061042524016
+ },
+ "LS": {
+  "analytic_torque_n": 0.0016755160819145565,
+  "closest_particle_over_dp": 0.4975753298627761,
+  "device": "NVIDIA RTX A2000 12GB",
+  "inner_relative_error": -0.0459145032442921,
+  "largest_difference_to_solver_over_analytic": 3.067185300727756e-14,
+  "mean_over_analytic": {
+   "dissipation": 0.00011123277310620944,
+   "mean_pressure": -1.783987886350264e-07,
+   "solver": 0.9540854967557079,
+   "viscous": 0.953974442381391
+  },
+  "mean_pressure_near_wall_pa": -0.007590506179022351,
+  "samples": 72,
+  "steps": 10667,
+  "wall_pairs_per_near_particle": 17.832750342935526
+ },
+ "LSNF": {
+  "analytic_torque_n": 0.0016755160819145565,
+  "closest_particle_over_dp": 0.49758082017516136,
+  "device": "NVIDIA RTX A2000 12GB",
+  "inner_relative_error": -0.04597338313370135,
+  "largest_difference_to_solver_over_analytic": 3.817804488247629e-14,
+  "mean_over_analytic": {
+   "dissipation": 0.00011124053617292503,
+   "mean_pressure": -4.954506260375142e-08,
+   "solver": 0.9540266168662986,
+   "viscous": 0.9539154258751903
+  },
+  "mean_pressure_near_wall_pa": 0.0030140243511762167,
+  "samples": 72,
+  "steps": 10667,
+  "wall_pairs_per_near_particle": 17.83280178326475
+ },
+ "LDSNF": {
+  "analytic_torque_n": 0.0016755160819145565,
+  "closest_particle_over_dp": 0.4976020579643518,
+  "device": "NVIDIA RTX A2000 12GB",
+  "inner_relative_error": -0.045984495736473445,
+  "largest_difference_to_solver_over_analytic": 3.028360170338798e-14,
+  "mean_over_analytic": {
+   "dissipation": 0.00011122742726241803,
+   "mean_pressure": -3.336991200616603e-08,
+   "solver": 0.9540155042635265,
+   "viscous": 0.953904310206173
+  },
+  "mean_pressure_near_wall_pa": 0.0029591834762108236,
+  "samples": 72,
+  "steps": 10667,
+  "wall_pairs_per_near_particle": 17.831738683127575
+ }
+}

@@ -1,0 +1,878 @@
+{
+ "note": "LLM-built. Rules: RULES.md. No flow is compared with the measurement.",
+ "option_off_repeats_m1_051": {
+  "splash/opt_4mm": {
+   "m1_051_revision": "e9b8c746cd2ce693180593c3405a3096c4ca8b79",
+   "revision": "babf00fcf235641d1f9935e2334dcabdbe0071a3",
+   "fields_that_differ": [
+    ".case.wcsph.wall_dissipation_normal_only (only in one)"
+   ],
+   "frames_identical": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  "ring/opt_4mm": {
+   "m1_051_revision": "e9b8c746cd2ce693180593c3405a3096c4ca8b79",
+   "revision": "babf00fcf235641d1f9935e2334dcabdbe0071a3",
+   "fields_that_differ": [
+    ".case.wcsph.wall_dissipation_normal_only (only in one)",
+    ".couette.params.wall_dissipation_normal_only (only in one)"
+   ],
+   "frames_identical": []
+  }
+ },
+ "splash": {
+  "m1_051_opt_4mm": {
+   "revision": "e9b8c746cd2ce693180593c3405a3096c4ca8b79",
+   "device": "NVIDIA RTX A2000 12GB",
+   "particles": 132462,
+   "steps_done": 11000,
+   "end_time_s": 0.15,
+   "planned_end_s": 0.15,
+   "stopped": null,
+   "ledger_closes_every_step": true,
+   "checks_pass": true,
+   "torque_nm": 0.02397,
+   "torque_from": "0.10 s to the end",
+   "torque_first_and_second_half_nm": [
+    0.02081,
+    0.02713
+   ],
+   "fastest_oil_m_s": 1.39,
+   "counted_at_window_mL": 0.0,
+   "counted_particles": 0,
+   "first_count_before_s": null,
+   "thrown": false,
+   "reaches_window": false,
+   "gap_closed_last_two_frames": [
+    false,
+    false
+   ],
+   "gap_closed": false,
+   "deepest_in_a_wall_spacings": 0.0,
+   "leak": false,
+   "frames": [
+    {
+     "t_s": 0.0,
+     "nearest_oil_spacings": 0.499,
+     "nearest_oil_mm": 1.997,
+     "oil_within_1_spacing_mL": 10.37,
+     "above_axis_free_mL": 0.0,
+     "above_axis_at_disk_mL": 0.0,
+     "highest_above_axis_mm": -62.4,
+     "fastest_m_s": 0.0,
+     "faster_than_half_rim_mL": 0.0,
+     "in_walls": {
+      "disk": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "tank": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "housing": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      }
+     }
+    },
+    {
+     "t_s": 0.0375,
+     "nearest_oil_spacings": 1.01,
+     "nearest_oil_mm": 4.027,
+     "oil_within_1_spacing_mL": 0.0,
+     "above_axis_free_mL": 0.0,
+     "above_axis_at_disk_mL": 0.0,
+     "highest_above_axis_mm": -57.2,
+     "fastest_m_s": 1.168,
+     "faster_than_half_rim_mL": 0.0,
+     "in_walls": {
+      "disk": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "tank": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "housing": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      }
+     }
+    },
+    {
+     "t_s": 0.075,
+     "nearest_oil_spacings": 1.58,
+     "nearest_oil_mm": 6.322,
+     "oil_within_1_spacing_mL": 0.0,
+     "above_axis_free_mL": 0.0,
+     "above_axis_at_disk_mL": 0.0,
+     "highest_above_axis_mm": -50.39,
+     "fastest_m_s": 0.7347,
+     "faster_than_half_rim_mL": 0.0,
+     "in_walls": {
+      "disk": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "tank": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "housing": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      }
+     }
+    },
+    {
+     "t_s": 0.1125,
+     "nearest_oil_spacings": 1.7,
+     "nearest_oil_mm": 6.816,
+     "oil_within_1_spacing_mL": 0.0,
+     "above_axis_free_mL": 0.0,
+     "above_axis_at_disk_mL": 0.0,
+     "highest_above_axis_mm": -50.25,
+     "fastest_m_s": 0.9724,
+     "faster_than_half_rim_mL": 0.0,
+     "in_walls": {
+      "disk": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "tank": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "housing": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      }
+     }
+    },
+    {
+     "t_s": 0.15,
+     "nearest_oil_spacings": 1.71,
+     "nearest_oil_mm": 6.827,
+     "oil_within_1_spacing_mL": 0.0,
+     "above_axis_free_mL": 0.0,
+     "above_axis_at_disk_mL": 0.0,
+     "highest_above_axis_mm": -39.44,
+     "fastest_m_s": 1.214,
+     "faster_than_half_rim_mL": 0.0,
+     "in_walls": {
+      "disk": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "tank": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "housing": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      }
+     }
+    }
+   ],
+   "elapsed_s": 235.4,
+   "peak_memory_mib": 98.0
+  },
+  "m1_051_opt_2mm": {
+   "revision": "e9b8c746cd2ce693180593c3405a3096c4ca8b79",
+   "device": "NVIDIA RTX A2000 12GB",
+   "particles": 708214,
+   "steps_done": 44000,
+   "end_time_s": 0.3,
+   "planned_end_s": 0.3,
+   "stopped": null,
+   "ledger_closes_every_step": true,
+   "checks_pass": true,
+   "torque_nm": 0.01902,
+   "torque_from": "0.10 s to the end",
+   "torque_first_and_second_half_nm": [
+    0.01928,
+    0.01877
+   ],
+   "fastest_oil_m_s": 3.13,
+   "counted_at_window_mL": 0.016,
+   "counted_particles": 2,
+   "first_count_before_s": 0.1568,
+   "thrown": false,
+   "reaches_window": false,
+   "gap_closed_last_two_frames": [
+    false,
+    false
+   ],
+   "gap_closed": false,
+   "deepest_in_a_wall_spacings": 0.0,
+   "leak": false,
+   "frames": [
+    {
+     "t_s": 0.0,
+     "nearest_oil_spacings": 0.496,
+     "nearest_oil_mm": 0.9922,
+     "oil_within_1_spacing_mL": 3.712,
+     "above_axis_free_mL": 0.0,
+     "above_axis_at_disk_mL": 0.0,
+     "highest_above_axis_mm": -61.4,
+     "fastest_m_s": 0.0,
+     "faster_than_half_rim_mL": 0.0,
+     "in_walls": {
+      "disk": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "tank": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "housing": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      }
+     }
+    },
+    {
+     "t_s": 0.075,
+     "nearest_oil_spacings": 1.36,
+     "nearest_oil_mm": 2.713,
+     "oil_within_1_spacing_mL": 0.0,
+     "above_axis_free_mL": 0.0,
+     "above_axis_at_disk_mL": 0.0,
+     "highest_above_axis_mm": -26.54,
+     "fastest_m_s": 3.038,
+     "faster_than_half_rim_mL": 0.0,
+     "in_walls": {
+      "disk": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "tank": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "housing": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      }
+     }
+    },
+    {
+     "t_s": 0.15,
+     "nearest_oil_spacings": 1.44,
+     "nearest_oil_mm": 2.875,
+     "oil_within_1_spacing_mL": 0.0,
+     "above_axis_free_mL": 0.072,
+     "above_axis_at_disk_mL": 0.0,
+     "highest_above_axis_mm": 26.28,
+     "fastest_m_s": 2.841,
+     "faster_than_half_rim_mL": 0.0,
+     "in_walls": {
+      "disk": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "tank": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "housing": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      }
+     }
+    },
+    {
+     "t_s": 0.225,
+     "nearest_oil_spacings": 1.58,
+     "nearest_oil_mm": 3.165,
+     "oil_within_1_spacing_mL": 0.0,
+     "above_axis_free_mL": 0.072,
+     "above_axis_at_disk_mL": 0.0,
+     "highest_above_axis_mm": 78.19,
+     "fastest_m_s": 1.741,
+     "faster_than_half_rim_mL": 0.0,
+     "in_walls": {
+      "disk": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "tank": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "housing": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      }
+     }
+    },
+    {
+     "t_s": 0.3,
+     "nearest_oil_spacings": 1.51,
+     "nearest_oil_mm": 3.029,
+     "oil_within_1_spacing_mL": 0.0,
+     "above_axis_free_mL": 0.056,
+     "above_axis_at_disk_mL": 0.0,
+     "highest_above_axis_mm": 78.1,
+     "fastest_m_s": 1.587,
+     "faster_than_half_rim_mL": 0.0,
+     "in_walls": {
+      "disk": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "tank": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "housing": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      }
+     }
+    }
+   ],
+   "elapsed_s": 6308.0,
+   "peak_memory_mib": 619.1
+  },
+  "new_4mm": {
+   "revision": "babf00fcf235641d1f9935e2334dcabdbe0071a3",
+   "device": "NVIDIA RTX A2000 12GB",
+   "particles": 132462,
+   "steps_done": 11000,
+   "end_time_s": 0.15,
+   "planned_end_s": 0.15,
+   "stopped": null,
+   "ledger_closes_every_step": true,
+   "checks_pass": true,
+   "torque_nm": 0.03352,
+   "torque_from": "0.10 s to the end",
+   "torque_first_and_second_half_nm": [
+    0.0321,
+    0.03493
+   ],
+   "fastest_oil_m_s": 5.065,
+   "counted_at_window_mL": 0.0,
+   "counted_particles": 0,
+   "first_count_before_s": null,
+   "thrown": true,
+   "reaches_window": false,
+   "gap_closed_last_two_frames": [
+    true,
+    true
+   ],
+   "gap_closed": true,
+   "deepest_in_a_wall_spacings": 0.0,
+   "leak": false,
+   "frames": [
+    {
+     "t_s": 0.0,
+     "nearest_oil_spacings": 0.499,
+     "nearest_oil_mm": 1.997,
+     "oil_within_1_spacing_mL": 10.37,
+     "above_axis_free_mL": 0.0,
+     "above_axis_at_disk_mL": 0.0,
+     "highest_above_axis_mm": -62.4,
+     "fastest_m_s": 0.0,
+     "faster_than_half_rim_mL": 0.0,
+     "in_walls": {
+      "disk": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "tank": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "housing": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      }
+     }
+    },
+    {
+     "t_s": 0.0375,
+     "nearest_oil_spacings": 0.41,
+     "nearest_oil_mm": 1.641,
+     "oil_within_1_spacing_mL": 16.26,
+     "above_axis_free_mL": 0.0,
+     "above_axis_at_disk_mL": 0.0,
+     "highest_above_axis_mm": -55.48,
+     "fastest_m_s": 1.041,
+     "faster_than_half_rim_mL": 0.0,
+     "in_walls": {
+      "disk": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "tank": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "housing": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      }
+     }
+    },
+    {
+     "t_s": 0.075,
+     "nearest_oil_spacings": 0.165,
+     "nearest_oil_mm": 0.6593,
+     "oil_within_1_spacing_mL": 9.6,
+     "above_axis_free_mL": 0.0,
+     "above_axis_at_disk_mL": 0.0,
+     "highest_above_axis_mm": -36.17,
+     "fastest_m_s": 2.926,
+     "faster_than_half_rim_mL": 0.0,
+     "in_walls": {
+      "disk": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "tank": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "housing": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      }
+     }
+    },
+    {
+     "t_s": 0.1125,
+     "nearest_oil_spacings": 0.0214,
+     "nearest_oil_mm": 0.0856,
+     "oil_within_1_spacing_mL": 6.912,
+     "above_axis_free_mL": 0.768,
+     "above_axis_at_disk_mL": 0.0,
+     "highest_above_axis_mm": 32.69,
+     "fastest_m_s": 3.213,
+     "faster_than_half_rim_mL": 0.0,
+     "in_walls": {
+      "disk": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "tank": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "housing": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      }
+     }
+    },
+    {
+     "t_s": 0.15,
+     "nearest_oil_spacings": 0.197,
+     "nearest_oil_mm": 0.7867,
+     "oil_within_1_spacing_mL": 3.584,
+     "above_axis_free_mL": 4.096,
+     "above_axis_at_disk_mL": 0.0,
+     "highest_above_axis_mm": 100.5,
+     "fastest_m_s": 5.06,
+     "faster_than_half_rim_mL": 0.128,
+     "in_walls": {
+      "disk": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "tank": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "housing": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      }
+     }
+    }
+   ],
+   "elapsed_s": 98.8,
+   "peak_memory_mib": 98.0
+  },
+  "new_2mm": {
+   "revision": "babf00fcf235641d1f9935e2334dcabdbe0071a3",
+   "device": "NVIDIA RTX A2000 12GB",
+   "particles": 708214,
+   "steps_done": 44000,
+   "end_time_s": 0.3,
+   "planned_end_s": 0.3,
+   "stopped": null,
+   "ledger_closes_every_step": true,
+   "checks_pass": true,
+   "torque_nm": 0.02774,
+   "torque_from": "0.10 s to the end",
+   "torque_first_and_second_half_nm": [
+    0.0285,
+    0.02699
+   ],
+   "fastest_oil_m_s": 7.57,
+   "counted_at_window_mL": 2.344,
+   "counted_particles": 293,
+   "first_count_before_s": 0.09443,
+   "thrown": true,
+   "reaches_window": true,
+   "gap_closed_last_two_frames": [
+    true,
+    true
+   ],
+   "gap_closed": true,
+   "deepest_in_a_wall_spacings": 0.278,
+   "leak": false,
+   "frames": [
+    {
+     "t_s": 0.0,
+     "nearest_oil_spacings": 0.496,
+     "nearest_oil_mm": 0.9922,
+     "oil_within_1_spacing_mL": 3.712,
+     "above_axis_free_mL": 0.0,
+     "above_axis_at_disk_mL": 0.0,
+     "highest_above_axis_mm": -61.4,
+     "fastest_m_s": 0.0,
+     "faster_than_half_rim_mL": 0.0,
+     "in_walls": {
+      "disk": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "tank": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "housing": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      }
+     }
+    },
+    {
+     "t_s": 0.075,
+     "nearest_oil_spacings": 0.013,
+     "nearest_oil_mm": 0.02594,
+     "oil_within_1_spacing_mL": 3.664,
+     "above_axis_free_mL": 0.096,
+     "above_axis_at_disk_mL": 0.0,
+     "highest_above_axis_mm": 11.89,
+     "fastest_m_s": 3.444,
+     "faster_than_half_rim_mL": 0.0,
+     "in_walls": {
+      "disk": {
+       "particles": 4,
+       "mL": 0.032,
+       "deepest_spacings": 0.134
+      },
+      "tank": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "housing": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      }
+     }
+    },
+    {
+     "t_s": 0.15,
+     "nearest_oil_spacings": 0.0159,
+     "nearest_oil_mm": 0.03175,
+     "oil_within_1_spacing_mL": 1.464,
+     "above_axis_free_mL": 4.544,
+     "above_axis_at_disk_mL": 0.0,
+     "highest_above_axis_mm": 123.9,
+     "fastest_m_s": 5.127,
+     "faster_than_half_rim_mL": 0.24,
+     "in_walls": {
+      "disk": {
+       "particles": 12,
+       "mL": 0.096,
+       "deepest_spacings": 0.278
+      },
+      "tank": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "housing": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      }
+     }
+    },
+    {
+     "t_s": 0.225,
+     "nearest_oil_spacings": 0.00336,
+     "nearest_oil_mm": 0.00673,
+     "oil_within_1_spacing_mL": 1.656,
+     "above_axis_free_mL": 7.416,
+     "above_axis_at_disk_mL": 0.008,
+     "highest_above_axis_mm": 124.1,
+     "fastest_m_s": 5.263,
+     "faster_than_half_rim_mL": 0.112,
+     "in_walls": {
+      "disk": {
+       "particles": 7,
+       "mL": 0.056,
+       "deepest_spacings": 0.0385
+      },
+      "tank": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "housing": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      }
+     }
+    },
+    {
+     "t_s": 0.3,
+     "nearest_oil_spacings": 0.0168,
+     "nearest_oil_mm": 0.03358,
+     "oil_within_1_spacing_mL": 1.48,
+     "above_axis_free_mL": 9.808,
+     "above_axis_at_disk_mL": 0.032,
+     "highest_above_axis_mm": 124.0,
+     "fastest_m_s": 5.139,
+     "faster_than_half_rim_mL": 0.136,
+     "in_walls": {
+      "disk": {
+       "particles": 6,
+       "mL": 0.048,
+       "deepest_spacings": 0.103
+      },
+      "tank": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      },
+      "housing": {
+       "particles": 0,
+       "mL": 0.0,
+       "deepest_spacings": 0.0
+      }
+     }
+    }
+   ],
+   "elapsed_s": 3460.0,
+   "peak_memory_mib": 11440.0
+  }
+ },
+ "ring": {
+  "m1_051_opt_4mm": {
+   "spacing_mm": 4.0,
+   "stopped": null,
+   "D": 5.027,
+   "D_28ms": 4.717,
+   "right": false,
+   "fastest_m_s": 7.19,
+   "oil_inside_gap": true,
+   "wall_time_s": 40.54
+  },
+  "m1_051_opt_2mm": {
+   "spacing_mm": 2.0,
+   "stopped": null,
+   "D": 3.071,
+   "D_28ms": 2.854,
+   "right": false,
+   "fastest_m_s": 7.517,
+   "oil_inside_gap": true,
+   "wall_time_s": 108.3
+  },
+  "m1_051_opt_1.5mm": {
+   "spacing_mm": 1.5,
+   "stopped": null,
+   "D": 2.536,
+   "D_28ms": 2.357,
+   "right": false,
+   "fastest_m_s": 7.645,
+   "oil_inside_gap": true,
+   "wall_time_s": 179.9
+  },
+  "new_4mm": {
+   "spacing_mm": 4.0,
+   "stopped": null,
+   "D": 0.4224,
+   "D_28ms": 0.5659,
+   "right": false,
+   "fastest_m_s": 1.61,
+   "oil_inside_gap": true,
+   "wall_time_s": 9.507
+  },
+  "new_2mm": {
+   "spacing_mm": 2.0,
+   "stopped": null,
+   "D": 0.7532,
+   "D_28ms": 0.9398,
+   "right": true,
+   "fastest_m_s": 3.61,
+   "oil_inside_gap": true,
+   "wall_time_s": 31.23
+  },
+  "new_1.5mm": {
+   "spacing_mm": 1.5,
+   "stopped": null,
+   "D": 0.9043,
+   "D_28ms": 1.082,
+   "right": true,
+   "fastest_m_s": 4.644,
+   "oil_inside_gap": true,
+   "wall_time_s": 59.82
+  }
+ },
+ "rest": {
+  "opt": {
+   "stopped": null,
+   "oil_weight_n": 23.06,
+   "force_on_walls_over_weight": 1.0,
+   "fastest_second_half_m_s": 0.1171,
+   "deepest_in_a_wall_spacings": 0.0194,
+   "counted_particles": 0,
+   "elapsed_s": 98.58
+  },
+  "new": {
+   "stopped": null,
+   "oil_weight_n": 23.06,
+   "force_on_walls_over_weight": 1.0,
+   "fastest_second_half_m_s": 0.1364,
+   "deepest_in_a_wall_spacings": 0.0382,
+   "counted_particles": 0,
+   "elapsed_s": 98.93
+  }
+ },
+ "couette": {
+  "opt": {
+   "torque_error": -0.04598,
+   "profile_error": 0.002248,
+   "within_3_percent": false,
+   "wall_time_s": 145.1
+  },
+  "new": {
+   "torque_error": -0.04599,
+   "profile_error": 0.00225,
+   "within_3_percent": false,
+   "wall_time_s": 144.5
+  }
+ },
+ "verdict": {
+  "gap_closes": {
+   "4mm": true,
+   "2mm": true
+  },
+  "drag_right": {
+   "4mm": false,
+   "2mm": true,
+   "1.5mm": true
+  },
+  "oil_thrown": {
+   "4mm": true,
+   "2mm": true
+  },
+  "oil_reaches_window": {
+   "4mm": false,
+   "2mm": true
+  },
+  "leak": {
+   "4mm": false,
+   "2mm": false
+  },
+  "run_2mm_allowed": true,
+  "rest_ok": true,
+  "couette_ok": true,
+  "start_m1035": true
+ },
+ "added_after_the_runs": {
+  "disk_torque_laminar_estimate_nm": 0.28,
+  "estimate_from": "validation/runs/M1-051/summary.json",
+  "pressure_nm2": {
+   "at_the_lowest_point_at_rest": 175.0,
+   "to_turn_a_layer_of_sqrt_nu_t_with_the_rim": 1000.0
+  },
+  "4mm": {
+   "first_layer_filled_per_frame": [
+    0.44,
+    0.7,
+    0.41,
+    0.3,
+    0.15
+   ],
+   "window_mL_per_s_from_0_15_s": null
+  },
+  "2mm": {
+   "first_layer_filled_per_frame": [
+    0.32,
+    0.31,
+    0.13,
+    0.14,
+    0.13
+   ],
+   "window_mL_per_s_from_0_15_s": 8.5
+  }
+ },
+ "device_time_h": 1.18
+}
