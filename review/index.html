@@ -18,6 +18,22 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r26-m1-079-wall-model-study">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Study, no solver run · <a href="#r26-m1-079-wall-model-study">Entry link</a></small>
+      <h2>Which wall model without wall particles (M1-079): a map of the true wall</h2>
+      <p>What changed since <a href="#r26-m1-077-profile-splash">the last splash run</a>: instead of another run, we read how other codes build walls without particles and computed how well each form gives the push of the wall. The limits were committed before the numbers.</p>
+      <p><strong>Proposal: for each body, compute the wall's part of the kernel once and look it up at each oil particle.</strong> SPHinXsys has this form. Its push is off by at most 4&nbsp;%. Our wall particles are off by up to 36&nbsp;% at the disk rim, and a finer spacing hardly helps.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/4cd341c7f84d8cb6cc294787765e7217cd75f850/validation/runs/M1-079/errors.png" alt="Worst error of the wall's push against distance at the disk rim, the disk edge and an inner corner, 2 mm, for five wall models. Only the map of the true wall stays below the limit at all three" style="max-width:100%;width:1000px">
+      <ul>
+        <li><strong>Why our walls are bumpy:</strong> the round disk is cut out of a square lattice. Oil that slides along the rim is also pushed sideways, by up to a third of a full push.</li>
+        <li><strong>Density maps and volume maps as published do not fit:</strong> their wall starts in front of the real one, or sits in one point and pushes up to 11 times too hard at a flat wall.</li>
+        <li><strong>Semi-analytic walls</strong> are the most exact, but cost more per step. They are the second choice.</li>
+        <li><strong>Memory, estimated:</strong> 0.09&nbsp;GB for the splash case at 2&nbsp;mm and 1.1&nbsp;GB for a large housing, about a third of today.</li>
+      </ul>
+      <p><strong>Not shown:</strong> that this stops oil from entering walls or cures the stop at 2&nbsp;mm. No source we could read compares this form with a measurement. LLM-built, not expert-reviewed.</p>
+      <p><strong>Next, a decision:</strong> build it as an option and check still water, the ring and the jet before any splash run? A new wall model needs a recorded decision.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/4cd341c7f84d8cb6cc294787765e7217cd75f850/docs/research/wall-model-comparison.md">comparison and recommendation</a>, <a href="https://github.com/TKontu/particlesimulation/blob/4cd341c7f84d8cb6cc294787765e7217cd75f850/validation/runs/M1-079/NOTES.md">numbers</a>, <a href="https://github.com/TKontu/particlesimulation/blob/4cd341c7f84d8cb6cc294787765e7217cd75f850/validation/runs/M1-079/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/4cd341c7f84d8cb6cc294787765e7217cd75f850/validation/runs/M1-079/summary.json">summary.json</a>.</p>
+    </article>
     <article id="r26-m1-077-profile-splash">
       <small><time datetime="2026-12-13">13 Dec 2026</time> · Result, step 2 of 2 · <a href="#r26-m1-077-profile-splash">Entry link</a></small>
       <h2>The splash case with the profile like DualSPHysics (M1-077): it stops earlier than before, with oil inside the disk</h2>
