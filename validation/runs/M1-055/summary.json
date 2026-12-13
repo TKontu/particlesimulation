@@ -1573,6 +1573,339 @@
     "captured_ratio": 0.964,
     "word": "none inside"
    }
+  },
+  "within_1.25+wallnn": {
+   "status": "completed",
+   "end_check_pass": true,
+   "t_s": 6.131858,
+   "steps": 359736,
+   "inside_housing": 0,
+   "inside_gear": 0,
+   "gear_deeper_than_spacing": 0,
+   "lost": 0,
+   "captured": 4157,
+   "captured_g": 3.7413,
+   "max_speed_m_s": 1.149,
+   "density_excursion": [
+    -0.00154,
+    0.00241
+   ],
+   "mean_torque_nm": -0.0016082872069001417,
+   "options": {
+    "wall_pressure_non_negative": true,
+    "wall_density_prescribed_velocity": true,
+    "wall_pressure": "pair",
+    "precision": "f32"
+   },
+   "frames": {
+    "frame_0_start": {
+     "t_s": 0.0,
+     "liquid": 29000,
+     "inside_housing": 0,
+     "inside_gear": 0,
+     "by_wall": {
+      "x=0": 0,
+      "y=0": 0,
+      "z=0": 0,
+      "x=81": 0,
+      "y=70": 0,
+      "z=20": 0
+     },
+     "depth_over_dp_p0_10_50_90_100": null,
+     "height_mm": null,
+     "speed_mm_s": null,
+     "liquid_neighbours_within_2h": null,
+     "neighbours_not_inside_wall": null,
+     "in_film": 0,
+     "above_mid_plane_liquid": 0,
+     "outside_gear_tip_circle": 0,
+     "deeper_than_half_spacing": 0,
+     "alone": 0,
+     "height_hist_10mm": null,
+     "first_spacing_liquid": 5184,
+     "first_spacing_by_wall": {
+      "x=0": 380,
+      "y=0": 1600,
+      "z=0": 1440,
+      "x=81": 342,
+      "y=70": 0,
+      "z=20": 1422
+     },
+     "gap_to_wall_over_dp_first_spacing": [
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5
+     ],
+     "share_within_0.1dp_of_surface": 0.0,
+     "closest_liquid_to_a_housing_wall_over_dp": 0.5
+    },
+    "frame_w0": {
+     "t_s": 0.10000558989369983,
+     "liquid": 29000,
+     "inside_housing": 0,
+     "inside_gear": 32,
+     "by_wall": {
+      "x=0": 0,
+      "y=0": 0,
+      "z=0": 0,
+      "x=81": 0,
+      "y=70": 0,
+      "z=20": 0
+     },
+     "depth_over_dp_p0_10_50_90_100": null,
+     "height_mm": null,
+     "speed_mm_s": null,
+     "liquid_neighbours_within_2h": null,
+     "neighbours_not_inside_wall": null,
+     "in_film": 0,
+     "above_mid_plane_liquid": 0,
+     "outside_gear_tip_circle": 0,
+     "deeper_than_half_spacing": 0,
+     "alone": 0,
+     "height_hist_10mm": null,
+     "first_spacing_liquid": 5184,
+     "first_spacing_by_wall": {
+      "x=0": 367,
+      "y=0": 1524,
+      "z=0": 1481,
+      "x=81": 330,
+      "y=70": 0,
+      "z=20": 1482
+     },
+     "gap_to_wall_over_dp_first_spacing": [
+      0.4703,
+      0.4945,
+      0.5031,
+      0.5965,
+      0.7682
+     ],
+     "share_within_0.1dp_of_surface": 0.0,
+     "closest_liquid_to_a_housing_wall_over_dp": 0.47
+    },
+    "frame_w1": {
+     "t_s": 1.6079644310605556,
+     "liquid": 28670,
+     "inside_housing": 0,
+     "inside_gear": 0,
+     "by_wall": {
+      "x=0": 0,
+      "y=0": 0,
+      "z=0": 0,
+      "x=81": 0,
+      "y=70": 0,
+      "z=20": 0
+     },
+     "depth_over_dp_p0_10_50_90_100": null,
+     "height_mm": null,
+     "speed_mm_s": null,
+     "liquid_neighbours_within_2h": null,
+     "neighbours_not_inside_wall": null,
+     "in_film": 0,
+     "above_mid_plane_liquid": 0,
+     "outside_gear_tip_circle": 0,
+     "deeper_than_half_spacing": 0,
+     "alone": 0,
+     "height_hist_10mm": null,
+     "first_spacing_liquid": 5364,
+     "first_spacing_by_wall": {
+      "x=0": 282,
+      "y=0": 1510,
+      "z=0": 1491,
+      "x=81": 589,
+      "y=70": 0,
+      "z=20": 1492
+     },
+     "gap_to_wall_over_dp_first_spacing": [
+      0.3386,
+      0.4759,
+      0.6012,
+      0.8899,
+      0.9999
+     ],
+     "share_within_0.1dp_of_surface": 0.0,
+     "closest_liquid_to_a_housing_wall_over_dp": 0.339
+    },
+    "frame_w2": {
+     "t_s": 3.1159232722274113,
+     "liquid": 26951,
+     "inside_housing": 0,
+     "inside_gear": 0,
+     "by_wall": {
+      "x=0": 0,
+      "y=0": 0,
+      "z=0": 0,
+      "x=81": 0,
+      "y=70": 0,
+      "z=20": 0
+     },
+     "depth_over_dp_p0_10_50_90_100": null,
+     "height_mm": null,
+     "speed_mm_s": null,
+     "liquid_neighbours_within_2h": null,
+     "neighbours_not_inside_wall": null,
+     "in_film": 0,
+     "above_mid_plane_liquid": 0,
+     "outside_gear_tip_circle": 0,
+     "deeper_than_half_spacing": 0,
+     "alone": 0,
+     "height_hist_10mm": null,
+     "first_spacing_liquid": 4995,
+     "first_spacing_by_wall": {
+      "x=0": 264,
+      "y=0": 1504,
+      "z=0": 1366,
+      "x=81": 500,
+      "y=70": 0,
+      "z=20": 1361
+     },
+     "gap_to_wall_over_dp_first_spacing": [
+      0.3133,
+      0.4718,
+      0.6467,
+      0.8805,
+      0.9997
+     ],
+     "share_within_0.1dp_of_surface": 0.0,
+     "closest_liquid_to_a_housing_wall_over_dp": 0.313
+    },
+    "frame_1_mid": {
+     "t_s": 3.065929,
+     "liquid": 27012,
+     "inside_housing": 0,
+     "inside_gear": 0,
+     "by_wall": {
+      "x=0": 0,
+      "y=0": 0,
+      "z=0": 0,
+      "x=81": 0,
+      "y=70": 0,
+      "z=20": 0
+     },
+     "depth_over_dp_p0_10_50_90_100": null,
+     "height_mm": null,
+     "speed_mm_s": null,
+     "liquid_neighbours_within_2h": null,
+     "neighbours_not_inside_wall": null,
+     "in_film": 0,
+     "above_mid_plane_liquid": 0,
+     "outside_gear_tip_circle": 0,
+     "deeper_than_half_spacing": 0,
+     "alone": 0,
+     "height_hist_10mm": null,
+     "first_spacing_liquid": 4983,
+     "first_spacing_by_wall": {
+      "x=0": 264,
+      "y=0": 1498,
+      "z=0": 1365,
+      "x=81": 494,
+      "y=70": 0,
+      "z=20": 1362
+     },
+     "gap_to_wall_over_dp_first_spacing": [
+      0.3138,
+      0.4717,
+      0.6436,
+      0.879,
+      0.9996
+     ],
+     "share_within_0.1dp_of_surface": 0.0,
+     "closest_liquid_to_a_housing_wall_over_dp": 0.314
+    },
+    "frame_w3": {
+     "t_s": 4.623882113394267,
+     "liquid": 25741,
+     "inside_housing": 0,
+     "inside_gear": 0,
+     "by_wall": {
+      "x=0": 0,
+      "y=0": 0,
+      "z=0": 0,
+      "x=81": 0,
+      "y=70": 0,
+      "z=20": 0
+     },
+     "depth_over_dp_p0_10_50_90_100": null,
+     "height_mm": null,
+     "speed_mm_s": null,
+     "liquid_neighbours_within_2h": null,
+     "neighbours_not_inside_wall": null,
+     "in_film": 0,
+     "above_mid_plane_liquid": 0,
+     "outside_gear_tip_circle": 0,
+     "deeper_than_half_spacing": 0,
+     "alone": 0,
+     "height_hist_10mm": null,
+     "first_spacing_liquid": 4651,
+     "first_spacing_by_wall": {
+      "x=0": 232,
+      "y=0": 1458,
+      "z=0": 1260,
+      "x=81": 457,
+      "y=70": 0,
+      "z=20": 1244
+     },
+     "gap_to_wall_over_dp_first_spacing": [
+      0.3507,
+      0.4777,
+      0.6584,
+      0.881,
+      0.9994
+     ],
+     "share_within_0.1dp_of_surface": 0.0,
+     "closest_liquid_to_a_housing_wall_over_dp": 0.351
+    },
+    "frame_2_end": {
+     "t_s": 6.131858,
+     "liquid": 24843,
+     "inside_housing": 0,
+     "inside_gear": 0,
+     "by_wall": {
+      "x=0": 0,
+      "y=0": 0,
+      "z=0": 0,
+      "x=81": 0,
+      "y=70": 0,
+      "z=20": 0
+     },
+     "depth_over_dp_p0_10_50_90_100": null,
+     "height_mm": null,
+     "speed_mm_s": null,
+     "liquid_neighbours_within_2h": null,
+     "neighbours_not_inside_wall": null,
+     "in_film": 0,
+     "above_mid_plane_liquid": 0,
+     "outside_gear_tip_circle": 0,
+     "deeper_than_half_spacing": 0,
+     "alone": 0,
+     "height_hist_10mm": null,
+     "first_spacing_liquid": 4478,
+     "first_spacing_by_wall": {
+      "x=0": 218,
+      "y=0": 1441,
+      "z=0": 1180,
+      "x=81": 456,
+      "y=70": 0,
+      "z=20": 1183
+     },
+     "gap_to_wall_over_dp_first_spacing": [
+      0.3761,
+      0.478,
+      0.6676,
+      0.883,
+      0.9999
+     ],
+     "share_within_0.1dp_of_surface": 0.0,
+     "closest_liquid_to_a_housing_wall_over_dp": 0.376
+    }
+   },
+   "against": {
+    "inside_housing": 0,
+    "captured": 3748,
+    "captured_ratio": 1.109,
+    "word": "none inside"
+   }
   }
  },
  "regressions": {
@@ -1694,6 +2027,125 @@
      "verdict": "pass"
     }
    }
+  ],
+  "within_1.25": [
+   {
+    "run": "hydrostatic",
+    "check": "largest pressure error at 0.25, 0.5, 0.75 H",
+    "limit": 0.02,
+    "before": {
+     "value": 0.0063732,
+     "verdict": "pass"
+    },
+    "after": {
+     "value": 0.0063894,
+     "verdict": "pass"
+    }
+   },
+   {
+    "run": "hydrostatic",
+    "check": "fastest particle at rest, m/s",
+    "limit": 0.0099045,
+    "before": {
+     "value": 3.9589e-05,
+     "verdict": "pass"
+    },
+    "after": {
+     "value": 3.9712e-05,
+     "verdict": "pass"
+    }
+   },
+   {
+    "run": "hydrostatic",
+    "check": "particles lost",
+    "limit": 0,
+    "before": {
+     "value": 0,
+     "verdict": "pass"
+    },
+    "after": {
+     "value": 0,
+     "verdict": "pass"
+    }
+   },
+   {
+    "run": "couette",
+    "check": "largest profile error / (omega R1)",
+    "limit": 0.03,
+    "before": {
+     "value": 0.0023134,
+     "verdict": "pass"
+    },
+    "after": {
+     "value": 0.0027538,
+     "verdict": "pass"
+    }
+   },
+   {
+    "run": "couette",
+    "check": "inner torque error",
+    "limit": 0.03,
+    "before": {
+     "value": 0.0052291,
+     "verdict": "pass"
+    },
+    "after": {
+     "value": 0.006253,
+     "verdict": "pass"
+    }
+   },
+   {
+    "run": "couette",
+    "check": "particles lost",
+    "limit": 0,
+    "before": {
+     "value": 0,
+     "verdict": "pass"
+    },
+    "after": {
+     "value": 0,
+     "verdict": "pass"
+    }
+   },
+   {
+    "run": "tank_q55",
+    "check": "integrity checks failed, of 5",
+    "limit": 0,
+    "before": {
+     "value": 0,
+     "verdict": "pass"
+    },
+    "after": {
+     "value": 0,
+     "verdict": "pass"
+    }
+   },
+   {
+    "run": "tank_flood",
+    "check": "integrity checks failed, of 5",
+    "limit": 0,
+    "before": {
+     "value": 0,
+     "verdict": "pass"
+    },
+    "after": {
+     "value": 0,
+     "verdict": "pass"
+    }
+   },
+   {
+    "run": "tank_flood",
+    "check": "verdict at 160 mL/s",
+    "limit": "flooding",
+    "before": {
+     "value": "flooding",
+     "verdict": "pass"
+    },
+    "after": {
+     "value": "flooding",
+     "verdict": "pass"
+    }
+   }
   ]
  },
  "words": {
@@ -1711,7 +2163,7 @@
    "pressure layer": "kept",
    "wall force": "not kept",
    "against the old rule": "lower",
-   "gear": null
+   "gear": "kept"
   }
  },
  "run_seconds": {
@@ -1720,6 +2172,7 @@
   "jet_jet_on_0.03": 77,
   "jet_jet_1.0_0.03": 81,
   "gear_gear+wallnn_1.0_19_6.131858": 1698,
+  "gear_gear+wallnn_1.25_19_6.131858": 1728,
   "jet_jet_1.0_full": 2732,
   "jet_jet_1.25_full": 2752
  }
