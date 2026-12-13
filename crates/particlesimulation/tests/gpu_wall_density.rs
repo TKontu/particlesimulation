@@ -13,6 +13,8 @@ const C0: f64 = 50.0;
 const RHO0: f64 = 1000.0;
 const OMEGA: f64 = 4.0;
 const N: i32 = 6;
+/// Start of the one step: an impulsively started body still rests at t = 0, so a step from 0 would only test resting walls.
+const T: f64 = 1e-12;
 
 struct Setup { fluid: Vec<[f64; 3]>, walls: Vec<[f64; 3]>, groups: Vec<u32>, rho: Vec<f64>, vel: Vec<[f64; 3]>, bodies: Vec<RotatingBody> }
 
@@ -46,6 +48,7 @@ fn rates(gpu: &Gpu, s: &Setup, prm: WcsphParams, by_body: bool) -> (Vec<f64>, Ve
     v.gravity = [0.0; 3];
     v.set_velocities(gpu, &s.vel).unwrap();
     v.record_loads = by_body;
+    v.time_s = T;
     v.step(gpu).unwrap();
     let acc: Vec<[f64; 3]> = v.snapshot(gpu).unwrap().vel.iter().zip(&s.vel).map(|(a, b)| std::array::from_fn(|k| (a[k] - b[k]) / dt)).collect();
     (v.density_rates(gpu).unwrap(), acc)
@@ -55,7 +58,7 @@ fn wall_velocity(s: &Setup, j: usize) -> [f64; 3] {
     let g = s.groups[j] as usize;
     if g == 0 { return [0.0; 3]; }
     let (b, p) = (&s.bodies[g - 1], s.walls[j]);
-    let w = b.angular_velocity(0.0);
+    let w = b.angular_velocity(T);
     let r: [f64; 3] = std::array::from_fn(|k| p[k] - b.origin_m[k]);
     [w[1] * r[2] - w[2] * r[1], w[2] * r[0] - w[0] * r[2], w[0] * r[1] - w[1] * r[0]]
 }
@@ -89,6 +92,8 @@ fn gpu_density_at_walls_rises_as_the_spacing_closes() {
     let gpu = Gpu::new(0).unwrap();
     for moving in [false, true] {
         let s = setup(moving);
+        let fastest = (0..s.walls.len()).map(|j| wall_velocity(&s, j)[1].abs()).fold(0.0, f64::max);
+        assert!(if moving { fastest > 0.03 } else { fastest == 0.0 }, "moving {moving}: normal wall speed {fastest}");
         for rule in [WallVelocity::Mirror, WallVelocity::Shepard, WallVelocity::Extrapolated] {
             for wall_pressure in [WallPressure::Pair, WallPressure::Adami] {
                 for precision in [Precision::F64, Precision::F32] {
@@ -139,5 +144,58 @@ fn gpu_pressure_jump_stays_and_rest_is_unchanged() {
         let (on, off) = (rates(&gpu, &s, prm(true), false).0, rates(&gpu, &s, prm(false), false).0);
         assert!(on.iter().all(|r| r.abs() > 1.0), "the jump acts");
         assert_eq!(on, off);
+    }
+}
+
+/// Fluid at several heights below and at its normal place, shifted along the wall, with normal velocities of both signs, some
+/// smaller than those of the turning walls: pairs inside and outside one spacing, closing and opening.
+fn near_setup(moving: bool) -> Setup {
+    let mut s = setup(moving);
+    for (i, (p, u)) in s.fluid.iter_mut().zip(&mut s.vel).enumerate() {
+        p[0] += 0.2 * DP;
+        p[1] = [0.5, 0.3, 0.15, 0.05][i % 4] * DP;
+        *u = [0.05, [-1.0, 0.6, -0.004, 0.004, -0.2][i % 5], -0.04];
+    }
+    s
+}
+
+/// M1-055: with a distance set, a closing pair within it gains density by the old rule and every other wall pair by the M1-047
+/// rule. Fluid pairs are the same with and without it, so the difference of the two device rates is that of the host rule.
+#[test]
+fn gpu_closing_pairs_near_the_wall_keep_the_ghost_velocity() {
+    let gpu = Gpu::new(0).unwrap();
+    for moving in [false, true] {
+        let s = near_setup(moving);
+        for rule in [WallVelocity::Mirror, WallVelocity::Shepard, WallVelocity::Extrapolated] {
+            for (precision, tol) in [(Precision::F64, 1e-9), (Precision::F32, 1e-5)] {
+                for by_body in [false, true] {
+                    if by_body && !moving { continue; }
+                    for spacings in [1.0, 1.25] {
+                        let base = WcsphParams { wall_velocity: rule, precision, wall_density_prescribed_velocity: true, ..Default::default() };
+                        let near = WcsphParams { wall_density_ghost_within_spacings: spacings, ..base.clone() };
+                        let what = format!("moving {moving}, {rule:?}, {precision:?}, per body {by_body}, within {spacings}");
+                        let ((r0, a0), (r1, a1)) = (rates(&gpu, &s, base, by_body), rates(&gpu, &s, near, by_body));
+                        assert_eq!(a0, a1, "{what}: the forces do not change");
+                        let scale = r0.iter().fold(0.0f64, |m, r| m.max(r.abs()));
+                        let (mut inside, mut opening, mut by_wall_speed) = (0, 0, 0);
+                        for i in 0..s.fluid.len() {
+                            let host: f64 = (0..s.walls.len()).map(|j| {
+                                let d: [f64; 3] = std::array::from_fn(|k| s.walls[j][k] - s.fluid[i][k]);
+                                let (vw, g) = (wall_velocity(&s, j), ghost(&s, rule, i, j));
+                                let un = |u: [f64; 3]| (0..3).map(|k| u[k] * d[k]).sum::<f64>();
+                                if d.iter().map(|x| x * x).sum::<f64>().sqrt() < spacings * DP {
+                                    if un(s.vel[i]) > un(vw) { inside += 1; } else { opening += 1; }
+                                    if (un(s.vel[i]) > un(vw)) != (un(s.vel[i]) > 0.0) { by_wall_speed += 1; }
+                                }
+                                let rate = |near| wall_pair_density_rate(s.rho[i], s.vel[i], wall_density_velocity_near(true, near, s.vel[i], vw, g, d), d, DP.powi(3), H, C0, 0.0);
+                                rate(spacings * DP) - rate(0.0)
+                            }).sum();
+                            assert!((r1[i] - r0[i] - host).abs() < tol * scale, "{what}: particle {i} gains {} kg/m3/s more, the host rule says {host}", r1[i] - r0[i]);
+                        }
+                        assert!(inside > 5 && opening > 5 && (by_wall_speed > 0) == moving, "{what}: {inside} closing, {opening} opening, {by_wall_speed} decided by the wall's speed");
+                    }
+                }
+            }
+        }
     }
 }
