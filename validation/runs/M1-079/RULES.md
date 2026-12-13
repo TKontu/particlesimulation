@@ -57,3 +57,9 @@ Wall particles are judged by the same limits. They are the yardstick: a candidat
 This says nothing about flow, stability or no-slip. It is a necessary test, not a sufficient one. The recommendation may also use cost, moving bodies and edges; then it says so.
 
 ## Notes added later
+
+- 2026-12-13, after the first numbers. No limit and no place, distance or model of the list was changed.
+  - The reference first missed its own limit at one point (1.9e-4 G0 against 1e-4) and was given more directions; now 2.1e-5.
+  - The fields that the maps read come from a table 0.1 spacings wide, off by up to 1.7e-4 in S and 7e-5 G0. This is not the reference.
+  - The flat triangles are evaluated as the solid they enclose, with the ray formula. So the errors shown for the semi-analytic form are those of the facets only, not of a quadrature on them. At the disk 24 places per distance were used for it, elsewhere 96.
+  - Added, reported only: the exact-wall map in 32-node cells, and a flat wall moved back to make up for the early start of the density maps.
