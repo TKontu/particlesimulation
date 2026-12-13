@@ -132,7 +132,7 @@ Schedule each spike when its inputs exist and its result would change an upcomin
 ### C6 — Licensing and attribution
 - [x] [M1-070 licence check, manifest and audit](backlog/items/M1-070.md) (R25, PR #153 and PR #154 merged)
 - [x] [M1-071 own input files for the DualSPHysics runs](backlog/items/M1-071.md) (R25, PR #159 merged)
-- [ ] [M1-075 no copyrighted content from publications](backlog/items/M1-075.md) (R26/A4)
+- [x] [M1-075 no copyrighted content from publications](backlog/items/M1-075.md) (R26, PR #169 merged; two questions to the operator)
 - [x] Attribution file for adapted MIT/Apache code (THIRD_PARTY_NOTICES)
 - [ ] Rule: no code copied from LGPL sources; reference-solver use only
 
