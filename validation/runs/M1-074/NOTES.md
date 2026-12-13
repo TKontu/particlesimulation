@@ -94,7 +94,7 @@ The first three are small at our densities; the diffusion near walls and the tim
 
 ## Seen
 
-`validation/runs/M1-074/summary.json` (all checks), `checks.png`, `ring_start.json`, `premise.json`, `same_kernels.json`; solver code 01bbca6. After the checks main was merged in (M1-072): the profile now also refuses its option `no_shift_at_walls`, and the kernels of the profile compile to the same code as in the checks. Raw output is not tracked.
+`validation/runs/M1-074/summary.json` (all checks), `checks.png`, `ring_start.json`, `premise.json`, `same_kernels.json`; solver code 01bbca6. After the checks main was merged in (M1-072 and M1-073; the latter changed no kernel): the profile now also refuses its option `no_shift_at_walls`, and the kernels of the profile compile to the same code as in the checks. Raw output is not tracked.
 
 ## For the planner
 
