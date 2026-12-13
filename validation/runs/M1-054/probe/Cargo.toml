@@ -1,0 +1,20 @@
+# M1-054 evidence tools, not part of the product. torque.rs: the torque terms on the inner Couette cylinder. main.rs: runs a tank_drain case with the unmodified library until the solver stops and looks back at the particle that was too fast first.
+[package]
+name = "m1054-probe"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "m1054-probe"
+path = "main.rs"
+
+[[bin]]
+name = "m1054-torque"
+path = "torque.rs"
+
+[dependencies]
+particlesimulation = { path = "../../../../crates/particlesimulation" }
+serde_json = "1"
+
+[workspace]
