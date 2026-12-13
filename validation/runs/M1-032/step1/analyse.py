@@ -5,7 +5,7 @@ Usage: analyse.py --collect RAW   raw folders of run.sh -> sets/ (records unchan
        analyse.py                 sets/ -> comparison_{AB,AC,BC}.json/.md, summary.json, tables.md
        analyse.py --check         sets with known answers
 """
-import csv, gzip, io, itertools, json, shutil, sys, tempfile
+import csv, gzip, io, itertools, json, re, shutil, sys, tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -90,18 +90,20 @@ def still(path):
 
 
 def stops(sets):
-    """Stopped runs; steps and time of a dam break come from its history (one row per step)."""
+    """Stopped runs; the step comes from the solver's message, the last sample of a dam break from its history."""
     out = []
     for n, d in sets.items():
         _, runs = cmp.load(d / "setting.json")
         for r, e in runs.items():
             if e["state"] == "stopped":
                 x = {"set": n, "run": r, "reason": e["reason"], "wall_s": e.get("cost", {}).get("wall_s")}
+                if at := re.search(r"at step (\d+)", e["reason"]):
+                    x["steps"] = int(at[1])
                 h = d / e["entry"].get("history", "none")
                 if h.is_file():
                     with gzip.open(h, "rt") as f:
                         t = [float(row[0]) for row in itertools.islice(csv.reader(f), 1, None)]
-                    x.update(last_sample_s=t[-1], rows=len(t))
+                    x["last_sample_s"] = t[-1]
                 out.append(x)
     return out
 
@@ -142,7 +144,7 @@ def tables(res, pairs):
         L.append(f"| {NAMES[k]} | {'-' if e is None else f'{100 * e:.2f} %'} | {mm(r[v]['value'])} | **{word}** | {mm(r.get('largest_speed_last_0.25_s'))} | {cmp.num(r[n]['value'])} |")
     L += ["", "## Cost", "", "| run | A steps | B steps | C steps | A wall s | B wall s | C wall s | A ms/step | B ms/step | C ms/step |", "| --- |" + " --- |" * 9]
     rows = {"A": {c["run"]: c["before"] for c in pairs["AB"]["cost"]}, "B": {c["run"]: c["after"] for c in pairs["AB"]["cost"]}, "C": {c["run"]: c["after"] for c in pairs["AC"]["cost"]}}
-    count = {(x["set"], x["run"]): x.get("rows") for x in res["stopped_runs"]}
+    count = {(x["set"], x["run"]): x.get("steps") for x in res["stopped_runs"]}
     for run in rows["A"]:
         steps = {k: rows[k][run].get("steps") or count.get((k, run)) for k in rows}
         wall = {k: rows[k][run].get("wall_s") for k in rows}
