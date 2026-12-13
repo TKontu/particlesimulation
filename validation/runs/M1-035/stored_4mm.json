@@ -10,6 +10,7 @@
    "spacing_mm": 4.0,
    "status": "does not count",
    "reasons": [
+    "the record does not say how much liquid is inside the housing walls",
     "it ends at 0.15 s, before the window of 1 to 3 s is over",
     "4 mm is not a spacing of the rules"
    ],
@@ -25,7 +26,8 @@
     "inside_at_end_particles": {
      "disk": 0,
      "collector_tank": 0
-    }
+    },
+    "inside_housing_walls_at_end": null
    }
   },
   {
@@ -34,6 +36,7 @@
    "spacing_mm": 4.0,
    "status": "does not count",
    "reasons": [
+    "the record does not say how much liquid is inside the housing walls",
     "it ends at 0.15 s, before the window of 1 to 3 s is over",
     "4 mm is not a spacing of the rules"
    ],
@@ -55,7 +58,8 @@
     "inside_at_end_particles": {
      "disk": 0,
      "collector_tank": 0
-    }
+    },
+    "inside_housing_walls_at_end": null
    }
   },
   {
@@ -64,6 +68,7 @@
    "spacing_mm": 4.0,
    "status": "does not count",
    "reasons": [
+    "the record does not say how much liquid is inside the housing walls",
     "it ends at 0.1 s, before the window of 1 to 3 s is over",
     "4 mm is not a spacing of the rules"
    ],
@@ -79,7 +84,8 @@
     "inside_at_end_particles": {
      "disk": 0,
      "collector_tank": 0
-    }
+    },
+    "inside_housing_walls_at_end": null
    }
   },
   {
@@ -88,6 +94,7 @@
    "spacing_mm": 4.0,
    "status": "does not count",
    "reasons": [
+    "the record does not say how much liquid is inside the housing walls",
     "it ends at 0.15 s, before the window of 1 to 3 s is over",
     "4 mm is not a spacing of the rules"
    ],
@@ -109,7 +116,8 @@
     "inside_at_end_particles": {
      "disk": 0,
      "collector_tank": 0
-    }
+    },
+    "inside_housing_walls_at_end": null
    }
   },
   {
@@ -119,6 +127,7 @@
    "status": "does not count",
    "reasons": [
     "the run stopped: max |u| = 10.339695494323212 m/s exceeds 0.1 c0 = 10 m/s at step 7100; first exceeding particle 16539 at step 7062: sound speed assumption broken",
+    "the record does not say how much liquid is inside the housing walls",
     "it ends at 0.09614 s, before the window of 1 to 3 s is over",
     "4 mm is not a spacing of the rules"
    ],
@@ -136,7 +145,8 @@
     "inside_at_end_particles": {
      "disk": 0,
      "collector_tank": 0
-    }
+    },
+    "inside_housing_walls_at_end": null
    }
   },
   {
@@ -145,6 +155,7 @@
    "spacing_mm": 4.0,
    "status": "does not count",
    "reasons": [
+    "the record does not say how much liquid is inside the housing walls",
     "it ends at 0.5 s, before the window of 1 to 3 s is over",
     "4 mm is not a spacing of the rules"
    ],
@@ -160,7 +171,8 @@
     "inside_at_end_particles": {
      "disk": 0,
      "collector_tank": 0
-    }
+    },
+    "inside_housing_walls_at_end": null
    }
   },
   {
@@ -169,6 +181,7 @@
    "spacing_mm": 4.0,
    "status": "does not count",
    "reasons": [
+    "the record does not say how much liquid is inside the housing walls",
     "not the operating point of the rules: window bottom above axis -90.4 instead of 20; window top above axis -70.4 instead of 115",
     "it ends at 0.3 s, before the window of 1 to 3 s is over",
     "4 mm is not a spacing of the rules"
@@ -185,7 +198,8 @@
     "inside_at_end_particles": {
      "disk": 0,
      "collector_tank": 0
-    }
+    },
+    "inside_housing_walls_at_end": null
    }
   },
   {
@@ -194,6 +208,7 @@
    "spacing_mm": 4.0,
    "status": "does not count",
    "reasons": [
+    "the record does not say how much liquid is inside the housing walls",
     "it ends at 0.15 s, before the window of 1 to 3 s is over",
     "4 mm is not a spacing of the rules"
    ],
@@ -209,7 +224,8 @@
     "inside_at_end_particles": {
      "disk": 0,
      "collector_tank": 0
-    }
+    },
+    "inside_housing_walls_at_end": null
    }
   },
   {
@@ -218,6 +234,7 @@
    "spacing_mm": 4.0,
    "status": "does not count",
    "reasons": [
+    "the record does not say how much liquid is inside the housing walls",
     "it ends at 0.15 s, before the window of 1 to 3 s is over",
     "4 mm is not a spacing of the rules"
    ],
@@ -233,7 +250,8 @@
     "inside_at_end_particles": {
      "disk": 0,
      "collector_tank": 0
-    }
+    },
+    "inside_housing_walls_at_end": null
    }
   }
  ],
@@ -246,10 +264,10 @@
  "assumptions": {
   "count between rows": "the count at a block edge is interpolated linearly between two rows of the series (one row every readback)",
   "level": "the mean level of a half is the plain mean of the near_wall rows in it",
-  "housing": "a particle has left the housing when it is beyond the outer edge of the wall particles (max_escaped); liquid inside the housing walls is not in the record",
+  "housing": "a particle has left the housing when it is beyond the outer edge of the wall particles (max_escaped); liquid inside the housing walls has a limit of its own, see 'inside'",
   "ledger": "a doubled particle id, or a count in the ledger that differs from the last row of the series, also counts as a ledger that does not close",
   "holes": "a series with a gap longer than 1.5 readback intervals does not count",
-  "inside": "the 1 % is taken of the liquid counted in the window used for the flow; a run that gives no flow is held against all it counted; liquid inside the disk is reported, not limited",
+  "inside": "the tank with its walls and the housing walls may each hold 1 %; a record without the housing walls does not count; the 1 % is taken of the liquid counted in the window used for the flow; a run that gives no flow is held against all it counted; liquid inside the disk is reported, not limited",
   "window choice": "a run that is steady over 1-3 s is judged there even if it goes on to 5 s",
   "revision": "runs or resumes with different code revisions are named, not refused",
   "U_exp": "14.2 mL/s as printed in the rules (the root sum of squares is 14.24)",

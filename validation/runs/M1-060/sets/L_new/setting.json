@@ -1,0 +1,34 @@
+{
+ "name": "L_new",
+ "options": {
+  "riemann_dissipation_limiter": true,
+  "density_diffusion_delta": 0.0,
+  "particle_shifting": 0.0,
+  "wall_pressure": "pair",
+  "wall_acceleration_pressure": false,
+  "wall_pressure_non_negative": false,
+  "tensile_pressure_floor_pa": null,
+  "wall_density_prescribed_velocity": false
+ },
+ "new_order": true,
+ "smoke": false,
+ "binary_sha256": "fb0796abedd1bc4a8615334681e6f0ee277d4b0f167c8f4bc5f2d280e069518d",
+ "runs": [
+  {
+   "run": "hydrostatic",
+   "record": "hydrostatic.json"
+  },
+  {
+   "run": "couette",
+   "record": "couette.json"
+  },
+  {
+   "run": "tank_q55",
+   "record": "tank_q55.json"
+  },
+  {
+   "run": "tank_flood",
+   "record": "tank_flood.json"
+  }
+ ]
+}

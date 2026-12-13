@@ -1,0 +1,115 @@
+{
+ "couette": {
+  "couette_050_6mm": {
+   "spacing_mm": 0.5,
+   "length_mm": 6.0,
+   "steps": 10667,
+   "samples": 72,
+   "window_s": [
+    0.19999062529295958,
+    0.2998312552732727
+   ],
+   "viscous_share": 0.953758461253734,
+   "dissipation_share": 0.00011085870771913141,
+   "mean_pressure_share": -1.3473935792827232e-07,
+   "total_share": 0.9538691852220959,
+   "error_E": 0.04624153874626602,
+   "halves_differ_by": 1.146909296445564e-05,
+   "largest_difference_to_solver_over_analytic": 3.390728053969081e-14,
+   "counts": true,
+   "shear_in_liquid": 0.9969757022359572,
+   "viscosity_in_liquid": 0.9566516607322544,
+   "kernel_sum_on_positions": [
+    0.9566208167160526,
+    0.9565246036133702,
+    0.9564542954943511
+   ],
+   "fluid_particles": 45240,
+   "wall_particles": 13572,
+   "device_memory_mb_after_allocation": 69.206016,
+   "wall_time_s": 327.877257012
+  },
+  "couette_050": {
+   "spacing_mm": 0.5,
+   "length_mm": 5.0,
+   "steps": 10667,
+   "samples": 72,
+   "window_s": [
+    0.19999062529295958,
+    0.2998312552732727
+   ],
+   "viscous_share": 0.9537584612537324,
+   "dissipation_share": 0.00011085870771913152,
+   "mean_pressure_share": -1.3473935792825845e-07,
+   "total_share": 0.9538691852220959,
+   "error_E": 0.046241538746267574,
+   "halves_differ_by": 1.1469092962790306e-05,
+   "largest_difference_to_solver_over_analytic": 2.8212928082643498e-14,
+   "counts": true,
+   "shear_in_liquid": 0.9969757022344952,
+   "viscosity_in_liquid": 0.9566516607336557,
+   "kernel_sum_on_positions": [
+    0.9565369706455383,
+    0.956573024517334,
+    0.9566057627468777
+   ],
+   "fluid_particles": 37700,
+   "wall_particles": 11310,
+   "device_memory_mb_after_allocation": 69.206016,
+   "wall_time_s": 257.71660539
+  },
+  "couette_025": {
+   "spacing_mm": 0.25,
+   "length_mm": 5.0,
+   "steps": 42667,
+   "samples": 72,
+   "window_s": [
+    0.1999953125366208,
+    0.2998382825134179
+   ],
+   "viscous_share": 0.9554046089687663,
+   "dissipation_share": 2.8118277802109195e-05,
+   "mean_pressure_share": -3.4929150599461444e-07,
+   "total_share": 0.9554323779550646,
+   "error_E": 0.04459539103123367,
+   "halves_differ_by": 7.110391617271006e-06,
+   "largest_difference_to_solver_over_analytic": 9.654515756721123e-14,
+   "counts": true,
+   "shear_in_liquid": 0.9989408002118484,
+   "viscosity_in_liquid": 0.9564176463371511,
+   "kernel_sum_on_positions": [
+    0.9563874035683947,
+    0.9563759226137559,
+    0.956396101329118
+   ],
+   "fluid_particles": 301600,
+   "wall_particles": 45240,
+   "device_memory_mb_after_allocation": 270.532608,
+   "wall_time_s": 8280.759374414
+  }
+ },
+ "length_changes_viscous_share_by": 1.5543122344752192e-15,
+ "all_count": true,
+ "error_ratio_025_over_050": 0.9644011042957177,
+ "verdict_spacing": "does not close",
+ "verdict_place": "in the liquid",
+ "tank_160_ml_s_at_18_m_s": {
+  "tank_default": {
+   "stopped": true,
+   "reason": "error: max |u| = 1.9022924769874954 m/s exceeds 0.1 c0 = 1.8 m/s at step 11600; first exceeding particle 13676 at step 11595: sound speed assumption broken",
+   "passes": false
+  },
+  "tank_LSF": {
+   "stopped": false,
+   "verdict": "flooding",
+   "integrity": true,
+   "steps": 20000,
+   "t_s": 0.7575757575757576,
+   "flooded_at_s": 0.7575757575757576,
+   "passes": true,
+   "passed_0.099_s": true,
+   "wall_time_s": 143.653152148,
+   "peak_memory_mb": 102.760448
+  }
+ }
+}

@@ -1,0 +1,60 @@
+{
+ "note": "LLM-built. 4 mm splash case and scheme of M1-063, program before and after the change, same card. No flow is derived from it.",
+ "pass": true,
+ "revision_old": "ffc5f5d764bca675b245fc8d0907cadf5b62e8ea",
+ "revision_new": "2dccf16c0b1f14984b053f55e15c557d54c4f086",
+ "device": "NVIDIA RTX A2000 12GB",
+ "end_time_s": 0.15,
+ "steps": 11000,
+ "liquid_particles": 41510,
+ "spacing_m": 0.004,
+ "fluid_inside_housing_walls_end": {
+  "deeper_than_spacing": 0,
+  "inside": 0,
+  "max_depth_m": 0.0
+ },
+ "fluid_inside_bodies_end": [
+  {
+   "deeper_than_spacing": 0,
+   "inside": 0,
+   "label": "disk"
+  },
+  {
+   "deeper_than_spacing": 0,
+   "inside": 0,
+   "label": "collector_tank"
+  }
+ ],
+ "values_compared": 8418,
+ "different_as_allowed": [
+  ".code_revision",
+  ".scene.circulation.particle_steps_per_s",
+  ".scene.performance.elapsed_s",
+  ".scene.performance.peak_device_memory_mib",
+  ".scene.performance.steps_per_s",
+  ".scene.saved_states.kept[0]",
+  ".scene.saved_states.kept[1]",
+  ".scene.saved_states.seconds_per_save_max",
+  ".scene.saved_states.seconds_per_save_mean",
+  ".unix_time_s"
+ ],
+ "different_but_should_not": [],
+ "only_in_new": [
+  ".scene.fluid_inside_housing_walls_end.deeper_than_spacing",
+  ".scene.fluid_inside_housing_walls_end.inside",
+  ".scene.fluid_inside_housing_walls_end.max_depth_m"
+ ],
+ "only_in_old": [],
+ "frames_equal": {
+  "frame_0.csv": true,
+  "frame_1.csv": true,
+  "frame_2.csv": true,
+  "frame_3.csv": true,
+  "frame_4.csv": true
+ },
+ "final_state_equal": true,
+ "run_time_s": {
+  "old": 342.8,
+  "new": 310.8
+ }
+}

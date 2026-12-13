@@ -195,6 +195,10 @@ pub struct Housing {
 
 impl Housing {
     pub fn contains_solid(&self, p: [f64; 3]) -> bool { (0..3).any(|d| p[d] < 0.0 || p[d] > self.size_m[d]) }
+    /// How deep a point lies in the housing walls: its distance to the interior, 0 for a point of the interior.
+    pub fn depth_in_walls(&self, p: [f64; 3]) -> f64 {
+        (0..3).map(|d| (-p[d]).max(p[d] - self.size_m[d]).max(0.0).powi(2)).sum::<f64>().sqrt()
+    }
     /// Distance from an interior point to the nearest housing wall surface.
     pub fn interior_distance(&self, p: [f64; 3]) -> f64 { (0..3).map(|d| p[d].min(self.size_m[d] - p[d])).fold(f64::INFINITY, f64::min) }
 }

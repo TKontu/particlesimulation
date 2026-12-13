@@ -106,6 +106,9 @@ fn gpu_window_flow_is_counted_and_returned() {
     assert!(counted > 300 && returned > counted / 2 && returned <= counted && n(&l["active"]) + counted == n0 + returned, "{l}");
     assert_eq!(n(&l["next_id"]), n0 + returned, "every returned particle has a new id");
     assert_eq!(r["fluid_inside_bodies_end"][0]["inside"], 0, "liquid in the tank");
+    let w = &r["fluid_inside_housing_walls_end"];
+    println!("inside the housing walls: {w}");
+    assert!(w["inside"].is_u64() && w["deeper_than_spacing"].as_u64() <= w["inside"].as_u64() && w["max_depth_m"].is_f64(), "{w}");
     // Every readback: never more returned than counted.
     for row in k["series"].as_array().unwrap() { assert!(row[2].as_f64() <= row[1].as_f64(), "{row}"); }
     // Counting only: the same case without the return loses what it counts.

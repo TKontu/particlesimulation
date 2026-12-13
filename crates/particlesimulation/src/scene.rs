@@ -327,6 +327,19 @@ impl SceneCase {
         }).collect()
     }
 
+    /// Liquid inside the housing walls, measured from the stated housing size: particles, those deeper than one spacing, greatest depth.
+    /// Report only; it takes no part in the pass or fail of a run.
+    fn inside_housing_walls(&self, fluid: &[[f64; 3]]) -> serde_json::Value {
+        let (mut inside, mut deeper, mut max) = (0usize, 0usize, 0.0f64);
+        for p in fluid.iter().filter(|p| self.housing.contains_solid(**p)) {
+            let depth = self.housing.depth_in_walls(*p);
+            inside += 1;
+            deeper += (depth > self.spacing_m) as usize;
+            max = max.max(depth);
+        }
+        json!({"inside": inside, "deeper_than_spacing": deeper, "max_depth_m": max})
+    }
+
     /// Check of the state at rest from both sides of every wall: no liquid in a solid (for a box body its hollow inside
     /// counts as solid), no wall particle on the liquid side, the smallest distance between liquid and each surface, and the level.
     pub fn rest_check(&self, st: &LatticeState) -> serde_json::Value {
@@ -625,6 +638,7 @@ pub fn run_with(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: O
         "body_poses": pose,
         "housing_max_displacement_m": housing_err,
         "fluid_inside_bodies_end": inside.iter().zip(&case.bodies).map(|(x, b)| json!({"label": b.label, "inside": x.0, "deeper_than_spacing": x.1})).collect::<Vec<_>>(),
+        "fluid_inside_housing_walls_end": case.inside_housing_walls(&snap.pos),
         "history_columns": ["t_s", "max_u_m_s", "moving_bodies_force_n", "housing_force_n"],
         "history": log.history.chunks_exact(8).map(|r| json!([r[0], r[1], r[2..5], r[5..8]])).collect::<Vec<_>>(),
         "performance": {"neighbour_lists": solver.timers.neighbour_lists, "neighbour_pool": solver.timers.neighbour_pool.map(|mut u| {
@@ -734,6 +748,39 @@ mod tests {
             bad.fluid.push(p);
             assert_eq!(c.rest_check(&bad)["ok"], false, "{p:?}");
         }
+    }
+
+    /// M1-067: liquid in the housing walls is counted at the end of a run, with its depth behind a face, an edge and a corner.
+    #[test]
+    fn liquid_inside_the_housing_walls_is_counted_with_its_depth() {
+        let c = splash();
+        let ([x, y, z], dp) = (c.housing.size_m, c.spacing_m);
+        let check = |fluid: &[[f64; 3]], inside: u64, deeper: u64, depth: f64| {
+            let r = c.inside_housing_walls(fluid);
+            assert_eq!((r["inside"].as_u64(), r["deeper_than_spacing"].as_u64()), (Some(inside), Some(deeper)), "{r}");
+            assert!((r["max_depth_m"].as_f64().unwrap() - depth).abs() < 1e-12, "{r} instead of {depth}");
+        };
+        // The liquid at rest, the middle, points on the surface, and one in the disk: none is in a housing wall.
+        check(&c.initial_state().unwrap().fluid, 0, 0, 0.0);
+        let clean = [[0.5 * x, 0.5 * y, 0.5 * z], [0.0, 0.0, 0.0], [x, y, z], c.bodies[0].shape.centre()];
+        check(&clean, 0, 0, 0.0);
+        // Each of the six faces.
+        for d in 0..3 {
+            for (wall, out) in [(0.0, -1.0), (c.housing.size_m[d], 1.0)] {
+                let mut p = clean[0];
+                p[d] = wall + out * 0.5 * dp;
+                check(&[p], 1, 0, 0.5 * dp);
+                p[d] = wall + out * 1.5 * dp;
+                check(&[p], 1, 1, 1.5 * dp);
+            }
+        }
+        // Edge 3-4-5 and corner 1-2-2: the straight distance to the edge or corner, not the largest part of it.
+        let u = 0.3 * dp;
+        check(&[[-3.0 * u, y + 4.0 * u, 0.5 * z]], 1, 1, 5.0 * u);
+        check(&[[x + u, -2.0 * u, z + 2.0 * u]], 1, 0, 3.0 * u);
+        // All together: only what is in a wall counts, and the deepest gives the depth.
+        let mixed = [clean[0], [-0.5 * dp, 0.5 * y, 0.5 * z], clean[3], [-3.0 * u, y + 4.0 * u, 0.5 * z], [x + u, -2.0 * u, z + 2.0 * u], [0.5 * x, y + 1.2 * dp, 0.5 * z]];
+        check(&mixed, 4, 2, 1.5 * dp);
     }
 
     /// M1-056: every wall particle of the splash case has a unit normal that points to the liquid side.

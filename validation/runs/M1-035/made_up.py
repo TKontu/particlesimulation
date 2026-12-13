@@ -39,6 +39,7 @@ def record(case, q=177.5, end=3.0, level=((99, 75.0),), tests_at=3, drop=3.0):
     return dict(made_up="made-up record, no simulation", case=c, code_revision="made-up", scene=dict(
         steps=steps, steps_done=steps, dt_s=DT, end_time_s=times[-1], max_speed_m_s=9.0, guard_speed_m_s=10.0, acceptance={"pass": True},
         fluid_inside_bodies_end=[dict(label="disk", inside=0), dict(label="collector_tank", inside=0)],
+        fluid_inside_housing_walls_end=dict(inside=0, deeper_than_spacing=0, max_depth_m=0.0),
         circulation=dict(ledger=ledger, ledger_closes_every_step=True, ids_unique=True, stopped=None,
                          series=[[t, k, k if back else 0.0, 1e5, 0.0, 1.0, 1.0] for t, k in zip(times, counted)], levels=[[t, [v * 1e-3, 0.078]] for t, v in zip(times, near)])))
 
