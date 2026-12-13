@@ -6,8 +6,8 @@ LLM-built (R25/A43 executor, item M1-066), not expert-reviewed. No simulation wa
 
 - `verdict.py` turns the run records into flow, steadiness, uncertainties and one of the three words of the [rules](../M1-050/RULES.md). [RUNPLAN.md](RUNPLAN.md) says how to run M1-035.
 - **The other housing size cannot run at 3 mm:** the solver refuses the case. The planner decided that this test runs at 2 mm ([rules](../M1-050/RULES.md), Changes, 2026-12-13).
-- Nine stored 4 mm records: each "does not count", with its reasons. seen: [stored_4mm.json](stored_4mm.json). The killed and resumed run and the continued run read the same as the one that never stopped.
-- 37 tests on made-up records. `broken_versions.py` breaks the program in 67 places, one at a time; the tests catch all 67.
+- Nine stored 4 mm records: each "does not count", with its reasons. Read again on 2026-12-13 (M1-067): still so, now also because they do not say how much oil is inside the housing walls. seen: [stored_4mm.json](stored_4mm.json). The killed and resumed run and the continued run read the same as the one that never stopped.
+- 42 tests on made-up records. `broken_versions.py` breaks the program in 76 places, one at a time; the tests catch all 76.
 
 ```sh
 python3 validation/runs/M1-035/test_verdict.py
@@ -26,11 +26,12 @@ Fields of the record under `scene`; `c` is `scene.circulation`, `case` is at the
 | ledger on every step | `c.ledger_closes_every_step`, `c.ledger` (`max_abs_residual`, `steps_not_closing`, `steps_checked`), `c.ids_unique` |
 | pool never empty | `c.ledger.emit_deficit`; in practice the solver ends with an error and writes no record, so the run is missing |
 | liquid inside the tank or its walls at the end | `fluid_inside_bodies_end`, the tank: everything inside its outline |
-| no particle leaves the housing | `c.ledger.max_escaped`, **only in part:** it counts beyond the outer edge of the wall particles, three spacings outside the housing |
+| no particle leaves the housing | `c.ledger.max_escaped`: beyond the outer edge of the wall particles, three spacings outside the housing |
+| liquid inside the housing walls at the end | `fluid_inside_housing_walls_end.inside`, since [M1-067](../M1-067/NOTES.md); a record without it does not count |
 | a run that stops | `c.stopped`, `steps_done` |
 | same geometry, scheme, sound speed | `case` |
 
-**Missing:** liquid stuck inside the housing walls. Smallest change: at the end of the run, count the liquid for which `housing.contains_solid` is true. The function exists.
+No field is missing any more.
 
 Saving, resuming and a later end work together as the README says, by the code and the M1-063 records. A run writes its record only at its end. So the plan ends the first leg at 0.3 s to have something to look at.
 
