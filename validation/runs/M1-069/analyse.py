@@ -142,11 +142,14 @@ for rows, disk, c, col, name, extra in ((r0, d0, c0, GREY, "without", None), (r1
     ax[0].plot(1e3 * rows[:, 0], rows[:, 1:4].max(1), color=col, lw=2, label=name)
     avg = np.convolve(disk[:, 1], np.ones(8) / 8, "valid")
     ax[1].plot(1e3 * np.convolve(disk[:, 0], np.ones(8) / 8, "valid"), avg, color=col, lw=2, label=name)
-    if c is not None: ax[2].plot(1e3 * c[::50, 0], c[::50, 1], color=col, lw=2, label=name)
+    if c is not None: ax[2].plot(1e3 * c[::50, 0], c[::50, 1], color=col, lw=2, label=name, clip_on=False, zorder=3)
 ax[0].axhline(LIMIT, color=INK, lw=1, ls=":")
-ax[0].text(2, LIMIT + 0.01, "limit", va="bottom")
+ax[0].text(2, LIMIT + 0.01, "limit 0.5", va="bottom")
 ax[0].set(title="Splash, 4 mm: deepest oil in a wall", xlabel="time [ms]", ylabel="depth [spacings]", ylim=(0, None))
 ax[1].set(title="Splash, 4 mm: torque on the disk (pair forces)", xlabel="time [ms]", ylabel="torque [N m]", ylim=(0, None))
 ax[2].set(title="Jet, 5 mm: particles beyond the plate", xlabel="time [ms]", ylabel="particles", ylim=(0, None))
-ax[0].legend(frameon=False, loc="lower right")
+if on["stopped"]:
+    for a, y in ((ax[0], r1[-1, 1:4].max()), (ax[1], np.convolve(d1[:, 1], np.ones(8) / 8, "valid")[-1])):
+        a.plot(1e3 * on["end_time_s"], y, "x", color=BLUE, ms=10, mew=3, label="run stopped")
+ax[1].legend(frameon=False, loc="lower right")
 fig.savefig(here / "effect.png", dpi=100, metadata={"Software": None})

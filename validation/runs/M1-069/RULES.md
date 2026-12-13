@@ -54,3 +54,8 @@ Not run: the 2 mm splash case (waits for M1-068). At most 2.5 h of device time. 
 - **Reported, not judged:** rim and sides apart, torque without the correction, oil in walls by number, the jet count against its old limits (kept up to 4, not kept from 48), jet force over momentum flux, impulse, moment and energy of the correction per body, cost per step.
 
 ## Notes added later
+
+- 2026-12-13, after all runs. No rule above is changed.
+  - The splash run stopped at 0.130 s. The same-time figures (`added_after_the_runs`) and the place of the stop were added because of that. They have no role in the answers.
+  - Still water was compared with the stored M1-032 record of the same case; the rules did not name one.
+  - [at_rest.py](at_rest.py) was added to explain the corrections counted at the collector tank from the first step on.
