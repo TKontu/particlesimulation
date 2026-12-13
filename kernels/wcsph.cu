@@ -428,6 +428,72 @@ extern "C" __global__ void ps_wall_kinematics(
     waz[k] = alx * py - aly * px + wx * vyk - wy * vxk;
 }
 
+// No-penetration correction (M1-069, opt-in), after DualSPHysics 5.4 (LGPL-2.1, JSphCpu.cpp:716-727, 952-973, 1886-1933; read, then written
+// independently, decision 0013). Runs after the rates and before the velocity update, only when the option is on. Fluid i, at the step start,
+// with wall particle j of the first layer (depth d_j < 0.875 dp) within 1.25 dp, nearer than 1.5 d_j to the plane of j (a quarter spacing above a flat
+// surface) and closing, (u_i - v_w).n_j < 0: its velocity along n_j is mirrored relative to the wall, and what the rates gave along n_j is dropped.
+// Not taken over: (1) the softer range of the reference (it compares metres with a pure number and is not reached on a flat wall); (2) its mirroring of x, y and z
+// apart, which is a mirror only on walls along the axes. Here the nearest such wall particle gives the normal; a second and third one count only as
+// another face (n.n <= 0.9), so an edge and a corner mirror each face once. On faces along the axes both forms agree.
+// totals (f64, 8 per wall group): corrected faces, impulse on the wall [N s] (3), its moment about the global origin, taken at the liquid (3), energy given to the
+// liquid [J]; each against the same step without the correction, so they add to the wall loads and nothing is counted twice.
+#define PS_NOPEN_FACES 3
+extern "C" __global__ void ps_wall_no_penetration(
+    const double *x, const double *y, const double *z, const double *vx, const double *vy, const double *vz, unsigned int n_fluid,
+    const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb, double period_z,
+    double dp, double dt, double mass, const double *wvx, const double *wvy, const double *wvz, const unsigned int *wall_group,
+    const double *wnx, const double *wny, const double *wnz, const double *wdepth, const unsigned int *removed,
+    double *ax, double *ay, double *az, double *totals) {
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n_fluid || removed[i]) return;
+    unsigned int c = counts[i];
+    if (c > max_nb) c = max_nb;
+    const unsigned int *ids = neighbour_ids(list, offsets, pooled, max_nb, i);
+    const double u0 = vx[i], v0 = vy[i], w0 = vz[i];
+    double u = u0, v = v0, w = w0, a = ax[i], b = ay[i], e = az[i];  // mirrored start velocity, what is left of the rates
+    double fn[PS_NOPEN_FACES][3];
+    int faces = 0;
+    for (; faces < PS_NOPEN_FACES; ++faces) {
+        double best = 1.25 * 1.25 * dp * dp;
+        unsigned int hit = 0xffffffffu;
+        for (unsigned int k = 0; k < c; ++k) {
+            unsigned int j = ids[k];
+            if (j < n_fluid) continue;
+            unsigned int q = j - n_fluid;
+            double d = wdepth[q];
+            if (d >= 0.875 * dp) continue;
+            double dx = x[i] - x[j], dy = y[i] - y[j], dz = z[i] - z[j];
+            if (period_z > 0.0) dz -= period_z * rint(dz / period_z);
+            double r2 = dx * dx + dy * dy + dz * dz;
+            if (r2 > best || (r2 == best && j > hit)) continue;
+            double nx = wnx[q], ny = wny[q], nz = wnz[q];
+            if (dx * nx + dy * ny + dz * nz >= 1.5 * d) continue;
+            if ((u - wvx[q]) * nx + (v - wvy[q]) * ny + (w - wvz[q]) * nz >= 0.0) continue;
+            bool same = false;
+            for (int f = 0; f < faces; ++f) same = same || fn[f][0] * nx + fn[f][1] * ny + fn[f][2] * nz > 0.9;
+            if (same) continue;
+            best = r2; hit = j;
+        }
+        if (hit == 0xffffffffu) break;
+        unsigned int q = hit - n_fluid;
+        double nx = wnx[q], ny = wny[q], nz = wnz[q];
+        fn[faces][0] = nx; fn[faces][1] = ny; fn[faces][2] = nz;
+        double uo = u + dt * a, vo = v + dt * b, wo = w + dt * e;  // velocity after the step so far
+        double s = 2.0 * ((u - wvx[q]) * nx + (v - wvy[q]) * ny + (w - wvz[q]) * nz);
+        u -= s * nx; v -= s * ny; w -= s * nz;
+        double an = a * nx + b * ny + e * nz;
+        a -= an * nx; b -= an * ny; e -= an * nz;
+        double un = u + dt * a, vn = v + dt * b, wn = w + dt * e;
+        double Jx = -mass * (un - uo), Jy = -mass * (vn - vo), Jz = -mass * (wn - wo);
+        double *t = totals + 8 * (size_t)wall_group[q];
+        atomicAdd(t, 1.0);
+        atomicAdd(t + 1, Jx); atomicAdd(t + 2, Jy); atomicAdd(t + 3, Jz);
+        atomicAdd(t + 4, y[i] * Jz - z[i] * Jy); atomicAdd(t + 5, z[i] * Jx - x[i] * Jz); atomicAdd(t + 6, x[i] * Jy - y[i] * Jx);
+        atomicAdd(t + 7, 0.5 * mass * (un * un + vn * vn + wn * wn - uo * uo - vo * vo - wo * wo));
+    }
+    if (faces) { ax[i] = (u - u0) / dt + a; ay[i] = (v - v0) / dt + b; az[i] = (w - w0) / dt + e; }
+}
+
 // The velocity update of ps_wcsph_integrate on its own (M1-060): same arithmetic, removed particles left alone.
 extern "C" __global__ void ps_wcsph_kick(double *vx, double *vy, double *vz, const double *ax, const double *ay, const double *az,
                                          unsigned int n_fluid, double dt, double damp, const unsigned int *removed) {

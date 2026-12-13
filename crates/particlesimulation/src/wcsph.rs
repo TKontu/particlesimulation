@@ -153,6 +153,11 @@ pub struct WcsphParams {
     /// Default off keeps every earlier case unchanged. Remove the option, or make it the default, when a recorded scheme decision
     /// (M1-032, decision 0012) settles the wall treatment; remove it too if the limiter is dropped.
     pub wall_dissipation_normal_only: bool,
+    /// No-penetration correction (M1-069, after DualSPHysics 5.4): liquid nearer than a quarter spacing to a wall surface and still closing gets its
+    /// velocity along the wall's normal mirrored relative to the wall ([`no_penetration`]). Its impulse, moment and energy are reported beside the wall
+    /// loads ([`Solver::no_penetration_totals`]). Needs wall normals and depths (tank, dam break, couette, scene without gears). Default off keeps every
+    /// earlier case unchanged. Remove the option, or make it the default, when a recorded scheme decision (M1-032, decision 0013) settles the wall treatment.
+    pub wall_no_penetration: bool,
 }
 
 /// Host oracle of the M1-017 negative-pressure cut-off: the pressure used in the momentum flux.
@@ -335,6 +340,7 @@ impl Default for WcsphParams {
             no_suction_below_kernel_sum: 0.0,
             wall_density_ghost_within_spacings: 0.0,
             wall_dissipation_normal_only: false,
+            wall_no_penetration: false,
         }
     }
 }
@@ -483,6 +489,56 @@ pub fn wall_dissipation_acceleration(du: f64, r_ij: [f64; 3], v_wall: f64, h: f6
 /// Addition to a run record's `wall_model` text: empty unless the dissipation at walls sees only the normal motion.
 pub fn wall_dissipation_note(prm: &WcsphParams) -> &'static str {
     if prm.wall_dissipation_normal_only { "; dissipation part of p* of wall pairs: only the motion along the wall normal" } else { "" }
+}
+
+/// One wall particle as the no-penetration correction (M1-069) sees it from a liquid particle: `r` = r_i - r_j, unit normal into the liquid,
+/// depth below the surface, velocity.
+#[derive(Debug, Clone, Copy)]
+pub struct NearWall { pub r: [f64; 3], pub normal: [f64; 3], pub depth: f64, pub velocity: [f64; 3] }
+
+/// Host oracle of `ps_wall_no_penetration` (rule and source: kernels/wcsph.cu): the acceleration the step applies instead of `a`, and the
+/// wall particles whose face was mirrored, in order (none: `a` unchanged). Of equally near ones the first in `walls` counts.
+pub fn no_penetration(u: [f64; 3], a: [f64; 3], dt: f64, dp: f64, walls: &[NearWall]) -> ([f64; 3], Vec<usize>) {
+    let dot = |p: [f64; 3], q: [f64; 3]| p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+    let (mut v, mut rest, mut faces) = (u, a, Vec::<usize>::new());
+    while faces.len() < 3 {
+        let closing = |w: &NearWall| dot(std::array::from_fn(|k| v[k] - w.velocity[k]), w.normal);
+        let hit = walls.iter().enumerate().filter(|(_, w)| w.depth < 0.875 * dp && dot(w.r, w.r) <= (1.25 * dp).powi(2) && dot(w.r, w.normal) < 1.5 * w.depth
+            && closing(w) < 0.0 && faces.iter().all(|&f| dot(walls[f].normal, w.normal) <= 0.9)).min_by(|p, q| dot(p.1.r, p.1.r).total_cmp(&dot(q.1.r, q.1.r)));
+        let Some((j, w)) = hit else { break };
+        let (s, an) = (2.0 * closing(w), dot(rest, w.normal));
+        for k in 0..3 { v[k] -= s * w.normal[k]; rest[k] -= an * w.normal[k]; }
+        faces.push(j);
+    }
+    (if faces.is_empty() { a } else { std::array::from_fn(|k| (v[k] - u[k]) / dt + rest[k]) }, faces)
+}
+
+/// Sums of the no-penetration correction on one wall group since the start, each against the same steps without it: they come on top of
+/// the wall loads, which hold the pair forces only.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize)]
+pub struct NoPenetrationTotals {
+    /// Mirrored faces (a particle in an edge counts once per face).
+    pub corrections: u64,
+    /// Impulse on the wall [N s] and its moment about the global origin [N m s], taken at the liquid particle.
+    pub impulse_n_s: [f64; 3],
+    pub moment_origin_nm_s: [f64; 3],
+    /// Kinetic energy given to the liquid [J].
+    pub energy_j: f64,
+}
+
+/// Addition to a run record's `wall_model` text: empty unless the no-penetration correction is on.
+pub fn no_penetration_note(prm: &WcsphParams) -> &'static str {
+    if prm.wall_no_penetration { "; no-penetration correction: liquid closing within a quarter spacing of the surface gets its normal velocity mirrored relative to the wall; its impulse is not in the wall loads but beside them" } else { "" }
+}
+
+/// Unit normals into the liquid and depths of the wall particles around the box [0, size] (infinite: no wall along that axis). Beside an edge
+/// or corner both point to the nearest liquid, along the diagonal.
+pub fn box_wall_geometry(walls: &[[f64; 3]], size: [f64; 3]) -> (Vec<[f64; 3]>, Vec<f64>) {
+    walls.iter().map(|p| {
+        let to: [f64; 3] = std::array::from_fn(|d| p[d].clamp(0.0, size[d]) - p[d]);
+        let l = to.iter().map(|v| v * v).sum::<f64>().sqrt();
+        (to.map(|v| v / l), l)
+    }).unzip()
 }
 
 /// Per-wall-particle variant (Adami et al. 2012): u_ghost = 2 v_w − ũ with ũ the W-weighted mean of
@@ -685,6 +741,8 @@ pub struct Solver {
     wz0: CudaSlice<f64>,
     /// 12 * n_fluid per-fluid wall loads (written only when `record_loads`).
     wall_load: CudaSlice<f64>,
+    /// Sums of the no-penetration correction, 8 per wall group (M1-069); present with the option.
+    no_pen: Option<CudaSlice<f64>>,
     /// Per-body split of the moving-body loads (M1-018); present with two or more bodies.
     body_split: Option<BodySplit>,
     /// Wall normals into the fluid (current and rest; extrapolated mode, M1-056) and depths below the surface (extrapolated mode).
@@ -708,6 +766,7 @@ pub struct Solver {
     f_rates_bodies: CudaFunction,
     f_density_rate: CudaFunction,
     f_kick: CudaFunction,
+    f_no_pen: CudaFunction,
     f_reset: CudaFunction,
     f_sum: CudaFunction,
     /// Kernel sum over rest of each liquid particle, from the positions at the start of the step (M1-068; one entry if the option is off).
@@ -891,7 +950,10 @@ impl Solver {
         if prm.wall_velocity == WallVelocity::Extrapolated {
             return Err("wcsph.wall_velocity = extrapolated needs wall normals; the tank walls provide none (use mirror)".into());
         }
-        let geo = WallGeometry { groups, normals: vec![[0.0; 3]; walls.len()], depths: vec![0.0; walls.len()] };
+        let plan = |ext: f64| (ext / case.spacing_m * (1.0 + 1e-9)).floor() * case.spacing_m; // as wall_positions
+        let (normals, depths) = if prm.wall_no_penetration { box_wall_geometry(&walls, [plan(case.tank_length_x_m), plan(case.tank_width_y_m), f64::INFINITY]) }
+            else { (vec![[0.0; 3]; walls.len()], vec![0.0; walls.len()]) };
+        let geo = WallGeometry { groups, normals, depths };
         Self::from_particles(gpu, &pos, &rho_init, &walls, &geo, solver_domain(case, prm.wall_layers), 0.0, &[], rho0, d, prm)
     }
 
@@ -908,8 +970,10 @@ impl Solver {
         if rho_init.len() != fluid.len() || groups.len() != walls.len() || wg.normals.len() != walls.len() || wg.depths.len() != walls.len() {
             return Err("from_particles: rho_init/fluid or wall geometry/walls length mismatch".into());
         }
-        if prm.wall_dissipation_normal_only && wg.normals.iter().any(|n| ((n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt() - 1.0).abs() > 1e-9) {
-            return Err("wcsph.wall_dissipation_normal_only needs a unit normal at every wall particle; this case gives none".into());
+        for (on, name) in [(prm.wall_dissipation_normal_only, "wall_dissipation_normal_only"), (prm.wall_no_penetration, "wall_no_penetration")] {
+            if on && wg.normals.iter().any(|n| ((n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt() - 1.0).abs() > 1e-9) {
+                return Err(format!("wcsph.{name} needs a unit normal at every wall particle; this case gives none").into());
+            }
         }
         for b in bodies { b.validate()?; }
         let body_spans = body_spans(groups, bodies.len())?;
@@ -948,6 +1012,7 @@ impl Solver {
             wvx: s.alloc_zeros(nw)?, wvy: s.alloc_zeros(nw)?, wvz: s.alloc_zeros(nw)?, wall_group: s.clone_htod(&grp)?,
             wx0: s.clone_htod(&col(0))?, wy0: s.clone_htod(&col(1))?, wz0: s.clone_htod(&col(2))?,
             wall_load: s.alloc_zeros(12 * nf)?,
+            no_pen: if prm.wall_no_penetration { Some(s.alloc_zeros(8 * (bodies.len() + 1))?) } else { None },
             body_split: if bodies.len() > 1 {
                 Some(BodySplit { owner: s.alloc_zeros(nf)?, count: s.alloc_zeros(1)?, key: s.alloc_zeros(2 * SHARED_CAP0)?,
                     load: s.alloc_zeros(6 * SHARED_CAP0)?, cap: SHARED_CAP0, used: 0 })
@@ -960,6 +1025,7 @@ impl Solver {
             f_rates: module.load_function(match prm.precision { Precision::F64 => "ps_wcsph_rates", Precision::F32 => "ps_wcsph_rates_f32" })?,
             f_rates_bodies: module.load_function(match prm.precision { Precision::F64 => "ps_wcsph_rates_bodies", Precision::F32 => "ps_wcsph_rates_bodies_f32" })?,
             f_density_rate: module.load_function(match prm.precision { Precision::F64 => "ps_wcsph_density_rate", Precision::F32 => "ps_wcsph_density_rate_f32" })?,
+            f_no_pen: module.load_function("ps_wall_no_penetration")?,
             f_kick: module.load_function("ps_wcsph_kick")?,
             f_reset: module.load_function(match prm.precision { Precision::F64 => "ps_density_reset", Precision::F32 => "ps_density_reset_f32" })?,
             f_sum: module.load_function(match prm.precision { Precision::F64 => "ps_kernel_sum", Precision::F32 => "ps_kernel_sum_f32" })?,
@@ -1139,6 +1205,7 @@ impl Solver {
             if let Some(pool) = self.pool.as_mut() { pool.save_step_start(gpu, &self.particles.x, &self.particles.y, &self.particles.z)?; }
         }
         self.launch_rates(gpu)?;
+        self.launch_no_penetration(gpu)?;
         // M1-060: kick first, then the density rate from the new velocity (and the ghost velocities that follow from it).
         let new_order = self.prm.density_rate_from_new_velocity;
         if new_order {
@@ -1235,6 +1302,42 @@ impl Solver {
             if b.used <= b.cap { return Ok(()); }
             let cap = b.used + b.used / 4;
             (b.key, b.load, b.cap) = (s.alloc_zeros(2 * cap)?, s.alloc_zeros(6 * cap)?, cap);
+        }
+    }
+
+    /// No-penetration correction of the accelerations just computed (M1-069; no launch without the option).
+    fn launch_no_penetration(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        let Some(totals) = self.no_pen.as_mut() else { return Ok(()) };
+        let (n, p, dp, max_nb) = (self.n_fluid, &self.particles, self.d.wall_volume_m3.cbrt(), self.search.max_neighbours);
+        let pooled: i32 = self.search.pool_entries().is_some().into();
+        // SAFETY: argument order/types match ps_wall_no_penetration; fluid buffers hold >= n_fluid entries, wall buffers n_wall, `totals` 8 per wall group.
+        unsafe {
+            let mut b = gpu.stream.launch_builder(&self.f_no_pen);
+            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&n)
+                .arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb).arg(&self.period_z)
+                .arg(&dp).arg(&self.d.dt_s).arg(&self.d.particle_mass_kg).arg(&self.wvx).arg(&self.wvy).arg(&self.wvz).arg(&self.wall_group)
+                .arg(&self.wnx).arg(&self.wny).arg(&self.wnz).arg(&self.wdepth).arg(&self.removed)
+                .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(totals);
+            b.launch(cfg(n))?;
+        }
+        Ok(())
+    }
+
+    /// Sums of the no-penetration correction since the start: [stationary walls, body 0, body 1, ..]; None without the option. The device adds in
+    /// any order, so the last digits may differ between two equal runs. Production callers: the run records of scene, dam break and tank.
+    pub fn no_penetration_totals(&self, gpu: &Gpu) -> Result<Option<Vec<NoPenetrationTotals>>, DynErr> {
+        Ok(self.no_penetration_sums(gpu)?.map(|t| t.chunks_exact(8).map(|q| NoPenetrationTotals { corrections: q[0] as u64, impulse_n_s: [q[1], q[2], q[3]],
+            moment_origin_nm_s: [q[4], q[5], q[6]], energy_j: q[7] }).collect()))
+    }
+
+    /// The same sums as they lie on the device, 8 numbers per wall group. Production caller: `scene::run_with`.
+    pub fn no_penetration_sums(&self, gpu: &Gpu) -> Result<Option<Vec<f64>>, DynErr> { Ok(self.no_pen.as_ref().map(|t| gpu.stream.clone_dtoh(t)).transpose()?) }
+
+    /// Put back the sums of a saved run (8 numbers per wall group). Production caller: `scene::run_with`.
+    pub fn restore_no_penetration(&mut self, gpu: &Gpu, sums: &[f64]) -> Result<(), DynErr> {
+        match self.no_pen.as_mut() {
+            Some(t) if t.len() == sums.len() => Ok(gpu.stream.memcpy_htod(sums, t)?),
+            _ => Err("saved state: sums of the no-penetration correction do not fit the case".into()),
         }
     }
 
@@ -1836,6 +1939,33 @@ mod tests {
         let m_central = mz(viscous_pair_acceleration(ViscosityForm::MonaghanCentral, mu, 1e-9, rho, wendland_dw(r, h), r, uij, e));
         let m_morris = mz(viscous_pair_acceleration(ViscosityForm::Morris, mu, 1e-9, rho, wendland_dw(r, h), r, uij, e));
         assert!(m_central.abs() < 1e-30 && m_morris.abs() > 1e-20, "{m_central} {m_morris}");
+    }
+
+    /// M1-069: on a flat wall the velocity along the normal is mirrored and the pressure along it dropped; an edge mirrors each face once.
+    #[test]
+    fn no_penetration_mirrors_each_face_once() {
+        let near = |r: [f64; 3], normal: [f64; 3], velocity: [f64; 3]| NearWall { r, normal, depth: 0.5, velocity };
+        let (x, y) = ([1.0, 0.0, 0.0], [0.0, 1.0, 0.0]);
+        let (dt, a) = (0.5, [3.0, 4.0, 5.0]);
+        let after = |u: [f64; 3], w: &[NearWall]| { let (b, f) = no_penetration(u, a, dt, 1.0, w); (std::array::from_fn::<f64, 3, _>(|k| u[k] + dt * b[k]), f) };
+        // Two wall particles of one floor: the nearer one acts, once. The floor rises at 0.5.
+        let floor = [near([0.6, 0.6, 0.0], y, [0.0; 3]), near([0.1, 0.6, 0.0], y, [0.0; 3])];
+        assert_eq!(after([1.0, -2.0, 0.0], &floor), ([2.5, 2.0, 2.5], vec![1]));
+        assert_eq!(after([1.0, -2.0, 0.0], &[near([0.1, 0.6, 0.0], y, [9.0, 0.5, 0.0])]), ([2.5, 3.0, 2.5], vec![0]));
+        assert_eq!(after([-1.0, -2.0, 0.0], &[floor[1], near([0.6, 0.2, 0.0], x, [0.0; 3])]).0, [1.0, 2.0, 2.5]);
+        // Leaving, sliding, too high, too far, second layer: nothing.
+        for (u, w) in [([0.0, 1.0, 0.0], floor[1]), ([1.0, 0.0, 0.0], floor[1]), ([0.0, -1.0, 0.0], near([0.1, 0.75, 0.0], y, [0.0; 3])),
+                       ([0.0, -1.0, 0.0], near([1.2, 0.6, 0.0], y, [0.0; 3])), ([0.0, -1.0, 0.0], NearWall { depth: 1.5, ..floor[1] })] {
+            assert_eq!(no_penetration(u, a, dt, 1.0, &[w]), (a, vec![]));
+        }
+        let d = WcsphParams::default();
+        assert!(!d.wall_no_penetration && no_penetration_note(&d).is_empty());
+        let on: WcsphParams = serde_json::from_str(r#"{"wall_no_penetration": true}"#).unwrap();
+        assert!(no_penetration_note(&on).contains("mirrored"));
+        // Beside the corner of a box the normal points along the diagonal.
+        let (n, depth) = box_wall_geometry(&[[-0.5, -0.5, 3.0], [2.5, 1.0, 1.0]], [2.0, 2.0, f64::INFINITY]);
+        assert!((n[0][0] - 0.5f64.sqrt()).abs() < 1e-12 && n[0][2] == 0.0 && (depth[0] - 0.5f64.sqrt()).abs() < 1e-12);
+        assert_eq!((n[1], depth[1]), ([-1.0, 0.0, 0.0], 0.5));
     }
 
     /// M1-056: sliding gives no approach, motion along the normal gives the one of the pair rule; off by default, limiter needed.

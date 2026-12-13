@@ -242,18 +242,22 @@ impl SceneCase {
     /// wall, where no liquid can be, does not count (the particles along it deep in the body are out of reach). Housing: towards the nearest point of the liquid space, so along the diagonal
     /// beside an edge or corner. "At an edge": the normal is not that of one face, or a second face is within the kernel support, so
     /// liquid beyond that face also sees this normal.
-    pub fn wall_normals(&self, st: &LatticeState) -> Result<(Vec<[f64; 3]>, usize), String> {
+    pub fn wall_normals(&self, st: &LatticeState) -> Result<(Vec<[f64; 3]>, usize), String> { self.wall_surface(st).map(|(n, _, edge)| (n, edge)) }
+
+    /// [`SceneCase::wall_normals`] with the depth of every wall particle below its nearest face, edge or corner between them (M1-069).
+    fn wall_surface(&self, st: &LatticeState) -> Result<(Vec<[f64; 3]>, Vec<f64>, usize), String> {
         let (dp, tol) = (self.spacing_m, 1e-9);
         let support = 2.0 * self.wcsph.h_ratio * dp;
         let space: [f64; 3] = std::array::from_fn(|d| (self.housing.size_m[d] / dp * (1.0 + 1e-9)).floor() * dp); // as lattice_state
         let unit = |v: [f64; 3]| { let l = v.iter().map(|x| x * x).sum::<f64>().sqrt(); v.map(|x| x / l) };
         let mut edge = 0;
-        let mut out = Vec::with_capacity(st.walls.len());
+        let (mut out, mut depths) = (Vec::with_capacity(st.walls.len()), Vec::with_capacity(st.walls.len()));
         for (p, &g) in st.walls.iter().zip(&st.groups) {
             if g == 0 {
                 let to: [f64; 3] = std::array::from_fn(|d| p[d].clamp(0.0, space[d]) - p[d]);
                 edge += (to.iter().filter(|v| **v != 0.0).count() > 1) as usize;
                 out.push(unit(to));
+                depths.push(to.iter().map(|v| v * v).sum::<f64>().sqrt());
                 continue;
             }
             let b = &self.bodies[g as usize - 1];
@@ -261,7 +265,7 @@ impl SceneCase {
             let q: [f64; 3] = std::array::from_fn(|d| p[d] - c[d]);
             // (depth below the face, its normal)
             let faces: Vec<(f64, [f64; 3])> = match b.shape {
-                Shape::Gear(_) => return Err(format!("wcsph.wall_dissipation_normal_only: no wall normals for the gear {}", b.label)),
+                Shape::Gear(_) => return Err(format!("wcsph.wall_dissipation_normal_only and wall_no_penetration: no wall normals for the gear {}", b.label)),
                 Shape::Cylinder { radius_m, length_m, .. } => {
                     let r = q[0].hypot(q[1]);
                     let side = if r > 0.0 { [q[0] / r, q[1] / r, 0.0] } else { [1.0, 0.0, 0.0] };
@@ -279,8 +283,9 @@ impl SceneCase {
             if n == [0.0; 3] { return Err(format!("body {} has no face inside the housing", b.label)); }
             edge += (faces.iter().filter(|f| f.0 < support).count() > 1) as usize;
             out.push(unit(n));
+            depths.push(near);
         }
-        Ok((out, edge))
+        Ok((out, depths, edge))
     }
 
     /// Time step from acoustic (u_max = 0.1 c0), viscous and body-force criteria (as gear_sump).
@@ -380,7 +385,7 @@ impl SceneCase {
             "realised_mass_kg": st.fluid.len() as f64 * self.particle_mass_kg(),
         });
         if self.circulation.is_some() { r["rest_check"] = self.rest_check(st); }
-        if self.wcsph.wall_dissipation_normal_only {
+        if self.wcsph.wall_dissipation_normal_only || self.wcsph.wall_no_penetration {
             r["wall_normals"] = match self.wall_normals(st) {
                 Ok((n, edge)) => json!({"walls": n.len(), "at_an_edge_or_corner": edge}),
                 Err(e) => json!({"error": e}),
@@ -397,8 +402,13 @@ pub fn build_solver(gpu: &Gpu, case: &SceneCase) -> Result<(Solver, LatticeState
     let d = case.derive()?;
     let (rho0, g, fill) = (case.density_kg_m3, case.wcsph.gravity_m_s2, case.fill_height_m);
     let rho_init: Vec<f64> = st.fluid.iter().map(|x| if case.wcsph.hydrostatic_init { eos_density(rho0 * g * (fill - x[1]), rho0, d.c0_m_s) } else { rho0 }).collect();
-    let normals = if case.wcsph.wall_dissipation_normal_only { case.wall_normals(&st)?.0 } else { vec![[0.0; 3]; st.walls.len()] };
-    let wg = WallGeometry { groups: st.groups.clone(), normals, depths: vec![0.0; st.walls.len()] };
+    let (mut normals, mut depths) = (vec![[0.0; 3]; st.walls.len()], vec![0.0; st.walls.len()]);
+    if case.wcsph.wall_dissipation_normal_only || case.wcsph.wall_no_penetration {
+        let (n, d, _) = case.wall_surface(&st)?;
+        normals = n;
+        if case.wcsph.wall_no_penetration { depths = d; }
+    }
+    let wg = WallGeometry { groups: st.groups.clone(), normals, depths };
     let mut solver = Solver::from_particles(gpu, &st.fluid, &rho_init, &st.walls, &wg, st.domain, 0.0, &case.motions(), rho0, d, case.wcsph.clone())?;
     solver.gravity = [0.0, -g, 0.0];
     if let Some(c) = &case.circulation {
@@ -461,6 +471,8 @@ struct RunLog {
     umax_all: f64,
     /// Run time of the parts before this one [s].
     elapsed: f64,
+    /// Per sample t, then per wall group the sums of the no-penetration correction so far, 8 each (M1-069; empty without the option).
+    no_pen: Vec<f64>,
     /// Neighbour pool: largest demand of a step and its time, before this part.
     pool_peak: (u64, f64),
 }
@@ -468,7 +480,7 @@ struct RunLog {
 impl RunLog {
     fn new(bodies: usize) -> Self {
         RunLog { history: Vec::new(), total_moment: Vec::new(), flow: Vec::new(), bodies: vec![Vec::new(); bodies], sum_check: Default::default(),
-            shared_max: 0, umax_all: 0.0, elapsed: 0.0, pool_peak: (0, 0.0) }
+            shared_max: 0, umax_all: 0.0, elapsed: 0.0, no_pen: Vec::new(), pool_peak: (0, 0.0) }
     }
     /// Larger of the two demands; the earlier one when equal.
     fn peak(&self, now: (u64, f64)) -> (u64, f64) { if now.0 > self.pool_peak.0 { now } else { self.pool_peak } }
@@ -477,16 +489,21 @@ impl RunLog {
         let (s, p) = (&self.sum_check, self.peak(solver.search.pool_peak(gpu)?));
         let figures = vec![s[0].max_abs, s[0].max_rel, s[1].max_abs, s[1].max_rel, self.shared_max as f64, self.umax_all, elapsed,
             p.0 as f64, p.1, solver.search.pool_used as f64, solver.search.longest_list as f64];
-        Ok([vec![figures, self.history.clone(), self.total_moment.clone(), self.flow.clone()], self.bodies.clone()].concat())
+        let no_pen = solver.no_penetration_sums(gpu)?.map_or(vec![], |sums| vec![sums, self.no_pen.clone()]);
+        Ok([vec![figures, self.history.clone(), self.total_moment.clone(), self.flow.clone()], self.bodies.clone(), no_pen].concat())
     }
-    fn from_arrays(a: &[Vec<f64>], bodies: usize, solver: &mut Solver) -> Result<Self, DynErr> {
+    fn from_arrays(gpu: &Gpu, a: &[Vec<f64>], bodies: usize, solver: &mut Solver) -> Result<Self, DynErr> {
         let [f, history, total_moment, flow, rows @ ..] = a else { return Err("saved state: rows missing".into()) };
+        let (rows, no_pen) = match rows {
+            [rows @ .., sums, series] if solver.prm.wall_no_penetration => { solver.restore_no_penetration(gpu, sums)?; (rows, series.clone()) }
+            _ => (rows, Vec::new()),
+        };
         if f.len() != 11 || rows.len() != bodies { return Err("saved state: rows do not fit the case".into()); }
         solver.search.pool_used = f[9] as u64;
         solver.search.longest_list = solver.search.longest_list.max(f[10] as u32);
         Ok(RunLog { history: history.clone(), total_moment: total_moment.clone(), flow: flow.clone(), bodies: rows.to_vec(),
             sum_check: [SumCheck { max_abs: f[0], max_rel: f[1] }, SumCheck { max_abs: f[2], max_rel: f[3] }],
-            shared_max: f[4] as usize, umax_all: f[5], elapsed: f[6], pool_peak: (f[7] as u64, f[8]) })
+            shared_max: f[4] as usize, umax_all: f[5], elapsed: f[6], no_pen, pool_peak: (f[7] as u64, f[8]) })
     }
 }
 
@@ -531,7 +548,7 @@ pub fn run_with(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: O
     let mut log = match &resume {
         Some(s) => {
             eprintln!("scene: going on from step {} (t = {} s) of {}", solver.steps_done, solver.time_s, s.path.display());
-            RunLog::from_arrays(&s.host, case.bodies.len(), &mut solver)?
+            RunLog::from_arrays(gpu, &s.host, case.bodies.len(), &mut solver)?
         }
         None => RunLog::new(case.bodies.len()),
     };
@@ -569,6 +586,7 @@ pub fn run_with(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: O
             }
             log.sum_check[0].add(l.bodies.iter().map(|b| b.force_n), l.moving_total.force_n);
             log.sum_check[1].add(l.bodies.iter().map(|b| b.moment_origin_nm), l.moving_total.moment_origin_nm);
+            if let Some(sums) = solver.no_penetration_sums(gpu)? { log.no_pen.push(solver.time_s); log.no_pen.extend(sums); }
             log.shared_max = log.shared_max.max(solver.shared_contacts().map_or(0, |s| s.0));
             mem_min = mem_min.min(gpu.ctx.mem_get_info()?.0);
         }
@@ -669,6 +687,15 @@ pub fn run_with(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: O
             },
         },
     });
+    if let Some(t) = solver.no_penetration_totals(gpu)? {
+        result["no_penetration"] = json!({
+            "definition": "correction of liquid closing within a quarter spacing of a wall surface: mirrored faces, impulse on the wall, its moment about the global origin and the energy given to the liquid, summed from the start and each against the same steps without it; not contained in body_loads, to be added to them",
+            "wall_groups": std::iter::once("housing").chain(case.bodies.iter().map(|b| b.label.as_str())).collect::<Vec<_>>(),
+            "totals": t,
+            "series_columns": ["t_s", "per wall group: corrections, impulse x y z [N s], moment x y z [N m s], energy [J]"],
+            "series": log.no_pen.chunks_exact(1 + 8 * t.len()).map(|r| json!([r[0], r[1..].chunks_exact(8).collect::<Vec<_>>()])).collect::<Vec<_>>(),
+        });
+    }
     if let Some(c) = circulation {
         result["steps_done"] = json!(solver.steps_done);
         result["circulation"] = c;

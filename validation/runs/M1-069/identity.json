@@ -1,0 +1,44 @@
+{
+ "note": "LLM-built. Option off.",
+ "splash_4mm": {
+  "files": 66,
+  "different": [],
+  "record_keys_that_differ": [
+   "case",
+   "code_revision",
+   "elapsed_s",
+   "no_penetration",
+   "no_penetration_columns"
+  ]
+ },
+ "jet": {
+  "states": 4,
+  "rows": {
+   "p.csv": 883,
+   "count.csv": 882,
+   "beyond.csv": 1
+  },
+  "dt_s": [
+   3.40522133938706e-05,
+   3.40522133938706e-05
+  ],
+  "different": []
+ },
+ "still_water": {
+  "acceptance": {
+   "final_count": 16000,
+   "final_count_inside_tank": 16000,
+   "final_mass_kg": 0.25000000000000006,
+   "initial_count": 16000,
+   "initial_mass_kg": 0.25000000000000006,
+   "mass_conserved": true,
+   "pass": true,
+   "pressure_within_tolerance": true,
+   "residual_velocity_m_s": 3.259545590513417e-05,
+   "residual_velocity_ok": true,
+   "residual_velocity_threshold_m_s": 0.009904544411531508
+  },
+  "same_acceptance_as_the_stored_M1_032_record": true,
+  "same_pressure_samples_as_the_stored_M1_032_record": true
+ }
+}

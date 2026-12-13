@@ -262,10 +262,10 @@ pub fn run(gpu: &Gpu, case: &CouetteCase, mem_free_at_start: usize) -> Result<se
     let inside = snap.pos.iter().filter(|x| { let r = (x[0] * x[0] + x[1] * x[1]).sqrt(); x.iter().all(|v| v.is_finite()) && r > case.r_inner_m && r < case.r_outer_m }).count();
     let rho_range = snap.rho.iter().fold((f64::MAX, f64::MIN), |(a, b), &r| (a.min(r), b.max(r)));
     let peak = mem_free_at_start.saturating_sub(min_free);
-    Ok(json!({
+    let mut rec = json!({
         "case_kind": "rotating_cylinder_couette",
         "solver": "Riemann WCSPH (acoustic Riemann p*/u*, limiter per params), Wendland C2, linear EOS, Morris viscosity, symplectic Euler; periodic z",
-        "wall_model": (["rotated dummy-particle rings (wall_layers each side); inner rings group 1 moved rigidly by the prescribed rotation each step before the neighbour rebuild; ghost velocity per params.wall_velocity (mirror 2 v_w - u_i | shepard 2 v_w - u~ | extrapolated v_w - (d_j/d_i)(u_i - v_w)); rho_w = rho_i, p_w = p_i (gravity off, no wall acceleration term)", crate::wcsph::wall_density_note(&case.wcsph), crate::wcsph::wall_dissipation_note(&case.wcsph)].concat()),
+        "wall_model": (["rotated dummy-particle rings (wall_layers each side); inner rings group 1 moved rigidly by the prescribed rotation each step before the neighbour rebuild; ghost velocity per params.wall_velocity (mirror 2 v_w - u_i | shepard 2 v_w - u~ | extrapolated v_w - (d_j/d_i)(u_i - v_w)); rho_w = rho_i, p_w = p_i (gravity off, no wall acceleration term)", crate::wcsph::wall_density_note(&case.wcsph), crate::wcsph::wall_dissipation_note(&case.wcsph), crate::wcsph::no_penetration_note(&case.wcsph)].concat()),
         "body": body,
         "derived": d,
         "params": case.wcsph,
@@ -306,7 +306,9 @@ pub fn run(gpu: &Gpu, case: &CouetteCase, mem_free_at_start: usize) -> Result<se
             "fluid_conserved_inside_gap": inside == solver.n_fluid as usize,
             "pass": profile_ok && torque_ok && inside == solver.n_fluid as usize,
         },
-    }))
+    });
+    if let Some(t) = solver.no_penetration_totals(gpu)? { rec["no_penetration"] = json!(t); }
+    Ok(rec)
 }
 
 #[cfg(test)]
