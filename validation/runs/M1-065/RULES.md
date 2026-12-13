@@ -56,4 +56,7 @@ The same table holds for `base` at 2 mm if it is run. More oil at the window is 
 
 ## Notes added later
 
-None.
+- 2026-12-13, after all runs. No rule above is changed.
+  - **The filled share is kinder than its name.** It counts oil carried over the top of the disk, divided by the part that dips in. That was said in M1-062, but nobody had oil on the dry part of the rim then. Now there is, and the share for the
+    dipped part alone is given beside it in `added_after_the_runs`. It has no role in the verdict.
+  - The 2 mm run stopped at 0.16 s, where no base state exists. The answer to "stays wet until the stop" is no without it, because the torque is below 0.75 of the formula.
