@@ -1,0 +1,558 @@
+{
+ "basis": "LLM-built (M1-037); limits and their sources: validation/metrics/scheme_change/README.md",
+ "settings": {
+  "before": {
+   "name": "A",
+   "options": {
+    "riemann_dissipation_limiter": false,
+    "density_diffusion_delta": 0.0,
+    "particle_shifting": 0.0,
+    "wall_pressure": "pair",
+    "wall_acceleration_pressure": false,
+    "wall_pressure_non_negative": false,
+    "tensile_pressure_floor_pa": null,
+    "wall_density_prescribed_velocity": false
+   },
+   "smoke": false,
+   "code": [
+    "d8e4130c8d54f556b2ade11184268bceccac8fa8"
+   ],
+   "binary_sha256": "9abc018b614b97dd85dfdd32879ccbea81b328ffffe616865b15e1f166aa8472"
+  },
+  "after": {
+   "name": "B",
+   "options": {
+    "riemann_dissipation_limiter": false,
+    "density_diffusion_delta": 0.1,
+    "particle_shifting": 0.0,
+    "wall_pressure": "pair",
+    "wall_acceleration_pressure": false,
+    "wall_pressure_non_negative": false,
+    "tensile_pressure_floor_pa": null,
+    "wall_density_prescribed_velocity": false
+   },
+   "smoke": false,
+   "code": [
+    "d8e4130c8d54f556b2ade11184268bceccac8fa8"
+   ],
+   "binary_sha256": "9abc018b614b97dd85dfdd32879ccbea81b328ffffe616865b15e1f166aa8472"
+  }
+ },
+ "regressions": [
+  {
+   "run": "hydrostatic",
+   "check": "largest pressure error at 0.25, 0.5, 0.75 H",
+   "limit": 0.02,
+   "before": {
+    "value": 0.0055837,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": 0.0054494,
+    "verdict": "pass"
+   }
+  },
+  {
+   "run": "hydrostatic",
+   "check": "fastest particle at rest, m/s",
+   "limit": 0.0099045,
+   "before": {
+    "value": 3.2595e-05,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": 3.2691e-05,
+    "verdict": "pass"
+   }
+  },
+  {
+   "run": "hydrostatic",
+   "check": "particles lost",
+   "limit": 0,
+   "before": {
+    "value": 0,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": 0,
+    "verdict": "pass"
+   }
+  },
+  {
+   "run": "couette",
+   "check": "largest profile error / (omega R1)",
+   "limit": 0.03,
+   "before": {
+    "value": 0.002295,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": 0.0023094,
+    "verdict": "pass"
+   }
+  },
+  {
+   "run": "couette",
+   "check": "inner torque error",
+   "limit": 0.03,
+   "before": {
+    "value": 0.0051917,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": 0.0052086,
+    "verdict": "pass"
+   }
+  },
+  {
+   "run": "couette",
+   "check": "particles lost",
+   "limit": 0,
+   "before": {
+    "value": 0,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": 0,
+    "verdict": "pass"
+   }
+  },
+  {
+   "run": "tank_q55",
+   "check": "integrity checks failed, of 5",
+   "limit": 0,
+   "before": {
+    "value": 0,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": 0,
+    "verdict": "pass"
+   }
+  },
+  {
+   "run": "tank_flood",
+   "check": "integrity checks failed, of 5",
+   "limit": 0,
+   "before": {
+    "value": 0,
+    "verdict": "pass"
+   },
+   "after": {
+    "value": null,
+    "verdict": "stopped",
+    "reason": "error: max |u| = 9478454.904859405 m/s exceeds 0.1 c0 = 1.5 m/s at step 9950; first exceeding particle 13554 at step 9913: sound speed assumption broken"
+   }
+  },
+  {
+   "run": "tank_flood",
+   "check": "verdict at 160 mL/s",
+   "limit": "flooding",
+   "before": {
+    "value": "flooding",
+    "verdict": "pass"
+   },
+   "after": {
+    "value": null,
+    "verdict": "stopped",
+    "reason": "error: max |u| = 9478454.904859405 m/s exceeds 0.1 c0 = 1.5 m/s at step 9950; first exceeding particle 13554 at step 9913: sound speed assumption broken"
+   }
+  }
+ ],
+ "dam_break": {
+  "before": {
+   "setting": {
+    "spacing_m": 0.005,
+    "c0_m_s": 80.0,
+    "probes": {
+     "line": "p_s1_pa",
+     "area": "pa_s1_pa"
+    }
+   },
+   "runs_planned": 3,
+   "not_scored": {},
+   "scores": {
+    "front": {
+     "verdict": "fail",
+     "n": 3
+    },
+    "impulse": {
+     "verdict": "not scored",
+     "reason": "no impact in any record"
+    },
+    "area_peak": {
+     "verdict": "not scored",
+     "reason": "no impact in any record"
+    },
+    "later": {
+     "verdict": "not scored",
+     "reason": "no impact in any record"
+    }
+   },
+   "verdict": "fail",
+   "runs": 3,
+   "stopped": 0,
+   "front_speed": {
+    "n": 3,
+    "min": 0.25159,
+    "median": 0.25159,
+    "max": 0.25159,
+    "inside": 0
+   },
+   "probes": {},
+   "probe_for_verdicts": null,
+   "per_run": [
+    {
+     "run": "dam_break_nom",
+     "history": "dam_break_nom.csv.gz",
+     "stopped": false,
+     "front": {
+      "verdict": "fail",
+      "speed": 0.25159,
+      "reached_wall": false,
+      "source": "fitted"
+     },
+     "last_sample_s": 1.2,
+     "arrival_s": null,
+     "probe": null,
+     "impulse": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "area_peak": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "later": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "dam_break_p1e-6",
+     "history": "dam_break_p1e-6.csv.gz",
+     "stopped": false,
+     "front": {
+      "verdict": "fail",
+      "speed": 0.25159,
+      "reached_wall": false,
+      "source": "fitted"
+     },
+     "last_sample_s": 1.2,
+     "arrival_s": null,
+     "probe": null,
+     "impulse": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "area_peak": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "later": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "dam_break_m1e-6",
+     "history": "dam_break_m1e-6.csv.gz",
+     "stopped": false,
+     "front": {
+      "verdict": "fail",
+      "speed": 0.25159,
+      "reached_wall": false,
+      "source": "fitted"
+     },
+     "last_sample_s": 1.2,
+     "arrival_s": null,
+     "probe": null,
+     "impulse": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "area_peak": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "later": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "verdict": "fail"
+    }
+   ]
+  },
+  "after": {
+   "setting": {
+    "spacing_m": 0.005,
+    "c0_m_s": 80.0,
+    "probes": {
+     "line": "p_s1_pa",
+     "area": "pa_s1_pa"
+    }
+   },
+   "runs_planned": 3,
+   "not_scored": {},
+   "scores": {
+    "front": {
+     "verdict": "fail",
+     "n": 3
+    },
+    "impulse": {
+     "verdict": "not scored",
+     "reason": "no impact in any record"
+    },
+    "area_peak": {
+     "verdict": "not scored",
+     "reason": "no impact in any record"
+    },
+    "later": {
+     "verdict": "not scored",
+     "reason": "no impact in any record"
+    }
+   },
+   "verdict": "fail",
+   "runs": 3,
+   "stopped": 0,
+   "front_speed": {
+    "n": 3,
+    "min": 0.25166,
+    "median": 0.25166,
+    "max": 0.25166,
+    "inside": 0
+   },
+   "probes": {},
+   "probe_for_verdicts": null,
+   "per_run": [
+    {
+     "run": "dam_break_nom",
+     "history": "dam_break_nom.csv.gz",
+     "stopped": false,
+     "front": {
+      "verdict": "fail",
+      "speed": 0.25166,
+      "reached_wall": false,
+      "source": "fitted"
+     },
+     "last_sample_s": 1.2,
+     "arrival_s": null,
+     "probe": null,
+     "impulse": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "area_peak": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "later": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "dam_break_p1e-6",
+     "history": "dam_break_p1e-6.csv.gz",
+     "stopped": false,
+     "front": {
+      "verdict": "fail",
+      "speed": 0.25166,
+      "reached_wall": false,
+      "source": "fitted"
+     },
+     "last_sample_s": 1.2,
+     "arrival_s": null,
+     "probe": null,
+     "impulse": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "area_peak": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "later": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "verdict": "fail"
+    },
+    {
+     "run": "dam_break_m1e-6",
+     "history": "dam_break_m1e-6.csv.gz",
+     "stopped": false,
+     "front": {
+      "verdict": "fail",
+      "speed": 0.25166,
+      "reached_wall": false,
+      "source": "fitted"
+     },
+     "last_sample_s": 1.2,
+     "arrival_s": null,
+     "probe": null,
+     "impulse": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "area_peak": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "later": {
+      "verdict": "not scored",
+      "reason": "no impact in the record"
+     },
+     "verdict": "fail"
+    }
+   ]
+  }
+ },
+ "cost": [
+  {
+   "run": "hydrostatic",
+   "before": {
+    "state": "complete",
+    "steps": 24653,
+    "wall_s": 167.56,
+    "peak_mb": 69.206,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "d8e4130c8d54f556b2ade11184268bceccac8fa8"
+   },
+   "after": {
+    "state": "complete",
+    "steps": 24653,
+    "wall_s": 224.13,
+    "peak_mb": 69.206,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "d8e4130c8d54f556b2ade11184268bceccac8fa8"
+   }
+  },
+  {
+   "run": "couette",
+   "before": {
+    "state": "complete",
+    "steps": 10667,
+    "wall_s": 331.9,
+    "peak_mb": 69.206,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "d8e4130c8d54f556b2ade11184268bceccac8fa8"
+   },
+   "after": {
+    "state": "complete",
+    "steps": 10667,
+    "wall_s": 392.49,
+    "peak_mb": 69.206,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "d8e4130c8d54f556b2ade11184268bceccac8fa8"
+   }
+  },
+  {
+   "run": "tank_q55",
+   "before": {
+    "state": "complete",
+    "steps": 48400,
+    "wall_s": 339.91,
+    "peak_mb": 69.272,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "d8e4130c8d54f556b2ade11184268bceccac8fa8"
+   },
+   "after": {
+    "state": "complete",
+    "steps": 48400,
+    "wall_s": 377.49,
+    "peak_mb": 69.206,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "d8e4130c8d54f556b2ade11184268bceccac8fa8"
+   }
+  },
+  {
+   "run": "tank_flood",
+   "before": {
+    "state": "complete",
+    "steps": 10400,
+    "wall_s": 72.096,
+    "peak_mb": 102.83,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "d8e4130c8d54f556b2ade11184268bceccac8fa8"
+   },
+   "after": {
+    "state": "stopped",
+    "steps": null,
+    "wall_s": 74.3,
+    "peak_mb": null,
+    "device": null,
+    "code": null
+   }
+  },
+  {
+   "run": "dam_break_nom",
+   "before": {
+    "state": "complete",
+    "steps": 56321,
+    "wall_s": 2761.2,
+    "peak_mb": 102.83,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "d8e4130c8d54f556b2ade11184268bceccac8fa8"
+   },
+   "after": {
+    "state": "complete",
+    "steps": 56321,
+    "wall_s": 2994.0,
+    "peak_mb": 102.83,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "d8e4130c8d54f556b2ade11184268bceccac8fa8"
+   }
+  },
+  {
+   "run": "dam_break_p1e-6",
+   "before": {
+    "state": "complete",
+    "steps": 56321,
+    "wall_s": 2792.0,
+    "peak_mb": 102.83,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "d8e4130c8d54f556b2ade11184268bceccac8fa8"
+   },
+   "after": {
+    "state": "complete",
+    "steps": 56321,
+    "wall_s": 3102.7,
+    "peak_mb": 102.83,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "d8e4130c8d54f556b2ade11184268bceccac8fa8"
+   }
+  },
+  {
+   "run": "dam_break_m1e-6",
+   "before": {
+    "state": "complete",
+    "steps": 56321,
+    "wall_s": 2797.1,
+    "peak_mb": 102.83,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "d8e4130c8d54f556b2ade11184268bceccac8fa8"
+   },
+   "after": {
+    "state": "complete",
+    "steps": 56321,
+    "wall_s": 2893.3,
+    "peak_mb": 102.83,
+    "device": "NVIDIA RTX A2000 12GB",
+    "code": "d8e4130c8d54f556b2ade11184268bceccac8fa8"
+   }
+  }
+ ],
+ "differences": {},
+ "regressions_pass": {
+  "before": true,
+  "after": false
+ },
+ "drain_verdict_55_ml_s": {
+  "before": "flooding",
+  "after": "flooding"
+ }
+}

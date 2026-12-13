@@ -25,7 +25,8 @@
 //!   `ledger_interval_steps` (bounded readback: a few dozen bytes).
 //!
 //! Production caller: `wcsph::Solver::step` (emit before the neighbour rebuild, drain and ledger after the
-//! integrator) driven by `tank_drain::run`, the CLI `run` path for a case with a `"tank_drain"` block.
+//! integrator) driven by `tank_drain::run`, the CLI `run` path for a case with a `"tank_drain"` block, and by
+//! `scene::run` for a `"scene"` with a `"circulation"` block (window in a fixed tank, [`ReturnFlow`]; M1-050).
 use serde::{Deserialize, Serialize};
 
 use cudarc::driver::{CudaFunction, CudaSlice, LaunchConfig, PushKernelArg};
@@ -80,6 +81,34 @@ pub struct Outlet {
     /// may capture over the whole footprint below the hole's wall; it must cover the hole.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub capture_half_extents_m: Option<[f64; 2]>,
+}
+
+/// Return of counted outflow to the liquid (M1-050): an emitter rectangle (as [`Emitter`]) without a flow of its own. Its
+/// flow is (liquid counted at the outlets and not yet returned) / `averaging_s`, a first-order lag, at most `max_flow_m3_s`.
+/// It returns whole lattice layers and never more than was counted.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReturnFlow {
+    pub centre_m: [f64; 3],
+    pub normal: [f64; 3],
+    pub axis_u: [f64; 3],
+    /// Half extents along u and v = n × u [m]; 2·half / spacing must be a whole number.
+    pub half_extents_m: [f64; 2],
+    /// Upper bound on the flow [m³/s]; with the area it bounds the speed at the plane.
+    pub max_flow_m3_s: f64,
+    /// Averaging time of the flow [s]; also the mean delay of the returned liquid.
+    pub averaging_s: f64,
+}
+
+impl ReturnFlow {
+    /// The emitter at its largest flow.
+    pub fn emitter(&self) -> Emitter {
+        Emitter { centre_m: self.centre_m, normal: self.normal, axis_u: self.axis_u, half_extents_m: self.half_extents_m, flow_m3_s: self.max_flow_m3_s, ramp_s: 0.0 }
+    }
+    pub fn validate(&self, dp: f64) -> Result<(), String> {
+        if !(self.averaging_s.is_finite() && self.averaging_s > 0.0) { return Err("return.averaging_s must be finite and > 0".into()); }
+        self.emitter().validate(dp).map_err(|e| format!("return: {e}"))
+    }
 }
 
 /// Level gauge: an axis-aligned box; level = min z + (active particles in the box) · dp³ / (box x·y area).
@@ -163,7 +192,12 @@ impl EmissionSchedule {
     /// (overshoot beyond dp, so a layer sits where a continuous stream would be).
     pub fn advance(&mut self, e: &Emitter, dp: f64, area: f64, t: f64, dt: f64) -> Vec<f64> {
         // Mid-step flow (exact for the linear ramp except across its end).
-        self.travel_m += e.flow_at(t + 0.5 * dt) / area * dt;
+        self.advance_flow(e.flow_at(t + 0.5 * dt), dp, area, dt)
+    }
+
+    /// [`Self::advance`] at a given flow [m³/s].
+    pub fn advance_flow(&mut self, flow: f64, dp: f64, area: f64, dt: f64) -> Vec<f64> {
+        self.travel_m += flow / area * dt;
         let mut out = Vec::new();
         while self.travel_m >= dp {
             self.travel_m -= dp;
@@ -171,6 +205,14 @@ impl EmissionSchedule {
             self.layers += 1;
         }
         out
+    }
+
+    /// Flow [m³/s] of a [`ReturnFlow`] after `counted` particles have left, for layers of `n_layer` particles. The travel
+    /// since the last layer counts as returned, so the layers never exceed the count while the flow is refreshed at
+    /// least once per `averaging_s`.
+    pub fn return_flow(&self, r: &ReturnFlow, counted: u64, n_layer: u32, dp: f64) -> f64 {
+        let returned = (self.layers as f64 + self.travel_m / dp) * n_layer as f64;
+        ((counted as f64 - returned).max(0.0) * dp.powi(3) / r.averaging_s).min(r.max_flow_m3_s)
     }
 }
 
@@ -216,6 +258,10 @@ impl LevelGauge {
     }
     pub fn area(&self) -> f64 { (self.max_m[0] - self.min_m[0]) * (self.max_m[1] - self.min_m[1]) }
     pub fn level(&self, count: u64, particle_volume: f64) -> f64 { self.min_m[2] + count as f64 * particle_volume / self.area() }
+    /// [`Self::level`] for a case whose vertical axis is y (the scene case).
+    pub fn level_y(&self, count: u64, particle_volume: f64) -> f64 {
+        self.min_m[1] + count as f64 * particle_volume / ((self.max_m[0] - self.min_m[0]) * (self.max_m[2] - self.min_m[2]))
+    }
 }
 
 /// Parking of inactive slots: x beyond the grid (clamped into the last x cell column, which must hold no
@@ -302,6 +348,8 @@ struct DeviceEmitter {
     py: CudaSlice<f64>,
     pz: CudaSlice<f64>,
     sched: EmissionSchedule,
+    /// Flow set from outside (a return, [`DevicePool::update_return`]) instead of the emitter's own.
+    flow: Option<f64>,
 }
 
 struct DeviceOutlet { o: Outlet, frame: Frame }
@@ -368,7 +416,7 @@ impl DevicePool {
                 px: s.clone_htod(&pts.iter().map(|p| p[0]).collect::<Vec<_>>())?,
                 py: s.clone_htod(&pts.iter().map(|p| p[1]).collect::<Vec<_>>())?,
                 pz: s.clone_htod(&pts.iter().map(|p| p[2]).collect::<Vec<_>>())?,
-                sched: EmissionSchedule::new(),
+                sched: EmissionSchedule::new(), flow: None,
             });
         }
         let mut ou = Vec::new();
@@ -394,9 +442,10 @@ impl DevicePool {
         let s = gpu.stream.clone();
         let mut requested = 0u64;
         for de in &mut self.emitters {
-            let offs = de.sched.advance(&de.e, self.spacing, de.area, t, dt);
+            let flow = de.flow.unwrap_or_else(|| de.e.flow_at(t + 0.5 * dt));
+            let offs = de.sched.advance_flow(flow, self.spacing, de.area, dt);
             if offs.is_empty() { continue; }
-            let speed = de.e.flow_at(t + 0.5 * dt) / de.area;
+            let speed = flow / de.area;
             let n = de.frame.n;
             let (u, v, w) = (speed * n[0], speed * n[1], speed * n[2]);
             for off in offs {
@@ -417,6 +466,15 @@ impl DevicePool {
             }
         }
         Ok(requested)
+    }
+
+    /// Set emitter `k` to return what the outlets have counted (`counted` = [`LedgerState::drained`]); returns its new flow
+    /// [m³/s]. Host only. Call it with 0 before the first step, then at every ledger readback. Caller: `scene::run`.
+    pub fn update_return(&mut self, k: usize, r: &ReturnFlow, counted: u64) -> f64 {
+        let (dp, de) = (self.spacing, &mut self.emitters[k]);
+        let q = de.sched.return_flow(r, counted, de.n, dp);
+        de.flow = Some(q);
+        q
     }
 
     /// Whether the drain test needs the stored start of the step when particle shifting is on.
@@ -580,6 +638,37 @@ mod tests {
         // Ramp: half the flow at half the ramp time.
         let r = Emitter { ramp_s: 0.2, ..emitter() };
         assert!((r.flow_at(0.1) - 0.5 * r.flow_m3_s).abs() < 1e-18 && r.flow_at(0.3) == r.flow_m3_s && r.flow_at(0.0) == 0.0);
+    }
+
+    /// M1-050: the return follows the counted outflow with the stated lag and never overtakes it.
+    #[test]
+    fn return_follows_the_count_and_never_exceeds_it() {
+        let (dp, n) = (0.002, 36u32);
+        let e = emitter();
+        let r = ReturnFlow { centre_m: e.centre_m, normal: e.normal, axis_u: e.axis_u, half_extents_m: e.half_extents_m, max_flow_m3_s: 4e-4, averaging_s: 0.05 };
+        r.validate(dp).unwrap();
+        assert!(ReturnFlow { averaging_s: 0.0, ..r.clone() }.validate(dp).is_err() && ReturnFlow { max_flow_m3_s: 0.0, ..r.clone() }.validate(dp).is_err());
+        let area = r.emitter().area(dp).unwrap();
+        // Refreshed every 50 steps, and at the limit (once per averaging time).
+        for (dt, every) in [(1e-5, 50u64), (1e-3, 50)] {
+            let (mut s, mut flow) = (EmissionSchedule::new(), 0.0);
+            let per_s = 1e-4 / dp.powi(3); // 100 mL/s from 0 to 1 s, then nothing
+            let steps = (2.0 / dt) as u64;
+            for k in 0..steps {
+                let counted = |k: u64| (per_s * (k as f64 * dt).min(1.0)) as u64;
+                if k % every == 0 { flow = s.return_flow(&r, counted(k), n, dp); }
+                s.advance_flow(flow, dp, area, dt);
+                assert!(s.layers * n as u64 <= counted(k + 1), "dt {dt} step {k}: {} layers for {}", s.layers, counted(k + 1));
+                if k == steps / 2 - 1 && every as f64 * dt < 0.01 {
+                    let owed = counted(k) as f64 - (s.layers as f64 + s.travel_m / dp) * n as f64;
+                    assert!((owed / per_s - 0.05).abs() < 0.002, "lag {} s", owed / per_s);
+                }
+            }
+            assert!(s.layers * n as u64 + 2 * n as u64 > per_s as u64, "dt {dt}: {} of {per_s} returned", s.layers * n as u64);
+        }
+        // Nothing counted: nothing returned. A burst: the cap.
+        assert_eq!(EmissionSchedule::new().return_flow(&r, 0, n, dp), 0.0);
+        assert_eq!(EmissionSchedule::new().return_flow(&r, 1_000_000, n, dp), 4e-4);
     }
 
     #[test]
