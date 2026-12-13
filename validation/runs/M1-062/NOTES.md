@@ -1,5 +1,7 @@
 # M1-062: why so little oil stays on the turning disk
 
+> **Correction, 2026-12-13 (planner, LLM-built; found in M1-064).** Every **4 mm** figure below for the filled share, the dipped rim, the pressure in the rim layer and the depth of oil in the disk is wrong. The analysis uses a disk centre at y = 138.4 mm, that of the 2 mm case; the 4 mm case has 136.4 mm. The 4 mm figures were not worked out again. Torque, oil at the window, stop times and all 2 mm figures are not affected. No verdict that decided something rests on the 4 mm figures. `summary.json` and the pictures are unchanged and carry the same fault.
+
 LLM-built (R25/A39 executor), not expert-reviewed. One run per setting. No flow is compared with the measured one. Rules: [RULES.md](RULES.md), committed before the runs.
 
 ## Answer
