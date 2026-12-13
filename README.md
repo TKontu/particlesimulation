@@ -46,6 +46,21 @@ difference. Expected result at the default settings:
 
 The command exits with an error if the liquid left plus the liquid captured does not equal the initial liquid.
 
+## Save a long run and go on later
+
+Only for cases with a `scene` block. A saved state lies beside the run record; the last two are kept.
+
+```sh
+# Save every 0.05 s of simulated time
+target/release/particlesimulation run cases/splash_collector/splash_collector.json --out out/splash.json --save-every 0.05
+# After a stop, or to go on to a later end: name the newest state file
+target/release/particlesimulation run cases/splash_collector/splash_collector.json --out out/splash.json --save-every 0.05 --resume out/splash.state_NNNNNNNNNN.bin --end-time 0.8
+```
+
+On the same card a resumed run gives the same numbers as one that was never stopped. It needs the same case, options and code
+revision; only the end time may be later. `--allow-other-revision` lifts the check of the revision, and the record names both.
+With `--frames`, use a new folder when you change the end time: the frames are written at quarters of the whole run.
+
 ## More
 
 - [The gear-sump case](cases/gear_sump/README.md): geometry, collector definition, plots and other runs. Plotting needs Python 3 with matplotlib.
