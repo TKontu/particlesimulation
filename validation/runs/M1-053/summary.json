@@ -1,0 +1,397 @@
+{
+ "rules": "validation/runs/M1-053/RULES.md",
+ "drain": {
+  "drain_n10_k1.5": {
+   "status": "completed",
+   "revision": "648087a0857c7f7d765744569334a1bf316f7455",
+   "device": "NVIDIA RTX A2000 12GB",
+   "spacing_mm": 2.0,
+   "precision": "f32",
+   "steps": 24640,
+   "ledger_steps_checked": 24640,
+   "ledger_max_residual_particles": 0,
+   "slots": 60000,
+   "walls": 10260,
+   "peak_memory_mb": 69.206016,
+   "wall_time_s": 804.344996137,
+   "max_speed_m_s": 2.334315222780861,
+   "head_end_over_a": 4.638,
+   "cd": 0.7147364218198226,
+   "rms_head_mm": 0.0409954642227248,
+   "samples": 128,
+   "window_s": [
+    0.16071428571428573,
+    0.4699675324675325
+   ],
+   "full_band": true,
+   "sub_bands": [
+    {
+     "head_over_a": [
+      10.0,
+      9.0
+     ],
+     "cd": 0.7104386265593144
+    },
+    {
+     "head_over_a": [
+      9.0,
+      8.0
+     ],
+     "cd": 0.7133792052961937
+    },
+    {
+     "head_over_a": [
+      8.0,
+      7.0
+     ],
+     "cd": 0.7156952421375876
+    },
+    {
+     "head_over_a": [
+      7.0,
+      6.0
+     ],
+     "cd": 0.7169972211530001
+    }
+   ],
+   "spread_over_cd": 0.009176242308999102,
+   "constant": true,
+   "in_range": false,
+   "passed": false,
+   "beta_upper_bound": 0.25010520244080653
+  },
+  "drain_n10_k6": {
+   "status": "completed",
+   "revision": "648087a0857c7f7d765744569334a1bf316f7455",
+   "device": "NVIDIA RTX A2000 12GB",
+   "spacing_mm": 2.0,
+   "precision": "f32",
+   "steps": 24640,
+   "ledger_steps_checked": 24640,
+   "ledger_max_residual_particles": 0,
+   "slots": 60000,
+   "walls": 10260,
+   "peak_memory_mb": 69.206016,
+   "wall_time_s": 812.94053491,
+   "max_speed_m_s": 2.2933194632542855,
+   "head_end_over_a": 4.5846,
+   "cd": 0.722529860955786,
+   "rms_head_mm": 0.044041754674300784,
+   "samples": 127,
+   "window_s": [
+    0.16071428571428573,
+    0.4675324675324675
+   ],
+   "full_band": true,
+   "sub_bands": [
+    {
+     "head_over_a": [
+      10.0,
+      9.0
+     ],
+     "cd": 0.7175760605922358
+    },
+    {
+     "head_over_a": [
+      9.0,
+      8.0
+     ],
+     "cd": 0.7212758355122767
+    },
+    {
+     "head_over_a": [
+      8.0,
+      7.0
+     ],
+     "cd": 0.7238632027628433
+    },
+    {
+     "head_over_a": [
+      7.0,
+      6.0
+     ],
+     "cd": 0.7256817908396619
+    }
+   ],
+   "spread_over_cd": 0.011218540139923891,
+   "constant": true,
+   "in_range": false,
+   "passed": false,
+   "beta_upper_bound": 0.982851198537551
+  },
+  "drain_n20_k1.5": {
+   "status": "completed",
+   "revision": "648087a0857c7f7d765744569334a1bf316f7455",
+   "device": "NVIDIA RTX A2000 12GB",
+   "spacing_mm": 1.0,
+   "precision": "f32",
+   "steps": 49280,
+   "ledger_steps_checked": 49280,
+   "ledger_max_residual_particles": 0,
+   "slots": 240000,
+   "walls": 24600,
+   "peak_memory_mb": 639.63136,
+   "wall_time_s": 5620.013500485,
+   "max_speed_m_s": 2.3179417104838316,
+   "head_end_over_a": 4.86325,
+   "cd": 0.6859146082973041,
+   "rms_head_mm": 0.03488941972970139,
+   "samples": 133,
+   "window_s": [
+    0.16558441558441558,
+    0.487012987012987
+   ],
+   "full_band": true,
+   "sub_bands": [
+    {
+     "head_over_a": [
+      10.0,
+      9.0
+     ],
+     "cd": 0.682406586356461
+    },
+    {
+     "head_over_a": [
+      9.0,
+      8.0
+     ],
+     "cd": 0.6851865258047282
+    },
+    {
+     "head_over_a": [
+      8.0,
+      7.0
+     ],
+     "cd": 0.6866207682327256
+    },
+    {
+     "head_over_a": [
+      7.0,
+      6.0
+     ],
+     "cd": 0.688604401325392
+    }
+   ],
+   "spread_over_cd": 0.009035840458794577,
+   "constant": true,
+   "in_range": false,
+   "passed": false,
+   "beta_upper_bound": 0.24835089755183912
+  },
+  "drain_n20_k6": {
+   "status": "completed",
+   "revision": "648087a0857c7f7d765744569334a1bf316f7455",
+   "device": "NVIDIA RTX A2000 12GB",
+   "spacing_mm": 1.0,
+   "precision": "f32",
+   "steps": 49280,
+   "ledger_steps_checked": 49280,
+   "ledger_max_residual_particles": 0,
+   "slots": 240000,
+   "walls": 24600,
+   "peak_memory_mb": 203.423744,
+   "wall_time_s": 7016.538673066,
+   "max_speed_m_s": 2.2888276000561634,
+   "head_end_over_a": 4.8024,
+   "cd": 0.6939359679280955,
+   "rms_head_mm": 0.03989797982582702,
+   "samples": 132,
+   "window_s": [
+    0.16314935064935066,
+    0.48214285714285715
+   ],
+   "full_band": true,
+   "sub_bands": [
+    {
+     "head_over_a": [
+      10.0,
+      9.0
+     ],
+     "cd": 0.6903493611360237
+    },
+    {
+     "head_over_a": [
+      9.0,
+      8.0
+     ],
+     "cd": 0.6925406664480837
+    },
+    {
+     "head_over_a": [
+      8.0,
+      7.0
+     ],
+     "cd": 0.6949587881548746
+    },
+    {
+     "head_over_a": [
+      7.0,
+      6.0
+     ],
+     "cd": 0.6969922530970466
+    }
+   ],
+   "spread_over_cd": 0.009572773667946236,
+   "constant": true,
+   "in_range": false,
+   "passed": false,
+   "beta_upper_bound": 0.9809261143097843
+  }
+ },
+ "comparison": {
+  "drain_n10_k1.5": {
+   "cd": 0.7147364218198226,
+   "cd_m1_033": 0.7187907006776837,
+   "rise": -0.004054278857861138,
+   "contraction_part": -0.011977693796545452,
+   "speed_part": 0.008057685583161195,
+   "width_part_counted": -0.01804157038704536,
+   "jet": [
+    {
+     "head_over_a": 10.14,
+     "width_over_a": 0.73,
+     "speed_over_free_fall": 0.963
+    },
+    {
+     "head_over_a": 8.08,
+     "width_over_a": 0.708,
+     "speed_over_free_fall": 0.964
+    },
+    {
+     "head_over_a": 6.24,
+     "width_over_a": 0.708,
+     "speed_over_free_fall": 0.973
+    }
+   ]
+  },
+  "drain_n10_k6": {
+   "cd": 0.722529860955786,
+   "cd_m1_033": 0.7187907006776837,
+   "rise": 0.0037391602781022826,
+   "contraction_part": 0.0168364207459627,
+   "speed_part": -0.012797501280856024,
+   "width_part_counted": 0.01798261349141827,
+   "jet": [
+    {
+     "head_over_a": 10.13,
+     "width_over_a": 0.763,
+     "speed_over_free_fall": 0.932
+    },
+    {
+     "head_over_a": 8.06,
+     "width_over_a": 0.743,
+     "speed_over_free_fall": 0.941
+    },
+    {
+     "head_over_a": 6.2,
+     "width_over_a": 0.75,
+     "speed_over_free_fall": 0.944
+    }
+   ]
+  },
+  "drain_n20_k1.5": {
+   "cd": 0.6859146082973041,
+   "cd_m1_033": 0.6897107560880297,
+   "rise": -0.003796147790725568,
+   "contraction_part": -0.00799394144386445,
+   "speed_part": 0.004247017782477858,
+   "width_part_counted": -0.011089092744291245,
+   "jet": [
+    {
+     "head_over_a": 10.19,
+     "width_over_a": 0.681,
+     "speed_over_free_fall": 0.981
+    },
+    {
+     "head_over_a": 8.21,
+     "width_over_a": 0.679,
+     "speed_over_free_fall": 0.985
+    },
+    {
+     "head_over_a": 6.43,
+     "width_over_a": 0.668,
+     "speed_over_free_fall": 0.989
+    }
+   ]
+  },
+  "drain_n20_k6": {
+   "cd": 0.6939359679280955,
+   "cd_m1_033": 0.6897107560880297,
+   "rise": 0.004225211840065857,
+   "contraction_part": 0.009729600493673995,
+   "speed_part": -0.005427819576548762,
+   "width_part_counted": 0.008080465808762092,
+   "jet": [
+    {
+     "head_over_a": 10.18,
+     "width_over_a": 0.703,
+     "speed_over_free_fall": 0.966
+    },
+    {
+     "head_over_a": 8.18,
+     "width_over_a": 0.695,
+     "speed_over_free_fall": 0.972
+    },
+    {
+     "head_over_a": 6.38,
+     "width_over_a": 0.687,
+     "speed_over_free_fall": 0.976
+    }
+   ]
+  }
+ },
+ "runs_without_cd": [],
+ "cd": {
+  "10 across": {
+   "1.5": 0.7147364218198226,
+   "3": 0.7187907006776837,
+   "6": 0.722529860955786
+  },
+  "20 across": {
+   "1.5": 0.6859146082973041,
+   "3": 0.6897107560880297,
+   "6": 0.6939359679280955
+  }
+ },
+ "span_20_across": 0.008021359630791425,
+ "span_10_across": 0.00779343913596342,
+ "gap_10_at_1.5_minus_20_at_6": 0.020800453891727022,
+ "limits": {
+  "span": [
+   0.008,
+   0.018
+  ],
+  "gap": [
+   0.01,
+   0.02
+  ],
+  "noise": 0.005
+ },
+ "verdict": "cannot be told",
+ "checks": {
+  "couette_k1.5": {
+   "finished": false,
+   "reason": "not run"
+  },
+  "couette_k3": {
+   "finished": false,
+   "reason": "not run"
+  },
+  "couette_k6": {
+   "finished": false,
+   "reason": "not run"
+  },
+  "hydrostatic_k1.5": {
+   "finished": false,
+   "reason": "not run"
+  },
+  "hydrostatic_k3": {
+   "finished": false,
+   "reason": "wcsph: 16000 fluid + 15276 wall particles, dt = 6.084e-5 s, 24653 steps to t = 1.5 s; threshold max|u| <= 9.9045e-3 m/s"
+  },
+  "hydrostatic_k6": {
+   "finished": false,
+   "reason": "not run"
+  }
+ }
+}

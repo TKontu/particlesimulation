@@ -131,7 +131,7 @@ def plot(out):
         pts = [(i, v) for i, v in enumerate(out["cd"][f"{n} across"].values()) if v is not None]
         p.plot(*zip(*pts), "o-", color=col, label=f"{n} across")
         for x, y in pts:
-            p.annotate(f"{y:.3f}", (x, y), textcoords="offset points", xytext=(0, 8), ha="center", fontsize=9)
+            p.annotate(f"{y:.3f}", (x, y), textcoords="offset points", xytext=(0, 8 if n == 10 else -16), ha="center", fontsize=9)
     c = out["cd"]["20 across"]["3"]
     p.plot([0, 1, 2], [c - .012, c, c + .014], ":", color="0.35", lw=1.3, label="20 across if damping were the cause")
     p.set_xticks([0, 1, 2], ["1.5", "3 (default, M1-033)", "6"])
