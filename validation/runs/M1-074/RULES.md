@@ -47,3 +47,17 @@ One run per setup. Settings are those of the earlier record plus the profile; op
 
 - **Profile off:** one earlier setup with this code and with the base revision, every field and number compared except times, paths and revision. It must be the same.
 - **Cost:** the same case with and without the profile, in alternation, only while no other run is on the card. Otherwise reported as not measured.
+
+## Notes added later
+
+2026-12-13, after the one-term setups, the two ring runs and the profile-off pair had been read; still water was not finished. **No limit above is changed.**
+
+1. **An error above.** "DualSPHysics, read by the same rule (M1-058): 0.42 and 0.75" is wrong. These are our own results with the rule of M1-056. No ring had been run in DualSPHysics.
+   So the sentence "shared with DualSPHysics" in the table of outcomes had no run behind it either. The 0.45 and 0.75 of the layer model are as M1-056 gives them.
+2. **What was seen in the ring:** at 4 mm oil left the gap through both walls; at 2 mm the run stopped at the speed limit at 5.75 ms. The rules say to find the reason before step 2.
+3. **Added for that, without a role in the verdict:** the same two ring runs again with states saved (same settings), and the same ring in DualSPHysics 5.4 (`dsph_ring.py`): same particle places, density, viscosity,
+   sound speed 100 m/s, walls mDBC no-slip, density diffusion 0.1, no shifting; its own time step and pressure law. Fixed before that run was made:
+   - DualSPHysics also loses oil through a wall by more than half a spacing, or its oil passes 10 m/s, within 28 ms: the fault belongs to this set of terms, not to our code.
+   - It does neither and its drag is in the band or in the expected range: our code or one of the named differences is at fault. Step 2 waits until that is found.
+   - Between these: said as it is, with both curves.
+4. Still water had to be stopped after 15 minutes, the limit for one run, because another job used the card. It gave no record and is run again, unchanged.
