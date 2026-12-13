@@ -49,19 +49,27 @@ fn turn_back(p: [f64; 3], c: [f64; 3], angle: f64) -> [f64; 3] {
     [c[0] + co * x + s * y, c[1] - s * x + co * y, p[2]]
 }
 
-/// Shape of a scene body; extruded along z, centred on `centre_m`.
+/// Shape of a scene body, centred on `centre_m`: gear and cylinder are extruded along z; a box is axis-aligned and fixed (M1-050).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Shape {
     Gear(Gear),
     Cylinder { centre_m: [f64; 3], radius_m: f64, length_m: f64 },
+    Box { centre_m: [f64; 3], size_m: [f64; 3] },
 }
 
 impl Shape {
-    pub fn centre(&self) -> [f64; 3] { match self { Shape::Gear(g) => g.centre_m, Shape::Cylinder { centre_m, .. } => *centre_m } }
-    /// Radius of the swept disc about the axis and the axial half length.
+    pub fn centre(&self) -> [f64; 3] { match self { Shape::Gear(g) => g.centre_m, Shape::Cylinder { centre_m, .. } | Shape::Box { centre_m, .. } => *centre_m } }
+    /// Radius of the swept disc about the axis (box: of the circle around it) and the axial half length.
     pub fn extent(&self) -> (f64, f64) {
-        match self { Shape::Gear(g) => (g.tip_radius_m, 0.5 * g.face_width_m), Shape::Cylinder { radius_m, length_m, .. } => (*radius_m, 0.5 * length_m) }
+        match self { Shape::Gear(g) => (g.tip_radius_m, 0.5 * g.face_width_m), Shape::Cylinder { radius_m, length_m, .. } => (*radius_m, 0.5 * length_m),
+            Shape::Box { size_m, .. } => (0.5 * size_m[0].hypot(size_m[1]), 0.5 * size_m[2]) }
+    }
+    /// Axis-aligned bounds (min, max) of the shape over a full turn.
+    pub fn bounds(&self) -> ([f64; 3], [f64; 3]) {
+        let (c, (r, hz)) = (self.centre(), self.extent());
+        let h = match self { Shape::Box { size_m, .. } => size_m.map(|s| 0.5 * s), _ => [r, r, hz] };
+        (std::array::from_fn(|d| c[d] - h[d]), std::array::from_fn(|d| c[d] + h[d]))
     }
     pub fn validate(&self) -> Result<(), String> {
         match self {
@@ -69,6 +77,12 @@ impl Shape {
             Shape::Cylinder { centre_m, radius_m, length_m } => {
                 if !(radius_m.is_finite() && *radius_m > 0.0 && length_m.is_finite() && *length_m > 0.0 && centre_m.iter().all(|v| v.is_finite())) {
                     return Err("cylinder: radius_m, length_m must be finite and > 0, centre_m finite".into());
+                }
+                Ok(())
+            }
+            Shape::Box { centre_m, size_m } => {
+                if !(size_m.iter().all(|v| v.is_finite() && *v > 0.0) && centre_m.iter().all(|v| v.is_finite())) {
+                    return Err("box: size_m must be finite and > 0, centre_m finite".into());
                 }
                 Ok(())
             }
@@ -99,9 +113,15 @@ impl BodySpec {
         if !self.start_angle_rad.is_finite() || !(self.ramp_s >= 0.0 && self.ramp_s.is_finite()) || self.omega_rad_s.is_some_and(|w| !w.is_finite()) {
             return Err(format!("body {}: start_angle_rad, omega_rad_s finite and ramp_s >= 0", self.label));
         }
+        if matches!(self.shape, Shape::Box { .. }) && (self.start_angle_rad != 0.0 || self.omega_rad_s.is_some()) {
+            return Err(format!("body {}: a box is fixed and axis-aligned (no start_angle_rad, no omega_rad_s)", self.label));
+        }
         Ok(())
     }
 }
+
+/// Distance to the faces of an axis-aligned box along each axis: negative inside.
+fn box_offsets(p: [f64; 3], c: [f64; 3], size: [f64; 3]) -> [f64; 3] { std::array::from_fn(|d| (p[d] - c[d]).abs() - 0.5 * size[d]) }
 
 /// Distance queries of a [`BodySpec`] (starting angle folded in).
 struct BodySolid<'a> {
@@ -125,6 +145,7 @@ impl Solid for BodySolid<'_> {
             Shape::Gear(g) => g.contains(q),
             Shape::Cylinder { centre_m: c, radius_m, length_m } =>
                 ((q[0] - c[0]).powi(2) + (q[1] - c[1]).powi(2)).sqrt() <= *radius_m && (q[2] - c[2]).abs() <= 0.5 * length_m,
+            Shape::Box { centre_m, size_m } => box_offsets(q, *centre_m, *size_m).iter().all(|d| *d <= 0.0),
         }
     }
     fn distance(&self, p: [f64; 3]) -> f64 {
@@ -135,6 +156,10 @@ impl Solid for BodySolid<'_> {
                 let dr = ((q[0] - c[0]).powi(2) + (q[1] - c[1]).powi(2)).sqrt() - radius_m;
                 let dz = (q[2] - c[2]).abs() - 0.5 * length_m;
                 if dr <= 0.0 && dz <= 0.0 { (-dr).min(-dz) } else { (dr.max(0.0).powi(2) + dz.max(0.0).powi(2)).sqrt() }
+            }
+            (Shape::Box { centre_m, size_m }, _) => {
+                let d = box_offsets(q, *centre_m, *size_m);
+                if d.iter().all(|v| *v <= 0.0) { d.iter().fold(f64::INFINITY, |a, v| a.min(-v)) } else { d.iter().map(|v| v.max(0.0).powi(2)).sum::<f64>().sqrt() }
             }
             _ => unreachable!("gear distance prepared in solid()"),
         }
@@ -276,7 +301,7 @@ mod tests {
                 if p.extension().and_then(|e| e.to_str()) != Some("json") { continue; }
                 let c = CaseFile::parse(&std::fs::read_to_string(&p).unwrap()).unwrap_or_else(|e| panic!("{}: {e}", p.display()));
                 let want = p.parent().unwrap().file_name().unwrap().to_str().unwrap();
-                let want = match want { "hydrostatic" | "tank" => "tank", "two_body" => "scene", w => w };
+                let want = match want { "hydrostatic" | "tank" => "tank", "two_body" | "splash_collector" => "scene", w => w };
                 assert_eq!(c.kind(), want, "{}", p.display());
                 n += 1;
             }
@@ -308,6 +333,19 @@ mod tests {
         assert!((s.distance([2.0, 0.0, 0.0]) - 1.0).abs() < 1e-12);
         assert!((s.distance([0.0, 0.0, 0.9]) - 0.1).abs() < 1e-12);
         assert!(b.motion().is_none());
+    }
+
+    #[test]
+    fn box_distance_and_containment() {
+        let b = BodySpec { label: "b".into(), shape: Shape::Box { centre_m: [1.0, 2.0, 3.0], size_m: [2.0, 4.0, 6.0] }, start_angle_rad: 0.0, omega_rad_s: None, ramp_s: 0.0 };
+        b.validate().unwrap();
+        let s = b.solid(1.0);
+        assert!(s.contains([0.1, 0.1, 0.1]) && s.contains([2.0, 4.0, 6.0]) && !s.contains([2.1, 2.0, 3.0]));
+        assert!((s.distance([1.5, 2.0, 3.0]) - 0.5).abs() < 1e-12 && (s.distance([1.0, 3.8, 3.0]) - 0.2).abs() < 1e-12);
+        assert!((s.distance([5.0, 8.0, 3.0]) - 5.0).abs() < 1e-12); // edge: 3-4-5
+        assert!(s.near([0.0, 0.0, 0.0], 0.0) && s.near([2.05, 2.0, 3.0], 0.1));
+        assert_eq!(b.shape.bounds(), ([0.0; 3], [2.0, 4.0, 6.0]));
+        assert!(BodySpec { omega_rad_s: Some(1.0), ..b.clone() }.validate().is_err() && BodySpec { start_angle_rad: 0.1, ..b.clone() }.validate().is_err());
     }
 
     #[test]
