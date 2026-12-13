@@ -2504,6 +2504,17 @@
    }
   ]
  },
- "cost_ms_per_step": {},
+ "cost_ms_per_step": {
+  "pair1/both_off_2mm": 250.4,
+  "pair1/both_off_4mm": 35.98,
+  "pair1/thin_2mm": 285.9,
+  "pair1/thin_4mm": 41.08,
+  "pair2/both_off_2mm": 255.7,
+  "pair2/both_off_4mm": 36.13,
+  "pair2/thin_2mm": 290.8,
+  "pair2/thin_4mm": 40.8,
+  "pair3/both_off_4mm": 36.45,
+  "pair3/thin_4mm": 41.11
+ },
  "device_time_h": 1.66
 }
