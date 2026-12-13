@@ -30,7 +30,9 @@ Full digests are in `SHA256SUMS`.
   doi:10.1016/j.jfluidstructs.2014.03.009; preprint arXiv:1308.0115. arXiv licence is the
   non-exclusive distribution licence (arXiv only may redistribute). **The raw time series are not
   publicly available** from either source; only tabulated statistics (Tables 1–2) and figures are.
-  Nothing was digitised from figures.
+  Nothing was digitised from figures here. Later items read figures of the preprint: Fig. 24
+  ([M1-026](../../runs/M1-026/NOTES.md)) and Fig. 20, with checks on Figs. 17 and 19
+  ([M1-027](../../runs/M1-027/NOTES.md)). Origin and licence: [THIRD_PARTY_NOTICES](../../../THIRD_PARTY_NOTICES).
 
 ## Metric (proposed before any run; operator-accepted 2026-12-11)
 
