@@ -18,6 +18,8 @@ ARR = REF["arrival_500Pa_ms_from_gate"]
 A0 = ARR["median"]
 EARLY, LATE = ARR["early_2_5pc_of_tests"] - A0, ARR["late_97_5pc_of_tests"] - A0
 HALF_LINE = REF["pixel"]["line_width_px"] / 2 * REF["pixel"]["mb"]
+if not (HERE / "fig20_curves.csv").exists():
+    sys.exit("fig20_curves.csv is not tracked (M1-075): run validation/data/dam_break/fetch.sh, then read_fig20.py (NOTES.md, Reproduce)")
 CT, CLO, CMED, CHI = np.genfromtxt(HERE / "fig20_curves.csv", delimiter=",", skip_header=1, unpack=True)
 PARTS = {"0-5": (0, 5), "5-10": (5, 10), "0-10": (0, 10), "10-88": (10, 88)}
 BINS = [0, 1, 2, 5, 10, 20, 30, 40, 50, 60, 70, 80, 88]
