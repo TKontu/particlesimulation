@@ -239,6 +239,7 @@ impl SceneCase {
     /// Whether a rule of this case reads the wall normals; a case that cannot give them is refused then.
     fn needs_wall_normals(&self) -> bool {
         self.wcsph.wall_dissipation_normal_only || self.wcsph.wall_no_penetration || self.wcsph.wall_velocity == WallVelocity::Extrapolated
+            || self.wcsph.scheme_profile.is_some() // M1-074: mirror points need normals and depths
     }
 
     /// Unit normal into the liquid at every wall particle (M1-056), and how many lie at an edge or corner.
@@ -412,7 +413,7 @@ pub fn build_solver(gpu: &Gpu, case: &SceneCase) -> Result<(Solver, LatticeState
         let (n, d, _) = case.wall_surface(&st)?;
         normals = n;
         // Extrapolated with depth 0 would silently take the wall velocity itself (M1-073).
-        if case.wcsph.wall_no_penetration || case.wcsph.wall_velocity == WallVelocity::Extrapolated { depths = d; }
+        if case.wcsph.wall_no_penetration || case.wcsph.wall_velocity == WallVelocity::Extrapolated || case.wcsph.scheme_profile.is_some() { depths = d; }
     }
     let wg = WallGeometry { groups: st.groups.clone(), normals, depths };
     let mut solver = Solver::from_particles(gpu, &st.fluid, &rho_init, &st.walls, &wg, st.domain, 0.0, &case.motions(), rho0, d, case.wcsph.clone())?;

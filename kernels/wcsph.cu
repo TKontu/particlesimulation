@@ -149,7 +149,8 @@ __device__ __forceinline__ R wendland_dw_t(R r, R h, R alpha) {
 #define PS_SHARED 0xffffffffu
 
 // DENSITY_ONLY (M1-060): the second pass of the opt-in update order; writes drho and nothing else.
-template <typename R, bool BODIES, bool DENSITY_ONLY = false>
+// PROFILE (M1-074): the DualSPHysics-like profile, see ps_wall_mirror_point. Entry points *_profile; without it the code is the one before.
+template <typename R, bool BODIES, bool DENSITY_ONLY = false, bool PROFILE = false>
 __device__ __forceinline__ void wcsph_rates_impl(
     const double *x, const double *y, const double *z,
     const double *vx, const double *vy, const double *vz, const double *rho,
@@ -209,6 +210,15 @@ __device__ __forceinline__ void wcsph_rates_impl(
             uR = uj * ex + vj * ey + wj * ez;
             uRd = uR;
             Vj = mass / rj;
+        } else if (PROFILE) {  // pw = density of the wall particle from its mirror point, 0 = switched off; gv = its no-slip velocity
+            unsigned int w = j - n_fluid;
+            if (!(pw[w] > 0.0)) continue;
+            rj = (R)pw[w];
+            pj = c02 * (R)(pw[w] - rho0);
+            uj = (R)gvx[w]; vj = (R)gvy[w]; wj = (R)gvz[w];
+            uR = uj * ex + vj * ey + wj * ez;
+            uRd = (R)wvx[w] * ex + (R)wvy[w] * ey + (R)wvz[w] * ez;
+            Vj = mass / rj;
         } else {
             rj = ri;
             unsigned int w = j - n_fluid;
@@ -257,7 +267,7 @@ __device__ __forceinline__ void wcsph_rates_impl(
             if (thin && pim < R(0)) pim = R(0);
             if (j < n_fluid && ksum[j] < floor_below && pjm < R(0)) pjm = R(0);
         }
-        R pstar = (rj * pim + ri * pjm) / (ri + rj) + R(0.5) * beta * rbar * c0 * du;
+        R pstar = PROFILE ? (rj * pim + ri * pjm) / (ri + rj) : (rj * pim + ri * pjm) / (ri + rj) + R(0.5) * beta * rbar * c0 * du;
         R fp = R(2) * pstar * Vj * dw / ri;
         R fv = R(2) * mu * Vj * dw / (r * ri);
         R pax, pay, paz;
@@ -283,7 +293,7 @@ __device__ __forceinline__ void wcsph_rates_impl(
             }
         }
         R dP = (pi - pj) + rbar * gdx;
-        R ustar = R(0.5) * (uL + uRd) + R(0.5) * dP / (rbar * c0);
+        R ustar = PROFILE ? R(0.5) * (uL + uRd) : R(0.5) * (uL + uRd) + R(0.5) * dP / (rbar * c0);
         dr += R(2) * ri * Vj * (uL - ustar) * (-dw);
         // delta-SPH density diffusion (Molteni & Colagrossi 2009), fluid pairs only, with the hydrostatic density
         // difference removed (rho0 g.(r_j - r_i) / c0^2) so a fluid at rest does not drift (M1-012, opt-in).
@@ -347,6 +357,11 @@ extern "C" __global__ void ps_wcsph_rates_f32(PS_RATES_PARAMS) { wcsph_rates_imp
 extern "C" __global__ void ps_wcsph_density_rate(PS_RATES_PARAMS) { wcsph_rates_impl<double, false, true>(PS_RATES_ARGS, nullptr, 0, nullptr, nullptr, nullptr); }
 extern "C" __global__ void ps_wcsph_density_rate_f32(PS_RATES_PARAMS) { wcsph_rates_impl<float, false, true>(PS_RATES_ARGS, nullptr, 0, nullptr, nullptr, nullptr); }
 
+extern "C" __global__ void ps_wcsph_rates_profile(PS_RATES_PARAMS) { wcsph_rates_impl<double, false, false, true>(PS_RATES_ARGS, nullptr, 0, nullptr, nullptr, nullptr); }
+extern "C" __global__ void ps_wcsph_rates_profile_f32(PS_RATES_PARAMS) { wcsph_rates_impl<float, false, false, true>(PS_RATES_ARGS, nullptr, 0, nullptr, nullptr, nullptr); }
+extern "C" __global__ void ps_wcsph_density_rate_profile(PS_RATES_PARAMS) { wcsph_rates_impl<double, false, true, true>(PS_RATES_ARGS, nullptr, 0, nullptr, nullptr, nullptr); }
+extern "C" __global__ void ps_wcsph_density_rate_profile_f32(PS_RATES_PARAMS) { wcsph_rates_impl<float, false, true, true>(PS_RATES_ARGS, nullptr, 0, nullptr, nullptr, nullptr); }
+
 // Density reset (M1-064, opt-in), after the free-surface density summation of SPHinXsys (Apache-2.0, commit 64d6069f,
 // density_summation.cpp:8-16 and 74-78, density_summation.hpp:29-32; Zhang, Rezavand, Hu, arXiv 1905.12302). Written independently:
 //   rho_i = max(rho0, rho0 / sigma0 (W(0) + sum_f W_if + wall_weight sum_w W_iw)),
@@ -399,6 +414,8 @@ extern "C" __global__ void ps_kernel_sum_f32(PS_RESET_PARAMS) { lattice_sum_impl
 #define PS_BODY_ARGS body_owner, shared_cap, shared_count, shared_key, shared_load
 extern "C" __global__ void ps_wcsph_rates_bodies(PS_RATES_PARAMS, PS_BODY_PARAMS) { wcsph_rates_impl<double, true>(PS_RATES_ARGS, PS_BODY_ARGS); }
 extern "C" __global__ void ps_wcsph_rates_bodies_f32(PS_RATES_PARAMS, PS_BODY_PARAMS) { wcsph_rates_impl<float, true>(PS_RATES_ARGS, PS_BODY_ARGS); }
+extern "C" __global__ void ps_wcsph_rates_bodies_profile(PS_RATES_PARAMS, PS_BODY_PARAMS) { wcsph_rates_impl<double, true, false, true>(PS_RATES_ARGS, PS_BODY_ARGS); }
+extern "C" __global__ void ps_wcsph_rates_bodies_profile_f32(PS_RATES_PARAMS, PS_BODY_PARAMS) { wcsph_rates_impl<float, true, false, true>(PS_RATES_ARGS, PS_BODY_ARGS); }
 
 // Rigid prescribed motion of one moving wall group (M1-002; N bodies M1-013): p = o + R (p0 - o), n = R n0,
 // v = w x (p - o), a = alpha x (p - o) + w x v (M1-003). One launch per body over the wall index span
@@ -609,3 +626,131 @@ extern "C" __global__ void ps_apply_shift(double *x, double *y, double *z, const
     x[i] += sx[i]; y[i] += sy[i]; z[i] += sz[i];
     if (period_z > 0.0) z[i] -= period_z * floor(z[i] / period_z);
 }
+
+// Wall values from a mirror point (M1-074, scheme_profile = dualsphysics_like), after the modified dynamic boundary condition with no-slip of
+// DualSPHysics 5.4 (LGPL-2.1; English et al. 2022 names the method). Written independently from the formulas; the paper could not be read, so the
+// rules marked (*) follow the behaviour of its code (JSphCpu_mdbc.cpp, JSphGpu_mdbc_iker.cu), read and restated, not copied.
+// Wall particle w, depth d below the surface, unit normal n into the liquid: mirror point m = x_w + 2 d n. Sums over liquid f within 2h of m, r = x_f - m:
+//   density at m, exact for a linear field: first unknown of   [ sum V W    sum V W r^T  ] [ rho_m ]   [ sum m W   ]
+//                                                              [ sum V F    sum V F r^T  ] [ grad  ] = [ sum m F   ],  F = dW/dr r/|r|
+//   (*) taken if sum V W >= 0.1, |det| >= 1e-3 and dp^2 |M|_inf |M^-1|_inf <= 50 (lengths in m); else the mean sum m W / sum V W, and where
+//       sum V W < 0.1 that mean not below rho0. No liquid in reach: the wall particle is switched off.
+//   p_w = p_m - 2 d rho0 (g - a_w).n,  rho_w = rho0 + p_w / c0^2
+//   velocity: (*) t = 2 v_w - u_m, u_m = sum V W u / sum V W; only its part across n is kept, for the viscosity. The density rate uses v_w.
+// rho_w goes to `rhow` (the buffer of the Adami pressure; 0 = off), t to `gv*`: no new memory. The rates kernels read them with PROFILE.
+// R = float: pair terms in FP32 (separations subtracted in FP64 first), sums and the solution in FP64.
+__device__ __forceinline__ unsigned int grid_axis(double v, double o, double cell, unsigned int n) {  // as cell_axis in neighbours.cu
+    double c = floor((v - o) / cell);
+    if (!(c > 0.0)) return 0;
+    return c >= (double)(n - 1) ? n - 1 : (unsigned int)c;
+}
+
+// Inverse of a 4 x 4 matrix by elimination with row pivots; returns the determinant (0: no inverse).
+__device__ __forceinline__ double invert4(double m[4][4], double inv[4][4]) {
+    double det = 1.0;
+    for (int i = 0; i < 4; ++i) for (int k = 0; k < 4; ++k) inv[i][k] = i == k;
+    for (int c = 0; c < 4; ++c) {
+        int p = c;
+        for (int i = c + 1; i < 4; ++i) if (fabs(m[i][c]) > fabs(m[p][c])) p = i;
+        double v = m[p][c];
+        if (v == 0.0) return 0.0;
+        if (p != c) {
+            det = -det;
+            for (int k = 0; k < 4; ++k) { double t = m[p][k]; m[p][k] = m[c][k]; m[c][k] = t; t = inv[p][k]; inv[p][k] = inv[c][k]; inv[c][k] = t; }
+        }
+        det *= v;
+        for (int k = 0; k < 4; ++k) { m[c][k] /= v; inv[c][k] /= v; }
+        for (int i = 0; i < 4; ++i) if (i != c) {
+            double f = m[i][c];
+            for (int k = 0; k < 4; ++k) { m[i][k] -= f * m[c][k]; inv[i][k] -= f * inv[c][k]; }
+        }
+    }
+    return det;
+}
+
+__device__ __forceinline__ double inf_norm4(const double m[4][4]) {
+    double n = 0.0;
+    for (int i = 0; i < 4; ++i) n = fmax(n, fabs(m[i][0]) + fabs(m[i][1]) + fabs(m[i][2]) + fabs(m[i][3]));
+    return n;
+}
+
+template <typename R>
+__device__ __forceinline__ void wall_mirror_impl(
+    const double *x, const double *y, const double *z, const double *vx, const double *vy, const double *vz, const double *rho,
+    unsigned int n_fluid, unsigned int n_wall, const unsigned int *sorted_vals, const unsigned int *cell_start, const unsigned int *cell_end,
+    double ox, double oy, double oz, double cell, double cell_z, double period_z, unsigned int nx, unsigned int ny, unsigned int nz,
+    double h_d, double alpha_d, double dp, double mass, double rho0, double c0, double gx, double gy, double gz,
+    const double *wnx, const double *wny, const double *wnz, const double *wdepth, const double *wvx, const double *wvy, const double *wvz,
+    const double *wax, const double *way, const double *waz, const unsigned int *removed, double *rhow, double *gvx, double *gvy, double *gvz) {
+    unsigned int w = blockIdx.x * blockDim.x + threadIdx.x;
+    if (w >= n_wall) return;
+    const R h = (R)h_d, alpha = (R)alpha_d;
+    const double nnx = wnx[w], nny = wny[w], nnz = wnz[w], s = 2.0 * wdepth[w];
+    const double mx = x[n_fluid + w] + s * nnx, my = y[n_fluid + w] + s * nny;
+    double mz = z[n_fluid + w] + s * nnz;
+    const bool per = period_z > 0.0;
+    if (per) mz -= period_z * floor((mz - oz) / period_z);
+    const int cx = (int)grid_axis(mx, ox, cell, nx), cy = (int)grid_axis(my, oy, cell, ny), cz = (int)grid_axis(mz, oz, cell_z, nz);
+    double M[4][4] = {}, b[4] = {}, u[3] = {};
+    for (int dz = -1; dz <= 1; ++dz) {
+        int kz = cz + dz;
+        if (per) kz = (kz + (int)nz) % (int)nz;
+        else if (kz < 0 || kz >= (int)nz) continue;
+        for (int dy = -1; dy <= 1; ++dy) {
+            int ky = cy + dy;
+            if (ky < 0 || ky >= (int)ny) continue;
+            for (int dx = -1; dx <= 1; ++dx) {
+                int kx = cx + dx;
+                if (kx < 0 || kx >= (int)nx) continue;
+                unsigned int key = (unsigned int)kx + nx * ((unsigned int)ky + ny * (unsigned int)kz);
+                unsigned int s0 = cell_start[key];
+                if (s0 == 0xFFFFFFFFu) continue;
+                for (unsigned int q = s0, s1 = cell_end[key]; q < s1; ++q) {
+                    unsigned int f = sorted_vals[q];
+                    if (f >= n_fluid || removed[f]) continue;
+                    double dzd = z[f] - mz;
+                    if (per) dzd -= period_z * rint(dzd / period_z);
+                    const R d[3] = {(R)(x[f] - mx), (R)(y[f] - my), (R)dzd};
+                    R r = sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+                    if (r >= R(2) * h) continue;
+                    R t = R(1) - R(0.5) * r / h, t3 = t * t * t;
+                    R W = alpha * t3 * t * (R(2) * r / h + R(1)), F = R(-5) * alpha / (h * h) * t3;  // F = dW/dr / r
+                    double V = mass / rho[f];
+                    const R row[4] = {W, F * d[0], F * d[1], F * d[2]};
+                    for (int i = 0; i < 4; ++i) {
+                        double v = V * (double)row[i];
+                        M[i][0] += v; M[i][1] += v * (double)d[0]; M[i][2] += v * (double)d[1]; M[i][3] += v * (double)d[2];
+                        b[i] += v * (rho[f] - rho0);  // about rest, so that no digits are lost in FP32 pair terms
+                    }
+                    double vw = V * (double)W;
+                    u[0] += vw * vx[f]; u[1] += vw * vy[f]; u[2] += vw * vz[f];
+                }
+            }
+        }
+    }
+    const double sW = M[0][0];
+    if (!(sW > 0.0)) { rhow[w] = 0.0; gvx[w] = wvx[w]; gvy[w] = wvy[w]; gvz[w] = wvz[w]; return; }
+    double e = b[0] / sW;  // density at the mirror point minus rest
+    if (sW < 0.1) e = fmax(e, 0.0);
+    else {
+        double inv[4][4];
+        const double norm = inf_norm4(M), det = invert4(M, inv);
+        if (fabs(det) >= 1e-3 && dp * dp * norm * inf_norm4(inv) <= 50.0) e = inv[0][0] * b[0] + inv[0][1] * b[1] + inv[0][2] * b[2] + inv[0][3] * b[3];
+    }
+    const double gn = (gx - wax[w]) * nnx + (gy - way[w]) * nny + (gz - waz[w]) * nnz;
+    rhow[w] = rho0 + e - s * rho0 * gn / (c0 * c0);
+    double a = 2.0 * wvx[w] - u[0] / sW, c = 2.0 * wvy[w] - u[1] / sW, g = 2.0 * wvz[w] - u[2] / sW;
+    const double along = a * nnx + c * nny + g * nnz;
+    gvx[w] = a - along * nnx; gvy[w] = c - along * nny; gvz[w] = g - along * nnz;
+}
+
+#define PS_MIRROR_PARAMS const double *x, const double *y, const double *z, const double *vx, const double *vy, const double *vz, const double *rho, \
+    unsigned int n_fluid, unsigned int n_wall, const unsigned int *sorted_vals, const unsigned int *cell_start, const unsigned int *cell_end, \
+    double ox, double oy, double oz, double cell, double cell_z, double period_z, unsigned int nx, unsigned int ny, unsigned int nz, \
+    double h, double alpha, double dp, double mass, double rho0, double c0, double gx, double gy, double gz, \
+    const double *wnx, const double *wny, const double *wnz, const double *wdepth, const double *wvx, const double *wvy, const double *wvz, \
+    const double *wax, const double *way, const double *waz, const unsigned int *removed, double *rhow, double *gvx, double *gvy, double *gvz
+#define PS_MIRROR_ARGS x, y, z, vx, vy, vz, rho, n_fluid, n_wall, sorted_vals, cell_start, cell_end, ox, oy, oz, cell, cell_z, period_z, nx, ny, nz, \
+    h, alpha, dp, mass, rho0, c0, gx, gy, gz, wnx, wny, wnz, wdepth, wvx, wvy, wvz, wax, way, waz, removed, rhow, gvx, gvy, gvz
+extern "C" __global__ void ps_wall_mirror_point(PS_MIRROR_PARAMS) { wall_mirror_impl<double>(PS_MIRROR_ARGS); }
+extern "C" __global__ void ps_wall_mirror_point_f32(PS_MIRROR_PARAMS) { wall_mirror_impl<float>(PS_MIRROR_ARGS); }

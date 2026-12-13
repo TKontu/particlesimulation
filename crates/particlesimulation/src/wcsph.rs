@@ -164,6 +164,61 @@ pub struct WcsphParams {
     /// loads ([`Solver::no_penetration_totals`]). Needs wall normals and depths (tank, dam break, couette, scene without gears). Default off keeps every
     /// earlier case unchanged. Remove the option, or make it the default, when a recorded scheme decision (M1-032, decision 0013) settles the wall treatment.
     pub wall_no_penetration: bool,
+    /// A whole scheme under one name (M1-074, decision 0013), see [`SchemeProfile`]. The case file gives the name alone: [`expand_profile`] fills in every
+    /// term, and a case that also gives one of them another value is refused. Absent (default) leaves every case as it is. Remove it, or make it the
+    /// default, when the splash runs of M1-074 and a recorded scheme decision (M1-032) have settled the scheme.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scheme_profile: Option<SchemeProfile>,
+}
+
+/// Named sets of terms that belong together (M1-074).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SchemeProfile {
+    /// The terms of DualSPHysics 5.4 as it ran in M1-058: mean pressure without dissipation, density rate without pressure jump, density diffusion 0.1,
+    /// laminar pair viscosity, walls by a mirror point in the liquid with no slip ([`mirror_point_values`]), no shifting, none of our safeguards. Ours stay
+    /// the kernel sizes, the linear pressure law, the time step and the update order (density from the new velocity); every difference is listed in
+    /// validation/runs/M1-074/NOTES.md. Needs wall normals and depths (tank, couette, scene without gears).
+    DualsphysicsLike,
+}
+
+impl SchemeProfile {
+    /// Every field the profile decides, as in a case file.
+    pub fn settings(self) -> serde_json::Map<String, serde_json::Value> {
+        let serde_json::Value::Object(m) = (match self {
+            SchemeProfile::DualsphysicsLike => serde_json::json!({
+                "riemann_dissipation_limiter": false, "density_diffusion_delta": 0.1, "viscosity_form": "morris", "particle_shifting": 0.0,
+                "wall_pressure": "mirror_point", "wall_velocity": "mirror_point", "wall_acceleration_pressure": true, "wall_density_prescribed_velocity": true,
+                "density_rate_from_new_velocity": true, "wall_density_ghost_within_spacings": 0.0, "wall_pressure_non_negative": false,
+                "tensile_pressure_floor_pa": null, "density_reset_interval_steps": 0, "no_suction_below_kernel_sum": 0.0,
+                "wall_dissipation_normal_only": false, "wall_no_penetration": false, "no_shift_at_walls": false}),
+        }) else { unreachable!("an object") };
+        m
+    }
+    /// `prm` with the profile switched on and its terms set (for programs; a case file goes through [`expand_profile`]).
+    pub fn on(self, prm: &WcsphParams) -> WcsphParams {
+        let mut v = serde_json::to_value(prm).expect("parameters as JSON");
+        v.as_object_mut().expect("an object").extend(self.settings());
+        WcsphParams { scheme_profile: Some(self), ..serde_json::from_value(v).expect("profile settings are parameters") }
+    }
+}
+
+/// Equal as settings: 0 and 0.0 are the same number.
+fn same_setting(a: &serde_json::Value, b: &serde_json::Value) -> bool { if let (Some(x), Some(y)) = (a.as_f64(), b.as_f64()) { x == y } else { a == b } }
+
+/// Fill the terms of `scheme_profile` into the `wcsph` block of a case file; a term given with another value is an error. Nothing happens without
+/// the key. Production caller: [`crate::case::CaseFile::parse`].
+pub fn expand_profile(wcsph: &mut serde_json::Value) -> Result<(), String> {
+    let Some(o) = wcsph.as_object_mut() else { return Ok(()) };
+    let Some(name) = o.get("scheme_profile").filter(|v| !v.is_null()).cloned() else { return Ok(()) };
+    let p: SchemeProfile = serde_json::from_value(name.clone()).map_err(|e| format!("wcsph.scheme_profile: {e}"))?;
+    for (k, v) in p.settings() {
+        match o.get(&k) {
+            Some(x) if !same_setting(x, &v) => return Err(format!("wcsph.scheme_profile = {name} sets {k} = {v}, but the case says {x}; leave {k} out")),
+            _ => { o.insert(k, v); }
+        }
+    }
+    Ok(())
 }
 
 /// Host oracle of the M1-017 negative-pressure cut-off: the pressure used in the momentum flux.
@@ -198,6 +253,65 @@ pub enum WallPressure {
     /// Per wall particle, Adami et al. 2012 eq. 27 ([`adami_wall_pressure`], `ps_wall_pressure`):
     /// Shepard mean of fluid pressures plus the hydrostatic term; rho_w = rho0 + p_w / c0^2.
     Adami,
+    /// Per wall particle from its mirror point in the liquid ([`mirror_point_values`]); only as part of [`SchemeProfile::DualsphysicsLike`].
+    MirrorPoint,
+}
+
+/// A wall particle as [`mirror_point_values`] needs it: unit normal into the liquid, depth below the surface, prescribed velocity, gravity minus its acceleration.
+#[derive(Debug, Clone, Copy)]
+pub struct MirrorWall { pub normal: [f64; 3], pub depth: f64, pub velocity: [f64; 3], pub g_eff: [f64; 3] }
+
+/// How the density at a mirror point was found.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum MirrorRule {
+    /// No liquid within the support: the wall particle takes no part.
+    Off,
+    /// Kernel sum below 0.1: mean density, not below rest.
+    Thin,
+    /// The first-order matrix has no good inverse: mean density.
+    Mean,
+    /// Exact for a linear density field.
+    FirstOrder,
+}
+
+/// Density and no-slip velocity of a wall particle from its mirror point.
+#[derive(Debug, Clone, Copy)]
+pub struct MirrorValues { pub density: f64, pub velocity: [f64; 3], pub rule: MirrorRule }
+
+/// Host oracle of `ps_wall_mirror_point` (formulas, source and thresholds: kernels/wcsph.cu). `nb`: (r_f - m, u_f, rho_f) of the liquid around the mirror
+/// point m = x_w + 2 depth normal. The matrix is inverted by cofactors here and by elimination on the device.
+pub fn mirror_point_values(nb: &[([f64; 3], [f64; 3], f64)], mass: f64, h: f64, rho0: f64, c0: f64, w: &MirrorWall) -> MirrorValues {
+    let dp = (mass / rho0).cbrt();
+    let (mut m, mut b, mut u) = ([[0.0; 4]; 4], [0.0; 4], [0.0; 3]);
+    for (d, v, rho) in nb {
+        let r = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+        if r >= 2.0 * h { continue; }
+        let (vol, slope) = (mass / rho, if r > 0.0 { wendland_dw(r, h) / r } else { 0.0 });
+        let row = [wendland(r, h), slope * d[0], slope * d[1], slope * d[2]];
+        for i in 0..4 {
+            b[i] += mass * row[i];
+            for k in 0..4 { m[i][k] += vol * row[i] * if k == 0 { 1.0 } else { d[k - 1] }; }
+        }
+        for k in 0..3 { u[k] += vol * row[0] * v[k]; }
+    }
+    let sum = m[0][0];
+    if sum <= 0.0 { return MirrorValues { density: 0.0, velocity: w.velocity, rule: MirrorRule::Off }; }
+    let minor = |i: usize, k: usize| -> f64 {
+        let (r, c): (Vec<_>, Vec<_>) = ((0..4).filter(|&q| q != i).collect(), (0..4).filter(|&q| q != k).collect());
+        let a = |p: usize, q: usize| m[r[p]][c[q]];
+        a(0, 0) * (a(1, 1) * a(2, 2) - a(1, 2) * a(2, 1)) - a(0, 1) * (a(1, 0) * a(2, 2) - a(1, 2) * a(2, 0)) + a(0, 2) * (a(1, 0) * a(2, 1) - a(1, 1) * a(2, 0))
+    };
+    let sign = |i: usize| if i % 2 == 0 { 1.0 } else { -1.0 };
+    let det: f64 = (0..4).map(|k| sign(k) * m[0][k] * minor(0, k)).sum();
+    let norm = |f: &dyn Fn(usize, usize) -> f64| (0..4).map(|i| (0..4).map(|k| f(i, k).abs()).sum::<f64>()).fold(0.0, f64::max);
+    let inverse = |i: usize, k: usize| sign(i + k) * minor(k, i) / det;
+    let (rho_m, rule) = if sum < 0.1 { ((b[0] / sum).max(rho0), MirrorRule::Thin) }
+        else if det.abs() >= 1e-3 && dp * dp * norm(&|i, k| m[i][k]) * norm(&inverse) <= 50.0 { ((0..4).map(|k| inverse(0, k) * b[k]).sum(), MirrorRule::FirstOrder) }
+        else { (b[0] / sum, MirrorRule::Mean) };
+    let dot = |a: [f64; 3]| a[0] * w.normal[0] + a[1] * w.normal[1] + a[2] * w.normal[2];
+    let t: [f64; 3] = std::array::from_fn(|k| 2.0 * w.velocity[k] - u[k] / sum);
+    let along = dot(t);
+    MirrorValues { density: rho_m - 2.0 * w.depth * rho0 * dot(w.g_eff) / (c0 * c0), velocity: std::array::from_fn(|k| t[k] - along * w.normal[k]), rule }
 }
 
 /// Host oracle of `ps_wall_pressure` (Adami et al. 2012 eq. 27). `nb`: (W_wf, p_f, rho_f, r_w - r_f) of the fluid
@@ -315,6 +429,8 @@ pub enum WallVelocity {
     /// Per pair linear extrapolation through the surface, v_w − (d_j/d_i)(u_i − v_w)
     /// ([`extrapolated_ghost_velocity`]); needs wall normals and depths.
     Extrapolated,
+    /// Per wall particle, across its normal, 2 v_w − u at its mirror point ([`mirror_point_values`]); only as part of [`SchemeProfile::DualsphysicsLike`].
+    MirrorPoint,
 }
 
 impl Default for WcsphParams {
@@ -356,6 +472,7 @@ impl Default for WcsphParams {
             wall_density_ghost_within_spacings: 0.0,
             wall_dissipation_normal_only: false,
             wall_no_penetration: false,
+            scheme_profile: None,
         }
     }
 }
@@ -478,6 +595,9 @@ pub fn wall_pair_density_rate(rho_i: f64, u_i: [f64; 3], u_w: [f64; 3], r_ij: [f
 
 /// Addition to a run record's `wall_model` text: empty unless the density rate uses the prescribed wall velocity.
 pub fn wall_density_note(prm: &WcsphParams) -> &'static str {
+    if prm.scheme_profile.is_some() {
+        return "; NOT USED for pressure, density and ghost velocity: scheme_profile = dualsphysics_like takes them per wall particle from a mirror point in the liquid (mirror_point_values), the density rate uses v_w, and no pair has Riemann dissipation or a pressure jump";
+    }
     match (prm.wall_density_prescribed_velocity, prm.wall_density_ghost_within_spacings > 0.0) {
         (false, _) => "",
         (true, false) => "; density rate only: wall pairs use the prescribed wall velocity v_w, not the ghost velocity",
@@ -665,6 +785,18 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     if prm.wall_dissipation_normal_only && !prm.riemann_dissipation_limiter {
         return Err("wcsph.wall_dissipation_normal_only needs riemann_dissipation_limiter".into());
     }
+    match prm.scheme_profile {
+        Some(p) => {
+            let v = serde_json::to_value(prm).map_err(|e| e.to_string())?;
+            if let Some((k, want)) = p.settings().iter().find(|(k, want)| !same_setting(&v[k.as_str()], want)) {
+                return Err(format!("wcsph.scheme_profile sets {k} = {want}, but it is {}", v[k.as_str()]));
+            }
+        }
+        None if prm.wall_pressure == WallPressure::MirrorPoint || prm.wall_velocity == WallVelocity::MirrorPoint => {
+            return Err("wcsph.wall_pressure and wall_velocity = mirror_point come only with scheme_profile = dualsphysics_like".into());
+        }
+        None => {}
+    }
     Ok(())
 }
 
@@ -792,7 +924,8 @@ pub struct Solver {
     f_shift: CudaFunction,
     f_apply_shift: CudaFunction,
     f_wall_p: CudaFunction,
-    /// Per-wall pressure (Adami mode, M1-016).
+    f_mirror: CudaFunction,
+    /// Per-wall pressure (Adami mode, M1-016), or density from the mirror point, 0 = switched off (M1-074).
     pw: CudaSlice<f64>,
     /// Prescribed motions of the moving wall groups: `bodies[k]` moves group k + 1 (empty: all walls
     /// stationary). M1-013: N bodies, one kinematics launch each over `body_spans[k]`.
@@ -967,7 +1100,7 @@ impl Solver {
             return Err("wcsph.wall_velocity = extrapolated needs wall normals; the tank walls provide none (use mirror)".into());
         }
         let plan = |ext: f64| (ext / case.spacing_m * (1.0 + 1e-9)).floor() * case.spacing_m; // as wall_positions
-        let (normals, depths) = if prm.wall_no_penetration { box_wall_geometry(&walls, [plan(case.tank_length_x_m), plan(case.tank_width_y_m), f64::INFINITY]) }
+        let (normals, depths) = if prm.wall_no_penetration || prm.scheme_profile.is_some() { box_wall_geometry(&walls, [plan(case.tank_length_x_m), plan(case.tank_width_y_m), f64::INFINITY]) }
             else { (vec![[0.0; 3]; walls.len()], vec![0.0; walls.len()]) };
         let geo = WallGeometry { groups, normals, depths };
         Self::from_particles(gpu, &pos, &rho_init, &walls, &geo, solver_domain(case, prm.wall_layers), 0.0, &[], rho0, d, prm)
@@ -986,11 +1119,12 @@ impl Solver {
         if rho_init.len() != fluid.len() || groups.len() != walls.len() || wg.normals.len() != walls.len() || wg.depths.len() != walls.len() {
             return Err("from_particles: rho_init/fluid or wall geometry/walls length mismatch".into());
         }
-        for (on, name) in [(prm.wall_dissipation_normal_only, "wall_dissipation_normal_only"), (prm.wall_no_penetration, "wall_no_penetration")] {
+        for (on, name) in [(prm.wall_dissipation_normal_only, "wall_dissipation_normal_only"), (prm.wall_no_penetration, "wall_no_penetration"), (prm.scheme_profile.is_some(), "scheme_profile")] {
             if on && wg.normals.iter().any(|n| ((n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt() - 1.0).abs() > 1e-9) {
                 return Err(format!("wcsph.{name} needs a unit normal at every wall particle; this case gives none").into());
             }
         }
+        if prm.scheme_profile.is_some() && !wg.depths.iter().all(|d| d.is_finite() && *d > 0.0) { return Err("wcsph.scheme_profile needs the depth of every wall particle below its surface; this case gives none".into()); }
         for b in bodies { b.validate()?; }
         let body_spans = body_spans(groups, bodies.len())?;
         let n_fluid = u32::try_from(fluid.len())?;
@@ -1014,6 +1148,8 @@ impl Solver {
         let nw = walls.len().max(1);
         let s = &gpu.stream;
         let module = gpu.ctx.load_module(Ptx::from_src(WCSPH_PTX))?;
+        let f32 = if prm.precision == Precision::F32 { "_f32" } else { "" };
+        let rates_name = |f: &str| format!("{f}{}{f32}", if prm.scheme_profile.is_some() { "_profile" } else { "" }); // M1-074
         let rho = if !fluid.is_empty() { s.clone_htod(rho_init)? } else { s.alloc_zeros(1)? };
         let col = |k: usize| -> Vec<f64> { if walls.is_empty() { vec![0.0] } else { walls.iter().map(|p| p[k]).collect() } };
         let grp: Vec<u32> = if groups.is_empty() { vec![0] } else { groups.to_vec() };
@@ -1038,9 +1174,9 @@ impl Solver {
             gvx: s.alloc_zeros(nw)?, gvy: s.alloc_zeros(nw)?, gvz: s.alloc_zeros(nw)?,
             wax: s.alloc_zeros(nw)?, way: s.alloc_zeros(nw)?, waz: s.alloc_zeros(nw)?,
             f_ghost: module.load_function("ps_wall_ghost_velocity")?,
-            f_rates: module.load_function(match prm.precision { Precision::F64 => "ps_wcsph_rates", Precision::F32 => "ps_wcsph_rates_f32" })?,
-            f_rates_bodies: module.load_function(match prm.precision { Precision::F64 => "ps_wcsph_rates_bodies", Precision::F32 => "ps_wcsph_rates_bodies_f32" })?,
-            f_density_rate: module.load_function(match prm.precision { Precision::F64 => "ps_wcsph_density_rate", Precision::F32 => "ps_wcsph_density_rate_f32" })?,
+            f_rates: module.load_function(&rates_name("ps_wcsph_rates"))?,
+            f_rates_bodies: module.load_function(&rates_name("ps_wcsph_rates_bodies"))?,
+            f_density_rate: module.load_function(&rates_name("ps_wcsph_density_rate"))?,
             f_no_pen: module.load_function("ps_wall_no_penetration")?,
             f_kick: module.load_function("ps_wcsph_kick")?,
             f_reset: module.load_function(match prm.precision { Precision::F64 => "ps_density_reset", Precision::F32 => "ps_density_reset_f32" })?,
@@ -1050,6 +1186,7 @@ impl Solver {
             f_kin: module.load_function("ps_wall_kinematics")?,
             f_shift: module.load_function("ps_particle_shift")?,
             f_apply_shift: module.load_function("ps_apply_shift")?,
+            f_mirror: module.load_function(&format!("ps_wall_mirror_point{f32}"))?,
             f_wall_p: module.load_function("ps_wall_pressure")?, pw: s.alloc_zeros(nw)?,
             gravity: [0.0, 0.0, -prm.gravity_m_s2],
             bodies: bodies.to_vec(), body_spans, period_z, record_loads: false,
@@ -1208,6 +1345,7 @@ impl Solver {
         self.launch_kernel_sum(gpu)?; // M1-068: once per step, so both rate passes see the same sums
         self.launch_ghost_velocity(gpu)?;
         if self.prm.wall_pressure == WallPressure::Adami && nw > 0 { self.launch_wall_pressure(gpu)?; }
+        self.launch_mirror_point(gpu)?;
         let collect = self.collector.as_ref().is_some_and(|c| c.active);
         if collect {
             let c = self.collector.as_mut().expect("collector");
@@ -1438,7 +1576,7 @@ impl Solver {
         let limiter: i32 = self.prm.riemann_dissipation_limiter.into();
         let visc_form: i32 = match self.prm.viscosity_form { ViscosityForm::Morris => 0, ViscosityForm::MonaghanCentral => 1 };
         let loads: i32 = self.record_loads.into();
-        let wall_mode: i32 = match self.prm.wall_velocity { WallVelocity::Mirror => 0, WallVelocity::Shepard => 1, WallVelocity::Extrapolated => 2 };
+        let wall_mode: i32 = match self.prm.wall_velocity { WallVelocity::Mirror => 0, WallVelocity::Shepard => 1, WallVelocity::Extrapolated => 2, WallVelocity::MirrorPoint => 1 }; // the profile kernels do not read it
         let d_floor = 0.5 * self.d.wall_volume_m3.cbrt();
         let wall_pmode: i32 = (self.prm.wall_pressure == WallPressure::Adami).into();
         let wall_pclamp: i32 = self.prm.wall_pressure_non_negative.into();
@@ -1479,6 +1617,7 @@ impl Solver {
         self.search.update(gpu, &self.particles)?;
         self.launch_kernel_sum(gpu)?;
         if self.prm.wall_pressure == WallPressure::Adami && self.n_wall() > 0 { self.launch_wall_pressure(gpu)?; }
+        self.launch_mirror_point(gpu)?;
         self.launch_rates(gpu)?;
         let s = &gpu.stream;
         let (a, b, c) = (s.clone_dtoh(&self.ax)?, s.clone_dtoh(&self.ay)?, s.clone_dtoh(&self.az)?);
@@ -1542,6 +1681,38 @@ impl Solver {
             b.launch(cfg(nw))?;
         }
         Ok(())
+    }
+
+    /// Density and no-slip velocity of the wall particles from their mirror points (`ps_wall_mirror_point`, M1-074), from the state at the start of the
+    /// step and the cell grid of its neighbour build. No launch without the profile.
+    fn launch_mirror_point(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        let (n, nw) = (self.n_fluid, self.n_wall());
+        if self.prm.scheme_profile.is_none() || nw == 0 { return Ok(()); }
+        let (d, q, p, [gx, gy, gz]) = (&self.d, &self.search, &self.particles, self.gravity);
+        let (alpha, dp) = (wendland_alpha(d.h_m), d.wall_volume_m3.cbrt());
+        // SAFETY: argument order/types match ps_wall_mirror_point; wall buffers hold n_wall entries, fluid buffers n_fluid, positions both; the cell
+        // arrays belong to the build of these positions.
+        unsafe {
+            let mut b = gpu.stream.launch_builder(&self.f_mirror);
+            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho).arg(&n).arg(&nw)
+                .arg(&q.sorted_vals).arg(&q.cell_start).arg(&q.cell_end).arg(&q.origin[0]).arg(&q.origin[1]).arg(&q.origin[2])
+                .arg(&q.cell).arg(&q.cell_z).arg(&self.period_z).arg(&q.dims[0]).arg(&q.dims[1]).arg(&q.dims[2])
+                .arg(&d.h_m).arg(&alpha).arg(&dp).arg(&d.particle_mass_kg).arg(&self.rho0).arg(&d.c0_m_s).arg(&gx).arg(&gy).arg(&gz)
+                .arg(&self.wnx).arg(&self.wny).arg(&self.wnz).arg(&self.wdepth).arg(&self.wvx).arg(&self.wvy).arg(&self.wvz)
+                .arg(&self.wax).arg(&self.way).arg(&self.waz).arg(&self.removed)
+                .arg(&mut self.pw).arg(&mut self.gvx).arg(&mut self.gvy).arg(&mut self.gvz);
+            b.launch(cfg(nw))?;
+        }
+        Ok(())
+    }
+
+    /// (density, no-slip velocity) of every wall particle as the last step or preview used them, density 0 = switched off (verification,
+    /// tests/gpu_mirror_point.rs and validation/runs/M1-074).
+    pub fn mirror_point_values(&self, gpu: &Gpu) -> Result<Vec<(f64, [f64; 3])>, DynErr> {
+        if self.prm.scheme_profile.is_none() { return Err("no mirror points without scheme_profile".into()); }
+        let s = &gpu.stream;
+        let (r, a, b, c) = (s.clone_dtoh(&self.pw)?, s.clone_dtoh(&self.gvx)?, s.clone_dtoh(&self.gvy)?, s.clone_dtoh(&self.gvz)?);
+        Ok((0..self.n_wall() as usize).map(|k| (r[k], [a[k], b[k], c[k]])).collect())
     }
 
     /// Wall pressures the next step would use in Adami mode (verification, tests/gpu_wcsph.rs): rebuilds the

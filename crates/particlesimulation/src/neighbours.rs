@@ -108,20 +108,21 @@ pub struct NeighbourSearch {
     pub radius: f64,
     pub max_neighbours: u32,
     pub capacity: u32,
-    origin: [f64; 3],
-    cell: f64,
+    // Read by the mirror-point kernel of `wcsph::Solver` (M1-074): origin, cell, cell_z, dims, sorted_vals, cell_start, cell_end.
+    pub(crate) origin: [f64; 3],
+    pub(crate) cell: f64,
     /// z cell edge (= cell unless periodic in z).
-    cell_z: f64,
+    pub(crate) cell_z: f64,
     /// Periodic length along z (0 = not periodic). See kernels/neighbours.cu.
     pub period_z: f64,
-    dims: [u32; 3],
+    pub(crate) dims: [u32; 3],
     end_bit: i32,
     keys: CudaSlice<u32>,
     vals: CudaSlice<u32>,
     sorted_keys: CudaSlice<u32>,
-    sorted_vals: CudaSlice<u32>,
-    cell_start: CudaSlice<u32>,
-    cell_end: CudaSlice<u32>,
+    pub(crate) sorted_vals: CudaSlice<u32>,
+    pub(crate) cell_start: CudaSlice<u32>,
+    pub(crate) cell_end: CudaSlice<u32>,
     temp: CudaSlice<u8>,
     temp_bytes: usize,
     /// True neighbour count per particle id.
