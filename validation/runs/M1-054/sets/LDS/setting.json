@@ -1,0 +1,33 @@
+{
+ "name": "LDS",
+ "options": {
+  "riemann_dissipation_limiter": true,
+  "density_diffusion_delta": 0.1,
+  "particle_shifting": 2.0,
+  "wall_pressure": "pair",
+  "wall_acceleration_pressure": false,
+  "wall_pressure_non_negative": false,
+  "tensile_pressure_floor_pa": null,
+  "wall_density_prescribed_velocity": false
+ },
+ "smoke": false,
+ "binary_sha256": "1d0af3032e41c9f43347e57cf12771e142803279446cc92c54c4ec896a268796",
+ "runs": [
+  {
+   "run": "hydrostatic",
+   "record": "hydrostatic.json"
+  },
+  {
+   "run": "couette",
+   "record": "couette.json"
+  },
+  {
+   "run": "tank_q55",
+   "record": "tank_q55.json"
+  },
+  {
+   "run": "tank_flood",
+   "record": "tank_flood.json"
+  }
+ ]
+}

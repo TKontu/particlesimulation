@@ -1,0 +1,79 @@
+{
+ "LF_tank_q55/state_m100": {
+  "particles_above_50_mm": 396,
+  "density_kg_m3": [
+   291.8,
+   294.9,
+   315.8
+  ],
+  "largest_eigenvalue": 1.961,
+  "same_positions_at_1000_kg_m3": 0.573,
+  "stable_below": 2
+ },
+ "LF_tank_q55/state_m050": {
+  "particles_above_50_mm": 396,
+  "density_kg_m3": [
+   272.7,
+   280.0,
+   311.4
+  ],
+  "largest_eigenvalue": 2.019,
+  "same_positions_at_1000_kg_m3": 0.551,
+  "stable_below": 2
+ },
+ "LF_tank_q55/state_m020": {
+  "particles_above_50_mm": 432,
+  "density_kg_m3": [
+   256.4,
+   275.2,
+   308.9
+  ],
+  "largest_eigenvalue": 2.102,
+  "same_positions_at_1000_kg_m3": 0.588,
+  "stable_below": 2
+ },
+ "LDF_tank_q55/state_m100": {
+  "particles_above_50_mm": 396,
+  "density_kg_m3": [
+   332.3,
+   336.7,
+   355.6
+  ],
+  "largest_eigenvalue": 2.065,
+  "same_positions_at_1000_kg_m3": 0.687,
+  "stable_below": 2
+ },
+ "LDF_tank_q55/state_m050": {
+  "particles_above_50_mm": 432,
+  "density_kg_m3": [
+   323.3,
+   336.8,
+   356.9
+  ],
+  "largest_eigenvalue": 2.056,
+  "same_positions_at_1000_kg_m3": 0.723,
+  "stable_below": 2
+ },
+ "LDF_tank_q55/state_m020": {
+  "particles_above_50_mm": 396,
+  "density_kg_m3": [
+   311.1,
+   324.9,
+   340.7
+  ],
+  "largest_eigenvalue": 2.149,
+  "same_positions_at_1000_kg_m3": 0.706,
+  "stable_below": 2
+ },
+ "L_tank_q55/state_m020": {
+  "particles_above_50_mm": 108,
+  "density_kg_m3": [
+   962.8,
+   977.6,
+   1007.0
+  ],
+  "largest_eigenvalue": 0.619,
+  "same_positions_at_1000_kg_m3": 0.602,
+  "stable_below": 2
+ }
+}
