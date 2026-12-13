@@ -6,3 +6,6 @@ target/
 __pycache__/
 validation/runs/M1-022/out/
 /out/
+
+# Copyrighted papers are kept locally, never committed (operator ruling 2026-12-13)
+*.pdf
