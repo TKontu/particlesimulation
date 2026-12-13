@@ -141,7 +141,8 @@ __device__ __forceinline__ R wendland_dw_t(R r, R h, R alpha) {
 
 #define PS_SHARED 0xffffffffu
 
-template <typename R, bool BODIES>
+// DENSITY_ONLY (M1-060): the second pass of the opt-in update order; writes drho and nothing else.
+template <typename R, bool BODIES, bool DENSITY_ONLY = false>
 __device__ __forceinline__ void wcsph_rates_impl(
     const double *x, const double *y, const double *z,
     const double *vx, const double *vy, const double *vz, const double *rho,
@@ -244,7 +245,7 @@ __device__ __forceinline__ void wcsph_rates_impl(
             pax = fp * ex + fv * (ui - uj); pay = fp * ey + fv * (vi - vj); paz = fp * ez + fv * (wi - wj);
         }
         fx += pax; fy += pay; fz += paz;
-        if (loads && j >= n_fluid) {
+        if (!DENSITY_ONLY && loads && j >= n_fluid) {
             double *g = L + 6 * (wall_group[j - n_fluid] ? 1 : 0);
             double Fx = -mass_d * (double)pax, Fy = -mass_d * (double)pay, Fz = -mass_d * (double)paz;
             double X = x[j], Y = y[j], Z = z[j];
@@ -269,10 +270,11 @@ __device__ __forceinline__ void wcsph_rates_impl(
         }
     }
     if (!BODIES || !cur) {
+        drho[i] = (double)dr;
+        if (DENSITY_ONLY) return;
         ax[i] = (double)fx + gx_d;
         ay[i] = (double)fy + gy_d;
         az[i] = (double)fz + gz_d;
-        drho[i] = (double)dr;
         if (loads) for (int q = 0; q < 12; ++q) wall_load[(size_t)q * n_fluid + i] = L[q];
     }
     if (!BODIES) return;
@@ -313,6 +315,15 @@ __device__ __forceinline__ void wcsph_rates_impl(
 extern "C" __global__ void ps_wcsph_rates(PS_RATES_PARAMS) { wcsph_rates_impl<double, false>(PS_RATES_ARGS, nullptr, 0, nullptr, nullptr, nullptr); }
 extern "C" __global__ void ps_wcsph_rates_f32(PS_RATES_PARAMS) { wcsph_rates_impl<float, false>(PS_RATES_ARGS, nullptr, 0, nullptr, nullptr, nullptr); }
 
+// M1-060, opt-in update order, after SPHinXsys (Apache-2.0, commit 64d6069f, fluid_integration.hpp: first half updates
+// the velocity, second half takes the density rate from it; Zhang, Rezavand, Hu, arXiv 1905.12302, eqs. 13-15). Written independently. Sequence:
+// rates from the old state (forces, wall loads) -> ps_wcsph_kick -> this pass -> ps_wcsph_integrate with kicked = 1.
+// This pass sees the new fluid velocity (damping included; also in every ghost velocity) and the step-start positions,
+// densities, pressures, wall pressures and wall velocities. Pair formulas are those above. Not taken over: the half
+// steps of position and density.
+extern "C" __global__ void ps_wcsph_density_rate(PS_RATES_PARAMS) { wcsph_rates_impl<double, false, true>(PS_RATES_ARGS, nullptr, 0, nullptr, nullptr, nullptr); }
+extern "C" __global__ void ps_wcsph_density_rate_f32(PS_RATES_PARAMS) { wcsph_rates_impl<float, false, true>(PS_RATES_ARGS, nullptr, 0, nullptr, nullptr, nullptr); }
+
 // M1-018: rates plus per-body loads (see the header).
 #define PS_BODY_PARAMS unsigned int *body_owner, unsigned int shared_cap, unsigned int *shared_count, unsigned int *shared_key, double *shared_load
 #define PS_BODY_ARGS body_owner, shared_cap, shared_count, shared_key, shared_load
@@ -347,20 +358,31 @@ extern "C" __global__ void ps_wall_kinematics(
     waz[k] = alx * py - aly * px + wx * vyk - wy * vxk;
 }
 
+// The velocity update of ps_wcsph_integrate on its own (M1-060): same arithmetic, removed particles left alone.
+extern "C" __global__ void ps_wcsph_kick(double *vx, double *vy, double *vz, const double *ax, const double *ay, const double *az,
+                                         unsigned int n_fluid, double dt, double damp, const unsigned int *removed) {
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n_fluid || removed[i]) return;
+    vx[i] = (vx[i] + dt * ax[i]) * damp;
+    vy[i] = (vy[i] + dt * ay[i]) * damp;
+    vz[i] = (vz[i] + dt * az[i]) * damp;
+}
+
 // Symplectic Euler (kick, then drift) with optional velocity relaxation u *= damp (damp = 1: off).
 // Also folds max |u|^2 (non-negative doubles order like their bit patterns) and a non-finite flag.
 // Particles removed by the collector (removed[i] != 0, M1-004; parked outside the grid) are not advanced.
+// kicked = 1 (M1-060): the velocity already holds the kick and the damping (ps_wcsph_kick).
 extern "C" __global__ void ps_wcsph_integrate(
     double *x, double *y, double *z, double *vx, double *vy, double *vz, double *rho,
     const double *ax, const double *ay, const double *az, const double *drho,
     unsigned int n_fluid, double dt, double damp, double period_z,
     unsigned long long *max_u2_bits, unsigned int *non_finite, const unsigned int *removed,
-    double u2_limit, unsigned int step, unsigned int *first_over) {
+    double u2_limit, unsigned int step, unsigned int *first_over, int kicked) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid || removed[i]) return;
-    double u = (vx[i] + dt * ax[i]) * damp;
-    double v = (vy[i] + dt * ay[i]) * damp;
-    double w = (vz[i] + dt * az[i]) * damp;
+    double u = kicked ? vx[i] : (vx[i] + dt * ax[i]) * damp;
+    double v = kicked ? vy[i] : (vy[i] + dt * ay[i]) * damp;
+    double w = kicked ? vz[i] : (vz[i] + dt * az[i]) * damp;
     vx[i] = u; vy[i] = v; vz[i] = w;
     rho[i] += dt * drho[i];
     x[i] += dt * u; y[i] += dt * v; z[i] += dt * w;

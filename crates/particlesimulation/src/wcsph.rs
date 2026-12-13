@@ -117,6 +117,13 @@ pub struct WcsphParams {
     /// Remove the option, or make it the default, when a recorded scheme decision (M1-032, decision 0012) settles the
     /// wall treatment.
     pub wall_density_prescribed_velocity: bool,
+    /// Update order (M1-060, decision 0013): the density rate is computed after the velocity update, from the new
+    /// velocity, in a second pass over the neighbours; positions, densities and pressures are those of the step start.
+    /// Off, both rates come from the old state, which is forward Euler for sound waves and makes them grow. Reference:
+    /// SPHinXsys (commit 64d6069f), without its half steps (validation/runs/M1-060/NOTES.md). Default off keeps every
+    /// earlier case unchanged. Remove the option, or make it the only order, when a recorded scheme decision (M1-032)
+    /// settles the time integration.
+    pub density_rate_from_new_velocity: bool,
 }
 
 /// Host oracle of the M1-017 negative-pressure cut-off: the pressure used in the momentum flux.
@@ -294,6 +301,7 @@ impl Default for WcsphParams {
             wall_pressure_non_negative: false,
             tensile_pressure_floor_pa: None,
             wall_density_prescribed_velocity: false,
+            density_rate_from_new_velocity: false,
         }
     }
 }
@@ -592,6 +600,8 @@ pub struct Solver {
     f_ghost: CudaFunction,
     f_rates: CudaFunction,
     f_rates_bodies: CudaFunction,
+    f_density_rate: CudaFunction,
+    f_kick: CudaFunction,
     f_int: CudaFunction,
     f_kin: CudaFunction,
     f_shift: CudaFunction,
@@ -726,6 +736,17 @@ fn cfg(n: u32) -> LaunchConfig {
     LaunchConfig { grid_dim: (n.div_ceil(BLOCK_SIZE).max(1), 1, 1), block_dim: (BLOCK_SIZE, 1, 1), shared_mem_bytes: 0 }
 }
 
+/// What one launch of the rates kernel writes.
+#[derive(Clone, Copy, PartialEq)]
+enum RatesPass {
+    /// Accelerations, density rate and, on load steps, the wall loads.
+    All,
+    /// The same plus the per-body load split (M1-018).
+    ByBody,
+    /// The density rate only, from the velocities as they are now (M1-060).
+    DensityRate,
+}
+
 type DynErr = Box<dyn std::error::Error>;
 
 impl Solver {
@@ -814,6 +835,8 @@ impl Solver {
             f_ghost: module.load_function("ps_wall_ghost_velocity")?,
             f_rates: module.load_function(match prm.precision { Precision::F64 => "ps_wcsph_rates", Precision::F32 => "ps_wcsph_rates_f32" })?,
             f_rates_bodies: module.load_function(match prm.precision { Precision::F64 => "ps_wcsph_rates_bodies", Precision::F32 => "ps_wcsph_rates_bodies_f32" })?,
+            f_density_rate: module.load_function(match prm.precision { Precision::F64 => "ps_wcsph_density_rate", Precision::F32 => "ps_wcsph_density_rate_f32" })?,
+            f_kick: module.load_function("ps_wcsph_kick")?,
             f_int: module.load_function("ps_wcsph_integrate")?,
             f_kin: module.load_function("ps_wall_kinematics")?,
             f_shift: module.load_function("ps_particle_shift")?,
@@ -920,7 +943,8 @@ impl Solver {
     }
 
     /// Advance one step: moving-wall kinematics at the step start time t (pose and velocity of each
-    /// moving wall group), neighbour rebuild on the live buffers, rates, kick-drift. Returns max |u| over the fluid
+    /// moving wall group), neighbour rebuild on the live buffers, rates, kick-drift (with
+    /// `density_rate_from_new_velocity`: rates, kick, density rate again, density and drift). Returns max |u| over the fluid
     /// across the steps since the previous guard readback, read on the steps where [`Solver::guard_due`]
     /// holds; on other steps it returns the value of the last readback. With `guard_interval_steps` = 1 this is
     /// max |u| after every step (the earlier behaviour). Neighbour overflow, non-finite state and
@@ -967,22 +991,9 @@ impl Solver {
         self.search.wall_lists = if wall_kernels { WallLists::FluidOnly(n) } else { WallLists::Skip(n) };
         self.search.build_time_s = self.time_s;
         self.search.update_timed(gpu, &self.particles, Some(&mut self.timers))?;
-        let (h, alpha, c0) = (self.d.h_m, wendland_alpha(self.d.h_m), self.d.c0_m_s);
+        let c0 = self.d.c0_m_s;
         let (dt, damp) = (self.d.dt_s, self.damping_factor());
-        let max_nb = self.search.max_neighbours;
-        let pooled: i32 = self.search.pool_entries().is_some().into();
-        let wall_mode: i32 = match self.prm.wall_velocity { WallVelocity::Mirror => 0, WallVelocity::Shepard => 1, WallVelocity::Extrapolated => 2 };
-        if wall_mode == 1 && nw > 0 {
-            // SAFETY: argument order/types match ps_wall_ghost_velocity; lists cover all n_fluid + n_wall ids.
-            unsafe {
-                let p = &self.particles;
-                let mut b = s.launch_builder(&self.f_ghost);
-                b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&n).arg(&nw)
-                    .arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb).arg(&h).arg(&alpha).arg(&self.period_z)
-                    .arg(&self.wvx).arg(&self.wvy).arg(&self.wvz).arg(&mut self.gvx).arg(&mut self.gvy).arg(&mut self.gvz);
-                b.launch(cfg(nw))?;
-            }
-        }
+        self.launch_ghost_velocity(gpu)?;
         if self.prm.wall_pressure == WallPressure::Adami && nw > 0 { self.launch_wall_pressure(gpu)?; }
         let collect = self.collector.as_ref().is_some_and(|c| c.active);
         if collect {
@@ -997,6 +1008,19 @@ impl Solver {
             if let Some(pool) = self.pool.as_mut() { pool.save_step_start(gpu, &self.particles.x, &self.particles.y, &self.particles.z)?; }
         }
         self.launch_rates(gpu)?;
+        // M1-060: kick first, then the density rate from the new velocity (and the ghost velocities that follow from it).
+        let new_order = self.prm.density_rate_from_new_velocity;
+        if new_order {
+            // SAFETY: argument order/types match ps_wcsph_kick; all buffers hold >= n_fluid entries.
+            unsafe {
+                let mut b = s.launch_builder(&self.f_kick);
+                b.arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz).arg(&self.ax).arg(&self.ay).arg(&self.az).arg(&n).arg(&dt).arg(&damp).arg(&self.removed);
+                b.launch(cfg(n))?;
+            }
+            self.launch_ghost_velocity(gpu)?;
+            self.launch_rates_once(gpu, RatesPass::DensityRate)?;
+        }
+        let kicked: i32 = new_order.into();
         self.timers.mark(&s, 4)?;
         let p = &mut self.particles;
         let u2_limit = (self.prm.speed_guard_fraction * c0).powi(2);
@@ -1008,7 +1032,7 @@ impl Solver {
             b.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz)
                 .arg(&mut self.rho).arg(&self.ax).arg(&self.ay).arg(&self.az).arg(&self.drho)
                 .arg(&n).arg(&dt).arg(&damp).arg(&self.period_z).arg(&mut self.max_u2).arg(&mut self.non_finite).arg(&self.removed)
-                .arg(&u2_limit).arg(&step_no).arg(&mut self.first_over);
+                .arg(&u2_limit).arg(&step_no).arg(&mut self.first_over).arg(&kicked);
             b.launch(cfg(n))?;
         }
         if self.prm.particle_shifting > 0.0 {
@@ -1070,11 +1094,11 @@ impl Solver {
     /// split. If its shared-contact list was too short the list grows and the launch repeats (the rates kernel
     /// reads no buffer it writes).
     fn launch_rates(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
-        if !self.record_loads || self.body_split.is_none() { return self.launch_rates_once(gpu, false); }
+        if !self.record_loads || self.body_split.is_none() { return self.launch_rates_once(gpu, RatesPass::All); }
         let s = &gpu.stream;
         loop {
             s.memset_zeros(&mut self.body_split.as_mut().expect("body split").count)?;
-            self.launch_rates_once(gpu, true)?;
+            self.launch_rates_once(gpu, RatesPass::ByBody)?;
             let b = self.body_split.as_mut().expect("body split");
             b.used = s.clone_dtoh(&b.count)?[0] as usize;
             if b.used <= b.cap { return Ok(()); }
@@ -1083,8 +1107,27 @@ impl Solver {
         }
     }
 
-    /// One launch of the rates kernel (accelerations into ax/ay/az, density rate into drho).
-    fn launch_rates_once(&mut self, gpu: &Gpu, by_body: bool) -> Result<(), DynErr> {
+    /// Shepard ghost velocities of the wall particles from the current fluid velocities (no launch under the other rules).
+    fn launch_ghost_velocity(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        let (n, nw) = (self.n_fluid, self.n_wall());
+        if self.prm.wall_velocity != WallVelocity::Shepard || nw == 0 { return Ok(()); }
+        let (h, alpha) = (self.d.h_m, wendland_alpha(self.d.h_m));
+        let max_nb = self.search.max_neighbours;
+        let pooled: i32 = self.search.pool_entries().is_some().into();
+        let p = &self.particles;
+        // SAFETY: argument order/types match ps_wall_ghost_velocity; lists cover all n_fluid + n_wall ids.
+        unsafe {
+            let mut b = gpu.stream.launch_builder(&self.f_ghost);
+            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&n).arg(&nw)
+                .arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb).arg(&h).arg(&alpha).arg(&self.period_z)
+                .arg(&self.wvx).arg(&self.wvy).arg(&self.wvz).arg(&mut self.gvx).arg(&mut self.gvy).arg(&mut self.gvz);
+            b.launch(cfg(nw))?;
+        }
+        Ok(())
+    }
+
+    /// One launch of the rates kernel (accelerations into ax/ay/az, density rate into drho; [`RatesPass`]).
+    fn launch_rates_once(&mut self, gpu: &Gpu, pass: RatesPass) -> Result<(), DynErr> {
         let s = &gpu.stream;
         let n = self.n_fluid;
         let (h, alpha, m, vw, rho0, c0, mu) = (self.d.h_m, wendland_alpha(self.d.h_m), self.d.particle_mass_kg,
@@ -1107,7 +1150,7 @@ impl Solver {
         // SAFETY: argument order/types match kernels/wcsph.cu; fluid buffers hold >= n_fluid entries,
         // positions and neighbour lists hold >= count (fluid + wall) entries.
         unsafe {
-            let mut b = s.launch_builder(if by_body { &self.f_rates_bodies } else { &self.f_rates });
+            let mut b = s.launch_builder(match pass { RatesPass::All => &self.f_rates, RatesPass::ByBody => &self.f_rates_bodies, RatesPass::DensityRate => &self.f_density_rate });
             b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho)
                 .arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb)
                 .arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&rho0).arg(&c0).arg(&mu).arg(&gx).arg(&gy).arg(&gz).arg(&limiter).arg(&visc_form)
@@ -1119,7 +1162,7 @@ impl Solver {
                 .arg(&wall_pmode).arg(&wall_pclamp).arg(&self.pw).arg(&pfloor_on).arg(&pfloor).arg(&wall_vdens)
                 .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
             let cap;
-            if let Some(x) = self.body_split.as_mut().filter(|_| by_body) {
+            if let Some(x) = self.body_split.as_mut().filter(|_| pass == RatesPass::ByBody) {
                 cap = u32::try_from(x.cap)?;
                 b.arg(&mut x.owner).arg(&cap).arg(&mut x.count).arg(&mut x.key).arg(&mut x.load);
             }
@@ -1139,7 +1182,7 @@ impl Solver {
         Ok((0..self.n_fluid as usize).map(|i| [a[i], b[i], c[i]]).collect())
     }
 
-    /// Density rates [kg/(m^3 s)] of the last rates launch (verification, tests/gpu_wall_density.rs, M1-047).
+    /// Density rates [kg/(m^3 s)] of the last rates launch, after a step those the step applied (verification, tests/gpu_wall_density.rs, M1-047).
     pub fn density_rates(&self, gpu: &Gpu) -> Result<Vec<f64>, DynErr> {
         let mut v = gpu.stream.clone_dtoh(&self.drho)?;
         v.truncate(self.n_fluid as usize);
