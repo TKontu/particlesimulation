@@ -15,10 +15,12 @@ import run_set as R
 from sets import SETS
 
 OPTION = "density_rate_from_new_velocity"
+# The eight options of M1-054. Later options are left out (their default is off): the binary of these runs does not know them.
+EIGHT = {k: v for k, v in R.OPTIONS.items() if k in json.loads((HERE.parent / "M1-054/sets/L/setting.json").read_text())["options"]}
 
 
 def cases_of(options, new, dam=False, smoke=False):
-    cases = {n: c for n, c in R.make_cases({**R.OPTIONS, **options}, "dp5_c80", 3, 1.2 if dam else None, smoke).items() if n.startswith("dam_break") == dam}
+    cases = {n: c for n, c in R.make_cases({**EIGHT, **options}, "dp5_c80", 3, 1.2 if dam else None, smoke).items() if n.startswith("dam_break") == dam}
     for c in cases.values():
         if new is not None:
             R.inner(c)[1]["wcsph"][OPTION] = new
@@ -51,9 +53,9 @@ def main(what, *args):
     if what == "checks":
         for order in ("new", "old"):
             for s in ("L", "LDSNF"):
-                run_folder(binaries[0], raw / "sets" / f"{s}_{order}", cases_of(SETS[s], order == "new"), options={**R.OPTIONS, **SETS[s]}, new_order=order == "new", smoke=False)
+                run_folder(binaries[0], raw / "sets" / f"{s}_{order}", cases_of(SETS[s], order == "new"), options={**EIGHT, **SETS[s]}, new_order=order == "new", smoke=False)
     elif what == "dam_break":
-        run_folder(binaries[0], raw / "sets/LD_new", cases_of(SETS["LD"], True, dam=True), options={**R.OPTIONS, **SETS["LD"]}, new_order=True, smoke=False)
+        run_folder(binaries[0], raw / "sets/LD_new", cases_of(SETS["LD"], True, dam=True), options={**EIGHT, **SETS["LD"]}, new_order=True, smoke=False)
     elif what == "identity":
         for which, b in zip(("before", "after"), binaries, strict=True):
             for precision in ("f64", "f32"):
