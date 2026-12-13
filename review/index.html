@@ -18,6 +18,20 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-055-near-wall">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/133">PR #133</a>) · <a href="#r25-m1-055-near-wall">Entry link</a></small>
+      <h2>Can the wall rule keep the right pressure and hold the liquid back (M1-055)? Only in part</h2>
+      <p>What changed since the <a href="#r25-m1-052-wall-leak">leak result</a>: the wall rule has a second switch. Very close to a wall, a particle that is still moving in is treated by the old rule, so it builds up pressure sooner. Two distances were tried in the same long jet (solver revision b939b5f, LLM-built, rules committed before the runs).</p>
+      <p><strong>Neither distance passes every rule, so no default changes.</strong></p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/431ed012ecbc58fde0bd1148b6aba828f2b63501/validation/runs/M1-055/near.png" alt="Left: particles inside the plate over 0.96 s: 93 at most with the M1-047 rule, 40 and still rising with the new rule within 1 spacing, 6 within 1.25 spacings, 34 with the old rule. Right: the density gap and the pressure layer at the wall stay below their limits for both distances, the old rule is above both, M1-055" style="max-width:100%;width:800px">
+      <ul>
+        <li><strong>Within 1 spacing: right pressure, smaller leak.</strong> At most 40 particles are inside the plate instead of 93. That is about as many as with the old rule (34), and the number is still rising. Wall pressure and wall force stay within their limits.</li>
+        <li><strong>Within 1.25 spacings: almost no leak, but too much push.</strong> At most 6 particles are inside (the limit was 4) and the number has levelled off. The wall force is 5.4&nbsp;% too high; the limit is 5&nbsp;%. The rule also pushes liquid away from the plate, so the low number does not prove a tight wall.</li>
+        <li><strong>Slow flows and the gear case pass with both.</strong> Nothing is inside the housing or the gear after 24 revolutions at 19&nbsp;mm, with negative wall pressure off.</li>
+        <li><strong>A test was repaired.</strong> The earlier device test of the wall rule was meant to cover turning walls, but its walls stood still. They turn now, and the rule passes.</li>
+      </ul>
+      <p>One run per setting. Records: <a href="https://github.com/TKontu/particlesimulation/blob/431ed012ecbc58fde0bd1148b6aba828f2b63501/validation/runs/M1-055/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/431ed012ecbc58fde0bd1148b6aba828f2b63501/validation/runs/M1-055/RULES.md">rules committed before the runs</a>, <a href="https://github.com/TKontu/particlesimulation/blob/431ed012ecbc58fde0bd1148b6aba828f2b63501/validation/runs/M1-055/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/431ed012ecbc58fde0bd1148b6aba828f2b63501/validation/runs/M1-055/posthoc.json">where the extra force sits</a>. Suggested next step: no search for a distance in between, but a decision on a wall model that stops liquid at the wall itself. Feedback wanted: is a leak like that of today's default acceptable for now, if the wall pressure is right?</p>
+    </article>
     <article id="r25-m1-052-wall-leak">
       <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/120">PR #120</a>) · <a href="#r25-m1-052-wall-leak">Entry link</a></small>
       <h2>Does the new wall rule let liquid into the walls (M1-052)? In a long jet, yes</h2>
