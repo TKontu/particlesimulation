@@ -1,8 +1,7 @@
 # Before/after checks of a scheme change
 
 LLM-built (M1-037); no expert has reviewed it. `run_set.py` runs one scheme setting through hydrostatic tank, Couette, tank drain and dam break. `compare.py` puts two settings
-in one table: regressions against their limits, dam-break scores, run cost. Callers: the M1-032 assignments. **Neither script has been used on a real set yet**; the first M1-032
-assignment does that.
+in one table: regressions against their limits, dam-break scores, run cost. Callers: the M1-032 assignments and M1-054.
 
 ```sh
 # checks with known answers, no device (compare.py needs numpy and scipy)
@@ -38,10 +37,11 @@ python3 validation/metrics/scheme_change/compare.py OUT/before/setting.json OUT/
 
 ## Which options a flow accepts
 
-All four flows read the same `wcsph` block, so each accepts all eight options: `riemann_dissipation_limiter`, `density_diffusion_delta`, `particle_shifting`, `wall_pressure`
+All four flows read the same `wcsph` block, so each reads all ten options. All flows accept the first nine: `riemann_dissipation_limiter`, `density_diffusion_delta`, `particle_shifting`, `wall_pressure`
 (`pair`, `adami`), `wall_acceleration_pressure`, `wall_pressure_non_negative`, `tensile_pressure_floor_pa`,
-`wall_density_prescribed_velocity` (M1-047). Checked without a device: for every flow and option the release binary
-read and validated the case and stopped only at opening the device; the eighth was run on a device instead (validation/runs/M1-047). That the runs then finish is not shown. Gaps:
+`wall_density_prescribed_velocity` (M1-047), `wall_density_ghost_within_spacings` (M1-055; a distance in spacings, refused without the M1-047 option). The tenth, `wall_dissipation_normal_only` (M1-056), needs wall normals and the limiter: **only Couette
+accepts it**, the hydrostatic tank, the tank drain and the dam break refuse it and leave a stop record. Checked without a device: for every flow and option the release binary
+read and validated the case and stopped only at opening the device; the eighth and ninth were run on a device instead (validation/runs/M1-047, M1-055). That the runs then finish is not shown. Gaps:
 
 - **The wall-acceleration term is hardly tested.** It is zero where walls stand still (hydrostatic, tank, dam break), and about 0.01 Pa in Couette (M1-002). A gear case would be needed.
 - **Shifting is hardly tested at rest**, because it scales with speed.

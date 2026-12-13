@@ -1,0 +1,32 @@
+{
+ "L_q55": {
+  "rate_1_s": 572.9,
+  "peaks": 11,
+  "period_ms": 1.127
+ },
+ "L_q55_cfl0.125": {
+  "rate_1_s": 234.0,
+  "peaks": 11,
+  "period_ms": 1.118
+ },
+ "L_q55_cfl0.0625": {
+  "rate_1_s": 54.2,
+  "peaks": 11,
+  "period_ms": 1.109
+ },
+ "model_old": {
+  "rate_1_s": 572.9,
+  "peaks": 11,
+  "period_ms": 1.127
+ },
+ "model_new": {
+  "rate_1_s": -141.9,
+  "peaks": 11,
+  "period_ms": 1.109
+ },
+ "forward_euler_prediction_without_damping_1_s": {
+  "L_q55": 706.4,
+  "L_q55_cfl0.125": 353.2,
+  "L_q55_cfl0.0625": 176.6
+ }
+}

@@ -1,0 +1,267 @@
+{
+ "note": "LLM-built; rules in RULES.md",
+ "pass": true,
+ "comparisons": {
+  "option_off__before_and_after_the_change": {
+   "values_compared": 8288,
+   "values_different": 0,
+   "first_different": [],
+   "frames_equal": {
+    "frame_0.csv": true,
+    "frame_1.csv": true,
+    "frame_2.csv": true,
+    "frame_3.csv": true,
+    "frame_4.csv": true
+   },
+   "final_state": [
+    null,
+    null
+   ],
+   "final_state_equal": null,
+   "same": true
+  },
+  "saving_changes_nothing": {
+   "values_compared": 8325,
+   "values_different": 0,
+   "first_different": [],
+   "frames_equal": {
+    "frame_0.csv": true,
+    "frame_1.csv": true,
+    "frame_2.csv": true,
+    "frame_3.csv": true,
+    "frame_4.csv": true
+   },
+   "final_state": [
+    null,
+    "c6683cc512edba64"
+   ],
+   "final_state_equal": null,
+   "same": true
+  },
+  "killed_and_resumed": {
+   "values_compared": 8325,
+   "values_different": 0,
+   "first_different": [],
+   "frames_equal": {
+    "frame_0.csv": true,
+    "frame_1.csv": true,
+    "frame_2.csv": true,
+    "frame_3.csv": true,
+    "frame_4.csv": true
+   },
+   "final_state": [
+    "c6683cc512edba64",
+    "c6683cc512edba64"
+   ],
+   "final_state_equal": true,
+   "same": true
+  },
+  "ended_and_continued": {
+   "values_compared": 8325,
+   "values_different": 0,
+   "first_different": [],
+   "frames_equal": {
+    "frame_3.csv": true,
+    "frame_4.csv": true
+   },
+   "final_state": [
+    "c6683cc512edba64",
+    "c6683cc512edba64"
+   ],
+   "final_state_equal": true,
+   "same": true
+  }
+ },
+ "runs": {
+  "off_before": {
+   "code_revision": "b488c5edd2490533da7981c3a58d16e879e6c93b",
+   "device": "NVIDIA RTX A2000 12GB",
+   "end_time_s": 0.15,
+   "steps": 11000,
+   "dt_s": "0.000013636363636363637",
+   "run_time_s": 135.6,
+   "ledger_closes_every_step": true,
+   "ledger_steps_checked": 11000,
+   "pass": true,
+   "saved_states": null,
+   "resumes": null
+  },
+  "off_after": {
+   "code_revision": "c8af721b12c55bd84cde5405b18f0da22cfad80f",
+   "device": "NVIDIA RTX A2000 12GB",
+   "end_time_s": 0.15,
+   "steps": 11000,
+   "dt_s": "0.000013636363636363637",
+   "run_time_s": 161.0,
+   "ledger_closes_every_step": true,
+   "ledger_steps_checked": 11000,
+   "pass": true,
+   "saved_states": null,
+   "resumes": null
+  },
+  "plain": {
+   "code_revision": "c8af721b12c55bd84cde5405b18f0da22cfad80f",
+   "device": "NVIDIA RTX A2000 12GB",
+   "end_time_s": 0.15,
+   "steps": 11007,
+   "dt_s": "0.00001362769146906514",
+   "run_time_s": 211.5,
+   "ledger_closes_every_step": true,
+   "ledger_steps_checked": 11007,
+   "pass": true,
+   "saved_states": null,
+   "resumes": null
+  },
+  "whole": {
+   "code_revision": "c8af721b12c55bd84cde5405b18f0da22cfad80f",
+   "device": "NVIDIA RTX A2000 12GB",
+   "end_time_s": 0.15,
+   "steps": 11007,
+   "dt_s": "0.00001362769146906514",
+   "run_time_s": 212.7,
+   "ledger_closes_every_step": true,
+   "ledger_steps_checked": 11007,
+   "pass": true,
+   "saved_states": {
+    "bytes_per_file": 3051468,
+    "errors": [],
+    "every_s": "0.03",
+    "every_steps": 2202,
+    "kept": [
+     "whole.state_0000008808.bin",
+     "whole.state_0000011006.bin"
+    ],
+    "liquid_slots": 41510,
+    "note": "also saved before the last step; counts and times are those since the last start",
+    "seconds_per_save_max": "0.457766077",
+    "seconds_per_save_mean": "0.2094937918",
+    "written": 5
+   },
+   "resumes": null
+  },
+  "killed": {
+   "code_revision": "c8af721b12c55bd84cde5405b18f0da22cfad80f",
+   "device": "NVIDIA RTX A2000 12GB",
+   "end_time_s": 0.15,
+   "steps": 11007,
+   "dt_s": "0.00001362769146906514",
+   "run_time_s": 211.8,
+   "ledger_closes_every_step": true,
+   "ledger_steps_checked": 11007,
+   "pass": true,
+   "saved_states": {
+    "bytes_per_file": 3051913,
+    "errors": [],
+    "every_s": "0.03",
+    "every_steps": 2202,
+    "kept": [
+     "killed.state_0000008808.bin",
+     "killed.state_0000011006.bin"
+    ],
+    "liquid_slots": 41510,
+    "note": "also saved before the last step; counts and times are those since the last start",
+    "seconds_per_save_max": "0.340465097",
+    "seconds_per_save_mean": "0.2485410893333333",
+    "written": 3
+   },
+   "resumes": [
+    {
+     "end_time_before_s": "0.15",
+     "end_time_s": "0.15",
+     "resumed": {
+      "code_revision": "c8af721b12c55bd84cde5405b18f0da22cfad80f",
+      "device": "NVIDIA RTX A2000 12GB",
+      "unix_time_s": 1797153336
+     },
+     "state": "killed.state_0000004404.bin",
+     "step": 4404,
+     "stopped": {
+      "code_revision": "c8af721b12c55bd84cde5405b18f0da22cfad80f",
+      "device": "NVIDIA RTX A2000 12GB",
+      "unix_time_s": 1797153330
+     },
+     "time_s": "0.06001635322976288"
+    }
+   ]
+  },
+  "ended": {
+   "code_revision": "c8af721b12c55bd84cde5405b18f0da22cfad80f",
+   "device": "NVIDIA RTX A2000 12GB",
+   "end_time_s": 0.1,
+   "steps": 7338,
+   "dt_s": "0.00001362769146906514",
+   "run_time_s": 149.9,
+   "ledger_closes_every_step": true,
+   "ledger_steps_checked": 7338,
+   "pass": true,
+   "saved_states": {
+    "bytes_per_file": 3031338,
+    "errors": [],
+    "every_s": "0.03",
+    "every_steps": 2202,
+    "kept": [
+     "ended.state_0000006606.bin",
+     "ended.state_0000007337.bin"
+    ],
+    "liquid_slots": 41510,
+    "note": "also saved before the last step; counts and times are those since the last start",
+    "seconds_per_save_max": "0.244178941",
+    "seconds_per_save_mean": "0.17866472625000002",
+    "written": 4
+   },
+   "resumes": null
+  },
+  "later": {
+   "code_revision": "c8af721b12c55bd84cde5405b18f0da22cfad80f",
+   "device": "NVIDIA RTX A2000 12GB",
+   "end_time_s": 0.15,
+   "steps": 11007,
+   "dt_s": "0.00001362769146906514",
+   "run_time_s": 227.2,
+   "ledger_closes_every_step": true,
+   "ledger_steps_checked": 11007,
+   "pass": true,
+   "saved_states": null,
+   "resumes": [
+    {
+     "end_time_before_s": "0.1",
+     "end_time_s": "0.15",
+     "resumed": {
+      "code_revision": "c8af721b12c55bd84cde5405b18f0da22cfad80f",
+      "device": "NVIDIA RTX A2000 12GB",
+      "unix_time_s": 1797153617
+     },
+     "state": "ended.state_0000007337.bin",
+     "step": 7337,
+     "stopped": {
+      "code_revision": "c8af721b12c55bd84cde5405b18f0da22cfad80f",
+      "device": "NVIDIA RTX A2000 12GB",
+      "unix_time_s": 1797153615
+     },
+     "time_s": "0.09998637230853094"
+    }
+   ]
+  }
+ },
+ "bytes_per_million_liquid_particles": 73511636,
+ "save_2mm": {
+  "bytes_per_file": 24775915,
+  "errors": [],
+  "every_s": 0.0002,
+  "every_steps": 30,
+  "kept": [
+   "r2mm.state_0000000120.bin",
+   "r2mm.state_0000000146.bin"
+  ],
+  "liquid_slots": 344068,
+  "note": "also saved before the last step; counts and times are those since the last start",
+  "seconds_per_save_max": 1.202283699,
+  "seconds_per_save_mean": 0.7485047154,
+  "written": 5
+ },
+ "refused": [
+  "error: damaged.bin is damaged (its checksum is wrong); use the other saved state beside it",
+  "error: killed.state_0000004404.bin belongs to another case; different: bodies.0.omega_rad_s",
+  "error: RAW_DIR already holds saved states of a run killed; go on from one with --resume, move them, or choose another --out"
+ ]
+}
