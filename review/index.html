@@ -18,6 +18,22 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-059-single-terms">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/135">PR #135</a>) · <a href="#r25-m1-059-single-terms">Entry link</a></small>
+      <h2>Our scheme beside two proven codes, one term at a time (M1-059): a density reset pushes liquid out of walls, at a price</h2>
+      <p>What changed since the <a href="#r25-m1-057-term-map">term map</a>: four of its six differences were tested on the same small sets of particles. Our solver and DualSPHysics were run. SPHinXsys was not built; its formulas were evaluated by a small program, so an error in our reading of it would not show. The rules were committed before any comparison.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/2eec758bcbe417dab573626af77023a23be5bf16/validation/runs/M1-059/terms.png" alt="Left: our limiter takes energy out when two sheets approach, that of SPHinXsys when they separate, 0.85 W each. Middle: a particle placed 0.3 spacings inside the floor stays there in our solver, rises slowly in DualSPHysics, and is pushed out by a density reset, in 1 ms in our scheme and 16 ms in SPHinXsys. Right: a particle of still liquid pushed at the floor gets closest to the wall with the rule that uses the wall's speed, M1-059" style="max-width:100%;width:1000px">
+      <ul>
+        <li><strong>Density reset: different, we have none.</strong> Computing the density again from the particle positions pushes liquid out of the floor; without it the liquid stays in. The price: in liquid disturbed by 5 to 10&nbsp;% of the spacing the same sum at once makes 5&nbsp;000 to 22&nbsp;000&nbsp;Pa of false pressure at the wall, more than the 3&nbsp;920&nbsp;Pa of the jet itself. In still liquid it fades within 0.05&nbsp;s. Whether it fades in a moving jet is open.</li>
+        <li><strong>Sliding wall: today&rsquo;s limiter rule is wrong, the M1-056 rule agrees</strong> with SPHinXsys: no push, no false drag.</li>
+        <li><strong>Limiter: the two codes damp opposite pairs.</strong> Ours damps particles that approach, as the original paper does. We keep ours.</li>
+        <li><strong>Wall density rule:</strong> the old rule equals SPHinXsys. The newer one (M1-047) lets liquid come closest to the wall; a reset gives most of that distance back. A lone particle never entered the wall with any rule, so this test does not reproduce the leak in the jet.</li>
+        <li><strong>Equal within 0.5&nbsp;%:</strong> pressure force, viscosity and the density rate.</li>
+      </ul>
+      <p>LLM-built, not expert-reviewed. A few thousand particles per set, one spacing per test. No solver change.</p>
+      <p><strong>Next, proposed:</strong> one jet run with the M1-047 rule, the limiter and a reset every 10 steps, reading liquid in the plate and wall pressure together. Feedback wanted: may a reset be built as a switch for that run?</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/2eec758bcbe417dab573626af77023a23be5bf16/validation/runs/M1-059/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/2eec758bcbe417dab573626af77023a23be5bf16/validation/runs/M1-059/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/2eec758bcbe417dab573626af77023a23be5bf16/validation/runs/M1-059/tables.md">all tables</a>, <a href="https://github.com/TKontu/particlesimulation/blob/2eec758bcbe417dab573626af77023a23be5bf16/validation/runs/M1-059/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/2eec758bcbe417dab573626af77023a23be5bf16/docs/research/scheme-term-map.md">corrected term map</a>.</p>
+    </article>
     <article id="r25-m1-055-near-wall">
       <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/133">PR #133</a>) · <a href="#r25-m1-055-near-wall">Entry link</a></small>
       <h2>Can the wall rule keep the right pressure and hold the liquid back (M1-055)? Only in part</h2>
