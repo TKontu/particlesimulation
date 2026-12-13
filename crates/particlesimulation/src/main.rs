@@ -5,7 +5,7 @@
 //! M1-004: `--csv` for a collector case's capture curve, `--fill-pair <a> <b> --out-dir <dir>` for the fill comparison);
 //! one with a `"dam_break"` block runs the quasi-2-D dam break (M1-012; `--csv` probe history, `--frames`);
 //! one with a `"tank_drain"` block runs the filling and draining tank (M1-011; `--frames <dir>` for CSV frames);
-//! one with a `"scene"` block runs a data-driven N-body case (M1-013, `crate::scene`; `--init-only`).
+//! one with a `"scene"` block runs a data-driven N-body case (M1-013, `crate::scene`; `--init-only`; `--frames` with a `"circulation"` block, M1-050).
 //! Every case file is parsed by `case::CaseFile::parse` (M1-013).
 use particlesimulation::neighbours::{count_mismatches, oracle_neighbours, NeighbourSearch, ORACLE_MAX_PARTICLES, UPSTREAM};
 use particlesimulation::*;
@@ -82,10 +82,11 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         if let Some(p) = precision { case.wcsph.precision = p; }
         if let Some(g) = guard_interval { case.wcsph.guard_interval_steps = g; }
         if nb_pool.is_some() { case.wcsph.neighbour_pool_entries = nb_pool; }
-        if fill_height.is_some() || frames.is_some() || csv.is_some() || fill_pair.is_some() || out_dir.is_some() || spacing.is_some() {
-            return Err("scene cases take --out, --device, --end-time, --init-only, --precision, --guard-interval and --neighbour-pool".into());
+        if frames.is_some() && case.circulation.is_none() { return Err("--frames needs a scene case with a \"circulation\" block".into()); }
+        if fill_height.is_some() || csv.is_some() || fill_pair.is_some() || out_dir.is_some() || spacing.is_some() {
+            return Err("scene cases take --out, --device, --end-time, --init-only, --frames (with circulation), --precision, --guard-interval and --neighbour-pool".into());
         }
-        return run_scene(&case_path, &text, case, out, device, init_only);
+        return run_scene(&case_path, &text, case, out, device, init_only, frames);
     }
     if let case::CaseFile::Couette(parsed_case) = parsed.clone() {
         let mut case: couette::CouetteCase = parsed_case;
@@ -267,7 +268,7 @@ fn run_couette(case_path: &std::path::Path, case: couette::CouetteCase, out: Opt
     Ok(())
 }
 
-fn run_scene(case_path: &std::path::Path, text: &str, case: scene::SceneCase, out: Option<PathBuf>, device: usize, init_only: bool)
+fn run_scene(case_path: &std::path::Path, text: &str, case: scene::SceneCase, out: Option<PathBuf>, device: usize, init_only: bool, frames: Option<PathBuf>)
     -> Result<(), Box<dyn std::error::Error>> {
     case.validate()?; // before any device work
     let started = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_secs();
@@ -292,7 +293,7 @@ fn run_scene(case_path: &std::path::Path, text: &str, case: scene::SceneCase, ou
     }
     let gpu = Gpu::new(device)?;
     let mem_free_at_start = gpu.ctx.mem_get_info()?.0;
-    let (result, pass) = scene::run(&gpu, &case, mem_free_at_start)?;
+    let (result, pass) = scene::run(&gpu, &case, mem_free_at_start, frames.as_deref())?;
     record["stage"] = json!("scene");
     record["particle_count"] = json!(result["initial_state"]["fluid_particles"].as_u64().unwrap_or(0) + result["initial_state"]["wall_particles"].as_u64().unwrap_or(0));
     record["device"] = json!({
