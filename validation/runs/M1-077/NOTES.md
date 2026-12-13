@@ -45,7 +45,7 @@ Nothing at the window says little: the runs ended before oil gets there.
 
 The profile is read at its stop, 0.0805 s.
 
-- **The profile does what DualSPHysics does, faults included.** In its stored frames DualSPHysics is past 10 m/s from 0.055 s at 2 mm and 0.093 s at 4 mm. With our limit it would have stopped too, at 2 mm earlier than ours.
+- **The profile does what DualSPHysics does, faults included.** In its stored frames DualSPHysics is past 10 m/s from 0.055 s at 2 mm and 0.093 s at 4 mm. With our limit it would have stopped too, a little earlier than ours at 4 mm and well before it at 2 mm.
 - The two runs without clumps are the ones that shift particles everywhere.
 
 ![Cut through the disk at 80 ms, 2 mm, coloured by speed. With no-slip and shifting an even layer rides up. With the profile and in DualSPHysics the layer breaks into clumps and oil sits inside the disk](splash.png)
@@ -66,7 +66,7 @@ A diagnosis, not a verdict. The last 5 ms were replayed from a saved state: same
 - **4 mm: under suction, half from oil and half from the wall.** The particle is 1 to 1.7 spacings inside the disk all the time, with about five oil neighbours, at down to -290 kPa.
 - **The pressures are tens to hundreds of kPa.** In M1-073 it was a few kPa. This is another kind of stop: oil that is already in the wall, not single drops on the rim.
 - **The wall's own acceleration in the mirror pressure plays almost no part in these last milliseconds:** 0.4 of 41.9 J/kg for the 2 mm particle and 0.2 of 39.5 at 4 mm; most for the second one at 4 mm, 3.8 of 30.1. Without it the suction of the wall would do 18.7 instead of 19.9 J/kg at 2 mm. This is arithmetic on the same path, not a run without the term. Whether it helped to bring the oil into the disk from 0.035 s on was not looked at.
-- Five more particles between 7.5 and 9 m/s were replayed too (summary.json). No single cause: two mainly suction, three mainly push.
+- Five more particles between 7.5 and 9 m/s were replayed too (summary.json). No single cause: by the rules two are under suction and three are not.
 
 ## What still blocks M1-035
 
@@ -76,7 +76,7 @@ A diagnosis, not a verdict. The last 5 ms were replayed from a saved state: same
 
 **Do the numbers speak for the next ruled step, the tension control of delta-plus SPH?** (LLM-built; the planner decides)
 
-- **Yes, for its shifting part, and not on top of this profile.** Both runs that shift everywhere have no clumps, and both last almost twice as long.
+- **Yes, for its shifting part, and not on top of this profile.** Both runs that shift everywhere have no clumps, and both last almost twice as long. Clumps alone do not explain the early stop: the run without shifting at walls has them too and lasts to 0.145 s.
 - **For its suction part: yes on the M1-073 settings**, where suction from oil did two thirds of the work. **Not shown here:** at 2 mm suction from oil did 3.6 of 41.9 J/kg.
 - **It does not address the wall.** Here the wall does as much as the oil, by push and by suction. These walls let oil in, and once it is in, the mirror pressure drives it. If a wall of this kind is kept, a rule against passing through has to come with it.
 
