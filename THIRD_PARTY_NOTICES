@@ -29,6 +29,6 @@ Compared with, licence read from the licence file of each source:
 
 The comparison looked for equal lines, equal runs of 12 code words, equal runs of 28 code words with all names ignored, and equal runs of 8 words in comments and text. The files were also searched for copyright lines, licence headers, web addresses, words such as "adapted" or "copied", minified code and large single additions. The solver kernel kernels/wcsph.cu was also read in full, and the formulas and comments of wcsph.rs in part.
 
-The workflow files (SPEC.md, .agent/, .agents/, .claude/, templates/ and scripts/) came from the Reconcile-loop project of the same copyright holder, which is under the MIT licence.
+The workflow files (SPEC.md, .agent/, .agents/, .claude/, templates/ and scripts/) came from the Reconcile-loop project of the same copyright holder. They are the holder's own work and fall under the licence of this repository (decision 0014, item 5).
 
 What the audit cannot show: it finds marked copies and copies from the four sources above. Code from any other source, or code rewritten with another structure, would not be found. Pictures, JSON files (cases and results) and data tables were not compared. The CUDA toolkit, which the build uses and links, is not copied here and is not seen by the dependency check (deny.toml).
