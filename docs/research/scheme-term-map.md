@@ -1,4 +1,5 @@
 > LLM-built (R25/A35, item M1-057), not expert-reviewed. Reading only: nothing from the reference codes was built or run, and our solver was not changed.
+> Corrected where the tests of [M1-059](../../validation/runs/M1-059/NOTES.md) (R25/A38) showed a statement to be wrong or settled it; these places name M1-059.
 
 # What proven SPH codes do, term by term
 
@@ -37,8 +38,8 @@ How to read it:
 
 **Each code has a safeguard that we do not have.** Neither uses a rule like that of [M1-055](../../backlog/items/M1-055.md).
 
-- **S computes the density again from the particle positions**, walls included, once per advection step (`density_summation.cpp:8-22`, `density_summation.hpp:29-32`). At a free surface it keeps the larger of that value and the rest density. A particle that has crept into a wall with liquid behind it then has too many neighbours, so it gets pressure whatever its speed was: 5 to 9 % too dense at 0.3 spacings deep (kernel sum on a regular lattice). A particle without liquid behind it gets none until it is about 0.6 spacings deep or more. Between two resets S uses the same ghost velocity as our old rule (`fluid_integration.hpp:223-224`); the drift it causes is wiped out each time.
-- **D uses the real wall velocity in the density rate**, which is exactly our [M1-047](../../backlog/items/M1-047.md) rule (`JSphCpu.cpp:877-886`). For this it offers a separate **no-penetration correction**: a particle nearer than 1.25 spacings to the first wall layer and still closing gets its normal velocity reduced, and reversed when very close (`JSphCpu.cpp:716-727`, `952-973`). It is off by default.
+- **S computes the density again from the particle positions**, walls included, once per advection step (`density_summation.cpp:8-22`, `density_summation.hpp:29-32`). At a free surface it keeps the larger of that value and the rest density. A particle that has crept into a wall with liquid behind it then has too many neighbours, so it gets pressure whatever its speed was: 5 to 12 % too dense at 0.3 spacings deep (kernel sum on a regular lattice, h from 1.5 to 1.3 spacings; first written as 5 to 9 %, corrected by M1-059). A particle without liquid behind it gets none until it is about 0.6 spacings deep or more. Between two resets S uses the same ghost velocity as our old rule (`fluid_integration.hpp:223-224`); the drift it causes is wiped out each time.
+- **D uses the real wall velocity in the density rate**, which is exactly our [M1-047](../../backlog/items/M1-047.md) rule (`JSphCpu.cpp:877-886`). For this it offers a separate **no-penetration correction**: a particle that is still closing and nearer than 0.75 spacings to the plane of the first wall layer, so 0.25 spacings above the wall surface, gets its normal velocity mirrored (`JSphCpu.cpp:716-727`, `952-973`). Seen in a run of M1-059: -0.75 m/s became +0.75 m/s. The code also has a softer range, but it compares a distance in metres with a pure number, so at our spacings it is never reached. (First written as: reduced below 1.25 spacings, reversed when very close.) It is off by default.
 - **We only integrate a rate.** Liquid that creeps in slowly never builds up density. In the M1-055 jet the particles beyond the plate have a density within 0.1 % of rest, with every rule tried (branch commit 19bd46e). That is what a missing reset would look like, but it has not been tested.
 - **A caution:** [M1-043](../../backlog/items/M1-043.md) advised against a reset, because 1 % of density is 25 000 Pa in our jet and the sum is that noisy. On the lattice a liquid particle at the wall already reads 4 to 7 % too dense when it sits between wall particles. S lives with this; whether we can is test 2.
 - The M1-055 rule switches between the rules of S and D by distance. At 1.25 spacings it left 6 particles inside instead of 34, but it works on the rate, not on the cause.
@@ -50,7 +51,7 @@ How to read it:
 - **Time integration: the best candidate.** S updates the velocity first and computes the density rate from the new velocity (`fluid_integration.hpp:50-61`, `167-196`; same order in [P2, eqs. 13-15]). We compute both rates from the old state and then update both (`kernels/wcsph.cu:361-366`). For pressure waves that is the forward Euler method, which makes them grow unless something damps them. The full dissipation did; the limiter takes it away.
 - [M1-054](../../backlog/items/M1-054.md) has the evidence: the tank runs stop on growing pressure waves between the first layers of the jet. A host model of the jet stops at the same steps as the solver, and with the density rate taken from the new velocity it does not stop (growth rate +573 per second becomes -142; branch commit 6b19cc4). This has not been tried in the solver.
 - **Density reset:** S has it, we do not. [M1-001](../../validation/runs/M1-001/NOTES.md) already saw a lattice instability with the limiter and no reset.
-- **Which pairs are damped.** The paper damps approaching pairs, and so do we. In the code of S the sign works out the other way: its speed jump is positive when a pair separates, so the limiter leaves approaching pairs undamped (`fluid_integration.hpp:190-192` with `riemann_solver.h:93-96` and `neighborhood.cpp:265`). This is our reading, not confirmed by a run or by its authors. Do not copy it before [M1-059](../../backlog/items/M1-059.md) has checked it.
+- **Which pairs are damped.** The paper damps approaching pairs, and so do we. In the code of S the sign works out the other way: its speed jump is positive when a pair separates, so the limiter leaves approaching pairs undamped (`fluid_integration.hpp:190-192` with `riemann_solver.h:93-96` and `neighborhood.cpp:265`). M1-059 followed the pair list that the liquid uses and evaluated the formula: it damps separating pairs only, by exactly as much as ours damps approaching ones. A second function in the same file (`InterfaceState`, `riemann_solver.h:102-116`) has the sign of the paper. Not confirmed by a run of S or by its authors. Do not copy the sign.
 - D has no such limiter. It uses artificial or laminar viscosity with density diffusion, and a Verlet or symplectic step.
 - The 4.6 % Couette torque error and the 160 mL/s tank are separate matters: free fall alone brings that jet to the speed limit (M1-054 rules).
 
@@ -91,7 +92,7 @@ Two results have no explanation in this map: the weak push in the dam-break corn
 
 ## What to test in M1-059
 
-In this order. Each needs a few thousand particles at most. S is not built here; building it is a decision for the planner. D is installed.
+Tests 2 to 5 are done, see the [results of M1-059](../../validation/runs/M1-059/NOTES.md); the list below is the plan as written before them. In this order. Each needs a few thousand particles at most. S is not built here; building it is a decision for the planner. D is installed.
 
 | # | difference | small setup | what shows it |
 | --- | --- | --- | --- |

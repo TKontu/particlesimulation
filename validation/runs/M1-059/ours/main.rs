@@ -51,18 +51,23 @@ fn run(gpu: &Gpu, j: &Job) -> Result<Value, E> {
     s.gravity = j.gravity;
     s.set_velocities(gpu, &j.vel)?;
     if j.steps == 0 {
-        if g == 1 { s.step(gpu)?; s.set_velocities(gpu, &j.vel)?; } // 1 ns: gives the walls their speed
+        if g == 1 { // two steps of 1 ns give the walls their speed: at t = 0 a body still has none (RotatingBody::omega)
+            s.step(gpu)?;
+            s.step(gpu)?;
+            s.set_velocities(gpu, &j.vel)?;
+        }
         s.record_loads = true;
         let a = s.rates_preview(gpu)?;
         let w = s.wall_loads(gpu)?;
         return Ok(json!({"acc": a, "drho": s.density_rates(gpu)?, "wall_force": w[g as usize].force_n}));
     }
-    let (mut t, mut z, mut r, mut f, mut stop) = (vec![], vec![], vec![], vec![], Value::Null);
+    let (mut t, mut z, mut v, mut r, mut f, mut stop) = (vec![], vec![], vec![], vec![], vec![], Value::Null);
     for k in 0..=j.steps {
         if k % j.every == 0 {
             let q = s.snapshot(gpu)?;
             t.push(k as f64 * dt);
             z.push(j.track.iter().map(|&i| q.pos[i]).collect::<Vec<_>>());
+            v.push(j.track.iter().map(|&i| q.vel[i]).collect::<Vec<_>>());
             r.push(j.track.iter().map(|&i| q.rho[i]).collect::<Vec<_>>());
             f.push(if k == 0 { [0.0; 3] } else { s.wall_loads(gpu)?[0].force_n });
         }
@@ -71,7 +76,7 @@ fn run(gpu: &Gpu, j: &Job) -> Result<Value, E> {
         if let Err(e) = s.step(gpu) { stop = json!({"step": k + 1, "why": e.to_string()}); break; }
     }
     let q = s.snapshot(gpu)?;
-    Ok(json!({"t": t, "pos": z, "rho": r, "wall_force": f, "stop": stop, "end_pos": q.pos, "end_vel": q.vel, "end_rho": q.rho}))
+    Ok(json!({"t": t, "pos": z, "vel": v, "rho": r, "wall_force": f, "stop": stop, "end_pos": q.pos, "end_vel": q.vel, "end_rho": q.rho}))
 }
 
 fn main() -> Result<(), E> {
