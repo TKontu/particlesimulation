@@ -1,4 +1,5 @@
 //! `particlesimulation run <case.json> [--out <record.json>] [--device <ordinal>] [--radius <m>] [--max-neighbours <n>]
+//!  [--save-every <s>] [--resume <state>] (scene cases, M1-063: `crate::saved_state`)
 //!  [--advance] [--end-time <s>] [--damping-time <s>] [--no-damping]`
 //! A case file with a top-level `"couette"` block runs the rotating-cylinder Couette case (M1-002);
 //! one with a `"gear_sump"` block runs the gear-in-sump case (M1-003; `--init-only`, `--fill-height`, `--frames`;
@@ -9,6 +10,7 @@
 //! Every case file is parsed by `case::CaseFile::parse` (M1-013).
 use particlesimulation::neighbours::{count_mismatches, oracle_neighbours, NeighbourSearch, ORACLE_MAX_PARTICLES, UPSTREAM};
 use particlesimulation::*;
+use particlesimulation::saved_state::{fnv1a64, SavedState, Saver};
 use particlesimulation::wcsph::{sample_pressure, Solver, WcsphParams};
 use serde_json::json;
 use std::{path::PathBuf, process::ExitCode};
@@ -27,6 +29,8 @@ const USAGE: &str = "usage: particlesimulation run <case.json> [--out <record.js
   Dam break (M1-012): a case with a \"dam_break\" block (quasi-2-D slab, wall pressure probes, front tracker);
   --csv <path> for the probe history, --frames <dir> for frame CSVs, --end-time
   Tank drain (M1-011): a case with a \"tank_drain\" block (emitters, outlets, gauges, ledger); --end-time, --frames <dir>
+  Scene (M1-063): --save-every <s> saves the state every <s> simulated seconds beside the --out record (the last two are kept);
+  --resume <state file> goes on from one: same case and code revision, --end-time may be later; --allow-other-revision
   Performance (M1-007, every solver case): --precision f64|f32 overrides wcsph.precision, --guard-interval <N>
   wcsph.guard_interval_steps (guard readback every N steps); records carry a \"performance\" block
   --neighbour-pool <K> sets wcsph.neighbour_pool_entries: K pool entries per particle, 0 for the stored list
@@ -46,6 +50,7 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     let (mut csv, mut fill_pair, mut out_dir) = (None, None, None);
     let (mut precision, mut guard_interval) = (None, None);
     let mut nb_pool = None;
+    let (mut save_every, mut resume, mut other_revision) = (None, None, false);
     while let Some(a) = it.next() {
         match a.as_str() {
             "--out" => out = Some(PathBuf::from(it.next().ok_or(USAGE)?)),
@@ -70,6 +75,9 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
                 .map_err(|_| "--precision takes f64 or f32")?),
             "--guard-interval" => guard_interval = Some(it.next().ok_or(USAGE)?.parse::<u32>()?),
             "--neighbour-pool" => nb_pool = Some(it.next().ok_or(USAGE)?.parse::<u32>()?),
+            "--save-every" => save_every = Some(it.next().ok_or(USAGE)?.parse::<f64>()?),
+            "--resume" => resume = Some(PathBuf::from(it.next().ok_or(USAGE)?)),
+            "--allow-other-revision" => other_revision = true,
             "--out-dir" => out_dir = Some(PathBuf::from(it.next().ok_or(USAGE)?)),
             _ => return Err(format!("unknown argument {a}\n{USAGE}").into()),
         }
@@ -77,6 +85,9 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     let text = std::fs::read_to_string(&case_path).map_err(|e| format!("cannot read {}: {e}", case_path.display()))?;
     // M1-013: one loader for every case block (crate::case::CaseFile).
     let parsed = case::CaseFile::parse(&text).map_err(|e| format!("{}: {e}", case_path.display()))?;
+    if !matches!(parsed, case::CaseFile::Scene(_)) && (save_every.is_some() || resume.is_some() || other_revision) {
+        return Err("--save-every, --resume and --allow-other-revision apply to scene cases".into());
+    }
     if let case::CaseFile::Scene(mut case) = parsed.clone() {
         if let Some(t) = end_time { case.wcsph.end_time_s = t; }
         if let Some(p) = precision { case.wcsph.precision = p; }
@@ -84,9 +95,18 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         if nb_pool.is_some() { case.wcsph.neighbour_pool_entries = nb_pool; }
         if frames.is_some() && case.circulation.is_none() { return Err("--frames needs a scene case with a \"circulation\" block".into()); }
         if fill_height.is_some() || csv.is_some() || fill_pair.is_some() || out_dir.is_some() || spacing.is_some() {
-            return Err("scene cases take --out, --device, --end-time, --init-only, --frames (with circulation), --precision, --guard-interval and --neighbour-pool".into());
+            return Err("scene cases take --out, --device, --end-time, --init-only, --frames (with circulation), --precision, --guard-interval, --neighbour-pool, --save-every and --resume".into());
         }
-        return run_scene(&case_path, &text, case, out, device, init_only, frames);
+        if init_only && (save_every.is_some() || resume.is_some()) { return Err("--init-only runs no step: it takes no --save-every or --resume".into()); }
+        if other_revision && resume.is_none() { return Err("--allow-other-revision needs --resume".into()); }
+        // All refusals come before any device work.
+        case.validate()?;
+        let resume = resume.map(|p| SavedState::open(&p).and_then(|s| s.check(&case, other_revision).map(|()| s))).transpose()?;
+        let save = match save_every {
+            Some(s) => Some(Saver::new(out.as_deref().ok_or("--save-every needs --out: the states lie beside the record")?, s, resume.as_ref().map(|r| r.path.as_path()))?),
+            None => None,
+        };
+        return run_scene(&case_path, &text, case, out, device, init_only, frames, scene::Continuation { save, resume });
     }
     if let case::CaseFile::Couette(parsed_case) = parsed.clone() {
         let mut case: couette::CouetteCase = parsed_case;
@@ -268,7 +288,9 @@ fn run_couette(case_path: &std::path::Path, case: couette::CouetteCase, out: Opt
     Ok(())
 }
 
-fn run_scene(case_path: &std::path::Path, text: &str, case: scene::SceneCase, out: Option<PathBuf>, device: usize, init_only: bool, frames: Option<PathBuf>)
+#[allow(clippy::too_many_arguments)]
+fn run_scene(case_path: &std::path::Path, text: &str, case: scene::SceneCase, out: Option<PathBuf>, device: usize, init_only: bool, frames: Option<PathBuf>,
+             cont: scene::Continuation)
     -> Result<(), Box<dyn std::error::Error>> {
     case.validate()?; // before any device work
     let started = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_secs();
@@ -293,7 +315,7 @@ fn run_scene(case_path: &std::path::Path, text: &str, case: scene::SceneCase, ou
     }
     let gpu = Gpu::new(device)?;
     let mem_free_at_start = gpu.ctx.mem_get_info()?.0;
-    let (result, pass) = scene::run(&gpu, &case, mem_free_at_start, frames.as_deref())?;
+    let (result, pass) = scene::run_with(&gpu, &case, mem_free_at_start, frames.as_deref(), cont)?;
     record["stage"] = json!("scene");
     record["particle_count"] = json!(result["initial_state"]["fluid_particles"].as_u64().unwrap_or(0) + result["initial_state"]["wall_particles"].as_u64().unwrap_or(0));
     record["device"] = json!({
@@ -322,12 +344,6 @@ fn write_record(record: &serde_json::Value, out: Option<PathBuf>) -> Result<(), 
     Ok(())
 }
 
-/// FNV-1a 64-bit of the case file bytes (identifies the case text in the record; not cryptographic).
-fn fnv1a64(b: &[u8]) -> String {
-    let mut h: u64 = 0xcbf29ce484222325;
-    for &x in b { h ^= x as u64; h = h.wrapping_mul(0x100000001b3); }
-    format!("{h:016x}")
-}
 
 fn gear_sump_base(case_path: &std::path::Path, text: &str, case: &gear_sump::GearSumpCase) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
     let started = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_secs();

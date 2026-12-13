@@ -679,6 +679,17 @@ pub struct Solver {
     last_umax: f64,
 }
 
+/// What a step reads from the one before (M1-063; [`Solver::carried`]). The fluid buffers hold position, velocity and density.
+pub struct Carried<'a> {
+    pub fluid: [&'a mut CudaSlice<f64>; 7],
+    pub removed: &'a mut CudaSlice<u32>,
+    pub max_u2: &'a mut CudaSlice<u64>,
+    pub non_finite: &'a mut CudaSlice<u32>,
+    pub first_over: &'a mut CudaSlice<u32>,
+    pub last_umax: &'a mut f64,
+    pub pool: Option<&'a mut DevicePool>,
+}
+
 /// Per-wall-particle data beside positions: group (0 stationary, k >= 1 moved by body k - 1), unit normal
 /// into the fluid at the rest pose and depth below the wall surface (both used by
 /// [`WallVelocity::Extrapolated`], the normal also by [`WcsphParams::wall_dissipation_normal_only`]; zeros otherwise).
@@ -1287,6 +1298,25 @@ impl Solver {
             let col: Vec<f64> = v.iter().map(|u| u[k]).collect();
             s.memcpy_htod(&col, buf)?;
         }
+        Ok(())
+    }
+
+    /// The state between two steps (M1-063); with `steps_done` and `time_s` it decides every later step. Everything else is rebuilt
+    /// in a step before it is read. A buffer that a step reads from the one before must be added here, and
+    /// [`crate::saved_state::FORMAT`] raised. Production caller: `saved_state`.
+    pub fn carried(&mut self) -> Result<Carried<'_>, DynErr> {
+        if self.collector.is_some() { return Err("a run with a collector cannot be saved".into()); }
+        let p = &mut self.particles;
+        Ok(Carried { fluid: [&mut p.x, &mut p.y, &mut p.z, &mut self.vx, &mut self.vy, &mut self.vz, &mut self.rho], removed: &mut self.removed,
+            max_u2: &mut self.max_u2, non_finite: &mut self.non_finite, first_over: &mut self.first_over, last_umax: &mut self.last_umax, pool: self.pool.as_mut() })
+    }
+
+    /// Check the neighbour lists built since the last guard readback, so that no state behind a truncated list is saved (M1-063).
+    /// Leaves the figures of the run record as they are. Production caller: `scene::run_with`.
+    pub fn check_lists(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        let used = self.search.pool_used;
+        self.search.check_overflow(gpu)?;
+        self.search.pool_used = used;
         Ok(())
     }
 
