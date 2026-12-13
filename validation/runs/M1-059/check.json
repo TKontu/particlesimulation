@@ -1,0 +1,49 @@
+{
+ "basis": "LLM-built; rel = largest difference over the largest value",
+ "lattice_h1.3": {
+  "S density minus rho0 [kg/m3]": 9.094947017729282e-13,
+  "kernel sum, 1 is exact": 1.0095007837847996,
+  "gradient sum, 0 is exact": 8.195527589904827e-16,
+  "neighbours": 80,
+  "density rate of a unit expansion over -rho, 1 is exact": 0.9788958408904284,
+  "S stepper, lattice at rest for 5 ms, fastest [m/s]": 1.4148615727207385e-14
+ },
+ "lattice_h1.5": {
+  "S density minus rho0 [kg/m3]": 1.3642420526593924e-12,
+  "kernel sum, 1 is exact": 1.0031410828249117,
+  "gradient sum, 0 is exact": 7.055987738535663e-16,
+  "neighbours": 105,
+  "density rate of a unit expansion over -rho, 1 is exact": 1.0006193001372727,
+  "S stepper, lattice at rest for 5 ms, fastest [m/s]": 6.150004973012152e-15
+ },
+ "ours, host against solver: defaults": {
+  "acceleration": 5.849240915658415e-15,
+  "density rate": 1.8378923067962113e-14,
+  "force on wall": 2.7098108761989538e-14
+ },
+ "ours, host against solver: limiter": {
+  "acceleration": 2.3547144244837284e-14,
+  "density rate": 1.8378923067962113e-14,
+  "force on wall": 4.74156622258644e-14
+ },
+ "ours, host against solver: v_w": {
+  "acceleration": 5.849240915658415e-15,
+  "density rate": 1.8190653543227727e-14,
+  "force on wall": 2.7098108761989538e-14
+ },
+ "ours, host against solver: limiter, floor": {
+  "acceleration": 2.3547144244837284e-14,
+  "density rate": 1.7921242101142613e-14,
+  "force on wall": 1.4441160920742468e-14
+ },
+ "ours, stepper against solver after 200 steps: defaults": {
+  "position, in spacings": 2.7755575615628914e-15,
+  "density [kg/m3]": 1.1368683772161603e-13,
+  "fastest particle [m/s]": 0.0014183898444471152
+ },
+ "ours, stepper against solver after 200 steps: limiter, v_w": {
+  "position, in spacings": 1.5265566588595902e-14,
+  "density [kg/m3]": 1.1368683772161603e-13,
+  "fastest particle [m/s]": 0.06463339383353026
+ }
+}
