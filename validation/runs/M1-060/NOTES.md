@@ -59,7 +59,7 @@ For information: at 55 mL/s L with the new order ends as "not steady" (the liqui
 
 - **LDSNF:** free fall, 51 mm below the emitter, straight down at 1.500 m/s (free fall 1.496). Same place and, within one step, same time as with the old order. **The rule's formal answer ("yes for that stop, another one follows") is wrong here:** I wrote it without a least delay, so one step counts as later.
   Read plainly, the update order is not the cause of this stop.
-- **L, new order:** 54 mm below the emitter at 1.500 m/s, 1 % below free fall (1.515), density 1000 kg/m3, pressure near zero. It drifts sideways at 0.018 m/s, just over the 0.015 that the script takes as "straight down", so by the rule it is not called free fall. Its pressure stayed below 0.0 kPa in the 400 steps before (18 kPa in the old-order stop of M1-054).
+- **L, new order:** 54 mm below the emitter at 1.500 m/s, 1 % below free fall (1.515), density 1000 kg/m3, pressure near zero. It drifts sideways at 0.018 m/s, just over the 0.015 that the script takes as "straight down", so by the rule it is not called free fall. Its pressure stayed below 30 Pa in the 400 steps before (18 kPa in the old-order stop of M1-054).
 - Both need a sound speed that covers emitter speed plus fall (M1-061), not a change of the scheme.
 
 ## Option off
