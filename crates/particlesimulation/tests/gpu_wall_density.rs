@@ -73,6 +73,7 @@ fn ghost(s: &Setup, rule: WallVelocity, i: usize, j: usize) -> [f64; 3] {
             (wendland(((p[0] - w[0]).powi(2) + (p[1] - w[1]).powi(2) + (p[2] - w[2]).powi(2)).sqrt(), H), *u)
         }).collect::<Vec<_>>(), vw),
         WallVelocity::Extrapolated => extrapolated_ghost_velocity(s.vel[i], vw, s.fluid[i], s.walls[j], [0.0, 1.0, 0.0], -s.walls[j][1], 0.5 * DP),
+        WallVelocity::MirrorPoint => unreachable!("only with scheme_profile: gpu_mirror_point.rs"),
     }
 }
 
