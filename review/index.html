@@ -18,6 +18,22 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-062-disk-contact">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/137">PR #137</a>) · <a href="#r25-m1-062-disk-contact">Entry link</a></small>
+      <h2>Why the disk keeps so little oil (M1-062): without the two no-suction settings the rim stays wet, but the run stops</h2>
+      <p>What changed since the <a href="#r25-m1-056-sliding-wall">last splash result</a>: we switched off the two settings that keep pressure from falling below that of the air, one at a time and together. The decision rules were committed before the runs.</p>
+      <p><strong>By those rules the answer is &ldquo;neither setting&rdquo;, but the runs stopped too early for the rules to settle it.</strong> Beyond the rules, the runs point to the two settings together.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/43f315287aa89a43e001f8b05ffcfeb52bce2461/validation/runs/M1-062/contact.png" alt="Filled share of the first oil layer on the disk and torque against time, at 4 and 2 mm. With both settings off the layer is fuller and the torque follows the formula for a wetted disk, until the runs stop at 60 and 33 ms. With both on, the layer falls to about 13 percent and the torque stays near 0.03 N m, M1-062" style="max-width:100%;width:900px">
+      <ul>
+        <li><strong>Both off:</strong> at 2&nbsp;mm the rim is 79&nbsp;% covered, against 36&nbsp;% with both on at the same moment. The torque follows the formula. Then the speed limit stops the run, at 33&nbsp;ms (2&nbsp;mm) and 60&nbsp;ms (4&nbsp;mm); the disk is at full speed only from 100&nbsp;ms.</li>
+        <li><strong>One at a time:</strong> the wall setting alone changes nothing (4&nbsp;mm only). The tensile floor alone raises the torque, but the rim still runs dry and the run stops.</li>
+        <li><strong>Suction is not shown.</strong> The pressure of single particles scatters about ten times more than the suction we looked for.</li>
+        <li><strong>The estimate of 0.28&nbsp;N&nbsp;m holds only for a wet disk.</strong> Half of it comes from the rim, and the oil stays there only if suction holds it.</li>
+      </ul>
+      <p>One run per setting, LLM-built, RTX A2000, runs at revision c2bb12f. No flow is compared with the measured one.</p>
+      <p><strong>Next, proposed:</strong> do not start the long splash runs (M1-035). First repeat the case with both settings off and the new update order (M1-060), if that calms the pressure waves: 3&nbsp;minutes at 4&nbsp;mm, 1&nbsp;hour at 2&nbsp;mm. Feedback wanted: is that order right?</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/43f315287aa89a43e001f8b05ffcfeb52bce2461/validation/runs/M1-062/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/43f315287aa89a43e001f8b05ffcfeb52bce2461/validation/runs/M1-062/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/43f315287aa89a43e001f8b05ffcfeb52bce2461/validation/runs/M1-062/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/43f315287aa89a43e001f8b05ffcfeb52bce2461/validation/runs/M1-062/estimate.json">check of the estimate</a>, <a href="https://github.com/TKontu/particlesimulation/blob/43f315287aa89a43e001f8b05ffcfeb52bce2461/validation/runs/M1-062/splash.png">picture of the oil under the disk</a>.</p>
+    </article>
     <article id="r25-m1-059-single-terms">
       <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/135">PR #135</a>) · <a href="#r25-m1-059-single-terms">Entry link</a></small>
       <h2>Our scheme beside two proven codes, one term at a time (M1-059): a density reset pushes liquid out of walls, at a price</h2>
