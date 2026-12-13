@@ -18,6 +18,22 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-060-update-order">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/148">PR #148</a>) · <a href="#r25-m1-060-update-order">Entry link</a></small>
+      <h2>Updating velocity before density (M1-060): the 55&nbsp;mL/s tank now runs to the end with the limiter</h2>
+      <p>What changed since the <a href="#r25-m1-054-limiter-sets">limiter result</a>: the solver has a new option, off by default, that computes the density change from the new velocity, as SPHinXsys does. The limiter alone and the full option set went through the nine checks with the old and the new order.</p>
+      <p><strong>The update order was the cause of the early stop, but no set passes all nine checks yet.</strong></p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/0915eb6905c3ea53a931c40c2e1e6eb14f801fed/validation/runs/M1-060/order.png" alt="Left: the largest pressure in the falling jet grows until the run stops at step 931 with the old update order, and stays below 0.6 kPa with the new one. Right: with the limiter alone the 55 mL/s tank completes only with the new order; all 160 mL/s runs still stop at 0.6 to 2.6 percent of the planned time, M1-060" style="max-width:100%;width:1000px">
+      <ul>
+        <li><strong>55&nbsp;mL/s, limiter alone:</strong> runs its full 6&nbsp;s; before, it stopped after 0.04&nbsp;s.</li>
+        <li><strong>160&nbsp;mL/s still stops,</strong> now in the falling jet at close to free-fall speed. That case needs a higher sound speed (M1-061).</li>
+        <li><strong>Couette torque is still 4.6&nbsp;% low</strong> (limit 3&nbsp;%), as expected.</li>
+        <li><strong>The small motion left in still water does not change,</strong> so it has another cause.</li>
+        <li><strong>Cost:</strong> about 30 to 43&nbsp;% more time per step on a shared card, no extra memory measured.</li>
+      </ul>
+      <p>With the option off, earlier records are reproduced exactly. The three dam breaks were not run: one graphics card was paused for overheating and the main path needed the other. Whether the new order also cures the dam-break stops at 0.41&nbsp;s is the next check. One run per case, runs at revision ac3df07. LLM-built, not expert-reviewed.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/0915eb6905c3ea53a931c40c2e1e6eb14f801fed/validation/runs/M1-060/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/0915eb6905c3ea53a931c40c2e1e6eb14f801fed/validation/runs/M1-060/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/0915eb6905c3ea53a931c40c2e1e6eb14f801fed/validation/runs/M1-060/tables.md">all tables</a>, <a href="https://github.com/TKontu/particlesimulation/blob/0915eb6905c3ea53a931c40c2e1e6eb14f801fed/validation/runs/M1-060/summary.json">summary.json</a>.</p>
+    </article>
     <article id="r25-m1-066-splash-verdict">
       <small><time datetime="2026-12-13">13 Dec 2026</time> · Tool and plan (<a href="https://github.com/TKontu/particlesimulation/pull/143">PR #143</a>) · <a href="#r25-m1-066-splash-verdict">Entry link</a></small>
       <h2>The splash runs can now be judged (M1-066): the program is fixed before any flow is known</h2>
