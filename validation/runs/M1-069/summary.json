@@ -1,0 +1,658 @@
+{
+ "note": "LLM-built. Rules: RULES.md. One run per setting. Figures of the stored runs are recomputed here with the disk centre of the case.",
+ "answers": {
+  "keeps_oil_out": false,
+  "disk_not_harmed": false,
+  "still_water_still": true,
+  "jet_not_harmed": true
+ },
+ "yes": false,
+ "splash_4mm": {
+  "without": {
+   "end_time_s": 0.15,
+   "stopped": null,
+   "ledger_closes_every_step": true,
+   "states": 61,
+   "steps": 11000,
+   "deepest_spacings": {
+    "housing": 0.0,
+    "disk": 0.607,
+    "tank": 0.0
+   },
+   "most_particles_inside": {
+    "housing": 0,
+    "disk": 17,
+    "tank": 0
+   },
+   "mean_particles_inside_from_0_1_s": {
+    "housing": 0.0,
+    "disk": 9.57,
+    "tank": 0.0
+   },
+   "deepest_at_s": {
+    "housing": 0.0,
+    "disk": 0.145,
+    "tank": 0.0
+   },
+   "states_above_the_limit": 3,
+   "filled": {
+    "all": 0.781,
+    "rim": 0.977,
+    "sides": 0.308
+   },
+   "torque_pairs_nm": 0.2506,
+   "at_window_mL": 0.576,
+   "fastest_oil_m_s": 8.259,
+   "elapsed_s": 258.4,
+   "torque_nm": 0.2506
+  },
+  "with_correction": {
+   "end_time_s": 0.1302,
+   "stopped": "max |u| = 10.076042987466117 m/s exceeds 0.1 c0 = 10 m/s at step 9550; first exceeding particle 19044 at step 9506: sound speed assumption broken",
+   "ledger_closes_every_step": true,
+   "states": 54,
+   "steps": 9550,
+   "deepest_spacings": {
+    "housing": 0.0,
+    "disk": 0.198,
+    "tank": 0.0
+   },
+   "most_particles_inside": {
+    "housing": 0,
+    "disk": 7,
+    "tank": 0
+   },
+   "mean_particles_inside_from_0_1_s": {
+    "housing": 0.0,
+    "disk": 3.0,
+    "tank": 0.0
+   },
+   "deepest_at_s": {
+    "housing": 0.0,
+    "disk": 0.1175,
+    "tank": 0.0
+   },
+   "states_above_the_limit": 0,
+   "filled": {
+    "all": 0.866,
+    "rim": 1.11,
+    "sides": 0.289
+   },
+   "torque_pairs_nm": 0.2969,
+   "at_window_mL": 0.0,
+   "fastest_oil_m_s": 9.988,
+   "elapsed_s": 420.2,
+   "torque_correction_nm": -0.002808,
+   "correction": {
+    "housing": {
+     "faces": 0,
+     "impulse_n_s": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "moment_about_origin_nm_s": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "energy_j": 0.0
+    },
+    "disk": {
+     "faces": 21280,
+     "impulse_n_s": [
+      -0.0411,
+      0.0174,
+      0.000673
+     ],
+     "moment_about_origin_nm_s": [
+      -0.000855,
+      -0.00227,
+      0.00808
+     ],
+     "energy_j": -0.00321
+    },
+    "tank": {
+     "faces": 125478,
+     "impulse_n_s": [
+      -1.45e-05,
+      0.0,
+      1.31e-07
+     ],
+     "moment_about_origin_nm_s": [
+      3.97e-09,
+      -7.93e-07,
+      4.26e-07
+     ],
+     "energy_j": -1.4e-08
+    },
+    "work_of_the_disk_on_the_oil_j": 1.9,
+    "faces_per_step": 15.4,
+    "mean_mirror_speed_m_s": 0.0371
+   },
+   "torque_nm": 0.2941
+  },
+  "ratio": {
+   "torque": 1.17,
+   "torque_without_the_correction": 1.18,
+   "filled_all": 1.11,
+   "filled_rim": 1.14,
+   "filled_sides": 0.938
+  }
+ },
+ "jet_5mm": {
+  "without": {
+   "end_time_s": 0.96,
+   "finished": true,
+   "steps": 28161,
+   "deepest_spacings": 0.459,
+   "most_at_once": 40,
+   "mean_by_quarter_from_320_ms": [
+    4.98,
+    10.2,
+    18.1,
+    32.3
+   ],
+   "at_the_end": 40,
+   "count_word": "cannot be told",
+   "correction": null,
+   "wall_time_s": 2732.0,
+   "wall_gap": {
+    "mean": 0.007933,
+    "half_range": 0.003328
+   },
+   "pressure_layer": {
+    "mean": 0.01834,
+    "half_range": 0.01082
+   },
+   "wall_force_over_momentum_flux": {
+    "mean": 0.9894,
+    "half_range": 0.001057
+   },
+   "words": {
+    "wall gap": "kept",
+    "pressure layer": "kept"
+   }
+  },
+  "with_correction": {
+   "end_time_s": 0.96,
+   "finished": true,
+   "steps": 28161,
+   "deepest_spacings": 0.0,
+   "most_at_once": 0,
+   "mean_by_quarter_from_320_ms": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "at_the_end": 0,
+   "count_word": "kept",
+   "correction": [
+    {
+     "corrections": 31499,
+     "energy_j": 1.2255056332834232e-08,
+     "impulse_n_s": [
+      0.09428033874679999,
+      0.0,
+      0.0
+     ],
+     "moment_origin_nm_s": [
+      0.0,
+      0.002362059859022895,
+      -0.5657846635890823
+     ]
+    }
+   ],
+   "wall_time_s": 7886.0,
+   "wall_gap": {
+    "mean": 0.007038,
+    "half_range": 0.002794
+   },
+   "pressure_layer": {
+    "mean": 0.01933,
+    "half_range": 0.008185
+   },
+   "wall_force_over_momentum_flux": {
+    "mean": 0.9914,
+    "half_range": 0.006441
+   },
+   "words": {
+    "wall gap": "kept",
+    "pressure layer": "kept"
+   }
+  }
+ },
+ "still_water": {
+  "off": {
+   "acceptance": {
+    "final_count": 16000,
+    "final_count_inside_tank": 16000,
+    "final_mass_kg": 0.25000000000000006,
+    "initial_count": 16000,
+    "initial_mass_kg": 0.25000000000000006,
+    "mass_conserved": true,
+    "pass": true,
+    "pressure_within_tolerance": true,
+    "residual_velocity_m_s": 3.259545590513417e-05,
+    "residual_velocity_ok": true,
+    "residual_velocity_threshold_m_s": 0.009904544411531508
+   },
+   "pressure_errors": [
+    0.00281,
+    0.00424,
+    0.00558
+   ],
+   "highest_fluid_z_m": 0.09874,
+   "correction": null,
+   "wall_time_s": 626.8
+  },
+  "on": {
+   "acceptance": {
+    "final_count": 16000,
+    "final_count_inside_tank": 16000,
+    "final_mass_kg": 0.25000000000000006,
+    "initial_count": 16000,
+    "initial_mass_kg": 0.25000000000000006,
+    "mass_conserved": true,
+    "pass": true,
+    "pressure_within_tolerance": true,
+    "residual_velocity_m_s": 3.259545590513417e-05,
+    "residual_velocity_ok": true,
+    "residual_velocity_threshold_m_s": 0.009904544411531508
+   },
+   "pressure_errors": [
+    0.00281,
+    0.00424,
+    0.00558
+   ],
+   "highest_fluid_z_m": 0.09874,
+   "correction": [
+    {
+     "corrections": 0,
+     "energy_j": 0.0,
+     "impulse_n_s": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "moment_origin_nm_s": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   ],
+   "wall_time_s": 931.4
+  }
+ },
+ "cost_ms_per_step": {
+  "off": [
+   15.1,
+   13.0,
+   12.7
+  ],
+  "on": [
+   13.2,
+   13.5,
+   13.6
+  ]
+ },
+ "added_after_the_runs": {
+  "note": "Added after the splash run; no role in the answers.",
+  "from_s": 0.1,
+  "to_s": 0.13,
+  "without": {
+   "deepest_spacings": 0.435,
+   "most_inside": 16,
+   "mean_inside": 7.58,
+   "torque_pairs_nm": 0.2564,
+   "states": 12,
+   "filled": {
+    "all": 0.823,
+    "rim": 1.01,
+    "sides": 0.391
+   }
+  },
+  "with_correction": {
+   "deepest_spacings": 0.198,
+   "most_inside": 5,
+   "mean_inside": 2.58,
+   "torque_pairs_nm": 0.2969,
+   "states": 12,
+   "filled": {
+    "all": 0.948,
+    "rim": 1.13,
+    "sides": 0.391
+   }
+  },
+  "torque_over_without": 1.15,
+  "filled_over_without": {
+   "all": 1.15,
+   "rim": 1.12,
+   "sides": 1.0
+  },
+  "fastest_oil": {
+   "without": [
+    {
+     "t_s": 0.1,
+     "speed_m_s": 5.42,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": 0.45,
+     "degrees_past_the_lowest_point": 65.2,
+     "pressure_pa": 2680.0,
+     "neighbours_within_2h": 58
+    },
+    {
+     "t_s": 0.1025,
+     "speed_m_s": 5.61,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": 0.48,
+     "degrees_past_the_lowest_point": 35.0,
+     "pressure_pa": 17100.0,
+     "neighbours_within_2h": 52
+    },
+    {
+     "t_s": 0.105,
+     "speed_m_s": 6.02,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": 0.079,
+     "degrees_past_the_lowest_point": 50.7,
+     "pressure_pa": 9120.0,
+     "neighbours_within_2h": 51
+    },
+    {
+     "t_s": 0.1075,
+     "speed_m_s": 5.88,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": 0.16,
+     "degrees_past_the_lowest_point": 66.6,
+     "pressure_pa": 6010.0,
+     "neighbours_within_2h": 50
+    },
+    {
+     "t_s": 0.11,
+     "speed_m_s": 6.08,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": -0.012,
+     "degrees_past_the_lowest_point": 81.3,
+     "pressure_pa": 1820.0,
+     "neighbours_within_2h": 33
+    },
+    {
+     "t_s": 0.1125,
+     "speed_m_s": 6.27,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": 0.39,
+     "degrees_past_the_lowest_point": 96.8,
+     "pressure_pa": -5960.0,
+     "neighbours_within_2h": 29
+    },
+    {
+     "t_s": 0.115,
+     "speed_m_s": 6.19,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": -0.019,
+     "degrees_past_the_lowest_point": 107.0,
+     "pressure_pa": -1090.0,
+     "neighbours_within_2h": 21
+    },
+    {
+     "t_s": 0.1175,
+     "speed_m_s": 6.12,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": -0.22,
+     "degrees_past_the_lowest_point": 126.0,
+     "pressure_pa": 125.0,
+     "neighbours_within_2h": 16
+    },
+    {
+     "t_s": 0.12,
+     "speed_m_s": 6.27,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": 0.43,
+     "degrees_past_the_lowest_point": -22.7,
+     "pressure_pa": 21100.0,
+     "neighbours_within_2h": 49
+    },
+    {
+     "t_s": 0.1225,
+     "speed_m_s": 6.23,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": 0.25,
+     "degrees_past_the_lowest_point": -157.0,
+     "pressure_pa": 2800.0,
+     "neighbours_within_2h": 17
+    },
+    {
+     "t_s": 0.125,
+     "speed_m_s": 6.53,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": 0.39,
+     "degrees_past_the_lowest_point": -12.1,
+     "pressure_pa": 5490.0,
+     "neighbours_within_2h": 36
+    },
+    {
+     "t_s": 0.1275,
+     "speed_m_s": 6.42,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": -0.16,
+     "degrees_past_the_lowest_point": -175.0,
+     "pressure_pa": -834.0,
+     "neighbours_within_2h": 17
+    },
+    {
+     "t_s": 0.13,
+     "speed_m_s": 7.46,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": 0.62,
+     "degrees_past_the_lowest_point": 23.0,
+     "pressure_pa": -11000.0,
+     "neighbours_within_2h": 52
+    },
+    {
+     "t_s": 0.1325,
+     "speed_m_s": 7.75,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": 0.075,
+     "degrees_past_the_lowest_point": -123.0,
+     "pressure_pa": -4080.0,
+     "neighbours_within_2h": 13
+    },
+    {
+     "t_s": 0.135,
+     "speed_m_s": 8.13,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": -0.2,
+     "degrees_past_the_lowest_point": -109.0,
+     "pressure_pa": -6640.0,
+     "neighbours_within_2h": 10
+    },
+    {
+     "t_s": 0.1375,
+     "speed_m_s": 8.03,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": -0.35,
+     "degrees_past_the_lowest_point": -96.5,
+     "pressure_pa": -3220.0,
+     "neighbours_within_2h": 5
+    },
+    {
+     "t_s": 0.14,
+     "speed_m_s": 7.48,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": -0.26,
+     "degrees_past_the_lowest_point": -83.7,
+     "pressure_pa": -2010.0,
+     "neighbours_within_2h": 4
+    },
+    {
+     "t_s": 0.1425,
+     "speed_m_s": 7.31,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": -0.28,
+     "degrees_past_the_lowest_point": -83.9,
+     "pressure_pa": -1100.0,
+     "neighbours_within_2h": 7
+    },
+    {
+     "t_s": 0.145,
+     "speed_m_s": 7.11,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": -0.16,
+     "degrees_past_the_lowest_point": -72.3,
+     "pressure_pa": -2370.0,
+     "neighbours_within_2h": 6
+    },
+    {
+     "t_s": 0.1475,
+     "speed_m_s": 7.26,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": -0.59,
+     "degrees_past_the_lowest_point": -52.0,
+     "pressure_pa": -3290.0,
+     "neighbours_within_2h": 3
+    },
+    {
+     "t_s": 0.15,
+     "speed_m_s": 7.21,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": 1.5,
+     "degrees_past_the_lowest_point": -84.4,
+     "pressure_pa": -3640.0,
+     "neighbours_within_2h": 19
+    }
+   ],
+   "with_correction": [
+    {
+     "t_s": 0.1,
+     "speed_m_s": 6.15,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": 0.68,
+     "degrees_past_the_lowest_point": 15.5,
+     "pressure_pa": 5770.0,
+     "neighbours_within_2h": 59
+    },
+    {
+     "t_s": 0.1025,
+     "speed_m_s": 6.6,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": 0.26,
+     "degrees_past_the_lowest_point": 33.3,
+     "pressure_pa": -574.0,
+     "neighbours_within_2h": 46
+    },
+    {
+     "t_s": 0.105,
+     "speed_m_s": 6.1,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": 0.39,
+     "degrees_past_the_lowest_point": 51.7,
+     "pressure_pa": 9410.0,
+     "neighbours_within_2h": 59
+    },
+    {
+     "t_s": 0.1075,
+     "speed_m_s": 6.05,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": 0.57,
+     "degrees_past_the_lowest_point": 65.2,
+     "pressure_pa": 11800.0,
+     "neighbours_within_2h": 66
+    },
+    {
+     "t_s": 0.11,
+     "speed_m_s": 6.62,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": -0.04,
+     "degrees_past_the_lowest_point": 81.6,
+     "pressure_pa": -20900.0,
+     "neighbours_within_2h": 41
+    },
+    {
+     "t_s": 0.1125,
+     "speed_m_s": 6.61,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": 0.07,
+     "degrees_past_the_lowest_point": 156.0,
+     "pressure_pa": 4380.0,
+     "neighbours_within_2h": 17
+    },
+    {
+     "t_s": 0.115,
+     "speed_m_s": 6.9,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": -0.0071,
+     "degrees_past_the_lowest_point": 112.0,
+     "pressure_pa": -8780.0,
+     "neighbours_within_2h": 28
+    },
+    {
+     "t_s": 0.1175,
+     "speed_m_s": 6.99,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": 0.017,
+     "degrees_past_the_lowest_point": 123.0,
+     "pressure_pa": -2790.0,
+     "neighbours_within_2h": 19
+    },
+    {
+     "t_s": 0.12,
+     "speed_m_s": 7.04,
+     "particles_above_the_rim_speed": 0,
+     "off_the_rim_spacings": 0.086,
+     "degrees_past_the_lowest_point": 178.0,
+     "pressure_pa": -2750.0,
+     "neighbours_within_2h": 16
+    },
+    {
+     "t_s": 0.1225,
+     "speed_m_s": 9.23,
+     "particles_above_the_rim_speed": 2,
+     "off_the_rim_spacings": 0.038,
+     "degrees_past_the_lowest_point": 162.0,
+     "pressure_pa": -150000.0,
+     "neighbours_within_2h": 6
+    },
+    {
+     "t_s": 0.125,
+     "speed_m_s": 9.91,
+     "particles_above_the_rim_speed": 2,
+     "off_the_rim_spacings": 0.12,
+     "degrees_past_the_lowest_point": 173.0,
+     "pressure_pa": -13400.0,
+     "neighbours_within_2h": 6
+    },
+    {
+     "t_s": 0.1275,
+     "speed_m_s": 9.66,
+     "particles_above_the_rim_speed": 1,
+     "off_the_rim_spacings": 0.011,
+     "degrees_past_the_lowest_point": -172.0,
+     "pressure_pa": -3460.0,
+     "neighbours_within_2h": 6
+    },
+    {
+     "t_s": 0.13,
+     "speed_m_s": 10.1,
+     "particles_above_the_rim_speed": 2,
+     "off_the_rim_spacings": -0.012,
+     "degrees_past_the_lowest_point": -156.0,
+     "pressure_pa": -4520.0,
+     "neighbours_within_2h": 8
+    },
+    {
+     "t_s": 0.1302,
+     "speed_m_s": 10.1,
+     "particles_above_the_rim_speed": 2,
+     "off_the_rim_spacings": -0.027,
+     "degrees_past_the_lowest_point": -155.0,
+     "pressure_pa": -4110.0,
+     "neighbours_within_2h": 8
+    }
+   ]
+  }
+ },
+ "cost_on_over_off": 1.04
+}

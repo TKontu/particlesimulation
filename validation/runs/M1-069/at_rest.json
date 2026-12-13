@@ -1,0 +1,18 @@
+{
+ "note": "LLM-built. Oil at rest, 4 mm splash case. A normal along the diagonal belongs to a wall particle at an outer edge, half a spacing below both faces.",
+ "oil_particles": 41510,
+ "in_the_zone": {
+  "housing": {
+   "at_a_face": 0,
+   "only_at_a_diagonal_edge_normal": 0
+  },
+  "disk": {
+   "at_a_face": 0,
+   "only_at_a_diagonal_edge_normal": 0
+  },
+  "tank": {
+   "at_a_face": 0,
+   "only_at_a_diagonal_edge_normal": 152
+  }
+ }
+}
