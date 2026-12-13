@@ -53,7 +53,8 @@ Cut through the disk's thickness, seen from the side. Top: the case. Bottom: the
 | committed Couette case, torque error (limit 3 %) | -4.6 % | -4.6 % |
 | committed Couette case, profile error (limit 3 %) | 0.2 % | 0.2 % |
 
-Both checks pass by the rules. The Couette torque misses its 3 % with the opt-in scheme either way; the option does not change it. The oil at rest still moves at 0.1 m/s with
+Both checks pass by the rules. The Couette torque misses its 3 % with the opt-in scheme either way; the option does not change it. M1-054 found the same 4.6 % for
+every set with the limiter and traced it to the viscous torque. The oil at rest still moves at 0.1 m/s with
 both, a property of the opt-in scheme in this case that was not looked into.
 
 ## The premises
@@ -69,11 +70,15 @@ both, a property of the opt-in scheme in this case that was not looked into.
 
 1. **By the rule committed before the runs: start.** At least 1 mL at the window at 2 mm, right drag at 2 and 1.5 mm, no leak.
 2. **Our advice is to wait with the long runs.** With a tenth of the expected torque they would most likely show far too little oil, at a cost of days.
-3. **First find out why the oil leaves the disk.** A guess, not tested: the opt-in scheme does not let pressure fall below that of the air. To turn a friction layer with the rim takes
-   about 1000 Pa; the oil's own weight gives 175 Pa at the lowest point. The oil would then be flung off and nothing draws new oil in. In M1-051 these two floors made no difference,
+3. **First find out why the oil leaves the disk.** A guess, not tested: two settings of the opt-in scheme (`wall_pressure_non_negative` at walls,
+   `tensile_pressure_floor_pa` = 0 between oil particles) do not let pressure fall below that of the air. To turn a friction layer with the rim takes
+   about 1000 Pa; the oil's own weight gives 175 Pa at the lowest point. The oil would then be flung off and nothing draws new oil in. In M1-051 these two settings made no difference,
    but there the wall's push hid them.
-4. **Test it** with the new rule and one floor off at a time: 2 minutes per run at 4 mm, 1 hour at 2 mm. A run may stop on the speed limit; that is a result too.
+4. **Test it** with the new rule and one of the two off at a time: 2 minutes per run at 4 mm, 1 hour at 2 mm. A run may stop on the speed limit; that is a result too.
 5. 4 mm is too coarse for this case. Use 2 mm or finer. At the speed measured here 3 s at 2 mm take about 10 h.
+
+**Against the references:** by the term map of M1-057 SPHinXsys also damps only along the wall normal and gives no push for sliding, but its force points along the normal, up to 2.4
+times stronger for oil that hits the wall. That difference is for M1-059; it does not matter for sliding.
 
 ## Limits
 
