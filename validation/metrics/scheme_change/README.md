@@ -38,10 +38,10 @@ python3 validation/metrics/scheme_change/compare.py OUT/before/setting.json OUT/
 
 ## Which options a flow accepts
 
-All four flows read the same `wcsph` block, so each accepts all eight options: `riemann_dissipation_limiter`, `density_diffusion_delta`, `particle_shifting`, `wall_pressure`
+All four flows read the same `wcsph` block, so each accepts all nine options: `riemann_dissipation_limiter`, `density_diffusion_delta`, `particle_shifting`, `wall_pressure`
 (`pair`, `adami`), `wall_acceleration_pressure`, `wall_pressure_non_negative`, `tensile_pressure_floor_pa`,
-`wall_density_prescribed_velocity` (M1-047). Checked without a device: for every flow and option the release binary
-read and validated the case and stopped only at opening the device; the eighth was run on a device instead (validation/runs/M1-047). That the runs then finish is not shown. Gaps:
+`wall_density_prescribed_velocity` (M1-047), `wall_density_ghost_within_spacings` (M1-055; a distance in spacings, refused without the M1-047 option). Checked without a device: for every flow and option the release binary
+read and validated the case and stopped only at opening the device; the last two were run on a device instead (validation/runs/M1-047, M1-055). That the runs then finish is not shown. Gaps:
 
 - **The wall-acceleration term is hardly tested.** It is zero where walls stand still (hydrostatic, tank, dam break), and about 0.01 Pa in Couette (M1-002). A gear case would be needed.
 - **Shifting is hardly tested at rest**, because it scales with speed.
