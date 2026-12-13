@@ -18,6 +18,22 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-051-disk-drag">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (PRLINK) · <a href="#r25-m1-051-disk-drag">Entry link</a></small>
+      <h2>Why no oil reaches the window (M1-051): the disk turns in a gap that the solver makes itself</h2>
+      <p>What changed since the <a href="#r25-m1-050-splash-case">first splash case</a>: eleven short runs at 4&nbsp;mm with one setting changed at a time, the same settings in a closed ring where the drag is known, and one run at 2&nbsp;mm. The decision rules were committed before the runs.</p>
+      <p><strong>At 2&nbsp;mm 2 particles (0.016&nbsp;mL) reached the window in 0.3&nbsp;s; we had asked for 1&nbsp;mL.</strong> By the rules the cause &ldquo;cannot be told&rdquo;: no single setting and no finer spacing makes it work. The runs still point to one setting, the dissipation limiter.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/c6ed934166f69d1ca57db12659631d4df8cc1362/validation/runs/M1-051/splash.png" alt="Side view of the oil in three runs. With the limiter at 4 mm and at 2 mm the oil stays low and a gap of 1.7 and 1.5 particle spacings is open under the disk. Without the limiter the oil touches the disk and is thrown up, but the run stops at 0.109 s, M1-051" style="max-width:100%;width:800px">
+      <ul>
+        <li><strong>With the limiter</strong> a wall that slides past the oil also pushes it away. The disk then turns in an empty gap and hardly moves the oil. A finer spacing makes the gap smaller but does not close it. We predicted the gap at 2&nbsp;mm before that run, and it came out at the edge of the predicted range.</li>
+        <li><strong>Without it</strong> the disk throws oil, but for the wrong reason: the oil is numerically 570 times too viscous at 4&nbsp;mm, and the run stops on the speed limit.</li>
+        <li><strong>In the closed ring no setting drags correctly:</strong> 2 to 5 times too hard with the limiter, 18 to 38 times without, at 1 to 4&nbsp;mm.</li>
+      </ul>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/c6ed934166f69d1ca57db12659631d4df8cc1362/validation/runs/M1-051/drag.png" alt="Left: drag in the closed ring divided by the exact value, falling from 5.0 at 4 mm to 2.0 at 1 mm with the limiter and from 38 to 18 without; right is 0.75 to 1.25. Right: push of a sliding wall on the oil, about a thousand times gravity close to the wall, M1-051" style="max-width:100%;width:800px">
+      <p>The explanation was found after the first runs, so it is not a verdict by the rules. One run per setting, LLM-built, revision e9b8c74, shared RTX A2000. The ring at 0.5&nbsp;mm was not finished.</p>
+      <p><strong>Next, proposed:</strong> do not start the long splash runs (M1-035). First correct the limiter at walls, so that sliding is left to the real viscosity, and test it with the ring and the 4&nbsp;mm case, about 10&nbsp;minutes. Feedback wanted: may this go before the other limiter work?</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/c6ed934166f69d1ca57db12659631d4df8cc1362/validation/runs/M1-051/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/c6ed934166f69d1ca57db12659631d4df8cc1362/validation/runs/M1-051/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/c6ed934166f69d1ca57db12659631d4df8cc1362/validation/runs/M1-051/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/c6ed934166f69d1ca57db12659631d4df8cc1362/validation/runs/M1-051/wall_push.json">push of the wall</a>.</p>
+    </article>
     <article id="r25-m1-050-splash-case">
       <small><time datetime="2026-12-12">12 Dec 2026</time> · New case (<a href="https://github.com/TKontu/particlesimulation/pull/112">PR #112</a>) · <a href="#r25-m1-050-splash-case">Entry link</a></small>
       <h2>Splash collector (M1-050): the case runs, but no oil reaches the window yet</h2>
