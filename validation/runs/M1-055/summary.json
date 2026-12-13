@@ -661,6 +661,256 @@
     ],
     "word": "not clear"
    }
+  },
+  "within_1.25": {
+   "rc": 0,
+   "fluid": 116000,
+   "wall": {
+    "level": true,
+    "why_not_level": [],
+    "wall_gap": {
+     "mean": 0.021048008993097212,
+     "half_range": 0.002590324842092361,
+     "blocks": [
+      0.02416643832732405,
+      0.01999180000882826,
+      0.01898578864313933
+     ]
+    },
+    "density_first_two_spacings": {
+     "mean": 0.9579125656485253,
+     "half_range": 0.001443079801100311,
+     "blocks": [
+      0.9562060488615788,
+      0.958439439620218,
+      0.9590922084637794
+     ]
+    },
+    "density_40_60_mm": {
+     "mean": 0.9782880320011627,
+     "half_range": 0.0010601697989998105,
+     "blocks": [
+      0.979595626447394,
+      0.9777931827067,
+      0.9774752868493943
+     ]
+    },
+    "pressure_layer": {
+     "mean": 0.049085202823961595,
+     "half_range": 0.014061417063306658,
+     "blocks": [
+      0.06615697350374372,
+      0.043064495591010665,
+      0.038034139377130405
+     ]
+    },
+    "wall_force_over_momentum_flux": {
+     "mean": 1.0542024861706036,
+     "half_range": 0.003987662098729139,
+     "blocks": [
+      1.0562432034593061,
+      1.0491944654275234,
+      1.0571697896249816
+     ]
+    },
+    "head_by_spacing": [
+     1.0832786428760055,
+     1.0635779620215118,
+     1.0483014841715426,
+     1.0441330452098982,
+     1.0359695215429874,
+     1.034809606597906,
+     1.028145221006245,
+     1.0251510905540109
+    ],
+    "wall_push_within_10mm_over_stagnation": {
+     "mean": 0.9755357307528408,
+     "half_range": 0.011907661461309338,
+     "blocks": [
+      0.9854959167453076,
+      0.9794306816905259,
+      0.9616805938226889
+     ]
+    },
+    "stagnation_pa": 3904.43641946757,
+    "words": {
+     "wall gap": "kept",
+     "pressure layer": "kept",
+     "wall force": "not kept"
+    },
+    "gains_kept": true
+   },
+   "steps": 28161,
+   "dt_s": 3.408969851922872e-05,
+   "max_speed_m_s": 5.739904744802236,
+   "wall_time_s": 2751.0,
+   "peak_device_bytes": 236978176,
+   "fluid_beyond_a_wall_most_any_step": 6,
+   "jet": {
+    "still_a_jet_until_ms": 960,
+    "last_saved_ms": 960,
+    "tail_to_plate_m_at_last": 0.23,
+    "speed_100_200mm_from_plate_0.15_0.30": 2.51,
+    "speed_there_at_last": 2.5,
+    "lowest_speed_over_reference": 0.993
+   },
+   "same_jet": {
+    "centre_gauge_over_stagnation_old_new": [
+     1.026,
+     1.079
+    ],
+    "line_gauges_new_over_old": 1.0823,
+    "same": false
+   },
+   "count": {
+    "word": "cannot be told",
+    "most_at_once": 6,
+    "at_end": 2,
+    "most_beyond_plate": 6,
+    "first_time_at_48_ms": null,
+    "most_by_80_ms": {
+     "0-80": 0,
+     "80-160": 0,
+     "160-240": 0,
+     "240-320": 1,
+     "320-400": 1,
+     "400-480": 1,
+     "480-560": 2,
+     "560-640": 1,
+     "640-720": 3,
+     "720-800": 3,
+     "800-880": 3,
+     "880-960": 6
+    },
+    "first_320_ms_by_80_old_new": {
+     "0-80": [
+      0,
+      0
+     ],
+     "80-160": [
+      0,
+      0
+     ],
+     "160-240": [
+      3,
+      0
+     ],
+     "240-320": [
+      11,
+      1
+     ]
+    },
+    "mean_by_quarter_from_320_ms": [
+     0.306,
+     0.469,
+     1.781,
+     2.075
+    ],
+    "levels_off": true,
+    "different_particles": 30,
+    "back_inside_at_end": 28,
+    "ms_beyond_per_particle_p0_10_50_90_100": [
+     2.0,
+     3.9,
+     10.5,
+     54.7,
+     146.0
+    ],
+    "depth_mm_p0_10_50_90_100": [
+     0.001,
+     0.035,
+     0.252,
+     0.779,
+     1.674
+    ],
+    "distance_from_axis_mm_p0_10_50_90_100": [
+     196.532,
+     216.832,
+     248.828,
+     311.495,
+     316.62
+    ],
+    "speed_m_s_p0_10_50_90_100": [
+     0.062,
+     0.074,
+     0.119,
+     0.187,
+     0.261
+    ]
+   },
+   "last_state": {
+    "t_ms": 960,
+    "beyond_plate": 2,
+    "in_film": 0,
+    "deeper_than_half_spacing": 0,
+    "liquid_neighbours_within_2h_p0_10_50_90_100": [
+     18.0,
+     20.5,
+     30.5,
+     40.5,
+     43.0
+    ],
+    "depth_over_dp": [
+     0.032,
+     0.043,
+     0.089,
+     0.135,
+     0.146
+    ],
+    "distance_from_axis_mm": [
+     210.632,
+     218.419,
+     249.565,
+     280.711,
+     288.497
+    ],
+    "density_over_rest_minus_1": [
+     -0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "entry": {
+    "particles": 30,
+    "speed_into_the_plate_m_s": [
+     0.006,
+     0.027,
+     0.068,
+     0.123,
+     0.147
+    ],
+    "density_over_rest_minus_1": [
+     -0.00109,
+     -0.00056,
+     -7e-05,
+     0.00015,
+     0.00023
+    ],
+    "share_at_or_below_rest_density": 0.567
+   },
+   "against_the_old_rule": {
+    "quarter_means_old_new": [
+     [
+      0.863,
+      9.194,
+      21.281,
+      26.825
+     ],
+     [
+      0.306,
+      0.469,
+      1.781,
+      2.075
+     ]
+    ],
+    "most_at_once_old_new": [
+     34,
+     6
+    ],
+    "word": "lower"
+   }
   }
  },
  "gear_24rev_19mm": {
@@ -1454,6 +1704,14 @@
    "wall force": "kept",
    "against the old rule": "not clear",
    "gear": "kept"
+  },
+  "within_1.25": {
+   "liquid inside walls, jet": "cannot be told",
+   "wall gap": "kept",
+   "pressure layer": "kept",
+   "wall force": "not kept",
+   "against the old rule": "lower",
+   "gear": null
   }
  },
  "run_seconds": {
@@ -1462,6 +1720,7 @@
   "jet_jet_on_0.03": 77,
   "jet_jet_1.0_0.03": 81,
   "gear_gear+wallnn_1.0_19_6.131858": 1698,
-  "jet_jet_1.0_full": 2732
+  "jet_jet_1.0_full": 2732,
+  "jet_jet_1.25_full": 2752
  }
 }
