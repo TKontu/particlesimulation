@@ -1,0 +1,49 @@
+{
+ "note": "LLM-built. Formulas for a flat moving surface in still oil; not a reference value.",
+ "torque_nm": {
+  "total": 0.277,
+  "rim": 0.143,
+  "two_faces": 0.134,
+  "two_faces_by_the_rotating_disk_formula": 0.0984
+ },
+ "wetted_mm2": {
+  "rim": 2910.0,
+  "two_faces": 2930.0
+ },
+ "reynolds_along_the_rim": 8380.0,
+ "time_to_pass_ms": 13.8,
+ "layer_at_the_end_of_the_arc_mm": {
+  "half_speed": 1.6,
+  "one_percent": 8.09
+ },
+ "room_mm": {
+  "dip": 20.1,
+  "below": 57.9,
+  "each_side": 39.5
+ },
+ "pressure_pa": {
+  "drop_across_the_layer_at_the_end_of_the_arc": 881.0,
+  "at_mid_arc": 623.0,
+  "oil_weight_at_the_lowest_point": 175.0
+ },
+ "drop_across_one_spacing_at_rim_speed_pa": {
+  "4 mm": 3130.0,
+  "2 mm": 1560.0,
+  "1 mm": 781.0
+ },
+ "arc_share_where_the_weight_is_enough": 0.0,
+ "ramp": {
+  "note": "full speed from 0.10 s; during the ramp the torque grows with speed^1.5",
+  "torque_nm": {
+   "0.025 s": 0.0346,
+   "0.05 s": 0.0979,
+   "0.075 s": 0.18,
+   "0.1 s": 0.277
+  }
+ },
+ "bath": {
+  "mass_ahead_of_the_tank_kg": 1.9,
+  "mean_speed_after_0_2_s_at_full_torque_m_s": 0.363,
+  "share_of_rim_speed": 0.0431
+ }
+}
