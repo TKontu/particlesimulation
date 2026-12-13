@@ -1,8 +1,7 @@
 # Before/after checks of a scheme change
 
 LLM-built (M1-037); no expert has reviewed it. `run_set.py` runs one scheme setting through hydrostatic tank, Couette, tank drain and dam break. `compare.py` puts two settings
-in one table: regressions against their limits, dam-break scores, run cost. Callers: the M1-032 assignments. **Neither script has been used on a real set yet**; the first M1-032
-assignment does that.
+in one table: regressions against their limits, dam-break scores, run cost. Callers: the M1-032 assignments and M1-054.
 
 ```sh
 # checks with known answers, no device (compare.py needs numpy and scipy)

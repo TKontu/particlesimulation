@@ -18,6 +18,40 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-054-limiter-sets">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/129">PR #129</a>) · <a href="#r25-m1-054-limiter-sets">Entry link</a></small>
+      <h2>Why the limiter stops the tank (M1-054): the solver&rsquo;s update order amplifies sound, and no option set hides it well enough</h2>
+      <p>What changed since the <a href="#r25-m1-032-density-diffusion">density diffusion result</a>: the cause of the tank stops is found, and all 16 combinations of limiter, density diffusion, shifting, non-negative wall pressure and tensile floor went through the nine checks. The rules were committed before that screening.</p>
+      <p><strong>No set passes.</strong> So no dam break was run, and no default was changed.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/3720a7d15839b651144dba588e62a6e42429e07c/validation/runs/M1-054/failure.png" alt="Left: the first three layers of the falling jet just before the stop, at 55 and 160 mL/s, under high pressure and moving apart; the first too-fast particle is circled, about 5 mm below the emitter. Right: the largest pressure in the jet grows steadily in the solver and in a model of the jet alone; it grows more slowly with a smaller time step and does not grow when density is updated after the velocity, M1-054" style="max-width:100%;width:1000px">
+      <ul>
+        <li><strong>Cause of the tank stop:</strong> the solver updates density with the velocity from before the step. That makes pressure waves grow. Today&rsquo;s strong numerical damping hides it; the limiter takes the damping away, and the first layers of the jet shake apart in the air. A model of the jet alone stops at the same steps. With the density updated after the velocity it does not stop.</li>
+        <li><strong>The Couette torque is 4.6&nbsp;% low in every set with the limiter.</strong> The real viscosity gives only 95.4&nbsp;% of the torque, also with today&rsquo;s defaults. Those pass because numerical damping adds 4.1&nbsp;%.</li>
+        <li><strong>The 160&nbsp;mL/s tank is not a fair test with the limiter:</strong> an undisturbed falling jet reaches the speed limit there.</li>
+      </ul>
+      <table>
+        <tr><th>check</th><th>limit</th><th>today&rsquo;s defaults</th><th>16 sets with the limiter</th></tr>
+        <tr><td>still water, fastest particle</td><td>9.9&nbsp;mm/s</td><td>0.03&nbsp;mm/s</td><td>6.2&ndash;8.6&nbsp;mm/s; one set at 10.0 fails</td></tr>
+        <tr><td>Couette, torque error</td><td>3&nbsp;%</td><td>0.5&nbsp;%</td><td><strong>4.6&nbsp;%, all fail</strong></td></tr>
+        <tr><td>tank, 55&nbsp;mL/s</td><td>bookkeeping right</td><td>passes</td><td>4 pass, all with shifting and tensile floor; <strong>12 stopped</strong></td></tr>
+        <tr><td>tank, 160&nbsp;mL/s</td><td>bookkeeping right, floods</td><td>passes</td><td><strong>all 16 stopped</strong></td></tr>
+      </table>
+      <p>The other checks pass in every set. One run per case, revision f9ea0a3, shared RTX A2000; one of the 16 sets is taken from the earlier result. The update order is shown as the cause for the jet only. Whether it also explains the stopped dam breaks was not tested. LLM-built, not expert-reviewed.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/3720a7d15839b651144dba588e62a6e42429e07c/validation/runs/M1-054/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/3720a7d15839b651144dba588e62a6e42429e07c/validation/runs/M1-054/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/3720a7d15839b651144dba588e62a6e42429e07c/validation/runs/M1-054/tables.md">all tables</a>, <a href="https://github.com/TKontu/particlesimulation/blob/3720a7d15839b651144dba588e62a6e42429e07c/validation/runs/M1-054/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/3720a7d15839b651144dba588e62a6e42429e07c/validation/runs/M1-054/stops.json">place of each stop</a>, <a href="https://github.com/TKontu/particlesimulation/blob/3720a7d15839b651144dba588e62a6e42429e07c/validation/runs/M1-054/jet_model.json">model of the jet</a>. Suggested next check: an optional update order in the solver, taken from a reference code, with this jet as its first test. Feedback wanted: may that go before the other scheme changes?</p>
+    </article>
+    <article id="r25-m1-057-term-map">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Reading, no runs (<a href="https://github.com/TKontu/particlesimulation/tree/task/m1-057-term-map">branch</a>) · <a href="#r25-m1-057-term-map">Entry link</a></small>
+      <h2>What proven SPH codes do where ours fails (M1-057)</h2>
+      <p>What changed since <a href="#r25-m1-051-disk-drag">the disk that turns in a gap</a>: we read the source of SPHinXsys and DualSPHysics for every step of the solver and put it beside ours in <a href="https://github.com/TKontu/particlesimulation/blob/d172a1475d17ca4b3b16efe027bca3b23e3f4da5/docs/research/scheme-term-map.md">one table</a>. Nothing was run or changed.</p>
+      <ul>
+        <li><strong>A wall that only slides does not push the liquid</strong> in SPHinXsys: its damping at walls looks only along the wall&rsquo;s normal. The correction now being tested in M1-056 follows the same idea.</li>
+        <li><strong>Liquid in walls:</strong> both codes have a safeguard that we lack. SPHinXsys recomputes the density from the particle positions; DualSPHysics can correct the speed of a particle that is about to enter a wall.</li>
+        <li><strong>Runs that stop with the limiter:</strong> the limiter is the same as in SPHinXsys, but we update the density from the old velocity and it uses the new one. Our order lets pressure waves grow. A small model in M1-054 stops failing when only this order is changed; the solver itself has not been tried.</li>
+        <li>Kernel size, pressure law, viscosity formula and outflow differ in ways that hurt nothing we measured, or not at all.</li>
+      </ul>
+      <p>LLM-built, not expert-reviewed. The original 2017 paper on the limiter could not be read; a later paper by the same group quotes it.</p>
+      <p><strong>Next, proposed:</strong> six small tests for M1-059, the update order first and the density from positions second. Feedback wanted: may several terms be taken over together as one block? Decision 0012 asks for one change at a time.</p>
+    </article>
     <article id="r25-m1-051-disk-drag">
       <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/123">PR #123</a>) · <a href="#r25-m1-051-disk-drag">Entry link</a></small>
       <h2>Why no oil reaches the window (M1-051): the disk turns in a gap that the solver makes itself</h2>
