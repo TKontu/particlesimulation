@@ -126,6 +126,45 @@ class OneRun(unittest.TestCase):
             r["scene"]["fluid_inside_bodies_end"][1]["inside"] = inside
             self.assertEqual(v.judge(r, "r")["status"], status)
 
+    def test_one_percent_inside_the_housing_walls(self):
+        # As for the tank. 2 mm, 160 mL/s: 40 000 from 1 to 3 s, so 400 may be inside. 177.5 mL/s: 44 375, so 443; what crossed before 1 s does not help.
+        for q, n, want in ((160.0, 400, "counts"), (160.0, 401, "does not count"), ([(1.0, 3000.0), (99, 177.5)], 443, "counts"), ([(1.0, 3000.0), (99, 177.5)], 444, "does not count")):
+            r = record("base_2mm", q)
+            r["scene"]["fluid_inside_housing_walls_end"]["inside"] = n
+            j = v.judge(r, "r")
+            self.assertEqual(j["status"], want, n)
+            self.assertEqual(any(f"{n} particles inside the housing walls" in w for w in j["reasons"]), want != "counts", j["reasons"])
+            self.assertEqual("Q_mL_s" in j, want == "counts")
+
+    def test_tank_and_housing_walls_have_a_limit_each(self):
+        r = record("base_2mm", 160.0)
+        r["scene"]["fluid_inside_bodies_end"][1]["inside"] = r["scene"]["fluid_inside_housing_walls_end"]["inside"] = 400
+        self.assertEqual(v.judge(r, "r")["status"], "counts")
+
+    def test_a_run_without_a_flow_is_held_against_all_it_counted(self):
+        # 1 s x 160 mL/s = 20 000 particles of 2 mm: 200 may be inside.
+        for n, named in ((200, False), (201, True)):
+            r = record("base_2mm", 160.0, end=1.0)
+            r["scene"]["fluid_inside_housing_walls_end"]["inside"] = n
+            self.assertEqual(any("inside the housing walls" in w for w in v.judge(r, "r")["reasons"]), named, n)
+
+    def test_record_without_the_housing_walls_does_not_count(self):
+        text = "does not say how much liquid is inside the housing walls"
+        self.refused(lambda s, c: s.pop("fluid_inside_housing_walls_end"), text)
+        for bad in (None, -1, True, 0.5, "0", math.nan):
+            self.refused(lambda s, c: s["fluid_inside_housing_walls_end"].update(inside=bad), text)
+        # The other reasons are still given.
+        self.refused(lambda s, c: s.pop("fluid_inside_housing_walls_end"), "ends at 2.99 s", end=2.99)
+        s = full_set()
+        del s["base_2mm"]["scene"]["fluid_inside_housing_walls_end"]
+        self.assertEqual(run(s)["verdict"], "cannot be told")
+        self.assertIn("inside the housing walls at the end: not in the record", v.show(run(s)))
+
+    def test_housing_walls_are_shown(self):
+        s = full_set()
+        s["base_2mm"]["scene"]["fluid_inside_housing_walls_end"] = dict(inside=12, deeper_than_spacing=3, max_depth_m=0.0031)
+        self.assertIn("inside the housing walls at the end: 12 particles, 3 deeper than one spacing, deepest 3.10 mm", v.show(run(s)))
+
     def test_level_drop_is_shown(self):
         self.assertIn("near_wall_drop_mm = 3.000", v.show(run(full_set())))
 

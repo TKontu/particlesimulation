@@ -26,10 +26,10 @@ TESTS = {"tank": ("width 60", "width 84", "length 60", "length 90"), "level": ("
 ASSUMPTIONS = {
     "count between rows": "the count at a block edge is interpolated linearly between two rows of the series (one row every readback)",
     "level": "the mean level of a half is the plain mean of the near_wall rows in it",
-    "housing": "a particle has left the housing when it is beyond the outer edge of the wall particles (max_escaped); liquid inside the housing walls is not in the record",
+    "housing": "a particle has left the housing when it is beyond the outer edge of the wall particles (max_escaped); liquid inside the housing walls has a limit of its own, see 'inside'",
     "ledger": "a doubled particle id, or a count in the ledger that differs from the last row of the series, also counts as a ledger that does not close",
     "holes": "a series with a gap longer than 1.5 readback intervals does not count",
-    "inside": "the 1 % is taken of the liquid counted in the window used for the flow; a run that gives no flow is held against all it counted; liquid inside the disk is reported, not limited",
+    "inside": "the tank with its walls and the housing walls may each hold 1 %; a record without the housing walls does not count; the 1 % is taken of the liquid counted in the window used for the flow; a run that gives no flow is held against all it counted; liquid inside the disk is reported, not limited",
     "window choice": "a run that is steady over 1-3 s is judged there even if it goes on to 5 s",
     "revision": "runs or resumes with different code revisions are named, not refused",
     "U_exp": "14.2 mL/s as printed in the rules (the root sum of squares is 14.24)",
@@ -176,6 +176,18 @@ def gates(s, c, rows):
     return why
 
 
+def housing_walls(s):
+    """Liquid inside the housing walls at the end, or None when the record does not say."""
+    w = s.get("fluid_inside_housing_walls_end")
+    n = w.get("inside") if isinstance(w, dict) else None
+    return w if type(n) is int and n >= 0 else None
+
+
+def too_much_inside(parts, counted, of):
+    """The places that hold more than 1 % of the liquid counted."""
+    return [f"{n} particles inside {place} at the end, more than 1 % of the {of}" for place, n in parts.items() if n > INSIDE_SHARE * counted + EPS]
+
+
 def judge(rec, name):
     """One record: what it is, whether it counts, its flow."""
     out = dict(record=name, role=None, spacing_mm=None, status="does not count", reasons=[], notes=[])
@@ -211,8 +223,13 @@ def judge(rec, name):
         if tank not in ends:
             raise Bad("the liquid inside the tank is missing")
         out["seen"]["inside_at_end_particles"] = ends
-        if ends[tank] > INSIDE_SHARE * rows[-1][1] + EPS:
-            why.append(f"{ends[tank]} particles inside the tank or its walls at the end, more than 1 % of the {rows[-1][1]:g} counted")
+        parts, walls = {"the tank or its walls": ends[tank]}, housing_walls(s)
+        out["seen"]["inside_housing_walls_at_end"] = walls
+        if walls is None:
+            why.append("the record does not say how much liquid is inside the housing walls")
+        else:
+            parts["the housing walls"] = walls["inside"]
+        why += too_much_inside(parts, rows[-1][1], f"{rows[-1][1]:g} counted")
         if any(b <= a for a, b in zip(t, t[1:])) or any(b < a for a, b in zip(ml, ml[1:])):
             why.append("time or count runs backwards in the series")
         if t[0] > EPS or max(b - a for a, b in zip(t, t[1:])) > 1.5 * get(case, "circulation.readback_interval_steps") * dt:
@@ -250,8 +267,8 @@ def judge(rec, name):
             a, b = tried[-1]["window_s"]
             out["near_wall_drop_mm"] = lev[0] - sum(r := [v for s_, v in zip(lt, lev) if a - EPS <= s_ < b - EPS]) / len(r)
         crossed = (at(t, ml, b) - at(t, ml, a)) / vp
-        if ends[tank] > INSIDE_SHARE * crossed + EPS:
-            why.append(f"{ends[tank]} particles inside the tank or its walls at the end, more than 1 % of the {crossed:.0f} counted from {a:g} to {b:.4g} s")
+        why += too_much_inside(parts, crossed, f"{crossed:.0f} counted from {a:g} to {b:.4g} s")
+        if why:
             return out
         q, u = flow(t, ml, a, b)
         out |= dict(status="counts", window_s=[a, b], Q_mL_s=q, U_stat_mL_s=u, level_below_axis_mm=g["level below axis"])
@@ -375,6 +392,10 @@ def show(r):
         if s := j.get("seen"):
             p.append(f"  seen: end {s['end_s']:.4g} s, {s['crossed_the_window_particles']:g} particles crossed the window, fastest oil {s['fastest_oil_m_s'] or math.nan:.2f} of {s['speed_limit_m_s'] or math.nan:g} m/s, "
                      f"inside at the end {s.get('inside_at_end_particles')}, resumed at {[x['at_s'] for x in s['resumes']] or 'never'}")
+            if "inside_housing_walls_at_end" in s:
+                w = s["inside_housing_walls_at_end"]
+                p.append("  inside the housing walls at the end: " + (f"{w['inside']} particles, {w.get('deeper_than_spacing')} deeper than one spacing, deepest {(w.get('max_depth_m') or 0) * 1e3:.2f} mm"
+                                                                      if w else "not in the record"))
         if j["status"] == "counts":
             p.append(f"  Q = {j['Q_mL_s']:.2f}, U_stat = {j['U_stat_mL_s']:.2f}" + (f", E = {j['E_mL_s']:+.2f}" if "E_mL_s" in j else "") + f" mL/s over {j['window_s'][0]:g}-{j['window_s'][1]:.4g} s")
         if j["status"] == "counts" and j["role"] == "base":
