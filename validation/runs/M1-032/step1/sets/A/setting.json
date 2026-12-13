@@ -1,0 +1,47 @@
+{
+ "name": "A",
+ "options": {
+  "riemann_dissipation_limiter": false,
+  "density_diffusion_delta": 0.0,
+  "particle_shifting": 0.0,
+  "wall_pressure": "pair",
+  "wall_acceleration_pressure": false,
+  "wall_pressure_non_negative": false,
+  "tensile_pressure_floor_pa": null
+ },
+ "smoke": false,
+ "binary_sha256": "9abc018b614b97dd85dfdd32879ccbea81b328ffffe616865b15e1f166aa8472",
+ "runs": [
+  {
+   "run": "hydrostatic",
+   "record": "hydrostatic.json"
+  },
+  {
+   "run": "couette",
+   "record": "couette.json"
+  },
+  {
+   "run": "tank_q55",
+   "record": "tank_q55.json"
+  },
+  {
+   "run": "tank_flood",
+   "record": "tank_flood.json"
+  },
+  {
+   "run": "dam_break_nom",
+   "record": "dam_break_nom.json",
+   "history": "dam_break_nom.csv.gz"
+  },
+  {
+   "run": "dam_break_p1e-6",
+   "record": "dam_break_p1e-6.json",
+   "history": "dam_break_p1e-6.csv.gz"
+  },
+  {
+   "run": "dam_break_m1e-6",
+   "record": "dam_break_m1e-6.json",
+   "history": "dam_break_m1e-6.csv.gz"
+  }
+ ]
+}

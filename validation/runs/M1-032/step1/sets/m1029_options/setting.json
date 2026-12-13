@@ -1,0 +1,20 @@
+{
+ "name": "m1029_options",
+ "options": {
+  "riemann_dissipation_limiter": true,
+  "density_diffusion_delta": 0.1,
+  "particle_shifting": 2.0,
+  "wall_pressure": "pair",
+  "wall_acceleration_pressure": false,
+  "wall_pressure_non_negative": true,
+  "tensile_pressure_floor_pa": 0.0
+ },
+ "smoke": false,
+ "binary_sha256": "9abc018b614b97dd85dfdd32879ccbea81b328ffffe616865b15e1f166aa8472",
+ "runs": [
+  {
+   "run": "hydrostatic",
+   "record": "hydrostatic.json"
+  }
+ ]
+}

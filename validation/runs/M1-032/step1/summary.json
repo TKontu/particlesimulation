@@ -1,0 +1,188 @@
+{
+ "basis": "LLM-built (M1-032 step 1); rules: RULES.md; limits: validation/metrics/scheme_change/README.md",
+ "answers": {
+  "B": {
+   "failed_or_stopped_before": [],
+   "failed_or_stopped_after": [
+    "tank_flood: integrity checks failed, of 5",
+    "tank_flood: verdict at 160 mL/s"
+   ],
+   "missing": [],
+   "answer": "not kept"
+  },
+  "C": {
+   "failed_or_stopped_before": [],
+   "failed_or_stopped_after": [
+    "couette: inner torque error",
+    "tank_q55: integrity checks failed, of 5",
+    "tank_flood: integrity checks failed, of 5",
+    "tank_flood: verdict at 160 mL/s"
+   ],
+   "missing": [],
+   "answer": "not kept"
+  }
+ },
+ "depends_on_limiter": {
+  "acceptance": true,
+  "regression_verdicts_that_differ": [
+   "couette: inner torque error",
+   "tank_q55: integrity checks failed, of 5"
+  ],
+  "dam_break": true,
+  "dam_break_differences": [
+   "front: fail / not scored",
+   "stopped runs: 0 / 3"
+  ]
+ },
+ "still_water": {
+  "A": {
+   "state": "complete",
+   "reason": null,
+   "largest pressure error at 0.25, 0.5, 0.75 H": {
+    "value": 0.0055837,
+    "verdict": "pass"
+   },
+   "fastest particle at rest, m/s": {
+    "value": 3.2595e-05,
+    "verdict": "pass"
+   },
+   "particles lost": {
+    "value": 0,
+    "verdict": "pass"
+   },
+   "largest_speed_last_0.25_s": 3.8809e-05
+  },
+  "B": {
+   "state": "complete",
+   "reason": null,
+   "largest pressure error at 0.25, 0.5, 0.75 H": {
+    "value": 0.0054494,
+    "verdict": "pass"
+   },
+   "fastest particle at rest, m/s": {
+    "value": 3.2691e-05,
+    "verdict": "pass"
+   },
+   "particles lost": {
+    "value": 0,
+    "verdict": "pass"
+   },
+   "largest_speed_last_0.25_s": 3.8675e-05
+  },
+  "C": {
+   "state": "complete",
+   "reason": null,
+   "largest pressure error at 0.25, 0.5, 0.75 H": {
+    "value": 0.0073122,
+    "verdict": "pass"
+   },
+   "fastest particle at rest, m/s": {
+    "value": 0.0062297,
+    "verdict": "pass"
+   },
+   "particles lost": {
+    "value": 0,
+    "verdict": "pass"
+   },
+   "largest_speed_last_0.25_s": 0.0093636
+  },
+  "limiter": {
+   "state": "complete",
+   "reason": null,
+   "largest pressure error at 0.25, 0.5, 0.75 H": {
+    "value": 0.0075636,
+    "verdict": "pass"
+   },
+   "fastest particle at rest, m/s": {
+    "value": 0.0085585,
+    "verdict": "pass"
+   },
+   "particles lost": {
+    "value": 0,
+    "verdict": "pass"
+   },
+   "largest_speed_last_0.25_s": 0.0093289
+  },
+  "shifting": {
+   "state": "complete",
+   "reason": null,
+   "largest pressure error at 0.25, 0.5, 0.75 H": {
+    "value": 0.0055861,
+    "verdict": "pass"
+   },
+   "fastest particle at rest, m/s": {
+    "value": 2.9003e-05,
+    "verdict": "pass"
+   },
+   "particles lost": {
+    "value": 0,
+    "verdict": "pass"
+   },
+   "largest_speed_last_0.25_s": 3.3057e-05
+  },
+  "m1029_options": {
+   "state": "complete",
+   "reason": null,
+   "largest pressure error at 0.25, 0.5, 0.75 H": {
+    "value": 0.008042,
+    "verdict": "pass"
+   },
+   "fastest particle at rest, m/s": {
+    "value": 0.006765,
+    "verdict": "pass"
+   },
+   "particles lost": {
+    "value": 0,
+    "verdict": "pass"
+   },
+   "largest_speed_last_0.25_s": 0.0078591
+  }
+ },
+ "stopped_runs": [
+  {
+   "set": "B",
+   "run": "tank_flood",
+   "reason": "error: max |u| = 9478454.904859405 m/s exceeds 0.1 c0 = 1.5 m/s at step 9950; first exceeding particle 13554 at step 9913: sound speed assumption broken",
+   "wall_s": 74.3,
+   "steps": 9950
+  },
+  {
+   "set": "C",
+   "run": "tank_q55",
+   "reason": "error: max |u| = 2.021428404677698 m/s exceeds 0.1 c0 = 1.5 m/s at step 950; first exceeding particle 2414 at step 931: sound speed assumption broken",
+   "wall_s": 7.1,
+   "steps": 950
+  },
+  {
+   "set": "C",
+   "run": "tank_flood",
+   "reason": "error: max |u| = 3.7047299178024233 m/s exceeds 0.1 c0 = 1.5 m/s at step 600; first exceeding particle 6059 at step 554: sound speed assumption broken",
+   "wall_s": 4.0,
+   "steps": 600
+  },
+  {
+   "set": "C",
+   "run": "dam_break_nom",
+   "reason": "error: max |u| = 8.075321935472079 m/s exceeds 0.1 c0 = 8 m/s at step 19140; first exceeding particle 9839 at step 19138: sound speed assumption broken",
+   "wall_s": 870.8,
+   "steps": 19140,
+   "last_sample_s": 0.40779
+  },
+  {
+   "set": "C",
+   "run": "dam_break_p1e-6",
+   "reason": "error: max |u| = 8.079337739850182 m/s exceeds 0.1 c0 = 8 m/s at step 19140; first exceeding particle 2639 at step 19138: sound speed assumption broken",
+   "wall_s": 871.1,
+   "steps": 19140,
+   "last_sample_s": 0.40779
+  },
+  {
+   "set": "C",
+   "run": "dam_break_m1e-6",
+   "reason": "error: max |u| = 8.071278023479184 m/s exceeds 0.1 c0 = 8 m/s at step 19140; first exceeding particle 24239 at step 19138: sound speed assumption broken",
+   "wall_s": 936.4,
+   "steps": 19140,
+   "last_sample_s": 0.40779
+  }
+ ]
+}
