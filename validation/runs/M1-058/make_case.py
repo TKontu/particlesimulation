@@ -36,6 +36,11 @@ def case(dp, wall, end, frame):
             pts.append(q)
         return quad(*pts)
     ix0, ix1, iy0, iy1 = x0 + WALL, x1 - WALL, y0 + WALL, y1 - WALL
+    room = (ix0, ix1, iy0, iy1)
+    # An odd number of wall layers (4 mm) leaves the middle one at equal distance from both faces. It must look at the bath, not into the empty tank,
+    # so the inner surface used for the normals is moved by a thousandth of a spacing. No effect at 2 mm (six layers). See RULES.md, note of 2026-12-13.
+    tie = dp * 1e-3 if round(WALL / dp) % 2 else 0.0
+    ix0, ix1, iy0, iy1 = ix0 + tie, ix1 - tie, iy0 + tie, iy1 - tie
     X, Y, Z = (0, sx), (0, sy), (0, sz)
     def with_hole(side, x, ya, yb):
         return (rect(0, side, x, (ya, yb), (0, wz0)) + rect(0, side, x, (ya, yb), (wz1, sz)) + rect(0, side, x, (ya, wy0), (wz0, wz1)) + rect(0, side, x, (wy1, yb), (wz0, wz1)))
@@ -44,6 +49,7 @@ def case(dp, wall, end, frame):
              with_hole(1, ix0, iy0, iy1), rect(0, -1, ix1, (iy0, iy1), Z), rect(1, 1, iy0, Z, (ix0, ix1)), rect(1, -1, iy1, Z, (ix0, ix1)),           # tank, inside
              rect(1, 1, wy0, (wz0, wz1), (x0, ix0)), rect(1, -1, wy1, (wz0, wz1), (x0, ix0)),                                                         # window edges
              rect(2, 1, wz0, (x0, ix0), (wy0, wy1)), rect(2, -1, wz1, (x0, ix0), (wy0, wy1))]
+    ix0, ix1, iy0, iy1 = room
     pad = LAYERS * dp + dp / 2
     e = dp * 1e-3
     cyl = lambda r, half, extra="": f"<drawcylinder radius=\"{r:.7g}\">{p('point', ax, ay - half, az)}{p('point', ax, ay + half, az)}{extra}</drawcylinder>"

@@ -62,3 +62,11 @@ Decided on the mDBC runs, per spacing, and overall by the 2 mm run:
 - If the dynamic-boundary run gives another row than mDBC at 4 mm, the answer depends on the wall model, and this is said beside it.
 - **Throwing is not proof of the right drag.** In M1-051 our solver threw oil without the limiter because the oil was numerically far too viscous. The drag is not measured here.
   Given as a hint: the speed of the oil within 1.5 spacings of the rim, and oil faster than the rim.
+
+## Notes added later
+
+- 2026-12-13, after the first 4 mm run, before any result at 2 mm was looked at. **The first 4 mm run had a setup error of ours and is repeated.** The tank wall is three particles thick at
+  4 mm, and the middle layer is equally far from both faces. GenCase gave it a normal into the empty tank. The code switches off wall particles whose normal points into air, so only one layer held the bath:
+  after 0.05 s, 11 mL of oil stood inside the tank wall below the level. Fix: the middle layer looks at the bath. Nothing else is changed. At 2 mm the wall has six layers, there is no such tie, and the case file is
+  the same before and after. The first run is kept as `splash_mdbc_4mm_first` and reported, without a role in the answer.
+  No limit, measure or numerical setting is changed. The first run also had very fast oil near the disk (up to 72 m/s); no setting is changed for that.
