@@ -12,5 +12,5 @@ for n in "$@"; do
     tank_*) "$solver" run "$raw/$n.case.json" --out "$raw/$n.json" > "$raw/$n.log" 2>&1;;
     *) "$torque" "$raw/$n.case.json" "$raw/$n.json" > "$raw/$n.log" 2>&1;;
   esac
-  echo "$(date -u +%FT%TZ) $n device $dev exit $?" | tee -a "$raw/runs.log"
+  rc=$?; echo "$(date -u +%FT%TZ) $n device $dev exit $rc" | tee -a "$raw/runs.log"
 done

@@ -31,6 +31,7 @@ for s in (1.3, 1.5, 1.7, 2.0, 3.0):
     # axes turned by 45 degrees about y: shear along a lattice diagonal, the most different direction in the plane of shear
     a, b = (e[:, 0] + e[:, 2]) / math.sqrt(2), (e[:, 2] - e[:, 0]) / math.sqrt(2)
     turned = 5 * (g * r * a**2 * b**2).sum()
+    first = (g * r * e[:, 2] ** 2).sum()  # sum V |dW| r e_z^2, 1 in the continuum
     numerical = 0.5 * (g * r * r * e[:, 0] ** 2 * e[:, 2] ** 2).sum()  # times rho c0 dp / mu
     wall = {"extrapolated": 0.0, "mirror": 0.0}
     for layer in range(int(2 * s) + 1):
@@ -41,6 +42,9 @@ for s in (1.3, 1.5, 1.7, 2.0, 3.0):
             wall[name] += (10 * g[w] / r[w] * (zi - uj) * e[w, 0] ** 2).sum()  # u_ij.e = (u_i - u_j) e_x, force along x: e_x again
     out[f"h = {s} spacings"] = {"liquid": round(float(liquid), 4), "liquid, shear along the lattice diagonal": round(float(turned), 4),
                                 **{f"wall, {k}": round(float(v), 4) for k, v in wall.items()},
-                                **{f"numerical, {dp} mm": round(float(numerical * 1000 * 0.5 * dp * 1e-3), 4) for dp in (0.5, 0.25)}}
+                                **{f"numerical, {dp} mm": round(float(numerical * 1000 * 0.5 * dp * 1e-3), 4) for dp in (0.5, 0.25)},
+                                # added after RULES.md was committed: the other choices of SPHinXsys, for RULES.md's "only if it does not close"
+                                "liquid, non-central form (2 mu V dW u_ij / r)": round(float(first), 4),
+                                "liquid, central form with the kernel gradient correction of SPHinXsys": round(float(liquid / first), 4)}
 (Path(__file__).resolve().parent / "formula.json").write_text(json.dumps(out, indent=1) + "\n")
 print(json.dumps(out, indent=1))
