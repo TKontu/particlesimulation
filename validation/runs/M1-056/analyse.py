@@ -176,7 +176,79 @@ out["verdict"] = dict(
     leak={s: sp[f"new_{s}"]["leak"] for s in ("4mm", "2mm") if f"new_{s}" in sp}, run_2mm_allowed=bool(not sp["new_4mm"]["stopped"] and sp["new_4mm"]["gap_closed"]),
     rest_ok=bool(a and b and not a["stopped"] and abs(a["force_on_walls_over_weight"] - 1) <= 0.02 and a["deepest_in_a_wall_spacings"] <= 0.5 and a["fastest_second_half_m_s"] <= max(1.25 * b["fastest_second_half_m_s"], REST_SPEED)),
     couette_ok=bool("torque_error" in cq["new"] and (cq["new"]["within_3_percent"] or all(abs(cq["new"][k]) <= abs(cq["opt"][k]) + 0.01 for k in ("torque_error", "profile_error")))))
+# Added after the runs, without a role in the verdict: how complete the contact is, and how fast oil passes the window once the first burst is over.
+rad, deep, width = 0.0805, 0.0604, 0.025
+wetted = 2 * math.acos(deep / rad) * rad * width + 2 * (rad**2 * math.acos(deep / rad) - deep * math.sqrt(rad**2 - deep**2))      # dipped part of rim and faces [m2]
+later = out["added_after_the_runs"] = dict(disk_torque_laminar_estimate_nm=0.28, estimate_from="validation/runs/M1-051/summary.json", pressure_nm2=dict(
+    at_the_lowest_point_at_rest=num(RHO * G * (rad - deep), 3), to_turn_a_layer_of_sqrt_nu_t_with_the_rim=num(RHO * OMEGA**2 * rad * math.sqrt(NU * CONTACT_S), 3)))
+for s in ("4mm", "2mm"):
+    if f"new_{s}" in sp:
+        dp = float(s[0]) / 1e3
+        series = np.array([q[:2] for q in load(raw / f"splash/new_{s}.json")["scene"]["circulation"]["series"]])
+        w = series[series[:, 0] >= 0.15]
+        later[s] = dict(first_layer_filled_per_frame=[num(f["oil_within_1_spacing_mL"] / (wetted * dp * 1e6), 2) for f in sp[f"new_{s}"]["frames"]], window_mL_per_s_from_0_15_s=num((w[-1, 1] - w[0, 1]) * dp**3 * 1e6 / (w[-1, 0] - w[0, 0]), 2) if len(w) > 1 else None)
 v = out["verdict"]
 v["start_m1035"] = bool(fine and v["oil_reaches_window"]["2mm"] and v["drag_right"]["2mm"] and v["drag_right"]["1.5mm"] and not any(v["leak"].values()))
 out["device_time_h"] = num(sum((load(p).get("scene") or load(p).get("couette"))[k] if k else (load(p)["scene"]["performance"]["elapsed_s"]) for p in sorted(raw.glob("*/*.json")) for k in ([None] if "scene" in load(p) else ["wall_time_s"])) / 3600, 3)
 (here / "summary.json").write_text(json.dumps(out, indent=1) + "\n")
+
+# ---- pictures
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.patches import Circle, Rectangle
+
+BLUE, ORANGE, INK = "#257de0", "#f47230", "#52514e"
+plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": "#c3c2b7", "text.color": INK, "axes.labelcolor": INK,
+                     "xtick.color": INK, "ytick.color": INK, "figure.facecolor": "#fcfcfb", "axes.facecolor": "#fcfcfb"})
+panels = [(k, d / f"splash/{f}", t) for k, d, f, t in (("m1_051_opt_4mm", old, "opt_4mm", "before, 4 mm"), ("new_4mm", raw, "new_4mm", "new rule, 4 mm"),
+                                                       ("m1_051_opt_2mm", old, "opt_2mm", "before, 2 mm"), ("new_2mm", raw, "new_2mm", "new rule, 2 mm")) if k in sp]
+fig, ax = plt.subplots(2, len(panels), figsize=(4.2 * len(panels), 6.6), squeeze=False, constrained_layout=True, height_ratios=[1.35, 1])
+for j, (k, path, title) in enumerate(panels):
+    case = load(path.with_suffix(".json"))["case"]
+    disk, tank, win, dp = case["bodies"][0]["shape"]["cylinder"], case["bodies"][1]["shape"]["box"], case["circulation"]["window"], case["spacing_m"] * 1e3
+    c, rad = [v * 1e3 for v in disk["centre_m"]], disk["radius_m"] * 1e3
+    t, x, u = frame(sorted(path.glob("frame_[4s]*.csv"))[-1])
+    x = x * 1e3
+    x[:, :2] -= c[:2]
+    under = np.abs(x[:, 2] - c[2]) < 12.5                                    # oil under the disk's rim, not beside its faces
+    s = sp[k]
+    for row in (0, 1):
+        a = ax[row][j]
+        a.set(xlim=(-c[0], 152) if row == 0 else (-32, 32), ylim=(-c[1], 266 - c[1]) if row == 0 else (-100, -65), aspect="equal")
+        a.add_patch(Circle((0, 0), rad, fc="#d9d8d1", ec=INK, lw=1.2, zorder=0))
+        if row == 0:
+            m = a.scatter(x[under, 0], x[under, 1], c=u[under], s=3.2 * (dp / 4) ** 1.5, cmap="Blues", vmin=-2, vmax=8.43, linewidths=0)
+            a.add_patch(Rectangle(((tank["centre_m"][0] - tank["size_m"][0] / 2) * 1e3 - c[0], -c[1]), tank["size_m"][0] * 1e3, 266, fc="#e8e7e1", ec=INK, lw=1, zorder=0))
+            wy = (win["centre_m"][1] * 1e3 - c[1], win["half_extents_m"][0] * 1e3)
+            a.plot([win["centre_m"][0] * 1e3 - c[0]] * 2, [wy[0] - wy[1], wy[0] + wy[1]], color=ORANGE, lw=4, solid_capstyle="butt")
+            a.annotate("window", (win["centre_m"][0] * 1e3 - c[0], wy[0]), (-6, 0), textcoords="offset points", ha="right", va="center")
+            a.set_title(f"{title}\n" + (f"stopped at {s['end_time_s']:.3f} s" if s["stopped"] else f"t = {t:.2f} s") + f", {s['counted_at_window_mL']:.2f} mL through the window", fontsize=10.5)
+        else:
+            for q, v in zip(x[under], u[under]):
+                if abs(q[0]) < 36 and -104 < q[1] < -60:
+                    a.add_patch(Circle(q[:2], dp / 2, fc=plt.cm.Blues((v + 2) / 10.43), ec="white", lw=0.2, alpha=0.8))
+            f = s["frames"][-1]
+            a.set_title(f"within 1 spacing of the disk: {f['oil_within_1_spacing_mL']:.1f} mL", fontsize=10)
+            a.set_xlabel("from the axis [mm]")
+for a in ax[:, 0]:
+    a.set_ylabel("above the axis [mm]")
+fig.colorbar(m, ax=ax[0], label="oil speed [m/s]", shrink=0.8, boundaries=np.linspace(0, 8.43, 100), ticks=[0, 2, 4, 6, 8])
+fig.savefig(here / "splash.png", dpi=100)
+
+push = json.loads((here / "wall_push.json").read_text())
+fig, a = plt.subplots(figsize=(6.6, 4.2), constrained_layout=True)
+for name, label, key, col, mk in (("m1_051_opt", "before (M1-051)", "today", ORANGE, "s"), ("new", "new rule", "new", BLUE, "o")):
+    q = sorted((v["spacing_mm"], v["D"]) for k, v in rg.items() if k.startswith(name + "_") and v["D"])
+    a.plot(*zip(*q), color=col, lw=2, marker=mk, ms=8, label=label)
+    for d, v in q:
+        a.annotate(f"{v:.2f}", (d, v), (0, 9), textcoords="offset points", ha="center", fontsize=9)
+    z = sorted((float(k[:-2]), v[key]) for k, v in push["layer_model"].items())
+    a.plot(*zip(*z), color=col, lw=1.2, ls="--", label="dashed: predicted from the pair formulas" if name == "new" else None)
+a.axhspan(*BAND, color="#d9d8d1", lw=0, zorder=0)
+a.annotate("right: 0.75 to 1.25", (4.25, 1.0), ha="right", va="center", fontsize=9)
+a.set(yscale="log", xlim=(0.8, 4.4), ylim=(0.3, 8), xlabel="spacing [mm]", ylabel="drag / exact drag", title="Closed ring, first 14 ms")
+a.set_yticks([0.5, 1, 2, 5], ["0.5", "1", "2", "5"])
+a.minorticks_off()
+a.legend(frameon=False, loc="upper left")
+fig.savefig(here / "drag.png", dpi=110)

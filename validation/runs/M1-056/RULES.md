@@ -69,3 +69,7 @@ The layer model in `wall_push.py` (flat layers that only slide) gives 4.75, 3.09
 **Proposal for M1-035: start** only if at 2 mm at least 1 mL is counted at the window, D is right at 2 and 1.5 mm (both as in M1-051) and no run has a leak. Otherwise do not start, and name what comes first.
 
 ## Notes added later
+
+- 2026-12-13, after all runs. No rule above is changed. **The gap rule was too easy at 2 mm:** it compares with the first frame, and the starting lattice fills only 32 % of the
+  first layer on the disk there (44 % at 4 mm). The notes therefore also give the share of a full first layer. `summary.json` lists this and two other figures under
+  `added_after_the_runs`; they have no role in the verdict.
