@@ -18,6 +18,23 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r26-m1-073-no-slip-cavitation">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/171">PR #171</a>) · <a href="#r26-m1-073-no-slip-cavitation">Entry link</a></small>
+      <h2>No-slip at moving walls and a cavitation floor (M1-073): the rim holds more oil, the 2&nbsp;mm splash run still stops</h2>
+      <p>What changed since the <a href="#r25-m1-068-suction-by-kernel-sum">last look at the stop</a>: the wall now drags the oil by its true distance from the surface, and suction is cut at &minus;100&nbsp;kPa, where oil tears. Both rules existed. The first one did not work in the splash case, because the wall depths never reached the solver; that is fixed. The limits were committed before the runs.</p>
+      <p><strong>The long splash runs (M1-035) cannot start.</strong> The 2&nbsp;mm run stopped at 0.150&nbsp;s of 0.30&nbsp;s. Without the two rules it stopped at 0.162&nbsp;s.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/b9e714301051a5baaf702a64dfb9aec13879ddc4/validation/runs/M1-073/contact.png" alt="Rim coverage, torque and fastest oil against time at 4 and 2 mm. The floor alone lies on the run without it. With no-slip the rim is better covered and the torque lower. Both 2 mm runs stop when the fastest oil reaches 10 m/s, M1-073" style="max-width:100%;width:1000px">
+      <ul>
+        <li><strong>The cavitation floor does nothing here.</strong> At 4&nbsp;mm the run is byte for byte the one without it. The fast oil is under a suction of a few kPa, far from &minus;100&nbsp;kPa.</li>
+        <li><strong>No-slip keeps more oil on the disk:</strong> at 2&nbsp;mm 53&nbsp;% of the rim below the oil level is covered, against 40&nbsp;% in the same time (limit 50&nbsp;%). The torque is 13&nbsp;% lower. Why is not known.</li>
+        <li><strong>Drag in the closed ring:</strong> 3 to 4&nbsp;% more. Right at 2&nbsp;mm (0.77), still too low at 4&nbsp;mm (0.44).</li>
+        <li><strong>Oil in walls:</strong> 0.38 spacings deep at 4&nbsp;mm (before 0.61, limit 0.5), still 0.99 at 2&nbsp;mm.</li>
+        <li><strong>What drives the fast oil:</strong> suction again, about two thirds of it from other oil and one third from the disk. The particle that stopped the run got none from the disk.</li>
+      </ul>
+      <p>The no-slip rule also changes how oil is stopped when it runs into a wall; this is not told apart. One run per setting, LLM-built, RTX A2000, solver code at dca0ec5. No flow is compared with the measured one.</p>
+      <p><strong>Next, as ruled:</strong> the DualSPHysics-like profile. These numbers say it must change how oil pulls on oil, not only the wall.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/b9e714301051a5baaf702a64dfb9aec13879ddc4/validation/runs/M1-073/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/b9e714301051a5baaf702a64dfb9aec13879ddc4/validation/runs/M1-073/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/b9e714301051a5baaf702a64dfb9aec13879ddc4/validation/runs/M1-073/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/b9e714301051a5baaf702a64dfb9aec13879ddc4/validation/runs/M1-073/splash.png">cut through the disk</a>.</p>
+    </article>
     <article id="r26-m1-072-no-shift-at-walls">
       <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/168">PR #168</a>) · <a href="#r26-m1-072-no-shift-at-walls">Entry link</a></small>
       <h2>No particle shifting next to a wall (M1-072): the 2&nbsp;mm splash run still stops, and the oil clumps at the disk</h2>

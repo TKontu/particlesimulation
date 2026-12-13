@@ -1,0 +1,142 @@
+{
+ "note": "LLM-built. Host only, stored data; no run.",
+ "floor_pa": -100000.0,
+ "linear_over_mirror_at_a_flat_wall": {
+  "height_0.25_spacings": {
+   "viscous_drag": 1.14,
+   "dissipation_when_closing": 2.17,
+   "density_rate_when_closing": 1.34
+  },
+  "height_0.5_spacings": {
+   "viscous_drag": 1.09,
+   "dissipation_when_closing": 1.69,
+   "density_rate_when_closing": 1.2
+  },
+  "height_0.75_spacings": {
+   "viscous_drag": 0.866,
+   "dissipation_when_closing": 0.87,
+   "density_rate_when_closing": 0.899
+  },
+  "height_1.0_spacings": {
+   "viscous_drag": 0.759,
+   "dissipation_when_closing": 0.599,
+   "density_rate_when_closing": 0.766
+  },
+  "height_1.5_spacings": {
+   "viscous_drag": 0.667,
+   "dissipation_when_closing": 0.444,
+   "density_rate_when_closing": 0.667
+  },
+  "height_2.0_spacings": {
+   "viscous_drag": 0.625,
+   "dissipation_when_closing": 0.391,
+   "density_rate_when_closing": 0.625
+  }
+ },
+ "fast_particles_of_m1_068": [
+  {
+   "id": 124763,
+   "steps": 1316,
+   "median_pa": -1640.0,
+   "lowest_pa": -94200.0,
+   "steps_below_minus_2500_pa": 112,
+   "steps_below_the_floor": 0
+  },
+  {
+   "id": 130889,
+   "steps": 1316,
+   "median_pa": -1400.0,
+   "lowest_pa": -1710.0,
+   "steps_below_minus_2500_pa": 0,
+   "steps_below_the_floor": 0
+  },
+  {
+   "id": 131506,
+   "steps": 1316,
+   "median_pa": -1670.0,
+   "lowest_pa": -2310.0,
+   "steps_below_minus_2500_pa": 0,
+   "steps_below_the_floor": 0
+  },
+  {
+   "id": 131678,
+   "steps": 1316,
+   "median_pa": -1660.0,
+   "lowest_pa": -1810.0,
+   "steps_below_minus_2500_pa": 0,
+   "steps_below_the_floor": 0
+  },
+  {
+   "id": 131823,
+   "steps": 1316,
+   "median_pa": -1800.0,
+   "lowest_pa": -2320.0,
+   "steps_below_minus_2500_pa": 0,
+   "steps_below_the_floor": 0
+  },
+  {
+   "id": 142120,
+   "steps": 1316,
+   "median_pa": -1510.0,
+   "lowest_pa": -2110.0,
+   "steps_below_minus_2500_pa": 0,
+   "steps_below_the_floor": 0
+  },
+  {
+   "id": 147692,
+   "steps": 1316,
+   "median_pa": -1650.0,
+   "lowest_pa": -2420.0,
+   "steps_below_minus_2500_pa": 0,
+   "steps_below_the_floor": 0
+  },
+  {
+   "id": 218140,
+   "steps": 1316,
+   "median_pa": -1810.0,
+   "lowest_pa": -2380.0,
+   "steps_below_minus_2500_pa": 0,
+   "steps_below_the_floor": 0
+  }
+ ],
+ "states_of_m1_065": {
+  "both_off_2mm": {
+   "states": 34,
+   "particles_in_a_state": 344068,
+   "lowest_pa": -130000.0,
+   "below_the_floor": [
+    {
+     "t_s": 0.115,
+     "particles": 1,
+     "fastest_of_them_m_s": 7.41
+    },
+    {
+     "t_s": 0.155,
+     "particles": 1,
+     "fastest_of_them_m_s": 6.38
+    },
+    {
+     "t_s": 0.16,
+     "particles": 2,
+     "fastest_of_them_m_s": 5.41
+    }
+   ],
+   "below_the_floor_all_states": 4,
+   "above_9_m_s_at_the_end": [
+    -20200.0,
+    -5330.0,
+    -3440.0,
+    -2240.0,
+    -1750.0
+   ]
+  },
+  "both_off_4mm": {
+   "states": 61,
+   "particles_in_a_state": 41510,
+   "lowest_pa": -58200.0,
+   "below_the_floor": [],
+   "below_the_floor_all_states": 0,
+   "above_9_m_s_at_the_end": []
+  }
+ }
+}

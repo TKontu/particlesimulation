@@ -23,7 +23,7 @@ use crate::kinematics::RotatingBody;
 use crate::neighbours::Domain;
 use crate::pool::{DevicePool, LevelGauge, Outlet, Parking, PoolLayout, ReturnFlow, PARK_PAD_CELLS};
 use crate::saved_state::{self, SavedState, Saver};
-use crate::wcsph::{eos_density, Derived, Solver, WallGeometry, WcsphParams};
+use crate::wcsph::{eos_density, Derived, Solver, WallGeometry, WallVelocity, WcsphParams};
 use crate::Gpu;
 
 type DynErr = Box<dyn std::error::Error>;
@@ -236,6 +236,11 @@ impl SceneCase {
         Ok(n)
     }
 
+    /// Whether a rule of this case reads the wall normals; a case that cannot give them is refused then.
+    fn needs_wall_normals(&self) -> bool {
+        self.wcsph.wall_dissipation_normal_only || self.wcsph.wall_no_penetration || self.wcsph.wall_velocity == WallVelocity::Extrapolated
+    }
+
     /// Unit normal into the liquid at every wall particle (M1-056), and how many lie at an edge or corner.
     ///
     /// Body: the outward normal of the nearest face. Faces equally near share it (their normals added), and a box face on the housing
@@ -245,7 +250,7 @@ impl SceneCase {
     pub fn wall_normals(&self, st: &LatticeState) -> Result<(Vec<[f64; 3]>, usize), String> { self.wall_surface(st).map(|(n, _, edge)| (n, edge)) }
 
     /// [`SceneCase::wall_normals`] with the depth of every wall particle below its nearest face, edge or corner between them (M1-069).
-    fn wall_surface(&self, st: &LatticeState) -> Result<(Vec<[f64; 3]>, Vec<f64>, usize), String> {
+    pub fn wall_surface(&self, st: &LatticeState) -> Result<(Vec<[f64; 3]>, Vec<f64>, usize), String> {
         let (dp, tol) = (self.spacing_m, 1e-9);
         let support = 2.0 * self.wcsph.h_ratio * dp;
         let space: [f64; 3] = std::array::from_fn(|d| (self.housing.size_m[d] / dp * (1.0 + 1e-9)).floor() * dp); // as lattice_state
@@ -265,7 +270,7 @@ impl SceneCase {
             let q: [f64; 3] = std::array::from_fn(|d| p[d] - c[d]);
             // (depth below the face, its normal)
             let faces: Vec<(f64, [f64; 3])> = match b.shape {
-                Shape::Gear(_) => return Err(format!("wcsph.wall_dissipation_normal_only and wall_no_penetration: no wall normals for the gear {}", b.label)),
+                Shape::Gear(_) => return Err(format!("wcsph.wall_dissipation_normal_only, wall_no_penetration and wall_velocity = extrapolated: no wall normals for the gear {}", b.label)),
                 Shape::Cylinder { radius_m, length_m, .. } => {
                     let r = q[0].hypot(q[1]);
                     let side = if r > 0.0 { [q[0] / r, q[1] / r, 0.0] } else { [1.0, 0.0, 0.0] };
@@ -385,7 +390,7 @@ impl SceneCase {
             "realised_mass_kg": st.fluid.len() as f64 * self.particle_mass_kg(),
         });
         if self.circulation.is_some() { r["rest_check"] = self.rest_check(st); }
-        if self.wcsph.wall_dissipation_normal_only || self.wcsph.wall_no_penetration {
+        if self.needs_wall_normals() {
             r["wall_normals"] = match self.wall_normals(st) {
                 Ok((n, edge)) => json!({"walls": n.len(), "at_an_edge_or_corner": edge}),
                 Err(e) => json!({"error": e}),
@@ -403,10 +408,11 @@ pub fn build_solver(gpu: &Gpu, case: &SceneCase) -> Result<(Solver, LatticeState
     let (rho0, g, fill) = (case.density_kg_m3, case.wcsph.gravity_m_s2, case.fill_height_m);
     let rho_init: Vec<f64> = st.fluid.iter().map(|x| if case.wcsph.hydrostatic_init { eos_density(rho0 * g * (fill - x[1]), rho0, d.c0_m_s) } else { rho0 }).collect();
     let (mut normals, mut depths) = (vec![[0.0; 3]; st.walls.len()], vec![0.0; st.walls.len()]);
-    if case.wcsph.wall_dissipation_normal_only || case.wcsph.wall_no_penetration {
+    if case.needs_wall_normals() {
         let (n, d, _) = case.wall_surface(&st)?;
         normals = n;
-        if case.wcsph.wall_no_penetration { depths = d; }
+        // Extrapolated with depth 0 would silently take the wall velocity itself (M1-073).
+        if case.wcsph.wall_no_penetration || case.wcsph.wall_velocity == WallVelocity::Extrapolated { depths = d; }
     }
     let wg = WallGeometry { groups: st.groups.clone(), normals, depths };
     let mut solver = Solver::from_particles(gpu, &st.fluid, &rho_init, &st.walls, &wg, st.domain, 0.0, &case.motions(), rho0, d, case.wcsph.clone())?;
