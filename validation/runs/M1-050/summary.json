@@ -2,7 +2,7 @@
  "note": "LLM-built. Smoke runs at 4 mm: no comparison with the measured flow (RULES.md).",
  "smoke_runs": {
   "default_4mm": {
-   "revision": "772fbece38e3d6e4332892525a6f5d89a83e0adb",
+   "revision": "4584ffe0f49f555fe6983152c9be7a51a9b0bf41",
    "device": "NVIDIA RTX A2000 12GB",
    "steps_planned": 36667,
    "steps_done": 7100,
@@ -85,15 +85,15 @@
    ],
    "liquid_inside_tank_end": 0,
    "highest_liquid_above_axis_mm": 110.63600000000001,
-   "elapsed_s": 361.280965941,
-   "particle_steps_per_s": 2603182.2560881544,
-   "peak_memory_mib": 98.0,
+   "elapsed_s": 320.815214483,
+   "particle_steps_per_s": 2931532.413497291,
+   "peak_memory_mib": 235.125,
    "pool_bytes_per_liquid_slot": 12,
    "dt_s": 1.3636239670548449e-05,
    "precision": "f64"
   },
   "opt_in_4mm": {
-   "revision": "772fbece38e3d6e4332892525a6f5d89a83e0adb",
+   "revision": "4584ffe0f49f555fe6983152c9be7a51a9b0bf41",
    "device": "NVIDIA RTX A2000 12GB",
    "steps_planned": 36667,
    "steps_done": 36667,
@@ -176,15 +176,15 @@
    ],
    "liquid_inside_tank_end": 0,
    "highest_liquid_above_axis_mm": 8.023699999999995,
-   "elapsed_s": 886.854003153,
-   "particle_steps_per_s": 5476644.562388104,
-   "peak_memory_mib": 98.0,
+   "elapsed_s": 1482.508775468,
+   "particle_steps_per_s": 3276192.5152630154,
+   "peak_memory_mib": 564.25,
    "pool_bytes_per_liquid_slot": 36,
    "dt_s": 1.3636239670548449e-05,
    "precision": "f32"
   },
   "window_low_4mm": {
-   "revision": "772fbece38e3d6e4332892525a6f5d89a83e0adb",
+   "revision": "4584ffe0f49f555fe6983152c9be7a51a9b0bf41",
    "device": "NVIDIA RTX A2000 12GB",
    "steps_planned": 22000,
    "steps_done": 22000,
@@ -267,9 +267,9 @@
    ],
    "liquid_inside_tank_end": 0,
    "highest_liquid_above_axis_mm": -20.595699999999994,
-   "elapsed_s": 637.864216164,
-   "particle_steps_per_s": 4589321.560636584,
-   "peak_memory_mib": 331.125,
+   "elapsed_s": 522.428471261,
+   "particle_steps_per_s": 5603377.612506724,
+   "peak_memory_mib": 564.3125,
    "pool_bytes_per_liquid_slot": 36,
    "dt_s": 1.3636363636363637e-05,
    "precision": "f32"
@@ -290,8 +290,8 @@
  "regression": {
   "two_gears": {
    "revision": [
-    "222c85576c42091112dd9bd99bc585967a1f68f8",
-    "772fbece38e3d6e4332892525a6f5d89a83e0adb"
+    "260324cfd287e277631bd05669052f5377815f71",
+    "4584ffe0f49f555fe6983152c9be7a51a9b0bf41"
    ],
    "steps": [
     5280,
@@ -304,8 +304,8 @@
   },
   "q55": {
    "revision": [
-    "222c85576c42091112dd9bd99bc585967a1f68f8",
-    "772fbece38e3d6e4332892525a6f5d89a83e0adb"
+    "260324cfd287e277631bd05669052f5377815f71",
+    "4584ffe0f49f555fe6983152c9be7a51a9b0bf41"
    ],
    "steps": [
     48400,
@@ -324,7 +324,7 @@
     "liquid": 98731,
     "wall": 160226,
     "steps": 293336,
-    "hours_for_3_s": 8.1,
+    "hours_for_3_s": 7.2,
     "memory_gb_at_755_B": 0.2,
     "rest_check_ok": true
    },
@@ -332,7 +332,7 @@
     "liquid": 98731,
     "wall": 160226,
     "steps": 293336,
-    "hours_for_3_s": 3.9,
+    "hours_for_3_s": 6.4,
     "memory_gb_at_755_B": 0.2,
     "rest_check_ok": true
    },
@@ -340,7 +340,7 @@
     "liquid": 344068,
     "wall": 364146,
     "steps": 440004,
-    "hours_for_3_s": 33.3,
+    "hours_for_3_s": 29.5,
     "memory_gb_at_755_B": 0.53,
     "rest_check_ok": true
    },
@@ -348,7 +348,7 @@
     "liquid": 344068,
     "wall": 364146,
     "steps": 440004,
-    "hours_for_3_s": 15.8,
+    "hours_for_3_s": 26.4,
     "memory_gb_at_755_B": 0.53,
     "rest_check_ok": true
    },
@@ -356,7 +356,7 @@
     "liquid": 807514,
     "wall": 644499,
     "steps": 586672,
-    "hours_for_3_s": 90.9,
+    "hours_for_3_s": 80.7,
     "memory_gb_at_755_B": 1.1,
     "rest_check_ok": true
    },
@@ -364,7 +364,7 @@
     "liquid": 807514,
     "wall": 644499,
     "steps": 586672,
-    "hours_for_3_s": 43.2,
+    "hours_for_3_s": 72.2,
     "memory_gb_at_755_B": 1.1,
     "rest_check_ok": true
    }
