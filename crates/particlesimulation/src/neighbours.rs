@@ -72,11 +72,11 @@ impl std::fmt::Display for NeighbourError {
             InvalidRadius(h) => write!(f, "support radius must be finite and > 0 (got {h})"),
             InvalidDomain(d) => write!(f, "invalid neighbour grid domain {d:?}"),
             TooManyCells { cells, limit } => write!(f, "neighbour grid needs {cells} cells, above {limit}; increase the radius"),
-            ListTooLarge { entries, limit } => write!(f, "neighbour lists need {entries} entries, above {limit}; lower max_neighbours or capacity, or use the pooled layout (wcsph.neighbour_pool_entries)"),
+            ListTooLarge { entries, limit } => write!(f, "neighbour lists need {entries} entries, above {limit}; use fewer particles, or fewer entries per particle (wcsph.max_neighbours for the stored list, wcsph.neighbour_pool_entries for the pooled one)"),
             CapacityExceeded { count, capacity } => write!(f, "{count} particles exceed search capacity {capacity}"),
             Overflow { max_count, max_neighbours } => write!(f, "a particle has {max_count} neighbours, above max_neighbours = {max_neighbours}; raise it (lists were not truncated silently)"),
-            InvalidPool { entries_per_particle, max_neighbours } => write!(f, "pooled neighbour lists need entries per particle >= 1 (got {entries_per_particle}) and max_neighbours <= {POOLED_MAX_NEIGHBOURS} (got {max_neighbours})"),
-            PoolExhausted { demand, entries, capacity } => write!(f, "neighbour pool exhausted: {demand} entries needed, {entries} available; raise the entries per particle to at least {} (lists were not truncated silently)", demand.div_ceil((*capacity).max(1) as u64)),
+            InvalidPool { entries_per_particle, max_neighbours } => write!(f, "pooled neighbour lists need entries per particle >= 1 (got {entries_per_particle}) and max_neighbours <= {POOLED_MAX_NEIGHBOURS} (got {max_neighbours}); set wcsph.neighbour_pool_entries (--neighbour-pool) to 0 for the stored list"),
+            PoolExhausted { demand, entries, capacity } => write!(f, "neighbour pool exhausted: {demand} entries needed, {entries} available; raise wcsph.neighbour_pool_entries (--neighbour-pool) to at least {} per particle, or set it to 0 for the stored list (lists were not truncated silently)", demand.div_ceil((*capacity).max(1) as u64)),
             Cuda(e) => write!(f, "CUDA error in neighbour search: {e}"),
         }
     }
@@ -252,6 +252,14 @@ impl NeighbourSearch {
             use_f32: false,
             defer_overflow_check: false,
         })
+    }
+
+    /// The `neighbour_lists` block of a run record (M1-024; callers: `wcsph::Solver::from_particles`, `main::run`).
+    pub fn layout_report(&self) -> serde_json::Value {
+        let stored = self.capacity as u64 * self.max_neighbours as u64;
+        let entries = self.pool_entries.unwrap_or(stored);
+        serde_json::json!({ "layout": if self.pool_entries.is_some() { "pooled" } else { "stored" },
+            "entries_per_particle": entries / self.capacity.max(1) as u64, "entries": entries, "max_neighbours": self.max_neighbours })
     }
 
     /// Pool size in entries (None: stored layout).
@@ -433,6 +441,15 @@ pub fn count_mismatches(got: &[Vec<u32>], want: &[Vec<u32>]) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// M1-024: list errors name what was needed and the option that changes it.
+    #[test]
+    fn list_errors_name_the_demand_and_the_option() {
+        let e = NeighbourError::PoolExhausted { demand: 1290, entries: 1280, capacity: 10 }.to_string();
+        for w in ["1290", "1280", "at least 129", "wcsph.neighbour_pool_entries", "--neighbour-pool"] { assert!(e.contains(w), "{w}: {e}"); }
+        let e = NeighbourError::InvalidPool { entries_per_particle: 100, max_neighbours: 512 }.to_string();
+        for w in ["512", "256", "wcsph.neighbour_pool_entries", "0 for the stored list"] { assert!(e.contains(w), "{w}: {e}"); }
+    }
 
     #[test]
     fn cutoff_is_inclusive_and_self_excluded() {

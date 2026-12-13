@@ -29,7 +29,8 @@ const USAGE: &str = "usage: particlesimulation run <case.json> [--out <record.js
   Tank drain (M1-011): a case with a \"tank_drain\" block (emitters, outlets, gauges, ledger); --end-time, --frames <dir>
   Performance (M1-007, every solver case): --precision f64|f32 overrides wcsph.precision, --guard-interval <N>
   wcsph.guard_interval_steps (guard readback every N steps); records carry a \"performance\" block
-  --neighbour-pool <K> sets wcsph.neighbour_pool_entries (M1-014: compact lists, K pool entries per particle)";
+  --neighbour-pool <K> sets wcsph.neighbour_pool_entries: K pool entries per particle, 0 for the stored list
+  (default: pooled, K from h_ratio, up to 256 max_neighbours; stored above that)";
 
 fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     let mut it = args.iter();
@@ -193,6 +194,7 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
             "cutoff_convention": "j != i && ((dx*dx + dy*dy) + dz*dz) <= h*h in f64, no FMA (r <= h)",
             "identity": "index into the fill order; positions not reordered",
             "max_neighbours": max_nb,
+            "lists": search.layout_report(),
             "grid_dims": search.grid_dims(),
             "oracle": oracle,
         },
@@ -601,7 +603,7 @@ fn advance_wcsph(gpu: &Gpu, case: &TankCase, plan: &FillPlan, prm: WcsphParams, 
         "solver": "Riemann WCSPH (acoustic Riemann p* and u*, hydrostatic-corrected density dissipation; limiter per params), Wendland C2, linear EOS, Morris viscosity, symplectic Euler",
         "params": prm,
         "derived": d,
-        "wall_model": "dummy particles: wall_layers lattice layers below floor and outside 4 side walls; p_w = p_i + rho_i g.(r_w - r_i), rho_w = rho_i, u_w = -u_i",
+        "wall_model": (["dummy particles: wall_layers lattice layers below floor and outside 4 side walls; p_w = p_i + rho_i g.(r_w - r_i), rho_w = rho_i, u_w = -u_i", particlesimulation::wcsph::wall_density_note(&prm)].concat()),
         "damping": if prm.damping_time_s > 0.0 { json!({ "kind": "velocity relaxation u *= exp(-dt/tau)", "tau_s": prm.damping_time_s, "until_s": prm.damping_end_s, "undamped_tail_s": prm.end_time_s - prm.damping_end_s }) } else { json!("off") },
         "fluid_particles": solver.n_fluid,
         "wall_particles": solver.particles.count - solver.n_fluid,

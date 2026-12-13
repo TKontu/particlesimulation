@@ -1,0 +1,26 @@
+{
+ "base": {
+  "rc": 0,
+  "last_time_s": 0.319966,
+  "fluid": 48000,
+  "wall": 77280,
+  "steps": 9387,
+  "dt_s": 3.4089698519228724e-05,
+  "max_speed_m_s": 5.842085378732777,
+  "wall_time_s": 886.0,
+  "peak_device_bytes": 347209728,
+  "device": "NVIDIA RTX A2000 12GB"
+ },
+ "walldens": {
+  "rc": 0,
+  "last_time_s": 0.319966,
+  "fluid": 48000,
+  "wall": 77280,
+  "steps": 9387,
+  "dt_s": 3.4089698519228724e-05,
+  "max_speed_m_s": 5.655428837099328,
+  "wall_time_s": 1309.0,
+  "peak_device_bytes": 136314880,
+  "device": "NVIDIA RTX A2000 12GB"
+ }
+}

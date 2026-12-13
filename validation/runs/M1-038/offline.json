@@ -1,0 +1,1946 @@
+{
+ "dp1_fill19_m1": {
+  "frame_0_start": {
+   "t_s": 0.0,
+   "liquid": 29000,
+   "inside_housing": 0,
+   "inside_gear": 0,
+   "by_wall": {
+    "x=0": 0,
+    "y=0": 0,
+    "z=0": 0,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 0
+   },
+   "depth_over_dp_p0_10_50_90_100": null,
+   "height_mm": null,
+   "speed_mm_s": null,
+   "liquid_neighbours_within_2h": null,
+   "neighbours_not_inside_wall": null,
+   "in_film": 0,
+   "above_mid_plane_liquid": 0,
+   "outside_gear_tip_circle": 0,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": null,
+   "first_spacing_liquid": 5184,
+   "first_spacing_by_wall": {
+    "x=0": 380,
+    "y=0": 1600,
+    "z=0": 1440,
+    "x=81": 342,
+    "y=70": 0,
+    "z=20": 1422
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5
+   ],
+   "share_within_0.1dp_of_surface": 0.0
+  },
+  "frame_w0": {
+   "t_s": 0.10000558989369983,
+   "liquid": 29000,
+   "inside_housing": 0,
+   "inside_gear": 30,
+   "by_wall": {
+    "x=0": 0,
+    "y=0": 0,
+    "z=0": 0,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 0
+   },
+   "depth_over_dp_p0_10_50_90_100": null,
+   "height_mm": null,
+   "speed_mm_s": null,
+   "liquid_neighbours_within_2h": null,
+   "neighbours_not_inside_wall": null,
+   "in_film": 0,
+   "above_mid_plane_liquid": 0,
+   "outside_gear_tip_circle": 0,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": null,
+   "first_spacing_liquid": 5184,
+   "first_spacing_by_wall": {
+    "x=0": 372,
+    "y=0": 1520,
+    "z=0": 1482,
+    "x=81": 328,
+    "y=70": 0,
+    "z=20": 1482
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.3578,
+    0.4905,
+    0.5003,
+    0.5113,
+    0.5401
+   ],
+   "share_within_0.1dp_of_surface": 0.0
+  },
+  "frame_w1": {
+   "t_s": 1.6079644310605556,
+   "liquid": 27540,
+   "inside_housing": 10,
+   "inside_gear": 36,
+   "by_wall": {
+    "x=0": 0,
+    "y=0": 0,
+    "z=0": 5,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 5
+   },
+   "depth_over_dp_p0_10_50_90_100": [
+    0.0107,
+    0.0107,
+    0.0324,
+    0.0431,
+    0.0431
+   ],
+   "height_mm": [
+    16.6471,
+    16.6471,
+    16.9182,
+    17.5636,
+    17.5636
+   ],
+   "speed_mm_s": [
+    0.4299,
+    0.4315,
+    0.468,
+    0.8322,
+    0.8437
+   ],
+   "liquid_neighbours_within_2h": [
+    11.0,
+    11.0,
+    13.0,
+    17.0,
+    17.0
+   ],
+   "neighbours_not_inside_wall": [
+    9.0,
+    9.0,
+    10.0,
+    16.0,
+    16.0
+   ],
+   "in_film": 10,
+   "above_mid_plane_liquid": 10,
+   "outside_gear_tip_circle": 0,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": [
+    0,
+    10,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "first_spacing_liquid": 5838,
+   "first_spacing_by_wall": {
+    "x=0": 362,
+    "y=0": 1558,
+    "z=0": 1661,
+    "x=81": 596,
+    "y=70": 0,
+    "z=20": 1661
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.0017,
+    0.4172,
+    0.5454,
+    0.811,
+    0.9996
+   ],
+   "share_within_0.1dp_of_surface": 0.0053
+  },
+  "frame_w2": {
+   "t_s": 3.1159232722274113,
+   "liquid": 27521,
+   "inside_housing": 190,
+   "inside_gear": 34,
+   "by_wall": {
+    "x=0": 18,
+    "y=0": 0,
+    "z=0": 86,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 86
+   },
+   "depth_over_dp_p0_10_50_90_100": [
+    0.0059,
+    0.0575,
+    0.1196,
+    0.1652,
+    0.264
+   ],
+   "height_mm": [
+    11.7426,
+    11.8556,
+    15.6274,
+    16.0452,
+    18.3856
+   ],
+   "speed_mm_s": [
+    0.1762,
+    0.3008,
+    0.3368,
+    0.4437,
+    1.1854
+   ],
+   "liquid_neighbours_within_2h": [
+    8.0,
+    12.0,
+    13.0,
+    25.0,
+    37.0
+   ],
+   "neighbours_not_inside_wall": [
+    0.0,
+    5.0,
+    9.0,
+    21.0,
+    31.0
+   ],
+   "in_film": 178,
+   "above_mid_plane_liquid": 162,
+   "outside_gear_tip_circle": 84,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": [
+    0,
+    190,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "first_spacing_liquid": 5583,
+   "first_spacing_by_wall": {
+    "x=0": 316,
+    "y=0": 1574,
+    "z=0": 1551,
+    "x=81": 589,
+    "y=70": 0,
+    "z=20": 1553
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.0066,
+    0.3951,
+    0.5778,
+    0.8435,
+    0.9996
+   ],
+   "share_within_0.1dp_of_surface": 0.00683
+  },
+  "frame_1_mid": {
+   "t_s": 3.065929,
+   "liquid": 27521,
+   "inside_housing": 188,
+   "inside_gear": 36,
+   "by_wall": {
+    "x=0": 16,
+    "y=0": 0,
+    "z=0": 86,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 86
+   },
+   "depth_over_dp_p0_10_50_90_100": [
+    0.0147,
+    0.0527,
+    0.1145,
+    0.1576,
+    0.2577
+   ],
+   "height_mm": [
+    11.7635,
+    11.8767,
+    15.6446,
+    16.0587,
+    18.4076
+   ],
+   "speed_mm_s": [
+    0.1409,
+    0.2993,
+    0.3438,
+    0.4721,
+    1.146
+   ],
+   "liquid_neighbours_within_2h": [
+    9.0,
+    12.0,
+    13.0,
+    26.0,
+    38.0
+   ],
+   "neighbours_not_inside_wall": [
+    0.0,
+    5.0,
+    9.0,
+    21.0,
+    31.0
+   ],
+   "in_film": 174,
+   "above_mid_plane_liquid": 156,
+   "outside_gear_tip_circle": 82,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": [
+    0,
+    188,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "first_spacing_liquid": 5596,
+   "first_spacing_by_wall": {
+    "x=0": 318,
+    "y=0": 1572,
+    "z=0": 1559,
+    "x=81": 591,
+    "y=70": 0,
+    "z=20": 1556
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.0007,
+    0.3955,
+    0.5771,
+    0.8456,
+    0.9999
+   ],
+   "share_within_0.1dp_of_surface": 0.00698
+  },
+  "frame_w3": {
+   "t_s": 4.623882113394267,
+   "liquid": 27503,
+   "inside_housing": 230,
+   "inside_gear": 48,
+   "by_wall": {
+    "x=0": 26,
+    "y=0": 0,
+    "z=0": 102,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 102
+   },
+   "depth_over_dp_p0_10_50_90_100": [
+    0.0029,
+    0.0272,
+    0.2577,
+    0.3293,
+    0.4287
+   ],
+   "height_mm": [
+    10.2904,
+    11.2765,
+    15.2197,
+    15.9525,
+    22.1644
+   ],
+   "speed_mm_s": [
+    0.0763,
+    0.2023,
+    0.2503,
+    0.3225,
+    2.0136
+   ],
+   "liquid_neighbours_within_2h": [
+    7.0,
+    11.0,
+    12.0,
+    25.0,
+    45.0
+   ],
+   "neighbours_not_inside_wall": [
+    0.0,
+    3.0,
+    7.0,
+    20.0,
+    38.0
+   ],
+   "in_film": 187,
+   "above_mid_plane_liquid": 182,
+   "outside_gear_tip_circle": 130,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": [
+    0,
+    226,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "first_spacing_liquid": 5383,
+   "first_spacing_by_wall": {
+    "x=0": 278,
+    "y=0": 1557,
+    "z=0": 1501,
+    "x=81": 549,
+    "y=70": 0,
+    "z=20": 1498
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.0051,
+    0.3918,
+    0.5788,
+    0.8575,
+    0.9998
+   ],
+   "share_within_0.1dp_of_surface": 0.00905
+  },
+  "frame_2_end": {
+   "t_s": 6.131858,
+   "liquid": 27343,
+   "inside_housing": 300,
+   "inside_gear": 52,
+   "by_wall": {
+    "x=0": 30,
+    "y=0": 0,
+    "z=0": 135,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 135
+   },
+   "depth_over_dp_p0_10_50_90_100": [
+    0.0003,
+    0.0209,
+    0.266,
+    0.4549,
+    0.6152
+   ],
+   "height_mm": [
+    9.6786,
+    10.8649,
+    14.1816,
+    15.5889,
+    22.0343
+   ],
+   "speed_mm_s": [
+    0.025,
+    0.1627,
+    0.2438,
+    0.3452,
+    0.9622
+   ],
+   "liquid_neighbours_within_2h": [
+    4.0,
+    9.0,
+    15.0,
+    26.1,
+    44.0
+   ],
+   "neighbours_not_inside_wall": [
+    0.0,
+    0.0,
+    5.0,
+    23.1,
+    35.0
+   ],
+   "in_film": 250,
+   "above_mid_plane_liquid": 246,
+   "outside_gear_tip_circle": 200,
+   "deeper_than_half_spacing": 14,
+   "alone": 0,
+   "height_hist_10mm": [
+    8,
+    288,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "first_spacing_liquid": 5201,
+   "first_spacing_by_wall": {
+    "x=0": 252,
+    "y=0": 1535,
+    "z=0": 1427,
+    "x=81": 576,
+    "y=70": 0,
+    "z=20": 1411
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.0004,
+    0.398,
+    0.5766,
+    0.8497,
+    0.9993
+   ],
+   "share_within_0.1dp_of_surface": 0.01031
+  }
+ },
+ "dp1_fill27_m1": {
+  "frame_0_start": {
+   "t_s": 0.0,
+   "liquid": 38248,
+   "inside_housing": 0,
+   "inside_gear": 0,
+   "by_wall": {
+    "x=0": 0,
+    "y=0": 0,
+    "z=0": 0,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 0
+   },
+   "depth_over_dp_p0_10_50_90_100": null,
+   "height_mm": null,
+   "speed_mm_s": null,
+   "liquid_neighbours_within_2h": null,
+   "neighbours_not_inside_wall": null,
+   "in_film": 0,
+   "above_mid_plane_liquid": 0,
+   "outside_gear_tip_circle": 0,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": null,
+   "first_spacing_liquid": 6768,
+   "first_spacing_by_wall": {
+    "x=0": 540,
+    "y=0": 1600,
+    "z=0": 2080,
+    "x=81": 494,
+    "y=70": 0,
+    "z=20": 2054
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5
+   ],
+   "share_within_0.1dp_of_surface": 0.0
+  },
+  "frame_w0": {
+   "t_s": 0.10000558989369983,
+   "liquid": 38248,
+   "inside_housing": 0,
+   "inside_gear": 48,
+   "by_wall": {
+    "x=0": 0,
+    "y=0": 0,
+    "z=0": 0,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 0
+   },
+   "depth_over_dp_p0_10_50_90_100": null,
+   "height_mm": null,
+   "speed_mm_s": null,
+   "liquid_neighbours_within_2h": null,
+   "neighbours_not_inside_wall": null,
+   "in_film": 0,
+   "above_mid_plane_liquid": 0,
+   "outside_gear_tip_circle": 0,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": null,
+   "first_spacing_liquid": 6782,
+   "first_spacing_by_wall": {
+    "x=0": 530,
+    "y=0": 1516,
+    "z=0": 2134,
+    "x=81": 468,
+    "y=70": 0,
+    "z=20": 2134
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.3458,
+    0.4896,
+    0.5004,
+    0.5098,
+    0.9854
+   ],
+   "share_within_0.1dp_of_surface": 0.0
+  },
+  "frame_w1": {
+   "t_s": 1.6079644310605556,
+   "liquid": 32009,
+   "inside_housing": 6,
+   "inside_gear": 59,
+   "by_wall": {
+    "x=0": 0,
+    "y=0": 0,
+    "z=0": 3,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 3
+   },
+   "depth_over_dp_p0_10_50_90_100": [
+    0.0037,
+    0.0037,
+    0.0156,
+    0.0182,
+    0.0182
+   ],
+   "height_mm": [
+    24.6005,
+    24.6005,
+    24.669,
+    24.7769,
+    24.7769
+   ],
+   "speed_mm_s": [
+    0.4309,
+    0.4311,
+    0.4438,
+    0.4982,
+    0.501
+   ],
+   "liquid_neighbours_within_2h": [
+    12.0,
+    12.0,
+    12.0,
+    13.0,
+    13.0
+   ],
+   "neighbours_not_inside_wall": [
+    10.0,
+    10.0,
+    10.0,
+    11.0,
+    11.0
+   ],
+   "in_film": 6,
+   "above_mid_plane_liquid": 0,
+   "outside_gear_tip_circle": 0,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": [
+    0,
+    0,
+    6,
+    0,
+    0,
+    0,
+    0
+   ],
+   "first_spacing_liquid": 7420,
+   "first_spacing_by_wall": {
+    "x=0": 530,
+    "y=0": 1526,
+    "z=0": 2403,
+    "x=81": 563,
+    "y=70": 0,
+    "z=20": 2398
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.0137,
+    0.3464,
+    0.5391,
+    0.8269,
+    0.9998
+   ],
+   "share_within_0.1dp_of_surface": 0.00575
+  },
+  "frame_w2": {
+   "t_s": 3.1159232722274113,
+   "liquid": 29775,
+   "inside_housing": 278,
+   "inside_gear": 70,
+   "by_wall": {
+    "x=0": 28,
+    "y=0": 0,
+    "z=0": 125,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 125
+   },
+   "depth_over_dp_p0_10_50_90_100": [
+    0.0004,
+    0.0193,
+    0.0863,
+    0.116,
+    0.1649
+   ],
+   "height_mm": [
+    14.7261,
+    18.1619,
+    22.0943,
+    23.7784,
+    25.456
+   ],
+   "speed_mm_s": [
+    0.2766,
+    0.3166,
+    0.3678,
+    0.4675,
+    0.5437
+   ],
+   "liquid_neighbours_within_2h": [
+    10.0,
+    12.0,
+    19.0,
+    24.0,
+    26.0
+   ],
+   "neighbours_not_inside_wall": [
+    1.0,
+    8.0,
+    11.0,
+    20.0,
+    24.0
+   ],
+   "in_film": 274,
+   "above_mid_plane_liquid": 220,
+   "outside_gear_tip_circle": 120,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": [
+    0,
+    118,
+    160,
+    0,
+    0,
+    0,
+    0
+   ],
+   "first_spacing_liquid": 6859,
+   "first_spacing_by_wall": {
+    "x=0": 438,
+    "y=0": 1564,
+    "z=0": 2181,
+    "x=81": 497,
+    "y=70": 0,
+    "z=20": 2179
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.0002,
+    0.2948,
+    0.5719,
+    0.8632,
+    0.9997
+   ],
+   "share_within_0.1dp_of_surface": 0.01048
+  },
+  "frame_1_mid": {
+   "t_s": 3.065929,
+   "liquid": 29820,
+   "inside_housing": 276,
+   "inside_gear": 83,
+   "by_wall": {
+    "x=0": 26,
+    "y=0": 0,
+    "z=0": 125,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 125
+   },
+   "depth_over_dp_p0_10_50_90_100": [
+    0.0012,
+    0.0164,
+    0.0808,
+    0.1108,
+    0.1605
+   ],
+   "height_mm": [
+    14.7511,
+    18.1933,
+    22.2097,
+    23.7981,
+    25.4787
+   ],
+   "speed_mm_s": [
+    0.2805,
+    0.3189,
+    0.372,
+    0.4797,
+    0.6859
+   ],
+   "liquid_neighbours_within_2h": [
+    10.0,
+    12.0,
+    17.5,
+    24.0,
+    26.0
+   ],
+   "neighbours_not_inside_wall": [
+    1.0,
+    8.0,
+    11.0,
+    20.0,
+    24.0
+   ],
+   "in_film": 272,
+   "above_mid_plane_liquid": 262,
+   "outside_gear_tip_circle": 118,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": [
+    0,
+    116,
+    160,
+    0,
+    0,
+    0,
+    0
+   ],
+   "first_spacing_liquid": 6880,
+   "first_spacing_by_wall": {
+    "x=0": 444,
+    "y=0": 1564,
+    "z=0": 2185,
+    "x=81": 495,
+    "y=70": 0,
+    "z=20": 2192
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.0006,
+    0.3023,
+    0.5723,
+    0.8647,
+    1.0
+   ],
+   "share_within_0.1dp_of_surface": 0.0108
+  },
+  "frame_w3": {
+   "t_s": 4.623882113394267,
+   "liquid": 28568,
+   "inside_housing": 341,
+   "inside_gear": 81,
+   "by_wall": {
+    "x=0": 44,
+    "y=0": 0,
+    "z=0": 149,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 148
+   },
+   "depth_over_dp_p0_10_50_90_100": [
+    0.0001,
+    0.0276,
+    0.1774,
+    0.2701,
+    0.3177
+   ],
+   "height_mm": [
+    14.0913,
+    16.7982,
+    21.0461,
+    23.3968,
+    38.2922
+   ],
+   "speed_mm_s": [
+    0.1747,
+    0.2389,
+    0.294,
+    0.4002,
+    1.1445
+   ],
+   "liquid_neighbours_within_2h": [
+    8.0,
+    11.0,
+    19.0,
+    24.0,
+    55.0
+   ],
+   "neighbours_not_inside_wall": [
+    0.0,
+    3.0,
+    10.0,
+    17.0,
+    55.0
+   ],
+   "in_film": 333,
+   "above_mid_plane_liquid": 232,
+   "outside_gear_tip_circle": 149,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": [
+    0,
+    160,
+    180,
+    1,
+    0,
+    0,
+    0
+   ],
+   "first_spacing_liquid": 6279,
+   "first_spacing_by_wall": {
+    "x=0": 380,
+    "y=0": 1511,
+    "z=0": 1966,
+    "x=81": 458,
+    "y=70": 0,
+    "z=20": 1964
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.0001,
+    0.2165,
+    0.5582,
+    0.8577,
+    1.0
+   ],
+   "share_within_0.1dp_of_surface": 0.01666
+  },
+  "frame_2_end": {
+   "t_s": 6.131858,
+   "liquid": 27932,
+   "inside_housing": 520,
+   "inside_gear": 87,
+   "by_wall": {
+    "x=0": 60,
+    "y=0": 0,
+    "z=0": 228,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 232
+   },
+   "depth_over_dp_p0_10_50_90_100": [
+    0.0029,
+    0.0175,
+    0.0934,
+    0.4013,
+    0.4707
+   ],
+   "height_mm": [
+    11.663,
+    15.8545,
+    18.696,
+    23.057,
+    39.8999
+   ],
+   "speed_mm_s": [
+    0.1233,
+    0.1621,
+    0.2988,
+    0.387,
+    2.531
+   ],
+   "liquid_neighbours_within_2h": [
+    5.0,
+    9.0,
+    19.0,
+    24.0,
+    49.0
+   ],
+   "neighbours_not_inside_wall": [
+    0.0,
+    2.0,
+    8.0,
+    16.0,
+    48.0
+   ],
+   "in_film": 487,
+   "above_mid_plane_liquid": 386,
+   "outside_gear_tip_circle": 224,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": [
+    0,
+    319,
+    198,
+    3,
+    0,
+    0,
+    0
+   ],
+   "first_spacing_liquid": 5821,
+   "first_spacing_by_wall": {
+    "x=0": 336,
+    "y=0": 1509,
+    "z=0": 1737,
+    "x=81": 496,
+    "y=70": 0,
+    "z=20": 1743
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.0001,
+    0.2117,
+    0.562,
+    0.8406,
+    1.0
+   ],
+   "share_within_0.1dp_of_surface": 0.01908
+  }
+ },
+ "dp075_fill19_m1": {
+  "frame_0_start": {
+   "t_s": 0.0,
+   "liquid": 66460,
+   "inside_housing": 0,
+   "inside_gear": 0,
+   "by_wall": {
+    "x=0": 0,
+    "y=0": 0,
+    "z=0": 0,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 0
+   },
+   "depth_over_dp_p0_10_50_90_100": null,
+   "height_mm": null,
+   "speed_mm_s": null,
+   "liquid_neighbours_within_2h": null,
+   "neighbours_not_inside_wall": null,
+   "in_film": 0,
+   "above_mid_plane_liquid": 0,
+   "outside_gear_tip_circle": 0,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": null,
+   "first_spacing_liquid": 6600,
+   "first_spacing_by_wall": {
+    "x=0": 650,
+    "y=0": 2782,
+    "z=0": 2568,
+    "x=81": 600,
+    "y=70": 0,
+    "z=20": 0
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5
+   ],
+   "share_within_0.1dp_of_surface": 0.0
+  },
+  "frame_w0": {
+   "t_s": 0.10000985125341919,
+   "liquid": 66460,
+   "inside_housing": 0,
+   "inside_gear": 61,
+   "by_wall": {
+    "x=0": 0,
+    "y=0": 0,
+    "z=0": 0,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 0
+   },
+   "depth_over_dp_p0_10_50_90_100": null,
+   "height_mm": null,
+   "speed_mm_s": null,
+   "liquid_neighbours_within_2h": null,
+   "neighbours_not_inside_wall": null,
+   "in_film": 0,
+   "above_mid_plane_liquid": 0,
+   "outside_gear_tip_circle": 0,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": null,
+   "first_spacing_liquid": 6600,
+   "first_spacing_by_wall": {
+    "x=0": 648,
+    "y=0": 2729,
+    "z=0": 2622,
+    "x=81": 601,
+    "y=70": 0,
+    "z=20": 0
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.3508,
+    0.493,
+    0.5004,
+    0.51,
+    0.5311
+   ],
+   "share_within_0.1dp_of_surface": 0.0
+  },
+  "frame_w1": {
+   "t_s": 1.607968692420275,
+   "liquid": 65712,
+   "inside_housing": 7,
+   "inside_gear": 68,
+   "by_wall": {
+    "x=0": 0,
+    "y=0": 0,
+    "z=0": 7,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 0
+   },
+   "depth_over_dp_p0_10_50_90_100": [
+    0.0083,
+    0.0155,
+    0.0307,
+    0.046,
+    0.0545
+   ],
+   "height_mm": [
+    17.0419,
+    17.087,
+    17.385,
+    18.0619,
+    18.2726
+   ],
+   "speed_mm_s": [
+    0.3069,
+    0.3082,
+    0.363,
+    0.6819,
+    0.8086
+   ],
+   "liquid_neighbours_within_2h": [
+    11.0,
+    11.6,
+    12.0,
+    18.2,
+    20.0
+   ],
+   "neighbours_not_inside_wall": [
+    7.0,
+    8.2,
+    10.0,
+    16.6,
+    19.0
+   ],
+   "in_film": 7,
+   "above_mid_plane_liquid": 5,
+   "outside_gear_tip_circle": 0,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": [
+    0,
+    7,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "first_spacing_liquid": 7880,
+   "first_spacing_by_wall": {
+    "x=0": 659,
+    "y=0": 2704,
+    "z=0": 3026,
+    "x=81": 1141,
+    "y=70": 0,
+    "z=20": 350
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.0034,
+    0.4351,
+    0.5459,
+    0.8441,
+    0.9999
+   ],
+   "share_within_0.1dp_of_surface": 0.00212
+  },
+  "frame_w2": {
+   "t_s": 3.115927533587131,
+   "liquid": 63832,
+   "inside_housing": 190,
+   "inside_gear": 72,
+   "by_wall": {
+    "x=0": 36,
+    "y=0": 0,
+    "z=0": 154,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 0
+   },
+   "depth_over_dp_p0_10_50_90_100": [
+    0.0014,
+    0.0177,
+    0.1056,
+    0.1424,
+    0.2683
+   ],
+   "height_mm": [
+    11.9938,
+    12.0527,
+    16.2297,
+    16.3784,
+    18.8696
+   ],
+   "speed_mm_s": [
+    0.2069,
+    0.2323,
+    0.2584,
+    0.4029,
+    3.343
+   ],
+   "liquid_neighbours_within_2h": [
+    9.0,
+    12.0,
+    16.0,
+    26.0,
+    34.0
+   ],
+   "neighbours_not_inside_wall": [
+    0.0,
+    8.0,
+    9.0,
+    22.0,
+    29.0
+   ],
+   "in_film": 181,
+   "above_mid_plane_liquid": 156,
+   "outside_gear_tip_circle": 110,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": [
+    0,
+    190,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "first_spacing_liquid": 7592,
+   "first_spacing_by_wall": {
+    "x=0": 572,
+    "y=0": 2738,
+    "z=0": 2775,
+    "x=81": 1043,
+    "y=70": 0,
+    "z=20": 464
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.0011,
+    0.42,
+    0.5645,
+    0.8585,
+    0.9999
+   ],
+   "share_within_0.1dp_of_surface": 0.00307
+  },
+  "frame_1_mid": {
+   "t_s": 3.065929,
+   "liquid": 63834,
+   "inside_housing": 175,
+   "inside_gear": 74,
+   "by_wall": {
+    "x=0": 24,
+    "y=0": 0,
+    "z=0": 151,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 0
+   },
+   "depth_over_dp_p0_10_50_90_100": [
+    0.0014,
+    0.0313,
+    0.1034,
+    0.1384,
+    0.2487
+   ],
+   "height_mm": [
+    12.0371,
+    12.1282,
+    16.2449,
+    16.4212,
+    18.9021
+   ],
+   "speed_mm_s": [
+    0.1993,
+    0.2329,
+    0.2605,
+    0.4153,
+    1.2357
+   ],
+   "liquid_neighbours_within_2h": [
+    9.0,
+    12.0,
+    14.0,
+    26.0,
+    37.0
+   ],
+   "neighbours_not_inside_wall": [
+    0.0,
+    8.0,
+    9.0,
+    22.0,
+    31.0
+   ],
+   "in_film": 166,
+   "above_mid_plane_liquid": 124,
+   "outside_gear_tip_circle": 95,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": [
+    0,
+    175,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "first_spacing_liquid": 7633,
+   "first_spacing_by_wall": {
+    "x=0": 586,
+    "y=0": 2744,
+    "z=0": 2783,
+    "x=81": 1058,
+    "y=70": 0,
+    "z=20": 462
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.0006,
+    0.4177,
+    0.5652,
+    0.8626,
+    0.9997
+   ],
+   "share_within_0.1dp_of_surface": 0.00321
+  },
+  "frame_w3": {
+   "t_s": 4.623886374753987,
+   "liquid": 62712,
+   "inside_housing": 246,
+   "inside_gear": 69,
+   "by_wall": {
+    "x=0": 51,
+    "y=0": 0,
+    "z=0": 195,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 0
+   },
+   "depth_over_dp_p0_10_50_90_100": [
+    0.0023,
+    0.0364,
+    0.1975,
+    0.2871,
+    0.5324
+   ],
+   "height_mm": [
+    11.5495,
+    11.6326,
+    14.439,
+    16.1208,
+    20.7054
+   ],
+   "speed_mm_s": [
+    0.1319,
+    0.1765,
+    0.2106,
+    0.2804,
+    1.1452
+   ],
+   "liquid_neighbours_within_2h": [
+    6.0,
+    11.0,
+    19.0,
+    23.0,
+    40.0
+   ],
+   "neighbours_not_inside_wall": [
+    0.0,
+    5.0,
+    11.0,
+    17.0,
+    38.0
+   ],
+   "in_film": 227,
+   "above_mid_plane_liquid": 184,
+   "outside_gear_tip_circle": 151,
+   "deeper_than_half_spacing": 1,
+   "alone": 0,
+   "height_hist_10mm": [
+    0,
+    245,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "first_spacing_liquid": 7363,
+   "first_spacing_by_wall": {
+    "x=0": 525,
+    "y=0": 2702,
+    "z=0": 2641,
+    "x=81": 985,
+    "y=70": 0,
+    "z=20": 510
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.0002,
+    0.408,
+    0.5641,
+    0.837,
+    0.9997
+   ],
+   "share_within_0.1dp_of_surface": 0.0038
+  },
+  "frame_2_end": {
+   "t_s": 6.131858,
+   "liquid": 61897,
+   "inside_housing": 340,
+   "inside_gear": 74,
+   "by_wall": {
+    "x=0": 80,
+    "y=0": 0,
+    "z=0": 260,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 0
+   },
+   "depth_over_dp_p0_10_50_90_100": [
+    0.0014,
+    0.021,
+    0.1733,
+    0.4299,
+    0.6789
+   ],
+   "height_mm": [
+    9.7907,
+    9.9958,
+    12.5166,
+    15.8215,
+    20.7425
+   ],
+   "speed_mm_s": [
+    0.1107,
+    0.1198,
+    0.2019,
+    0.2552,
+    1.0578
+   ],
+   "liquid_neighbours_within_2h": [
+    4.0,
+    9.0,
+    21.0,
+    31.0,
+    39.0
+   ],
+   "neighbours_not_inside_wall": [
+    0.0,
+    2.0,
+    11.0,
+    21.0,
+    33.0
+   ],
+   "in_film": 309,
+   "above_mid_plane_liquid": 227,
+   "outside_gear_tip_circle": 238,
+   "deeper_than_half_spacing": 6,
+   "alone": 0,
+   "height_hist_10mm": [
+    37,
+    302,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "first_spacing_liquid": 7180,
+   "first_spacing_by_wall": {
+    "x=0": 476,
+    "y=0": 2677,
+    "z=0": 2471,
+    "x=81": 1027,
+    "y=70": 0,
+    "z=20": 529
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.0009,
+    0.4111,
+    0.5625,
+    0.8371,
+    0.9998
+   ],
+   "share_within_0.1dp_of_surface": 0.00444
+  }
+ },
+ "dp075_fill27_m1": {
+  "frame_0_start": {
+   "t_s": 0.0,
+   "liquid": 88972,
+   "inside_housing": 0,
+   "inside_gear": 0,
+   "by_wall": {
+    "x=0": 0,
+    "y=0": 0,
+    "z=0": 0,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 0
+   },
+   "depth_over_dp_p0_10_50_90_100": null,
+   "height_mm": null,
+   "speed_mm_s": null,
+   "liquid_neighbours_within_2h": null,
+   "neighbours_not_inside_wall": null,
+   "in_film": 0,
+   "above_mid_plane_liquid": 0,
+   "outside_gear_tip_circle": 0,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": null,
+   "first_spacing_liquid": 8338,
+   "first_spacing_by_wall": {
+    "x=0": 936,
+    "y=0": 2782,
+    "z=0": 3745,
+    "x=81": 875,
+    "y=70": 0,
+    "z=20": 0
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5
+   ],
+   "share_within_0.1dp_of_surface": 0.0
+  },
+  "frame_w0": {
+   "t_s": 0.10000985125341919,
+   "liquid": 88972,
+   "inside_housing": 0,
+   "inside_gear": 91,
+   "by_wall": {
+    "x=0": 0,
+    "y=0": 0,
+    "z=0": 0,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 0
+   },
+   "depth_over_dp_p0_10_50_90_100": null,
+   "height_mm": null,
+   "speed_mm_s": null,
+   "liquid_neighbours_within_2h": null,
+   "neighbours_not_inside_wall": null,
+   "in_film": 0,
+   "above_mid_plane_liquid": 0,
+   "outside_gear_tip_circle": 0,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": null,
+   "first_spacing_liquid": 8371,
+   "first_spacing_by_wall": {
+    "x=0": 932,
+    "y=0": 2728,
+    "z=0": 3823,
+    "x=81": 875,
+    "y=70": 0,
+    "z=20": 13
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.3233,
+    0.4926,
+    0.5006,
+    0.5104,
+    0.9996
+   ],
+   "share_within_0.1dp_of_surface": 0.0
+  },
+  "frame_w1": {
+   "t_s": 1.607968692420275,
+   "liquid": 72601,
+   "inside_housing": 2,
+   "inside_gear": 118,
+   "by_wall": {
+    "x=0": 0,
+    "y=0": 0,
+    "z=0": 2,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 0
+   },
+   "depth_over_dp_p0_10_50_90_100": [
+    0.0024,
+    0.0025,
+    0.0031,
+    0.0037,
+    0.0039
+   ],
+   "height_mm": [
+    25.555,
+    25.5743,
+    25.6512,
+    25.7282,
+    25.7475
+   ],
+   "speed_mm_s": [
+    0.313,
+    0.3156,
+    0.3261,
+    0.3367,
+    0.3393
+   ],
+   "liquid_neighbours_within_2h": [
+    12.0,
+    12.2,
+    13.0,
+    13.8,
+    14.0
+   ],
+   "neighbours_not_inside_wall": [
+    11.0,
+    11.2,
+    12.0,
+    12.8,
+    13.0
+   ],
+   "in_film": 2,
+   "above_mid_plane_liquid": 1,
+   "outside_gear_tip_circle": 0,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": [
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "first_spacing_liquid": 9583,
+   "first_spacing_by_wall": {
+    "x=0": 965,
+    "y=0": 2688,
+    "z=0": 4386,
+    "x=81": 1022,
+    "y=70": 0,
+    "z=20": 522
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.0073,
+    0.4045,
+    0.5424,
+    0.8594,
+    1.0
+   ],
+   "share_within_0.1dp_of_surface": 0.00215
+  },
+  "frame_w2": {
+   "t_s": 3.115927533587131,
+   "liquid": 67975,
+   "inside_housing": 204,
+   "inside_gear": 152,
+   "by_wall": {
+    "x=0": 27,
+    "y=0": 0,
+    "z=0": 177,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 0
+   },
+   "depth_over_dp_p0_10_50_90_100": [
+    0.0001,
+    0.0125,
+    0.0782,
+    0.1178,
+    0.1601
+   ],
+   "height_mm": [
+    20.0056,
+    20.3026,
+    22.8671,
+    24.6503,
+    28.4407
+   ],
+   "speed_mm_s": [
+    0.2082,
+    0.2354,
+    0.276,
+    0.3789,
+    0.6038
+   ],
+   "liquid_neighbours_within_2h": [
+    9.0,
+    12.0,
+    20.5,
+    25.0,
+    29.0
+   ],
+   "neighbours_not_inside_wall": [
+    1.0,
+    8.0,
+    12.0,
+    20.0,
+    25.0
+   ],
+   "in_film": 192,
+   "above_mid_plane_liquid": 137,
+   "outside_gear_tip_circle": 98,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": [
+    0,
+    0,
+    204,
+    0,
+    0,
+    0,
+    0
+   ],
+   "first_spacing_liquid": 9385,
+   "first_spacing_by_wall": {
+    "x=0": 872,
+    "y=0": 2686,
+    "z=0": 4072,
+    "x=81": 973,
+    "y=70": 0,
+    "z=20": 782
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.0009,
+    0.3483,
+    0.5711,
+    0.8804,
+    0.9995
+   ],
+   "share_within_0.1dp_of_surface": 0.00328
+  },
+  "frame_1_mid": {
+   "t_s": 3.065929,
+   "liquid": 67979,
+   "inside_housing": 199,
+   "inside_gear": 153,
+   "by_wall": {
+    "x=0": 26,
+    "y=0": 0,
+    "z=0": 173,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 0
+   },
+   "depth_over_dp_p0_10_50_90_100": [
+    0.0013,
+    0.0114,
+    0.0756,
+    0.1129,
+    0.1547
+   ],
+   "height_mm": [
+    20.0213,
+    20.3155,
+    23.2097,
+    24.6741,
+    28.4601
+   ],
+   "speed_mm_s": [
+    0.2096,
+    0.2393,
+    0.278,
+    0.3856,
+    0.4677
+   ],
+   "liquid_neighbours_within_2h": [
+    10.0,
+    12.0,
+    21.0,
+    25.0,
+    29.0
+   ],
+   "neighbours_not_inside_wall": [
+    2.0,
+    8.0,
+    12.0,
+    20.0,
+    25.0
+   ],
+   "in_film": 188,
+   "above_mid_plane_liquid": 145,
+   "outside_gear_tip_circle": 95,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": [
+    0,
+    0,
+    199,
+    0,
+    0,
+    0,
+    0
+   ],
+   "first_spacing_liquid": 9393,
+   "first_spacing_by_wall": {
+    "x=0": 875,
+    "y=0": 2684,
+    "z=0": 4089,
+    "x=81": 972,
+    "y=70": 0,
+    "z=20": 773
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.0001,
+    0.3495,
+    0.5711,
+    0.8798,
+    0.9998
+   ],
+   "share_within_0.1dp_of_surface": 0.00344
+  },
+  "frame_w3": {
+   "t_s": 4.623886374753987,
+   "liquid": 65573,
+   "inside_housing": 253,
+   "inside_gear": 182,
+   "by_wall": {
+    "x=0": 39,
+    "y=0": 0,
+    "z=0": 214,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 0
+   },
+   "depth_over_dp_p0_10_50_90_100": [
+    0.0026,
+    0.024,
+    0.1664,
+    0.2696,
+    0.3204
+   ],
+   "height_mm": [
+    12.0144,
+    19.6255,
+    22.639,
+    24.5579,
+    31.9453
+   ],
+   "speed_mm_s": [
+    0.1305,
+    0.1769,
+    0.2274,
+    0.3075,
+    0.9778
+   ],
+   "liquid_neighbours_within_2h": [
+    8.0,
+    11.0,
+    20.0,
+    23.0,
+    65.0
+   ],
+   "neighbours_not_inside_wall": [
+    0.0,
+    4.0,
+    11.0,
+    18.0,
+    63.0
+   ],
+   "in_film": 236,
+   "above_mid_plane_liquid": 166,
+   "outside_gear_tip_circle": 106,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": [
+    0,
+    71,
+    179,
+    3,
+    0,
+    0,
+    0
+   ],
+   "first_spacing_liquid": 9241,
+   "first_spacing_by_wall": {
+    "x=0": 799,
+    "y=0": 2658,
+    "z=0": 3840,
+    "x=81": 928,
+    "y=70": 0,
+    "z=20": 1016
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.0002,
+    0.3011,
+    0.5727,
+    0.8862,
+    0.9999
+   ],
+   "share_within_0.1dp_of_surface": 0.00532
+  },
+  "frame_2_end": {
+   "t_s": 6.131858,
+   "liquid": 64447,
+   "inside_housing": 330,
+   "inside_gear": 207,
+   "by_wall": {
+    "x=0": 65,
+    "y=0": 0,
+    "z=0": 265,
+    "x=81": 0,
+    "y=70": 0,
+    "z=20": 0
+   },
+   "depth_over_dp_p0_10_50_90_100": [
+    0.0001,
+    0.0224,
+    0.1531,
+    0.4091,
+    0.4753
+   ],
+   "height_mm": [
+    10.8732,
+    18.7548,
+    21.9361,
+    24.4905,
+    40.6596
+   ],
+   "speed_mm_s": [
+    0.1096,
+    0.1198,
+    0.2072,
+    0.287,
+    0.9391
+   ],
+   "liquid_neighbours_within_2h": [
+    1.0,
+    9.0,
+    18.0,
+    23.0,
+    48.0
+   ],
+   "neighbours_not_inside_wall": [
+    0.0,
+    2.0,
+    9.0,
+    17.0,
+    47.0
+   ],
+   "in_film": 296,
+   "above_mid_plane_liquid": 223,
+   "outside_gear_tip_circle": 164,
+   "deeper_than_half_spacing": 0,
+   "alone": 0,
+   "height_hist_10mm": [
+    0,
+    133,
+    192,
+    4,
+    1,
+    0,
+    0
+   ],
+   "first_spacing_liquid": 8969,
+   "first_spacing_by_wall": {
+    "x=0": 742,
+    "y=0": 2632,
+    "z=0": 3544,
+    "x=81": 969,
+    "y=70": 0,
+    "z=20": 1082
+   },
+   "gap_to_wall_over_dp_first_spacing": [
+    0.0009,
+    0.2815,
+    0.5625,
+    0.8843,
+    0.9999
+   ],
+   "share_within_0.1dp_of_surface": 0.0067
+  }
+ }
+}

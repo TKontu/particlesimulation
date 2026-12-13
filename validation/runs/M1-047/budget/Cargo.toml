@@ -1,0 +1,16 @@
+# M1-047 evidence tool, not part of the product: runs a dam_break case with the library and adds up, per particle, what moves density and spacing apart.
+[package]
+name = "m1047-budget"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "m1047-budget"
+path = "main.rs"
+
+[dependencies]
+particlesimulation = { path = "../../../../crates/particlesimulation" }
+serde_json = "1"
+
+[workspace]
