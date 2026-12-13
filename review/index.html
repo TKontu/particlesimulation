@@ -18,6 +18,20 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-066-splash-verdict">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Tool and plan (<a href="https://github.com/TKontu/particlesimulation/pull/143">PR #143</a>) · <a href="#r25-m1-066-splash-verdict">Entry link</a></small>
+      <h2>The splash runs can now be judged (M1-066): the program is fixed before any flow is known</h2>
+      <p>What changed: the rules for comparing the splash case with the measured flow existed, but no program applied them. Now one command reads the run records and answers &ldquo;agrees&rdquo;, &ldquo;does not agree&rdquo; or &ldquo;cannot be told&rdquo;. A run plan says how to start, watch and resume the long runs. Nothing was simulated, and no flow of the splash case was computed.</p>
+      <ul>
+        <li><strong>Tested on made-up records</strong> with answers worked out by hand: 33 tests. We broke the program in 60 places, one at a time, and the tests caught all 60.</li>
+        <li><strong>A missing, stopped, unsteady or leaking run never gives &ldquo;agrees&rdquo;.</strong></li>
+        <li><strong>The nine stored 4&nbsp;mm records</strong> are read and do not count: they end long before 3&nbsp;s. The resumed runs read the same as the one that never stopped.</li>
+        <li><strong>One test of the rules cannot be built:</strong> the other housing size at 3&nbsp;mm. The window then lies too close to the ceiling, and the solver refuses the case.</li>
+      </ul>
+      <p>LLM-built, not expert-reviewed. Device time in the plan is an estimate: 63 to 105&nbsp;hours for the three spacings.</p>
+      <p><strong>Next:</strong> the scheme settings are still blank in the plan; they follow from M1-065. Feedback wanted: may the housing test run at 2&nbsp;mm instead (16 to 26&nbsp;hours)? Without a decision, the answer can only be &ldquo;cannot be told&rdquo; when the tests run at 3&nbsp;mm.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/a51daa99a0a741e1baa55a43207e0773d78cc182/validation/runs/M1-035/NOTES.md">notes and open points</a>, <a href="https://github.com/TKontu/particlesimulation/blob/a51daa99a0a741e1baa55a43207e0773d78cc182/validation/runs/M1-035/RUNPLAN.md">run plan</a>, <a href="https://github.com/TKontu/particlesimulation/blob/a51daa99a0a741e1baa55a43207e0773d78cc182/validation/runs/M1-035/verdict.py">program</a>, <a href="https://github.com/TKontu/particlesimulation/blob/a51daa99a0a741e1baa55a43207e0773d78cc182/validation/runs/M1-035/stored_4mm.json">stored 4&nbsp;mm records, read</a>.</p>
+    </article>
     <article id="r25-m1-063-save-resume">
       <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/139">PR #139</a>) · <a href="#r25-m1-063-save-resume">Entry link</a></small>
       <h2>A splash run can be stopped and resumed (M1-063): the same numbers, bit for bit</h2>
