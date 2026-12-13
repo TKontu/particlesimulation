@@ -62,3 +62,4 @@ outside the band at 2 mm too, spacing is not shown to be enough.
   - **A prediction, an extra check without a role in the verdict.** With the limiter the oil at 4 mm ends 6.8 mm (1.7 spacings) from the disk, with nothing in between. `wall_push.py`
     gives a cause: for a sliding wall the limited term acts only on approaching pairs, so it also pushes the oil away from the wall. The push is fixed in spacings.
     At 2 mm the nearest oil should then end 1.5 to 2 spacings (3 to 4 mm) from the disk. Nearer than 1 spacing would refute this.
+- 2026-12-13, after all runs: the ring at 0.5 mm was not finished (opt-in) and not started (default), for lack of device time. No rule is changed.

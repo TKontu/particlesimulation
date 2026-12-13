@@ -7,7 +7,6 @@ bin=$1 cases=$2 raw=$3; shift 3
 for c in "$@"; do
   mkdir -p "$raw/${c%/*}"
   frames=(); [[ $c == splash/* ]] && frames=(--frames "$raw/$c")
-  t0=$(date +%s.%N)
   "$bin" run "$cases/$c.json" --out "$raw/$c.json" "${frames[@]}" > "$raw/$c.log" 2>&1
-  echo "$c exit $? wall_s $(echo "$(date +%s.%N) - $t0" | bc)" | tee -a "$raw/runs.log"
+  echo "$c exit $?" | tee -a "$raw/runs.log"
 done
