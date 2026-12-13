@@ -124,6 +124,14 @@ pub struct WcsphParams {
     /// earlier case unchanged. Remove the option, or make it the only order, when a recorded scheme decision (M1-032)
     /// settles the time integration.
     pub density_rate_from_new_velocity: bool,
+    /// Density reset (M1-064, decision 0013): at the start of step 0, N, 2 N, .. the density of every liquid particle becomes the larger
+    /// of the kernel sum over the particle positions, walls included, and the rest density ([`reset_density`], `ps_density_reset`);
+    /// in between it follows its rate. Reference: the free-surface density summation of SPHinXsys (commit 64d6069f), which does it
+    /// once per advection step 0.25 h / U; N is that over the time step, with U the fastest speed expected (here fixed, there found
+    /// anew each time). Suction lasts at most N steps where there is little liquid, and liquid crowded into a wall gets pressure.
+    /// 0 (default) is off and keeps every earlier case unchanged. Remove the option, or make it the default, when a recorded scheme
+    /// decision (M1-032) settles the density treatment; remove it too if M1-035 runs on another rule.
+    pub density_reset_interval_steps: u32,
     /// Exception to `wall_density_prescribed_velocity` (M1-055): a wall pair closer than this many particle spacings and
     /// still closing keeps the ghost velocity in the density rate, so liquid drifting into a wall builds up pressure sooner
     /// ([`wall_density_velocity_near`]). 0 (default) is off and keeps every earlier case unchanged; > 0 is refused without
@@ -314,6 +322,7 @@ impl Default for WcsphParams {
             tensile_pressure_floor_pa: None,
             wall_density_prescribed_velocity: false,
             density_rate_from_new_velocity: false,
+            density_reset_interval_steps: 0,
             wall_density_ghost_within_spacings: 0.0,
             wall_dissipation_normal_only: false,
         }
@@ -373,6 +382,27 @@ pub fn wendland_dw(r: f64, h: f64) -> f64 {
     let t = 1.0 - 0.5 * q;
     wendland_alpha(h) / h * (-5.0 * q) * t.powi(3)
 }
+
+/// Kernel sum of a full cubic lattice of spacing `dp`, the particle itself included [1/m^3]: the number density that stands for rest
+/// density in [`reset_density`]. About 1 / dp^3, not exactly.
+pub fn lattice_number_density(dp: f64, h: f64) -> f64 {
+    let m = (2.0 * h / dp).floor() as i32 + 1;
+    let line = || -m..=m;
+    line().flat_map(|i| line().flat_map(move |j| line().map(move |k| ((i * i + j * j + k * k) as f64).sqrt() * dp))).map(|r| wendland(r, h)).sum()
+}
+
+/// Density of one liquid particle after a reset (host oracle of `ps_density_reset`, M1-064):
+/// max(rho0, rho0 / sigma0 (W(0) + sum_f W + sum_w W V_w rho0 / m)), sigma0 = [`lattice_number_density`] at the liquid's own spacing
+/// (m / rho0)^(1/3). `fluid`, `walls`: distances to the other liquid and to the wall particles.
+pub fn reset_density(fluid: &[f64], walls: &[f64], mass: f64, v_wall: f64, h: f64, rho0: f64) -> f64 {
+    let sum = |d: &[f64]| d.iter().map(|r| wendland(*r, h)).sum::<f64>();
+    let sigma = wendland(0.0, h) + sum(fluid) + sum(walls) * v_wall * rho0 / mass;
+    (rho0 * sigma / lattice_number_density((mass / rho0).cbrt(), h)).max(rho0)
+}
+
+/// Whether the step after `steps_done` steps starts with a density reset. It depends on the step count alone, so a run continued from
+/// a saved state needs nothing more.
+pub fn density_reset_due(interval_steps: u32, steps_done: u64) -> bool { interval_steps > 0 && steps_done % interval_steps as u64 == 0 }
 
 /// Linear (Tait gamma = 1) equation of state, zero background pressure.
 pub fn eos_pressure(rho: f64, rho0: f64, c0: f64) -> f64 { c0 * c0 * (rho - rho0) }
@@ -659,6 +689,7 @@ pub struct Solver {
     f_rates_bodies: CudaFunction,
     f_density_rate: CudaFunction,
     f_kick: CudaFunction,
+    f_reset: CudaFunction,
     f_int: CudaFunction,
     f_kin: CudaFunction,
     f_shift: CudaFunction,
@@ -908,6 +939,7 @@ impl Solver {
             f_rates_bodies: module.load_function(match prm.precision { Precision::F64 => "ps_wcsph_rates_bodies", Precision::F32 => "ps_wcsph_rates_bodies_f32" })?,
             f_density_rate: module.load_function(match prm.precision { Precision::F64 => "ps_wcsph_density_rate", Precision::F32 => "ps_wcsph_density_rate_f32" })?,
             f_kick: module.load_function("ps_wcsph_kick")?,
+            f_reset: module.load_function(match prm.precision { Precision::F64 => "ps_density_reset", Precision::F32 => "ps_density_reset_f32" })?,
             f_int: module.load_function("ps_wcsph_integrate")?,
             f_kin: module.load_function("ps_wall_kinematics")?,
             f_shift: module.load_function("ps_particle_shift")?,
@@ -1014,7 +1046,7 @@ impl Solver {
     }
 
     /// Advance one step: moving-wall kinematics at the step start time t (pose and velocity of each
-    /// moving wall group), neighbour rebuild on the live buffers, rates, kick-drift (with
+    /// moving wall group), neighbour rebuild on the live buffers, density reset if due ([`density_reset_due`]), rates, kick-drift (with
     /// `density_rate_from_new_velocity`: rates, kick, density rate again, density and drift). Returns max |u| over the fluid
     /// across the steps since the previous guard readback, read on the steps where [`Solver::guard_due`]
     /// holds; on other steps it returns the value of the last readback. With `guard_interval_steps` = 1 this is
@@ -1064,6 +1096,8 @@ impl Solver {
         self.search.update_timed(gpu, &self.particles, Some(&mut self.timers))?;
         let c0 = self.d.c0_m_s;
         let (dt, damp) = (self.d.dt_s, self.damping_factor());
+        // M1-064: on the new lists and before anything reads the density, so forces, loads and both rates of this step see the reset.
+        if density_reset_due(self.prm.density_reset_interval_steps, self.steps_done) { self.launch_density_reset(gpu)?; }
         self.launch_ghost_velocity(gpu)?;
         if self.prm.wall_pressure == WallPressure::Adami && nw > 0 { self.launch_wall_pressure(gpu)?; }
         let collect = self.collector.as_ref().is_some_and(|c| c.active);
@@ -1195,6 +1229,35 @@ impl Solver {
             b.launch(cfg(nw))?;
         }
         Ok(())
+    }
+
+    /// Density reset of the active liquid from the current positions and neighbour lists, in place (`ps_density_reset`, M1-064).
+    fn launch_density_reset(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        let n = self.n_fluid;
+        let (h, m, rho0) = (self.d.h_m, self.d.particle_mass_kg, self.rho0);
+        let (alpha, sigma0, wall_weight) = (wendland_alpha(h), lattice_number_density((m / rho0).cbrt(), h), self.d.wall_volume_m3 * rho0 / m);
+        let max_nb = self.search.max_neighbours;
+        let pooled: i32 = self.search.pool_entries().is_some().into();
+        let p = &self.particles;
+        // SAFETY: argument order/types match ps_density_reset; rho/removed hold n_fluid entries, positions and neighbour lists
+        // cover fluid + wall ids.
+        unsafe {
+            let mut b = gpu.stream.launch_builder(&self.f_reset);
+            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb)
+                .arg(&h).arg(&alpha).arg(&self.period_z).arg(&rho0).arg(&sigma0).arg(&wall_weight).arg(&self.removed).arg(&mut self.rho);
+            b.launch(cfg(n))?;
+        }
+        Ok(())
+    }
+
+    /// Densities after a reset of the current state (verification, tests/density_reset.rs): rebuilds the neighbour lists, resets and
+    /// reads back. No time advance.
+    pub fn density_reset_preview(&mut self, gpu: &Gpu) -> Result<Vec<f64>, DynErr> {
+        self.search.update(gpu, &self.particles)?;
+        self.launch_density_reset(gpu)?;
+        let mut v = gpu.stream.clone_dtoh(&self.rho)?;
+        v.truncate(self.n_fluid as usize);
+        Ok(v)
     }
 
     /// One launch of the rates kernel (accelerations into ax/ay/az, density rate into drho; [`RatesPass`]).

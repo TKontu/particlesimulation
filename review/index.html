@@ -18,6 +18,24 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-064-density-reset">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/151">PR #151</a>) · <a href="#r25-m1-064-density-reset">Entry link</a></small>
+      <h2>Density reset, as in SPHinXsys (M1-064): the 2&nbsp;mm splash run still stops, and oil still gets into walls</h2>
+      <p>What changed since the last splash result (M1-065, <a href="https://github.com/TKontu/particlesimulation/pull/141">PR #141</a>): a new option sets the density back to what the particle positions give, every 13 steps, as the reference code SPHinXsys does. We hoped it would end the stop at 0.16&nbsp;s and push oil out of walls. The limits were committed before the runs.</p>
+      <p><strong>The long splash runs (M1-035) cannot start.</strong> The 2&nbsp;mm run stopped at 0.165&nbsp;s of 0.30&nbsp;s; without the reset it stopped at 0.162&nbsp;s.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/8f98e28bcb399d9da5f3f63a55348dba209073ec/validation/runs/M1-064/splash.png" alt="Cut through the disk at 150 ms, 2 mm, without and with the density reset, coloured by pressure. Both look alike: the rim is bare where it enters the bath, and oil with strong suction rides up behind it" style="max-width:100%;width:1000px">
+      <ul>
+        <li><strong>Oil on the disk:</strong> 43&nbsp;% of the rim below the oil level is covered (39&nbsp;% without). The limit is 50&nbsp;%. The torque is the same, 0.17&nbsp;N&nbsp;m.</li>
+        <li><strong>Oil in walls:</strong> still up to one particle spacing deep. The limit is half a spacing.</li>
+        <li><strong>Why it does not help:</strong> the suction is back within three steps of a reset.</li>
+        <li><strong>The bath is calmer:</strong> its pressure noise is 2.5 to 4 times smaller. We had feared the opposite.</li>
+        <li><strong>Jet on a plate (5&nbsp;mm):</strong> with the reset and the new update order at most 29 particles are in the plate, against 93 with the same wall rule alone. But the force on the plate is 9&nbsp;% too low.</li>
+        <li><strong>A correction:</strong> M1-062 and M1-065 read their 4&nbsp;mm runs with the wrong disk centre. In M1-065, 40&nbsp;% of the dipped rim was covered at 4&nbsp;mm, not 12&nbsp;%. The 2&nbsp;mm results, which decided, are right.</li>
+      </ul>
+      <p>One run per setting, LLM-built, RTX A2000, solver code at 72f4955. No flow is compared with the measured one.</p>
+      <p><strong>Next, proposed:</strong> allow suction only where there is enough oil around a particle, checked in every step. The leak into walls needs its own item. Feedback wanted: should the leak be repaired first, or in parallel?</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/8f98e28bcb399d9da5f3f63a55348dba209073ec/validation/runs/M1-064/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/8f98e28bcb399d9da5f3f63a55348dba209073ec/validation/runs/M1-064/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/8f98e28bcb399d9da5f3f63a55348dba209073ec/validation/runs/M1-064/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/8f98e28bcb399d9da5f3f63a55348dba209073ec/validation/runs/M1-064/contact.png">curves over time</a>.</p>
+    </article>
     <article id="r25-m1-067-housing-walls">
       <small><time datetime="2026-12-13">13 Dec 2026</time> · Tool (<a href="https://github.com/TKontu/particlesimulation/pull/147">PR #147</a>) · <a href="#r25-m1-067-housing-walls">Entry link</a></small>
       <h2>Oil that sinks into the housing walls is now seen (M1-067)</h2>
