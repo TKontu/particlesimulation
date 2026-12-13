@@ -1,0 +1,93 @@
+{
+ "made_by": "LLM-built (R25/A29); chosen after the counts were read; changes no word",
+ "runs": {
+  "jet_off": {
+   "particles": 82,
+   "first_ms": 346,
+   "speed_into_the_plate_m_s_p0_10_50_90_100": [
+    0.015,
+    0.028,
+    0.054,
+    0.083,
+    0.116
+   ],
+   "speed_along_the_plate_m_s": [
+    0.068,
+    0.1,
+    0.121,
+    0.141,
+    0.152
+   ],
+   "density_over_rest_minus_1": [
+    -0.00084,
+    -0.00058,
+    -0.00024,
+    2e-05,
+    8e-05
+   ],
+   "distance_from_axis_mm": [
+    231.0,
+    246.0,
+    271.0,
+    299.0,
+    326.0
+   ],
+   "share_with_density_at_or_below_rest": 0.805,
+   "slow_liquid_0.96s_particles_per_lattice_site": {
+    "beyond_plate": 26,
+    "0-1_spacings": 0.702,
+    "1-2_spacings": 0.981,
+    "2-4_spacings": 0.92,
+    "4-8_spacings": 0.952
+   },
+   "median_speed_along_plate_m_s": {
+    "0-1_spacings": 0.509,
+    "4-8_spacings": 2.713
+   }
+  },
+  "jet_on": {
+   "particles": 273,
+   "first_ms": 214,
+   "speed_into_the_plate_m_s_p0_10_50_90_100": [
+    0.024,
+    0.071,
+    0.142,
+    0.213,
+    0.278
+   ],
+   "speed_along_the_plate_m_s": [
+    0.085,
+    0.116,
+    0.152,
+    0.205,
+    0.25
+   ],
+   "density_over_rest_minus_1": [
+    -0.00139,
+    -0.00056,
+    -4e-05,
+    0.0002,
+    0.00059
+   ],
+   "distance_from_axis_mm": [
+    106.0,
+    145.0,
+    187.0,
+    252.0,
+    343.0
+   ],
+   "share_with_density_at_or_below_rest": 0.586,
+   "slow_liquid_0.96s_particles_per_lattice_site": {
+    "beyond_plate": 89,
+    "0-1_spacings": 0.59,
+    "1-2_spacings": 1.019,
+    "2-4_spacings": 0.907,
+    "4-8_spacings": 0.952
+   },
+   "median_speed_along_plate_m_s": {
+    "0-1_spacings": 0.553,
+    "4-8_spacings": 2.714
+   }
+  }
+ }
+}
