@@ -73,3 +73,9 @@ No change of speed limit, sound speed, time step or anything else.
 More oil at the window is no reason to choose a setting.
 
 ## Notes added later
+
+- 2026-12-13, after all runs. No rule above is changed, and the verdict in `summary.json` follows them as written.
+  - **The limit of 1.5 times the filled share could not be reached by a run that stops early.** When `both_off` stopped at 2 mm the base was still 75 % filled, so even a full layer gives 1.34. The rule was
+    written for the thin contact at full speed (13 %), which no 2 mm run without the tensile floor lived to see.
+  - For a run stopped before 0.10 s the pressure figures cover its last 10 ms, as for the torque. The rules did not say so.
+  - Everything in `summary.json` under `added_after_the_first_runs` was chosen after seeing runs and has no role in the verdict.
