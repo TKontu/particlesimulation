@@ -151,11 +151,17 @@ impl TankDrainCase {
     pub fn tank_area_m2(&self) -> f64 { self.tank_size_m[0] * self.tank_size_m[3 - self.vertical()] }
     pub fn supply_m3_s(&self) -> f64 { self.emitters.iter().map(|e| e.flow_m3_s).sum() }
 
-    /// Speed scale: free fall over the tank height (with a slot: down to the sink plane), or the fastest emitter.
+    /// Speed scale at the lowest point: free fall from the tank top (with a slot: down to the sink plane), or liquid that leaves an
+    /// emitter at v_e and falls from its highest emitting point, v² = v_e² + 2 g h (M1-061). Energy has no direction: a jet that points
+    /// up or sideways arrives with the same speed, so the rule is the same for every emitter normal.
     pub fn speed_scale(&self) -> f64 {
+        let (up, two_g) = (self.vertical(), 2.0 * self.wcsph.gravity_m_s2);
         let low = if self.slot.is_some() { self.outlets[0].centre_m[1] } else { self.head_reference_z_m.min(0.0) };
-        let fall = (2.0 * self.wcsph.gravity_m_s2 * (self.tank_size_m[self.vertical()] - low)).sqrt();
-        self.emitters.iter().filter_map(|e| e.speed(self.spacing_m).ok()).fold(fall, f64::max)
+        let fall = two_g * (self.tank_size_m[up] - low);
+        self.emitters.iter().filter_map(|e| {
+            let top = e.points(self.spacing_m).ok()?.iter().map(|p| p[up]).fold(f64::MIN, f64::max);
+            Some(e.speed(self.spacing_m).ok()?.powi(2) + two_g * (top - low).max(0.0))
+        }).fold(fall, f64::max).sqrt()
     }
 
     /// Time step from acoustic (u_max = 0.1 c0), viscous and body-force criteria (as gear_sump).
@@ -573,6 +579,27 @@ mod tests {
             let xmax = st.walls.iter().chain(&st.fluid).map(|p| p[0]).fold(f64::MIN, f64::max);
             assert!(st.domain.max[0] - xmax >= PARK_PAD_CELLS * d.support_m);
         }
+    }
+
+    #[test]
+    fn speed_scale_adds_the_fall_to_the_emitter_speed() {
+        // 160 mL/s through 12 x 12 mm, 96 mm above the outlet plane: v^2 = v_e^2 + 2 g h.
+        let mut c = bundled("tank_drain_flood.json");
+        let (g, ve) = (c.wcsph.gravity_m_s2, 1.6e-4 / 1.44e-4);
+        let want = (ve * ve + 2.0 * g * 0.096f64).sqrt();
+        assert!((c.speed_scale() - want).abs() < 1e-12 && want > 1.76, "{} {want}", c.speed_scale());
+        c.derive().unwrap();
+        c.sound_speed_m_s = 15.0;
+        assert!(c.derive().is_err());
+        c.sound_speed_m_s = 18.0;
+        // The speed at the lowest point does not depend on the direction: up and sideways give the same, from the highest emitting point.
+        c.emitters[0].normal = [0.0, 0.0, 1.0];
+        assert!((c.speed_scale() - want).abs() < 1e-12);
+        (c.emitters[0].normal, c.emitters[0].axis_u, c.emitters[0].centre_m[2]) = ([1.0, 0.0, 0.0], [0.0, 1.0, 0.0], 0.085);
+        assert!((c.speed_scale() - want).abs() < 1e-12); // highest lattice row 5 mm above the centre, height 0.096 as before
+        // A slow emitter: free fall from the tank top stays the larger one.
+        let slow = bundled("tank_drain_q55.json");
+        assert!((slow.speed_scale() - (2.0 * g * 0.106f64).sqrt()).abs() < 1e-12);
     }
 
     /// Slot tank (M1-033): 20 mm slot, 5 or 10 particles across, 12 mm floor, sink at y = -40 mm.
