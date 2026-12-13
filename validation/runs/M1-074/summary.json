@@ -1,0 +1,411 @@
+{
+ "note": "LLM-built (M1-074 step 1), not expert-reviewed. Rules: RULES.md. One run per setup; DualSPHysics values of the M1-059 setups are the stored ones, its ring was run here.",
+ "met": {
+  "1 still water": true,
+  "2a one_between": true,
+  "2a layer": true,
+  "2b lattice": true,
+  "2b 10 %, seed 1": true,
+  "5 alone 0.2": true,
+  "5 alone 1.0": true,
+  "5 alone 2.0": true,
+  "5 in liquid 0.2": true,
+  "5 in liquid 1.0": true,
+  "5 in liquid 2.0": true,
+  "ring 4 mm": false,
+  "ring 2 mm": false
+ },
+ "still_water": {
+  "pressure_errors": [
+   0.00864,
+   0.00805,
+   0.00989
+  ],
+  "fastest_at_the_end_m_s": 0.00726,
+  "limit_m_s": 0.009905,
+  "without_damping_1_to_1_5_s": {
+   "samples": 68,
+   "largest_m_s": 0.00961,
+   "mean_m_s": 0.00764,
+   "share_above_the_limit": 0.0
+  },
+  "default_settings_m1_001_fastest_at_the_end_m_s": 3.26e-05,
+  "met": true,
+  "scheme_profile_in_the_record": "dualsphysics_like",
+  "wall_time_s": 567.0
+ },
+ "setups_of_m1_059": {
+  "2a one_between": {
+   "ours": {
+    "pushed out": false,
+    "out at [ms]": null,
+    "height at the end": -0.1201,
+    "highest": -0.1201,
+    "end [ms]": 30.0,
+    "liquid in walls at the end": 1,
+    "most liquid in walls": 1,
+    "fastest [m/s]": 0.08302
+   },
+   "dualsphysics": {
+    "pushed out": false,
+    "out at [ms]": null,
+    "height at the end": -0.1935,
+    "highest": -0.1935,
+    "end [ms]": 30.0,
+    "liquid in walls at the end": 1,
+    "most liquid in walls": 1,
+    "fastest [m/s]": 0.08778
+   },
+   "stopped": null,
+   "same_outcome": true,
+   "equal": false,
+   "met": true
+  },
+  "2a layer": {
+   "ours": {
+    "pushed out": false,
+    "out at [ms]": null,
+    "height at the end": 0.121,
+    "highest": 0.121,
+    "end [ms]": 30.0,
+    "liquid in walls at the end": 12,
+    "most liquid in walls": 100,
+    "fastest [m/s]": 0.2637
+   },
+   "dualsphysics": {
+    "pushed out": false,
+    "out at [ms]": null,
+    "height at the end": -0.008203,
+    "highest": -0.008203,
+    "end [ms]": 30.02,
+    "liquid in walls at the end": 56,
+    "most liquid in walls": 100,
+    "fastest [m/s]": 0.511
+   },
+   "stopped": null,
+   "same_outcome": true,
+   "equal": false,
+   "met": true
+  },
+  "2b lattice": {
+   "ours": {
+    "false pressure of the lowest layer [Pa]": 4.857,
+    "floor force over weight": 1.0,
+    "its swing (std)": 0.00468,
+    "most liquid in walls": 0,
+    "fastest after 0.05 s [m/s]": 0.06909
+   },
+   "dualsphysics": {
+    "false pressure of the lowest layer [Pa]": 0.7119,
+    "floor force over weight": null,
+    "its swing (std)": null,
+    "most liquid in walls": 0,
+    "fastest after 0.05 s [m/s]": 0.07195
+   },
+   "stopped": null,
+   "met": true
+  },
+  "2b 10 %, seed 1": {
+   "ours": {
+    "false pressure of the lowest layer [Pa]": 2.34,
+    "floor force over weight": 1.0,
+    "its swing (std)": 0.009384,
+    "most liquid in walls": 0,
+    "fastest after 0.05 s [m/s]": 0.08692
+   },
+   "dualsphysics": {
+    "false pressure of the lowest layer [Pa]": 3.422,
+    "floor force over weight": null,
+    "its swing (std)": null,
+    "most liquid in walls": 1,
+    "fastest after 0.05 s [m/s]": 0.09522
+   },
+   "stopped": null,
+   "met": true
+  },
+  "5 alone 0.2": {
+   "ours": {
+    "depth": -1.458,
+    "lost": false,
+    "still going in": false,
+    "height at the end": 1.464,
+    "speed at the end [m/s], + = away": -0.1152
+   },
+   "dualsphysics": {
+    "depth": -1.462,
+    "lost": false,
+    "still going in": false,
+    "height at the end": 1.507,
+    "speed at the end [m/s], + = away": -0.1987
+   },
+   "stopped": null,
+   "goes_below_the_surface": {
+    "ours": false,
+    "dualsphysics": false
+   },
+   "below_at_the_end": {
+    "ours": false,
+    "dualsphysics": false
+   },
+   "same_outcome": true,
+   "equal": true,
+   "met": true
+  },
+  "5 alone 1.0": {
+   "ours": {
+    "depth": -1.341,
+    "lost": false,
+    "still going in": false,
+    "height at the end": 3.848,
+    "speed at the end [m/s], + = away": 0.5489
+   },
+   "dualsphysics": {
+    "depth": -1.343,
+    "lost": false,
+    "still going in": false,
+    "height at the end": 4.074,
+    "speed at the end [m/s], + = away": 0.6049
+   },
+   "stopped": null,
+   "goes_below_the_surface": {
+    "ours": false,
+    "dualsphysics": false
+   },
+   "below_at_the_end": {
+    "ours": false,
+    "dualsphysics": false
+   },
+   "same_outcome": true,
+   "equal": true,
+   "met": true
+  },
+  "5 alone 2.0": {
+   "ours": {
+    "depth": -1.228,
+    "lost": false,
+    "still going in": false,
+    "height at the end": 4.795,
+    "speed at the end [m/s], + = away": 1.779
+   },
+   "dualsphysics": {
+    "depth": -1.233,
+    "lost": false,
+    "still going in": false,
+    "height at the end": 4.955,
+    "speed at the end [m/s], + = away": 1.837
+   },
+   "stopped": null,
+   "goes_below_the_surface": {
+    "ours": false,
+    "dualsphysics": false
+   },
+   "below_at_the_end": {
+    "ours": false,
+    "dualsphysics": false
+   },
+   "same_outcome": true,
+   "equal": true,
+   "met": true
+  },
+  "5 in liquid 0.2": {
+   "ours": {
+    "depth": -0.05651,
+    "lost": false,
+    "still going in": false,
+    "height at the end": 0.08214,
+    "speed at the end [m/s], + = away": 0.0381
+   },
+   "dualsphysics": {
+    "depth": -0.1727,
+    "lost": false,
+    "still going in": false,
+    "height at the end": 0.1788,
+    "speed at the end [m/s], + = away": 0.0155
+   },
+   "stopped": null,
+   "goes_below_the_surface": {
+    "ours": false,
+    "dualsphysics": false
+   },
+   "below_at_the_end": {
+    "ours": false,
+    "dualsphysics": false
+   },
+   "same_outcome": true,
+   "equal": false,
+   "met": true
+  },
+  "5 in liquid 1.0": {
+   "ours": {
+    "depth": 0.6891,
+    "lost": false,
+    "still going in": false,
+    "height at the end": -0.5209,
+    "speed at the end [m/s], + = away": 0.1552
+   },
+   "dualsphysics": {
+    "depth": 0.296,
+    "lost": false,
+    "still going in": false,
+    "height at the end": -0.1223,
+    "speed at the end [m/s], + = away": 0.1732
+   },
+   "stopped": null,
+   "goes_below_the_surface": {
+    "ours": true,
+    "dualsphysics": true
+   },
+   "below_at_the_end": {
+    "ours": true,
+    "dualsphysics": true
+   },
+   "same_outcome": true,
+   "equal": false,
+   "met": true
+  },
+  "5 in liquid 2.0": {
+   "ours": {
+    "depth": 0.9613,
+    "lost": false,
+    "still going in": false,
+    "height at the end": -0.2715,
+    "speed at the end [m/s], + = away": 0.4338
+   },
+   "dualsphysics": {
+    "depth": 0.4558,
+    "lost": false,
+    "still going in": false,
+    "height at the end": -0.1596,
+    "speed at the end [m/s], + = away": 0.2516
+   },
+   "stopped": null,
+   "goes_below_the_surface": {
+    "ours": true,
+    "dualsphysics": true
+   },
+   "below_at_the_end": {
+    "ours": true,
+    "dualsphysics": true
+   },
+   "same_outcome": true,
+   "equal": false,
+   "met": true
+  }
+ },
+ "ring": {
+  "4mm": {
+   "verdict_reading_of_m1_056": {
+    "D": 0.4844,
+    "D_28ms": 0.6833,
+    "right": false,
+    "fastest_m_s": 7.311,
+    "oil_inside_gap": false
+   },
+   "ours": {
+    "ends_at_ms": 28.0,
+    "particles_at_start_and_end": [
+     14556,
+     14556
+    ],
+    "drag_from_the_oil_at_14_ms": 0.518,
+    "deepest_in_a_wall_spacings": 1.96,
+    "deepest_in_the_cylinder_and_outer_wall": [
+     1.96,
+     1.04
+    ],
+    "over_half_a_spacing_from_ms": 13.8,
+    "most_oil_in_walls_share": 0.0538,
+    "fastest_m_s": 7.369,
+    "over_10_m_s_from_ms": null,
+    "largest_radial_rms_m_s": 2.64,
+    "mean_pressure_range_kpa": [
+     -69.9,
+     215.0
+    ]
+   },
+   "dualsphysics": {
+    "ends_at_ms": 28.01,
+    "particles_at_start_and_end": [
+     14556,
+     14556
+    ],
+    "drag_from_the_oil_at_14_ms": -0.498,
+    "deepest_in_a_wall_spacings": 0.591,
+    "deepest_in_the_cylinder_and_outer_wall": [
+     0.557,
+     0.591
+    ],
+    "over_half_a_spacing_from_ms": 16.0,
+    "most_oil_in_walls_share": 0.042,
+    "fastest_m_s": 11.63,
+    "over_10_m_s_from_ms": 12.4,
+    "largest_radial_rms_m_s": 2.58,
+    "mean_pressure_range_kpa": [
+     -46.2,
+     258.0
+    ]
+   },
+   "dualsphysics_shows_the_fault": true,
+   "met": false
+  },
+  "2mm": {
+   "verdict_reading_of_m1_056": {
+    "D": null,
+    "right": false,
+    "stopped": "max |u| = 10.384652092130173 m/s exceeds 0.1 c0 = 10 m/s at step 832; first exceeding particle 3623 at step 832: sound speed assumption broken"
+   },
+   "ours": {
+    "ends_at_ms": 5.754,
+    "particles_at_start_and_end": [
+     26688,
+     26688
+    ],
+    "drag_from_the_oil_at_14_ms": null,
+    "deepest_in_a_wall_spacings": 0.608,
+    "deepest_in_the_cylinder_and_outer_wall": [
+     0.497,
+     0.608
+    ],
+    "over_half_a_spacing_from_ms": 5.75,
+    "most_oil_in_walls_share": 0.0162,
+    "fastest_m_s": 10.38,
+    "over_10_m_s_from_ms": 5.75,
+    "largest_radial_rms_m_s": 2.39,
+    "mean_pressure_range_kpa": [
+     -54.3,
+     171.0
+    ]
+   },
+   "dualsphysics": {
+    "ends_at_ms": 28.0,
+    "particles_at_start_and_end": [
+     26688,
+     26688
+    ],
+    "drag_from_the_oil_at_14_ms": -0.849,
+    "deepest_in_a_wall_spacings": 0.709,
+    "deepest_in_the_cylinder_and_outer_wall": [
+     0.709,
+     0.658
+    ],
+    "over_half_a_spacing_from_ms": 6.0,
+    "most_oil_in_walls_share": 0.00727,
+    "fastest_m_s": 15.29,
+    "over_10_m_s_from_ms": 4.8,
+    "largest_radial_rms_m_s": 1.94,
+    "mean_pressure_range_kpa": [
+     -53.9,
+     165.0
+    ]
+   },
+   "dualsphysics_shows_the_fault": true,
+   "met": false
+  }
+ },
+ "profile_off": {
+  "case": "ring, 4 mm, opt-in scheme of M1-051",
+  "compared": "record of the base revision against this code, all fields but times, paths, revision and memory",
+  "fields_that_differ": []
+ },
+ "cost": null
+}
