@@ -44,4 +44,12 @@ Read with the code of M1-064, with the disk centre of each spacing (y = 0.1364 m
 
 ## Cost and memory, forecast
 
-COSTROWS
+Estimate, not measured: no splash step was made. Base: M1-064 on an RTX A2000, 12 to 24 ms per step at 4 mm and 106 to 139 ms at 2 mm (with the second density pass already in).
+Added for the mirror point: 0.6 us per wall particle that oil can feel, from the ring of step 1 (6.5 ms more for 10 908 wall particles; this includes the second pass, so it is on the high side), times 21 906 and 83 160 of them at rest.
+
+| case | steps | ms per step | time | memory |
+| --- | --- | --- | --- | --- |
+| 4 mm, 0.15 s | 11 000 | 25 to 37 | 5 to 7 min | about 0.1 GB |
+| 2 mm, 0.30 s | 44 000 | 155 to 190 | **1.9 to 2.3 h** | 0.4 to 0.6 GB |
+
+Memory is that of the M1-051 records (98 and 363 to 619 MiB); the profile adds none. Spray makes more wall particles feel oil, so plan 3 h for 2 mm. Both fit an RTX A2000.

@@ -50,7 +50,7 @@ fn a_contradicting_option_is_refused() {
                          ("wall_pressure", json!("pair")), ("wall_velocity", json!("shepard")), ("viscosity_form", json!("monaghan_central")), ("wall_density_prescribed_velocity", json!(false)),
                          ("density_rate_from_new_velocity", json!(false)), ("wall_acceleration_pressure", json!(false)), ("wall_pressure_non_negative", json!(true)), ("tensile_pressure_floor_pa", json!(0.0)),
                          ("density_reset_interval_steps", json!(13)), ("no_suction_below_kernel_sum", json!(0.5)), ("wall_density_ghost_within_spacings", json!(1.0)),
-                         ("wall_dissipation_normal_only", json!(true)), ("wall_no_penetration", json!(true))] {
+                         ("wall_dissipation_normal_only", json!(true)), ("wall_no_penetration", json!(true)), ("no_shift_at_walls", json!(true))] {
         let mut o = json!({"scheme_profile": "dualsphysics_like"});
         o[key] = value;
         let e = splash(o).unwrap_err();

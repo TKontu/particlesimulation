@@ -151,9 +151,9 @@ for a, size in zip(ax[1:], ("4mm", "2mm")):
         a.plot(1e3 * v[:, 0], np.maximum(v[:, 1], 0), color=COL[side], lw=2, label=NAME[side])
         if v[-1, 0] < 0.0275:
             a.plot(1e3 * v[-1, 0], max(v[-1, 1], 0), "x", color=COL[side], ms=10, mew=3)
-            a.annotate("stopped at the\nspeed limit", (1e3 * v[-1, 0], max(v[-1, 1], 0)), xytext=(8, 4), textcoords="offset points", fontsize=9)
+            a.annotate("stopped at the\nspeed limit", (1e3 * v[-1, 0], max(v[-1, 1], 0)), xytext=(7.5, 0.04), textcoords="data", fontsize=9, arrowprops=dict(arrowstyle="-", color=INK, lw=0.8))
     a.axhline(0.5, color=INK, lw=1, ls="--")
     a.set(xlabel="time [ms]", ylabel="deepest oil in a wall [spacings]", xlim=(0, 28.5), ylim=(0, None))
     a.set_title(f"Ring, {size[0]} mm (dashed: leak limit)", fontsize=11, loc="left")
-ax[0].legend(frameon=False, loc="lower right", fontsize=9)
+fig.legend(*ax[0].get_legend_handles_labels(), frameon=False, loc="outside upper left", ncols=2, fontsize=10)
 fig.savefig(HERE / "checks.png", dpi=100, metadata={"Software": None})

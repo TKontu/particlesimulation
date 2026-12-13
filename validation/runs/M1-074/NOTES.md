@@ -67,8 +67,9 @@ The first three are small at our densities; the diffusion near walls and the tim
 
 - **Case file:** `"scheme_profile": "dualsphysics_like"` in the `wcsph` block. It sets every term; a case that also sets a contradicting option is refused and the message names the option. Path: case file, `build_solver`, `Solver::from_particles`, `launch_mirror_point` in every step. The run record names the profile.
 - **Memory per wall particle: 0 bytes more.** Two buffers of the older wall rules are used again.
-- **Cost:** COSTLINE
-- **Profile off:** the 4 mm ring of M1-051 with base revision and with this code gives the same record in every field but times, paths, revision and memory. The 18 older kernels compile to the same code ([same_kernels.json](same_kernels.json)).
+- **Cost:** three alternating pairs, no other job on the card, against the same case with default settings. Ring 4 mm, single precision: 2.5 to 9.0 ms per step, **3.6 times**. Still water, double precision: 7.4 to 14.2 ms, **1.9 times**.
+  The default does not have the second density pass either, so this is the cost of the whole profile and not of the mirror point alone. Peak memory is the same, 34 MiB.
+- **Profile off:** the 4 mm ring of M1-051 with the base revision 7030c94 and with this code (01bbca6) gives the same record in every field but times, paths, revision and memory. The 18 older kernels compile to the same code ([same_kernels.json](same_kernels.json)), compared again after M1-072 was merged in, against main at 583e36d.
 - **Outside the assigned files:** `neighbours.rs`. Seven fields of the cell grid became visible inside the crate, because the search around a mirror point needs them. No behaviour changes.
 
 ## Sources
@@ -89,11 +90,11 @@ The first three are small at our densities; the diffusion near walls and the tim
 - Still water was stopped after 15 minutes, the limit for one run, while another job used the card; no record, run again unchanged.
 - The ring in DualSPHysics needed four starts: three stopped before the first step over the size of the domain in the input file. None gave numbers.
 - Both ring runs were made a second time with states saved; the 2 mm run stopped at the same step and speed.
-- One run per setup. Device time about DEVTIME min on a leased RTX A2000, device tests not counted.
+- One run per setup. Device time about 40 min on a leased RTX A2000, device tests not counted.
 
 ## Seen
 
-`validation/runs/M1-074/summary.json` (all checks), `checks.png`, `ring_start.json`, `premise.json`, `same_kernels.json`; code f943d85 (solver unchanged since 01bbca6). Raw output is not tracked.
+`validation/runs/M1-074/summary.json` (all checks), `checks.png`, `ring_start.json`, `premise.json`, `same_kernels.json`; solver code 01bbca6. After the checks main was merged in (M1-072): the profile now also refuses its option `no_shift_at_walls`, and the kernels of the profile compile to the same code as in the checks. Raw output is not tracked.
 
 ## For the planner
 

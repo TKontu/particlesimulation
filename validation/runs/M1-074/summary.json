@@ -329,7 +329,7 @@
      14556,
      14556
     ],
-    "drag_from_the_oil_at_14_ms": -0.498,
+    "drag_from_the_oil_at_14_ms": 0.498,
     "deepest_in_a_wall_spacings": 0.591,
     "deepest_in_the_cylinder_and_outer_wall": [
      0.557,
@@ -382,7 +382,7 @@
      26688,
      26688
     ],
-    "drag_from_the_oil_at_14_ms": -0.849,
+    "drag_from_the_oil_at_14_ms": 0.849,
     "deepest_in_a_wall_spacings": 0.709,
     "deepest_in_the_cylinder_and_outer_wall": [
      0.709,
@@ -407,5 +407,39 @@
   "compared": "record of the base revision against this code, all fields but times, paths, revision and memory",
   "fields_that_differ": []
  },
- "cost": null
+ "cost": {
+  "ring 4 mm, 25 464 particles, single precision": {
+   "steps": 2025,
+   "plain_memory_mib": 34.0,
+   "plain_ms_per_step": [
+    2.442,
+    2.467,
+    2.485
+   ],
+   "profile_memory_mib": 34.0,
+   "profile_ms_per_step": [
+    8.945,
+    8.998,
+    9.016
+   ],
+   "ratio_of_medians": 3.647
+  },
+  "still water 2.5 mm, first 0.1 s, 31 276 particles, double precision": {
+   "steps": 1644,
+   "plain_memory_mib": 34.0,
+   "plain_ms_per_step": [
+    7.57,
+    7.348,
+    7.361
+   ],
+   "profile_memory_mib": 34.0,
+   "profile_ms_per_step": [
+    14.154,
+    14.228,
+    14.252
+   ],
+   "ratio_of_medians": 1.933
+  },
+  "new_bytes_per_wall_particle": 0
+ }
 }

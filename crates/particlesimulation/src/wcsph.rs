@@ -191,7 +191,7 @@ impl SchemeProfile {
                 "wall_pressure": "mirror_point", "wall_velocity": "mirror_point", "wall_acceleration_pressure": true, "wall_density_prescribed_velocity": true,
                 "density_rate_from_new_velocity": true, "wall_density_ghost_within_spacings": 0.0, "wall_pressure_non_negative": false,
                 "tensile_pressure_floor_pa": null, "density_reset_interval_steps": 0, "no_suction_below_kernel_sum": 0.0,
-                "wall_dissipation_normal_only": false, "wall_no_penetration": false}),
+                "wall_dissipation_normal_only": false, "wall_no_penetration": false, "no_shift_at_walls": false}),
         }) else { unreachable!("an object") };
         m
     }
