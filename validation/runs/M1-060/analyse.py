@@ -183,10 +183,12 @@ def tables(o):
         p = x.get("place")
         where = "-" if not p else f"{1e3 * p['below_emitter_m']:.1f} mm below the emitter, {1e3 * p['pos_m'][2]:.1f} mm above the floor, layer {x['emitted_layer']}, {x['free_fall']['speed_m_s']:.3f} m/s (free fall {x['free_fall']['free_fall_m_s']:.3f}), sideways {x['free_fall']['sideways_m_s']:.3f}, {p['rho']:.0f} kg/m3, {p['p_pa'] / 1e3:+.2f} kPa, {p['wall_neighbours']} wall neighbours"
         L.append(f"| {k} | {x['old_first_step'] or 'no stop'} | {x['new_first_step'] or 'no stop'} | {x['answer']} | {where} |")
+    L += ["", "**LDSNF at 160 mL/s: the rule's answer misleads.** It only asks for a later step and a place outside the first layers, and one step later counts. M1-054 found the old-order stop at the same place (51.2 mm below the emitter, straight down at 1.500 m/s).",
+          "So it is the same free-fall stop in both orders, and the update order is not its cause."]
     d = o["old_side_against_M1-054"]
     i = o["identity_short_runs"]
     L += ["", "## Option off", "", f"- Against the M1-054 records (8 full runs): {sum(not x['differ'] for x in d.values())} of {len(d)} the same in every field but time, memory, revision and the new field; {sum(x['fields'] for x in d.values())} fields compared.",
-          f"- Against the binary from before the change (short runs, both precisions, walls that move included): {i['runs'] - len(i['differ'])} of {i['runs']} the same, {i['fields']} fields; {i['stopped']} of them stop at the same step."]
+          f"- Against the binary from before the change (short runs: FP32, and moving walls in both precisions): {i['runs'] - len(i['differ'])} of {i['runs']} the same, {i['fields']} fields; {i['stopped']} of them stop at the same step."]
     L += [f"- **{k} differs**: {', '.join(x['differ'][:8])}" for k, x in d.items() if x["differ"]] + [f"- **{k} differs**: {', '.join(x[:8])}" for k, x in i["differ"].items()]
     L += ["", "## Cost, short runs in turns on a shared card", "", "Median (min-max) of 3.", "", "| run | old, ms per step | new, ms per step | new / old | rates stage, old | rates stage, new | peak memory old / new, MB |", "| --- |" + " --- |" * 6]
     r = lambda x: f"{x['median']:.3g} ({x['min']:.3g}-{x['max']:.3g})"

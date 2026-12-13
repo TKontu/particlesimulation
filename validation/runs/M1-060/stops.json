@@ -1,1 +1,127 @@
-{}
+{
+ "LDSNF_new_tank_flood": {
+  "reason": "max |u| = 1.500315221063676 m/s exceeds 0.1 c0 = 1.5 m/s at step 2178; first exceeding particle 6323 at step 2178: sound speed assumption broken",
+  "steps": 2178,
+  "t_s": 0.09899999999999999,
+  "dt_s": 4.545454545454545e-05,
+  "first_slot": 6323,
+  "first_step": 2178,
+  "first_id": 6673,
+  "emitted_layer": 18,
+  "last_state_before_stop": {
+   "pos_m": [
+    0.026272960366311816,
+    0.016279209085662716,
+    0.038785448821193086
+   ],
+   "vel_m_s": [
+    -0.00028667605387586734,
+    -9.775748322896042e-05,
+    -1.4999988814025005
+   ],
+   "p_pa": -3895.3236503010603,
+   "rho": 982.6874504431064,
+   "volume_sum": 0.7397212610579061,
+   "fluid_neighbours": 61,
+   "wall_neighbours": 0,
+   "nearest_fluid_over_dp": 1.0274921423170953,
+   "wall_distance_m": [
+    0.026272960366311816,
+    0.013727039633688185,
+    0.016279209085662716,
+    0.023720790914337285,
+    0.038785448821193086
+   ],
+   "below_emitter_m": 0.05121455117880691
+  },
+  "largest_pressure_of_particle_pa": 10440.483945111384,
+  "layers_emitted": 41
+ },
+ "L_new_first_1500_steps": {
+  "reason": "",
+  "steps": 1500,
+  "t_s": 0.06818181818181818,
+  "dt_s": null,
+  "first_slot": null,
+  "first_step": null,
+  "first_id": null,
+  "emitted_layer": null,
+  "layers_emitted": 8
+ },
+ "L_new_tank_flood": {
+  "reason": "max |u| = 1.5000022743682557 m/s exceeds 0.1 c0 = 1.5 m/s at step 2287; first exceeding particle 6366 at step 2287: sound speed assumption broken",
+  "steps": 2287,
+  "t_s": 0.10395454545454545,
+  "dt_s": 4.545454545454545e-05,
+  "first_slot": 6366,
+  "first_step": 2287,
+  "first_id": 6750,
+  "emitted_layer": 20,
+  "last_state_before_stop": {
+   "pos_m": [
+    0.02560783260394066,
+    0.015611936757827575,
+    0.03596195153620877
+   ],
+   "vel_m_s": [
+    -0.01322719562640087,
+    -0.011471400912047064,
+    -1.4996891449619534
+   ],
+   "p_pa": 29.02078125576395,
+   "rho": 1000.1289812500256,
+   "volume_sum": 0.5565489119304587,
+   "fluid_neighbours": 43,
+   "wall_neighbours": 0,
+   "nearest_fluid_over_dp": 0.7653216940006318,
+   "wall_distance_m": [
+    0.02560783260394066,
+    0.014392167396059342,
+    0.015611936757827575,
+    0.024388063242172426,
+    0.03596195153620877
+   ],
+   "below_emitter_m": 0.054038048463791226
+  },
+  "largest_pressure_of_particle_pa": 29.02078125576395,
+  "layers_emitted": 43
+ },
+ "L_old_first_1500_steps": {
+  "reason": "max |u| = 1.6792113393710812 m/s exceeds 0.1 c0 = 1.5 m/s at step 931; first exceeding particle 2408 at step 931: sound speed assumption broken",
+  "steps": 931,
+  "t_s": 0.04231818181818182,
+  "dt_s": 4.545454545454545e-05,
+  "first_slot": 2408,
+  "first_step": 931,
+  "first_id": 2408,
+  "emitted_layer": 0,
+  "last_state_before_stop": {
+   "pos_m": [
+    0.029125365793855405,
+    0.022927812107438102,
+    0.08473866244362509
+   ],
+   "vel_m_s": [
+    0.000491770355635941,
+    0.20440169033940012,
+    -1.3210483465724436
+   ],
+   "p_pa": 11585.218151993326,
+   "rho": 1051.4898584533037,
+   "volume_sum": 0.7700061119692868,
+   "fluid_neighbours": 54,
+   "wall_neighbours": 0,
+   "nearest_fluid_over_dp": 0.8746342441047062,
+   "wall_distance_m": [
+    0.029125365793855405,
+    0.010874634206144596,
+    0.022927812107438102,
+    0.0170721878925619,
+    0.08473866244362509
+   ],
+   "below_emitter_m": 0.005261337556374909
+  },
+  "largest_pressure_of_particle_pa": 14124.139497407925,
+  "layers_emitted": 3
+ }
+}

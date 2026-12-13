@@ -23,19 +23,17 @@ LLM-built (analyse.py). Old: density rate from the velocity before the step (tod
 | set, tank | old order: first too-fast particle at step | new order | answer | place with the new order |
 | --- | --- | --- | --- | --- |
 | L/tank_q55 | 931 | no stop | yes | - |
-| L/tank_flood | 561 | 2287 | cannot be told | - |
+| L/tank_flood | 561 | 2287 | yes for that stop, another one follows | 54.0 mm below the emitter, 36.0 mm above the floor, layer 20, 1.500 m/s (free fall 1.515), sideways 0.018, 1000 kg/m3, +0.03 kPa, 0 wall neighbours |
 | LDSNF/tank_q55 | no stop | no stop | the old order does not stop | - |
-| LDSNF/tank_flood | 2177 | 2178 | cannot be told | - |
+| LDSNF/tank_flood | 2177 | 2178 | yes for that stop, another one follows | 51.2 mm below the emitter, 38.8 mm above the floor, layer 18, 1.500 m/s (free fall 1.496), sideways 0.000, 983 kg/m3, -3.90 kPa, 0 wall neighbours |
+
+**LDSNF at 160 mL/s: the rule's answer misleads.** It only asks for a later step and a place outside the first layers, and one step later counts. M1-054 found the old-order stop at the same place (51.2 mm below the emitter, straight down at 1.500 m/s).
+So it is the same free-fall stop in both orders, and the update order is not its cause.
 
 ## Option off
 
-- Against the M1-054 records (8 full runs): 3 of 8 the same in every field but time, memory, revision and the new field; 8233 fields compared.
-- Against the binary from before the change (short runs, both precisions, walls that move included): 0 of 0 the same, 0 fields; 0 of them stop at the same step.
-- **L/hydrostatic differs**: .unix_time_s
-- **L/couette differs**: .unix_time_s
-- **LDSNF/hydrostatic differs**: .unix_time_s
-- **LDSNF/couette differs**: .unix_time_s
-- **LDSNF/tank_q55 differs**: .unix_time_s
+- Against the M1-054 records (8 full runs): 8 of 8 the same in every field but time, memory, revision and the new field; 8233 fields compared.
+- Against the binary from before the change (short runs: FP32, and moving walls in both precisions): 12 of 12 the same, 8212 fields; 0 of them stop at the same step.
 
 ## Cost, short runs in turns on a shared card
 

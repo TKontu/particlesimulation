@@ -44,7 +44,7 @@ def draw():
         if o == "old":
             a.plot(t[-1], e[-1], "o", color=c, ms=8, mec="white", mew=2)
             a.annotate(f"stopped, step {round(t[-1] / 1e3 / (6 / 132000))}", (t[-1], e[-1]), (8, -3), textcoords="offset points", color=INK)
-    a.set(title="Largest pressure in the falling jet, 55 mL/s, limiter alone", xlabel="time, ms", ylabel="kPa", yscale="log", xlim=(0, 69))
+    a.set(title="Largest pressure in the falling jet, 55 mL/s, limiter alone", xlabel="time, ms", ylabel="kPa", yscale="log", xlim=(30, 69), ylim=(0.01, 40))
     a.grid(color="#e8e8e8")
     runs = reached()
     for i, (_, old, new) in enumerate(runs):
