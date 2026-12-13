@@ -12,13 +12,15 @@ HERE = Path(__file__).resolve().parent
 RUNS = HERE.parent
 sys.path[:0] = [str(RUNS / "M1-054"), str(HERE.parents[1] / "metrics/scheme_change")]
 import compare as cmp
+# The runs used the 160 mL/s case as it was then, at 15 m/s; M1-061 has since raised the bundled one to 18 m/s.
+cmp.REGRESSIONS["tank_flood"] = "validation/runs/M1-060/tank_flood_15ms.json"
 _spec = importlib.util.spec_from_file_location("m1054_analyse", RUNS / "M1-054/analyse.py")
 m54 = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(m54)
 
 NEW = "density_rate_from_new_velocity"
 SETS = ("L_old", "L_new", "LDSNF_old", "LDSNF_new")
-BESIDES = re.compile(r"revision|wall_time|elapsed|performance|memory|_bytes|case_fnv1a64|case_path")  # time, memory, revision; the case file itself holds the new field
+BESIDES = re.compile(r"revision|wall_time|elapsed|performance|memory|_bytes|case_fnv1a64|case_path|unix_time_s")  # time, memory, revision; the case file itself holds the new field
 
 
 def flat(x, at=""):
@@ -162,6 +164,10 @@ def evaluate(base):
         o = cmp.compare(c / "C/setting.json", p)
         out["dam_break"] = {"today": cmp.compare(c / "A/setting.json", p)["dam_break"]["before"], "LD_old": o["dam_break"]["before"], "LD_new": o["dam_break"]["after"], "wrong_order": order_ok(p),
                             "runs": {n: {"state": e["state"], "reason": e["reason"], "cost": e.get("cost")} for n, e in cmp.load(p)[1].items()}}
+        out["dam_break_reached"] = {}
+        for k, q in (("old", c / "C/setting.json"), ("new", p)):
+            first = lambda e: re.search(r"first exceeding particle \d+ at step (\d+)", e["reason"] or "")
+            out["dam_break_reached"][k] = [{"run": n, "steps": int(first(e)[1]) if first(e) else e["cost"]["steps"], "planned_steps": 56321} for n, e in cmp.load(q)[1].items() if n.startswith("dam_break")]
     return cmp.dam.m26.rounded(json.loads(json.dumps(out)))
 
 
@@ -179,10 +185,12 @@ def tables(o):
         p = x.get("place")
         where = "-" if not p else f"{1e3 * p['below_emitter_m']:.1f} mm below the emitter, {1e3 * p['pos_m'][2]:.1f} mm above the floor, layer {x['emitted_layer']}, {x['free_fall']['speed_m_s']:.3f} m/s (free fall {x['free_fall']['free_fall_m_s']:.3f}), sideways {x['free_fall']['sideways_m_s']:.3f}, {p['rho']:.0f} kg/m3, {p['p_pa'] / 1e3:+.2f} kPa, {p['wall_neighbours']} wall neighbours"
         L.append(f"| {k} | {x['old_first_step'] or 'no stop'} | {x['new_first_step'] or 'no stop'} | {x['answer']} | {where} |")
+    L += ["", "**LDSNF at 160 mL/s: the rule's answer misleads.** It only asks for a later step and a place outside the first layers, and one step later counts. M1-054 found the old-order stop at the same place (51.2 mm below the emitter, straight down at 1.500 m/s).",
+          "So it is the same free-fall stop in both orders, and the update order is not its cause."]
     d = o["old_side_against_M1-054"]
     i = o["identity_short_runs"]
     L += ["", "## Option off", "", f"- Against the M1-054 records (8 full runs): {sum(not x['differ'] for x in d.values())} of {len(d)} the same in every field but time, memory, revision and the new field; {sum(x['fields'] for x in d.values())} fields compared.",
-          f"- Against the binary from before the change (short runs, both precisions, walls that move included): {i['runs'] - len(i['differ'])} of {i['runs']} the same, {i['fields']} fields; {i['stopped']} of them stop at the same step."]
+          f"- Against the binary from before the change (short runs: FP32, and moving walls in both precisions): {i['runs'] - len(i['differ'])} of {i['runs']} the same, {i['fields']} fields; {i['stopped']} of them stop at the same step."]
     L += [f"- **{k} differs**: {', '.join(x['differ'][:8])}" for k, x in d.items() if x["differ"]] + [f"- **{k} differs**: {', '.join(x[:8])}" for k, x in i["differ"].items()]
     L += ["", "## Cost, short runs in turns on a shared card", "", "Median (min-max) of 3.", "", "| run | old, ms per step | new, ms per step | new / old | rates stage, old | rates stage, new | peak memory old / new, MB |", "| --- |" + " --- |" * 6]
     r = lambda x: f"{x['median']:.3g} ({x['min']:.3g}-{x['max']:.3g})"

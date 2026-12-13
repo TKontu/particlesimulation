@@ -1,0 +1,74 @@
+{
+ "jet_jet_on_0.03": {
+  "files": 7,
+  "differ": [],
+  "record": {
+   "fields": 40,
+   "equal": 39,
+   "differ_allowed": [
+    ".wall_time_s"
+   ],
+   "new_option_field_false": 1,
+   "differ_not_allowed": []
+  }
+ },
+ "jet_jet_off_0.03": {
+  "files": 7,
+  "differ": [],
+  "record": {
+   "fields": 40,
+   "equal": 39,
+   "differ_allowed": [
+    ".wall_time_s"
+   ],
+   "new_option_field_false": 1,
+   "differ_not_allowed": []
+  }
+ },
+ "gear_gear_base_19_1.5329645": {
+  "files": 8,
+  "differ": [],
+  "record": {
+   "fields": 4363,
+   "equal": 4330,
+   "differ_allowed": [
+    ".case_path",
+    ".code_revision",
+    ".elapsed_wall_time_s",
+    ".gear_sump.collector.csv_path",
+    ".gear_sump.performance.all_particle_steps_per_second",
+    ".gear_sump.performance.gpu_stage_sum_s_estimate",
+    ".gear_sump.performance.particle_steps_per_second",
+    ".gear_sump.performance.stages.collector.fraction_of_wall",
+    ".gear_sump.performance.stages.collector.mean_ms_per_step",
+    ".gear_sump.performance.stages.collector.total_s_estimate",
+    ".gear_sump.performance.stages.guard_readback.total_s",
+    ".gear_sump.performance.stages.integration.fraction_of_wall",
+    ".gear_sump.performance.stages.integration.mean_ms_per_step",
+    ".gear_sump.performance.stages.integration.total_s_estimate",
+    ".gear_sump.performance.stages.io.total_s",
+    ".gear_sump.performance.stages.neighbour_hash.fraction_of_wall",
+    ".gear_sump.performance.stages.neighbour_hash.mean_ms_per_step",
+    ".gear_sump.performance.stages.neighbour_hash.total_s_estimate",
+    ".gear_sump.performance.stages.neighbour_list.fraction_of_wall",
+    ".gear_sump.performance.stages.neighbour_list.mean_ms_per_step",
+    ".gear_sump.performance.stages.neighbour_list.total_s_estimate",
+    ".gear_sump.performance.stages.neighbour_sort.fraction_of_wall",
+    ".gear_sump.performance.stages.neighbour_sort.mean_ms_per_step",
+    ".gear_sump.performance.stages.neighbour_sort.total_s_estimate",
+    ".gear_sump.performance.stages.rates.fraction_of_wall",
+    ".gear_sump.performance.stages.rates.mean_ms_per_step",
+    ".gear_sump.performance.stages.rates.total_s_estimate",
+    ".gear_sump.performance.stages.wall_kinematics.fraction_of_wall",
+    ".gear_sump.performance.stages.wall_kinematics.mean_ms_per_step",
+    ".gear_sump.performance.stages.wall_kinematics.total_s_estimate",
+    ".gear_sump.performance.wall_time_s",
+    ".gear_sump.wall_time_s",
+    ".unix_time_s"
+   ],
+   "new_option_field_false": 2,
+   "differ_not_allowed": []
+  }
+ },
+ "identical": true
+}

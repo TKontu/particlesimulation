@@ -1,0 +1,469 @@
+{
+ "basis": "LLM-built (M1-060); rules: RULES.md; limits: validation/metrics/scheme_change/README.md",
+ "sets": {
+  "L_old": {
+   "checks": [
+    {
+     "value": 0.0075636,
+     "verdict": "pass"
+    },
+    {
+     "value": 0.0085585,
+     "verdict": "pass"
+    },
+    {
+     "value": 0,
+     "verdict": "pass"
+    },
+    {
+     "value": 0.0022805,
+     "verdict": "pass"
+    },
+    {
+     "value": 0.046131,
+     "verdict": "fail"
+    },
+    {
+     "value": 0,
+     "verdict": "pass"
+    },
+    {
+     "value": null,
+     "verdict": "stopped",
+     "reason": "error: max |u| = 1.8762812194813294 m/s exceeds 0.1 c0 = 1.5 m/s at step 950; first exceeding particle 2408 at step 931: sound speed assumption broken"
+    },
+    {
+     "value": null,
+     "verdict": "stopped",
+     "reason": "error: max |u| = 3.5807400044603863 m/s exceeds 0.1 c0 = 1.5 m/s at step 600; first exceeding particle 6007 at step 561: sound speed assumption broken"
+    },
+    {
+     "value": null,
+     "verdict": "stopped",
+     "reason": "error: max |u| = 3.5807400044603863 m/s exceeds 0.1 c0 = 1.5 m/s at step 600; first exceeding particle 6007 at step 561: sound speed assumption broken"
+    }
+   ],
+   "answer": "not kept",
+   "stopped": [
+    {
+     "run": "tank_q55",
+     "reason": "error: max |u| = 1.8762812194813294 m/s exceeds 0.1 c0 = 1.5 m/s at step 950; first exceeding particle 2408 at step 931: sound speed assumption broken",
+     "step": 950,
+     "first_particle": 2408,
+     "first_step": 931,
+     "speed_m_s": 1.8763
+    },
+    {
+     "run": "tank_flood",
+     "reason": "error: max |u| = 3.5807400044603863 m/s exceeds 0.1 c0 = 1.5 m/s at step 600; first exceeding particle 6007 at step 561: sound speed assumption broken",
+     "step": 600,
+     "first_particle": 6007,
+     "first_step": 561,
+     "speed_m_s": 3.5807
+    }
+   ],
+   "drain_verdict_55": "stopped",
+   "wall_s": {
+    "hydrostatic": 482.53,
+    "couette": 719.04,
+    "tank_q55": 11.5,
+    "tank_flood": 6.7
+   }
+  },
+  "L_new": {
+   "checks": [
+    {
+     "value": 0.0075625,
+     "verdict": "pass"
+    },
+    {
+     "value": 0.0086514,
+     "verdict": "pass"
+    },
+    {
+     "value": 0,
+     "verdict": "pass"
+    },
+    {
+     "value": 0.0022872,
+     "verdict": "pass"
+    },
+    {
+     "value": 0.046137,
+     "verdict": "fail"
+    },
+    {
+     "value": 0,
+     "verdict": "pass"
+    },
+    {
+     "value": 0,
+     "verdict": "pass"
+    },
+    {
+     "value": null,
+     "verdict": "stopped",
+     "reason": "error: max |u| = 1.502502720757063 m/s exceeds 0.1 c0 = 1.5 m/s at step 2300; first exceeding particle 6366 at step 2287: sound speed assumption broken"
+    },
+    {
+     "value": null,
+     "verdict": "stopped",
+     "reason": "error: max |u| = 1.502502720757063 m/s exceeds 0.1 c0 = 1.5 m/s at step 2300; first exceeding particle 6366 at step 2287: sound speed assumption broken"
+    }
+   ],
+   "answer": "not kept",
+   "stopped": [
+    {
+     "run": "tank_flood",
+     "reason": "error: max |u| = 1.502502720757063 m/s exceeds 0.1 c0 = 1.5 m/s at step 2300; first exceeding particle 6366 at step 2287: sound speed assumption broken",
+     "step": 2300,
+     "first_particle": 6366,
+     "first_step": 2287,
+     "speed_m_s": 1.5025
+    }
+   ],
+   "drain_verdict_55": "not_steady",
+   "wall_s": {
+    "hydrostatic": 550.43,
+    "couette": 544.18,
+    "tank_q55": 1176.8,
+    "tank_flood": 26.7
+   }
+  },
+  "LDSNF_old": {
+   "checks": [
+    {
+     "value": 0.008042,
+     "verdict": "pass"
+    },
+    {
+     "value": 0.006765,
+     "verdict": "pass"
+    },
+    {
+     "value": 0,
+     "verdict": "pass"
+    },
+    {
+     "value": 0.002248,
+     "verdict": "pass"
+    },
+    {
+     "value": 0.045984,
+     "verdict": "fail"
+    },
+    {
+     "value": 0,
+     "verdict": "pass"
+    },
+    {
+     "value": 0,
+     "verdict": "pass"
+    },
+    {
+     "value": null,
+     "verdict": "stopped",
+     "reason": "error: max |u| = 1.5057701164819661 m/s exceeds 0.1 c0 = 1.5 m/s at step 2200; first exceeding particle 6321 at step 2177: sound speed assumption broken"
+    },
+    {
+     "value": null,
+     "verdict": "stopped",
+     "reason": "error: max |u| = 1.5057701164819661 m/s exceeds 0.1 c0 = 1.5 m/s at step 2200; first exceeding particle 6321 at step 2177: sound speed assumption broken"
+    }
+   ],
+   "answer": "not kept",
+   "stopped": [
+    {
+     "run": "tank_flood",
+     "reason": "error: max |u| = 1.5057701164819661 m/s exceeds 0.1 c0 = 1.5 m/s at step 2200; first exceeding particle 6321 at step 2177: sound speed assumption broken",
+     "step": 2200,
+     "first_particle": 6321,
+     "first_step": 2177,
+     "speed_m_s": 1.5058
+    }
+   ],
+   "drain_verdict_55": "steady",
+   "wall_s": {
+    "hydrostatic": 541.68,
+    "couette": 942.19,
+    "tank_q55": 1599.2,
+    "tank_flood": 18.8
+   }
+  },
+  "LDSNF_new": {
+   "checks": [
+    {
+     "value": 0.0080417,
+     "verdict": "pass"
+    },
+    {
+     "value": 0.006774,
+     "verdict": "pass"
+    },
+    {
+     "value": 0,
+     "verdict": "pass"
+    },
+    {
+     "value": 0.0022504,
+     "verdict": "pass"
+    },
+    {
+     "value": 0.045986,
+     "verdict": "fail"
+    },
+    {
+     "value": 0,
+     "verdict": "pass"
+    },
+    {
+     "value": 0,
+     "verdict": "pass"
+    },
+    {
+     "value": null,
+     "verdict": "stopped",
+     "reason": "error: max |u| = 1.5042943544389218 m/s exceeds 0.1 c0 = 1.5 m/s at step 2200; first exceeding particle 6323 at step 2178: sound speed assumption broken"
+    },
+    {
+     "value": null,
+     "verdict": "stopped",
+     "reason": "error: max |u| = 1.5042943544389218 m/s exceeds 0.1 c0 = 1.5 m/s at step 2200; first exceeding particle 6323 at step 2178: sound speed assumption broken"
+    }
+   ],
+   "answer": "not kept",
+   "stopped": [
+    {
+     "run": "tank_flood",
+     "reason": "error: max |u| = 1.5042943544389218 m/s exceeds 0.1 c0 = 1.5 m/s at step 2200; first exceeding particle 6323 at step 2178: sound speed assumption broken",
+     "step": 2200,
+     "first_particle": 6323,
+     "first_step": 2178,
+     "speed_m_s": 1.5043
+    }
+   ],
+   "drain_verdict_55": "steady",
+   "wall_s": {
+    "hydrostatic": 544.17,
+    "couette": 1078.5,
+    "tank_q55": 2655.9,
+    "tank_flood": 45.7
+   }
+  }
+ },
+ "old_side_against_M1-054": {
+  "L/hydrostatic": {
+   "fields": 767,
+   "differ": []
+  },
+  "L/couette": {
+   "fields": 1082,
+   "differ": []
+  },
+  "L/tank_q55": {
+   "fields": 81,
+   "differ": []
+  },
+  "L/tank_flood": {
+   "fields": 81,
+   "differ": []
+  },
+  "LDSNF/hydrostatic": {
+   "fields": 767,
+   "differ": []
+  },
+  "LDSNF/couette": {
+   "fields": 1082,
+   "differ": []
+  },
+  "LDSNF/tank_q55": {
+   "fields": 4292,
+   "differ": []
+  },
+  "LDSNF/tank_flood": {
+   "fields": 81,
+   "differ": []
+  }
+ },
+ "cause": {
+  "L/tank_q55": {
+   "answer": "yes",
+   "old_first_step": 931,
+   "new_first_step": null
+  },
+  "L/tank_flood": {
+   "answer": "yes for that stop, another one follows",
+   "old_first_step": 561,
+   "new_first_step": 2287,
+   "replay_same": true,
+   "place": {
+    "pos_m": [
+     0.025608,
+     0.015612,
+     0.035962
+    ],
+    "vel_m_s": [
+     -0.013227,
+     -0.011471,
+     -1.4997
+    ],
+    "p_pa": 29.021,
+    "rho": 1000.1,
+    "volume_sum": 0.55655,
+    "fluid_neighbours": 43,
+    "wall_neighbours": 0,
+    "nearest_fluid_over_dp": 0.76532,
+    "wall_distance_m": [
+     0.025608,
+     0.014392,
+     0.015612,
+     0.024388,
+     0.035962
+    ],
+    "below_emitter_m": 0.054038
+   },
+   "emitted_layer": 20,
+   "free_fall": {
+    "speed_m_s": 1.4998,
+    "free_fall_m_s": 1.5149,
+    "sideways_m_s": 0.017509,
+    "is_free_fall": false
+   }
+  },
+  "LDSNF/tank_q55": {
+   "answer": "the old order does not stop",
+   "old_first_step": null,
+   "new_first_step": null
+  },
+  "LDSNF/tank_flood": {
+   "answer": "yes for that stop, another one follows",
+   "old_first_step": 2177,
+   "new_first_step": 2178,
+   "replay_same": true,
+   "place": {
+    "pos_m": [
+     0.026273,
+     0.016279,
+     0.038785
+    ],
+    "vel_m_s": [
+     -0.00028668,
+     -9.7757e-05,
+     -1.5
+    ],
+    "p_pa": -3895.3,
+    "rho": 982.69,
+    "volume_sum": 0.73972,
+    "fluid_neighbours": 61,
+    "wall_neighbours": 0,
+    "nearest_fluid_over_dp": 1.0275,
+    "wall_distance_m": [
+     0.026273,
+     0.013727,
+     0.016279,
+     0.023721,
+     0.038785
+    ],
+    "below_emitter_m": 0.051215
+   },
+   "emitted_layer": 18,
+   "free_fall": {
+    "speed_m_s": 1.5,
+    "free_fall_m_s": 1.4965,
+    "sideways_m_s": 0.00030289,
+    "is_free_fall": true
+   }
+  }
+ },
+ "M1-054_records_reusable": true,
+ "identity_short_runs": {
+  "runs": 12,
+  "stopped": 0,
+  "fields": 8212,
+  "differ": {}
+ },
+ "cost_short_runs": {
+  "hydrostatic": {
+   "new": {
+    "ms_per_step": {
+     "median": 16.64,
+     "min": 16.609,
+     "max": 16.679
+    },
+    "rates_ms_per_step": {
+     "median": 11.505,
+     "min": 11.483,
+     "max": 11.532
+    },
+    "peak_bytes": {
+     "median": 35651584,
+     "min": 35651584,
+     "max": 35651584
+    }
+   },
+   "old": {
+    "ms_per_step": {
+     "median": 11.667,
+     "min": 11.66,
+     "max": 11.711
+    },
+    "rates_ms_per_step": {
+     "median": 6.5208,
+     "min": 6.5157,
+     "max": 6.5523
+    },
+    "peak_bytes": {
+     "median": 35651584,
+     "min": 35651584,
+     "max": 35651584
+    }
+   },
+   "new_over_old": {
+    "ms_per_step": 1.4262,
+    "rates_ms_per_step": 1.7643,
+    "peak_bytes": 1.0
+   }
+  },
+  "tank_flood": {
+   "new": {
+    "ms_per_step": {
+     "median": 10.776,
+     "min": 10.766,
+     "max": 10.79
+    },
+    "rates_ms_per_step": {
+     "median": 6.5789,
+     "min": 6.5738,
+     "max": 6.5867
+    },
+    "peak_bytes": {
+     "median": 102760448,
+     "min": 102760448,
+     "max": 102760448
+    }
+   },
+   "old": {
+    "ms_per_step": {
+     "median": 8.3207,
+     "min": 8.3086,
+     "max": 8.3412
+    },
+    "rates_ms_per_step": {
+     "median": 4.1092,
+     "min": 4.0995,
+     "max": 4.1174
+    },
+    "peak_bytes": {
+     "median": 102760448,
+     "min": 102760448,
+     "max": 102760448
+    }
+   },
+   "new_over_old": {
+    "ms_per_step": 1.2951,
+    "rates_ms_per_step": 1.601,
+    "peak_bytes": 1.0
+   }
+  }
+ }
+}

@@ -124,6 +124,12 @@ pub struct WcsphParams {
     /// earlier case unchanged. Remove the option, or make it the only order, when a recorded scheme decision (M1-032)
     /// settles the time integration.
     pub density_rate_from_new_velocity: bool,
+    /// Exception to `wall_density_prescribed_velocity` (M1-055): a wall pair closer than this many particle spacings and
+    /// still closing keeps the ghost velocity in the density rate, so liquid drifting into a wall builds up pressure sooner
+    /// ([`wall_density_velocity_near`]). 0 (default) is off and keeps every earlier case unchanged; > 0 is refused without
+    /// `wall_density_prescribed_velocity`. Remove the option together with that one, or earlier if a recorded decision
+    /// adds a wall model that stops liquid at the wall plane.
+    pub wall_density_ghost_within_spacings: f64,
     /// Dissipation at walls (M1-056): for wall pairs the dissipation part of p* (and its limiter) sees only the motion along the
     /// wall's normal ([`wall_approach_speed`]), so a wall that slides past the liquid neither pushes nor drags it by that term;
     /// sliding is left to the viscosity. Needs `riemann_dissipation_limiter` and wall normals (couette; scene without gears).
@@ -308,6 +314,7 @@ impl Default for WcsphParams {
             tensile_pressure_floor_pa: None,
             wall_density_prescribed_velocity: false,
             density_rate_from_new_velocity: false,
+            wall_density_ghost_within_spacings: 0.0,
             wall_dissipation_normal_only: false,
         }
     }
@@ -384,6 +391,15 @@ pub fn wall_density_velocity(prescribed: bool, v_w: [f64; 3], u_ghost: [f64; 3])
     if prescribed { v_w } else { u_ghost }
 }
 
+/// [`wall_density_velocity`] with the M1-055 exception: the pair keeps `u_ghost` if it is closer than `near` [m] and closing,
+/// (u_i - v_w).e > 0 with e from the fluid to the wall particle. `near` = [`WcsphParams::wall_density_ghost_within_spacings`]
+/// times the spacing; 0 is the M1-047 rule. Mirrors the wall branch of `wcsph_rates_impl`.
+pub fn wall_density_velocity_near(prescribed: bool, near: f64, u_i: [f64; 3], v_w: [f64; 3], u_ghost: [f64; 3], r_ij: [f64; 3]) -> [f64; 3] {
+    let r = (r_ij[0] * r_ij[0] + r_ij[1] * r_ij[1] + r_ij[2] * r_ij[2]).sqrt();
+    let dot = |u: [f64; 3]| (0..3).map(|k| u[k] * r_ij[k] / r).sum::<f64>();
+    wall_density_velocity(prescribed && !(r < near && dot(u_i) > dot(v_w)), v_w, u_ghost)
+}
+
 /// Density rate fluid i gains from one wall pair, pair wall pressure (host oracle of `ps_wcsph_rates`): 2 rho_i V_w (u_L - u*)(-dW/dr),
 /// u* = (u_L + u_R)/2 + dP/(2 rho c0). `u_w`: [`wall_density_velocity`]; `r_ij` = r_w - r_i; `dp_jump` = dP [Pa], 0 unless the wall pressure is floored.
 #[allow(clippy::too_many_arguments)]
@@ -397,7 +413,11 @@ pub fn wall_pair_density_rate(rho_i: f64, u_i: [f64; 3], u_w: [f64; 3], r_ij: [f
 
 /// Addition to a run record's `wall_model` text: empty unless the density rate uses the prescribed wall velocity.
 pub fn wall_density_note(prm: &WcsphParams) -> &'static str {
-    if prm.wall_density_prescribed_velocity { "; density rate only: wall pairs use the prescribed wall velocity v_w, not the ghost velocity" } else { "" }
+    match (prm.wall_density_prescribed_velocity, prm.wall_density_ghost_within_spacings > 0.0) {
+        (false, _) => "",
+        (true, false) => "; density rate only: wall pairs use the prescribed wall velocity v_w, not the ghost velocity",
+        (true, true) => "; density rate only: wall pairs use the prescribed wall velocity v_w, not the ghost velocity, except closing pairs within wall_density_ghost_within_spacings",
+    }
 }
 
 /// Approach speed du of a wall pair in the dissipation part of p* (M1-056): (u_i - u_ghost).e, or with the wall's unit normal `n`
@@ -511,6 +531,11 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     }
     if !(prm.speed_guard_fraction > 0.0 && prm.speed_guard_fraction <= 0.3) {
         return Err(format!("wcsph.speed_guard_fraction must be in (0, 0.3] (got {})", prm.speed_guard_fraction));
+    }
+    let near = prm.wall_density_ghost_within_spacings;
+    if !(near.is_finite() && near >= 0.0) { return Err(format!("wcsph.wall_density_ghost_within_spacings must be finite and >= 0 (got {near})")); }
+    if near > 0.0 && !prm.wall_density_prescribed_velocity {
+        return Err("wcsph.wall_density_ghost_within_spacings needs wall_density_prescribed_velocity (without it every wall pair already uses the ghost velocity)".into());
     }
     if let Some(f) = prm.tensile_pressure_floor_pa {
         if !(f.is_finite() && f <= 0.0) { return Err(format!("wcsph.tensile_pressure_floor_pa must be finite and <= 0 (got {f})")); }
@@ -662,6 +687,17 @@ pub struct Solver {
     pub force_guard: bool,
     /// Max |u| over the steps up to the last guard readback since the one before (see [`Solver::step`]).
     last_umax: f64,
+}
+
+/// What a step reads from the one before (M1-063; [`Solver::carried`]). The fluid buffers hold position, velocity and density.
+pub struct Carried<'a> {
+    pub fluid: [&'a mut CudaSlice<f64>; 7],
+    pub removed: &'a mut CudaSlice<u32>,
+    pub max_u2: &'a mut CudaSlice<u64>,
+    pub non_finite: &'a mut CudaSlice<u32>,
+    pub first_over: &'a mut CudaSlice<u32>,
+    pub last_umax: &'a mut f64,
+    pub pool: Option<&'a mut DevicePool>,
 }
 
 /// Per-wall-particle data beside positions: group (0 stationary, k >= 1 moved by body k - 1), unit normal
@@ -1181,6 +1217,7 @@ impl Solver {
         let pfloor_on: i32 = self.prm.tensile_pressure_floor_pa.is_some().into();
         let pfloor: f64 = self.prm.tensile_pressure_floor_pa.unwrap_or(0.0);
         let wall_vdens: i32 = self.prm.wall_density_prescribed_velocity.into();
+        let wall_vnear = self.prm.wall_density_ghost_within_spacings * self.d.wall_volume_m3.cbrt(); // V_w = dp^3
         let wall_dnormal: i32 = self.prm.wall_dissipation_normal_only.into();
         let p = &self.particles;
         // SAFETY: argument order/types match kernels/wcsph.cu; fluid buffers hold >= n_fluid entries,
@@ -1195,7 +1232,7 @@ impl Solver {
                 .arg(&self.wnx).arg(&self.wny).arg(&self.wnz).arg(&self.wdepth).arg(&d_floor)
                 .arg(&self.period_z).arg(&loads)
                 .arg(&wall_accel).arg(&self.wax).arg(&self.way).arg(&self.waz).arg(&self.prm.density_diffusion_delta)
-                .arg(&wall_pmode).arg(&wall_pclamp).arg(&self.pw).arg(&pfloor_on).arg(&pfloor).arg(&wall_vdens).arg(&wall_dnormal)
+                .arg(&wall_pmode).arg(&wall_pclamp).arg(&self.pw).arg(&pfloor_on).arg(&pfloor).arg(&wall_vdens).arg(&wall_vnear).arg(&wall_dnormal)
                 .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
             let cap;
             if let Some(x) = self.body_split.as_mut().filter(|_| pass == RatesPass::ByBody) {
@@ -1304,6 +1341,25 @@ impl Solver {
             let col: Vec<f64> = v.iter().map(|u| u[k]).collect();
             s.memcpy_htod(&col, buf)?;
         }
+        Ok(())
+    }
+
+    /// The state between two steps (M1-063); with `steps_done` and `time_s` it decides every later step. Everything else is rebuilt
+    /// in a step before it is read. A buffer that a step reads from the one before must be added here, and
+    /// [`crate::saved_state::FORMAT`] raised. Production caller: `saved_state`.
+    pub fn carried(&mut self) -> Result<Carried<'_>, DynErr> {
+        if self.collector.is_some() { return Err("a run with a collector cannot be saved".into()); }
+        let p = &mut self.particles;
+        Ok(Carried { fluid: [&mut p.x, &mut p.y, &mut p.z, &mut self.vx, &mut self.vy, &mut self.vz, &mut self.rho], removed: &mut self.removed,
+            max_u2: &mut self.max_u2, non_finite: &mut self.non_finite, first_over: &mut self.first_over, last_umax: &mut self.last_umax, pool: self.pool.as_mut() })
+    }
+
+    /// Check the neighbour lists built since the last guard readback, so that no state behind a truncated list is saved (M1-063).
+    /// Leaves the figures of the run record as they are. Production caller: `scene::run_with`.
+    pub fn check_lists(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        let used = self.search.pool_used;
+        self.search.check_overflow(gpu)?;
+        self.search.pool_used = used;
         Ok(())
     }
 
@@ -1601,6 +1657,28 @@ mod tests {
         }
         let rest = |on| wall_pair_density_rate(rho, [0.0; 3], wall_density_velocity(on, [0.0; 3], ghost_velocity([0.0; 3], [0.0; 3])), rij, v, h, c0, -2500.0);
         assert!(rest(true) == rest(false) && rest(true) > 0.0);
+    }
+
+    /// M1-055 host rule: off by default, refused alone, and only a closing pair within the distance keeps the ghost velocity,
+    /// closing being relative to the moving wall.
+    #[test]
+    fn wall_density_near_rule() {
+        let d = WcsphParams::default();
+        assert_eq!(d.wall_density_ghost_within_spacings, 0.0);
+        let with = |prescribed, near| WcsphParams { wall_density_prescribed_velocity: prescribed, wall_density_ghost_within_spacings: near, ..d.clone() };
+        assert!(validate_run_controls(&with(true, 1.0)).is_ok() && validate_run_controls(&with(true, 0.0)).is_ok());
+        assert!(validate_run_controls(&with(false, 1.0)).unwrap_err().contains("needs wall_density_prescribed_velocity"));
+        for bad in [-1.0, f64::NAN, f64::INFINITY] { assert!(validate_run_controls(&with(true, bad)).is_err()); }
+        assert!(wall_density_note(&with(true, 1.0)).contains("except closing pairs") && !wall_density_note(&with(true, 0.0)).contains("except"));
+        let (dp, down, up) = (0.005, [0.1, -1.0, 0.0], [0.1, 1.0, 0.0]);
+        let (near, far) = ([0.0, -0.9 * dp, 0.0], [0.0, -1.1 * dp, 0.0]); // fluid to wall particle below
+        let is_ghost = |prescribed, spacings: f64, u, vw, rij| wall_density_velocity_near(prescribed, spacings * dp, u, vw, ghost_velocity(u, vw), rij) == ghost_velocity(u, vw);
+        let rest = [0.0; 3];
+        assert!(is_ghost(true, 1.0, down, rest, near));
+        assert!(!is_ghost(true, 1.0, up, rest, near) && !is_ghost(true, 1.0, down, rest, far) && !is_ghost(true, 0.0, down, rest, near));
+        assert!(!is_ghost(true, 1.0, down, [0.0, -2.0, 0.0], near), "the wall runs away faster: opening");
+        assert!(is_ghost(true, 1.0, up, [0.0, 2.0, 0.0], near), "the wall catches up: closing");
+        assert!(is_ghost(false, 0.0, up, rest, far), "without the M1-047 rule every pair keeps the ghost velocity");
     }
 
     #[test]

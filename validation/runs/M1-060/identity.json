@@ -1,0 +1,62 @@
+{
+ "LDSNF_f32/couette": {
+  "fields": 1226,
+  "differ": [],
+  "stopped": false
+ },
+ "LDSNF_f32/hydrostatic": {
+  "fields": 1023,
+  "differ": [],
+  "stopped": false
+ },
+ "LDSNF_f32/tank_flood": {
+  "fields": 343,
+  "differ": [],
+  "stopped": false
+ },
+ "LDSNF_f32/tank_q55": {
+  "fields": 350,
+  "differ": [],
+  "stopped": false
+ },
+ "L_f32/couette": {
+  "fields": 1226,
+  "differ": [],
+  "stopped": false
+ },
+ "L_f32/hydrostatic": {
+  "fields": 1023,
+  "differ": [],
+  "stopped": false
+ },
+ "L_f32/tank_flood": {
+  "fields": 343,
+  "differ": [],
+  "stopped": false
+ },
+ "L_f32/tank_q55": {
+  "fields": 350,
+  "differ": [],
+  "stopped": false
+ },
+ "gears_f32/gear_sump": {
+  "fields": 974,
+  "differ": [],
+  "stopped": false
+ },
+ "gears_f32/two_gears": {
+  "fields": 190,
+  "differ": [],
+  "stopped": false
+ },
+ "gears_f64/gear_sump": {
+  "fields": 974,
+  "differ": [],
+  "stopped": false
+ },
+ "gears_f64/two_gears": {
+  "fields": 190,
+  "differ": [],
+  "stopped": false
+ }
+}
