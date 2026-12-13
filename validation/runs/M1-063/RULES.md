@@ -26,7 +26,7 @@ One number off in one of them is "not the same". There is no tolerance.
 ## The end time
 
 The end time sets the step size of a new run: the end is a whole number of steps. A run that goes on to a later end keeps the step size it has. An uninterrupted
-run to the later end usually has another step size (here 0.005 % apart), and can then not be compared bit for bit. So the live case uses cfl 0.24984782 instead of 0.25: 0.1 s and 0.15 s
+run to the later end usually has another step size (here 0.009 % apart), and can then not be compared bit for bit. So the live case uses cfl 0.24984782 instead of 0.25: 0.1 s and 0.15 s
 then have the same step size to the last bit. Nothing else differs from the M1-056 case `new_4mm`.
 
 The last step of a run does more than others (it reads loads, count and speed guard, and updates the return). A state is therefore also saved **before** the last step, and
@@ -46,3 +46,7 @@ Pass: every comparison is "the same", the ledger closes on every step of every r
 state of another case, must be refused.
 
 No flow is compared with the measured one.
+
+## Changes
+
+- 2026-12-13, after the runs: the difference in step size above read 0.005 %; it is 0.009 % (0.1 s in 7334 steps against 0.15 s in 11000). No rule changed.

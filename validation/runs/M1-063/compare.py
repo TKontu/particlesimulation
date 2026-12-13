@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare the live runs of M1-063 by RULES.md: bit for bit. Writes summary.json. LLM-built.
 
-usage: python3 -I compare.py RAW_DIR REVISION SUMMARY_JSON"""
+usage: python3 -I compare.py RAW_DIR REVISION SUMMARY_JSON [RECORD_2MM]   (a short 2 mm run with --save-every, for size and time per save)"""
 import json, pathlib, sys
 
 raw, revision, out = pathlib.Path(sys.argv[1]), sys.argv[2], pathlib.Path(sys.argv[3])
@@ -68,6 +68,7 @@ for r in runs.values():
             s[who].pop("pci_bus_id")
 out.write_text(json.dumps({"note": "LLM-built; rules in RULES.md", "pass": ok, "comparisons": cmp, "runs": runs,
     "bytes_per_million_liquid_particles": round(size["bytes_per_file"] / size["liquid_slots"] * 1e6),
-    "refused": [l for l in (raw / "refused.log").read_text().replace(str(raw) + "/", "").splitlines() if l.startswith("error")]}, indent=1) + "\n")
+    "save_2mm": json.loads(pathlib.Path(sys.argv[4]).read_text())["scene"]["saved_states"] if len(sys.argv) > 4 else None,
+    "refused": [l for l in (raw / "refused.log").read_text().replace(str(raw) + "/", "").replace(str(raw), "RAW_DIR").splitlines() if l.startswith("error")]}, indent=1) + "\n")
 print("pass" if ok else "FAIL", {k: v["same"] for k, v in cmp.items()})
 sys.exit(not ok)
