@@ -18,6 +18,23 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-069-no-penetration">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/161">PR #161</a>) · <a href="#r25-m1-069-no-penetration">Entry link</a></small>
+      <h2>Keeping oil out of the walls (M1-069): the jet is now tight, the splash run stops early</h2>
+      <p>What changed since the <a href="#r25-m1-065-disk-new-order">splash result</a>: the solver has a new option, off by default, taken from DualSPHysics. Oil that comes closer than a quarter spacing to a wall and is still closing is turned back.</p>
+      <p><strong>It kept oil out for as long as the runs lived. The 4&nbsp;mm splash run stopped on the speed limit at 0.130 of 0.15&nbsp;s, so by the rules the question is not yet answered with yes.</strong></p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/f9c4e578a1f34e7c48c100c0763ba163b2754232/validation/runs/M1-069/effect.png" alt="Left: deepest oil in a wall in the 4 mm splash case, at most 0.2 spacings with the correction until the run stops at 130 ms, up to 0.6 without. Middle: torque on the disk, somewhat higher with the correction. Right: particles beyond the plate of the 5 mm jet, none with the correction, up to 40 without, M1-069" style="max-width:100%;width:1000px">
+      <ul>
+        <li><strong>Jet, 5&nbsp;mm:</strong> no particle inside the plate in 0.96&nbsp;s; before, up to 40. The wall pressure stays right.</li>
+        <li><strong>Splash, 4&nbsp;mm:</strong> at most 0.20 spacings deep up to the stop, 0.44 without in the same time. Torque and contact were 15&nbsp;% higher.</li>
+        <li><strong>The stop:</strong> one particle in the thin film on top of the disk got faster than the disk. Whether the new option caused it is not known.</li>
+        <li><strong>Still water</strong> is not touched. The option takes a little energy from the oil and adds none. It costs about 4&nbsp;% more time per step.</li>
+        <li><strong>A correction:</strong> the 4&nbsp;mm depths and contact figures of M1-065 used the wrong disk centre. Without the option the oil was 0.61 spacings deep, not 0.89. The torque was right.</li>
+      </ul>
+      <p>With the option off, the stored runs are repeated exactly. One run per setting, runs at revision 7a099d9. LLM-built, not expert-reviewed. No flow is compared with the measured one.</p>
+      <p><strong>Next, proposed:</strong> keep the option, find out why the thin film speeds up, then judge the splash case again by the same rules.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/f9c4e578a1f34e7c48c100c0763ba163b2754232/validation/runs/M1-069/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/f9c4e578a1f34e7c48c100c0763ba163b2754232/validation/runs/M1-069/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/f9c4e578a1f34e7c48c100c0763ba163b2754232/validation/runs/M1-069/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/f9c4e578a1f34e7c48c100c0763ba163b2754232/validation/runs/M1-069/identity.json">stored runs repeated</a>.</p>
+    </article>
     <article id="r25-m1-064-density-reset">
       <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/151">PR #151</a>) · <a href="#r25-m1-064-density-reset">Entry link</a></small>
       <h2>Density reset, as in SPHinXsys (M1-064): the 2&nbsp;mm splash run still stops, and oil still gets into walls</h2>
