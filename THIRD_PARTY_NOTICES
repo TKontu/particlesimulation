@@ -32,4 +32,58 @@ The comparison looked for equal lines, equal runs of 12 code words, equal runs o
 
 The workflow files (SPEC.md, .agent/, .agents/, .claude/, templates/ and scripts/) came from the Reconcile-loop project of the same copyright holder. They are the holder's own work and fall under the licence of this repository (decision 0014, item 5).
 
-What the audit cannot show: it finds marked copies and copies from the four sources above. Code from any other source, or code rewritten with another structure, would not be found. Pictures, JSON files (cases and results) and data tables were not compared. The CUDA toolkit, which the build uses and links, is not copied here and is not seen by the dependency check (deny.toml).
+What the audit cannot show: it finds marked copies and copies from the four sources above. Code from any other source, or code rewritten with another structure, would not be found. This audit compared no pictures, JSON files (cases and results) or data tables; the next section does. The CUDA toolkit, which the build uses and links, is not copied here and is not seen by the dependency check (deny.toml).
+
+Audit of publications, figures and data (M1-075)
+------------------------------------------------
+
+LLM-built on 2026-12-13, no legal review. Question: was tracked content copied from a paper, thesis, manual, website or data set of others? Looked at: all files tracked at revision 10f49de, and the file types in the history.
+
+Result: no copied figure, page, abstract or passage was found, and no downloaded file is tracked. That is a search result, not proof. Two sets of numbers were read from figures of others. They are kept, and the operator has to decide on them (see "To decide").
+
+Pictures:
+
+- 74 PNG files, 67 of them different. No JPG, SVG, GIF, video or embedded picture. All 67 were looked at: each is a plot or a particle view of our own runs or tables, none is a page or figure of a publication.
+- 64 of the 67 have a tracked script in the folder of their run (for review/runs/, in the folder of the same item under validation/runs/).
+- Three have none: validation/runs/M1-011/outflow_vs_head.png (inventory over time and outflow against head), review/runs/m1-006/curves_19mm_spacing.png (captured mass at three spacings) and review/runs/m1-007/curves_precision.png (captured mass in single and double precision). They are matplotlib plots. The end values of the last two match our collected_*.csv tables; the first agrees with the notes of its run.
+- validation/data/leprince_2012/flow.png is drawn by plot.py there from our readings. A new run of the script gave the same picture, pixel for pixel. It has another layout than Figs. 5 and 6 of the paper, but shows the same points.
+- M1-027/history.png, M1-028/history.png and M1-042/push.png (under validation/runs/) draw the measured curves named below, from our readings, under our own results.
+
+Text:
+
+- Method: every run of 8 equal words between our text files (Markdown, HTML, code with comments, JSON, logs) and the text of the sources; runs of 6 words were also read through. Files were searched for long quoted passages. The research notes in docs/research and the README files of validation/data were read in full.
+- Found: titles, citations, web addresses, file names and formulas only. LICENSE.md holds the text of the PolyForm Noncommercial License, as intended. Nothing had to be rewritten.
+- Compared with: the 2012 paper of Leprince et al.; the theses of Leprince, Neurouth and Quiban; Quiban et al. 2021; Lobovsky et al. (arXiv 1308.0115); the SPHERIC Test 2 description; arXiv 1903.09216, 1905.12302, 1907.04034, 2010.12375, 2208.10848, 2511.00496 and 2512.09904; Liu et al. 2018; Shen et al. 2023; Chatzoglou and Liakopoulos 2025; Boni et al. 2017; Jancik and Hyhlik 2021; Keller et al. 2020; Lipari 2025; Truong et al. 2021; the SPHinXsys tutorials and the example guides of DualSPHysics; and those web pages cited in docs/research that could be opened.
+- Zsolnai-Feher 2022 (Nature Physics) was at hand as page images only. It was read and compared with our notes by eye.
+
+Numbers from publications:
+
+| Set | Source | Licence of the source | What we hold |
+| --- | --- | --- | --- |
+| validation/data/leprince_2012/flow_measured.csv, 97 of 168 rows; flow_model_paper.csv, 27 rows; part of rig.csv | Leprince, Changenet, Ville, Velex, Advances in Tribology 2012, 365414, https://doi.org/10.1155/2012/365414 | open access, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/) | Table 2 (single tests) and the points of Figs. 4 to 7 and 9 to 12, read by us and put into one table of our own layout; rig data of Table 1 |
+| flow_measured.csv, 71 rows; churning_measured.csv, 20 rows; part of rig.csv | G. Leprince, thesis, INSA Lyon 2011, https://theses.hal.science/tel-00708752 | open to read, all rights reserved | the points of Figs. II-6, III-10, III-11, III-14, III-22 and Table II-11 that we use, read by us |
+| rig.csv, housing and shaft | theses of A. Neurouth 2016 (tel-01736292) and R. Quiban 2020 (tel-03102841), INSA Lyon | open to read, all rights reserved | single dimensions |
+| rig.csv, one comparison value | Quiban et al. 2021, https://hal.science/hal-03660143 | CC BY-NC 4.0 | one number |
+| validation/runs/M1-027/fig20_curves.csv (made locally, not tracked) and reference.json | Lobovsky et al. 2014, J. Fluids Struct. 48, 407-434, preprint https://arxiv.org/abs/1308.0115 | preprint: arXiv non-exclusive licence, gives us no right to redistribute; journal version: closed | the three curves of Fig. 20 as a whole, read from the picture and resampled to 1890 times; single values of Figs. 17 and 19 |
+| validation/runs/M1-026/reference.json; limits in validation/data/dam_break/README.md and the scoring scripts | the same | the same | a few statistics of Fig. 24 and single values of Tables 1 and 2 |
+| docs/research/sph-oil-flow-validation-references.md | the papers linked there | differs; stated there only as open or paywalled | single dimensions, operating points and results, each with its source |
+
+The readings of the 2012 paper are used under CC BY 3.0 with this credit; changes: read from figures, rearranged, with reading errors and notes added.
+
+Files of others: none tracked. The SPHERIC Test 2 archive (no licence stated) and the preprint are downloaded by validation/data/dam_break/fetch.sh into an ignored folder; only their digests are kept. No measured series of that archive is in our tables: none shares 8 consecutive pressure values at 4 digits with it. All tracked .gz, .csv and .log files under validation/runs are output of our own runs. validation/runs/M1-020/probes_raw.csv.gz comes from a run of DualSPHysics that we made with our own input.
+
+History: all branches and pull requests on the server were searched, also by file content. No PDF, page image, spreadsheet, zip archive or raw download was ever committed. validation/data/dam_break/raw never was. Of these file types, the only files that are gone or on unmerged branches are our own plot and tables of M1-053, and the DualSPHysics input file named in the audit above. Nothing was rewritten.
+
+Corrected: validation/data/dam_break/README.md said that nothing was digitised from figures. M1-026 and M1-027 did so later, and it now says that.
+
+To decide (operator):
+
+1. fig20_curves.csv held whole curves of one figure of a closed paper, the closest thing here to a copy of a figure. It is no longer tracked since 2026-12-13 (default of the planner until the operator decides): read_fig20.py makes it locally from the preprint, byte for byte the same. The old file stays in the git history, and plots of our results still show the curves. Open: whether to ask the authors, and what to do about the history.
+2. The 91 readings from the 2011 thesis cover several figures. Recommendation: keep them with the citation and ask the author, or ECAM and INSA Lyon, when asking for the missing rig data.
+
+What this audit cannot show:
+
+- Sources that could not be opened (site refused, or no open copy): Changenet and Velex 2007 and 2008; Hildebrand et al. 2022 and 2024; Sigalotti et al. 2023; the thesis of Massini; Tafuni et al. 2018; Pilloton et al. 2022; Sun et al. 2023; Dominguez et al. 2022; English et al. 2022; Vacondio et al. 2021; and the paywalled papers cited in the notes. Text and figures from these, or from any source that we do not cite, would not be found.
+- Translated or reworded passages are not found by equal words. The theses are in French; our notes on them were only read.
+- Text of pull requests and issues, and pages served outside the repository, were not looked at.
+- Whether more than a citation is owed for readings from figures is a legal question and is not answered here.
