@@ -11,7 +11,13 @@ The operator (TKontu) decided on 2026-12-13, through the loop manager. Basis: ab
 2. **Term-by-term map.** For each solver stage, record the reference's formulation with paper and file references, our formulation, and any difference. The stages are kernel, density update, pressure and Riemann term with its limiter, wall treatment (fixed and moving), viscosity, shifting, time step, and inflow and outflow. Keep the map in the repository.
 3. **Same inputs, same terms.** Where practical, run small identical setups through the reference and through our solver, and compare term by term: density rate, pressure, and force on the walls. Examples are still water next to a wall and a disc moving past fluid. A mismatch points to the term that is wrong.
 4. **Defaults come from the reference.** Adopt coefficients, limiter constants, wall layer thickness and time-step factors from the reference unless a recorded test shows a reason not to.
-5. **Licences.** The code of any open-source project, including copyleft (LGPL or GPL) projects, may be read to learn how a problem was approached. Copy source text only from projects with permissive licences (Apache-2.0, MIT, BSD), with attribution and the licence notice kept. From copyleft projects, reimplement from the published formulas and our own understanding, and never copy source text. Record the provenance of every scheme term: reference, paper, version.
+5. **Licences** (wording set by the operator on 2026-12-13):
+   - Any open-source or source-available code, including GPL, LGPL and AGPL, may be read to understand how a problem was solved. The resulting implementation is written independently, not transcribed or closely paraphrased.
+   - Code is copied only from permissive licences (for example MIT, BSD-2/3-Clause, Apache-2.0, ISC), keeping the original copyright notice and licence text. For Apache-2.0, any NOTICE file is also carried over, and modified files are marked as changed.
+   - Code with no licence, or under a source-available licence (BSL, SSPL and similar), is never copied.
+   - The origin of each copied piece (URL, licence, commit) is recorded in `THIRD_PARTY_NOTICES`.
+
+   Independently of copying, record the provenance of every scheme term: reference, paper, version.
 6. **Validation stays the judge.** A reference can be wrong; DualSPHysics also overshoots the dam-break peak. Our validation cases decide whether a term is kept. Where references disagree, record both and test.
 7. **Cross-check of the engineering case.** Run the Leprince 2012 splash case in a reference code (DualSPHysics) as a time-boxed check. If the reference gets oil into the collector and our solver does not, the gap is in our scheme. If neither does, the problem is the case setup or the resolution.
 
