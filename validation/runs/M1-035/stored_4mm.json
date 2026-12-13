@@ -254,10 +254,10 @@
   "revision": "runs or resumes with different code revisions are named, not refused",
   "U_exp": "14.2 mL/s as printed in the rules (the root sum of squares is 14.24)",
   "30 %": "|Q(3) - Q(2)| / Q(2)",
-  "3 mm missing": "U_num comes from 2 and 1.5 mm alone; the spacing of the assumption tests cannot be chosen, so U_in is unknown",
+  "3 mm missing": "U_num comes from 2 and 1.5 mm alone; the assumption tests run at 2 mm",
   "combined U_stat": "root sum of squares of the two runs, over Q(base); the floor applies to each changed run, then the largest d of an assumption is used",
   "no return": "Q = 192 mL over the time they need after t = 1 s; that time is cut into 8 equal blocks for U_stat; the steady test does not apply, the level falls on purpose",
   "level test": "drop = near_wall level at t = 0 minus its mean in the steady window of the base run, at least 2 and at most 4 mm; the test must match it to 0.1 mm",
-  "flow of zero": "with Q(base) = 0 the relative change d is not defined, so U_in is unknown"
+  "flow of zero": "Q(1.5) = 0 gives U_in = 0 without tests; a base flow of zero at the spacing of a test leaves d undefined, so U_in is unknown"
  }
 }
