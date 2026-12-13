@@ -18,6 +18,20 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r25-m1-067-housing-walls">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Tool (<a href="https://github.com/TKontu/particlesimulation/pull/147">PR #147</a>) · <a href="#r25-m1-067-housing-walls">Entry link</a></small>
+      <h2>Oil that sinks into the housing walls is now seen (M1-067)</h2>
+      <p>What changed: until now a run record noticed lost oil only three particle spacings outside the housing. A long splash run could leak into the walls and still count. The record now says at its end how many oil particles are inside the housing walls and how deep. The verdict program refuses a run with more than 1&nbsp;% there, the limit the tank already has, and any record that does not say.</p>
+      <ul>
+        <li><strong>A short 4&nbsp;mm splash run has none:</strong> 0 of 41&nbsp;510 particles after 0.15&nbsp;s. So a count above zero is shown only by a test with known points, not yet by a run.</li>
+        <li><strong>The simulation did not change.</strong> The old and the new program gave the same 8418 recorded values, apart from times, memory, revision and file names. Picture data and final state are equal in every bit.</li>
+        <li><strong>The nine stored 4&nbsp;mm records</strong> still do not count.</li>
+        <li><strong>A thin blind spot is left.</strong> At 1.5&nbsp;mm the housing is not a whole number of spacings, and some walls start up to 1&nbsp;mm inside the stated size. Oil in that strip is not counted. At 2&nbsp;mm there is no such strip.</li>
+      </ul>
+      <p>LLM-built, RTX A2000, new program at revision 2dccf16. No flow is compared with the measured one.</p>
+      <p><strong>Next, proposed:</strong> decide before the 1.5&nbsp;mm run whether to count from the first wall particles instead of the stated size.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/97325c1042e02fadf2b7a50d1fb404e6f4707fce/validation/runs/M1-067/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/97325c1042e02fadf2b7a50d1fb404e6f4707fce/validation/runs/M1-067/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/97325c1042e02fadf2b7a50d1fb404e6f4707fce/validation/runs/M1-050/RULES.md">rules with the dated note</a>, <a href="https://github.com/TKontu/particlesimulation/blob/97325c1042e02fadf2b7a50d1fb404e6f4707fce/validation/runs/M1-035/stored_4mm.json">stored records read again</a>.</p>
+    </article>
     <article id="r25-m1-058-dualsphysics-splash">
       <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/144">PR #144</a>) · <a href="#r25-m1-058-dualsphysics-splash">Entry link</a></small>
       <h2>The splash case in DualSPHysics (M1-058): it gets oil to the window, so the gap was in our scheme</h2>
