@@ -64,13 +64,13 @@ Numbers from publications:
 | flow_measured.csv, 71 rows; churning_measured.csv, 20 rows; part of rig.csv | G. Leprince, thesis, INSA Lyon 2011, https://theses.hal.science/tel-00708752 | open to read, all rights reserved | the points of Figs. II-6, III-10, III-11, III-14, III-22 and Table II-11 that we use, read by us |
 | rig.csv, housing and shaft | theses of A. Neurouth 2016 (tel-01736292) and R. Quiban 2020 (tel-03102841), INSA Lyon | open to read, all rights reserved | single dimensions |
 | rig.csv, one comparison value | Quiban et al. 2021, https://hal.science/hal-03660143 | CC BY-NC 4.0 | one number |
-| validation/runs/M1-027/fig20_curves.csv and reference.json | Lobovsky et al. 2014, J. Fluids Struct. 48, 407-434, preprint https://arxiv.org/abs/1308.0115 | preprint: arXiv non-exclusive licence, gives us no right to redistribute; journal version: closed | the three curves of Fig. 20 as a whole, read from the picture and resampled to 1890 times; single values of Figs. 17 and 19 |
+| validation/runs/M1-027/fig20_curves.csv (made locally, not tracked) and reference.json | Lobovsky et al. 2014, J. Fluids Struct. 48, 407-434, preprint https://arxiv.org/abs/1308.0115 | preprint: arXiv non-exclusive licence, gives us no right to redistribute; journal version: closed | the three curves of Fig. 20 as a whole, read from the picture and resampled to 1890 times; single values of Figs. 17 and 19 |
 | validation/runs/M1-026/reference.json; limits in validation/data/dam_break/README.md and the scoring scripts | the same | the same | a few statistics of Fig. 24 and single values of Tables 1 and 2 |
 | docs/research/sph-oil-flow-validation-references.md | the papers linked there | differs; stated there only as open or paywalled | single dimensions, operating points and results, each with its source |
 
 The readings of the 2012 paper are used under CC BY 3.0 with this credit; changes: read from figures, rearranged, with reading errors and notes added.
 
-Files of others: none tracked. The SPHERIC Test 2 archive (no licence stated) and the preprint are downloaded by validation/data/dam_break/fetch.sh into an ignored folder; only their digests are kept. No measured series of that archive is in our tables: none shares 8 consecutive pressure values at 4 digits with it. All .gz, .csv and .log files under validation/runs, except fig20_curves.csv, are output of our own runs. validation/runs/M1-020/probes_raw.csv.gz comes from a run of DualSPHysics that we made with our own input.
+Files of others: none tracked. The SPHERIC Test 2 archive (no licence stated) and the preprint are downloaded by validation/data/dam_break/fetch.sh into an ignored folder; only their digests are kept. No measured series of that archive is in our tables: none shares 8 consecutive pressure values at 4 digits with it. All tracked .gz, .csv and .log files under validation/runs are output of our own runs. validation/runs/M1-020/probes_raw.csv.gz comes from a run of DualSPHysics that we made with our own input.
 
 History: all branches and pull requests on the server were searched, also by file content. No PDF, page image, spreadsheet, zip archive or raw download was ever committed. validation/data/dam_break/raw never was. Of these file types, the only files that are gone or on unmerged branches are our own plot and tables of M1-053, and the DualSPHysics input file named in the audit above. Nothing was rewritten.
 
@@ -78,7 +78,7 @@ Corrected: validation/data/dam_break/README.md said that nothing was digitised f
 
 To decide (operator):
 
-1. fig20_curves.csv holds whole curves of one figure of a closed paper. Measured values are facts, but this is the closest thing here to a copy of a figure. The dam-break scores use it. Recommendation: ask the authors, or keep only read_fig20.py and make the table locally from the preprint, as fetch.sh does for the raw data. That needs a change to the scoring scripts, and the old file stays in the history.
+1. fig20_curves.csv held whole curves of one figure of a closed paper, the closest thing here to a copy of a figure. It is no longer tracked since 2026-12-13 (default of the planner until the operator decides): read_fig20.py makes it locally from the preprint, byte for byte the same. The old file stays in the git history, and plots of our results still show the curves. Open: whether to ask the authors, and what to do about the history.
 2. The 91 readings from the 2011 thesis cover several figures. Recommendation: keep them with the citation and ask the author, or ECAM and INSA Lyon, when asking for the missing rig data.
 
 What this audit cannot show:

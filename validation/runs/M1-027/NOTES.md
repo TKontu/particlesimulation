@@ -155,6 +155,8 @@ Proposal for the planner and the operator, not a decision (LLM-built): the later
 
 ## Reproduce
 
+`fig20_curves.csv` is no longer tracked: it holds whole curves of a figure we may not redistribute ([M1-075](../../../backlog/items/M1-075.md)). The first command makes it from the preprint, byte for byte as used here (checked 2026-12-13). SHA-256: cb80008fcdd86d20a0e082966598da5e2b5f80f33cd7b43c867ebeafcfa036f4.
+
 ```
 python3 validation/runs/M1-027/read_fig20.py validation/data/dam_break/raw/lobovsky2014_arxiv1308.0115.pdf   # after fetch.sh; needs pymupdf; fig20_curves.csv, reference.json
 python3 validation/runs/M1-027/compare.py --check   # synthetic histories with known answers
