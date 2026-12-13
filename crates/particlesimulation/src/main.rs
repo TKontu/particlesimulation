@@ -651,6 +651,7 @@ fn advance_wcsph(gpu: &Gpu, case: &TankCase, plan: &FillPlan, prm: WcsphParams, 
         },
     });
     if let Some(t) = solver.no_penetration_totals(gpu)? { rec["no_penetration"] = json!(t); }
+    if let Some(t) = solver.tension_totals(gpu)? { rec["tension_control_last_load_step"] = json!(t); }
     Ok(rec)
 }
 
