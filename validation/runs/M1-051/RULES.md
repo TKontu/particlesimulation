@@ -51,3 +51,14 @@ outside the band at 2 mm too, spacing is not shown to be enough.
 ## Proposal for M1-035
 
 **Start** only if the 2 mm run counts at least 1 mL at the window and D of its scheme is right at 2 and 1.5 mm. Otherwise **do not start**, and name what must come first.
+
+## Notes added later
+
+- 2026-12-13, after the 4 mm splash runs and the 4 mm ring runs, before the 2 mm splash run. No rule above is changed.
+  - **Order.** The FP64 runs on the shared card are slower than planned. To stay within 4 h the 2 mm splash run goes before the ring runs at 1 and 0.5 mm.
+    These follow in the order opt-in 1 mm, default 1 mm, opt-in 0.5 mm, default 0.5 mm as far as the time goes; what is left out is listed as not run.
+  - **Choice for the 2 mm run by the rule above:** the opt-in scheme, 0.3 s. The only other setting that ran to its end and threw oil (default with tensile
+    floor) drags 38 times too hard in the ring at 4 mm, so it cannot replace it unless its D at 2 mm is right; that result is checked before the start.
+  - **A prediction, an extra check without a role in the verdict.** With the limiter the oil at 4 mm ends 6.8 mm (1.7 spacings) from the disk, with nothing in between. `wall_push.py`
+    gives a cause: for a sliding wall the limited term acts only on approaching pairs, so it also pushes the oil away from the wall. The push is fixed in spacings.
+    At 2 mm the nearest oil should then end 1.5 to 2 spacings (3 to 4 mm) from the disk. Nearer than 1 spacing would refute this.
