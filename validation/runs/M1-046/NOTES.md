@@ -53,19 +53,22 @@ M1-025 fix taken out (not committed), helper running: failed. Without the helper
 test result: FAILED. 0 passed; 1 failed
 ```
 
-Before the last edit (samples every 0.2 ms instead of 1 ms) one run without the helper met a still card in the first order, so the
-record figures were assessed there and passed. In the second order another job moved, and they were not assessed.
+In the full GPU gate at e77b061, without the helper, the rest of the card stood still in both orders. The record figures were
+assessed there and passed (125 s).
 
 ```
+0.019 then 0.027, own process: second fill 100663296 B, alone 102760448 B
 0.019 then 0.027, run records: second fill 100663296 B, alone 102760448 B
+0.027 then 0.019, own process: second fill 100663296 B, alone 102760448 B
+0.027 then 0.019, run records: second fill 100663296 B, alone 102760448 B
 ```
 
 ## Limits
 
-- On a shared card the record figures are usually not assessed. No run had a still card in both orders.
+- While other jobs change their memory on the card, the record figures are not assessed, only the run's own process.
 - Both fills now use the same 102 760 448 B alone. In M1-025 the 27 mm fill used 136 314 880 B; the cause of the change was not
   traced. So the order 27 then 19 mm can no longer show a baseline shared by both fills, in the old test or in this one.
-- The test recognises the phases by the lines the program prints. If those change, it stops with "no sample while the fill ..."
-  or finds no fill to compare. It does not pass silently.
+- The test recognises the phases by the lines the program prints. If one of those lines goes away, it
+  stops with "no sample while the fill ...".
 - The difference is still exactly the 2 MiB tolerance, as in M1-025.
 - One card model and driver.
