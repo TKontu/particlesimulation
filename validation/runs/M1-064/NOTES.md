@@ -88,7 +88,7 @@ The threshold of the kernel sum decides. In five 2 mm states of each kind:
 
 ## Cost
 
-- **4 mm: 0.5 and 3 % more per step** (13.15 against 13.22 ms, and 11.88 against 12.25 ms). These are the two pairs that ran while the card was free of other jobs, as far as the times show.
+- **4 mm: 0.5 and 3 % more per step** (13.15 against 13.22 ms, and 11.88 against 12.25 ms). These are the two fastest pairs. Two pairs on a loaded card say 4 and 6 %; in a fifth the load changed between the runs.
 - **2 mm: not measured.** The two pairs say +29 % and -23 %. Other jobs shared the card and changed the time of the same case by up to a factor of 2. The sum is one walk over the neighbours in 13 steps, beside two walks in every step.
 - Device time: about 3.1 h for tests, premise runs, splash runs, cost pairs and jet, plus the GPU test suite.
 
@@ -110,7 +110,7 @@ M1-047 wall rule, limiter, new order and a reset every 20 steps, 0.96 s. It ran 
 
 ## Limits
 
-- The solver is the unmerged branch of M1-060 (41dc8d2) plus commit 72f4955. SHA-256 as run: `kernels/wcsph.cu` 8ad6051eade8ef54acb16c59c07912f50097a9da40bce4ae392282c7cf66928f,
+- The solver is the branch of M1-060 (41dc8d2) plus commit 72f4955. That branch was merged (PR 148) while the runs were analysed; main only adds saved states to `wcsph.rs` and leaves the steps alone. SHA-256 as run: `kernels/wcsph.cu` 8ad6051eade8ef54acb16c59c07912f50097a9da40bce4ae392282c7cf66928f,
   `crates/particlesimulation/src/wcsph.rs` 46801240d2b4f7742e1e5da75268ae25a2fe276af48231044b0dbe919fe5f5b1. If the merged solver differs in this path, the 4 mm run is to be repeated.
 - The comparison runs without reset are those of M1-065.
 - S was read, not run. Whether S itself would keep this case alive is not known.
