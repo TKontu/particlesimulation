@@ -7,6 +7,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "M1-047"))
 src = (HERE.parent / "M1-047/identity.py").read_text().split("old, new = ")[0].replace('NEW = "wall_density_prescribed_velocity"', 'NEW = "wall_density_ghost_within_spacings"').replace("is False and k not in a", "== 0 and k not in a")
+src = src.replace('|host|wall_s")', '|[.]host|wall_s|[.]case_path$|[.]csv_path$")')     # "host" would match "ghost"; the two paths name the folder of the run
+assert "csv_path" in src
 ns = {"__file__": str(HERE.parent / "M1-047/identity.py")}
 exec(compile(src, "identity", "exec"), ns)
 new, old, res = Path(sys.argv[1]), Path(sys.argv[2]), {}
