@@ -65,3 +65,8 @@ Several failures: each is named; the fallback is called for if any of its rows a
 Limits and words of M1-055 (its table and "still a jet"), with its code: liquid in the wall, wall gap, pressure layer, wall force. Beside it the stored runs with the same wall rule and without reset. It decides nothing about M1-035.
 
 ## Notes added later
+
+- 2026-12-13, while the 4 mm run was going and before any of its output was read. No limit is changed.
+  **The inherited reading is wrong at 4 mm.** The code of M1-062, used by M1-065 too, takes the disk centre of the 2 mm case (y = 0.1384 m) for both spacings. The 4 mm case has it at 0.1364 m, half a spacing lower.
+  In the last 4 mm state of M1-065 (both off, new order) the dipped rim is 41 % covered instead of 12 %, and the deepest oil in the disk is 0.30 spacings instead of 0.69.
+  Here 4 mm is read with the right centre, for the stored runs as well; the old reading is given beside it. The 2 mm reading is right and unchanged, so the table above is not touched.
