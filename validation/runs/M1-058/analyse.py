@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Analysis of M1-058 by RULES.md: analyse.py DSPH_RAW_DIR M1_051_RAW_DIR -> summary.json, splash.png, history.png. LLM-built.
-The same measures for DualSPHysics and for the stored frames of M1-051. No comparison with the measured flow."""
+"""Analysis of M1-058 by RULES.md: analyse.py DSPH_RAW_DIR M1_051_RAW_DIR M1_056_RAW_DIR -> summary.json, splash.png, history.png. LLM-built.
+The same measures for DualSPHysics and for the stored frames of M1-051 and M1-056. No comparison with the measured flow."""
 import csv, json, pathlib, re, sys
 import numpy as np
 
@@ -9,7 +9,7 @@ sys.path.insert(0, str(here))
 from make_case import OMEGA, R, WALL, WIDTH, geometry
 from vtkread import read
 
-raw, ours = (pathlib.Path(a) for a in (sys.argv + ["", ""])[1:3])
+raw, ours, ours56 = (pathlib.Path(a) for a in (sys.argv + [""] * 3)[1:4])
 LIMIT_ML, RIM = 1.0, OMEGA * R
 
 
@@ -167,20 +167,22 @@ def run_dsph(d):
                       window_series=[[a, num(n * vp)] for a, n in w.series], frames=frames)
 
 
-def run_ours(name):
+def run_ours(name, ours, item, key):
     dp = float(re.search(r"_([\d.]+)mm$", name)[1]) / 1000
     g, vp, keep, frames = geometry(dp), dp**3 * 1e6, {}, []
     for t, _, x, v in our_frames(ours / "splash" / name):
         frames.append(measure(t, x, v, g, dp))
         keep[round(t, 4)] = (x, np.linalg.norm(v, axis=1))
-    old = json.loads((here.parent / "M1-051/summary.json").read_text())["splash"][name]
+    old = json.loads((here.parent / item / "summary.json").read_text())["splash"][key]
+    rec = json.loads((ours / "splash" / f"{name}.json").read_text())["scene"]["circulation"]["series"]
     v = verdict(frames[-1], old["counted_at_window_mL"], None)
     v.pop("points_to")
-    return keep, dict(revision=old["revision"], end_time_s=old["end_time_s"], stopped=old["stopped"], sound_speed_m_s=100.0, through_window_mL=old["counted_at_window_mL"], fastest_m_s=old["fastest_oil_m_s"], **v, frames=frames)
+    return keep, dict(revision=old["revision"], end_time_s=old["end_time_s"], stopped=old["stopped"], sound_speed_m_s=100.0, through_window_mL=old["counted_at_window_mL"], fastest_m_s=old["fastest_oil_m_s"], **v,
+                      window_series=[[num(q[0]), num(q[1] * vp)] for q in rec], frames=frames)
 
 
 if __name__ == "__main__":
-    S, K = dict(note="LLM-built. Rules: RULES.md. No flow is compared with the measurement.", dualsphysics={}, ours_m1_051={}), {}
+    S, K = dict(note="LLM-built. Rules: RULES.md. No flow is compared with the measurement.", dualsphysics={}, ours_m1_051={}, ours_m1_056={}), {}
     for n in ("splash_mdbc_4mm", "splash_mdbc_2mm", "splash_dbc_4mm"):
         if (raw / n / "exit.json").exists():
             K[n], S["dualsphysics"][n] = run_dsph(raw / n)
@@ -192,9 +194,15 @@ if __name__ == "__main__":
             S["invalid_setup_errors"][n] = dict(error=why, **{k: r[k] for k in ("end_time_s", "wall_time_s", "excluded_particles", "through_window_mL")}, deeper_than_half_spacing_mL=r["frames"][-1]["deeper_than_half_spacing_mL"],
                                                 fastest_m_s=num(max(f["fastest_m_s"] for f in r["frames"])))
     for n in ("opt_4mm", "opt_2mm", "default_4mm", "default_tensile_floor_4mm"):
-        K[n], S["ours_m1_051"][n] = run_ours(n)
+        K[n], S["ours_m1_051"][n] = run_ours(n, ours, "M1-051", n)
+    for n in ("new_4mm", "new_2mm"):
+        K[n], S["ours_m1_056"][n] = run_ours(n, ours56, "M1-056", n)
     q = S["dualsphysics"]
     S["answer"] = dict(by_2mm=q.get("splash_mdbc_2mm", {}).get("points_to"), by_4mm=q.get("splash_mdbc_4mm", {}).get("points_to"), by_4mm_dynamic_boundary=q.get("splash_dbc_4mm", {}).get("points_to"))
+    def at(series, t):
+        return next(v for u, v in reversed(series) if u <= t + 1e-4)
+    t = min(q["splash_mdbc_2mm"]["end_time_s"], 0.3)
+    S["window_at_same_time_2mm_mL"] = dict(t_s=t, dualsphysics=at(q["splash_mdbc_2mm"]["window_series"], t), ours_m1_056=at(S["ours_m1_056"]["new_2mm"]["window_series"], t), ours_m1_051=at(S["ours_m1_051"]["opt_2mm"]["window_series"], t))
     S["sum_of_run_times_h"] = num(sum(r["wall_time_s"] for r in [*q.values(), *S["invalid_setup_errors"].values()]) / 3600, 3)
     (here / "summary.json").write_text(json.dumps(S, indent=1) + "\n")
     import plots

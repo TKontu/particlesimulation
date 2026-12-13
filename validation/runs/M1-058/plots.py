@@ -30,23 +30,23 @@ def side(a, g, dp, x, u):
 
 
 def draw(S, K, here):
-    D, O = S["dualsphysics"], S["ours_m1_051"]
-    cols = [("splash_mdbc_4mm", "opt_4mm", 0.004, 0.15), ("splash_mdbc_2mm", "opt_2mm", 0.002, 0.15), ("splash_mdbc_2mm", "opt_2mm", 0.002, 0.30)]
+    D, O = S["dualsphysics"], {**S["ours_m1_051"], **S["ours_m1_056"]}
+    cols = [("splash_mdbc_4mm", ("opt_4mm", "new_4mm"), 0.004, 0.15), ("splash_mdbc_2mm", ("opt_2mm", "new_2mm"), 0.002, 0.15)]
     cols = [c for c in cols if c[0] in D and D[c[0]]["end_time_s"] > c[3] - 0.002]
     if cols:
-        fig, ax = plt.subplots(2, len(cols), figsize=(5.0 * len(cols), 7.2), squeeze=False, constrained_layout=True)
+        fig, ax = plt.subplots(3, len(cols), figsize=(5.0 * len(cols), 10.4), squeeze=False, constrained_layout=True)
         for j, (d, o, dp, t) in enumerate(cols):
-            for i, (n, who) in enumerate(((d, "DualSPHysics"), (o, "our solver, opt-in scheme"))):
+            for i, (n, who) in enumerate(((d, "DualSPHysics"), (o[0], "ours, M1-051"), (o[1], "ours, new wall rule (M1-056)"))):
                 tt = min(K[n], key=lambda v: abs(v - t))
                 m = side(ax[i][j], geometry(dp), dp, *K[n][tt])
                 f = min((D if i == 0 else O)[n]["frames"], key=lambda q: abs(q["t_s"] - tt))
                 ax[i][j].set_title(f"{who}, {dp * 1e3:g} mm, t = {tt:.2f} s\nthrown free above the axis: {f['above_axis_free_mL']:.3g} mL", fontsize=10.5)
-                if i == 1:
+                if i == 2:
                     ax[i][j].set_xlabel("from the axis [mm]")
             ax[0][j].annotate("window", (130, 67), (-6, 0), textcoords="offset points", ha="right", va="center")
-        for i in (0, 1):
+        for i in (0, 1, 2):
             ax[i][0].set_ylabel("above the axis [mm]")
-        fig.colorbar(m, ax=ax, label="oil speed [m/s]", shrink=0.6, boundaries=np.linspace(0, 8.43, 100), ticks=[0, 2, 4, 6, 8])
+        fig.colorbar(m, ax=ax, label="oil speed [m/s]", shrink=0.4, boundaries=np.linspace(0, 8.43, 100), ticks=[0, 2, 4, 6, 8])
         fig.savefig(here / "splash.png", dpi=100)
     fig, ax = plt.subplots(1, 3, figsize=(14, 4), constrained_layout=True)
     style = {"splash_mdbc_4mm": ("DualSPHysics 4 mm", BLUE, "--"), "splash_mdbc_2mm": ("DualSPHysics 2 mm", BLUE, "-"), "splash_dbc_4mm": ("DualSPHysics 4 mm, old wall model", VIOLET, "--")}
@@ -57,17 +57,16 @@ def draw(S, K, here):
             ax[0].plot(*zip(*D[n]["window_series"]), color=c, ls=ls, lw=2, label=label)
             ax[1].plot(t, [q["above_axis_free_mL"] for q in f], color=c, ls=ls, lw=2)
             ax[2].plot(t, [q["nearest_oil_spacings"] for q in f], color=c, ls=ls, lw=2)
-    for n, label, mk in (("opt_4mm", "ours 4 mm", "o"), ("opt_2mm", "ours 2 mm", "s")):
+    for n, label, c, ls, mk in (("new_4mm", "ours 4 mm, new wall rule", ORANGE, "--", "o"), ("new_2mm", "ours 2 mm, new wall rule", ORANGE, "-", "s"), ("opt_2mm", "ours 2 mm, M1-051", INK, ":", "^")):
         f = O[n]["frames"]
         t = [q["t_s"] for q in f]
-        fill = ORANGE if mk == "s" else "none"
-        ax[0].plot([O[n]["end_time_s"]], [O[n]["through_window_mL"]], color=ORANGE, marker=mk, ms=8, mfc=fill, ls="", label=label)
-        ax[1].plot(t, [q["above_axis_free_mL"] for q in f], color=ORANGE, marker=mk, ms=8, mfc=fill, ls=":")
-        ax[2].plot(t[1:], [q["nearest_oil_spacings"] for q in f][1:], color=ORANGE, marker=mk, ms=8, mfc=fill, ls=":")
+        ax[0].plot(*zip(*O[n]["window_series"]), color=c, ls=ls, lw=2, label=label)
+        ax[1].plot(t, [q["above_axis_free_mL"] for q in f], color=c, marker=mk, ms=7, ls=ls, lw=1)
+        ax[2].plot(t, [q["nearest_oil_spacings"] for q in f], color=c, marker=mk, ms=7, ls=ls, lw=1)
     for a, title, y in zip(ax, ("Oil through the window", "Oil thrown free above the axis", "Nearest oil to the disk"), ("mL", "mL", "spacings")):
         a.set(title=title, xlabel="time [s]", ylabel=y, xlim=(0, 0.31), ylim=(0, None))
         a.grid(axis="y", color="#e8e7e1", lw=0.8)
     ax[2].axhline(1, color=INK, lw=1)
-    ax[2].annotate("above this line: gap", (0.17, 1), (0, 4), textcoords="offset points", fontsize=9)
-    ax[0].legend(frameon=False, loc="upper left")
+    ax[2].annotate("above this line: gap", (0.005, 1), (0, 4), textcoords="offset points", fontsize=9)
+    ax[0].legend(frameon=False, loc="upper left", fontsize=9)
     fig.savefig(here / "history.png", dpi=100)
