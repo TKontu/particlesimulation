@@ -18,6 +18,23 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r26-m1-072-no-shift-at-walls">
+      <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/168">PR #168</a>) · <a href="#r26-m1-072-no-shift-at-walls">Entry link</a></small>
+      <h2>No particle shifting next to a wall (M1-072): the 2&nbsp;mm splash run still stops, and the oil clumps at the disk</h2>
+      <p>What changed since <a href="#r25-m1-068-suction-by-kernel-sum">the last try</a>: a new option, off by default, leaves oil beside a wall where it is. Until now particle shifting, which evens out the particles, moved it a little in every step. The limits were committed before the runs.</p>
+      <p><strong>The long splash runs (M1-035) cannot start.</strong> The 2&nbsp;mm run stopped at 0.145&nbsp;s of 0.30&nbsp;s. Without the option it stopped at 0.162&nbsp;s.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/0d8a6b23a60163b2c0912c5e0de885128d0e054c/validation/runs/M1-072/splash.png" alt="Cut through the disk at 145 ms, 2 mm, coloured by pressure, with shifting everywhere and with none at walls. Without it the rim and the space above hold less oil, and the oil left on the rim is in strong suction" style="max-width:100%;width:1000px">
+      <ul>
+        <li><strong>Shifting did feed the fast oil.</strong> We replayed the last stop: without shifting at the wall its eight fast particles gain a tenth of the energy, and none ends above 9&nbsp;m/s.</li>
+        <li><strong>But suction finds another way.</strong> In the new run 38&nbsp;% of the oil near the disk is clumped (0.1&nbsp;% before, limit 5&nbsp;%). Three particles on almost the same spot pull a fourth one over the speed limit.</li>
+        <li><strong>Oil on the disk:</strong> less. 29&nbsp;% of the rim below the oil level is covered (39&nbsp;% before, limit 50&nbsp;%). The torque is 0.15&nbsp;N&nbsp;m.</li>
+        <li><strong>Oil in walls:</strong> much better. At most 0.55 spacings deep (1.00 before, limit 0.5).</li>
+        <li><strong>With the correction of <a href="#r25-m1-069-no-penetration">M1-069</a> beside it</strong> the 4&nbsp;mm run stops at 0.125&nbsp;s. So shifting was not what stopped that one. The correction turns a particle back again and again while its pressure falls to -300&nbsp;kPa.</li>
+      </ul>
+      <p>With the option off, the stored run is repeated exactly. One run per setting, LLM-built, not expert-reviewed, RTX A2000, solver code at 1b5dc95. No flow is compared with the measured one.</p>
+      <p><strong>Next:</strong> the order the operator has set: no-slip with a floor on suction (M1-073), then a whole profile like DualSPHysics (M1-074). We propose to judge clumps at the disk there too.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/0d8a6b23a60163b2c0912c5e0de885128d0e054c/validation/runs/M1-072/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/0d8a6b23a60163b2c0912c5e0de885128d0e054c/validation/runs/M1-072/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/0d8a6b23a60163b2c0912c5e0de885128d0e054c/validation/runs/M1-072/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/0d8a6b23a60163b2c0912c5e0de885128d0e054c/validation/runs/M1-072/contact.png">curves over time</a>.</p>
+    </article>
     <article id="r25-m1-069-no-penetration">
       <small><time datetime="2026-12-13">13 Dec 2026</time> · Result (<a href="https://github.com/TKontu/particlesimulation/pull/161">PR #161</a>) · <a href="#r25-m1-069-no-penetration">Entry link</a></small>
       <h2>Keeping oil out of the walls (M1-069): the jet is now tight, the splash run stops early</h2>

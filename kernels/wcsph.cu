@@ -547,11 +547,15 @@ extern "C" __global__ void ps_wcsph_integrate(
 // |dr_i| is capped at max_shift (a fraction of dp). Evaluated in FP64 on the post-drift positions with the
 // step's neighbour lists; written to sx/sy/sz and applied by ps_apply_shift (two passes: no read/write race).
 // Density and velocity are not Taylor-corrected for the shift (first-order, as in most WCSPH shifting codes).
+// off_walls = 1 (M1-072, opt-in): no shift at all for a fluid particle with a wall particle of any kind within 2h, after the mode NoBound of
+// DualSPHysics 5.4 (LGPL-2.1, JSphCpu.cpp:942-950, JSphShifting.cpp:390-418; read, then written independently, decision 0013). Only that rule is
+// taken over; the surface treatment, the tensile term and the cap stay those above. The lists are those of the step start: fluid that comes within 2h
+// during a step is held from the next step on.
 extern "C" __global__ void ps_particle_shift(
     const double *x, const double *y, const double *z, const double *vx, const double *vy, const double *vz,
     const double *rho, unsigned int n_fluid, const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb,
     double h, double alpha, double mass, double wall_volume, double period_z,
-    double coef, double dt, double w_dp, double surf_lo, double surf_hi, double max_shift,
+    double coef, double dt, double w_dp, double surf_lo, double surf_hi, double max_shift, int off_walls,
     const unsigned int *removed, double *sx, double *sy, double *sz) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid) return;
@@ -570,6 +574,7 @@ extern "C" __global__ void ps_particle_shift(
         if (period_z > 0.0) dz -= period_z * rint(dz / period_z);
         double r = sqrt(dx * dx + dy * dy + dz * dz);
         if (r <= 1e-12 * h || r >= 2.0 * h) continue;
+        if (off_walls && j >= n_fluid) return;  // the shift was set to 0 above
         double Vj = j < n_fluid ? mass / rho[j] : wall_volume;
         double W = wendland_w(r, h, alpha);
         double dw = wendland_dw_t<double>(r, h, alpha);
