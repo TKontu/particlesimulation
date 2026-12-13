@@ -12,6 +12,7 @@ Full tables: [tables.md](tables.md). Figure: `step1.png`.
 
 - Today's defaults (A) pass all nine checks, so the failures are not there before the change.
 - **It depends on the limiter.** Both sets get the same answer, but by the rules a differing check is enough: the Couette torque and the tank at 55 mL/s pass in B and not in C. The dam break differs too.
+- All other options are off in A, B and C, also the non-negative wall pressure.
 - One run per regression. That B's stop would also come with a slightly different time step, or that it would not, is not shown.
 
 ## Regressions
@@ -67,7 +68,7 @@ B's stop: the speed passes 0.1 c0 = 1.5 m/s at step 9913 and is 9.5e6 m/s at ste
 | solver memory, still water / dam break, MB | 69 / 103 | 69 / 103 | 69 / stopped |
 
 - B takes 8 % longer per step in the dam break and 8-34 % in the regressions. The force part of a step alone is 17-41 % slower.
-- **These are rough.** Building the neighbour list, which the option does not touch, also took up to 21 % longer in B. C, with one option more, was faster than B in still water and Couette.
+- **These are rough.** Building the neighbour list, which the option does not touch by itself, also took up to 21 % longer in B. C, with one option more, was faster than B in still water and Couette.
 - Sharing: RTX A2000, device 3, one run at a time. Another project's service held about 5 GB there all the time; its use of the device cannot be told apart. Machine load was 22 on average in A, 24 in B and 19 in C (20 cores).
 
 ## Records a changed default would make out of date
@@ -75,10 +76,10 @@ B's stop: the speed passes 0.1 c0 = 1.5 m/s at step 9913 and is 9.5e6 m/s at ste
 If density diffusion became the default, these could not be repeated from their case files, which do not state the option:
 
 - cases: `couette`, `hydrostatic`, `tank_drain` (4), `gear_sump` (9), `two_body`, and `dam_break/lobovsky_h300`, `_limiter`, `_limiter_c80`;
-- run records with the option off: M1-001 to M1-009, M1-011, M1-012 (`lobovsky_h300`), M1-013, M1-014 and M1-022 (the runs with delta 0), M1-018, M1-023, M1-025 (its comparison), and the copies in `review/runs`;
+- run records with the option off: M1-001 to M1-009, M1-011, M1-012 (`lobovsky_h300`), M1-013, M1-014 and M1-022 (the runs with delta 0), M1-018, M1-023, M1-024 and M1-025 (their comparisons), M1-038, one drain of M1-045, and the copies in `review/runs`;
 - the GPU tests that use the default options (`gpu_wcsph.rs`, `gpu_precision.rs`, `gpu_collector.rs`, `gpu_neighbour_pool.rs`).
 
-Not affected, because they state it: M1-017, M1-019, M1-021, M1-029, M1-030, M1-039, M1-041 and set A here. Summaries without a run record were not searched one by one.
+Not affected, because they state it: M1-017, M1-019, M1-021, M1-029, M1-030, M1-033, M1-039, M1-041 to M1-044, M1-047 and set A here. Summaries without a run record were not searched one by one.
 
 ## Proposals for the order of M1-032 (LLM-built, not decisions)
 
@@ -86,7 +87,13 @@ Not affected, because they state it: M1-017, M1-019, M1-021, M1-029, M1-030, M1-
 2. Decide on the limiter before any further step. Without it the dam break never reaches the wall and cannot judge a scheme change; with it the tank, Couette and dam-break runs fail. Testing options one by one on top of today's defaults says little about the dam break.
 3. Look first at why the limiter stops the tank within 1000 steps. That is the shortest run that fails (seconds).
 4. Try shifting, and a tensile floor, together with the limiter in the same four flows. M1-021's runs with that set reached the wall at 80 m/s, but its tank and Couette runs have never been made.
-5. Rerun step B after M1-042 and M1-043 if a density correction comes in. Set A can be reused as "before" as long as the solver and its defaults stay the same.
+5. M1-047 goes before this change (planner, round 28). When B is repeated with it, set A can serve as "before" for the results, not for the cost: see below.
+
+## Main has changed since these runs
+
+The runs used d8e4130. Main now keeps neighbour lists in another form by default (M1-024, which found identical results) and has an eighth scheme option, off by default (M1-047).
+M1-047 ran the same still-water, Couette and tank cases with today's defaults on newer code and got the values of set A. Nothing was rerun here. Times and memory are those of the old lists.
+After the merge the comparison files were written again: they now also list the eighth option as off, and no value or verdict changed.
 
 ## Departures and script fix
 

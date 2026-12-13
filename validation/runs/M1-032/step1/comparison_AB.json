@@ -10,7 +10,8 @@
     "wall_pressure": "pair",
     "wall_acceleration_pressure": false,
     "wall_pressure_non_negative": false,
-    "tensile_pressure_floor_pa": null
+    "tensile_pressure_floor_pa": null,
+    "wall_density_prescribed_velocity": false
    },
    "smoke": false,
    "code": [
@@ -27,7 +28,8 @@
     "wall_pressure": "pair",
     "wall_acceleration_pressure": false,
     "wall_pressure_non_negative": false,
-    "tensile_pressure_floor_pa": null
+    "tensile_pressure_floor_pa": null,
+    "wall_density_prescribed_velocity": false
    },
    "smoke": false,
    "code": [
