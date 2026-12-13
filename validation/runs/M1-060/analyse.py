@@ -18,7 +18,7 @@ _spec.loader.exec_module(m54)
 
 NEW = "density_rate_from_new_velocity"
 SETS = ("L_old", "L_new", "LDSNF_old", "LDSNF_new")
-BESIDES = re.compile(r"revision|wall_time|elapsed|performance|memory|_bytes|case_fnv1a64|case_path")  # time, memory, revision; the case file itself holds the new field
+BESIDES = re.compile(r"revision|wall_time|elapsed|performance|memory|_bytes|case_fnv1a64|case_path|unix_time_s")  # time, memory, revision; the case file itself holds the new field
 
 
 def flat(x, at=""):
@@ -162,6 +162,10 @@ def evaluate(base):
         o = cmp.compare(c / "C/setting.json", p)
         out["dam_break"] = {"today": cmp.compare(c / "A/setting.json", p)["dam_break"]["before"], "LD_old": o["dam_break"]["before"], "LD_new": o["dam_break"]["after"], "wrong_order": order_ok(p),
                             "runs": {n: {"state": e["state"], "reason": e["reason"], "cost": e.get("cost")} for n, e in cmp.load(p)[1].items()}}
+        out["dam_break_reached"] = {}
+        for k, q in (("old", c / "C/setting.json"), ("new", p)):
+            first = lambda e: re.search(r"first exceeding particle \d+ at step (\d+)", e["reason"] or "")
+            out["dam_break_reached"][k] = [{"run": n, "steps": int(first(e)[1]) if first(e) else e["cost"]["steps"], "planned_steps": 56321} for n, e in cmp.load(q)[1].items() if n.startswith("dam_break")]
     return cmp.dam.m26.rounded(json.loads(json.dumps(out)))
 
 
