@@ -12,6 +12,8 @@ HERE = Path(__file__).resolve().parent
 RUNS = HERE.parent
 sys.path[:0] = [str(RUNS / "M1-054"), str(HERE.parents[1] / "metrics/scheme_change")]
 import compare as cmp
+# The runs used the 160 mL/s case as it was then, at 15 m/s; M1-061 has since raised the bundled one to 18 m/s.
+cmp.REGRESSIONS["tank_flood"] = "validation/runs/M1-060/tank_flood_15ms.json"
 _spec = importlib.util.spec_from_file_location("m1054_analyse", RUNS / "M1-054/analyse.py")
 m54 = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(m54)

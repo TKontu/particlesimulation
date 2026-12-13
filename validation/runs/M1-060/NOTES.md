@@ -86,6 +86,8 @@ Not done: leaving the unused density rate out of stage 1.
 - The long runs used the binary of ac3df07. Main was merged afterwards (M1-055, M1-056, saved states). The GPU gate, with the tests above, ran on the merged code; the long runs were not repeated on it.
 - The combination with the options of M1-055 and M1-056 was not tested.
 
+- Added by the planner at the merge: M1-061 has raised the 160 mL/s case to 18 m/s. These runs used 15 m/s; the analysis reads that case from `tank_flood_15ms.json`. `run.py` would now run the case at 18 m/s. With the files as committed the analysis still gives identical output.
+
 ## Run facts
 
 Release binary of ac3df07, SHA-256 fb0796ab..., for all runs. RTX A2000, about 3.1 h on device 3 and 0.6 h on device 4, shared, leases of 2 GB, below 1 GB used. No RTX 3090.
