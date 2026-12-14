@@ -49,3 +49,8 @@ Measure and level first. Each is given as the part of the loss it explains.
 Those of M1-085 past 0.30 s, as far as written when the analysis is made. The cover **settles** if the means of the last two full 60 ms turns differ by less than 5 points and neither trend is above 5 points per turn; **falls on** if each turn is lower than the one before by more than 2 points. Otherwise cannot be told.
 
 ## Notes added later
+
+- 2026-12-14, after a first look at the states and before the final analysis. No rule above is changed.
+  1. **Height of the surface:** the rules did not say how it is read. The script takes the highest two rows that are at least half full. Added beside it: thresholds of 0.3 and 0.7, a band 10 to 20 spacings off, and a reading upwards from below that stops at the first hole. The last one was what I tried first; it explains more of the loss. The first one counts for the word, the spread is reported.
+  2. **Candidate (b)** holds two things, "pushed off more" and "less comes in". They get one answer each.
+  3. Added, no role in the words: cover over the middle third and the outer thirds of the width; how the rim gets wet again counted from the real point of entry; the books of the oil of the entry side.
