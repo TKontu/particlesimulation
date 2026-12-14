@@ -34,6 +34,8 @@ safe environments. A skipped check is not a pass. Review relevant callers, data 
 - **Absent data is reported:** private data, databases and `.env` are absent from fresh checkouts.
   An assignment names where each comes from; a check skipped for lack of them, or of network or a
   service, is reported as skipped.
+- **Raw outputs:** summaries stay in git; raw run outputs above 100 kB go to the data folder outside git, named
+  with their SHA-256 in the run's record ([how](validation/RAW_OUTPUTS.md)).
 - **Who judged what:** call a judgment "expert" only when a named expert made it; anything a model
   produced is "LLM-built". Quote a figure only with its basis: population, metric, reference and
   who built it.
