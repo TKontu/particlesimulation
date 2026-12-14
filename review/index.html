@@ -35,6 +35,20 @@
       <p><strong>Next, a decision:</strong> the removed oil no longer speaks against the long splash runs (M1-035), the three missed limits do. Look into the spread of the bath first?</p>
       <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/fb1fefc339fb1474e361def159ebbb420b725d46/validation/runs/M1-085/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/fb1fefc339fb1474e361def159ebbb420b725d46/validation/runs/M1-085/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/fb1fefc339fb1474e361def159ebbb420b725d46/validation/runs/M1-085/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/fb1fefc339fb1474e361def159ebbb420b725d46/validation/runs/M1-085/resume_check.json">resume check</a>, <a href="https://github.com/TKontu/particlesimulation/blob/fb1fefc339fb1474e361def159ebbb420b725d46/validation/runs/M1-085/splash.png">where the oil was taken out</a>.</p>
     </article>
+    <article id="r26-m1-084-removed-oil">
+      <small><time datetime="2026-12-14">14 Dec 2026</time> · Result · <a href="#r26-m1-084-removed-oil">Entry link</a></small>
+      <h2>Removed oil beside collected oil, and a check of the removal rate (M1-084)</h2>
+      <p>What changed since <a href="#r26-m1-081-runaway-oil">M1-081</a>: every splash record now states how much oil was removed for being too fast, how much was collected at the window, and their ratio. The solver and its limits are unchanged.</p>
+      <p><strong>In the 2&nbsp;mm run of M1-081, 0.127&nbsp;g was removed and 28.5&nbsp;g collected in 0.30&nbsp;s: 0.45&nbsp;%.</strong> That run is now the stored reference.</p>
+      <ul>
+        <li><strong>The check:</strong> one command says whether a run removes oil at a better, same or worse rate than the reference, and fails on worse. Only runs with the same spacing, speed limit and simulated time are compared.</li>
+        <li><strong>How sharp it is:</strong> the reference has only 18 removed particles, so worse starts at 33. A rise to 2.5 times is nearly always seen. A doubling is missed in three of ten cases, and a rise by a half nearly always.</li>
+        <li><strong>Steady window:</strong> the M1-081 run ends before it starts, so it has whole-run figures only. Longer runs will get both.</li>
+      </ul>
+      <p>So far only made-up records have been judged better or worse. A short 4&nbsp;mm run shows the new figures in a real record; nothing was removed in it. LLM-built, not expert-reviewed.</p>
+      <p><strong>Next:</strong> the check runs on the next 2&nbsp;mm splash run to 0.30&nbsp;s, and on the first one with the wall map (<a href="#r26-m1-080-exact-wall-map">M1-080</a>) once that is ready.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/001618d42899100b0f1abe3a87fc9353cdff9fc5/validation/runs/M1-084/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/001618d42899100b0f1abe3a87fc9353cdff9fc5/validation/runs/M1-084/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/001618d42899100b0f1abe3a87fc9353cdff9fc5/validation/runs/M1-084/reference_2mm.json">reference</a>, <a href="https://github.com/TKontu/particlesimulation/blob/001618d42899100b0f1abe3a87fc9353cdff9fc5/validation/runs/M1-084/live_4mm.json">4&nbsp;mm figures</a>.</p>
+    </article>
     <article id="r26-m1-086-rim-cover">
       <small><time datetime="2026-12-14">14 Dec 2026</time> · Result · <a href="#r26-m1-086-rim-cover">Entry link</a></small>
       <h2>Why the dipped rim loses oil after 0.15&nbsp;s (M1-086): the bath comes away from it</h2>
