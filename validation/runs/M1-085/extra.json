@@ -1,0 +1,164 @@
+{
+ "note": "LLM-built. Added after the run, no role in the verdict.",
+ "trend_by_start_of_the_fit": {
+  "from_0.15_s": {
+   "excluded": 103,
+   "error_multiplied_by": 1.37,
+   "rate_at_the_end_over_that_at_the_start": [
+    0.267,
+    0.578,
+    1.25
+   ],
+   "by_the_rule": "cannot be told"
+  },
+  "from_0.20_s": {
+   "excluded": 95,
+   "error_multiplied_by": 1.42,
+   "rate_at_the_end_over_that_at_the_start": [
+    0.261,
+    0.602,
+    1.39
+   ],
+   "by_the_rule": "cannot be told"
+  },
+  "from_0.25_s": {
+   "excluded": 90,
+   "error_multiplied_by": 1.44,
+   "rate_at_the_end_over_that_at_the_start": [
+    0.217,
+    0.518,
+    1.24
+   ],
+   "by_the_rule": "cannot be told"
+  },
+  "from_0.30_s": {
+   "excluded": 86,
+   "error_multiplied_by": 1.41,
+   "rate_at_the_end_over_that_at_the_start": [
+    0.169,
+    0.41,
+    0.991
+   ],
+   "by_the_rule": "falling"
+  },
+  "from_0.35_s": {
+   "excluded": 77,
+   "error_multiplied_by": 1.47,
+   "rate_at_the_end_over_that_at_the_start": [
+    0.163,
+    0.431,
+    1.14
+   ],
+   "by_the_rule": "cannot be told"
+  },
+  "from_0.40_s": {
+   "excluded": 69,
+   "error_multiplied_by": 1.54,
+   "rate_at_the_end_over_that_at_the_start": [
+    0.153,
+    0.448,
+    1.31
+   ],
+   "by_the_rule": "cannot be told"
+  },
+  "from_0.50_s": {
+   "excluded": 49,
+   "error_multiplied_by": 1.62,
+   "rate_at_the_end_over_that_at_the_start": [
+    0.245,
+    0.916,
+    3.43
+   ],
+   "by_the_rule": "cannot be told"
+  }
+ },
+ "spread": {
+  "first_above_2_percent_s": 0.535,
+  "by_50_ms": [
+   [
+    0.0,
+    0.0
+   ],
+   [
+    0.05,
+    0.000915
+   ],
+   [
+    0.1,
+    0.00427
+   ],
+   [
+    0.15,
+    -0.00013
+   ],
+   [
+    0.2,
+    0.00649
+   ],
+   [
+    0.25,
+    0.00708
+   ],
+   [
+    0.3,
+    0.00757
+   ],
+   [
+    0.35,
+    0.00973
+   ],
+   [
+    0.4,
+    0.013
+   ],
+   [
+    0.45,
+    0.0163
+   ],
+   [
+    0.5,
+    0.0191
+   ],
+   [
+    0.55,
+    0.0203
+   ],
+   [
+    0.6,
+    0.0208
+   ],
+   [
+    0.65,
+    0.0235
+   ],
+   [
+    0.7,
+    0.0268
+   ],
+   [
+    0.75,
+    0.0303
+   ],
+   [
+    0.8,
+    0.0334
+   ],
+   [
+    0.85,
+    0.0372
+   ],
+   [
+    0.9,
+    0.0391
+   ],
+   [
+    0.95,
+    0.0408
+   ],
+   [
+    1.0,
+    0.042
+   ]
+  ]
+ }
+}
