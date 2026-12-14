@@ -55,3 +55,4 @@ The limits of M1-081 with the same code: filled share of the first layer, dipped
 ## Notes added later
 
 - 2026-12-14, while the run was going and before any of its states was read. No rule above is changed. **Premise 3 is true:** the repeat of the M1-086 analysis gave its summary and both pictures byte for byte. The analysis script was committed at this point too; tried on the M1-081 data it repeats the published numbers and then stops, as it should, because the fill is not 84 mm.
+- 2026-12-14, after the result. No rule above is changed and the answer does not use this. Added to the analysis: the cover in the states where the surface was inside the meant band, and from 0.22 s; what the gain is against the loss of M1-081.

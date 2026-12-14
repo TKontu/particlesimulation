@@ -83,17 +83,25 @@ word = "cannot be told, the run stopped" if not whole else "the level decides" i
 height = mean([t_new[i]["down_mm"] for i in r_new.at(*M["AFTER"])])
 answer = dict(cover=cover, word=word, close_to_a_border=bool(min(abs(exact - b) for b in TABLE) < 0.03), surface_at_the_entry_mm_against_78_mm=down, meant=MEANT, the_rim_entered_at_about_the_old_height=bool(MEANT[0] <= height <= MEANT[1]))
 
+# ---- added after the result, no role in the word
+meant = [i for i in r_new.at(*M["AFTER"]) if MEANT[0] <= t_new[i]["down_mm"] <= MEANT[1]]
+loss = mean([t_old[i]["fixed"] for i in r_old.at(*M["BEFORE"])]) - mean([t_old[i]["fixed"] for i in r_old.at(*M["AFTER"])])
+gain = exact - mean([t_old[i]["fixed"] for i in r_old.at(*M["AFTER"])])
+late = r_new.at(0.22, 0.30)
+added = dict(states_with_the_surface_in_the_meant_band=dict(states=len(meant), cover=num(mean([t_new[i]["fixed"] for i in meant]))), from_0_22_s=dict(cover=num(mean([t_new[i]["fixed"] for i in late])), surface_mm=num(mean([t_new[i]["down_mm"] for i in late]))),
+             cover_gained=num(gain), share_of_the_old_loss=num(gain / loss), surface_higher_than_in_m1_081_mm=num(height - mean([t_old[i]["down_mm"] for i in r_old.at(*M["AFTER"])])))
+
 changed = json.loads(json.dumps(rec_new["case"]))
 assert changed.pop("fill_height_m") == 0.084
 same = json.loads(json.dumps(rec_old["case"]))
 same.pop("fill_height_m")
 assert changed == same and rec_new["dt_s"] == rec_old["dt_s"] and rec_new["code_revision"] == rec_old["code_revision"]
-out = dict(note="LLM-built. Rules: RULES.md. One run. Heights in mm against 78 mm, the old level at rest, in both runs; angles are those of that level; cover as a share of a full layer. No flow is compared with the measurement. Diagnosis: 84 mm is not the published fill.",
-    answer=answer, only_the_fill_height_differs=True, published_numbers_of_m1_081_and_m1_086_repeated=True, windows_s=WINDOWS, fill_84_mm=now, fill_78_mm_m1_081=was, limits_for_information=dict(fill_84_mm=lim_new, fill_78_mm_m1_081=lim_old),
+out = dict(note="LLM-built. Rules: RULES.md. One run. Heights in mm against 78 mm, the old level at rest, in both runs, but left_mean_mm and right_mean_mm against the start of the same run; raised_mL is oil above 78 mm, in the new run also the extra 6 mm; angles are those of that level; cover as a share of a full layer. No flow is compared with the measurement. Diagnosis: 84 mm is not the published fill.",
+    answer=answer, added_after_the_result=added, only_the_fill_height_differs=True, published_numbers_of_m1_081_and_m1_086_repeated=True, windows_s=WINDOWS, fill_84_mm=now, fill_78_mm_m1_081=was, limits_for_information=dict(fill_84_mm=lim_new, fill_78_mm_m1_081=lim_old),
     series=dict(columns=["t_s", "cover_84", "cover_78", "surface_at_the_entry_84_mm", "surface_at_the_entry_78_mm"], rows=[[num(a["t"]), num(a["fixed"]), num(b["fixed"]), num(a["down_mm"]), num(b["down_mm"])] for a, b in zip(t_new, t_old)]),
     raw_sha256_record=hashlib.sha256((raw / KEY / "record.json").read_bytes()).hexdigest())
 (here / "summary.json").write_text(json.dumps(out, indent=1) + "\n")
-print(json.dumps(dict(answer=answer, new=now["means"]["after"], old=was["means"]["after"], turns=[now["cover_per_turn"], was["cover_per_turn"]], torque=[now["torque_nm"], was["torque_nm"]], limits=out["limits_for_information"]), indent=1))
+print(json.dumps(dict(answer=answer, added=added, new=now["means"]["after"], old=was["means"]["after"], turns=[now["cover_per_turn"], was["cover_per_turn"]], torque=[now["torque_nm"], was["torque_nm"]], limits=out["limits_for_information"]), indent=1))
 
 # ---- pictures
 import matplotlib
