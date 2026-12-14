@@ -53,3 +53,5 @@ The limits of M1-081 with the same code: filled share of the first layer, dipped
 - It reaches 0.30 s.
 
 ## Notes added later
+
+- 2026-12-14, while the run was going and before any of its states was read. No rule above is changed. **Premise 3 is true:** the repeat of the M1-086 analysis gave its summary and both pictures byte for byte. The analysis script was committed at this point too; tried on the M1-081 data it repeats the published numbers and then stops, as it should, because the fill is not 84 mm.
