@@ -57,7 +57,7 @@ Means from 0.10 s; for a stopped run up to the stop. Bold: misses its limit.
 
 ## What the two long runs show (added after the runs, no role in the verdict)
 
-They are the first 2 mm runs with suction everywhere that reach 0.30 s, so they show what comes after the usual stop.
+They reach 0.30 s with suction everywhere and with no oil taken out, so they show what comes after the usual stop.
 
 | fastest oil [m/s], median / largest | 0.10 to 0.15 s | 0.15 to 0.20 s | 0.20 to 0.25 s | 0.25 to 0.30 s |
 | --- | --- | --- | --- | --- |
@@ -74,7 +74,7 @@ They are the first 2 mm runs with suction everywhere that reach 0.30 s, so they 
 1. **It does not start.** Filled rim and oil in walls miss their limits whatever the stop does. The stop is a fault of neither the step nor the sound speed, at the values tried.
 2. **Earlier verdicts stand, but their order by stop time does not.** M1-064, M1-068, M1-072 and M1-073 all stopped; that one lasted longer than another says nothing. The stop of M1-077 (0.080 s) lies well outside the chance measured here.
 3. **Judge the next change by more than one run, or by a measure other than the stop.** One run against one run can be 23 ms apart by chance.
-4. **Not proposed: a higher sound speed as the cure.** It lets the run live with the fault. But the two runs suggest that a fixed limit 19 % above the rim speed is tight for this case. Whether the limit should change is a decision for the planner and the operator.
+4. **Not proposed: a higher sound speed as the cure.** It lets the run live with the fault. But the two runs suggest that a fixed limit 19 % above the rim speed is tight for this case. By [decision 0018](../../../docs/decisions/0018-runaway-oil-and-raw-outputs.md), made while this sweep ran, oil above the limit is now taken out and counted. [M1-081](../M1-081/NOTES.md) reached 0.30 s that way with 18 particles taken out. That agrees with what is seen here: few particles, no runaway of the whole flow, and the same two limits missed.
 
 ## The premises
 
@@ -88,6 +88,7 @@ All three true, see [RULES.md](RULES.md) and [premises.json](premises.json). The
 - The runs used the solver of e73cce7, which holds M1-072 and M1-073. Each of these two repeated the stored 4 mm run byte for byte on its own; the two together were not checked that way, and the base was run on an older revision. Main has since gained the options of M1-074 and later; the runs were not repeated on it.
 - SHA-256 as run: `kernels/wcsph.cu` 98596a1e5e53ae6df68083f4d3a231bd63c538ae9bf4a885765af8b0ab0408d6, `crates/particlesimulation/src/wcsph.rs` 6ce93dd9d95cf38c198177357050f39a05234c7cf06343e16aa1f91928059289, `scene.rs` beside it ed2b565ce931d967e24774f523293306ab25c88cc2483504ea4b924252f48c6d.
 - Device time 12.0 h of 16 h on two RTX A2000, shared with other jobs; 46 to 153 ms a step, so the cost of the settings cannot be compared. All nine planned runs were made. The particle ledger closed on every step.
+- Raw outputs: per run `record.json`, frames (csv), states and the last two full states. Name and SHA-256 of each: [raw_sha256.txt](raw_sha256.txt). They lie with the round's raw outputs of this item; [RAW_OUTPUTS.md](../../RAW_OUTPUTS.md) describes the data folder.
 
 ## Reproduce
 
