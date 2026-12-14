@@ -85,3 +85,5 @@ Clumps: oil with other oil nearer than half a spacing. Near the disk: within two
 | all stop, none moves the stop by more than chance | does not start. The stop is not cured by these three numerical settings; the cause has to be sought in how the scheme treats suction and walls, and in M1-074 |
 
 ## Notes added later
+
+- 2026-12-14, after the runs. No rule above is changed. `c168` and `c240` reached 0.30 s but passed 10 m/s, so neither is a candidate and the sweep went on. All nine runs were made in the order above, 12.0 h of 16 h.

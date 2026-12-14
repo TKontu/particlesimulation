@@ -137,7 +137,7 @@ for k, n in enumerate(rows):
     top.plot(1e3 * a, y, "o", color=MUTED if n in CHANCE else COL[0], ms=9, mec="#fcfcfb", mew=1.5)
     top.annotate(f"{1e3 * a:.0f}", (1e3 * a, y), xytext=(-8, -3), textcoords="offset points", ha="right", fontsize=9)
 top.set_yticks(range(len(rows)), [LABEL[n] for n in reversed(rows)])
-top.set(xlim=(0, 335), ylim=(-0.7, len(rows) - 0.3), xlabel="time [ms]", title="Dot: oil first passes 10 m/s. Where the limit is higher the run goes on, to a cross (stop) or a triangle (0.30 s)")
+top.set(xlim=(0, 335), ylim=(-0.7, len(rows) - 0.3), xlabel="time [ms]", title="Dot: oil first passes 10 m/s. With a higher limit the run goes on")
 top.legend(frameon=False, loc="upper left", fontsize=9)
 first = None
 for j, (title, names) in enumerate((("chance", CHANCE[1:]), ("shifting (base 2)", FACTORS["shifting"]), ("time step", FACTORS["time_step"]), ("sound speed", FACTORS["sound_speed"]))):
