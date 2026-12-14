@@ -685,6 +685,74 @@ extern "C" __global__ void ps_apply_shift(double *x, double *y, double *z, const
     if (period_z > 0.0) z[i] -= period_z * floor(z[i] / period_z);
 }
 
+// Density change from the particle shifting of a step (M1-083, wcsph.density_follows_shift).
+// form: 1 = first_term (-rho div(s)), 2 = both_terms (-rho div(s) + div(rho s)).
+// Evaluated in FP64 on the pre-shift positions with the step's neighbour lists; written to drho and applied by
+// ps_apply_density_shift (two passes: no read/write race on rho). Oil neighbours enter both terms; walls have
+// s_w = 0 and enter the first term only (wall particles, or exact-wall map G from wall_sums when MAP is true).
+template <bool MAP>
+__device__ __forceinline__ void density_follows_shift_impl(
+    const double *x, const double *y, const double *z, const double *rho,
+    const double *sx, const double *sy, const double *sz, unsigned int n_fluid,
+    const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb,
+    double h, double alpha, double mass, double wall_volume, double period_z, int form,
+    const unsigned int *removed, double *drho, const double *wall_sums) {
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n_fluid) return;
+    drho[i] = 0.0;
+    if (removed[i]) return;
+    double xi = x[i], yi = y[i], zi = z[i];
+    double rho_i = rho[i];
+    double sxi = sx[i], syi = sy[i], szi = sz[i];
+    double change = 0.0;
+    if (MAP) {
+        double gx = wall_sums[(size_t)n_fluid + i];
+        double gy = wall_sums[(size_t)2 * n_fluid + i];
+        double gz = wall_sums[(size_t)3 * n_fluid + i];
+        change += rho_i * (sxi * gx + syi * gy + szi * gz);
+    }
+    unsigned int c = counts[i];
+    if (c > max_nb) c = max_nb;
+    const unsigned int *ids = neighbour_ids(list, offsets, pooled, max_nb, i);
+    for (unsigned int k = 0; k < c; ++k) {
+        unsigned int j = ids[k];
+        if (j < n_fluid && removed[j]) continue;
+        double dx = x[j] - xi, dy = y[j] - yi, dz = z[j] - zi;
+        if (period_z > 0.0) dz -= period_z * rint(dz / period_z);
+        double r = sqrt(dx * dx + dy * dy + dz * dz);
+        if (r <= 1e-12 * h || r >= 2.0 * h) continue;
+        double dw = wendland_dw_t<double>(r, h, alpha);
+        if (j >= n_fluid) {
+            double g = -wall_volume * dw / r;
+            change += rho_i * (sxi * dx + syi * dy + szi * dz) * g;
+        } else {
+            double rho_j = rho[j];
+            double g = -(mass / rho_j) * dw / r;
+            double sxj = sx[j], syj = sy[j], szj = sz[j];
+            change -= rho_i * ((sxj - sxi) * dx + (syj - syi) * dy + (szj - szi) * dz) * g;
+            if (form == 2) {
+                change += ((rho_i * sxi + rho_j * sxj) * dx + (rho_i * syi + rho_j * syj) * dy + (rho_i * szi + rho_j * szj) * dz) * g;
+            }
+        }
+    }
+    drho[i] = change;
+}
+
+#define PS_DENSITY_SHIFT_PARAMS const double *x, const double *y, const double *z, const double *rho, \
+    const double *sx, const double *sy, const double *sz, unsigned int n_fluid, \
+    const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb, \
+    double h, double alpha, double mass, double wall_volume, double period_z, int form, \
+    const unsigned int *removed, double *drho
+#define PS_DENSITY_SHIFT_ARGS x, y, z, rho, sx, sy, sz, n_fluid, counts, list, offsets, pooled, max_nb, h, alpha, mass, wall_volume, period_z, form, removed, drho
+extern "C" __global__ void ps_density_follows_shift(PS_DENSITY_SHIFT_PARAMS) { density_follows_shift_impl<false>(PS_DENSITY_SHIFT_ARGS, nullptr); }
+extern "C" __global__ void ps_density_follows_shift_map(PS_DENSITY_SHIFT_PARAMS, const double *wall_sums) { density_follows_shift_impl<true>(PS_DENSITY_SHIFT_ARGS, wall_sums); }
+
+extern "C" __global__ void ps_apply_density_shift(double *rho, const double *drho, unsigned int n_fluid, const unsigned int *removed) {
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n_fluid || removed[i]) return;
+    rho[i] += drho[i];
+}
+
 // Wall values from a mirror point (M1-074, scheme_profile = dualsphysics_like), after the modified dynamic boundary condition with no-slip of
 // DualSPHysics 5.4 (LGPL-2.1; English et al. 2022 names the method). Written independently from the formulas; the paper could not be read, so the
 // rules marked (*) follow the behaviour of its code (JSphCpu_mdbc.cpp, JSphGpu_mdbc_iker.cu), read and restated, not copied.
