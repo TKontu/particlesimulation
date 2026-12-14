@@ -86,3 +86,12 @@ Shifting drives it, share 80 to 100 %. Diffusion not a cause (it only passes den
 Check 0.25 h, variants about 1.9 h, in all at most 3 device hours.
 
 ## Notes added later
+
+**2026-12-14, after both runs without shifting were seen, before the third run and before the diffusion runs were read.**
+
+- *What was seen:* in the budget, half or more of the growth in the deciding places is not made there: thin oil is carried in from outside. Without shifting the gap still grows, more slowly. [follow.py](follow.py) (added now, no role in the words) follows the same oil: without shifting it no longer gets thinner on its way; what still grows is oil that was thin already when the run started.
+- *The question left:* does that fade once the old thin oil is spread out, or is there a second source, for example surface oil folded into the bath?
+- *Third run:* the early run without shifting goes on from its own saved state at 0.35 s to 0.50 s, nothing else changed. Its part up to 0.40 s must repeat the first one bit for bit.
+- *Reading:* growth between disk and tank from 0.40 to 0.50 s against the stored 15.3 % per second, and the change of the followed oil. Growth less than half of the stored one and followed oil not thinner: shifting is the main source. Growth of half or more: a second source is there, and it is named as not explained.
+- *This does not change the words above.* They stay with the two deciding numbers. Cost about 0.5 h; in all about 2.5 h.
+- *Expected:* a third to a half of the stored growth.
