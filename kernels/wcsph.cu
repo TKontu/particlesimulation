@@ -595,12 +595,15 @@ extern "C" __global__ void ps_wcsph_integrate(
 // DualSPHysics 5.4 (LGPL-2.1, JSphCpu.cpp:942-950, JSphShifting.cpp:390-418; read, then written independently, decision 0013). Only that rule is
 // taken over; the surface treatment, the tensile term and the cap stay those above. The lists are those of the step start: fluid that comes within 2h
 // during a step is held from the next step on.
-extern "C" __global__ void ps_particle_shift(
+// MAP (M1-080): walls from the exact-wall map; wall_sums holds S and G of all bodies (ps_wall_map_sums). They enter Gamma, gG and gC; the tensile term is
+// left out for the wall, and "a wall within 2h" is S > 0. Without it the code is the one before.
+template <bool MAP>
+__device__ __forceinline__ void particle_shift_impl(
     const double *x, const double *y, const double *z, const double *vx, const double *vy, const double *vz,
     const double *rho, unsigned int n_fluid, const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb,
     double h, double alpha, double mass, double wall_volume, double period_z,
     double coef, double dt, double w_dp, double surf_lo, double surf_hi, double max_shift, int off_walls,
-    const unsigned int *removed, double *sx, double *sy, double *sz) {
+    const unsigned int *removed, double *sx, double *sy, double *sz, const double *wall_sums) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid) return;
     sx[i] = 0.0; sy[i] = 0.0; sz[i] = 0.0;
@@ -608,6 +611,11 @@ extern "C" __global__ void ps_particle_shift(
     double xi = x[i], yi = y[i], zi = z[i];
     double gam = mass / rho[i] * alpha;  // V_i W(0), W(0) = alpha
     double ggx = 0.0, ggy = 0.0, ggz = 0.0, gcx = 0.0, gcy = 0.0, gcz = 0.0;
+    if (MAP) {
+        if (off_walls && wall_sums[i] > 0.0) return;
+        gam += wall_sums[i];
+        ggx = gcx = wall_sums[(size_t)n_fluid + i]; ggy = gcy = wall_sums[(size_t)2 * n_fluid + i]; ggz = gcz = wall_sums[(size_t)3 * n_fluid + i];
+    }
     unsigned int c = counts[i];
     if (c > max_nb) c = max_nb;
     const unsigned int *ids = neighbour_ids(list, offsets, pooled, max_nb, i);
@@ -645,6 +653,16 @@ extern "C" __global__ void ps_particle_shift(
     if (m > max_shift) { double f = max_shift / m; ex *= f; ey *= f; ez *= f; }
     sx[i] = ex; sy[i] = ey; sz[i] = ez;
 }
+
+#define PS_SHIFT_PARAMS const double *x, const double *y, const double *z, const double *vx, const double *vy, const double *vz, \
+    const double *rho, unsigned int n_fluid, const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb, \
+    double h, double alpha, double mass, double wall_volume, double period_z, \
+    double coef, double dt, double w_dp, double surf_lo, double surf_hi, double max_shift, int off_walls, \
+    const unsigned int *removed, double *sx, double *sy, double *sz
+#define PS_SHIFT_ARGS x, y, z, vx, vy, vz, rho, n_fluid, counts, list, offsets, pooled, max_nb, h, alpha, mass, wall_volume, period_z, \
+    coef, dt, w_dp, surf_lo, surf_hi, max_shift, off_walls, removed, sx, sy, sz
+extern "C" __global__ void ps_particle_shift(PS_SHIFT_PARAMS) { particle_shift_impl<false>(PS_SHIFT_ARGS, nullptr); }
+extern "C" __global__ void ps_particle_shift_map(PS_SHIFT_PARAMS, const double *wall_sums) { particle_shift_impl<true>(PS_SHIFT_ARGS, wall_sums); }
 
 extern "C" __global__ void ps_apply_shift(double *x, double *y, double *z, const double *sx, const double *sy, const double *sz,
                                           unsigned int n_fluid, double period_z) {
