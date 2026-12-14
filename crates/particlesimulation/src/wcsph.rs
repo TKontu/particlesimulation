@@ -189,6 +189,31 @@ pub struct WcsphParams {
     /// settles tensile control; remove it too if M1-035 runs on another rule.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub tension_control: bool,
+    /// The density follows the particle shifting (M1-083), see [`DensityFollowsShift`], [`density_change_by_shift`] and `ps_density_follows_shift`. Refused without
+    /// `particle_shifting`. Absent (`none`, default) keeps every earlier case unchanged. Remove the option, or make one form the only one, when the splash case has
+    /// been run with it and a recorded scheme decision (M1-032) settles particle regularisation.
+    #[serde(skip_serializing_if = "DensityFollowsShift::is_none")]
+    pub density_follows_shift: DensityFollowsShift,
+}
+
+/// Which density terms of the consistent delta-plus scheme go with the shift dr = du dt of a step (M1-083). Equations as printed in two independent
+/// publications: Huang, Sun, Lyu, Colagrossi, Zhang 2025 (arXiv 2505.10215, JCP 535, eqs. 5, 11, 18) and Wu, Sun, Huang, Peng, Colagrossi 2025
+/// (arXiv 2511.08700, eqs. 12 and 29), which take them from Sun et al. 2019 (CMAME 348; that paper could not be read). Density only: momentum left out.
+/// Production callers: [`Solver::step`] and the run records (via [`WcsphParams`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum DensityFollowsShift {
+    /// The shift moves particles and the density is not told (M1-015).
+    #[default]
+    None,
+    /// - rho div(du) alone: the density follows the spacing. Departs from the published scheme.
+    FirstTerm,
+    /// - rho div(du) + div(rho du), as published.
+    BothTerms,
+}
+
+impl DensityFollowsShift {
+    pub fn is_none(&self) -> bool { *self == Self::None }
 }
 
 /// Named sets of terms that belong together (M1-074).
@@ -447,6 +472,28 @@ pub fn shift_displacement(nb: &[([f64; 3], f64)], v_i: f64, u: f64, h: f64, dp: 
     (e, gam)
 }
 
+/// Density change of one particle by the shifts of a step (host oracle of `ps_density_follows_shift`). `rho_i`, `s_i`: density and shift of the particle; `oil`:
+/// (r_j - r_i, s_j, rho_j); `walls`: r_j - r_i of the wall particles, all at the positions before the shift; `wall_g`: what walls without wall particles add to
+/// the sum of V_j grad_i W_ij (the G of a wall map, else 0).
+///   first term   - rho_i sum_j V_j (s_j - s_i).grad_i W_ij            oil and walls, a wall has no shift
+///   second term  + sum_j V_j (rho_i s_i + rho_j s_j).grad_i W_ij      oil only: the density of a wall particle has no meaning
+pub fn density_change_by_shift(form: DensityFollowsShift, rho_i: f64, s_i: [f64; 3], oil: &[([f64; 3], [f64; 3], f64)], walls: &[[f64; 3]], wall_g: [f64; 3], mass: f64, wall_volume: f64, h: f64) -> f64 {
+    if form.is_none() { return 0.0; }
+    let dot = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let grad = |d: [f64; 3], v: f64| { // V_j grad_i W_ij
+        let r = dot(d, d).sqrt();
+        if r <= 1e-12 * h || r >= 2.0 * h { [0.0; 3] } else { d.map(|c| -v * wendland_dw(r, h) / r * c) }
+    };
+    let mut change = rho_i * dot(s_i, wall_g);
+    for d in walls { change += rho_i * dot(s_i, grad(*d, wall_volume)); }
+    for (d, s_j, rho_j) in oil {
+        let g = grad(*d, mass / rho_j);
+        change -= rho_i * dot(std::array::from_fn(|k| s_j[k] - s_i[k]), g);
+        if form == DensityFollowsShift::BothTerms { change += dot(std::array::from_fn(|k| rho_i * s_i[k] + rho_j * s_j[k]), g); }
+    }
+    change
+}
+
 /// [`shift_displacement`] with `no_shift_at_walls` on: exactly none with a wall particle of any kind within 2h. `walls`: r_j - r_i of the wall particles,
 /// `oil`: (r_j - r_i, V_j) of the liquid neighbours; the other arguments as there.
 #[allow(clippy::too_many_arguments)]
@@ -551,6 +598,7 @@ impl Default for WcsphParams {
             wall_map_guard: false,
             scheme_profile: None,
             tension_control: false,
+            density_follows_shift: DensityFollowsShift::None,
         }
     }
 }
@@ -843,6 +891,7 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
         return Err(format!("wcsph.particle_shifting must be >= 0 (got {})", prm.particle_shifting));
     }
     if prm.no_shift_at_walls && prm.particle_shifting == 0.0 { return Err("wcsph.no_shift_at_walls needs particle_shifting (there is no shift to leave out)".into()); }
+    if !prm.density_follows_shift.is_none() && prm.particle_shifting == 0.0 { return Err("wcsph.density_follows_shift needs particle_shifting (there is no shift to follow)".into()); }
     if !(prm.speed_guard_fraction > 0.0 && prm.speed_guard_fraction <= 0.3) {
         return Err(format!("wcsph.speed_guard_fraction must be in (0, 0.3] (got {})", prm.speed_guard_fraction));
     }
@@ -1011,6 +1060,8 @@ pub struct Solver {
     f_kin: CudaFunction,
     f_shift: CudaFunction,
     f_apply_shift: CudaFunction,
+    f_density_shift: CudaFunction,
+    f_apply_density_shift: CudaFunction,
     f_wall_p: CudaFunction,
     f_mirror: CudaFunction,
     /// Per-wall pressure (Adami mode, M1-016), or density from the mirror point, 0 = switched off (M1-074).
@@ -1349,6 +1400,8 @@ impl Solver {
             f_kin: module.load_function("ps_wall_kinematics")?,
             f_shift: module.load_function(if prm.exact_wall_map { "ps_particle_shift_map" } else { "ps_particle_shift" })?,
             f_apply_shift: module.load_function("ps_apply_shift")?,
+            f_density_shift: module.load_function(if prm.exact_wall_map { "ps_density_follows_shift_map" } else { "ps_density_follows_shift" })?,
+            f_apply_density_shift: module.load_function("ps_apply_density_shift")?,
             f_mirror: module.load_function(&format!("ps_wall_mirror_point{f32}"))?,
             f_wall_p: module.load_function("ps_wall_pressure")?, pw: s.alloc_zeros(nw)?,
             gravity: [0.0, 0.0, -prm.gravity_m_s2],
@@ -1570,6 +1623,7 @@ impl Solver {
         }
         if self.prm.particle_shifting > 0.0 {
             self.launch_shift(gpu)?;
+            self.launch_density_follows_shift(gpu)?;
             let p = &mut self.particles;
             // SAFETY: argument order/types match ps_apply_shift; shift buffers (ax/ay/az) hold n_fluid entries.
             unsafe {
@@ -2050,6 +2104,38 @@ impl Solver {
                 .arg(&self.prm.particle_shifting).arg(&self.d.dt_s).arg(&w_dp).arg(&SHIFT_SURFACE_LO).arg(&SHIFT_SURFACE_HI).arg(&max_shift).arg(&off_walls)
                 .arg(&self.removed).arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
             if let Some(m) = &self.wall_maps { b.arg(&m.sums); } // ps_particle_shift_map
+            b.launch(cfg(n))?;
+        }
+        Ok(())
+    }
+
+    /// M1-083: density change from the particle shifts in ax/ay/az, evaluated at the pre-shift positions with
+    /// the current neighbour lists (and wall-map sums from `launch_shift`), written to `drho` and added to `rho`.
+    fn launch_density_follows_shift(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        let form: i32 = match self.prm.density_follows_shift {
+            DensityFollowsShift::None => return Ok(()),
+            DensityFollowsShift::FirstTerm => 1,
+            DensityFollowsShift::BothTerms => 2,
+        };
+        let s = &gpu.stream;
+        let n = self.n_fluid;
+        let (h, m, vw) = (self.d.h_m, self.d.particle_mass_kg, self.d.wall_volume_m3);
+        let alpha = wendland_alpha(h);
+        let max_nb = self.search.max_neighbours;
+        let pooled: i32 = self.search.pool_entries().is_some().into();
+        let p = &self.particles;
+        // SAFETY: argument order/types match ps_density_follows_shift[_map]; fluid buffers hold n_fluid entries,
+        // ax/ay/az hold the step shifts, drho was consumed by ps_wcsph_integrate.
+        unsafe {
+            let mut b = s.launch_builder(&self.f_density_shift);
+            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.rho).arg(&self.ax).arg(&self.ay).arg(&self.az).arg(&n)
+                .arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb)
+                .arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&self.period_z).arg(&form)
+                .arg(&self.removed).arg(&mut self.drho);
+            if let Some(m) = &self.wall_maps { b.arg(&m.sums); } // ps_density_follows_shift_map
+            b.launch(cfg(n))?;
+            let mut b = s.launch_builder(&self.f_apply_density_shift);
+            b.arg(&mut self.rho).arg(&self.drho).arg(&n).arg(&self.removed);
             b.launch(cfg(n))?;
         }
         Ok(())

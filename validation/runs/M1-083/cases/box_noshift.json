@@ -1,0 +1,52 @@
+{
+ "scene": {
+  "housing": {
+   "size_m": [
+    0.24,
+    0.24,
+    0.104
+   ]
+  },
+  "bodies": [
+   {
+    "label": "disk",
+    "shape": {
+     "cylinder": {
+      "centre_m": [
+       0.12,
+       0.12,
+       0.052
+      ],
+      "radius_m": 0.0805,
+      "length_m": 0.025
+     }
+    },
+    "omega_rad_s": 104.71975511965977,
+    "ramp_s": 0.1
+   }
+  ],
+  "fill_height_m": 0.24,
+  "spacing_m": 0.004,
+  "density_kg_m3": 885.0,
+  "sound_speed_m_s": 100.0,
+  "clearance_spacings": 0.49,
+  "max_particles": 10000000,
+  "sample_every_steps": 50,
+  "wcsph": {
+   "end_time_s": 0.5,
+   "viscosity_pa_s": 0.103545,
+   "damping_time_s": 0.0,
+   "guard_interval_steps": 50,
+   "max_neighbours": 256,
+   "riemann_dissipation_limiter": true,
+   "density_diffusion_delta": 0.1,
+   "particle_shifting": 0.0,
+   "wall_pressure": "pair",
+   "precision": "f32",
+   "wall_dissipation_normal_only": true,
+   "density_rate_from_new_velocity": true,
+   "wall_velocity": "extrapolated",
+   "tensile_pressure_floor_pa": -100000.0
+  }
+ }
+}
