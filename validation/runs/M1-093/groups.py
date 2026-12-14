@@ -53,9 +53,14 @@ class Run:
 
     def air(self, x):
         """Distance of every particle to open air and to the nearest trapped hole, in spacings; volume of the trapped holes [mL]; the two sets of places."""
-        c = self.cells.reshape(-1, 3)
-        far = cKDTree(self.images(x, 3 * self.dp)).query(c, distance_upper_bound=EMPTY * self.dp, workers=4)[0].reshape(self.cells.shape[:3])
-        lab, _ = ndimage.label(np.isinf(far))
+        c = self.cells
+        ymax = x[:, 1].max() + (EMPTY + 0.5) * self.dp
+        jmax = min(c.shape[1], int(math.ceil(ymax / (self.dp / 2))) + 1)
+        empty = np.ones(c.shape[:3], dtype=bool)
+        sub = c[:, :jmax, :].reshape(-1, 3)
+        far = cKDTree(self.images(x, 3 * self.dp)).query(sub, distance_upper_bound=EMPTY * self.dp, workers=4)[0].reshape(c.shape[0], jmax, c.shape[2])
+        empty[:, :jmax, :] = np.isinf(far)
+        lab, _ = ndimage.label(empty)
         n_lab = int(lab.max())
         parent = list(range(n_lab + 1))
         def find(i):
@@ -72,8 +77,14 @@ class Run:
         top = np.unique(lab[:, -1, :])
         open_ = np.isin(lab, top[top > 0])
         hole = (lab > 0) & ~open_
-        dist = lambda m: cKDTree(self.images(self.cells[m], 8 * self.dp)).query(x, workers=4)[0] / self.dp if m.any() else np.full(len(x), np.inf)
-        return dist(open_), dist(hole), 1e6 * hole.sum() * (self.dp / 2) ** 3, open_, hole
+        # Only boundary cells of open_ can be the nearest open-air cell to any oil particle (bit-for-bit identical distance).
+        open_b = open_ & (~np.roll(open_, 1, 0) | ~np.roll(open_, -1, 0) | ~np.roll(open_, 1, 1) | ~np.roll(open_, -1, 1) | ~np.roll(open_, 1, 2) | ~np.roll(open_, -1, 2))
+        open_b[0, :, :] |= open_[0, :, :]
+        open_b[-1, :, :] |= open_[-1, :, :]
+        open_b[:, 0, :] |= open_[:, 0, :]
+        open_b[:, -1, :] |= open_[:, -1, :]
+        dist = lambda m: cKDTree(self.images(c[m], 8 * self.dp)).query(x, workers=4)[0] / self.dp if m.any() else np.full(len(x), np.inf)
+        return dist(open_b), dist(hole), 1e6 * hole.sum() * (self.dp / 2) ** 3, open_, hole
 
     def off_walls(self, x):
         return np.minimum(np.minimum(x[:, 0], self.lx - x[:, 0]), np.minimum(x[:, 1], self.ly - x[:, 1])) / self.dp
