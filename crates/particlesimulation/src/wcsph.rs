@@ -18,7 +18,7 @@ use cudarc::nvrtc::Ptx;
 use crate::collector::{Collector, DeviceCollector};
 use crate::pool::{DevicePool, PoolLayout};
 use crate::kinematics::RotatingBody;
-use crate::wall_map::{WallMap, WALL_MAP_PTX};
+use crate::wall_map::{GuardTotals, WallMap, WALL_MAP_PTX};
 use crate::neighbours::{Domain, NeighbourSearch, WallLists};
 use crate::{DeviceParticles, FillPlan, Gpu, TankCase, BLOCK_SIZE};
 
@@ -73,7 +73,7 @@ pub struct WcsphParams {
     /// Initialise density hydrostatically (rho = rho0 + rho0 g (H - z) / c0^2) instead of rho0.
     pub hydrostatic_init: bool,
     /// Wall pressure extrapolation with the prescribed wall acceleration, p_w = p_i + ρ_i (g − a_w)·(r_w − r_i)
-    /// (Adami et al. 2012; M1-002 residual). Default off keeps M1-001/M1-002 unchanged. Removed with the
+    /// (Adami et al. 2012; M1-002 residual). Default off keeps M1-001/M1-002 unchanged. `exact_wall_map` always has this term, on or off. Removed with the
     /// dummy-particle wall model (SDF ghost walls, geometry_architecture.md).
     pub wall_acceleration_pressure: bool,
     /// Arithmetic of the per-step particle maths (M1-007, [`Precision`]). Default `f64` keeps every earlier
@@ -171,6 +171,12 @@ pub struct WcsphParams {
     /// make it the only wall model, when the splash case has been run with it and a recorded scheme decision (M1-032) settles the wall treatment.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub exact_wall_map: bool,
+    /// Guard at the wall map (M1-087, decision 0016 item 5), a backstop: after each step liquid behind the surface of a body goes back to the surface and loses
+    /// the part of its velocity relative to the wall that points into it ([`crate::wall_map::guard`]). Every use is counted and its impulse is in the load on
+    /// that body ([`Solver::wall_map_guard_report`]). Needs `exact_wall_map`. Default off. Remove it with the map, or when a splash run shows that the map keeps
+    /// the liquid out alone (M1-032).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub wall_map_guard: bool,
     /// A whole scheme under one name (M1-074, decision 0013), see [`SchemeProfile`]. The case file gives the name alone: [`expand_profile`] fills in every
     /// term, and a case that also gives one of them another value is refused. Absent (default) leaves every case as it is. Remove it, or make it the
     /// default, when the splash runs of M1-074 and a recorded scheme decision (M1-032) have settled the scheme.
@@ -542,6 +548,7 @@ impl Default for WcsphParams {
             wall_dissipation_normal_only: false,
             wall_no_penetration: false,
             exact_wall_map: false,
+            wall_map_guard: false,
             scheme_profile: None,
             tension_control: false,
         }
@@ -1101,17 +1108,30 @@ struct DeviceMaps {
     f_rates: CudaFunction,
     f_sums: CudaFunction,
     f_kernel_sum: CudaFunction,
+    guard: Option<MapGuard>,
+}
+
+/// Device state of the guard at the maps (M1-087); present with [`WcsphParams::wall_map_guard`].
+struct MapGuard {
+    f: CudaFunction,
+    /// 9 per wall group since the start (kernels/wall_map.cu), 6 per group for the last step, uses per particle.
+    totals: CudaSlice<f64>,
+    now: CudaSlice<f64>,
+    touched: CudaSlice<u32>,
 }
 
 impl DeviceMaps {
-    fn new(gpu: &Gpu, mut maps: Vec<WallMap>, nf: usize, prm: &WcsphParams) -> Result<Self, DynErr> {
+    fn new(gpu: &Gpu, mut maps: Vec<WallMap>, nf: usize, groups: usize, prm: &WcsphParams) -> Result<Self, DynErr> {
         let s = &gpu.stream;
         let module = gpu.ctx.load_module(Ptx::from_src(WALL_MAP_PTX))?;
         let data = maps.iter_mut().map(|m| { let d = s.clone_htod(&m.data); m.data = Vec::new(); d }).collect::<Result<_, _>>()?;
         let sums = prm.particle_shifting > 0.0 || prm.density_reset_interval_steps > 0 || prm.no_suction_below_kernel_sum > 0.0;
         Ok(Self { maps, data, sums: s.alloc_zeros(if sums { 4 * nf } else { 1 })?,
             f_rates: module.load_function(match prm.precision { Precision::F64 => "ps_wall_map_rates", Precision::F32 => "ps_wall_map_rates_f32" })?,
-            f_sums: module.load_function("ps_wall_map_sums")?, f_kernel_sum: module.load_function("ps_wall_map_kernel_sum")? })
+            f_sums: module.load_function("ps_wall_map_sums")?, f_kernel_sum: module.load_function("ps_wall_map_kernel_sum")?,
+            guard: if prm.wall_map_guard {
+                Some(MapGuard { f: module.load_function("ps_wall_map_guard")?, totals: s.alloc_zeros(9 * groups)?, now: s.alloc_zeros(6 * groups)?, touched: s.alloc_zeros(nf)? })
+            } else { None } })
     }
 }
 
@@ -1130,6 +1150,10 @@ fn load_totals(v: &[f64], n: usize) -> [WallLoad; 2] {
     let sum = |q: usize| -> f64 { v[q * n..(q + 1) * n].iter().sum() };
     let g = |b: usize| WallLoad { force_n: std::array::from_fn(|k| sum(6 * b + k)), moment_origin_nm: std::array::from_fn(|k| sum(6 * b + 3 + k)) };
     [g(0), g(1)]
+}
+
+fn add_load(l: &mut WallLoad, f: &WallLoad) {
+    for k in 0..3 { l.force_n[k] += f.force_n[k]; l.moment_origin_nm[k] += f.moment_origin_nm[k]; }
 }
 
 /// Per-body sums (M1-018) in fluid-id order: a particle owned by one body gives it its moving-wall row of `v`, a
@@ -1299,7 +1323,7 @@ impl Solver {
             wvx: s.alloc_zeros(nw)?, wvy: s.alloc_zeros(nw)?, wvz: s.alloc_zeros(nw)?, wall_group: s.clone_htod(&grp)?,
             wx0: s.clone_htod(&col(0))?, wy0: s.clone_htod(&col(1))?, wz0: s.clone_htod(&col(2))?,
             wall_load: s.alloc_zeros(12 * nf)?,
-            wall_maps: if maps.is_empty() { None } else { Some(DeviceMaps::new(gpu, maps, nf, &prm)?) },
+            wall_maps: if maps.is_empty() { None } else { Some(DeviceMaps::new(gpu, maps, nf, bodies.len() + 1, &prm)?) },
             no_pen: if prm.wall_no_penetration { Some(s.alloc_zeros(8 * (bodies.len() + 1))?) } else { None },
             body_split: if bodies.len() > 1 {
                 Some(BodySplit { owner: s.alloc_zeros(nf)?, count: s.alloc_zeros(1)?, key: s.alloc_zeros(2 * SHARED_CAP0)?,
@@ -1385,7 +1409,9 @@ impl Solver {
     /// Fluid loads of the last step taken with `record_loads` set: [stationary, all moving bodies together].
     pub fn wall_loads(&self, gpu: &Gpu) -> Result<[WallLoad; 2], DynErr> {
         let n = self.n_fluid as usize;
-        Ok(load_totals(&gpu.stream.clone_dtoh(&self.wall_load)?, n))
+        let mut l = load_totals(&gpu.stream.clone_dtoh(&self.wall_load)?, n);
+        for (g, f) in self.guard_loads(gpu)?.iter().enumerate() { add_load(&mut l[g.min(1)], f); }
+        Ok(l)
     }
 
     /// As [`Solver::wall_loads`], plus the load on each moving body (M1-018). Production caller: `scene::run`.
@@ -1393,8 +1419,8 @@ impl Solver {
     pub fn wall_loads_by_body(&self, gpu: &Gpu) -> Result<BodyLoads, DynErr> {
         let n = self.n_fluid as usize;
         let v = gpu.stream.clone_dtoh(&self.wall_load)?;
-        let [stationary, moving_total] = load_totals(&v, n);
-        let bodies = match &self.body_split {
+        let [mut stationary, mut moving_total] = load_totals(&v, n);
+        let mut bodies = match &self.body_split {
             None => vec![moving_total; self.bodies.len()],
             Some(b) => {
                 let owner = gpu.stream.clone_dtoh(&b.owner)?;
@@ -1404,7 +1430,16 @@ impl Solver {
                 split_by_body(&v, n, &owner, &key, &load, self.bodies.len())
             }
         };
+        for (g, f) in self.guard_loads(gpu)?.iter().enumerate() {
+            if g == 0 { add_load(&mut stationary, f); } else { add_load(&mut moving_total, f); add_load(&mut bodies[g - 1], f); }
+        }
         Ok(BodyLoads { stationary, moving_total, bodies })
+    }
+
+    /// Force and moment of the guard (M1-087) in the last step, per wall group; empty without it.
+    fn guard_loads(&self, gpu: &Gpu) -> Result<Vec<WallLoad>, DynErr> {
+        let Some(g) = self.wall_maps.as_ref().and_then(|m| m.guard.as_ref()) else { return Ok(Vec::new()) };
+        Ok(gpu.stream.clone_dtoh(&g.now)?.chunks_exact(6).map(|q| WallLoad { force_n: [q[0], q[1], q[2]], moment_origin_nm: [q[3], q[4], q[5]] }).collect())
     }
 
     /// (particle, body) records of fluid particles loading several bodies in the last load step, and the list's
@@ -1543,6 +1578,7 @@ impl Solver {
                 b.launch(cfg(n))?;
             }
         }
+        self.launch_map_guard(gpu)?;
         self.timers.mark(&s, 5)?;
         let p = &mut self.particles;
         if collect {
@@ -1619,10 +1655,12 @@ impl Solver {
     }
 
     /// Pose of a wall map at the start of the step: rotation, origin and angular velocity of its body.
-    fn map_pose(&self, group: u32) -> ([[f64; 3]; 3], [f64; 3], [f64; 3]) {
+    fn map_pose(&self, group: u32) -> ([[f64; 3]; 3], [f64; 3], [f64; 3]) { self.map_pose_at(group, self.time_s) }
+
+    fn map_pose_at(&self, group: u32, t: f64) -> ([[f64; 3]; 3], [f64; 3], [f64; 3]) {
         match group {
             0 => ([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], [0.0; 3], [0.0; 3]),
-            g => { let (b, t) = (&self.bodies[g as usize - 1], self.time_s); (b.rotation_matrix(t), b.origin_m, b.angular_velocity(t)) }
+            g => { let b = &self.bodies[g as usize - 1]; (b.rotation_matrix(t), b.origin_m, b.angular_velocity(t)) }
         }
     }
 
@@ -1636,6 +1674,8 @@ impl Solver {
         let (density_only, loads, by_body) = (flag(pass == RatesPass::DensityRate), flag(self.record_loads), flag(pass == RatesPass::ByBody));
         for (map, data) in m.maps.iter().zip(&m.data) {
             let (r, o, w) = self.map_pose(map.group);
+            // M1-087: the weight of the liquid beside the wall, p_w = p_i + rho (g - a_w).(y - x).
+            let ([gx, gy, gz], al) = (self.gravity, map.group.checked_sub(1).map_or([0.0; 3], |k| self.bodies[k as usize].angular_acceleration(self.time_s)));
             // SAFETY: argument order/types match ps_wall_map_rates; fluid buffers hold >= n_fluid entries, wall_load 12 rows of them, the map FIELDS numbers
             // per node; ksum is read only if floor_below > 0; the split buffers are read and written only with by_body = 1.
             unsafe {
@@ -1644,7 +1684,7 @@ impl Solver {
                     .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
                 for v in r.iter().flatten() { b.arg(v); }
                 b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&w[0]).arg(&w[1]).arg(&w[2]).arg(&map.group)
-                    .arg(&self.d.particle_mass_kg).arg(&self.rho0).arg(&self.d.c0_m_s).arg(&prm.viscosity_pa_s).arg(&limiter).arg(&clamp).arg(&pfloor_on).arg(&pfloor).arg(&vdens)
+                    .arg(&gx).arg(&gy).arg(&gz).arg(&al[0]).arg(&al[1]).arg(&al[2]).arg(&self.d.support_m).arg(&self.d.particle_mass_kg).arg(&self.rho0).arg(&self.d.c0_m_s).arg(&prm.viscosity_pa_s).arg(&limiter).arg(&clamp).arg(&pfloor_on).arg(&pfloor).arg(&vdens)
                     .arg(&self.ksum).arg(&prm.no_suction_below_kernel_sum).arg(&density_only).arg(&loads).arg(&by_body)
                     .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
                 let (cap, null) = (self.body_split.as_ref().map_or(0, |x| x.cap as u32), 0u64);
@@ -1656,6 +1696,74 @@ impl Solver {
             }
         }
         Ok(())
+    }
+
+    /// The guard at the maps (`ps_wall_map_guard`, M1-087) on the liquid at the end of the step, one launch per body in its pose there; none without the
+    /// option. It runs after the shift and before the collector and the drains, so no plane counts liquid that was in a wall.
+    fn launch_map_guard(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        let Some(mut m) = self.wall_maps.take() else { return Ok(()) };
+        if let Some(g) = m.guard.as_mut() {
+            gpu.stream.memset_zeros(&mut g.now)?;
+            let (n, dt) = (self.n_fluid, self.d.dt_s);
+            for (map, data) in m.maps.iter().zip(&m.data) {
+                let (r, o, w) = self.map_pose_at(map.group, (self.steps_done + 1) as f64 * dt);
+                let p = &mut self.particles;
+                // SAFETY: argument order/types match ps_wall_map_guard; fluid buffers and `touched` hold >= n_fluid entries, the sums 9 and 6 per wall group.
+                unsafe {
+                    let mut b = gpu.stream.launch_builder(&g.f);
+                    b.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz).arg(&self.removed).arg(&n)
+                        .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
+                    for v in r.iter().flatten() { b.arg(v); }
+                    b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&w[0]).arg(&w[1]).arg(&w[2]).arg(&map.group).arg(&self.d.particle_mass_kg).arg(&dt)
+                        .arg(&mut g.totals).arg(&mut g.now).arg(&mut g.touched);
+                    b.launch(cfg(n))?;
+                }
+            }
+        }
+        self.wall_maps = Some(m);
+        Ok(())
+    }
+
+    /// What the guard did since the start, per wall group; None without it. The device adds in any order, so the last digits may differ between equal runs.
+    /// Production caller: [`Solver::wall_map_guard_report`].
+    pub fn guard_totals(&self, gpu: &Gpu) -> Result<Option<Vec<GuardTotals>>, DynErr> {
+        let Some(g) = self.wall_maps.as_ref().and_then(|m| m.guard.as_ref()) else { return Ok(None) };
+        Ok(Some(gpu.stream.clone_dtoh(&g.totals)?.chunks_exact(9).map(|q| GuardTotals { uses: q[0] as u64, impulse_n_s: [q[1], q[2], q[3]],
+            moment_origin_nm_s: [q[4], q[5], q[6]], energy_j: q[7], moved_m: q[8] }).collect()))
+    }
+
+    /// Sums of the guard and its uses per particle in one list, for a saved state; None without it. Production caller: `scene::run_with`.
+    pub fn guard_state(&self, gpu: &Gpu) -> Result<Option<Vec<f64>>, DynErr> {
+        let Some(g) = self.wall_maps.as_ref().and_then(|m| m.guard.as_ref()) else { return Ok(None) };
+        let mut v = gpu.stream.clone_dtoh(&g.totals)?;
+        v.extend(gpu.stream.clone_dtoh(&g.touched)?.into_iter().map(f64::from));
+        Ok(Some(v))
+    }
+
+    /// Put back what [`Solver::guard_state`] gave. Production caller: `scene::run_with`.
+    pub fn restore_guard(&mut self, gpu: &Gpu, state: &[f64]) -> Result<(), DynErr> {
+        match self.wall_maps.as_mut().and_then(|m| m.guard.as_mut()) {
+            Some(g) if state.len() == g.totals.len() + g.touched.len() => {
+                let (sums, uses) = state.split_at(g.totals.len());
+                gpu.stream.memcpy_htod(sums, &mut g.totals)?;
+                Ok(gpu.stream.memcpy_htod(&uses.iter().map(|v| *v as u32).collect::<Vec<_>>(), &mut g.touched)?)
+            }
+            _ => Err("saved state: sums of the guard at the wall map do not fit the case".into()),
+        }
+    }
+
+    /// The guard's block of a run record (M1-087); None without it. Production callers: the run records of scene, couette, dam break and tank.
+    pub fn wall_map_guard_report(&self, gpu: &Gpu) -> Result<Option<serde_json::Value>, DynErr> {
+        let Some(t) = self.guard_totals(gpu)? else { return Ok(None) };
+        let g = self.wall_maps.as_ref().and_then(|m| m.guard.as_ref()).expect("guard");
+        let touched = gpu.stream.clone_dtoh(&g.touched)?;
+        let uses: u64 = t.iter().map(|q| q.uses).sum();
+        Ok(Some(serde_json::json!({
+            "definition": "after each step liquid behind the surface of the wall map goes back onto it and loses the part of its velocity relative to the wall that points into it; sums since the start, per wall group (0 = not moving); the force and moment of a step are in the wall loads of that step",
+            "totals": t, "uses": uses, "uses_per_step": uses as f64 / self.steps_done.max(1) as f64,
+            "share_of_liquid_per_step": uses as f64 / (self.steps_done.max(1) as f64 * self.n_fluid.max(1) as f64),
+            "liquid_particles_ever_put_back": touched.iter().take(self.n_fluid as usize).filter(|v| **v > 0).count(),
+            "most_uses_of_one_particle": touched.iter().max()})))
     }
 
     /// S and G of all walls at the current positions, bodies as at the start of the step (`ps_wall_map_sums`, M1-080).
