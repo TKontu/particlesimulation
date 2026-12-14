@@ -18,6 +18,23 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r26-m1-078-tension-control">
+      <small><time datetime="2026-12-14">14 Dec 2026</time> · Result · <a href="#r26-m1-078-tension-control">Entry link</a></small>
+      <h2>Tension control of delta-plus SPH in the splash case (M1-078): the 2&nbsp;mm run still stops, and the loads get worse</h2>
+      <p>What changed since <a href="#r26-m1-077-profile-splash">the last splash run</a>: oil under suction inside the liquid no longer pulls on itself (an option, off by default), on the settings of M1-073. The limits were committed before the runs.</p>
+      <p><strong>The long splash runs (M1-035) stay blocked.</strong> The 2&nbsp;mm run stopped at 0.143&nbsp;s of 0.30&nbsp;s. Earlier runs stopped between 0.139 and 0.168&nbsp;s, so this is no evidence for or against the term. The 4&nbsp;mm run reached its end at 0.15&nbsp;s.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/7602c0fa4ebfaab802b1c152852401f41b15dd0e/validation/runs/M1-078/splash.png" alt="Cut through the disk at 140 ms, 2 mm, coloured by pressure, without and with the tension control. In both, the oil above 9 m/s is thin oil on the rim of the disk" style="max-width:100%;width:1000px">
+      <ul>
+        <li><strong>Enough oil on the disk:</strong> not shown, because the run stopped. Up to then the limits were met, with 58&nbsp;% of the rim below the oil level covered at the end (limit 50&nbsp;%).</li>
+        <li><strong>Oil in walls:</strong> it does not stay out. Up to 0.97 spacings deep (limit 0.5), as without the term.</li>
+        <li><strong>Why it did not help:</strong> the term is switched off near a free surface, and the oil that stops the run is thin oil on the disk. It was never on the new form.</li>
+        <li><strong>What drives that oil:</strong> suction from the wall. It sits in the rim and travels at rim speed; shifting sets it back each step while its stored velocity grows to 10&nbsp;m/s.</li>
+        <li><strong>New problem:</strong> the forces no longer balance. A false upward force of 17&nbsp;% of the oil's weight appears at 2&nbsp;mm (24&nbsp;% at 4&nbsp;mm, limit 5&nbsp;%). Torque and loads of these runs are not used.</li>
+      </ul>
+      <p><strong>Not shown:</strong> one run per setting. The first paper of the method could not be opened; the rule comes from a later paper by two of its authors. LLM-built, not expert-reviewed.</p>
+      <p><strong>Next, a decision:</strong> leave this term out and go on with the wall model and with the shifting terms that also carry velocity?</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/7602c0fa4ebfaab802b1c152852401f41b15dd0e/validation/runs/M1-078/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/7602c0fa4ebfaab802b1c152852401f41b15dd0e/validation/runs/M1-078/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/7602c0fa4ebfaab802b1c152852401f41b15dd0e/validation/runs/M1-078/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/7602c0fa4ebfaab802b1c152852401f41b15dd0e/validation/runs/M1-078/history.png">curves over time</a>.</p>
+    </article>
     <article id="r26-m1-079-wall-model-study">
       <small><time datetime="2026-12-13">13 Dec 2026</time> · Study, no solver run · <a href="#r26-m1-079-wall-model-study">Entry link</a></small>
       <h2>Which wall model without wall particles (M1-079): a map of the true wall</h2>

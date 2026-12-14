@@ -169,6 +169,13 @@ pub struct WcsphParams {
     /// default, when the splash runs of M1-074 and a recorded scheme decision (M1-032) have settled the scheme.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scheme_profile: Option<SchemeProfile>,
+    /// Tension control of delta-plus SPH (M1-078, decisions 0013 and 0016; Sun, Colagrossi, Marrone, Antuono, Zhang 2018): a liquid particle under suction
+    /// that is not in the free-surface region ([`surface_test`]) feels p_j - p_i from each oil and wall pair instead of p_j + p_i ([`pair_pressure`],
+    /// `ps_tension_switch`). It does not conserve momentum pair by pair; what it takes away is reported on load steps ([`Solver::tension_totals`]). Refused with
+    /// `scheme_profile`. Default off keeps every earlier case unchanged. Remove the option, or make it the default, when a recorded scheme decision (M1-032)
+    /// settles tensile control; remove it too if M1-035 runs on another rule.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub tension_control: bool,
 }
 
 /// Named sets of terms that belong together (M1-074).
@@ -212,6 +219,7 @@ pub fn expand_profile(wcsph: &mut serde_json::Value) -> Result<(), String> {
     let Some(o) = wcsph.as_object_mut() else { return Ok(()) };
     let Some(name) = o.get("scheme_profile").filter(|v| !v.is_null()).cloned() else { return Ok(()) };
     let p: SchemeProfile = serde_json::from_value(name.clone()).map_err(|e| format!("wcsph.scheme_profile: {e}"))?;
+    if o.get("tension_control") == Some(&true.into()) { return Err("wcsph.tension_control is not a term of scheme_profile; leave one of them out".into()); }
     for (k, v) in p.settings() {
         match o.get(&k) {
             Some(x) if !same_setting(x, &v) => return Err(format!("wcsph.scheme_profile = {name} sets {k} = {v}, but the case says {x}; leave {k} out")),
@@ -219,6 +227,60 @@ pub fn expand_profile(wcsph: &mut serde_json::Value) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// Thresholds and scan length [spacings] of the surface test (M1-078; source: kernels/wcsph.cu, `surface_flag_impl`).
+pub const SURFACE_LAMBDA_LO: f64 = 0.2;
+pub const SURFACE_LAMBDA_HI: f64 = 0.75;
+pub const SURFACE_SCAN: f64 = 1.33;
+
+/// Host oracle of `ps_surface_flags`: the smallest eigenvalue of sum_j V_j grad W (x) (x_j - x_i) and whether particle i is a surface particle.
+/// `nb`: (x_j - x_i, V_j) of its oil and wall neighbours. The device compares leading minors instead of an eigenvalue.
+pub fn surface_test(nb: &[([f64; 3], f64)], h: f64, dp: f64) -> (f64, bool) {
+    let len = |d: &[f64; 3]| (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+    let near: Vec<_> = nb.iter().filter(|(d, _)| len(d) < 2.0 * h && len(d) > 1e-12 * h).collect();
+    let (mut m, mut g) = ([[0.0; 3]; 3], [0.0; 3]);
+    for (d, v) in &near {
+        let w = -v * wendland_dw(len(d), h) / len(d);
+        for a in 0..3 { g[a] += w * d[a]; for b in 0..3 { m[a][b] += w * d[a] * d[b]; } }
+    }
+    // Eigenvalues of a symmetric 3 x 3 matrix from its invariants.
+    let det = |m: &[[f64; 3]; 3]| m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    let q = (m[0][0] + m[1][1] + m[2][2]) / 3.0;
+    let dev: [[f64; 3]; 3] = std::array::from_fn(|a| std::array::from_fn(|b| m[a][b] - if a == b { q } else { 0.0 }));
+    let s = (dev.iter().flatten().map(|v| v * v).sum::<f64>() / 6.0).sqrt();
+    let lambda = if s == 0.0 { q } else { q + 2.0 * s * ((det(&dev) / (2.0 * s * s * s)).clamp(-1.0, 1.0).acos() / 3.0 + 2.0 * PI / 3.0).cos() };
+    if lambda < SURFACE_LAMBDA_LO { return (lambda, true); }
+    if lambda > SURFACE_LAMBDA_HI { return (lambda, false); }
+    // n = -M^-1 g by Cramer's rule, made a unit vector.
+    let dm = det(&m);
+    let n: [f64; 3] = std::array::from_fn(|c| -det(&std::array::from_fn(|a| std::array::from_fn(|b| if b == c { g[a] } else { m[a][b] }))) / dm);
+    let (l, big) = (len(&n), SURFACE_SCAN * dp);
+    let seen = near.iter().any(|(d, _)| {
+        let along = (0..3).map(|k| d[k] * n[k] / l).sum::<f64>();
+        if len(d) <= 2f64.sqrt() * big { along >= 0.5f64.sqrt() * len(d) } else { len(&std::array::from_fn(|k| d[k] - big * n[k] / l)) <= big }
+    });
+    (lambda, !seen)
+}
+
+/// Mean pressure p* of a pair in the momentum flux without dissipation, 2 p* = p_i + p_j weighted by density; for a `switched` particle i (M1-078) 2 (p* - p_i),
+/// which is p_j - p_i.
+pub fn pair_pressure(p_i: f64, p_j: f64, rho_i: f64, rho_j: f64, switched: bool) -> f64 {
+    (rho_j * p_i + rho_i * p_j) / (rho_i + rho_j) - if switched { p_i } else { 0.0 }
+}
+
+/// What the tension control did in one load step (M1-078). Pairs of switched and other particles do not push each other equally, so the liquid gets a net
+/// force from its own pairs: the momentum error. The wall loads are the reaction to the force the liquid really got; `walls` is their change by the switch.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize)]
+pub struct TensionTotals {
+    /// Particles on the p_j - p_i form.
+    pub switched: u64,
+    /// Net force of the oil pairs on the liquid [N], 0 without the switch, and its moment about the global origin [N m].
+    pub oil_pairs_net: WallLoad,
+    /// Sum of the sizes of that force over the particles [N].
+    pub oil_pairs_size_n: f64,
+    /// Load on the wall groups 0 (stationary) and 1 (all moving bodies) minus what the same pairs would give with p_j + p_i.
+    pub walls: [WallLoad; 2],
 }
 
 /// Host oracle of the M1-017 negative-pressure cut-off: the pressure used in the momentum flux.
@@ -473,6 +535,7 @@ impl Default for WcsphParams {
             wall_dissipation_normal_only: false,
             wall_no_penetration: false,
             scheme_profile: None,
+            tension_control: false,
         }
     }
 }
@@ -785,6 +848,7 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     if prm.wall_dissipation_normal_only && !prm.riemann_dissipation_limiter {
         return Err("wcsph.wall_dissipation_normal_only needs riemann_dissipation_limiter".into());
     }
+    if prm.tension_control && prm.scheme_profile.is_some() { return Err("wcsph.tension_control is not a term of scheme_profile; leave one of them out".into()); }
     match prm.scheme_profile {
         Some(p) => {
             let v = serde_json::to_value(prm).map_err(|e| e.to_string())?;
@@ -919,6 +983,12 @@ pub struct Solver {
     f_sum: CudaFunction,
     /// Kernel sum over rest of each liquid particle, from the positions at the start of the step (M1-068; one entry if the option is off).
     ksum: CudaSlice<f64>,
+    /// M1-078: surface particles and particles on the p_j - p_i form, found anew in every step (one entry each if the option is off); sums of the last load step.
+    surface: CudaSlice<u32>,
+    switched: CudaSlice<u32>,
+    tension: CudaSlice<f64>,
+    f_surface: CudaFunction,
+    f_switch: CudaFunction,
     f_int: CudaFunction,
     f_kin: CudaFunction,
     f_shift: CudaFunction,
@@ -986,6 +1056,9 @@ impl WallLoad {
         (0..3).map(|d| (self.moment_origin_nm[d] - oxf[d]) * a[d]).sum()
     }
 }
+
+/// Sums of the tension control on the device (PS_TENSION_SUMS in kernels/wcsph.cu): count, oil pairs force and moment, walls 0 and 1 force and moment, size.
+const TENSION_SUMS: usize = 20;
 
 /// Initial capacity (records) of the shared-contact list; it grows when a load step needs more.
 const SHARED_CAP0: usize = 4096;
@@ -1149,7 +1222,9 @@ impl Solver {
         let s = &gpu.stream;
         let module = gpu.ctx.load_module(Ptx::from_src(WCSPH_PTX))?;
         let f32 = if prm.precision == Precision::F32 { "_f32" } else { "" };
-        let rates_name = |f: &str| format!("{f}{}{f32}", if prm.scheme_profile.is_some() { "_profile" } else { "" }); // M1-074
+        let form = if prm.scheme_profile.is_some() { "_profile" } else { "" }; // M1-074
+        let rates_name = |f: &str| format!("{f}{}{f32}", if prm.tension_control { "_tension" } else { form }); // M1-078
+        let flags = if prm.tension_control { nf } else { 1 };
         let rho = if !fluid.is_empty() { s.clone_htod(rho_init)? } else { s.alloc_zeros(1)? };
         let col = |k: usize| -> Vec<f64> { if walls.is_empty() { vec![0.0] } else { walls.iter().map(|p| p[k]).collect() } };
         let grp: Vec<u32> = if groups.is_empty() { vec![0] } else { groups.to_vec() };
@@ -1176,12 +1251,15 @@ impl Solver {
             f_ghost: module.load_function("ps_wall_ghost_velocity")?,
             f_rates: module.load_function(&rates_name("ps_wcsph_rates"))?,
             f_rates_bodies: module.load_function(&rates_name("ps_wcsph_rates_bodies"))?,
-            f_density_rate: module.load_function(&rates_name("ps_wcsph_density_rate"))?,
+            f_density_rate: module.load_function(&format!("ps_wcsph_density_rate{form}{f32}"))?,
             f_no_pen: module.load_function("ps_wall_no_penetration")?,
             f_kick: module.load_function("ps_wcsph_kick")?,
             f_reset: module.load_function(match prm.precision { Precision::F64 => "ps_density_reset", Precision::F32 => "ps_density_reset_f32" })?,
             f_sum: module.load_function(match prm.precision { Precision::F64 => "ps_kernel_sum", Precision::F32 => "ps_kernel_sum_f32" })?,
             ksum: s.alloc_zeros(if prm.no_suction_below_kernel_sum > 0.0 { nf } else { 1 })?,
+            surface: s.alloc_zeros(flags)?, switched: s.alloc_zeros(flags)?, tension: s.alloc_zeros(TENSION_SUMS)?,
+            f_surface: module.load_function(&format!("ps_surface_flags{f32}"))?,
+            f_switch: module.load_function("ps_tension_switch")?,
             f_int: module.load_function("ps_wcsph_integrate")?,
             f_kin: module.load_function("ps_wall_kinematics")?,
             f_shift: module.load_function("ps_particle_shift")?,
@@ -1343,6 +1421,7 @@ impl Solver {
         // M1-064: on the new lists and before anything reads the density, so forces, loads and both rates of this step see the reset.
         if density_reset_due(self.prm.density_reset_interval_steps, self.steps_done) { self.launch_density_reset(gpu)?; }
         self.launch_kernel_sum(gpu)?; // M1-068: once per step, so both rate passes see the same sums
+        self.launch_tension_switch(gpu)?;
         self.launch_ghost_velocity(gpu)?;
         if self.prm.wall_pressure == WallPressure::Adami && nw > 0 { self.launch_wall_pressure(gpu)?; }
         self.launch_mirror_point(gpu)?;
@@ -1523,6 +1602,50 @@ impl Solver {
         if self.prm.no_suction_below_kernel_sum > 0.0 { self.launch_lattice_sum(gpu, false) } else { Ok(()) }
     }
 
+    /// Surface particles, then the particles on the p_j - p_i form (M1-078), from the positions and densities at the start of the step and its lists (no
+    /// launch without `tension_control`).
+    fn launch_tension_switch(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        if !self.prm.tension_control { return Ok(()); }
+        let n = self.n_fluid;
+        let (h, m, vw) = (self.d.h_m, self.d.particle_mass_kg, self.d.wall_volume_m3);
+        let (alpha, scan) = (wendland_alpha(h), SURFACE_SCAN * vw.cbrt());
+        let max_nb = self.search.max_neighbours;
+        let pooled: i32 = self.search.pool_entries().is_some().into();
+        let p = &self.particles;
+        // SAFETY: argument order/types match ps_surface_flags and ps_tension_switch; rho, removed, surface and switched hold n_fluid entries, positions
+        // and neighbour lists cover fluid + wall ids.
+        unsafe {
+            let mut b = gpu.stream.launch_builder(&self.f_surface);
+            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.rho).arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb)
+                .arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&self.period_z).arg(&SURFACE_LAMBDA_LO).arg(&SURFACE_LAMBDA_HI).arg(&scan).arg(&self.removed).arg(&mut self.surface);
+            b.launch(cfg(n))?;
+            let mut b = gpu.stream.launch_builder(&self.f_switch);
+            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.rho).arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb)
+                .arg(&h).arg(&self.period_z).arg(&self.rho0).arg(&self.removed).arg(&self.surface).arg(&mut self.switched);
+            b.launch(cfg(n))?;
+        }
+        Ok(())
+    }
+
+    /// Surface particles and particles on the p_j - p_i form the next step would use (verification, tests/tension_control.rs): rebuilds the neighbour lists.
+    /// No time advance.
+    pub fn tension_preview(&mut self, gpu: &Gpu) -> Result<(Vec<bool>, Vec<bool>), DynErr> {
+        if !self.prm.tension_control { return Err("no flags without tension_control".into()); }
+        self.search.update(gpu, &self.particles)?;
+        self.launch_tension_switch(gpu)?;
+        let get = |b: &CudaSlice<u32>| -> Result<Vec<bool>, DynErr> { Ok(gpu.stream.clone_dtoh(b)?.iter().take(self.n_fluid as usize).map(|f| *f != 0).collect()) };
+        Ok((get(&self.surface)?, get(&self.switched)?))
+    }
+
+    /// What the tension control did in the last step taken with `record_loads`; None without the option. The device adds in any order, so the last digits may
+    /// differ between two equal runs. Production callers: the run records of scene, couette, dam break and tank.
+    pub fn tension_totals(&self, gpu: &Gpu) -> Result<Option<TensionTotals>, DynErr> {
+        if !self.prm.tension_control { return Ok(None); }
+        let t = gpu.stream.clone_dtoh(&self.tension)?;
+        let load = |k: usize| WallLoad { force_n: [t[k], t[k + 1], t[k + 2]], moment_origin_nm: [t[k + 3], t[k + 4], t[k + 5]] };
+        Ok(Some(TensionTotals { switched: t[0] as u64, oil_pairs_net: load(1), walls: [load(7), load(13)], oil_pairs_size_n: t[19] }))
+    }
+
     /// The kernel sum over its lattice value, as a density into `rho` (`reset`) or as it is into `ksum`.
     fn launch_lattice_sum(&mut self, gpu: &Gpu, reset: bool) -> Result<(), DynErr> {
         let n = self.n_fluid;
@@ -1586,6 +1709,7 @@ impl Solver {
         let wall_vnear = self.prm.wall_density_ghost_within_spacings * self.d.wall_volume_m3.cbrt(); // V_w = dp^3
         let wall_dnormal: i32 = self.prm.wall_dissipation_normal_only.into();
         let floor_below = self.prm.no_suction_below_kernel_sum;
+        if loads != 0 && self.prm.tension_control && pass != RatesPass::DensityRate { s.memset_zeros(&mut self.tension)?; }
         let p = &self.particles;
         // SAFETY: argument order/types match kernels/wcsph.cu; ksum holds n_fluid entries if floor_below > 0 and is not read otherwise; fluid buffers hold >= n_fluid entries,
         // positions and neighbour lists hold >= count (fluid + wall) entries.
@@ -1606,6 +1730,7 @@ impl Solver {
                 cap = u32::try_from(x.cap)?;
                 b.arg(&mut x.owner).arg(&cap).arg(&mut x.count).arg(&mut x.key).arg(&mut x.load);
             }
+            if self.prm.tension_control && pass != RatesPass::DensityRate { b.arg(&self.switched).arg(&mut self.tension); }
             b.launch(cfg(n))?;
         }
         Ok(())
@@ -1616,6 +1741,7 @@ impl Solver {
     pub fn rates_preview(&mut self, gpu: &Gpu) -> Result<Vec<[f64; 3]>, DynErr> {
         self.search.update(gpu, &self.particles)?;
         self.launch_kernel_sum(gpu)?;
+        self.launch_tension_switch(gpu)?;
         if self.prm.wall_pressure == WallPressure::Adami && self.n_wall() > 0 { self.launch_wall_pressure(gpu)?; }
         self.launch_mirror_point(gpu)?;
         self.launch_rates(gpu)?;
