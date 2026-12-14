@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The direct budget of the gap between carried density and spacing: budget.py WALLS.bin OUT.json RUN_DIR ... LLM-built. Host only, f64, 4 threads.
+"""The direct budget of the gap between carried density and spacing: budget.py WALLS.bin OUT.json pairs RUN_DIR ... | states RUN_DIR:FROM_S:TO_S:SHIFTING:DIFFUSION ... LLM-built. Host only, f64, 4 threads.
 
 For each particle G = ln(carried density / rest) - ln(S), S = kernel sum over its value on the rest lattice. Over one step, from the states before and after it
 (pair_*.bin) and without any run, dG/dt is split into what each term of the step did; the sum is compared with what the device did. Percent per second; plus = the oil ends up thinner than the solver thinks.
@@ -15,11 +15,13 @@ os.environ.setdefault("NUMBA_NUM_THREADS", "4")
 import json, math, pathlib, sys
 import numba as nb
 import numpy as np
+from scipy.spatial import cKDTree
 import drift as D
 
 DP, H, RHO0, C0, G = D.DP, 1.5 * D.DP, D.RHO0, D.C0, -9.81
 ALPHA, V0, M, DELTA = 21 / (16 * math.pi * H**3), D.DP**3, D.RHO0 * D.DP**3, 0.1
 LAT = D.F.lattice() * ALPHA * V0
+DT = 6.818181818181818e-06
 TERMS = ("shift", "finite", "diffusion", "pressure", "ghost", "form", "rest")
 
 
@@ -122,6 +124,42 @@ def rates(ids, n_oil, x, v, rho, wn, depth, first, order, lo, dim):
     return out
 
 
+@nb.njit(parallel=True, cache=True)
+def shifts(n_oil, x, speed, rho, coef, dt, first, order, lo, dim):
+    """Displacement of one step by ps_particle_shift (double precision there too)."""
+    out, w_dp = np.zeros((n_oil, 3)), w_of(DP / H)
+    for i in nb.prange(n_oil):
+        c = [int((x[i, k] - lo[k]) / (2 * H)) for k in range(3)]
+        gam, a, b = M / rho[i] * ALPHA, np.zeros(3), np.zeros(3)
+        for ci in range(c[0] - 1, c[0] + 2):
+            for cj in range(c[1] - 1, c[1] + 2):
+                for ck in range(c[2] - 1, c[2] + 2):
+                    cell = (ci * dim[1] + cj) * dim[2] + ck
+                    for j in order[first[cell]:first[cell + 1]]:
+                        d = (x[j, 0] - x[i, 0], x[j, 1] - x[i, 1], x[j, 2] - x[i, 2])
+                        r = math.sqrt(d[0] ** 2 + d[1] ** 2 + d[2] ** 2)
+                        if j == i or r >= 2 * H or r <= 1e-12 * H:
+                            continue
+                        vj, q = M / rho[j] if j < n_oil else V0, r / H
+                        w, g = w_of(q), vj * ALPHA / H * 5 * q * (1 - 0.5 * q) ** 3 / r
+                        gam += vj * w
+                        t = 1 + 0.2 * (w / w_dp) ** 4
+                        for k in range(3):
+                            a[k] += g * d[k]
+                            b[k] += g * t * d[k]
+        if gam < 0.4:
+            continue
+        e = -coef * H * speed[i] * dt * b
+        if gam < 0.9:
+            g = math.sqrt((a**2).sum())
+            if g == 0:
+                continue
+            e = e - (e * a).sum() / g**2 * a
+        m = math.sqrt((e**2).sum())
+        out[i] = e * min(1.0, 0.05 * DP / m) if m > 0 else e
+    return out
+
+
 LO, DIM = np.array([-0.03, -0.03, -0.03]), np.array([78, 60, 30])
 
 
@@ -132,12 +170,12 @@ def sort(x):
 
 
 def places(x):
-    """The sets of drift.py, and the oil within 3 spacings of the housing below TOP, and within 10 of the dipped disk (outside the deep bath)."""
+    """The sets of drift.py, and the oil within 3 spacings of the housing below TOP, within 10 of the dipped disk (outside the deep bath), and all oil below TOP."""
     m = D.members(x)
     r, z = np.hypot(x[:, 0] - D.F.C[0], x[:, 1] - D.F.C[1]) - D.F.RAD, np.abs(x[:, 2] - D.F.C[2]) - D.F.WID / 2
     disk = np.hypot(np.maximum(r, 0), np.maximum(z, 0))
     low, wall = x[:, 1] < D.TOP, np.minimum(x, D.F.HOUSING - x).min(1)
-    return m | dict(skin_of_the_walls=low & (disk > 10 * DP) & (wall > 0) & (wall < 3 * DP), by_the_disk=low & (disk < 10 * DP) & (wall > 3 * DP))
+    return m | dict(skin_of_the_walls=low & (disk > 10 * DP) & (wall > 0) & (wall < 3 * DP), by_the_disk=low & (disk < 10 * DP) & (wall > 3 * DP), all_low=low & (wall > 0))
 
 
 def points(n, seed=1):
@@ -146,30 +184,44 @@ def points(n, seed=1):
 
 
 def one(path, w, pts, pm):
+    """A stored pair: the step as the device did it."""
     k, t, dt, a, ra, b, rb = read_pair(path)
     on = (ra == 0) & (rb == 0)
-    a, b, n = a[on], b[on], int(on.sum())
+    a, b = a[on], b[on]
+    return dict(step=k) | split(t, dt, a[:, :3], b[:, 3:6], a[:, 6], b[:, :3] - a[:, :3] - dt * b[:, 3:6], w, pts, pm, DELTA, b[:, 6])
+
+
+def of_state(path, w, pts, pm, dt, coef=2.0, delta=DELTA):
+    """A stored state (f32): the step it would do next, with its own velocities; the shift from the rule of the kernel."""
+    t, a = D.F.state(path)
+    x, v, rho = a[:, :3], a[:, 3:6], RHO0 + a[:, 6] / C0**2
+    X = np.vstack([x, turned(w, t)[0]])
+    s = shifts(len(x), X, np.linalg.norm(v, axis=1), np.r_[rho, np.zeros(len(w))], coef, dt, *sort(X), LO, DIM) if coef else np.zeros_like(x)
+    return split(t, dt, x, v, rho, s, w, pts, pm, delta)
+
+
+def split(t, dt, x, v, rho, shift, w, pts, pm, delta=DELTA, rho_after=None):
+    n = len(x)
     (w0, v0, n0), (w1, _, _) = turned(w, t), turned(w, t + dt)
-    drift = a[:, :3] + dt * b[:, 3:6]                                                   # kick first: the step moves with the new velocity
-    sets = places(a[:, :3])
+    drift = x + dt * v                                                                  # kick first: the step moves with the new velocity
+    sets = places(x)
     ids = np.flatnonzero(np.any(list(sets.values()), axis=0))
-    X = [np.vstack(q) for q in ((a[:, :3], w0), (drift, w1), (b[:, :3], w1))]
-    g = [sort(x) for x in X]
-    S = [sums(x[ids], x, *q, LO, DIM) for x, q in zip(X, g)]
-    R = rates(ids, n, X[0], np.vstack([b[:, 3:6], v0]), np.r_[a[:, 6], np.zeros(len(w))], n0, w[:, 7], *g[0], LO, DIM)
-    real = np.log(b[ids, 6] / a[ids, 6]) / dt
-    dS = np.log(S[1] / S[0]) / dt
-    T = dict(shift=-np.log(S[2] / S[1]) / dt, finite=R[:, 0] / S[0] - dS, diffusion=R[:, 4], pressure=R[:, 3], ghost=R[:, 2], form=R[:, 1] - R[:, 0] / S[0], rest=real - R[:, 1:].sum(1))
-    field = [sums(pts, x, *q, LO, DIM) for x, q in zip(X, g)]
-    move = np.linalg.norm(b[:, :3] - drift, axis=1)
-    out = dict(step=k, t_s=t)
+    X = [np.vstack(q) for q in ((x, w0), (drift, w1), (drift + shift, w1))]
+    g = [sort(q) for q in X]
+    S = [sums(q[ids], q, *e, LO, DIM) for q, e in zip(X, g)]
+    R = rates(ids, n, X[0], np.vstack([v, v0]), np.r_[rho, np.zeros(len(w))], n0, w[:, 7], *g[0], LO, DIM)
+    R[:, 4] *= delta / DELTA
+    real = R[:, 1:].sum(1) if rho_after is None else np.log(rho_after[ids] / rho[ids]) / dt
+    T = dict(shift=-np.log(S[2] / S[1]) / dt, finite=R[:, 0] / S[0] - np.log(S[1] / S[0]) / dt, diffusion=R[:, 4], pressure=R[:, 3], ghost=R[:, 2], form=R[:, 1] - R[:, 0] / S[0], rest=real - R[:, 1:].sum(1))
+    field = [sums(pts, q, *e, LO, DIM) for q, e in zip(X, g)]
+    move, speed = np.linalg.norm(shift, axis=1)[ids], np.linalg.norm(v, axis=1)[ids]
+    near = cKDTree(x).query(x[ids], 2, workers=4)[0][:, 1] < 0.5 * DP
+    out = dict(t_s=t)
     for s, m in sets.items():
         q = m[ids]
-        if not q.any():
-            continue
-        row = {u: 100 * float(v[q].mean()) for u, v in T.items()}
-        row |= dict(total=100 * float((real - np.log(S[2] / S[0]) / dt)[q].mean()), n=int(q.sum()), S_at_particles=float(S[0][q].mean()), gap_now=100 * float((np.log(a[ids, 6] / RHO0) - np.log(S[0]))[q].mean()),
-                    real_density_rate=100 * float(real[q].mean()), shift_um_per_ms=1e6 * float(move[ids][q].mean()) / dt * 1e-3, speed=float(np.linalg.norm(b[ids, 3:6], axis=1)[q].mean()))
+        row = {u: 100 * float(e[q].mean()) for u, e in T.items()}
+        row |= dict(total=100 * float((real - np.log(S[2] / S[0]) / dt)[q].mean()), n=int(q.sum()), S_at_particles=float(S[0][q].mean()), gap_now=100 * float((np.log(rho[ids] / RHO0) - np.log(S[0]))[q].mean()),
+                    shift_mm_per_s=1e3 * float(move[q].mean()) / dt, speed_m_s=float(speed[q].mean()), clumps_percent=100 * float(near[q].mean()))
         if s in pm:
             f = [z[pm[s]].mean() for z in field]
             row |= dict(S_at_points=float(f[0]), shift_carries_away=-100 * float(f[2] - f[1]) / dt, step_carries_away=-100 * float(f[1] - f[0]) / dt)
@@ -177,22 +229,23 @@ def one(path, w, pts, pm):
     return out
 
 
-def follow(run):
-    """The same oil at the first and last pair: slots in use at both and deep at both."""
-    f = sorted(run.glob("pair_*.bin"))
-    return f[0], f[-1]
-
-
 if __name__ == "__main__":
     w = np.fromfile(sys.argv[1], "<f8").reshape(-1, 8)
     pts = points(60000)
     pm = D.members(pts)
     doc = {}
-    for d in map(pathlib.Path, sys.argv[3:]):
+    for d in sys.argv[4:]:
         rows = []
-        for p in sorted(d.glob("pair_*.bin")):
-            rows.append(one(p, w, pts, pm))
-            q = rows[-1]["deep"]
-            print(d.name, rows[-1]["step"], {k: round(v, 3) if isinstance(v, float) else v for k, v in q.items()}, flush=True)
-        doc[d.name] = rows
+        if sys.argv[3] == "pairs":
+            d = pathlib.Path(d)
+            name, todo = d.name, [lambda p=p: one(p, w, pts, pm) for p in sorted(d.glob("pair_*.bin"))]
+        else:
+            d, lo, hi, coef, delta = d.split(":")
+            name = f"{pathlib.Path(d).name} {lo}-{hi}"
+            files = [p for p in sorted(pathlib.Path(d).glob("state_*.bin")) if float(lo) - 1e-4 <= np.frombuffer(p.read_bytes()[8:16], "<f8")[0] <= float(hi) + 1e-4]
+            todo = [lambda p=p: of_state(p, w, pts, pm, DT, float(coef), float(delta)) for p in files]
+        for f in todo:
+            rows.append(f())
+            print(name, round(rows[-1]["t_s"], 5), {s: {k: round(rows[-1][s][k], 2) for k in ("shift", "finite", "diffusion", "pressure", "rest", "total", "gap_now")} for s in ("deep", "between")}, flush=True)
+        doc[name] = rows
     pathlib.Path(sys.argv[2]).write_text(json.dumps(doc) + "\n")
