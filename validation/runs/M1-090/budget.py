@@ -241,7 +241,7 @@ if __name__ == "__main__":
             name, todo = d.name, [lambda p=p: one(p, w, pts, pm) for p in sorted(d.glob("pair_*.bin"))]
         else:
             d, lo, hi, coef, delta = d.split(":")
-            name = f"{pathlib.Path(d).name} {lo}-{hi}"
+            name = pathlib.Path(d).name
             files = [p for p in sorted(pathlib.Path(d).glob("state_*.bin")) if float(lo) - 1e-4 <= np.frombuffer(p.read_bytes()[8:16], "<f8")[0] <= float(hi) + 1e-4]
             todo = [lambda p=p: of_state(p, w, pts, pm, DT, float(coef), float(delta)) for p in files]
         for f in todo:

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """analyse.py RAW_OF_M1_085/long RAW BUDGET_STATES.json BUDGET_PAIRS.json BUDGET_VARIANTS.json -> summary.json, drift.png. LLM-built.
-RAW holds noshift_030, noshift_095, nodiff_030, nodiff_095. The words are those of RULES.md."""
+RAW holds noshift_030, noshift_035, noshift_095, nodiff_030, nodiff_095. The words are those of RULES.md."""
 import json, pathlib, sys
 import numpy as np
 import drift as D
@@ -8,7 +8,7 @@ import drift as D
 here = pathlib.Path(__file__).resolve().parent
 long, raw = map(pathlib.Path, sys.argv[1:3])
 stored, pairs, variants = (json.loads(pathlib.Path(a).read_text()) for a in sys.argv[3:6])
-STRETCH = dict(early=(0.30, 0.40, "030"), late=(0.95, 1.00, "095"))
+STRETCH = dict(early=(0.30, 0.40, "030"), late=(0.95, 1.00, "095"), third_run=(0.40, 0.50, "035"))
 DECIDING = (("early", "between"), ("late", "deep"))
 TERMS = ("shift", "finite", "diffusion", "pressure", "ghost", "form", "rest", "total")
 VOL = D.volumes()
@@ -39,7 +39,7 @@ def cut(rows, lo, hi):
     return [r for r in rows if lo - 1e-4 <= r["t_s"] <= hi + 1e-4]
 
 
-base_budget = stored["long 0.30-1.0"]
+base_budget = stored["long"]
 out = dict(runs={}, slopes={}, budget={}, where={}, words={})
 ser = {}
 for w, (lo, hi, tag) in STRETCH.items():
@@ -47,7 +47,7 @@ for w, (lo, hi, tag) in STRETCH.items():
     out["slopes"][w] = {}
     for n, d in sets.items():
         q = ser[w, n] = series(d, lo, hi)
-        b = cut(base_budget if n == "stored" else variants[f"{n}_{tag} {lo}-{hi}"], lo, hi)
+        b = cut(base_budget if n == "stored" else variants[f"{n}_{tag}"], lo, hi)
         t = [r[0] for r in q]
         assert len(q) == len(b) and len(q) >= 3, (w, n, len(q), len(b))
         row = out["slopes"][w][n] = dict(states=len(q), from_s=t[0], to_s=t[-1])
@@ -86,9 +86,13 @@ for n, terms in (("noshift", ("shift",)), ("nodiff", ("diffusion",))):
     word = "cannot be told" if not ok else "drives the drift" if min(f) >= 0.5 else "contributes" if min(f) >= 0.25 else "holds it back" if max(f) <= -0.25 else "not a cause" if max(map(abs, f)) < 0.25 else "cannot be told"
     out["words"][n] = dict(word=word, numbers=got)
 
+a, b = (out["slopes"]["third_run"][n]["between"] for n in ("stored", "noshift"))
+out["third_run"] = dict(place="between", stretch="0.40-0.50 s", stored=a["gap"], shifting_off=b["gap"], left=b["gap"] / a["gap"], by_kernel_sum=dict(stored=a["by_kernel_sum_at_particles"], shifting_off=b["by_kernel_sum_at_particles"], left=b["by_kernel_sum_at_particles"] / a["by_kernel_sum_at_particles"]),
+                        repeats_the_first_run=all((raw / "noshift_030" / p.name).read_bytes() == p.read_bytes() for p in sorted((raw / "noshift_035").glob("state_*.bin")) if (raw / "noshift_030" / p.name).exists()))
+
 r4 = lambda v: float(f"{v:.4g}") if isinstance(v, float) else {k: r4(x) for k, x in v.items()} if isinstance(v, dict) else [r4(x) for x in v] if isinstance(v, (list, tuple)) else v
 (here / "summary.json").write_text(json.dumps(r4(dict(note="LLM-built, not expert-reviewed. Rates in percent per second; plus = particles further apart than the carried density says.", **out)), indent=1) + "\n")
-print(json.dumps(r4(out["words"]), indent=1))
+print(json.dumps(r4(dict(out["words"], third=out["third_run"])), indent=1))
 
 import matplotlib
 matplotlib.use("Agg")
@@ -100,11 +104,13 @@ fig, ax = plt.subplots(1, 3, figsize=(13, 4.2), gridspec_kw=dict(width_ratios=(1
 for a, (w, s), title in zip(ax, DECIDING, ("Between disk and tank, from 0.30 s", "Whole deep bath, from 0.95 s")):
     for n in LAB:
         if (w, n) in ser:
-            t, y = [r[0] for r in ser[w, n]], [100 * r[1][s]["gap"] for r in ser[w, n]]
+            q = ser[w, n] + (ser.get(("third_run", n), []) if w == "early" else [])
+            t, y = [r[0] for r in q], [100 * r[1][s]["gap"] for r in q]
             a.plot(t, y, "o-", ms=3.5, lw=1.8, color=COL[n], label=LAB[n])
     a.set(title=title, xlabel="time [s]", ylabel="oil thinner than the solver thinks [%]")
     a.grid(alpha=0.25)
 ax[0].legend(frameon=False)
+ax[1].ticklabel_format(useOffset=False)
 names = dict(shift="shifting", pressure="pressure part", diffusion="density diffusion", ghost="no-slip walls", finite="time step", form="form of the rate")
 for k, (w, c) in enumerate((("early", "#9ecae1"), ("late", "#1f77b4"))):
     v = [out["budget"][w]["all_low"][n] for n in names]
