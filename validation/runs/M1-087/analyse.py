@@ -38,7 +38,7 @@ def guard_words(g, expected_impulse, wall_component):
     ok = share <= 0.1 and ever <= 1 and (push is None or push <= 1)
     return {"uses": g["uses"], "uses_per_step": n4(g["uses_per_step"]), "percent_of_liquid_per_step": n4(share), "particles_ever_put_back": g["liquid_particles_ever_put_back"], "percent_ever_put_back": n4(ever),
             "impulse_n_s": [n4(v) for v in impulse], "percent_of_expected_impulse": None if push is None else n4(push), "energy_given_j": n4(sum(t["energy_j"] for t in g["totals"])),
-            "mean_way_spacings": n4(sum(t["moved_m"] for t in g["totals"]) / max(g["uses"], 1) / g["spacing"]), "word": "backstop" if ok else "the guard acts on much oil, it is not a backstop"}
+            "mean_way_spacings": n4(sum(t["moved_m"] for t in g["totals"]) / max(g["uses"], 1) / g["spacing"]), "word": "never used" if g["uses"] == 0 else "backstop" if ok else "the guard acts on much oil, it is not a backstop"}
 
 
 def record(job):
@@ -118,6 +118,23 @@ for k, name in (("map", "map"), ("guard", "map and guard")):
         (HERE / "records/jet_guard.json").write_text(json.dumps(g, indent=1) + "\n")
         (HERE / "histories/jet_guard.csv").write_text((d / "guard.csv").read_text())
     jet[name] = r | {"deepest_behind_a_wall_spacings": n4(max(b[:, 3].max(), 0) / M.DP), "wall": pick(w), "words": words, "guard": guard_words(g, 997 * 2.8**2 * 0.1 * 0.05 * 0.96, lambda j: j[0])}
+# --- after the runs: what carries the liquid into the plate, its velocity or the particle shifting (which moves places, not velocities)?
+carries = {}
+f = raw / "watch_jet_on_map/beyond.csv"
+if f.exists():
+    a = np.loadtxt(f, delimiter=",", skiprows=1)
+    a = a[np.lexsort((a[:, 0], a[:, 1]))]
+    k = (a[:-1, 1] == a[1:, 1]) & (a[1:, 0] - a[:-1, 0] == 1)                            # the same particle, 1 ms later
+    way, flown = (a[1:, 2] - a[:-1, 2])[k].sum(), 5e-4 * (a[1:, 5] + a[:-1, 5])[k].sum()
+    carries["map, liquid behind the plate"] = {"pairs of rows 1 ms apart": int(k.sum()), "net way deeper [m], summed": n4(way), "of it by velocity": n4(flown / way)}
+f = raw / "watch_jet_on_guard/guard.csv"
+if f.exists():
+    g, j = np.loadtxt(f, delimiter=",", skiprows=1), load(raw / "watch_jet_on_guard/r.json")
+    mass = 997 * 0.005**3
+    for name, (u, v) in {"whole run": (np.zeros(7), g[-1]), "up to 0.1 s": (np.zeros(7), g[g[:, 0] <= 0.1][-1]), "last 0.1 s": (g[g[:, 0] <= 0.86][-1], g[-1])}.items():
+        n = v[1] - u[1]
+        # What the guard takes off the velocity, times dt, is the way that velocity went into the wall; the margin of 1e-5 spacings is the guard's own.
+        carries[f"guard, {name}"] = {"uses": int(n), "percent_of_liquid_per_step": n4(100 * n * j["dt_s"] / (v[0] - u[0]) / j["fluid"]), "mean way per use [m], margin off": n4((v[6] - u[6]) / n - 5e-8), "of it by velocity": n4((v[2] - u[2]) / n / mass * j["dt_s"] / ((v[6] - u[6]) / n - 5e-8))}
 # --- cost: short runs of the jet, and map sizes by the rule of wall_map.rs `map_size`
 cost = {}
 for k, name in (("jet_on", "wall particles"), ("jet_on_map", "map"), ("jet_on_guard", "map and guard")):
@@ -129,10 +146,10 @@ nodes = lambda size, dp: math.prod(math.ceil(s / (dp / 2) - 1e-9) + 15 for s in 
 splash = {"housing": (0.394, 0.266, 0.104), "disk": (0.161, 0.161, 0.025), "collector tank": (0.08, 0.266, 0.064)}
 sizes = {f"{mm} mm": {b: {"nodes": nodes(s, mm / 1e3), "MB": round(52e-6 * nodes(s, mm / 1e3)), "within_bound": nodes(s, mm / 1e3) <= 2**30 // 52} for b, s in splash.items()} for mm in (4, 2, 1.5)}
 for v in sizes.values(): v["together_MB"] = sum(q["MB"] for q in v.values())
-res = {"made_by": "LLM-built (R26/A16); not expert-reviewed; one run per setting", "revision": load(raw / "run_tank_map/r.json")["code_revision"], "still_water": still, "still_water_look": looks, "ring": ring, "jet": jet, "jet_cost_0.05s": cost, "map_size_splash_case": sizes}
+res = {"made_by": "LLM-built (R26/A16); not expert-reviewed; one run per setting", "revision": load(raw / "run_tank_map/r.json")["code_revision"], "still_water": still, "still_water_look": looks, "ring": ring, "jet": jet, "jet_what_carries_it_into_the_plate": carries, "jet_cost_0.05s": cost, "map_size_splash_case": sizes}
 (HERE / "summary.json").write_text(json.dumps(res, indent=1) + "\n")
 digest = lambda f: hashlib.sha256(f.read_bytes()).hexdigest()
-(HERE / "raw_sha256.txt").write_text("".join(f"{digest(f)}  {f.relative_to(raw)}\n" for f in sorted(raw.glob("*/*")) if f.name not in ("log", "rc") and not f.name.startswith("state_t0.") ) )
+(HERE / "raw_sha256.txt").write_text("".join(f"{digest(f)}  {f.relative_to(raw)}\n" for f in sorted(raw.glob("*/*")) if f.name not in ("log", "rc")))
 
 # --- plot
 INK, SOFT, GRID, BLUE, ORANGE, AQUA, VIOLET = "#0b0b0b", "#52514e", "#e1e0d9", "#2a78d6", "#eb6834", "#1baf7a", "#4a3aa7"
@@ -158,4 +175,4 @@ for a, t, x, y in zip(ax, ("Still water: fastest particle", "Ring, 2 mm: drag ov
     a.set_title(t, loc="left", color=INK, fontsize=11); a.set_xlabel(x); a.set_ylabel(y); a.grid(axis="y", color=GRID, lw=0.6); a.set_axisbelow(True)
 fig.legend([plt.Line2D([], [], color=c, lw=2, ls="--" if k == "guard" else "-") for _, c, _, k in kinds], [n for n, *_ in kinds], loc="outside lower center", ncol=4, frameon=False)
 fig.savefig(HERE / "checks.png", dpi=130, metadata={"Software": None})
-print(json.dumps({"still": still, "looks": looks, "ring": ring, "jet": {k: {q: v.get(q) for q in ("words", "guard", "stopped", "deepest_behind_a_wall_spacings", "max_speed_m_s")} | {"most": v.get("count", {}).get("most_at_once")} for k, v in jet.items()}, "cost": cost, "sizes": sizes}, indent=1))
+print(json.dumps({"still": still, "looks": looks, "ring": ring, "jet": {k: {q: v.get(q) for q in ("words", "guard", "stopped", "deepest_behind_a_wall_spacings", "max_speed_m_s")} | {"most": v.get("count", {}).get("most_at_once")} for k, v in jet.items()}, "carries": carries, "cost": cost, "sizes": sizes}, indent=1))
