@@ -18,6 +18,7 @@ use cudarc::nvrtc::Ptx;
 use crate::collector::{Collector, DeviceCollector};
 use crate::pool::{DevicePool, PoolLayout};
 use crate::kinematics::RotatingBody;
+use crate::wall_map::{WallMap, WALL_MAP_PTX};
 use crate::neighbours::{Domain, NeighbourSearch, WallLists};
 use crate::{DeviceParticles, FillPlan, Gpu, TankCase, BLOCK_SIZE};
 
@@ -164,6 +165,12 @@ pub struct WcsphParams {
     /// loads ([`Solver::no_penetration_totals`]). Needs wall normals and depths (tank, dam break, couette, scene without gears). Default off keeps every
     /// earlier case unchanged. Remove the option, or make it the default, when a recorded scheme decision (M1-032, decision 0013) settles the wall treatment.
     pub wall_no_penetration: bool,
+    /// Walls without wall particles (M1-080, decision 0016 item 4): pressure, friction and density rate of a wall are read from one map per body
+    /// ([`crate::wall_map`], kernels/wall_map.cu) instead of summed over wall particles. Served by the plain tank, the dam break, couette and scenes without
+    /// gears; a setting it cannot serve is refused ([`crate::wall_map::check_settings`]). Default off keeps every earlier case unchanged. Remove the option, or
+    /// make it the only wall model, when the splash case has been run with it and a recorded scheme decision (M1-032) settles the wall treatment.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub exact_wall_map: bool,
     /// A whole scheme under one name (M1-074, decision 0013), see [`SchemeProfile`]. The case file gives the name alone: [`expand_profile`] fills in every
     /// term, and a case that also gives one of them another value is refused. Absent (default) leaves every case as it is. Remove it, or make it the
     /// default, when the splash runs of M1-074 and a recorded scheme decision (M1-032) have settled the scheme.
@@ -472,6 +479,7 @@ impl Default for WcsphParams {
             wall_density_ghost_within_spacings: 0.0,
             wall_dissipation_normal_only: false,
             wall_no_penetration: false,
+            exact_wall_map: false,
             scheme_profile: None,
         }
     }
@@ -785,6 +793,7 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     if prm.wall_dissipation_normal_only && !prm.riemann_dissipation_limiter {
         return Err("wcsph.wall_dissipation_normal_only needs riemann_dissipation_limiter".into());
     }
+    crate::wall_map::check_settings(prm)?;
     match prm.scheme_profile {
         Some(p) => {
             let v = serde_json::to_value(prm).map_err(|e| e.to_string())?;
@@ -891,6 +900,8 @@ pub struct Solver {
     wall_load: CudaSlice<f64>,
     /// Sums of the no-penetration correction, 8 per wall group (M1-069); present with the option.
     no_pen: Option<CudaSlice<f64>>,
+    /// Walls without wall particles (M1-080).
+    wall_maps: Option<DeviceMaps>,
     /// Per-body split of the moving-body loads (M1-018); present with two or more bodies.
     body_split: Option<BodySplit>,
     /// Wall normals into the fluid (current and rest; extrapolated mode, M1-056) and depths below the surface (extrapolated mode).
@@ -1007,6 +1018,30 @@ struct BodySplit {
     used: usize,
 }
 
+/// The exact-wall maps on the device (M1-080); present with [`WcsphParams::exact_wall_map`].
+struct DeviceMaps {
+    /// The maps without their values, which lie in `data`.
+    maps: Vec<WallMap>,
+    data: Vec<CudaSlice<f32>>,
+    /// S and G of all bodies at the liquid, 4 rows (one entry if no option reads them).
+    sums: CudaSlice<f64>,
+    f_rates: CudaFunction,
+    f_sums: CudaFunction,
+    f_kernel_sum: CudaFunction,
+}
+
+impl DeviceMaps {
+    fn new(gpu: &Gpu, mut maps: Vec<WallMap>, nf: usize, prm: &WcsphParams) -> Result<Self, DynErr> {
+        let s = &gpu.stream;
+        let module = gpu.ctx.load_module(Ptx::from_src(WALL_MAP_PTX))?;
+        let data = maps.iter_mut().map(|m| { let d = s.clone_htod(&m.data); m.data = Vec::new(); d }).collect::<Result<_, _>>()?;
+        let sums = prm.particle_shifting > 0.0 || prm.density_reset_interval_steps > 0 || prm.no_suction_below_kernel_sum > 0.0;
+        Ok(Self { maps, data, sums: s.alloc_zeros(if sums { 4 * nf } else { 1 })?,
+            f_rates: module.load_function(match prm.precision { Precision::F64 => "ps_wall_map_rates", Precision::F32 => "ps_wall_map_rates_f32" })?,
+            f_sums: module.load_function("ps_wall_map_sums")?, f_kernel_sum: module.load_function("ps_wall_map_kernel_sum")? })
+    }
+}
+
 /// Wall loads of one step: the totals of [`Solver::wall_loads`] and each moving body's own load.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BodyLoads {
@@ -1085,7 +1120,8 @@ impl Solver {
         let fluid = gpu.fill(plan, case.spacing_m)?;
         let pos = gpu.read_back(&fluid)?;
         drop(fluid);
-        let walls = wall_positions(case, prm.wall_layers);
+        let plan_m = |ext: f64| (ext / case.spacing_m * (1.0 + 1e-9)).floor() * case.spacing_m; // as wall_positions
+        let walls = if prm.exact_wall_map { Vec::new() } else { wall_positions(case, prm.wall_layers) };
         let total = plan.count as u64 + walls.len() as u64;
         if total > case.max_particles.min(u32::MAX as u64) {
             return Err(format!("fluid + wall particles = {total} exceed max_particles = {}", case.max_particles).into());
@@ -1099,11 +1135,15 @@ impl Solver {
         if prm.wall_velocity == WallVelocity::Extrapolated {
             return Err("wcsph.wall_velocity = extrapolated needs wall normals; the tank walls provide none (use mirror)".into());
         }
-        let plan = |ext: f64| (ext / case.spacing_m * (1.0 + 1e-9)).floor() * case.spacing_m; // as wall_positions
-        let (normals, depths) = if prm.wall_no_penetration || prm.scheme_profile.is_some() { box_wall_geometry(&walls, [plan(case.tank_length_x_m), plan(case.tank_width_y_m), f64::INFINITY]) }
+        let (normals, depths) = if prm.wall_no_penetration || prm.scheme_profile.is_some() { box_wall_geometry(&walls, [plan_m(case.tank_length_x_m), plan_m(case.tank_width_y_m), f64::INFINITY]) }
             else { (vec![[0.0; 3]; walls.len()], vec![0.0; walls.len()]) };
         let geo = WallGeometry { groups, normals, depths };
-        Self::from_particles(gpu, &pos, &rho_init, &walls, &geo, solver_domain(case, prm.wall_layers), 0.0, &[], rho0, d, prm)
+        // M1-080: the side walls go on above the rim of the tank, where no liquid of this case comes.
+        let maps = if prm.exact_wall_map {
+            let space = crate::wall_map::WallShape::Outside { lo: [0.0; 3], hi: [plan_m(case.tank_length_x_m), plan_m(case.tank_width_y_m), f64::INFINITY] };
+            crate::wall_map::build_maps(&[(0, space)], case.spacing_m, d.h_m)?
+        } else { Vec::new() };
+        Self::from_particles_with_maps(gpu, &pos, &rho_init, &walls, &geo, solver_domain(case, prm.wall_layers), 0.0, &[], rho0, d, prm, maps)
     }
 
     /// General constructor: fluid positions and initial density, wall particles with their group
@@ -1114,7 +1154,27 @@ impl Solver {
     pub fn from_particles(gpu: &Gpu, fluid: &[[f64; 3]], rho_init: &[f64], walls: &[[f64; 3]], wg: &WallGeometry,
                           domain: Domain, period_z: f64, bodies: &[RotatingBody], rho0: f64, d: Derived,
                           prm: WcsphParams) -> Result<Self, DynErr> {
+        Self::from_particles_with_maps(gpu, fluid, rho_init, walls, wg, domain, period_z, bodies, rho0, d, prm, Vec::new())
+    }
+
+    /// [`Solver::from_particles`] with the exact-wall maps of the case (M1-080): with [`WcsphParams::exact_wall_map`] there must be maps and no wall
+    /// particle, without it no map. A case that cannot give maps is refused here.
+    #[allow(clippy::too_many_arguments)]
+    pub fn from_particles_with_maps(gpu: &Gpu, fluid: &[[f64; 3]], rho_init: &[f64], walls: &[[f64; 3]], wg: &WallGeometry,
+                          domain: Domain, period_z: f64, bodies: &[RotatingBody], rho0: f64, d: Derived,
+                          prm: WcsphParams, maps: Vec<WallMap>) -> Result<Self, DynErr> {
         validate_run_controls(&prm)?;
+        if prm.exact_wall_map == maps.is_empty() {
+            return Err(if maps.is_empty() { "wcsph.exact_wall_map: this case gives no wall map (it is there for the plain tank, the dam break, couette and scenes without gears)" } else { "wall maps need wcsph.exact_wall_map" }.into());
+        }
+        if prm.exact_wall_map {
+            if !walls.is_empty() { return Err("wcsph.exact_wall_map takes the place of all wall particles; this case has both".into()); }
+            for m in &maps {
+                if m.group as usize > bodies.len() { return Err(format!("wall map of group {} needs a body (have {})", m.group, bodies.len()).into()); }
+                if period_z > 0.0 && m.dims[2] != 1 { return Err("wcsph.exact_wall_map: along a periodic axis the walls must not change".into()); }
+                if (2.0 * d.h_m - d.support_m).abs() > 1e-12 * d.h_m || (m.spacing - d.wall_volume_m3.cbrt()).abs() > 1e-9 * m.spacing { return Err("wall map of another spacing".into()); }
+            }
+        }
         let groups = &wg.groups[..];
         if rho_init.len() != fluid.len() || groups.len() != walls.len() || wg.normals.len() != walls.len() || wg.depths.len() != walls.len() {
             return Err("from_particles: rho_init/fluid or wall geometry/walls length mismatch".into());
@@ -1164,6 +1224,7 @@ impl Solver {
             wvx: s.alloc_zeros(nw)?, wvy: s.alloc_zeros(nw)?, wvz: s.alloc_zeros(nw)?, wall_group: s.clone_htod(&grp)?,
             wx0: s.clone_htod(&col(0))?, wy0: s.clone_htod(&col(1))?, wz0: s.clone_htod(&col(2))?,
             wall_load: s.alloc_zeros(12 * nf)?,
+            wall_maps: if maps.is_empty() { None } else { Some(DeviceMaps::new(gpu, maps, nf, &prm)?) },
             no_pen: if prm.wall_no_penetration { Some(s.alloc_zeros(8 * (bodies.len() + 1))?) } else { None },
             body_split: if bodies.len() > 1 {
                 Some(BodySplit { owner: s.alloc_zeros(nf)?, count: s.alloc_zeros(1)?, key: s.alloc_zeros(2 * SHARED_CAP0)?,
@@ -1181,10 +1242,10 @@ impl Solver {
             f_kick: module.load_function("ps_wcsph_kick")?,
             f_reset: module.load_function(match prm.precision { Precision::F64 => "ps_density_reset", Precision::F32 => "ps_density_reset_f32" })?,
             f_sum: module.load_function(match prm.precision { Precision::F64 => "ps_kernel_sum", Precision::F32 => "ps_kernel_sum_f32" })?,
-            ksum: s.alloc_zeros(if prm.no_suction_below_kernel_sum > 0.0 { nf } else { 1 })?,
+            ksum: s.alloc_zeros(if prm.no_suction_below_kernel_sum > 0.0 || (prm.exact_wall_map && prm.density_reset_interval_steps > 0) { nf } else { 1 })?,
             f_int: module.load_function("ps_wcsph_integrate")?,
             f_kin: module.load_function("ps_wall_kinematics")?,
-            f_shift: module.load_function("ps_particle_shift")?,
+            f_shift: module.load_function(if prm.exact_wall_map { "ps_particle_shift_map" } else { "ps_particle_shift" })?,
             f_apply_shift: module.load_function("ps_apply_shift")?,
             f_mirror: module.load_function(&format!("ps_wall_mirror_point{f32}"))?,
             f_wall_p: module.load_function("ps_wall_pressure")?, pw: s.alloc_zeros(nw)?,
@@ -1371,6 +1432,7 @@ impl Solver {
             }
             self.launch_ghost_velocity(gpu)?;
             self.launch_rates_once(gpu, RatesPass::DensityRate)?;
+            self.launch_map_rates(gpu, RatesPass::DensityRate)?;
         }
         let kicked: i32 = new_order.into();
         self.timers.mark(&s, 4)?;
@@ -1446,17 +1508,90 @@ impl Solver {
     /// split. If its shared-contact list was too short the list grows and the launch repeats (the rates kernel
     /// reads no buffer it writes).
     fn launch_rates(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
-        if !self.record_loads || self.body_split.is_none() { return self.launch_rates_once(gpu, RatesPass::All); }
+        if !self.record_loads || self.body_split.is_none() {
+            self.launch_rates_once(gpu, RatesPass::All)?;
+            return self.launch_map_rates(gpu, RatesPass::All);
+        }
         let s = &gpu.stream;
         loop {
             s.memset_zeros(&mut self.body_split.as_mut().expect("body split").count)?;
             self.launch_rates_once(gpu, RatesPass::ByBody)?;
+            self.launch_map_rates(gpu, RatesPass::ByBody)?;
             let b = self.body_split.as_mut().expect("body split");
             b.used = s.clone_dtoh(&b.count)?[0] as usize;
             if b.used <= b.cap { return Ok(()); }
             let cap = b.used + b.used / 4;
             (b.key, b.load, b.cap) = (s.alloc_zeros(2 * cap)?, s.alloc_zeros(6 * cap)?, cap);
         }
+    }
+
+    /// Pose of a wall map at the start of the step: rotation, origin and angular velocity of its body.
+    fn map_pose(&self, group: u32) -> ([[f64; 3]; 3], [f64; 3], [f64; 3]) {
+        match group {
+            0 => ([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], [0.0; 3], [0.0; 3]),
+            g => { let (b, t) = (&self.bodies[g as usize - 1], self.time_s); (b.rotation_matrix(t), b.origin_m, b.angular_velocity(t)) }
+        }
+    }
+
+    /// What the walls without wall particles add to the rates just computed (`ps_wall_map_rates`, M1-080): one launch per body; none without the option.
+    fn launch_map_rates(&mut self, gpu: &Gpu, pass: RatesPass) -> Result<(), DynErr> {
+        let Some(m) = &self.wall_maps else { return Ok(()) };
+        let (n, p, prm) = (self.n_fluid, &self.particles, &self.prm);
+        let flag = |b: bool| -> i32 { b.into() };
+        let (limiter, clamp, pfloor_on, vdens) = (flag(prm.riemann_dissipation_limiter), flag(prm.wall_pressure_non_negative), flag(prm.tensile_pressure_floor_pa.is_some()), flag(prm.wall_density_prescribed_velocity));
+        let pfloor = prm.tensile_pressure_floor_pa.unwrap_or(0.0);
+        let (density_only, loads, by_body) = (flag(pass == RatesPass::DensityRate), flag(self.record_loads), flag(pass == RatesPass::ByBody));
+        for (map, data) in m.maps.iter().zip(&m.data) {
+            let (r, o, w) = self.map_pose(map.group);
+            // SAFETY: argument order/types match ps_wall_map_rates; fluid buffers hold >= n_fluid entries, wall_load 12 rows of them, the map FIELDS numbers
+            // per node; ksum is read only if floor_below > 0; the split buffers are read and written only with by_body = 1.
+            unsafe {
+                let mut b = gpu.stream.launch_builder(&m.f_rates);
+                b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho).arg(&self.removed).arg(&n)
+                    .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
+                for v in r.iter().flatten() { b.arg(v); }
+                b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&w[0]).arg(&w[1]).arg(&w[2]).arg(&map.group)
+                    .arg(&self.d.particle_mass_kg).arg(&self.rho0).arg(&self.d.c0_m_s).arg(&prm.viscosity_pa_s).arg(&limiter).arg(&clamp).arg(&pfloor_on).arg(&pfloor).arg(&vdens)
+                    .arg(&self.ksum).arg(&prm.no_suction_below_kernel_sum).arg(&density_only).arg(&loads).arg(&by_body)
+                    .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
+                let (cap, null) = (self.body_split.as_ref().map_or(0, |x| x.cap as u32), 0u64);
+                match self.body_split.as_mut() {
+                    Some(x) => { b.arg(&mut x.owner).arg(&cap).arg(&mut x.count).arg(&mut x.key).arg(&mut x.load); }
+                    None => { b.arg(&null).arg(&cap).arg(&null).arg(&null).arg(&null); }
+                }
+                b.launch(cfg(n))?;
+            }
+        }
+        Ok(())
+    }
+
+    /// S and G of all walls at the current positions, bodies as at the start of the step (`ps_wall_map_sums`, M1-080).
+    fn launch_map_sums(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        let Some(mut m) = self.wall_maps.take() else { return Ok(()) };
+        gpu.stream.memset_zeros(&mut m.sums)?;
+        let (n, p) = (self.n_fluid, &self.particles);
+        for (map, data) in m.maps.iter().zip(&m.data) {
+            let (r, o, _) = self.map_pose(map.group);
+            // SAFETY: argument order/types match ps_wall_map_sums; the callers run only with an option that sizes `sums` to 4 n_fluid.
+            unsafe {
+                let mut b = gpu.stream.launch_builder(&m.f_sums);
+                b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.removed).arg(&n)
+                    .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
+                for v in r.iter().flatten() { b.arg(v); }
+                b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&mut m.sums);
+                b.launch(cfg(n))?;
+            }
+        }
+        self.wall_maps = Some(m);
+        Ok(())
+    }
+
+    /// The exact-wall maps of this run for its record (M1-080); None without the option. Production callers: the run records of scene, couette, dam break and tank.
+    pub fn wall_map_report(&self) -> Option<serde_json::Value> {
+        let m = self.wall_maps.as_ref()?;
+        let bytes = |m: &WallMap| m.dims.iter().map(|d| *d as u64).product::<u64>() * crate::wall_map::FIELDS as u64 * 4;
+        Some(serde_json::json!({"model": crate::wall_map::WALL_MODEL, "maps": m.maps.iter().map(|m| serde_json::json!({"wall_group": m.group, "nodes": m.dims, "node_distance_m": m.step, "bytes": bytes(m)})).collect::<Vec<_>>(),
+            "bytes": m.maps.iter().map(bytes).sum::<u64>(), "bytes_per_liquid_particle_for_sums": if m.sums.len() > 1 { 32 } else { 0 }, "bound_nodes_per_body": crate::wall_map::MAX_MAP_NODES}))
     }
 
     /// No-penetration correction of the accelerations just computed (M1-069; no launch without the option).
@@ -1531,7 +1666,8 @@ impl Solver {
         let max_nb = self.search.max_neighbours;
         let pooled: i32 = self.search.pool_entries().is_some().into();
         let p = &self.particles;
-        let (f, out) = if reset { (&self.f_reset, &mut self.rho) } else { (&self.f_sum, &mut self.ksum) };
+        let with_map = self.wall_maps.is_some();
+        let (f, out) = if reset && !with_map { (&self.f_reset, &mut self.rho) } else { (&self.f_sum, &mut self.ksum) };
         // SAFETY: argument order/types match ps_density_reset and ps_kernel_sum, which are the same; rho, ksum (option on) and removed
         // hold n_fluid entries, positions and neighbour lists cover fluid + wall ids.
         unsafe {
@@ -1539,6 +1675,17 @@ impl Solver {
             b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb)
                 .arg(&h).arg(&alpha).arg(&self.period_z).arg(&rho0).arg(&sigma0).arg(&wall_weight).arg(&self.removed).arg(out);
             b.launch(cfg(n))?;
+        }
+        if with_map { // M1-080: the walls' share from the map; the reset takes the larger of both densities only after that
+            self.launch_map_sums(gpu)?;
+            let maps = self.wall_maps.as_ref().expect("wall maps");
+            let (weight, reset): (f64, i32) = (rho0 / m / sigma0, reset.into());
+            // SAFETY: argument order/types match ps_wall_map_kernel_sum; ksum and rho hold n_fluid entries, sums 4 n_fluid.
+            unsafe {
+                let mut b = gpu.stream.launch_builder(&maps.f_kernel_sum);
+                b.arg(&maps.sums).arg(&self.removed).arg(&n).arg(&weight).arg(&reset).arg(&rho0).arg(&mut self.ksum).arg(&mut self.rho);
+                b.launch(cfg(n))?;
+            }
         }
         Ok(())
     }
@@ -1634,6 +1781,7 @@ impl Solver {
     /// Particle shift of every fluid particle from the current positions, velocities and the last neighbour
     /// lists, into the ax/ay/az buffers (consumed by the integrator already; overwritten by the next rates).
     fn launch_shift(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        self.launch_map_sums(gpu)?;
         let s = &gpu.stream;
         let n = self.n_fluid;
         let (h, m, vw) = (self.d.h_m, self.d.particle_mass_kg, self.d.wall_volume_m3);
@@ -1653,6 +1801,7 @@ impl Solver {
                 .arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb).arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&self.period_z)
                 .arg(&self.prm.particle_shifting).arg(&self.d.dt_s).arg(&w_dp).arg(&SHIFT_SURFACE_LO).arg(&SHIFT_SURFACE_HI).arg(&max_shift).arg(&off_walls)
                 .arg(&self.removed).arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
+            if let Some(m) = &self.wall_maps { b.arg(&m.sums); } // ps_particle_shift_map
             b.launch(cfg(n))?;
         }
         Ok(())

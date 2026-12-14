@@ -10,6 +10,7 @@ use std::f64::consts::PI;
 
 use crate::kinematics::RotatingBody;
 use crate::neighbours::Domain;
+use crate::wall_map::WallShape;
 use crate::wcsph::{Derived, Solver, WallGeometry, WcsphParams};
 use crate::Gpu;
 
@@ -128,6 +129,8 @@ impl CouetteCase {
         let inner: Vec<f64> = (0..l).map(|k| self.r_inner_m - (k as f64 + 0.5) * dp).collect();
         let outer: Vec<f64> = (0..l).map(|k| self.r_outer_m + (k as f64 + 0.5) * dp).collect();
         let fluid = ring_points(&fr, dp, nz);
+        // M1-080: no wall particles with the exact-wall map.
+        let (inner, outer) = if self.wcsph.exact_wall_map { (vec![], vec![]) } else { (inner, outer) };
         let wi = ring_points(&inner, dp, nz);
         let wo = ring_points(&outer, dp, nz);
         let total = (fluid.len() + wi.len() + wo.len()) as u64;
@@ -146,6 +149,11 @@ impl CouetteCase {
         walls.extend(wo);
         let ext = self.r_outer_m + l as f64 * dp;
         Ok(Geometry { fluid, walls, wall: WallGeometry { groups, normals, depths }, nz, length_z_m: lz, domain: Domain { min: [-ext, -ext, 0.0], max: [ext, ext, lz] } })
+    }
+
+    /// The walls without wall particles (M1-080): the solid inner cylinder (group 1) and everything outside the outer one, both endless along z.
+    pub fn wall_shapes(&self) -> Vec<(u32, WallShape)> {
+        vec![(1, WallShape::Cylinder { centre: [0.0; 3], radius: self.r_inner_m, half_length: f64::INFINITY }), (0, WallShape::OutsideCylinder { centre: [0.0; 3], radius: self.r_outer_m })]
     }
 
     pub fn body(&self) -> RotatingBody {
@@ -189,8 +197,9 @@ pub fn run(gpu: &Gpu, case: &CouetteCase, mem_free_at_start: usize) -> Result<se
     let rho0 = case.density_kg_m3;
     let rho_init = vec![rho0; geo.fluid.len()];
     let body = case.body();
-    let mut solver = Solver::from_particles(gpu, &geo.fluid, &rho_init, &geo.walls, &geo.wall, geo.domain, geo.length_z_m,
-        &[body], rho0, d, case.wcsph.clone())?;
+    let maps = if case.wcsph.exact_wall_map { crate::wall_map::build_maps(&case.wall_shapes(), case.spacing_m, d.h_m)? } else { Vec::new() };
+    let mut solver = Solver::from_particles_with_maps(gpu, &geo.fluid, &rho_init, &geo.walls, &geo.wall, geo.domain, geo.length_z_m,
+        &[body], rho0, d, case.wcsph.clone(), maps)?;
     let mem_after_alloc = gpu.ctx.mem_get_info()?.0;
     let an = case.analytic();
     let mu = case.wcsph.viscosity_pa_s;
@@ -209,6 +218,7 @@ pub fn run(gpu: &Gpu, case: &CouetteCase, mem_free_at_start: usize) -> Result<se
     let wall = std::time::Instant::now();
     let axis = body.unit_axis();
     let mut umax = 0.0;
+    let mut deepest = f64::NEG_INFINITY; // M1-080: farthest any oil was behind a wall surface, at the history samples
     for k in 1..=d.steps {
         let sample = k >= avg_from_step && (k - avg_from_step) % case.sample_every_steps == 0;
         let hist = k % every_hist == 0 || k == d.steps;
@@ -222,6 +232,9 @@ pub fn run(gpu: &Gpu, case: &CouetteCase, mem_free_at_start: usize) -> Result<se
             if hist {
                 history.push(json!([solver.time_s, umax, ti / geo.length_z_m, to / geo.length_z_m]));
                 min_free = min_free.min(gpu.ctx.mem_get_info()?.0);
+                if case.wcsph.exact_wall_map {
+                    deepest = solver.snapshot(gpu)?.pos.iter().map(|x| x[0].hypot(x[1])).fold(deepest, |m, r| m.max(case.r_inner_m - r).max(r - case.r_outer_m));
+                }
             }
         }
         if sample {
@@ -308,6 +321,7 @@ pub fn run(gpu: &Gpu, case: &CouetteCase, mem_free_at_start: usize) -> Result<se
         },
     });
     if let Some(t) = solver.no_penetration_totals(gpu)? { rec["no_penetration"] = json!(t); }
+    if let Some(m) = solver.wall_map_report() { rec["wall_model"] = m["model"].clone(); rec["wall_map"] = m; rec["wall_map"]["deepest_oil_in_a_wall_spacings"] = json!(deepest / case.spacing_m); }
     Ok(rec)
 }
 

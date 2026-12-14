@@ -23,6 +23,7 @@ use crate::kinematics::RotatingBody;
 use crate::neighbours::Domain;
 use crate::pool::{DevicePool, LevelGauge, Outlet, Parking, PoolLayout, ReturnFlow, PARK_PAD_CELLS};
 use crate::saved_state::{self, SavedState, Saver};
+use crate::wall_map::WallShape;
 use crate::wcsph::{eos_density, Derived, Solver, WallGeometry, WallVelocity, WcsphParams};
 use crate::Gpu;
 
@@ -214,6 +215,12 @@ impl SceneCase {
             // Room for parked pool slots beyond every real particle (crate::pool::Parking).
             st.domain.max[0] += PARK_PAD_CELLS * 2.0 * self.wcsph.h_ratio * dp * (1.0 + 1e-6);
         }
+        if self.wcsph.exact_wall_map { // M1-080: no wall particles; the shapes must have a map
+            self.wall_shapes()?;
+            (st.housing_walls, st.body_walls) = (0, vec![0; self.bodies.len()]);
+            st.walls.clear();
+            st.groups.clear();
+        }
         let total = (st.fluid.len() + st.walls.len()) as u64;
         if total > self.max_particles.min(u32::MAX as u64) {
             return Err(format!("scene needs {total} particles, above max_particles = {}", self.max_particles));
@@ -234,6 +241,36 @@ impl SceneCase {
         st.groups.drain(old.start..old.start + n);
         st.walls.splice(old, kept);
         Ok(n)
+    }
+
+    /// The walls without wall particles (M1-080), per wall group: the housing from its last whole spacing on (as its wall particles), then every body, cut
+    /// at the housing so that no wall counts twice; the box with the window has the hole of [`Window`]. Gears are refused.
+    pub fn wall_shapes(&self) -> Result<Vec<(u32, WallShape)>, String> {
+        let dp = self.spacing_m;
+        let space: [f64; 3] = std::array::from_fn(|d| (self.housing.size_m[d] / dp * (1.0 + 1e-9)).floor() * dp); // as lattice_state
+        let mut v = vec![(0, WallShape::Outside { lo: [0.0; 3], hi: space })];
+        for (k, b) in self.bodies.iter().enumerate() {
+            let cut = |(lo, hi): ([f64; 3], [f64; 3])| -> ([f64; 3], [f64; 3]) { (lo.map(|x| x.max(0.0)), std::array::from_fn(|d| hi[d].min(space[d]))) };
+            v.push((k as u32 + 1, match b.shape {
+                Shape::Gear(_) => return Err(format!("wcsph.exact_wall_map: no wall map for the gear {}; gears keep wall particles", b.label)),
+                Shape::Cylinder { centre_m, radius_m, length_m } => WallShape::Cylinder { centre: centre_m, radius: radius_m, half_length: 0.5 * length_m },
+                Shape::Box { .. } => {
+                    let (lo, hi) = cut(b.shape.bounds());
+                    let hole = match self.circulation.as_ref().map(|c| &c.window).filter(|w| w.body == b.label) {
+                        None => None,
+                        Some(w) => {
+                            let (f, depth) = (w.outlet().frame()?, (self.wcsph.wall_layers + 1) as f64 * dp);
+                            let side = |s: f64| -> [f64; 3] { std::array::from_fn(|d| w.centre_m[d] + s * (f.u[d].abs() * w.half_extents_m[0] + f.v[d].abs() * w.half_extents_m[1])
+                                + (f.n[d] * depth).max(0.0) * (s > 0.0) as i32 as f64 + (f.n[d] * depth).min(0.0) * (s < 0.0) as i32 as f64) };
+                            let (a, z) = (side(-1.0), side(1.0));
+                            Some((std::array::from_fn(|d| a[d].max(lo[d])), std::array::from_fn(|d| z[d].min(hi[d]))))
+                        }
+                    };
+                    WallShape::Box { lo, hi, hole }
+                }
+            }));
+        }
+        Ok(v)
     }
 
     /// Whether a rule of this case reads the wall normals; a case that cannot give them is refused then.
@@ -416,7 +453,8 @@ pub fn build_solver(gpu: &Gpu, case: &SceneCase) -> Result<(Solver, LatticeState
         if case.wcsph.wall_no_penetration || case.wcsph.wall_velocity == WallVelocity::Extrapolated || case.wcsph.scheme_profile.is_some() { depths = d; }
     }
     let wg = WallGeometry { groups: st.groups.clone(), normals, depths };
-    let mut solver = Solver::from_particles(gpu, &st.fluid, &rho_init, &st.walls, &wg, st.domain, 0.0, &case.motions(), rho0, d, case.wcsph.clone())?;
+    let maps = if case.wcsph.exact_wall_map { crate::wall_map::build_maps(&case.wall_shapes()?, case.spacing_m, d.h_m)? } else { Vec::new() };
+    let mut solver = Solver::from_particles_with_maps(gpu, &st.fluid, &rho_init, &st.walls, &wg, st.domain, 0.0, &case.motions(), rho0, d, case.wcsph.clone(), maps)?;
     solver.gravity = [0.0, -g, 0.0];
     if let Some(c) = &case.circulation {
         let n = u32::try_from(st.fluid.len())?;
@@ -703,6 +741,7 @@ pub fn run_with(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: O
             "series": log.no_pen.chunks_exact(1 + 8 * t.len()).map(|r| json!([r[0], r[1..].chunks_exact(8).collect::<Vec<_>>()])).collect::<Vec<_>>(),
         });
     }
+    if let Some(m) = solver.wall_map_report() { result["wall_map"] = m; }
     if let Some(c) = circulation {
         result["steps_done"] = json!(solver.steps_done);
         result["circulation"] = c;
