@@ -1,0 +1,90 @@
+{
+ "made_by": "LLM-built, not expert-reviewed",
+ "unit": "gravity; x away from the side wall, y up",
+ "first_acceleration": {
+  "inside": {
+   "wall particles": [
+    0.0,
+    0.001
+   ],
+   "map": [
+    0.0,
+    0.001
+   ],
+   "map and weight": [
+    0.0,
+    0.001
+   ]
+  },
+  "side wall, first layer": {
+   "wall particles": [
+    0.0,
+    0.001
+   ],
+   "map": [
+    -0.479,
+    -0.25
+   ],
+   "map and weight": [
+    -0.479,
+    0.015
+   ]
+  },
+  "side wall, second layer": {
+   "wall particles": [
+    0.0,
+    0.001
+   ],
+   "map": [
+    0.44,
+    -0.016
+   ],
+   "map and weight": [
+    0.44,
+    0.01
+   ]
+  },
+  "floor, first layer": {
+   "wall particles": [
+    0.0,
+    0.001
+   ],
+   "map": [
+    0.0,
+    -1.474
+   ],
+   "map and weight": [
+    0.0,
+    -1.002
+   ]
+  },
+  "floor, second layer": {
+   "wall particles": [
+    0.0,
+    0.001
+   ],
+   "map": [
+    0.0,
+    0.724
+   ],
+   "map and weight": [
+    0.0,
+    0.879
+   ]
+  },
+  "edge of floor and side": {
+   "wall particles": [
+    0.0,
+    0.001
+   ],
+   "map": [
+    -0.932,
+    -1.675
+   ],
+   "map and weight": [
+    -1.04,
+    -1.063
+   ]
+  }
+ }
+}
