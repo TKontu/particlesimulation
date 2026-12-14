@@ -85,6 +85,22 @@ def steady(t, ml, level_t, level, a, b):
     return dict(window_s=[a, b], flow_drift_mL_s=dq, level_drift_mm=dl, steady=dq <= FLOW_DRIFT + EPS and dl <= LEVEL_DRIFT + EPS)
 
 
+def removed_and_collected(c, case, t, window=None, why="see the reasons"):
+    """Removed beside collected oil (M1-084/RULES.md): the whole run and, if there is one, the steady window."""
+    x = c.get("excluded_oil")
+    if not isinstance(x, dict) or not x.get("series"):
+        return dict(whole_run=None, steady_window=None, steady_window_note="the record has no removed oil")
+    kg, rows = get(case, "density_kg_m3") * get(case, "spacing_m") ** 3, get(c, "series")
+    xt, xn, n = [r[0] for r in x["series"]], [r[1] for r in x["series"]], [r[1] for r in rows]
+
+    def part(a, b):
+        removed, collected = ((at(u, y, b) - at(u, y, a)) * kg for u, y in ((xt, xn), (t, n)))
+        rate = lambda m: m / (b - a) if b > a else None
+        out = dict(from_s=a, to_s=b, removed_kg=removed, collected_kg=collected, removed_kg_s=rate(removed), collected_kg_s=rate(collected), removed_over_collected=removed / collected if collected > 0 else None)
+        return out if collected > 0 else out | dict(removed_over_collected_note="not defined: nothing was collected")
+    return dict(whole_run=part(t[0], t[-1]), steady_window=part(*window) if window else None) | ({} if window else dict(steady_window_note=f"no steady window: {why}"))
+
+
 def geometry(case):
     """The numbers of the rules, in mm, from the case in the record."""
     bodies = get(case, "bodies")
@@ -215,6 +231,7 @@ def judge(rec, name):
             out["notes"].append(f"{len(s['saved_states']['errors'])} states could not be saved")
         if (s.get("acceptance") or {}).get("pass") is False:
             out["notes"].append("the solver's own checks failed (scene.acceptance); the rules judge by their own list")
+        out["removed_and_collected"] = removed_and_collected(c, case, t)
         why = out["reasons"]
         why += gates(s, c, rows)
         # Liquid inside the tank, its walls and its hollow: every particle inside the outline of the box.
@@ -255,6 +272,7 @@ def judge(rec, name):
                 return out
             end = t[i] if ml[i] <= goal + EPS else t[i - 1] + (t[i] - t[i - 1]) * (goal - ml[i - 1]) / (ml[i] - ml[i - 1])
             a, b = REFILL_FROM, end
+            out["removed_and_collected"] = removed_and_collected(c, case, t, why="without return the level falls on purpose")
         else:
             tried = [steady(t, ml, lt, lev, *WINDOW)]
             if not tried[0]["steady"] and t[-1] >= LATER[1] - 1e-6:
@@ -265,6 +283,7 @@ def judge(rec, name):
                 why.append("not steady over 3-5 s either" if len(tried) == 2 else "not steady over 1-3 s: go on once to 5 s")
                 return out
             a, b = tried[-1]["window_s"]
+            out["removed_and_collected"] = removed_and_collected(c, case, t, (a, b))
             out["near_wall_drop_mm"] = lev[0] - sum(r := [v for s_, v in zip(lt, lev) if a - EPS <= s_ < b - EPS]) / len(r)
         crossed = (at(t, ml, b) - at(t, ml, a)) / vp
         why += too_much_inside(parts, crossed, f"{crossed:.0f} counted from {a:g} to {b:.4g} s")
@@ -382,6 +401,20 @@ def combine(records):
     return out
 
 
+def show_removed(o):
+    if not o["whole_run"]:
+        return ["  removed oil: not in the record"]
+    p = []
+    for name, w in (("whole run", o["whole_run"]), ("steady window", o["steady_window"])):
+        if w:
+            ratio, per_s = w["removed_over_collected"], lambda v: "no rate" if v is None else f"{v:.4g} kg/s"
+            p.append(f"  {name} {w['from_s']:g}-{w['to_s']:.4g} s: removed {w['removed_kg']:.4g} kg ({per_s(w['removed_kg_s'])}), collected {w['collected_kg']:.4g} kg ({per_s(w['collected_kg_s'])}), "
+                     + ("ratio not defined: nothing was collected" if ratio is None else f"removed / collected {ratio:.4g}"))
+        else:
+            p.append(f"  {o['steady_window_note']}")
+    return p
+
+
 def show(r):
     p = [r["note"], ""]
     for j in r["runs"]:
@@ -396,6 +429,8 @@ def show(r):
                 w = s["inside_housing_walls_at_end"]
                 p.append("  inside the housing walls at the end: " + (f"{w['inside']} particles, {w.get('deeper_than_spacing')} deeper than one spacing, deepest {(w.get('max_depth_m') or 0) * 1e3:.2f} mm"
                                                                       if w else "not in the record"))
+        if o := j.get("removed_and_collected"):
+            p += show_removed(o)
         if j["status"] == "counts":
             p.append(f"  Q = {j['Q_mL_s']:.2f}, U_stat = {j['U_stat_mL_s']:.2f}" + (f", E = {j['E_mL_s']:+.2f}" if "E_mL_s" in j else "") + f" mL/s over {j['window_s'][0]:g}-{j['window_s'][1]:.4g} s")
         if j["status"] == "counts" and j["role"] == "base":

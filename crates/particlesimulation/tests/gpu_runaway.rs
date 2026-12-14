@@ -140,6 +140,12 @@ fn the_record_accounts_for_the_excluded_oil_and_survives_a_resume() {
         assert!(total > 2 && total * 100 <= n0, "{total} of {n0}");
         assert_eq!((total, n(&l["active"]) + n(&l["drained"]) + total), (n(&l["excluded"]), n0 + n(&l["emitted"])), "{l}");
         assert_eq!(x["share"].as_f64().unwrap(), total as f64 / n0 as f64);
+        // M1-084: removed beside collected oil, from the same counts.
+        let (w, kg) = (&k["removed_and_collected"]["whole_run"], 885.0 * 0.002f64.powi(3));
+        for (key, count) in [("removed_kg", total), ("collected_kg", n(&l["drained"]))] {
+            assert!((w[key].as_f64().unwrap() - count as f64 * kg).abs() < 1e-12, "{key}: {w}");
+        }
+        assert!(n(&l["drained"]) > 0 && (w["removed_over_collected"].as_f64().unwrap() - total as f64 / n(&l["drained"]) as f64).abs() < 1e-12, "{w}");
         // One row per particle: in order of time, no id twice, above the limit.
         let rows = x["each"].as_array().unwrap();
         let at = |r: &Value, q: usize| r[q].as_f64().unwrap();
@@ -162,7 +168,7 @@ fn the_record_accounts_for_the_excluded_oil_and_survives_a_resume() {
         let before = rows.iter().filter(|r| at(r, 0) <= s.header.time_s + 1e-9).count();
         assert!(before > 0 && before < rows.len(), "{before} of {} before the stop at {}", rows.len(), s.header.time_s);
         let (resumed, _) = run_with(&gpu, &c, 0, None, Continuation { save: None, resume: Some(s) }).unwrap();
-        let part = |r: &Value| json!([r["circulation"]["excluded_oil"], r["circulation"]["ledger"], r["circulation"]["series"], r["final_state_fnv1a64"], r["history"]]);
+        let part = |r: &Value| json!([r["circulation"]["excluded_oil"], r["circulation"]["removed_and_collected"], r["circulation"]["ledger"], r["circulation"]["series"], r["final_state_fnv1a64"], r["history"]]);
         assert_eq!(part(&resumed), part(&whole), "{precision:?}");
         std::fs::remove_dir_all(&d).unwrap();
     }

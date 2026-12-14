@@ -1,0 +1,40 @@
+{
+ "note": "LLM-built. Cut from the record of the short 4 mm run (R26/A14) with the ordinary program.",
+ "code_revision": "1f68d52ca51c045e42d94389dca4dcd609e83fb3",
+ "device": "NVIDIA RTX A2000 12GB",
+ "spacing_m": 0.004,
+ "end_time_s": 0.3,
+ "initial_particles": 41510,
+ "ledger": {
+  "active": 41253,
+  "captured": 0,
+  "drained": 581,
+  "emit_deficit": 0,
+  "emitted": 324,
+  "excluded": 0,
+  "free_slots": 257,
+  "max_abs_residual": 0,
+  "max_active": 41510,
+  "max_escaped": 0,
+  "min_active": 41180,
+  "next_id": 41834,
+  "steps_checked": 22000,
+  "steps_not_closing": 0
+ },
+ "stopped": null,
+ "removed_and_collected": {
+  "definition": "removed: taken out for passing the speed limit (ledger excluded). collected: counted at the window (ledger drained). Both since the start; rates are means over the time given",
+  "steady_window": null,
+  "steady_window_note": "the program knows no steady window; validation/runs/M1-035/verdict.py finds it and adds its figures",
+  "whole_run": {
+   "collected_kg": 0.03290784,
+   "collected_kg_s": 0.10969280000000001,
+   "from_s": 0.0,
+   "removed_kg": 0.0,
+   "removed_kg_s": 0.0,
+   "removed_over_collected": 0.0,
+   "removed_over_collected_note": null,
+   "to_s": 0.3
+  }
+ }
+}
