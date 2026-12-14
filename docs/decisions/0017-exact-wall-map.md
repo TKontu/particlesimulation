@@ -1,6 +1,6 @@
 # Wall model without wall particles: a map of the true wall
 
-Proposed by the planner on 2026-12-13 (LLM-built, supervised round 56). Not yet confirmed by the operator. It fills the choice that [decision 0016](0016-order-of-wall-and-suction-work.md) item 4 leaves open.
+Proposed by the planner on 2026-12-13 (LLM-built, supervised round 56). Confirmed by the operator (TKontu), who merged it as PR #178 on 2026-12-14. It fills the choice that [decision 0016](0016-order-of-wall-and-suction-work.md) item 4 leaves open.
 
 ## Context
 
