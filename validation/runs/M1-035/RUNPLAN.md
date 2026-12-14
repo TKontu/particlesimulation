@@ -33,6 +33,7 @@ python3 -I validation/runs/M1-035/verdict.py RAW/base_*mm.json RAW/{width,length
 
 **The look after 0.3 s.** Did the run stop? Does the ledger close? Is the fastest oil well below the limit? Is oil inside the tank, the disk or the housing walls? Has any oil crossed the window at 2 mm?
 Do the pictures show oil on the disk? The **planner** decides whether to go on, and records it. Do not change the scheme because of how much oil crossed.
+For `base_2mm`, and for any later 2 mm splash run to 0.30 s: `python3 -I validation/runs/M1-084/check.py RAW/look_base_2mm.json` says whether more oil is removed than in M1-081. It ends with 1 for worse and 2 for a run it cannot compare ([rules](../M1-084/RULES.md)).
 
 **When something breaks**
 

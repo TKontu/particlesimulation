@@ -733,6 +733,22 @@ pub fn run_with(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: O
     Ok((result, pass))
 }
 
+/// Removed (over the speed limit) beside collected oil (counted at the window), from 0 to `t` (validation/runs/M1-084/RULES.md).
+fn removed_and_collected(removed: u64, collected: u64, particle_kg: f64, t: f64) -> serde_json::Value {
+    let kg = |n: u64| n as f64 * particle_kg;
+    let rate = |n: u64| (t > 0.0).then(|| kg(n) / t);
+    json!({
+        "definition": "removed: taken out for passing the speed limit (ledger excluded). collected: counted at the window (ledger drained). Both since the start; rates are means over the time given",
+        "whole_run": {
+            "from_s": 0.0, "to_s": t, "removed_kg": kg(removed), "collected_kg": kg(collected), "removed_kg_s": rate(removed), "collected_kg_s": rate(collected),
+            "removed_over_collected": (collected > 0).then(|| removed as f64 / collected as f64),
+            "removed_over_collected_note": (collected == 0).then_some("not defined: nothing was collected"),
+        },
+        "steady_window": null,
+        "steady_window_note": "the program knows no steady window; validation/runs/M1-035/verdict.py finds it and adds its figures",
+    })
+}
+
 /// Record block of a run with circulation and whether its checks passed.
 #[allow(clippy::too_many_arguments)]
 fn circulation_report(gpu: &Gpu, case: &SceneCase, c: &Circulation, solver: &Solver, rows: Vec<Vec<f64>>, ids: &[u64], removed: &[u32],
@@ -769,6 +785,7 @@ fn circulation_report(gpu: &Gpu, case: &SceneCase, c: &Circulation, solver: &Sol
             "each_columns": ["t_s (end of the step)", "id", "x_m", "y_m", "z_m", "speed_m_s"],
             "each_at_most": EXCLUDED_LOG, "each": excluded,
         },
+        "removed_and_collected": removed_and_collected(l.excluded, l.drained, case.particle_mass_kg(), solver.time_s),
         "memory": {
             "pool_bytes_per_liquid_slot": 12 + solver.pool.as_ref().map_or(0, |p| p.step_start_bytes_per_slot()),
             "note": "id 8 and free-stack entry 4; with particle shifting also the start of the step, 24; plus 1 bit per slot, and 1 MiB for the list of excluded oil. Cases without circulation allocate none of it",
@@ -787,6 +804,27 @@ mod tests {
     fn splash() -> SceneCase {
         let p = format!("{}/../../cases/splash_collector/splash_collector.json", env!("CARGO_MANIFEST_DIR"));
         match CaseFile::parse(&std::fs::read_to_string(p).unwrap()).unwrap() { CaseFile::Scene(c) => c, _ => panic!("scene") }
+    }
+
+    /// M1-084: 2 mm of 885 kg/m3 is 7.08e-6 kg each. The counts are those of the 2 mm run of M1-081.
+    #[test]
+    fn removed_and_collected_oil_have_mass_rate_and_ratio() {
+        let m = splash().density_kg_m3 * 0.002f64.powi(3);
+        let r = removed_and_collected(18, 4022, m, 0.3);
+        let (w, near) = (&r["whole_run"], |v: &serde_json::Value, x: f64| (v.as_f64().unwrap() / x - 1.0).abs() < 1e-9);
+        assert!(near(&w["removed_kg"], 1.2744e-4) && near(&w["collected_kg"], 0.02847576), "{w}");
+        assert!(near(&w["removed_kg_s"], 4.248e-4) && near(&w["collected_kg_s"], 0.0949192), "{w}");
+        assert!(near(&w["removed_over_collected"], 18.0 / 4022.0) && near(&w["to_s"], 0.3), "{w}");
+        assert!(r["steady_window"].is_null() && r["steady_window_note"].as_str().unwrap().contains("verdict.py"), "{r}");
+        // Nothing collected: not defined, never 0. Nothing removed: 0.
+        for removed in [0, 18] {
+            let w = &removed_and_collected(removed, 0, m, 0.3)["whole_run"];
+            assert!(w["removed_over_collected"].is_null() && w["removed_over_collected_note"].as_str().unwrap().contains("not defined"), "{w}");
+        }
+        let w = &removed_and_collected(0, 5, m, 0.3)["whole_run"];
+        assert!(w["removed_over_collected"] == 0.0 && w["removed_over_collected_note"].is_null(), "{w}");
+        // Stopped in the first step: no time, no rate.
+        assert!(removed_and_collected(1, 0, m, 0.0)["whole_run"]["removed_kg_s"].is_null());
     }
 
     #[test]
