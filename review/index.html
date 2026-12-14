@@ -18,6 +18,17 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r26-rulings-2026-12-14">
+      <small><time datetime="2026-12-14">14 Dec 2026</time> · Rulings carried out · <a href="#r26-rulings-2026-12-14">Entry link</a></small>
+      <h2>Runaway oil is taken out and counted; raw run outputs left git</h2>
+      <ul>
+        <li><strong>Runaway oil (M1-081), in work:</strong> in the splash case an oil particle above the speed limit is removed and counted, and the run fails when more than 1&nbsp;% of the oil is gone. Then one 2&nbsp;mm run to 0.30&nbsp;s. Reaching the end this way is not a cure. Tanks and other check cases still stop, so that no failed check is hidden.</li>
+        <li><strong>Removed against collected oil (M1-084), next:</strong> every splash run will report both, and a rising removal rate fails a check.</li>
+        <li><strong>Raw outputs (M1-082), done:</strong> 252 files, 80.5&nbsp;MB, moved to a <a href="https://particlesimulation-data.review.lan.tuomovendelin.fi/">data folder</a>, each with a checked copy. Summaries, notes and pictures stay in git. A clone does not get smaller, because the history is kept.</li>
+        <li><strong>Tension control (M1-078)</strong> is not used in later splash runs. The wall map (M1-080) goes on.</li>
+      </ul>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/e3a4c20d740c74ffe21e2abb4a04f171ee5ea7ab/docs/decisions/0018-runaway-oil-and-raw-outputs.md">decision 0018</a>, <a href="https://github.com/TKontu/particlesimulation/blob/e3a4c20d740c74ffe21e2abb4a04f171ee5ea7ab/validation/RAW_OUTPUTS.md">how to get a raw file back</a>.</p>
+    </article>
     <article id="r26-m1-078-tension-control">
       <small><time datetime="2026-12-14">14 Dec 2026</time> · Result · <a href="#r26-m1-078-tension-control">Entry link</a></small>
       <h2>Tension control of delta-plus SPH in the splash case (M1-078): the 2&nbsp;mm run still stops, and the loads get worse</h2>
