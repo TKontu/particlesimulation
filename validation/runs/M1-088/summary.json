@@ -1,5 +1,5 @@
 {
- "note": "LLM-built. Rules: RULES.md. One run. Heights in mm against 78 mm, the old level at rest, in both runs; angles are those of that level; cover as a share of a full layer. No flow is compared with the measurement. Diagnosis: 84 mm is not the published fill.",
+ "note": "LLM-built. Rules: RULES.md. One run. Heights in mm against 78 mm, the old level at rest, in both runs, but left_mean_mm and right_mean_mm against the start of the same run; raised_mL is oil above 78 mm, in the new run also the extra 6 mm; angles are those of that level; cover as a share of a full layer. No flow is compared with the measurement. Diagnosis: 84 mm is not the published fill.",
  "answer": {
   "cover": 0.472,
   "word": "both",
@@ -10,6 +10,19 @@
    -2.0
   ],
   "the_rim_entered_at_about_the_old_height": false
+ },
+ "added_after_the_result": {
+  "states_with_the_surface_in_the_meant_band": {
+   "states": 8,
+   "cover": 0.46
+  },
+  "from_0_22_s": {
+   "cover": 0.454,
+   "surface_mm": -3.48
+  },
+  "cover_gained": 0.066,
+  "share_of_the_old_loss": 0.519,
+  "surface_higher_than_in_m1_081_mm": 8.21
  },
  "only_the_fill_height_differs": true,
  "published_numbers_of_m1_081_and_m1_086_repeated": true,
