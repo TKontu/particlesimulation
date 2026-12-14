@@ -121,7 +121,7 @@ for k, c in (("walls", BLUE), ("map", ORANGE)):
         ax[2].plot(h[:, 0] / 1e3, h[:, 1], color=c, lw=1.5)
 ax[0].axhline(9.9, color=SOFT, lw=1, ls="--"); ax[0].text(0.0, 11, "limit 9.9", color=SOFT)
 ax[1].axhspan(0.75, 1.25, color=GRID, lw=0, zorder=0); ax[1].text(2.2, 1.2, "right: 0.75 to 1.25", color=SOFT); ax[1].set_ylim(0, 1.35)
-ax[2].axhline(4, color=SOFT, lw=1, ls="--"); ax[2].text(0.0, 5.5, "limit 4", color=SOFT)
+ax[2].axhline(4, color=SOFT, lw=1, ls="--"); ax[2].text(0.8, -24, "limit 4", color=SOFT); ax[2].set_ylim(-32, None)
 for a, t, x, y in zip(ax, ("Still water: fastest particle", "Ring, 2 mm: drag over the exact value", "Jet: particles behind the plate"), ("time [s]", "time [ms]", "time [s]"), ("mm/s", "", "")):
     a.set_title(t, loc="left", color=INK, fontsize=11); a.set_xlabel(x); a.set_ylabel(y); a.grid(axis="y", color=GRID, lw=0.6); a.set_axisbelow(True)
 fig.legend([plt.Line2D([], [], color=BLUE, lw=2), plt.Line2D([], [], color=ORANGE, lw=2)], ["wall particles", "exact-wall map"], loc="outside lower center", ncol=2, frameon=False)
