@@ -35,6 +35,23 @@
       <p><strong>Next:</strong> the jet once more with the existing option that turns the shifting off at walls. It has not been tried with the map. Feedback wanted: is a guard that just meets our own 0.1&nbsp;% good enough?</p>
       <p>One run per setting, LLM-built, not expert-reviewed, run at 8260fd1. Records: <a href="https://github.com/TKontu/particlesimulation/blob/32ce1a46278cc7e22d0ec0c0ce2b1148f472e635/validation/runs/M1-087/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/32ce1a46278cc7e22d0ec0c0ce2b1148f472e635/validation/runs/M1-087/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/32ce1a46278cc7e22d0ec0c0ce2b1148f472e635/validation/runs/M1-087/summary.json">summary.json</a>.</p>
     </article>
+    <article id="r26-m1-076-stop-sweep">
+      <small><time datetime="2026-12-14">14 Dec 2026</time> · Result · <a href="#r26-m1-076-stop-sweep">Entry link</a></small>
+      <h2>Sound speed, time step, shifting (M1-076): none of them cures the stop of the 2&nbsp;mm splash run</h2>
+      <p>What changed since <a href="#r26-m1-081-runaway-oil">the first run to 0.30&nbsp;s</a>: nine more runs of the older case without taking oil out (<a href="#r25-m1-065-disk-new-order">M1-065</a>), each with one value changed. We compare when oil first passes 10&nbsp;m/s, where a run normally stops. The limits were committed before the runs.</p>
+      <p><strong>Much of the stop time is chance.</strong> A change of 2&nbsp;% in the time step moves it from 0.162 to 0.144 or 0.167&nbsp;s. Five earlier variants stopped between 0.139 and 0.164&nbsp;s, so their order says nothing.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/39b7280d1e0e27b69ad73f2abbdfaa68b0dcce6c/validation/runs/M1-076/stops.png" alt="Time at which oil first passes 10 m/s for ten settings, with the range of chance behind, and the fastest oil against time. Only shifting 4 lies far outside, on the early side. With a higher sound speed the runs go on to 0.30 s while the fastest oil stays between 9 and 11 m/s, M1-076" style="max-width:100%;width:1000px">
+      <ul>
+        <li><strong>Sound speed (168.6 and 240 instead of 100&nbsp;m/s):</strong> no more than chance. Both runs reach 0.30&nbsp;s, but only because their speed limit is higher. Their oil passes 10&nbsp;m/s at 0.14&nbsp;s too, so this is not a cure.</li>
+        <li><strong>Time step:</strong> half the step stopped at 0.190&nbsp;s (undecided), a quarter at 0.151&nbsp;s (chance).</li>
+        <li><strong>Shifting (2 is normal):</strong> 4 stops earlier, at 0.107&nbsp;s. 0 and 1 are no more than chance. Without shifting the oil clumps.</li>
+        <li><strong>The speed does not run away:</strong> in the two long runs the fastest oil stays between 9 and 11&nbsp;m/s. The disk rim moves at 8.4&nbsp;m/s.</li>
+        <li><strong>Missed in every run:</strong> oil gets 0.9 to 1.0 spacings into a wall (limit 0.5), and less than half of the rim below the oil level is covered (limit 50&nbsp;%).</li>
+      </ul>
+      <p>The long splash runs (M1-035) cannot start on any of these settings. One run per setting, LLM-built, not expert-reviewed, RTX A2000, 12&nbsp;h in all, solver at e73cce7. No flow is compared with the measured one.</p>
+      <p><strong>Next:</strong> we propose to judge the next changes by more than one run, or by a measure other than the stop time. The two missed limits are the work that remains.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/39b7280d1e0e27b69ad73f2abbdfaa68b0dcce6c/validation/runs/M1-076/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/39b7280d1e0e27b69ad73f2abbdfaa68b0dcce6c/validation/runs/M1-076/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/39b7280d1e0e27b69ad73f2abbdfaa68b0dcce6c/validation/runs/M1-076/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/39b7280d1e0e27b69ad73f2abbdfaa68b0dcce6c/validation/runs/M1-076/premises.json">checks before the runs</a>.</p>
+    </article>
     <article id="r26-m1-089-bath-reference">
       <small><time datetime="2026-12-14">14 Dec 2026</time> · Result · <a href="#r26-m1-089-bath-reference">Entry link</a></small>
       <h2>The thinning bath is a fault of our solver; the bare rim cannot be judged yet (M1-089)</h2>
