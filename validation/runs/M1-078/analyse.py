@@ -57,6 +57,8 @@ def momentum(rec, size):
     m = np.array([about(q[1]["oil_pairs_net"]) for q in rec["tension"]])
     n, size_n = (np.array([q[1][k] for q in rec["tension"]], float) for k in ("switched", "oil_pairs_size_n"))
     body = np.array([about(q[1]["walls"][1]) for q in rec["tension"]])
+    walls = [np.array([q[1]["walls"][k]["force_n"] for q in rec["tension"]]) for k in (0, 1)]
+    net = np.linalg.norm(f - walls[0] - walls[1], axis=1)                              # the change of the force on the liquid: its pairs, minus what the walls now feel more
     active = np.interp(t, *np.array([[q[0], q[3]] for q in rec["flow"]]).T)
     d = np.array([[q[0], q[2]] for q in rec["disk"]])
     late = t >= (0.1 if t[-1] >= 0.1 else t[-1] - 0.01)
@@ -65,6 +67,7 @@ def momentum(rec, size):
     return dict(samples=int(late.sum()), weight_n=num(weight), force_over_weight=dict(mean_size=num(size_f.mean() / weight, 3), largest=num(size_f.max() / weight, 3), mean_xyz=[num(v / weight, 2) for v in f[late].mean(0)]),
                 moment_about_the_disk_axis_over_torque=dict(torque_nm=num(torque, 3), mean_size=num(size_m.mean() / torque, 3), largest=num(size_m.max() / torque, 3), mean=num(m[late].mean() / torque, 2)),
                 change_of_the_moment_on_moving_bodies_over_torque=dict(mean=num(body[late].mean() / torque, 2), mean_size=num(np.abs(body[late]).mean() / torque, 3)),
+                added_after_the_first_run=dict(change_of_the_load_over_weight_mean_xyz={k: [num(v / weight, 2) for v in w[late].mean(0)] for k, w in zip(("housing", "moving_bodies"), walls)}, change_of_the_total_force_on_the_liquid_over_weight=dict(mean_size=num(net[late].mean() / weight, 3), largest=num(net[late].max() / weight, 3))),
                 sum_of_sizes_over_weight=num(size_n[late].mean() / weight, 3), switched_share_of_oil=dict(mean=num((n / active)[late].mean(), 3), largest=num((n / active).max(), 3)),
                 within_5_percent=bool(size_f.mean() <= 0.05 * weight and size_m.mean() <= 0.05 * torque))
 
@@ -206,7 +209,7 @@ fig.savefig(here / "history.png", dpi=100)
 if "tension_2mm" in runs:
     c = centre("2mm")
     t0 = min(head(files(*KEYS[n])[-1]) for n in ("tension_2mm", "without_2mm"))
-    fig, ax = plt.subplots(1, 2, figsize=(12.5, 6), constrained_layout=True, sharey=True)
+    fig, ax = plt.subplots(1, 2, figsize=(12.5, 6.9), constrained_layout=True, sharey=True)
     for a, kind in zip(ax, KINDS):
         t, q = state(min(files(*KEYS[f"{kind}_2mm"]), key=lambda f: abs(head(f) - t0)))
         x, u = (q[:, :3] - c) * 1e3, np.linalg.norm(q[:, 3:6], axis=1)
