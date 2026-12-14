@@ -308,6 +308,7 @@ pub fn run(gpu: &Gpu, case: &CouetteCase, mem_free_at_start: usize) -> Result<se
         },
     });
     if let Some(t) = solver.no_penetration_totals(gpu)? { rec["no_penetration"] = json!(t); }
+    if let Some(t) = solver.tension_totals(gpu)? { rec["tension_control_last_load_step"] = json!(t); }
     Ok(rec)
 }
 
