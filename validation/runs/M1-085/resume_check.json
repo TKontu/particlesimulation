@@ -1,0 +1,64 @@
+{
+ "note": "LLM-built. The run of M1-081 from step 36670 to 0.30 s, done again from its full state; everything compared bit for bit.",
+ "agrees": true,
+ "resumed_from": {
+  "arrays_fnv1a64": "0018c6103f73b178",
+  "excluded": 14,
+  "ledger": {
+   "active": 342659,
+   "captured": 0,
+   "drained": 3123,
+   "emit_deficit": 0,
+   "emitted": 1728,
+   "excluded": 14,
+   "free_slots": 1395,
+   "max_abs_residual": 0,
+   "max_active": 344068,
+   "max_escaped": 0,
+   "min_active": 342480,
+   "next_id": 345796,
+   "steps_checked": 36670,
+   "steps_not_closing": 0
+  },
+  "read_back_from_the_device_equal": true,
+  "saved_by": {
+   "code_revision": "376c090804eced58fe73b1c286484df024eabedd",
+   "device": "NVIDIA RTX A2000 12GB",
+   "pci_bus_id": "00000000:06:1b.0",
+   "unix_time_s": 1797233278
+  },
+  "state": "full.state_0000036670.bin",
+  "step": 36670,
+  "time_s": 0.2500227272727273
+ },
+ "rows_compared": {
+  "umax": 147,
+  "disk": 147,
+  "flow": 147
+ },
+ "states_and_frame_compared": 11,
+ "states_and_frame_identical": 11,
+ "differing": [],
+ "same": {
+  "case": true,
+  "dt_s": true,
+  "steps": true,
+  "steps_done": true,
+  "end_time_s": true,
+  "stopped": true,
+  "ledger": true,
+  "excluded": true,
+  "first_exceed_slot_and_step": true,
+  "ledger_closes_every_step": true,
+  "initial_particles": true,
+  "umax": true,
+  "disk": true,
+  "flow": true,
+  "no_other_states": true,
+  "last_full_state_header": true,
+  "last_full_state_arrays": true
+ },
+ "excluded": 18,
+ "excluded_after_the_resume": 4,
+ "ms_per_step": 183.43061088717602
+}

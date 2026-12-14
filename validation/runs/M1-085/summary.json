@@ -1,0 +1,751 @@
+{
+ "note": "LLM-built, not expert-reviewed. Rules: RULES.md. One run. Not a cure and not a validation: no flow is compared with the measured one. Excluded oil is missing from the measures of the run.",
+ "joined_at_step": 43999,
+ "end_time_s": 1.0,
+ "stopped": null,
+ "code_revision": "376c090804eced58fe73b1c286484df024eabedd",
+ "excluded": {
+  "particles": 104,
+  "of": 344068,
+  "share_percent": 0.0302,
+  "mL": 0.832,
+  "kg": 0.000736,
+  "since_0_30_s": {
+   "in_a_wall": 53,
+   "in_which": {
+    "disk": 53,
+    "tank": 0,
+    "housing": 0
+   },
+   "on_the_disk": 19,
+   "elsewhere": 14,
+   "side_going_down": 84
+  },
+  "all": {
+   "in_a_wall": 61,
+   "in_which": {
+    "disk": 61,
+    "tank": 0,
+    "housing": 0
+   },
+   "on_the_disk": 26,
+   "elsewhere": 17,
+   "side_going_down": 101
+  },
+  "deepest_in_the_disk_spacings": 0.548,
+  "fastest_m_s": 10.04
+ },
+ "balance": {
+  "initial": 344068,
+  "returned": 13824,
+  "in_the_pool": 343015,
+  "counted": 14773,
+  "captured": 0,
+  "excluded": 104,
+  "exact": true,
+  "every_step": true
+ },
+ "per_100_ms": [
+  {
+   "from_s": 0.0,
+   "to_s": 0.1,
+   "excluded": 0,
+   "range_90": [
+    0.0,
+    3.0
+   ],
+   "excluded_kg": 0.0,
+   "in_a_wall": 0,
+   "in_which": {
+    "disk": 0,
+    "tank": 0,
+    "housing": 0
+   },
+   "on_the_disk": 0,
+   "elsewhere": 0,
+   "side_going_down": 0,
+   "counted_kg": 0.0,
+   "returned_kg": 0.0,
+   "level_mm": {
+    "near_wall": 78.0,
+    "behind_tank": 78.0
+   },
+   "torque_nm": 0.0916,
+   "dipped_rim": 0.665,
+   "above_9_m_s_per_state": 0.1
+  },
+  {
+   "from_s": 0.1,
+   "to_s": 0.2,
+   "excluded": 9,
+   "range_90": [
+    4.7,
+    15.7
+   ],
+   "excluded_kg": 6.37e-05,
+   "in_a_wall": 2,
+   "in_which": {
+    "disk": 2,
+    "tank": 0,
+    "housing": 0
+   },
+   "on_the_disk": 5,
+   "elsewhere": 2,
+   "side_going_down": 8,
+   "counted_kg": 0.01525,
+   "returned_kg": 0.006117,
+   "level_mm": {
+    "near_wall": 76.81,
+    "behind_tank": 78.07
+   },
+   "torque_nm": 0.137,
+   "dipped_rim": 0.464,
+   "above_9_m_s_per_state": 7.75
+  },
+  {
+   "from_s": 0.2,
+   "to_s": 0.3,
+   "excluded": 9,
+   "range_90": [
+    4.7,
+    15.7
+   ],
+   "excluded_kg": 6.37e-05,
+   "in_a_wall": 6,
+   "in_which": {
+    "disk": 6,
+    "tank": 0,
+    "housing": 0
+   },
+   "on_the_disk": 2,
+   "elsewhere": 1,
+   "side_going_down": 9,
+   "counted_kg": 0.01323,
+   "returned_kg": 0.01223,
+   "level_mm": {
+    "near_wall": 72.86,
+    "behind_tank": 79.74
+   },
+   "torque_nm": 0.12,
+   "dipped_rim": 0.41,
+   "above_9_m_s_per_state": 9.15
+  },
+  {
+   "from_s": 0.3,
+   "to_s": 0.4,
+   "excluded": 17,
+   "range_90": [
+    10.8,
+    25.5
+   ],
+   "excluded_kg": 0.00012,
+   "in_a_wall": 12,
+   "in_which": {
+    "disk": 12,
+    "tank": 0,
+    "housing": 0
+   },
+   "on_the_disk": 4,
+   "elsewhere": 1,
+   "side_going_down": 16,
+   "counted_kg": 0.01113,
+   "returned_kg": 0.01223,
+   "level_mm": {
+    "near_wall": 69.91,
+    "behind_tank": 80.8
+   },
+   "torque_nm": 0.119,
+   "dipped_rim": 0.39,
+   "above_9_m_s_per_state": 13.0
+  },
+  {
+   "from_s": 0.4,
+   "to_s": 0.5,
+   "excluded": 20,
+   "range_90": [
+    13.3,
+    29.1
+   ],
+   "excluded_kg": 0.000142,
+   "in_a_wall": 11,
+   "in_which": {
+    "disk": 11,
+    "tank": 0,
+    "housing": 0
+   },
+   "on_the_disk": 5,
+   "elsewhere": 4,
+   "side_going_down": 20,
+   "counted_kg": 0.01092,
+   "returned_kg": 0.01223,
+   "level_mm": {
+    "near_wall": 69.49,
+    "behind_tank": 81.69
+   },
+   "torque_nm": 0.12,
+   "dipped_rim": 0.382,
+   "above_9_m_s_per_state": 10.2
+  },
+  {
+   "from_s": 0.5,
+   "to_s": 0.6,
+   "excluded": 10,
+   "range_90": [
+    5.43,
+    17.0
+   ],
+   "excluded_kg": 7.08e-05,
+   "in_a_wall": 7,
+   "in_which": {
+    "disk": 7,
+    "tank": 0,
+    "housing": 0
+   },
+   "on_the_disk": 0,
+   "elsewhere": 3,
+   "side_going_down": 10,
+   "counted_kg": 0.01193,
+   "returned_kg": 0.01223,
+   "level_mm": {
+    "near_wall": 70.82,
+    "behind_tank": 81.78
+   },
+   "torque_nm": 0.121,
+   "dipped_rim": 0.391,
+   "above_9_m_s_per_state": 7.85
+  },
+  {
+   "from_s": 0.6,
+   "to_s": 0.7,
+   "excluded": 5,
+   "range_90": [
+    1.97,
+    10.5
+   ],
+   "excluded_kg": 3.54e-05,
+   "in_a_wall": 3,
+   "in_which": {
+    "disk": 3,
+    "tank": 0,
+    "housing": 0
+   },
+   "on_the_disk": 0,
+   "elsewhere": 2,
+   "side_going_down": 5,
+   "counted_kg": 0.01149,
+   "returned_kg": 0.009176,
+   "level_mm": {
+    "near_wall": 72.77,
+    "behind_tank": 81.24
+   },
+   "torque_nm": 0.116,
+   "dipped_rim": 0.383,
+   "above_9_m_s_per_state": 7.3
+  },
+  {
+   "from_s": 0.7,
+   "to_s": 0.8,
+   "excluded": 16,
+   "range_90": [
+    10.0,
+    24.3
+   ],
+   "excluded_kg": 0.000113,
+   "in_a_wall": 7,
+   "in_which": {
+    "disk": 7,
+    "tank": 0,
+    "housing": 0
+   },
+   "on_the_disk": 7,
+   "elsewhere": 2,
+   "side_going_down": 16,
+   "counted_kg": 0.01039,
+   "returned_kg": 0.01223,
+   "level_mm": {
+    "near_wall": 74.49,
+    "behind_tank": 79.61
+   },
+   "torque_nm": 0.119,
+   "dipped_rim": 0.377,
+   "above_9_m_s_per_state": 12.3
+  },
+  {
+   "from_s": 0.8,
+   "to_s": 0.9,
+   "excluded": 11,
+   "range_90": [
+    6.17,
+    18.2
+   ],
+   "excluded_kg": 7.79e-05,
+   "in_a_wall": 9,
+   "in_which": {
+    "disk": 9,
+    "tank": 0,
+    "housing": 0
+   },
+   "on_the_disk": 1,
+   "elsewhere": 1,
+   "side_going_down": 10,
+   "counted_kg": 0.0108,
+   "returned_kg": 0.009176,
+   "level_mm": {
+    "near_wall": 74.89,
+    "behind_tank": 77.99
+   },
+   "torque_nm": 0.127,
+   "dipped_rim": 0.387,
+   "above_9_m_s_per_state": 8.85
+  },
+  {
+   "from_s": 0.9,
+   "to_s": 1.0,
+   "excluded": 7,
+   "range_90": [
+    3.29,
+    13.1
+   ],
+   "excluded_kg": 4.96e-05,
+   "in_a_wall": 4,
+   "in_which": {
+    "disk": 4,
+    "tank": 0,
+    "housing": 0
+   },
+   "on_the_disk": 2,
+   "elsewhere": 1,
+   "side_going_down": 7,
+   "counted_kg": 0.009459,
+   "returned_kg": 0.01223,
+   "level_mm": {
+    "near_wall": 74.5,
+    "behind_tank": 76.75
+   },
+   "torque_nm": 0.12,
+   "dipped_rim": 0.354,
+   "above_9_m_s_per_state": 8.5
+  }
+ ],
+ "rate": {
+  "excluded_after_0_30_s": 86,
+  "seconds": 0.7,
+  "called": "falling",
+  "per_s": [
+   93.3,
+   123.0,
+   157.0
+  ],
+  "share_per_s_percent": [
+   0.0271,
+   0.0357,
+   0.0456
+  ],
+  "counts_per_50_ms": [
+   9,
+   8,
+   8,
+   12,
+   4,
+   6,
+   1,
+   4,
+   12,
+   4,
+   9,
+   2,
+   2,
+   5
+  ],
+  "chi2_over_freedom": 1.99,
+  "error_multiplied_by": 1.41,
+  "b_per_s": [
+   -2.54,
+   -1.27,
+   -0.0122
+  ],
+  "rate_at_the_end_over_that_at_0_30_s": [
+   0.169,
+   0.41,
+   0.991
+  ],
+  "earlier": {
+   "from_0_1_to_0_3_s_per_s": 90.0
+  }
+ },
+ "forecast": {
+  "3_s": {
+   "middle_percent": 0.102,
+   "if_the_rate_stays_percent": [
+    0.0845,
+    0.121
+   ],
+   "range_percent": [
+    0.0303,
+    0.121
+   ],
+   "rate_for_1_percent_over_the_present": 13.6
+  },
+  "5_s": {
+   "middle_percent": 0.173,
+   "if_the_rate_stays_percent": [
+    0.139,
+    0.213
+   ],
+   "range_percent": [
+    0.0303,
+    0.213
+   ],
+   "rate_for_1_percent_over_the_present": 6.79
+  }
+ },
+ "settled": {
+  "counted_kg_last_three": [
+   0.01039,
+   0.0108,
+   0.009459
+  ],
+  "returned_kg_last_three": [
+   0.01223,
+   0.009176,
+   0.01223
+  ],
+  "counted_within_20_percent": true,
+  "counted_and_returned_within_20_percent": true,
+  "flow_settled": true,
+  "level_change_mm_to_the_last_from_the_one_before_and_the_one_before_that": {
+   "near_wall": [
+    -0.39,
+    0.01
+   ],
+   "behind_tank": [
+    -1.24,
+    -2.86
+   ]
+  },
+  "level_settled": false
+ },
+ "limits": {
+  "filled": 0.5,
+  "torque_nm": 0.1,
+  "window_mL": 1.0,
+  "leak_spacings": 0.5,
+  "clumps": 0.05,
+  "rim_dipped": 0.5,
+  "false_mean_pa": 200.0,
+  "false_scatter_pa": 881.0,
+  "spread": 0.02
+ },
+ "limits_from_0_30_s": {
+  "met": {
+   "reaches_the_end": true,
+   "filled": true,
+   "torque": true,
+   "window": true,
+   "no_oil_in_walls": false,
+   "dipped_rim": false,
+   "false_pressure_mean": true,
+   "false_pressure_scatter": true,
+   "spread": false,
+   "clumps_near_the_disk": true,
+   "oil_excluded": true
+  },
+  "missed": [
+   "no_oil_in_walls",
+   "dipped_rim",
+   "spread"
+  ],
+  "clumps_near_the_disk": {
+   "mean": 0.0021,
+   "last": 0.00136
+  }
+ },
+ "outcome": "the excluded oil is no reason against a run of 3 to 5 s; missed limits stay reasons of their own",
+ "run_from_0_30_s": {
+  "revision": "376c090804eced58fe73b1c286484df024eabedd",
+  "end_time_s": 1.0,
+  "stopped": null,
+  "ledger_closes_every_step": true,
+  "contact_from_s": [
+   0.5,
+   0.75,
+   1.0
+  ],
+  "filled": {
+   "all": 0.566,
+   "rim": 0.72,
+   "sides": 0.3
+  },
+  "torque_nm": 0.1203,
+  "above_axis_free_mL": 43.78,
+  "at_window_mL": 86.01,
+  "fastest_oil_m_s": 10.04,
+  "in_walls": {
+   "disk": {
+    "most_particles": 136,
+    "deepest_spacings": 0.931
+   },
+   "tank": {
+    "most_particles": 55,
+    "deepest_spacings": 1.0
+   },
+   "housing": {
+    "most_particles": 38,
+    "deepest_spacings": 0.204
+   }
+  },
+  "leak": true,
+  "pressure_pa": {
+   "rim": {
+    "particles": 74425,
+    "lowest": -54300.0,
+    "five_percent": -8820.0,
+    "median": -1050.0,
+    "share_below_0": 0.695
+   },
+   "sides": {
+    "particles": 29416,
+    "lowest": -41200.0,
+    "five_percent": -2100.0,
+    "median": 187.0,
+    "share_below_0": 0.4
+   },
+   "bath": {
+    "particles": 24343118,
+    "lowest": -1380.0,
+    "five_percent": 160.0,
+    "median": 393.0,
+    "share_below_0": 0.000268
+   },
+   "states": 141,
+   "clump_share": 0.00212,
+   "particles_below_minus_101_kpa": 157
+  },
+  "pressure_from_s": [
+   0.3,
+   1.0
+  ],
+  "elapsed_s": 16020.0,
+  "full_speed": true,
+  "parts": {
+   "mean": {
+    "rim_dipped": 0.381,
+    "rim_above": 0.103,
+    "sides_dipped": 0.267
+   },
+   "last": {
+    "rim_dipped": 0.341,
+    "rim_above": 0.111,
+    "sides_dipped": 0.263
+   },
+   "states": 141
+  },
+  "filled_last": {
+   "all": 0.571,
+   "rim": 0.714,
+   "sides": 0.312
+  },
+  "bath": {
+   "false_mean_pa": -11.4,
+   "false_scatter_pa": 75.2,
+   "largest_scatter_pa": 143.0,
+   "spread_worst": 0.042,
+   "spread_last": 0.042
+  },
+  "deepest_by_state": [
+   [
+    0.315,
+    0.989,
+    149
+   ],
+   [
+    0.335,
+    0.982,
+    161
+   ],
+   [
+    0.355,
+    0.992,
+    177
+   ],
+   [
+    0.375,
+    0.968,
+    168
+   ],
+   [
+    0.395,
+    0.988,
+    156
+   ],
+   [
+    0.415,
+    0.993,
+    180
+   ],
+   [
+    0.435,
+    0.953,
+    146
+   ],
+   [
+    0.455,
+    0.982,
+    167
+   ],
+   [
+    0.475,
+    0.9,
+    162
+   ],
+   [
+    0.495,
+    0.892,
+    170
+   ],
+   [
+    0.515,
+    0.981,
+    168
+   ],
+   [
+    0.535,
+    0.998,
+    173
+   ],
+   [
+    0.555,
+    0.965,
+    143
+   ],
+   [
+    0.575,
+    0.927,
+    157
+   ],
+   [
+    0.595,
+    0.927,
+    160
+   ],
+   [
+    0.615,
+    0.985,
+    165
+   ],
+   [
+    0.635,
+    0.972,
+    188
+   ],
+   [
+    0.655,
+    0.981,
+    168
+   ],
+   [
+    0.675,
+    0.985,
+    166
+   ],
+   [
+    0.695,
+    0.996,
+    166
+   ],
+   [
+    0.715,
+    0.966,
+    185
+   ],
+   [
+    0.735,
+    0.996,
+    185
+   ],
+   [
+    0.755,
+    0.931,
+    161
+   ],
+   [
+    0.775,
+    0.945,
+    180
+   ],
+   [
+    0.795,
+    0.947,
+    149
+   ],
+   [
+    0.815,
+    0.948,
+    191
+   ],
+   [
+    0.835,
+    0.954,
+    202
+   ],
+   [
+    0.855,
+    0.995,
+    187
+   ],
+   [
+    0.875,
+    0.931,
+    197
+   ],
+   [
+    0.895,
+    0.996,
+    204
+   ],
+   [
+    0.915,
+    0.954,
+    169
+   ],
+   [
+    0.935,
+    0.954,
+    163
+   ],
+   [
+    0.955,
+    0.931,
+    187
+   ],
+   [
+    0.975,
+    0.985,
+    189
+   ],
+   [
+    0.995,
+    0.946,
+    177
+   ]
+  ],
+  "ms_per_step": 156.1
+ },
+ "cost": {
+  "device_hours": 4.45,
+  "device_hours_per_simulated_s": 6.36,
+  "ms_per_step": 156.1
+ },
+ "raw_sha256": {
+  "m1_081/record.json": "aa7598b5da96553e8705fcc25e0726662bd466787bfd9653b6043d633da37ab5",
+  "m1_081/full.state_0000036670.bin": "4f89813ec75bab06834ed15332ac8336c24d211251575ac87da916b552f3a2d3",
+  "m1_081/full.state_0000043999.bin": "24bfda0dd09a460b446a4ca59b6b11eb7c4ad2b9b212c03a54d92a89e56722ec",
+  "long/record.json": "a4ab496f37a040f2a694d65a35e75d25122b0d2f3a7b1e8cce8e2bb7d498c8c4",
+  "long/full.state_0000139346.bin": "e6f54b972b5ad60f2e4746e32fc1e9e722f8a2af694faf31294c773c7acc99c5",
+  "long/full.state_0000146666.bin": "8c9060ab0ce2f53fe90fbae11519d152630246aeeae265194dea1f6c106d1938",
+  "long/frame_2.csv": "9ad8f019499488bc8f8152582547b59b155df4121edc8b764750b35db00b2dd9",
+  "long/frame_3.csv": "b3576f158a6dff1ef36e13ab90d320198216a0efcd4b3386e96da3ac8189ffff",
+  "long/frame_4.csv": "b7c1820302ba110f951ec7b43f0f7e70a623e0a099d089ed7e2cea78015f99fd",
+  "long/state_200.bin": "affec38cebd4a4142137383eeaf9b697d3f46de95ed1738235c3b1a981c8b5d0"
+ }
+}
