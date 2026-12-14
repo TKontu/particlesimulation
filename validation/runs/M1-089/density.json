@@ -1,0 +1,701 @@
+{
+ "note": "LLM-built. Added after the reading; no role in the words. 2 mm, M1-081 to 0.30 s, then M1-085.",
+ "states": [
+  {
+   "t_s": 0.0,
+   "particles_in_the_run": 344068,
+   "entry_side": {
+    "count_over_rest": 1.0,
+    "solver_density_over_rest": 1.0
+   },
+   "under_the_disk": {
+    "count_over_rest": 1.0,
+    "solver_density_over_rest": 1.0
+   },
+   "before_the_tank": {
+    "count_over_rest": 1.0,
+    "solver_density_over_rest": 1.0
+   },
+   "behind_the_tank": {
+    "count_over_rest": 1.0,
+    "solver_density_over_rest": 1.0
+   },
+   "low_6_to_20_mm": {
+    "count_over_rest": 1.0,
+    "solver_density_over_rest": 1.0
+   },
+   "high_36_to_50_mm": {
+    "count_over_rest": 1.0,
+    "solver_density_over_rest": 1.0
+   },
+   "entry_side_inside": {
+    "kernel_sum_at_chance_points_mean": 0.9902,
+    "p1_10_50_90": [
+     0.9875,
+     0.9894,
+     0.9904,
+     0.9907
+    ],
+    "largest_empty_distance_spacings": 0.8522,
+    "nearest_neighbour_spacings_p10_50_90": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "before_the_tank_inside": {
+    "kernel_sum_at_chance_points_mean": 0.9902,
+    "p1_10_50_90": [
+     0.9875,
+     0.9894,
+     0.9904,
+     0.9907
+    ],
+    "largest_empty_distance_spacings": 0.8414,
+    "nearest_neighbour_spacings_p10_50_90": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "t_s": 0.1,
+   "particles_in_the_run": 344068,
+   "entry_side": {
+    "count_over_rest": 1.0,
+    "solver_density_over_rest": 1.0
+   },
+   "under_the_disk": {
+    "count_over_rest": 0.9979,
+    "solver_density_over_rest": 1.0
+   },
+   "before_the_tank": {
+    "count_over_rest": 1.0,
+    "solver_density_over_rest": 1.0
+   },
+   "behind_the_tank": {
+    "count_over_rest": 1.0,
+    "solver_density_over_rest": 1.0
+   },
+   "low_6_to_20_mm": {
+    "count_over_rest": 1.0,
+    "solver_density_over_rest": 1.0
+   },
+   "high_36_to_50_mm": {
+    "count_over_rest": 1.0,
+    "solver_density_over_rest": 1.0
+   },
+   "entry_side_inside": {
+    "kernel_sum_at_chance_points_mean": 0.9902,
+    "p1_10_50_90": [
+     0.9876,
+     0.9894,
+     0.9904,
+     0.9907
+    ],
+    "largest_empty_distance_spacings": 0.8481,
+    "nearest_neighbour_spacings_p10_50_90": [
+     0.9898,
+     0.9929,
+     0.9946
+    ]
+   },
+   "before_the_tank_inside": {
+    "kernel_sum_at_chance_points_mean": 0.9902,
+    "p1_10_50_90": [
+     0.9876,
+     0.9894,
+     0.9904,
+     0.9907
+    ],
+    "largest_empty_distance_spacings": 0.8586,
+    "nearest_neighbour_spacings_p10_50_90": [
+     0.9945,
+     0.9977,
+     0.9992
+    ]
+   }
+  },
+  {
+   "t_s": 0.2,
+   "particles_in_the_run": 342772,
+   "entry_side": {
+    "count_over_rest": 1.0,
+    "solver_density_over_rest": 1.0
+   },
+   "under_the_disk": {
+    "count_over_rest": 0.9884,
+    "solver_density_over_rest": 1.0
+   },
+   "before_the_tank": {
+    "count_over_rest": 1.006,
+    "solver_density_over_rest": 1.0
+   },
+   "behind_the_tank": {
+    "count_over_rest": 1.0,
+    "solver_density_over_rest": 1.0
+   },
+   "low_6_to_20_mm": {
+    "count_over_rest": 0.9796,
+    "solver_density_over_rest": 1.0
+   },
+   "high_36_to_50_mm": {
+    "count_over_rest": 0.9858,
+    "solver_density_over_rest": 1.0
+   },
+   "entry_side_inside": {
+    "kernel_sum_at_chance_points_mean": 0.9901,
+    "p1_10_50_90": [
+     0.988,
+     0.9892,
+     0.9901,
+     0.9908
+    ],
+    "largest_empty_distance_spacings": 0.8533,
+    "nearest_neighbour_spacings_p10_50_90": [
+     0.9462,
+     0.9604,
+     0.9709
+    ]
+   },
+   "before_the_tank_inside": {
+    "kernel_sum_at_chance_points_mean": 0.99,
+    "p1_10_50_90": [
+     0.9877,
+     0.989,
+     0.9901,
+     0.9908
+    ],
+    "largest_empty_distance_spacings": 0.857,
+    "nearest_neighbour_spacings_p10_50_90": [
+     0.9376,
+     0.9624,
+     0.9751
+    ]
+   }
+  },
+  {
+   "t_s": 0.3,
+   "particles_in_the_run": 342620,
+   "entry_side": {
+    "count_over_rest": 0.9897,
+    "solver_density_over_rest": 1.0
+   },
+   "under_the_disk": {
+    "count_over_rest": 0.9826,
+    "solver_density_over_rest": 1.0
+   },
+   "before_the_tank": {
+    "count_over_rest": 1.004,
+    "solver_density_over_rest": 1.0
+   },
+   "behind_the_tank": {
+    "count_over_rest": 0.9941,
+    "solver_density_over_rest": 1.0
+   },
+   "low_6_to_20_mm": {
+    "count_over_rest": 1.0,
+    "solver_density_over_rest": 1.0
+   },
+   "high_36_to_50_mm": {
+    "count_over_rest": 0.9819,
+    "solver_density_over_rest": 1.0
+   },
+   "entry_side_inside": {
+    "kernel_sum_at_chance_points_mean": 0.989,
+    "p1_10_50_90": [
+     0.9784,
+     0.9867,
+     0.9896,
+     0.9909
+    ],
+    "largest_empty_distance_spacings": 0.8359,
+    "nearest_neighbour_spacings_p10_50_90": [
+     0.8814,
+     0.9149,
+     0.9402
+    ]
+   },
+   "before_the_tank_inside": {
+    "kernel_sum_at_chance_points_mean": 0.9874,
+    "p1_10_50_90": [
+     0.9736,
+     0.9831,
+     0.9884,
+     0.9907
+    ],
+    "largest_empty_distance_spacings": 0.8402,
+    "nearest_neighbour_spacings_p10_50_90": [
+     0.8618,
+     0.9018,
+     0.9353
+    ]
+   }
+  },
+  {
+   "t_s": 0.4,
+   "particles_in_the_run": 342758,
+   "entry_side": {
+    "count_over_rest": 0.9912,
+    "solver_density_over_rest": 1.0
+   },
+   "under_the_disk": {
+    "count_over_rest": 0.9804,
+    "solver_density_over_rest": 1.0
+   },
+   "before_the_tank": {
+    "count_over_rest": 0.9945,
+    "solver_density_over_rest": 1.0
+   },
+   "behind_the_tank": {
+    "count_over_rest": 1.006,
+    "solver_density_over_rest": 1.0
+   },
+   "low_6_to_20_mm": {
+    "count_over_rest": 0.994,
+    "solver_density_over_rest": 1.0
+   },
+   "high_36_to_50_mm": {
+    "count_over_rest": 0.9704,
+    "solver_density_over_rest": 1.0
+   },
+   "entry_side_inside": {
+    "kernel_sum_at_chance_points_mean": 0.9881,
+    "p1_10_50_90": [
+     0.9736,
+     0.9831,
+     0.9893,
+     0.9911
+    ],
+    "largest_empty_distance_spacings": 0.8485,
+    "nearest_neighbour_spacings_p10_50_90": [
+     0.8383,
+     0.9105,
+     0.9571
+    ]
+   },
+   "before_the_tank_inside": {
+    "kernel_sum_at_chance_points_mean": 0.9829,
+    "p1_10_50_90": [
+     0.954,
+     0.9727,
+     0.9841,
+     0.9917
+    ],
+    "largest_empty_distance_spacings": 0.8421,
+    "nearest_neighbour_spacings_p10_50_90": [
+     0.8445,
+     0.9099,
+     0.9607
+    ]
+   }
+  },
+  {
+   "t_s": 0.5,
+   "particles_in_the_run": 342928,
+   "entry_side": {
+    "count_over_rest": 0.9915,
+    "solver_density_over_rest": 1.0
+   },
+   "under_the_disk": {
+    "count_over_rest": 0.9803,
+    "solver_density_over_rest": 1.0
+   },
+   "before_the_tank": {
+    "count_over_rest": 0.9787,
+    "solver_density_over_rest": 1.0
+   },
+   "behind_the_tank": {
+    "count_over_rest": 1.003,
+    "solver_density_over_rest": 1.0
+   },
+   "low_6_to_20_mm": {
+    "count_over_rest": 0.9852,
+    "solver_density_over_rest": 1.0
+   },
+   "high_36_to_50_mm": {
+    "count_over_rest": 0.9864,
+    "solver_density_over_rest": 1.0
+   },
+   "entry_side_inside": {
+    "kernel_sum_at_chance_points_mean": 0.9883,
+    "p1_10_50_90": [
+     0.9751,
+     0.9829,
+     0.9894,
+     0.9916
+    ],
+    "largest_empty_distance_spacings": 0.8241,
+    "nearest_neighbour_spacings_p10_50_90": [
+     0.8582,
+     0.9315,
+     0.9782
+    ]
+   },
+   "before_the_tank_inside": {
+    "kernel_sum_at_chance_points_mean": 0.9755,
+    "p1_10_50_90": [
+     0.9379,
+     0.9571,
+     0.9776,
+     0.9898
+    ],
+    "largest_empty_distance_spacings": 0.8205,
+    "nearest_neighbour_spacings_p10_50_90": [
+     0.8716,
+     0.9392,
+     0.995
+    ]
+   }
+  },
+  {
+   "t_s": 0.535,
+   "particles_in_the_run": 342752,
+   "entry_side": {
+    "count_over_rest": 0.9886,
+    "solver_density_over_rest": 1.0
+   },
+   "under_the_disk": {
+    "count_over_rest": 0.9802,
+    "solver_density_over_rest": 1.0
+   },
+   "before_the_tank": {
+    "count_over_rest": 0.9757,
+    "solver_density_over_rest": 1.0
+   },
+   "behind_the_tank": {
+    "count_over_rest": 1.001,
+    "solver_density_over_rest": 1.0
+   },
+   "low_6_to_20_mm": {
+    "count_over_rest": 0.9874,
+    "solver_density_over_rest": 1.0
+   },
+   "high_36_to_50_mm": {
+    "count_over_rest": 0.9626,
+    "solver_density_over_rest": 1.0
+   },
+   "entry_side_inside": {
+    "kernel_sum_at_chance_points_mean": 0.9883,
+    "p1_10_50_90": [
+     0.9754,
+     0.9828,
+     0.9894,
+     0.9919
+    ],
+    "largest_empty_distance_spacings": 0.8081,
+    "nearest_neighbour_spacings_p10_50_90": [
+     0.8741,
+     0.9362,
+     0.9826
+    ]
+   },
+   "before_the_tank_inside": {
+    "kernel_sum_at_chance_points_mean": 0.9725,
+    "p1_10_50_90": [
+     0.9322,
+     0.9521,
+     0.9747,
+     0.9883
+    ],
+    "largest_empty_distance_spacings": 0.803,
+    "nearest_neighbour_spacings_p10_50_90": [
+     0.8768,
+     0.9383,
+     0.9949
+    ]
+   }
+  },
+  {
+   "t_s": 0.6,
+   "particles_in_the_run": 342958,
+   "entry_side": {
+    "count_over_rest": 0.9895,
+    "solver_density_over_rest": 1.0
+   },
+   "under_the_disk": {
+    "count_over_rest": 0.9826,
+    "solver_density_over_rest": 1.0
+   },
+   "before_the_tank": {
+    "count_over_rest": 0.9683,
+    "solver_density_over_rest": 1.0
+   },
+   "behind_the_tank": {
+    "count_over_rest": 1.008,
+    "solver_density_over_rest": 1.0
+   },
+   "low_6_to_20_mm": {
+    "count_over_rest": 0.9831,
+    "solver_density_over_rest": 1.0
+   },
+   "high_36_to_50_mm": {
+    "count_over_rest": 0.9807,
+    "solver_density_over_rest": 1.0
+   },
+   "entry_side_inside": {
+    "kernel_sum_at_chance_points_mean": 0.9883,
+    "p1_10_50_90": [
+     0.9757,
+     0.9825,
+     0.9893,
+     0.9924
+    ],
+    "largest_empty_distance_spacings": 0.8167,
+    "nearest_neighbour_spacings_p10_50_90": [
+     0.8972,
+     0.9447,
+     0.9812
+    ]
+   },
+   "before_the_tank_inside": {
+    "kernel_sum_at_chance_points_mean": 0.966,
+    "p1_10_50_90": [
+     0.9203,
+     0.9417,
+     0.969,
+     0.9847
+    ],
+    "largest_empty_distance_spacings": 0.8251,
+    "nearest_neighbour_spacings_p10_50_90": [
+     0.8783,
+     0.938,
+     0.9948
+    ]
+   }
+  },
+  {
+   "t_s": 0.7,
+   "particles_in_the_run": 342623,
+   "entry_side": {
+    "count_over_rest": 0.9902,
+    "solver_density_over_rest": 1.0
+   },
+   "under_the_disk": {
+    "count_over_rest": 0.981,
+    "solver_density_over_rest": 1.0
+   },
+   "before_the_tank": {
+    "count_over_rest": 0.9489,
+    "solver_density_over_rest": 1.0
+   },
+   "behind_the_tank": {
+    "count_over_rest": 1.004,
+    "solver_density_over_rest": 1.0
+   },
+   "low_6_to_20_mm": {
+    "count_over_rest": 0.9748,
+    "solver_density_over_rest": 1.0
+   },
+   "high_36_to_50_mm": {
+    "count_over_rest": 0.9898,
+    "solver_density_over_rest": 1.0
+   },
+   "entry_side_inside": {
+    "kernel_sum_at_chance_points_mean": 0.9882,
+    "p1_10_50_90": [
+     0.9755,
+     0.9825,
+     0.9887,
+     0.9933
+    ],
+    "largest_empty_distance_spacings": 0.8222,
+    "nearest_neighbour_spacings_p10_50_90": [
+     0.8729,
+     0.9362,
+     0.984
+    ]
+   },
+   "before_the_tank_inside": {
+    "kernel_sum_at_chance_points_mean": 0.9502,
+    "p1_10_50_90": [
+     0.8012,
+     0.9216,
+     0.9565,
+     0.9767
+    ],
+    "largest_empty_distance_spacings": 0.975,
+    "nearest_neighbour_spacings_p10_50_90": [
+     0.8821,
+     0.9441,
+     1.001
+    ]
+   }
+  },
+  {
+   "t_s": 0.8,
+   "particles_in_the_run": 342872,
+   "entry_side": {
+    "count_over_rest": 0.9913,
+    "solver_density_over_rest": 1.0
+   },
+   "under_the_disk": {
+    "count_over_rest": 0.9789,
+    "solver_density_over_rest": 1.0
+   },
+   "before_the_tank": {
+    "count_over_rest": 0.9362,
+    "solver_density_over_rest": 1.0
+   },
+   "behind_the_tank": {
+    "count_over_rest": 0.9958,
+    "solver_density_over_rest": 1.0
+   },
+   "low_6_to_20_mm": {
+    "count_over_rest": 0.9724,
+    "solver_density_over_rest": 1.0
+   },
+   "high_36_to_50_mm": {
+    "count_over_rest": 0.988,
+    "solver_density_over_rest": 1.0
+   },
+   "entry_side_inside": {
+    "kernel_sum_at_chance_points_mean": 0.9882,
+    "p1_10_50_90": [
+     0.9759,
+     0.982,
+     0.9887,
+     0.9937
+    ],
+    "largest_empty_distance_spacings": 0.8258,
+    "nearest_neighbour_spacings_p10_50_90": [
+     0.8547,
+     0.9218,
+     0.9929
+    ]
+   },
+   "before_the_tank_inside": {
+    "kernel_sum_at_chance_points_mean": 0.9376,
+    "p1_10_50_90": [
+     0.7634,
+     0.9105,
+     0.9435,
+     0.9671
+    ],
+    "largest_empty_distance_spacings": 0.9155,
+    "nearest_neighbour_spacings_p10_50_90": [
+     0.8841,
+     0.9477,
+     1.006
+    ]
+   }
+  },
+  {
+   "t_s": 0.9,
+   "particles_in_the_run": 342630,
+   "entry_side": {
+    "count_over_rest": 0.9935,
+    "solver_density_over_rest": 1.0
+   },
+   "under_the_disk": {
+    "count_over_rest": 0.9748,
+    "solver_density_over_rest": 1.0
+   },
+   "before_the_tank": {
+    "count_over_rest": 0.9286,
+    "solver_density_over_rest": 1.0
+   },
+   "behind_the_tank": {
+    "count_over_rest": 0.984,
+    "solver_density_over_rest": 1.0
+   },
+   "low_6_to_20_mm": {
+    "count_over_rest": 0.9724,
+    "solver_density_over_rest": 1.0
+   },
+   "high_36_to_50_mm": {
+    "count_over_rest": 0.9974,
+    "solver_density_over_rest": 1.0
+   },
+   "entry_side_inside": {
+    "kernel_sum_at_chance_points_mean": 0.9881,
+    "p1_10_50_90": [
+     0.976,
+     0.9818,
+     0.9887,
+     0.9933
+    ],
+    "largest_empty_distance_spacings": 0.7921,
+    "nearest_neighbour_spacings_p10_50_90": [
+     0.8649,
+     0.9215,
+     0.9872
+    ]
+   },
+   "before_the_tank_inside": {
+    "kernel_sum_at_chance_points_mean": 0.9325,
+    "p1_10_50_90": [
+     0.7823,
+     0.9086,
+     0.9377,
+     0.9577
+    ],
+    "largest_empty_distance_spacings": 0.8716,
+    "nearest_neighbour_spacings_p10_50_90": [
+     0.8869,
+     0.949,
+     1.009
+    ]
+   }
+  },
+  {
+   "t_s": 1.0,
+   "particles_in_the_run": 343015,
+   "entry_side": {
+    "count_over_rest": 0.991,
+    "solver_density_over_rest": 1.0
+   },
+   "under_the_disk": {
+    "count_over_rest": 0.9734,
+    "solver_density_over_rest": 1.0
+   },
+   "before_the_tank": {
+    "count_over_rest": 0.9262,
+    "solver_density_over_rest": 1.0
+   },
+   "behind_the_tank": {
+    "count_over_rest": 0.9845,
+    "solver_density_over_rest": 1.0
+   },
+   "low_6_to_20_mm": {
+    "count_over_rest": 0.9716,
+    "solver_density_over_rest": 1.0
+   },
+   "high_36_to_50_mm": {
+    "count_over_rest": 0.9894,
+    "solver_density_over_rest": 1.0
+   },
+   "entry_side_inside": {
+    "kernel_sum_at_chance_points_mean": 0.988,
+    "p1_10_50_90": [
+     0.9761,
+     0.9815,
+     0.9887,
+     0.9931
+    ],
+    "largest_empty_distance_spacings": 0.7832,
+    "nearest_neighbour_spacings_p10_50_90": [
+     0.8731,
+     0.9281,
+     0.9846
+    ]
+   },
+   "before_the_tank_inside": {
+    "kernel_sum_at_chance_points_mean": 0.9312,
+    "p1_10_50_90": [
+     0.8339,
+     0.9083,
+     0.9348,
+     0.9527
+    ],
+    "largest_empty_distance_spacings": 0.8635,
+    "nearest_neighbour_spacings_p10_50_90": [
+     0.8859,
+     0.9504,
+     1.009
+    ]
+   }
+  }
+ ]
+}
