@@ -18,6 +18,21 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r26-m1-080-exact-wall-map">
+      <small><time datetime="2026-12-14">14 Dec 2026</time> · Solver option, default off, small checks · <a href="#r26-m1-080-exact-wall-map">Entry link</a></small>
+      <h2>Walls without wall particles (M1-080): the ring passes, still water and the jet do not</h2>
+      <p>What changed since <a href="#r26-m1-079-wall-model-study">the study</a>: the map of the true wall is now an option in the solver, and it ran the three small checks. The limits were committed before the runs.</p>
+      <p><strong>Not ready for a splash run.</strong> The map gives better drag on the ring, but still water does not come to rest and more liquid gets behind the plate of the jet than with wall particles.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/8901369e1f2628a7c35bf975c7496d86af0e40f3/validation/runs/M1-080/checks.png" alt="Three plots, wall particles against the map: still water keeps moving at 17 mm/s with the map, limit 9.9; drag on the ring at 2 mm is 0.88 with the map and 0.75 with wall particles, right is 0.75 to 1.25; behind the plate of the jet are up to 514 particles with the map and 93 with wall particles, limit 4" style="max-width:100%;width:1000px">
+      <ul>
+        <li><strong>Still water fails:</strong> pressure up to 5&nbsp;% too high (limit 2&nbsp;%), 17&nbsp;mm/s at the end (limit 9.9), 24 of 16&nbsp;000 particles in a wall. The reason is the weight of the liquid beside the wall, which was left out on purpose to see whether it is needed. It is: without it the water sinks along the side walls.</li>
+        <li><strong>The ring passes:</strong> drag 0.88 at 2&nbsp;mm (0.75 with wall particles), no oil in the walls.</li>
+        <li><strong>The jet fails on one count:</strong> up to 514 particles behind the plate (93 with wall particles, limit 4), at most half a spacing deep. They are in the thin film far from the jet, where there is no pressure and so no push from the wall. Pressure layer and force are right; the wall gap is on its limit.</li>
+        <li><strong>Cost:</strong> about the same time per step. The maps of the splash case need 0.5&nbsp;GB at 2&nbsp;mm.</li>
+      </ul>
+      <p><strong>Next:</strong> add the weight to the map and repeat still water. For the film we need a decision, for example a guard at the wall. A more exact wall model would probably not help there; that is our reasoning, not a test.</p>
+      <p>Records (LLM-built, not expert-reviewed): <a href="https://github.com/TKontu/particlesimulation/blob/8901369e1f2628a7c35bf975c7496d86af0e40f3/validation/runs/M1-080/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/8901369e1f2628a7c35bf975c7496d86af0e40f3/validation/runs/M1-080/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/8901369e1f2628a7c35bf975c7496d86af0e40f3/validation/runs/M1-080/summary.json">summary.json</a>.</p>
+    </article>
     <article id="r26-rulings-2026-12-14">
       <small><time datetime="2026-12-14">14 Dec 2026</time> · Rulings carried out · <a href="#r26-rulings-2026-12-14">Entry link</a></small>
       <h2>Runaway oil is taken out and counted; raw run outputs left git</h2>
