@@ -1,0 +1,955 @@
+{
+ "note": "LLM-built. Added after the first variant was seen, no role in the words of RULES.md. Percent, percent per second.",
+ "runs": {
+  "noshift_030": {
+   "from_s": 0.3,
+   "to_s": 0.4,
+   "between": {
+    "G_start": 0.3133,
+    "G_end": 0.5073,
+    "growth_per_s": 1.94,
+    "made_on_the_way_per_s": -0.1877,
+    "carried_in_per_s": 2.128,
+    "stayed_share": 0.8596,
+    "stayed_change_per_s": -0.04088,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.001307,
+      "G_start": 12.77,
+      "G_end": 7.775
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.1391,
+      "G_start": 1.755,
+      "G_end": 1.692
+     }
+    }
+   },
+   "deep": {
+    "G_start": 0.1462,
+    "G_end": 0.1534,
+    "growth_per_s": 0.07219,
+    "made_on_the_way_per_s": -0.1155,
+    "carried_in_per_s": 0.1877,
+    "stayed_share": 0.9625,
+    "stayed_change_per_s": -0.02214,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.0005572,
+      "G_start": 15.43,
+      "G_end": 2.197
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.0369,
+      "G_start": 1.514,
+      "G_end": 1.459
+     }
+    }
+   },
+   "deep_rim": {
+    "G_start": 0.2539,
+    "G_end": 0.1569,
+    "growth_per_s": -0.9697,
+    "made_on_the_way_per_s": -0.1368,
+    "carried_in_per_s": -0.8328,
+    "stayed_share": 0.8987,
+    "stayed_change_per_s": 0.009512,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.0004211,
+      "G_start": 21.99,
+      "G_end": -11.73
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.1009,
+      "G_start": 0.3119,
+      "G_end": 0.3085
+     }
+    }
+   },
+   "deep_floor": {
+    "G_start": 0.06075,
+    "G_end": 0.1144,
+    "growth_per_s": 0.5366,
+    "made_on_the_way_per_s": -0.1635,
+    "carried_in_per_s": 0.7001,
+    "stayed_share": 0.9361,
+    "stayed_change_per_s": -0.07418,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.0009424,
+      "G_start": 13.06,
+      "G_end": 7.221
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.06297,
+      "G_start": 1.328,
+      "G_end": 1.266
+     }
+    }
+   },
+   "deep_far": {
+    "G_start": 0.1432,
+    "G_end": 0.2267,
+    "growth_per_s": 0.8342,
+    "made_on_the_way_per_s": 0.01659,
+    "carried_in_per_s": 0.8176,
+    "stayed_share": 0.9007,
+    "stayed_change_per_s": 0.0273,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.09927,
+      "G_start": 1.218,
+      "G_end": 1.21
+     }
+    }
+   },
+   "under": {
+    "G_start": 0.06218,
+    "G_end": 0.03108,
+    "growth_per_s": -0.311,
+    "made_on_the_way_per_s": -0.05755,
+    "carried_in_per_s": -0.2534,
+    "stayed_share": 0.9065,
+    "stayed_change_per_s": -0.05913,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.09352,
+      "G_start": 0.05391,
+      "G_end": 0.04968
+     }
+    }
+   },
+   "behind": {
+    "G_start": 0.004697,
+    "G_end": 0.006477,
+    "growth_per_s": 0.0178,
+    "made_on_the_way_per_s": 0.02005,
+    "carried_in_per_s": -0.002253,
+    "stayed_share": 0.9853,
+    "stayed_change_per_s": 0.02022,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.01467,
+      "G_start": -0.009045,
+      "G_end": -0.008147
+     }
+    }
+   },
+   "all_oil_below_50_mm_not_from_a_surface": {
+    "change_per_s": -0.2917,
+    "n": 223625
+   }
+  },
+  "nodiff_030": {
+   "from_s": 0.3,
+   "to_s": 0.4,
+   "between": {
+    "G_start": 0.3133,
+    "G_end": 0.7688,
+    "growth_per_s": 4.555,
+    "made_on_the_way_per_s": 2.495,
+    "carried_in_per_s": 2.059,
+    "stayed_share": 0.8635,
+    "stayed_change_per_s": 2.524,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.001242,
+      "G_start": 12.4,
+      "G_end": 5.77
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.1353,
+      "G_start": 1.773,
+      "G_end": 2.067
+     }
+    }
+   },
+   "deep": {
+    "G_start": 0.1462,
+    "G_end": 0.2994,
+    "growth_per_s": 1.532,
+    "made_on_the_way_per_s": 1.418,
+    "carried_in_per_s": 0.1141,
+    "stayed_share": 0.9644,
+    "stayed_change_per_s": 1.311,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.0003766,
+      "G_start": 12.84,
+      "G_end": 5.898
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.03522,
+      "G_start": 1.492,
+      "G_end": 2.001
+     }
+    }
+   },
+   "deep_rim": {
+    "G_start": 0.2539,
+    "G_end": 0.4016,
+    "growth_per_s": 1.477,
+    "made_on_the_way_per_s": 2.45,
+    "carried_in_per_s": -0.9725,
+    "stayed_share": 0.9026,
+    "stayed_change_per_s": 2.461,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.09739,
+      "G_start": 0.2746,
+      "G_end": 0.5088
+     }
+    }
+   },
+   "deep_floor": {
+    "G_start": 0.06075,
+    "G_end": 0.1609,
+    "growth_per_s": 1.002,
+    "made_on_the_way_per_s": 0.357,
+    "carried_in_per_s": 0.6448,
+    "stayed_share": 0.9369,
+    "stayed_change_per_s": 0.05199,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.0008345,
+      "G_start": 12.9,
+      "G_end": 5.913
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.06229,
+      "G_start": 1.284,
+      "G_end": 1.872
+     }
+    }
+   },
+   "deep_far": {
+    "G_start": 0.1432,
+    "G_end": 0.4132,
+    "growth_per_s": 2.7,
+    "made_on_the_way_per_s": 1.883,
+    "carried_in_per_s": 0.8166,
+    "stayed_share": 0.9024,
+    "stayed_change_per_s": 1.54,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 6.27e-05,
+      "G_start": 11.11,
+      "G_end": 5.504
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.09756,
+      "G_start": 1.244,
+      "G_end": 1.753
+     }
+    }
+   },
+   "under": {
+    "G_start": 0.06218,
+    "G_end": 0.0871,
+    "growth_per_s": 0.2492,
+    "made_on_the_way_per_s": 0.4994,
+    "carried_in_per_s": -0.2502,
+    "stayed_share": 0.9089,
+    "stayed_change_per_s": 0.4877,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.09105,
+      "G_start": 0.05196,
+      "G_end": 0.1135
+     }
+    }
+   },
+   "behind": {
+    "G_start": 0.004697,
+    "G_end": 0.01185,
+    "growth_per_s": 0.07153,
+    "made_on_the_way_per_s": 0.07382,
+    "carried_in_per_s": -0.002296,
+    "stayed_share": 0.9851,
+    "stayed_change_per_s": 0.07433,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.01495,
+      "G_start": -0.009462,
+      "G_end": -0.005393
+     }
+    }
+   },
+   "all_oil_below_50_mm_not_from_a_surface": {
+    "change_per_s": 1.588,
+    "n": 223216
+   }
+  },
+  "stored_095": {
+   "from_s": 0.9501,
+   "to_s": 1.0,
+   "between": {
+    "G_start": 6.411,
+    "G_end": 6.474,
+    "growth_per_s": 1.264,
+    "made_on_the_way_per_s": -2.417,
+    "carried_in_per_s": 3.681,
+    "stayed_share": 0.8897,
+    "stayed_change_per_s": -1.438,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.02667,
+      "G_start": 23.04,
+      "G_end": 20.18
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.08363,
+      "G_start": 6.21,
+      "G_end": 6.444
+     }
+    }
+   },
+   "deep": {
+    "G_start": 2.241,
+    "G_end": 2.361,
+    "growth_per_s": 2.412,
+    "made_on_the_way_per_s": 0.5718,
+    "carried_in_per_s": 1.84,
+    "stayed_share": 0.9738,
+    "stayed_change_per_s": 0.8649,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.007817,
+      "G_start": 26.4,
+      "G_end": 24.27
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 1.38e-05,
+      "G_start": 8.361,
+      "G_end": 8.614
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.01835,
+      "G_start": 5.198,
+      "G_end": 5.371
+     }
+    }
+   },
+   "deep_rim": {
+    "G_start": 2.137,
+    "G_end": 2.272,
+    "growth_per_s": 2.713,
+    "made_on_the_way_per_s": 2.431,
+    "carried_in_per_s": 0.2818,
+    "stayed_share": 0.9485,
+    "stayed_change_per_s": 2.611,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.0008016,
+      "G_start": 14.06,
+      "G_end": 10.43
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 3.91e-05,
+      "G_start": 8.361,
+      "G_end": 8.614
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.0507,
+      "G_start": 4.837,
+      "G_end": 4.849
+     }
+    }
+   },
+   "deep_floor": {
+    "G_start": 2.118,
+    "G_end": 2.259,
+    "growth_per_s": 2.815,
+    "made_on_the_way_per_s": -0.3846,
+    "carried_in_per_s": 3.2,
+    "stayed_share": 0.9406,
+    "stayed_change_per_s": 0.2664,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.01738,
+      "G_start": 26.85,
+      "G_end": 24.64
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.04206,
+      "G_start": 4.718,
+      "G_end": 4.877
+     }
+    }
+   },
+   "deep_far": {
+    "G_start": 2.66,
+    "G_end": 2.714,
+    "growth_per_s": 1.068,
+    "made_on_the_way_per_s": -0.558,
+    "carried_in_per_s": 1.626,
+    "stayed_share": 0.9144,
+    "stayed_change_per_s": -0.1396,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.007572,
+      "G_start": 18.37,
+      "G_end": 16.0
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.07807,
+      "G_start": 5.74,
+      "G_end": 5.695
+     }
+    }
+   },
+   "under": {
+    "G_start": 0.9013,
+    "G_end": 0.984,
+    "growth_per_s": 1.657,
+    "made_on_the_way_per_s": 1.646,
+    "carried_in_per_s": 0.01067,
+    "stayed_share": 0.9635,
+    "stayed_change_per_s": 1.607,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.0365,
+      "G_start": 1.975,
+      "G_end": 2.108
+     }
+    }
+   },
+   "behind": {
+    "G_start": 0.7955,
+    "G_end": 0.9251,
+    "growth_per_s": 2.597,
+    "made_on_the_way_per_s": 1.408,
+    "carried_in_per_s": 1.189,
+    "stayed_share": 0.9715,
+    "stayed_change_per_s": 1.39,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.02849,
+      "G_start": 3.106,
+      "G_end": 3.208
+     }
+    }
+   },
+   "all_oil_below_50_mm_not_from_a_surface": {
+    "change_per_s": 2.109,
+    "n": 215148
+   }
+  },
+  "noshift_095": {
+   "from_s": 0.9501,
+   "to_s": 1.0,
+   "between": {
+    "G_start": 6.411,
+    "G_end": 6.585,
+    "growth_per_s": 3.488,
+    "made_on_the_way_per_s": -0.4378,
+    "carried_in_per_s": 3.926,
+    "stayed_share": 0.8903,
+    "stayed_change_per_s": -0.2613,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.02688,
+      "G_start": 23.23,
+      "G_end": 22.67
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.08281,
+      "G_start": 6.217,
+      "G_end": 6.277
+     }
+    }
+   },
+   "deep": {
+    "G_start": 2.241,
+    "G_end": 2.321,
+    "growth_per_s": 1.618,
+    "made_on_the_way_per_s": -0.3252,
+    "carried_in_per_s": 1.943,
+    "stayed_share": 0.9736,
+    "stayed_change_per_s": -0.1071,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.007952,
+      "G_start": 26.57,
+      "G_end": 25.16
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 1.379e-05,
+      "G_start": 9.32,
+      "G_end": -12.78
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.01841,
+      "G_start": 5.181,
+      "G_end": 5.209
+     }
+    }
+   },
+   "deep_rim": {
+    "G_start": 2.137,
+    "G_end": 2.143,
+    "growth_per_s": 0.119,
+    "made_on_the_way_per_s": -0.2538,
+    "carried_in_per_s": 0.3728,
+    "stayed_share": 0.9474,
+    "stayed_change_per_s": -0.01295,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.001015,
+      "G_start": 15.11,
+      "G_end": 4.273
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 3.905e-05,
+      "G_start": 9.32,
+      "G_end": -12.78
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.05153,
+      "G_start": 4.786,
+      "G_end": 4.782
+     }
+    }
+   },
+   "deep_floor": {
+    "G_start": 2.118,
+    "G_end": 2.257,
+    "growth_per_s": 2.781,
+    "made_on_the_way_per_s": -0.5551,
+    "carried_in_per_s": 3.336,
+    "stayed_share": 0.9409,
+    "stayed_change_per_s": -0.2422,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.0175,
+      "G_start": 27.13,
+      "G_end": 26.12
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.04157,
+      "G_start": 4.743,
+      "G_end": 4.773
+     }
+    }
+   },
+   "deep_far": {
+    "G_start": 2.66,
+    "G_end": 2.745,
+    "growth_per_s": 1.707,
+    "made_on_the_way_per_s": 0.02183,
+    "carried_in_per_s": 1.686,
+    "stayed_share": 0.9149,
+    "stayed_change_per_s": 0.01299,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.007635,
+      "G_start": 18.42,
+      "G_end": 18.35
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.07744,
+      "G_start": 5.758,
+      "G_end": 5.771
+     }
+    }
+   },
+   "under": {
+    "G_start": 0.9013,
+    "G_end": 0.8982,
+    "growth_per_s": -0.06139,
+    "made_on_the_way_per_s": -0.03043,
+    "carried_in_per_s": -0.03095,
+    "stayed_share": 0.9624,
+    "stayed_change_per_s": -0.02566,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.03761,
+      "G_start": 1.938,
+      "G_end": 1.93
+     }
+    }
+   },
+   "behind": {
+    "G_start": 0.7955,
+    "G_end": 0.8595,
+    "growth_per_s": 1.284,
+    "made_on_the_way_per_s": 0.07501,
+    "carried_in_per_s": 1.209,
+    "stayed_share": 0.9713,
+    "stayed_change_per_s": 0.08319,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.02865,
+      "G_start": 3.128,
+      "G_end": 3.118
+     }
+    }
+   },
+   "all_oil_below_50_mm_not_from_a_surface": {
+    "change_per_s": -0.2144,
+    "n": 215301
+   }
+  },
+  "nodiff_095": {
+   "from_s": 0.9501,
+   "to_s": 1.0,
+   "between": {
+    "G_start": 6.411,
+    "G_end": 6.478,
+    "growth_per_s": 1.328,
+    "made_on_the_way_per_s": -2.346,
+    "carried_in_per_s": 3.674,
+    "stayed_share": 0.8896,
+    "stayed_change_per_s": -1.387,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.02664,
+      "G_start": 23.04,
+      "G_end": 20.21
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.08379,
+      "G_start": 6.208,
+      "G_end": 6.445
+     }
+    }
+   },
+   "deep": {
+    "G_start": 2.241,
+    "G_end": 2.361,
+    "growth_per_s": 2.421,
+    "made_on_the_way_per_s": 0.5962,
+    "carried_in_per_s": 1.825,
+    "stayed_share": 0.9738,
+    "stayed_change_per_s": 0.8793,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.007824,
+      "G_start": 26.29,
+      "G_end": 24.22
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 1.38e-05,
+      "G_start": 8.361,
+      "G_end": 8.424
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.01841,
+      "G_start": 5.197,
+      "G_end": 5.37
+     }
+    }
+   },
+   "deep_rim": {
+    "G_start": 2.137,
+    "G_end": 2.271,
+    "growth_per_s": 2.679,
+    "made_on_the_way_per_s": 2.426,
+    "carried_in_per_s": 0.2525,
+    "stayed_share": 0.948,
+    "stayed_change_per_s": 2.606,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.0008017,
+      "G_start": 14.06,
+      "G_end": 10.44
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 3.911e-05,
+      "G_start": 8.361,
+      "G_end": 8.424
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.05112,
+      "G_start": 4.813,
+      "G_end": 4.826
+     }
+    }
+   },
+   "deep_floor": {
+    "G_start": 2.118,
+    "G_end": 2.261,
+    "growth_per_s": 2.862,
+    "made_on_the_way_per_s": -0.3233,
+    "carried_in_per_s": 3.185,
+    "stayed_share": 0.9404,
+    "stayed_change_per_s": 0.3038,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.0174,
+      "G_start": 26.74,
+      "G_end": 24.6
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.04216,
+      "G_start": 4.715,
+      "G_end": 4.875
+     }
+    }
+   },
+   "deep_far": {
+    "G_start": 2.66,
+    "G_end": 2.714,
+    "growth_per_s": 1.073,
+    "made_on_the_way_per_s": -0.56,
+    "carried_in_per_s": 1.633,
+    "stayed_share": 0.9142,
+    "stayed_change_per_s": -0.1389,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.007572,
+      "G_start": 18.37,
+      "G_end": 15.98
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.0782,
+      "G_start": 5.735,
+      "G_end": 5.69
+     }
+    }
+   },
+   "under": {
+    "G_start": 0.9013,
+    "G_end": 0.9817,
+    "growth_per_s": 1.613,
+    "made_on_the_way_per_s": 1.65,
+    "carried_in_per_s": -0.03745,
+    "stayed_share": 0.9632,
+    "stayed_change_per_s": 1.61,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.03684,
+      "G_start": 1.954,
+      "G_end": 2.089
+     }
+    }
+   },
+   "behind": {
+    "G_start": 0.7955,
+    "G_end": 0.9244,
+    "growth_per_s": 2.583,
+    "made_on_the_way_per_s": 1.393,
+    "carried_in_per_s": 1.19,
+    "stayed_share": 0.9716,
+    "stayed_change_per_s": 1.374,
+    "came_from": {
+     "near_a_free_surface": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "by_the_disk": {
+      "share_of_the_oil": 0.0,
+      "G_start": null,
+      "G_end": null
+     },
+     "elsewhere_in_the_bath": {
+      "share_of_the_oil": 0.02844,
+      "G_start": 3.111,
+      "G_end": 3.214
+     }
+    }
+   },
+   "all_oil_below_50_mm_not_from_a_surface": {
+    "change_per_s": 2.113,
+    "n": 215147
+   }
+  }
+ }
+}

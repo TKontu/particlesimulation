@@ -18,6 +18,23 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r26-m1-090-density-drift">
+      <small><time datetime="2026-12-14">14 Dec 2026</time> · Result · <a href="#r26-m1-090-density-drift">Entry link</a></small>
+      <h2>The thinning bath has two sources: particle shifting, and oil folded in from above (M1-090)</h2>
+      <p>What changed since <a href="#r26-m1-089-bath-reference">the thinning bath was found</a>: for single steps of the stored 2&nbsp;mm run it was worked out what each term of the solver does to the spacing of the particles. Then the run went on from 0.30 and 0.95&nbsp;s with shifting off and with density diffusion off.</p>
+      <p><strong>Shifting is the only term that makes oil under the surface thinner, by 2.1&nbsp;% per second below 50&nbsp;mm. But switching it off did not stop the loss within 0.2&nbsp;s, so by the rules set before the runs no firm word is given.</strong></p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/29f642c34cf4d4d58dda496ddeeec2f2f285ea6d/validation/runs/M1-090/drift.png" alt="Left: between disk and tank the gap grows to 3.3 % by 0.50 s in the stored run and to 2.8 % with shifting off; with density diffusion off it lies on the stored run. Middle: in the whole deep bath from 0.95 s the three runs stay close. Right: of all terms only shifting makes the oil below 50 mm thinner" style="max-width:100%;width:720px">
+      <ul>
+        <li><strong>Where:</strong> shifting thins the oil around the dipped disk. The flow carries it in front of the tank, where the bath is thinnest.</li>
+        <li><strong>Second source:</strong> thin oil comes down from above 50&nbsp;mm, part of it from the splash. Between disk and tank the loss from 0.40 to 0.50&nbsp;s was as fast without shifting (15.2 against 15.3&nbsp;% per second). How much of this oil shifting had thinned earlier cannot be told.</li>
+        <li><strong>No cause:</strong> density diffusion, the time step and the suction floor.</li>
+        <li><strong>The planned cure does not fit as published:</strong> worked out on the stored oil, the two density terms after Sun et al. 2019 would close about a seventh of what shifting opens; the first of them alone nearly all. This is an estimate, not a run, and the terms were read in a later paper.</li>
+      </ul>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/29f642c34cf4d4d58dda496ddeeec2f2f285ea6d/validation/runs/M1-090/where.png" alt="Cut as wide as the disk. Top: shifting moves oil apart along the dipped rim and in the wave behind it. Bottom: the thin oil lies along the rim and above all in front of the tank" style="max-width:100%;width:720px">
+      <p>LLM-built, not expert-reviewed, nothing compared with a measurement. Nothing in the solver was changed. The runs are at 376c090.</p>
+      <p><strong>Next, proposed:</strong> change M1-083 so that the density follows the shift first, and test it on a disk turning wholly under oil in a closed box. Then a small case for oil folding into a bath. The runs of 3 to 5&nbsp;s (M1-035) stay blocked.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/29f642c34cf4d4d58dda496ddeeec2f2f285ea6d/validation/runs/M1-090/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/29f642c34cf4d4d58dda496ddeeec2f2f285ea6d/validation/runs/M1-090/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/29f642c34cf4d4d58dda496ddeeec2f2f285ea6d/validation/runs/M1-090/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/29f642c34cf4d4d58dda496ddeeec2f2f285ea6d/validation/runs/M1-090/source.json">where the thin oil came from</a>, <a href="https://github.com/TKontu/particlesimulation/blob/29f642c34cf4d4d58dda496ddeeec2f2f285ea6d/validation/runs/M1-090/cure.json">candidate terms</a>.</p>
+    </article>
     <article id="r26-m1-087-wall-weight">
       <small><time datetime="2026-12-14">14 Dec 2026</time> · Solver option, default off, small checks · <a href="#r26-m1-087-wall-weight">Entry link</a></small>
       <h2>Walls without wall particles, second try (M1-087): still water and the ring pass, the jet does not</h2>
