@@ -97,12 +97,23 @@ AGENT = NAMES["agent"]
 TAB_LABEL = NAMES["agent"]
 LANE_PREFIX = NAMES["lane_prefix"]
 BRANCH = CONFIG.get("project", {}).get("default_branch", "main")
-# Unattended sessions cannot answer approval dialogs; `auto` lets the round run. Set
-# [supervisor] permission_mode in .agent/config.toml to choose another mode.
+# Unattended sessions cannot answer approval dialogs; `auto` (claude) or
+# `--dangerously-skip-permissions` (agy) lets the round run. Set [supervisor] agent /
+# permission_mode in .agent/config.toml to choose another agent or mode.
+AGENT_KINDS = ("claude", "agy")
+DEFAULT_AGENT_KIND = str(CONFIG.get("supervisor", {}).get("agent") or "claude")
 PERMISSION_ARGS = (
     "--permission-mode", CONFIG.get("supervisor", {}).get("permission_mode", "auto"),
 )  # fmt: skip
+AGY_PERMISSION_ARGS = tuple(
+    CONFIG.get("supervisor", {}).get("agy_args") or ("--dangerously-skip-permissions",)
+)
 PROJECT_LOGS = Path.home() / ".claude" / "projects" / re.sub(r"[/.]", "-", str(ROOT))
+AGY_BRAIN = Path.home() / ".gemini" / "antigravity-cli" / "brain"
+
+
+def default_permission_args(kind: str) -> tuple[str, ...]:
+    return AGY_PERMISSION_ARGS if kind == "agy" else PERMISSION_ARGS
 LIMIT_RE = re.compile(r"usage limit|limit reached|out of (extra )?usage|rate.limited", re.I)
 SELF = Path(__file__).resolve()
 LANES = SELF.with_name("lanes.py")
@@ -481,12 +492,26 @@ class Herdr:
         )  # fmt: skip
         return made["tab"]["tab_id"], made["root_pane"]["pane_id"]
 
-    def start(self, pane: str, session: str, round_no: int, extra: Sequence[str]) -> None:
-        self._json(
-            "agent", "start", AGENT, "--kind", "claude", "--pane", pane, "--timeout", "120000",
-            "--", "--session-id", session, "-n", f"round-{round_no}", *extra,
-            timeout=150,
-        )  # fmt: skip
+    def start(
+        self,
+        pane: str,
+        session: str,
+        round_no: int,
+        extra: Sequence[str],
+        kind: str = "claude",
+    ) -> None:
+        if kind == "agy":
+            self._json(
+                "agent", "start", AGENT, "--kind", "agy", "--pane", pane, "--timeout", "120000",
+                "--", *extra,
+                timeout=150,
+            )  # fmt: skip
+        else:
+            self._json(
+                "agent", "start", AGENT, "--kind", "claude", "--pane", pane, "--timeout", "120000",
+                "--", "--session-id", session, "-n", f"round-{round_no}", *extra,
+                timeout=150,
+            )  # fmt: skip
 
     def prompt(self, text: str) -> tuple[int, str]:
         return self.run(["herdr", "agent", "prompt", AGENT, text], 60)
@@ -521,7 +546,15 @@ def fingerprint(run: Run = _run) -> str | None:
     return json.dumps([sha, sorted(prs.split()), manifests])
 
 
-def newest_activity(session: str, floor: float) -> float:
+def newest_activity(session: str, floor: float, kind: str = "claude") -> float:
+    if kind == "agy":
+        if not session:
+            return floor
+        logs = AGY_BRAIN / session / ".system_generated" / "logs"
+        paths = [logs / "transcript.jsonl", logs / "transcript_full.jsonl"]
+        if logs.is_dir():
+            paths.extend(logs.glob("**/*.jsonl"))
+        return max([floor, *(p.stat().st_mtime for p in paths if p.exists())])
     base = PROJECT_LOGS
     paths = [base / f"{session}.jsonl", *(base / session / "subagents").glob("**/*.jsonl")]
     return max([floor, *(p.stat().st_mtime for p in paths if p.exists())])
@@ -539,9 +572,13 @@ class Supervisor:
         extra: Sequence[str],
         herdr: Herdr | None = None,
         prompt: str = ROUND_PROMPT,
+        kind: str = DEFAULT_AGENT_KIND,
     ) -> None:
         self.prompt = prompt
-        self.cfg, self.extra, self.herdr = cfg, (*PERMISSION_ARGS, *extra), herdr or Herdr()
+        self.kind = kind
+        self.cfg = cfg
+        self.extra = (*default_permission_args(kind), *extra)
+        self.herdr = herdr or Herdr()
         self.t = Tracker()
         self.tab = ""
         self.session = ""
@@ -561,7 +598,7 @@ class Supervisor:
         others = [
             a.get("name") or a.get("pane_id")
             for a in self.herdr.agents()
-            if a.get("agent") == "claude"
+            if a.get("agent") in AGENT_KINDS
             and a.get("cwd") == str(ROOT)
             and a.get("name") != AGENT
             and a.get("pane_id") != os.environ.get("HERDR_PANE_ID")
@@ -569,7 +606,7 @@ class Supervisor:
             and not is_manager(a, CONFIG, NAMES)
         ]
         if others and not allow_other:
-            sys.exit(f"refusing: other Claude sessions are working in {ROOT}: {others}")
+            sys.exit(f"refusing: other agent sessions are working in {ROOT}: {others}")
 
     def begin_round(self, round_no: int) -> None:
         (STATE / "complete.json").unlink(missing_ok=True)
@@ -580,7 +617,7 @@ class Supervisor:
         _dump(
             STATE / "current.json",
             {"round": round_no, "session": self.session, "tab": self.tab, "started": now,
-             "main_at_start": sha},
+             "main_at_start": sha, "agent_kind": self.kind},
         )  # fmt: skip
         keep = dataclasses.asdict(self.t)
         keep.update(
@@ -589,7 +626,15 @@ class Supervisor:
         )  # fmt: skip
         self.t = Tracker(**keep)
         time.sleep(2)  # the new tab's shell must reach its prompt
-        self.herdr.start(pane, self.session, round_no, self.extra)
+        self.herdr.start(pane, self.session, round_no, self.extra, kind=self.kind)
+        if self.kind == "agy":
+            agent = self.herdr.agent()
+            conv = ((agent or {}).get("agent_session") or {}).get("value")
+            if conv:
+                self.session = str(conv)
+                cur = _load(STATE / "current.json") or {}
+                cur["session"] = self.session
+                _dump(STATE / "current.json", cur)
         text = self.prompt.format(round=round_no, script=SELF, lane_prefix=LANE_PREFIX, lanes=LANES)
         text += harness_rules(CONFIG)
         if self.t.diagnosing:
@@ -609,6 +654,10 @@ class Supervisor:
         if agent.get("cwd") not in (None, str(ROOT)):
             sys.exit(f"refusing: agent {AGENT} belongs to {agent.get('cwd')}; set [supervisor] name")
         self.session, self.tab = cur["session"], cur["tab"]
+        if cur.get("agent_kind") in AGENT_KINDS:
+            self.kind = cur["agent_kind"]
+        elif agent.get("agent") in AGENT_KINDS:
+            self.kind = agent["agent"]
         now = time.time()
         self.t = Tracker(round=cur["round"], started=cur["started"], last_progress=now,
                          main_at_start=cur.get("main_at_start", ""))  # fmt: skip
@@ -630,7 +679,15 @@ class Supervisor:
     def observe(self, now: float) -> Observation:
         agent = self.herdr.agent()
         status = agent.get("agent_status") if agent else None
-        activity = newest_activity(self.session, self.t.started)
+        if self.kind == "agy" and agent is not None:
+            conv = (agent.get("agent_session") or {}).get("value")
+            if conv and conv != self.session:
+                self.session = str(conv)
+                cur = _load(STATE / "current.json") or {}
+                if cur.get("round") == self.t.round:
+                    cur["session"] = self.session
+                    _dump(STATE / "current.json", cur)
+        activity = newest_activity(self.session, self.t.started, self.kind)
         limited = (
             status is not None
             and now - activity >= self.cfg.poll_s * 5
@@ -763,7 +820,7 @@ class Supervisor:
             self.print_last = action.reason
         minutes = int((now - self.t.last_progress) // 60)
         if action.kind in ("nudge_silent", "nudge_progress"):
-            quiet = int((now - newest_activity(self.session, self.t.started)) // 60)
+            quiet = int((now - newest_activity(self.session, self.t.started, self.kind)) // 60)
             text = SILENT_NUDGE if action.kind == "nudge_silent" else PROGRESS_NUDGE
             self.herdr.prompt(text.format(minutes=quiet or minutes, round=self.t.round))
             self.t.nudges += 1
@@ -1301,11 +1358,12 @@ def status() -> int:
     return 0
 
 
-def dry_run(cfg: Config) -> int:
+def dry_run(cfg: Config, kind: str = DEFAULT_AGENT_KIND) -> int:
     """Show the policy and the read-only preconditions; start and change nothing."""
-    print(f"root={ROOT}\nstate={STATE}\ntranscripts={PROJECT_LOGS} exists={PROJECT_LOGS.is_dir()}")
+    logs = AGY_BRAIN if kind == "agy" else PROJECT_LOGS
+    print(f"root={ROOT}\nstate={STATE}\ntranscripts={logs} exists={logs.is_dir()}")
     print(f"config={dataclasses.asdict(cfg)}")
-    print(f"claude args={PERMISSION_ARGS}")
+    print(f"agent_kind={kind} args={default_permission_args(kind)}")
     agents = Herdr().agents()
     print("named agents:", [a.get("name") for a in agents if a.get("name")])
     holder = next((a for a in agents if a.get("name") == AGENT), None)
@@ -1331,7 +1389,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     run_p = sub.add_parser("run")
     run_p.add_argument("--dry-run", action="store_true")
     run_p.add_argument("--allow-other", action="store_true")
-    run_p.add_argument("--claude-arg", action="append", default=[])
+    run_p.add_argument("--agent", choices=AGENT_KINDS, default=DEFAULT_AGENT_KIND)
+    run_p.add_argument("--claude-arg", "--agent-arg", dest="agent_arg", action="append", default=[])
     run_p.add_argument("--prompt-file", type=Path, help="trial only: replaces the round prompt")
     run_p.add_argument("--set", action="append", default=[], metavar="KEY=SECONDS")
     for name in ("status", "stop-after-round", "stop", "clear-halt", "watch"):
@@ -1339,6 +1398,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     sub.add_parser("stop-in").add_argument("duration")
     up_p = sub.add_parser("up")
     up_p.add_argument("--for", dest="limit", help="finish the current round, then stop: 8h, 90m")
+    up_p.add_argument("--agent", choices=AGENT_KINDS, default=DEFAULT_AGENT_KIND)
     up_p.add_argument("--prompt-file")
     up_p.add_argument("--allow-other", action="store_true")
     up_p.add_argument("--set", action="append", default=[], metavar="KEY=SECONDS")
@@ -1367,16 +1427,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.cmd == "up":
         if args.limit:
             set_deadline(args.limit)
-        extra = [f"--set={item}" for item in args.set]
+        extra = [f"--agent={args.agent}"]
+        extra += [f"--set={item}" for item in args.set]
         extra += ["--allow-other"] if args.allow_other else []
         return up([*extra, *([f"--prompt-file={args.prompt_file}"] if args.prompt_file else [])])
     cfg = Config()
     if args.cmd == "run":
         cfg = with_overrides(cfg, args.set)
         if args.dry_run:
-            return dry_run(cfg)
+            return dry_run(cfg, kind=args.agent)
         prompt = args.prompt_file.read_text() if args.prompt_file else ROUND_PROMPT
-        Supervisor(cfg, args.claude_arg, prompt=prompt).run(allow_other=args.allow_other)
+        Supervisor(cfg, args.agent_arg, prompt=prompt, kind=args.agent).run(
+            allow_other=args.allow_other
+        )
         return 0
     if args.cmd == "complete":
         return complete(
