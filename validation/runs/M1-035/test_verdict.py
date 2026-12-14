@@ -229,6 +229,71 @@ class OneRun(unittest.TestCase):
         self.assertIn("192 mL have not crossed", r["reasons"][0])
 
 
+def with_removed(r, pieces, collected=True):
+    """Puts removed oil in a made-up record: pieces = [(from_s, particles per s), ...]."""
+    c = r["scene"]["circulation"]
+    count = lambda t: sum(rate * max(0.0, t - a) for a, rate in pieces)
+    for row in c["series"]:
+        row[3] -= count(row[0])
+    c["excluded_oil"] = dict(series=[[row[0], count(row[0])] for row in c["series"]])
+    c["ledger"]["excluded"] = c["excluded_oil"]["particles"] = count(c["series"][-1][0])
+    return r
+
+
+class RemovedAndCollected(unittest.TestCase):
+    """2 mm: 885 x 8e-9 = 7.08e-6 kg each. 160 mL/s = 20 000 particles/s = 0.1416 kg/s."""
+    def oil(self, r):
+        return v.judge(r, "r")["removed_and_collected"]
+
+    def test_whole_run_and_window(self):
+        # 100 per s from 0 s and 100 per s more from 2 s: 400 in 3 s, 300 of them from 1 to 3 s. Collected 60 000 and 40 000.
+        r = with_removed(record("base_2mm", 160.0), [(0, 100), (2, 100)])
+        self.assertEqual(v.judge(r, "r")["status"], "counts")
+        o = self.oil(r)
+        for part, t, removed, collected in (("whole_run", (0, 3), 400, 60000), ("steady_window", (1, 3), 300, 40000)):
+            w, T = o[part], t[1] - t[0]
+            self.assertAlmostEqual(w["from_s"], t[0], 9)
+            self.assertAlmostEqual(w["to_s"], t[1], 9)
+            for key, want in (("removed_kg", removed * 7.08e-6), ("collected_kg", collected * 7.08e-6), ("removed_kg_s", removed * 7.08e-6 / T), ("collected_kg_s", collected * 7.08e-6 / T), ("removed_over_collected", removed / collected)):
+                self.assertAlmostEqual(w[key], want, 9, (part, key))
+        text = v.show(run({"r": r}))
+        self.assertIn("removed 0.002832 kg", text)
+        self.assertIn("steady window 1-3 s", text)
+
+    def test_later_window(self):
+        r = with_removed(record("base_2mm", [(2.0, 100.0), (3.0, 150.0), (99.0, 160.0)], end=5.0), [(3.5, 100)])
+        w = self.oil(r)["steady_window"]
+        self.assertAlmostEqual(w["from_s"], 3.0, 9)
+        self.assertAlmostEqual(w["removed_kg"], 150 * 7.08e-6, 9)
+
+    def test_no_steady_window_is_said_and_not_made_up(self):
+        for r in (record("base_2mm", end=1.0), record("base_2mm", halves(20)), record("noreturn_3mm", 160.0)):
+            o = self.oil(with_removed(r, [(0, 100)]))
+            self.assertIsNone(o["steady_window"])
+            self.assertIn("no steady window", o["steady_window_note"])
+            self.assertGreater(o["whole_run"]["removed_kg"], 0)
+            self.assertIn("no steady window", v.show(run({"r": r})))
+
+    def test_a_steady_run_that_does_not_count_keeps_its_window(self):
+        r = with_removed(record("base_2mm", [(1.0, 3000.0), (99, 177.5)]), [(0, 100)])
+        r["scene"]["fluid_inside_bodies_end"][1]["inside"] = 444
+        self.assertEqual(v.judge(r, "r")["status"], "does not count")
+        self.assertAlmostEqual(self.oil(r)["steady_window"]["removed_kg"], 200 * 7.08e-6, 9)
+
+    def test_nothing_collected_is_not_defined(self):
+        r = with_removed(record("base_2mm", 0), [(0, 100)])
+        for part in ("whole_run", "steady_window"):
+            w = self.oil(r)[part]
+            self.assertIsNone(w["removed_over_collected"])
+            self.assertIn("not defined", w["removed_over_collected_note"])
+        self.assertIn("ratio not defined", v.show(run({"r": r})))
+
+    def test_older_record_without_removed_oil(self):
+        self.assertIsNone(self.oil(record("base_2mm"))["whole_run"])
+        self.assertIn("removed oil: not in the record", v.show(run({"r": record("base_2mm")})))
+        self.assertEqual(v.judge(record("base_2mm"), "r")["status"], "counts")
+
+
 class Uncertainty(unittest.TestCase):
     def test_u_num(self):
         self.assertAlmostEqual(v.numerical(170, 176, 178)[0], 6)          # in order, 6 then 4 per mm: 3 x 2
