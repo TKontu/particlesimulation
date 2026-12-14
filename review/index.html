@@ -33,6 +33,24 @@
       <p><strong>Next:</strong> add the weight to the map and repeat still water. For the film we need a decision, for example a guard at the wall. A more exact wall model would probably not help there; that is our reasoning, not a test.</p>
       <p>Records (LLM-built, not expert-reviewed): <a href="https://github.com/TKontu/particlesimulation/blob/8901369e1f2628a7c35bf975c7496d86af0e40f3/validation/runs/M1-080/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/8901369e1f2628a7c35bf975c7496d86af0e40f3/validation/runs/M1-080/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/8901369e1f2628a7c35bf975c7496d86af0e40f3/validation/runs/M1-080/summary.json">summary.json</a>.</p>
     </article>
+    <article id="r26-m1-081-runaway-oil">
+      <small><time datetime="2026-12-14">14 Dec 2026</time> · Result · <a href="#r26-m1-081-runaway-oil">Entry link</a></small>
+      <h2>Runaway oil taken out and counted (M1-081): the 2&nbsp;mm splash run reaches 0.30&nbsp;s</h2>
+      <p>What changed since <a href="#r26-m1-081-first-reading">the first reading</a>: all limits are now read. Oil above 10&nbsp;m/s now leaves the splash case in the step in which it passes that speed, and is counted. Above 1&nbsp;% of the oil the run fails. Settings as in <a href="#r26-m1-073-no-slip-cavitation">M1-073</a>, which stopped at 0.150&nbsp;s. The limits were committed before the run.</p>
+      <p><strong>The run reaches 0.30&nbsp;s with 18 of 344&nbsp;068 particles taken out, 0.005&nbsp;% of the oil. This is not a cure: the cause of the fast oil is still there. The long splash runs (M1-035) stay blocked, because two other limits are missed.</strong></p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/a589776d7026e4694207528f4ca9481cc84b4d1a/validation/runs/M1-081/splash.png" alt="Left: cut through the disk at 300 ms, 2 mm, coloured by speed; a thin broken film rides on the rim. Right: the places where 18 particles passed 10 m/s, nearly all where the rim goes down" style="max-width:100%;width:1000px">
+      <ul>
+        <li><strong>Missed, oil in walls:</strong> up to 1.0 spacing deep (limit 0.5), as before.</li>
+        <li><strong>Missed, enough oil on the disk:</strong> 44&nbsp;% of the rim below the oil level is covered (limit 50&nbsp;%). It was 53&nbsp;% until 0.15&nbsp;s and fell after that, which the shorter runs could not show.</li>
+        <li><strong>Met:</strong> torque 0.129&nbsp;N&nbsp;m (at least 0.10), clumps near the disk, oil at the window, and the state of the bath.</li>
+        <li><strong>When and where oil was taken out:</strong> from 0.150 to 0.293&nbsp;s, one at a time, 17 of 18 on the side of the disk going down. 8 were just inside the disk surface. The rate shows no growth, but 18 are too few to tell.</li>
+        <li><strong>Effect on neighbours and torque:</strong> none that shows.</li>
+        <li><strong>A run of 3 to 5&nbsp;s</strong> would lose about 0.1&nbsp;%, if the flow stays as it is. The 1&nbsp;% rule would not stop it.</li>
+      </ul>
+      <p>The 4&nbsp;mm run, in which no oil gets too fast, is byte for byte the same as before. One run, LLM-built, not expert-reviewed, RTX A2000, run at 376c090. No flow is compared with the measured one.</p>
+      <p><strong>Next:</strong> oil in walls, where the wall map (M1-080) is in work, and why the rim loses its oil after 0.15&nbsp;s. The same run to 1.0&nbsp;s (M1-085) is planned, to tell whether the removal rate grows.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/a589776d7026e4694207528f4ca9481cc84b4d1a/validation/runs/M1-081/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/a589776d7026e4694207528f4ca9481cc84b4d1a/validation/runs/M1-081/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/a589776d7026e4694207528f4ca9481cc84b4d1a/validation/runs/M1-081/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/a589776d7026e4694207528f4ca9481cc84b4d1a/validation/runs/M1-081/history.png">curves over time</a>.</p>
+    </article>
     <article id="r26-m1-081-first-reading">
       <small><time datetime="2026-12-14">14 Dec 2026</time> · Interim, not reviewed · <a href="#r26-m1-081-first-reading">Entry link</a></small>
       <h2>The 2&nbsp;mm splash run reaches 0.30&nbsp;s for the first time (M1-081)</h2>
