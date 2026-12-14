@@ -104,14 +104,14 @@ def summarise_watch(run_dir, pick=1, hydro=None, ring_bounds=None):
 
 # 1. Closed full box (premise 2 + candidate forms)
 box_dirs = {
-    "noshift": RAW / "premise/noshift",
-    "none": RAW / "premise/none",
-    "first_term": RAW / "watch_box_first_term",
-    "both_terms": RAW / "watch_box_both_terms",
+    "noshift": (RAW / "premise/noshift", 5),
+    "none": (RAW / "premise/none", 5),
+    "first_term": (RAW / "watch_box_first_term", 1),
+    "both_terms": (RAW / "watch_box_both_terms", 1),
 }
 box = {}
-for k, d in box_dirs.items():
-    box[k] = summarise_watch(d, pick=5)
+for k, (d, pick) in box_dirs.items():
+    box[k] = summarise_watch(d, pick=pick)
     save_record(f"watch_box_{k}", d / "run.json")
 
 drift_none = box["none"]["inner_gap_drift_pp"]
