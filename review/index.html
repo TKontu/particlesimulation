@@ -18,6 +18,23 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r26-m1-085-splash-to-1-s">
+      <small><time datetime="2026-12-14">14 Dec 2026</time> · Result · <a href="#r26-m1-085-splash-to-1-s">Entry link</a></small>
+      <h2>The 2&nbsp;mm splash run reaches 1.0&nbsp;s (M1-085): the removal of fast oil does not grow</h2>
+      <p>What changed since <a href="#r26-m1-081-runaway-oil">the run to 0.30&nbsp;s</a>: the same run went on from its saved state to 1.0&nbsp;s. First a repeat of the last 0.05&nbsp;s agreed bit for bit. The rules were committed before the run.</p>
+      <p><strong>104 of 344&nbsp;068 particles were taken out by 1.0&nbsp;s, 0.03&nbsp;% of the oil (limit 1&nbsp;%). A run of 3&nbsp;s would reach 0.03 to 0.12&nbsp;%, one of 5&nbsp;s 0.03 to 0.21&nbsp;%.</strong> This is not a cure and not a validation: the cause of the fast oil is still there, and no flow is compared with the measured one.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/fb1fefc339fb1474e361def159ebbb420b725d46/validation/runs/M1-085/history.png" alt="Per 0.1 s: particles taken out, between 5 and 20 without growing; oil counted at the window and returned; below them the oil level, which still moves, the steady torque, and the cover of the dipped rim, below its limit" style="max-width:100%;width:720px">
+      <ul>
+        <li><strong>The rate:</strong> "falling" by the rule, but only just (0.41 times at the end, range 0.17 to 0.99). With another start time the same rule says "cannot be told". Read it as: no sign of growth.</li>
+        <li><strong>Where:</strong> 84 of the 86 particles since 0.30&nbsp;s on the side of the disk going down, most of them just inside its surface.</li>
+        <li><strong>Flow:</strong> steady by the rule, about 0.010&nbsp;kg per 0.1&nbsp;s at the window. <strong>The oil level is not:</strong> behind the tank it still falls by about 1&nbsp;mm per 0.1&nbsp;s.</li>
+        <li><strong>Limits missed:</strong> oil 1.0 spacings deep in a wall (limit 0.5), the dipped rim 38&nbsp;% covered (limit 50&nbsp;%) and, new, the spread of the bath: 4.2&nbsp;% (limit 2&nbsp;%), above the limit since 0.54&nbsp;s and still growing. Its cause was not looked into.</li>
+        <li><strong>Cost:</strong> 6.4 device hours per simulated second, so about 19&nbsp;h for 3&nbsp;s and 32&nbsp;h for 5&nbsp;s.</li>
+      </ul>
+      <p>One run; the figures to 0.30&nbsp;s were known beforehand. Run at 376c090. LLM-built, not expert-reviewed.</p>
+      <p><strong>Next, a decision:</strong> the removed oil no longer speaks against the long splash runs (M1-035), the three missed limits do. Look into the spread of the bath first?</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/fb1fefc339fb1474e361def159ebbb420b725d46/validation/runs/M1-085/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/fb1fefc339fb1474e361def159ebbb420b725d46/validation/runs/M1-085/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/fb1fefc339fb1474e361def159ebbb420b725d46/validation/runs/M1-085/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/fb1fefc339fb1474e361def159ebbb420b725d46/validation/runs/M1-085/resume_check.json">resume check</a>, <a href="https://github.com/TKontu/particlesimulation/blob/fb1fefc339fb1474e361def159ebbb420b725d46/validation/runs/M1-085/splash.png">where the oil was taken out</a>.</p>
+    </article>
     <article id="r26-m1-086-rim-cover">
       <small><time datetime="2026-12-14">14 Dec 2026</time> · Result · <a href="#r26-m1-086-rim-cover">Entry link</a></small>
       <h2>Why the dipped rim loses oil after 0.15&nbsp;s (M1-086): the bath comes away from it</h2>
