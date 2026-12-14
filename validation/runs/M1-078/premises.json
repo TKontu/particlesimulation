@@ -1,0 +1,1383 @@
+{
+ "note": "LLM-built. Host only, stored data of M1-073 both_2mm; no run. Between the stored states the neighbours are not known: 'likely' takes the share of oil near the disk under suction with as many oil and wall neighbours that was outside the region in the states from 0.12 s.",
+ "films_on_the_rest_lattice": {
+  "on_a_wall_1_layers": {
+   "lambda_from_the_bottom": [
+    0.5
+   ],
+   "surface": [
+    true
+   ],
+   "region": [
+    true
+   ]
+  },
+  "on_a_wall_2_layers": {
+   "lambda_from_the_bottom": [
+    0.859,
+    0.5
+   ],
+   "surface": [
+    false,
+    true
+   ],
+   "region": [
+    true,
+    true
+   ]
+  },
+  "on_a_wall_3_layers": {
+   "lambda_from_the_bottom": [
+    1.0,
+    0.859,
+    0.5
+   ],
+   "surface": [
+    false,
+    false,
+    true
+   ],
+   "region": [
+    true,
+    true,
+    true
+   ]
+  },
+  "on_a_wall_4_layers": {
+   "lambda_from_the_bottom": [
+    1.0,
+    1.0,
+    0.859,
+    0.5
+   ],
+   "surface": [
+    false,
+    false,
+    false,
+    true
+   ],
+   "region": [
+    false,
+    true,
+    true,
+    true
+   ]
+  },
+  "on_a_wall_5_layers": {
+   "lambda_from_the_bottom": [
+    1.0,
+    1.0,
+    1.0,
+    0.859,
+    0.5
+   ],
+   "surface": [
+    false,
+    false,
+    false,
+    false,
+    true
+   ],
+   "region": [
+    false,
+    false,
+    true,
+    true,
+    true
+   ]
+  },
+  "on_a_wall_6_layers": {
+   "lambda_from_the_bottom": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    0.859,
+    0.5
+   ],
+   "surface": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    true
+   ],
+   "region": [
+    false,
+    false,
+    false,
+    true,
+    true,
+    true
+   ]
+  },
+  "free_film_1_layer": {
+   "lambda_from_the_bottom": [
+    0.0
+   ],
+   "surface": [
+    true
+   ],
+   "region": [
+    true
+   ]
+  },
+  "free_film_5_layers": {
+   "lambda_from_the_bottom": [
+    0.5,
+    0.859,
+    1.0,
+    0.859,
+    0.5
+   ],
+   "surface": [
+    true,
+    false,
+    false,
+    false,
+    true
+   ],
+   "region": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ },
+ "states": {
+  "state_010": {
+   "t_s": 0.05,
+   "surface_particles": 8420,
+   "all_oil": {
+    "particles": 344068,
+    "in_region": 0.0907,
+    "under_suction": 2314,
+    "switched": 1333,
+    "share_of_suction_switched": 0.763
+   },
+   "bath": {
+    "particles": 176976,
+    "under_suction": 0
+   },
+   "rim_dipped": {
+    "particles": 528,
+    "in_region": 0.0265,
+    "under_suction": 188,
+    "switched": 182,
+    "share_of_suction_switched": 0.966
+   },
+   "rim_above": {
+    "particles": 182,
+    "in_region": 0.945,
+    "under_suction": 106,
+    "switched": 2,
+    "share_of_suction_switched": 0.0273
+   },
+   "within_3_spacings_of_the_disk_above_the_level": {
+    "particles": 226,
+    "in_region": 1.0,
+    "under_suction": 130,
+    "switched": 0,
+    "share_of_suction_switched": -0.0
+   },
+   "in_walls": {
+    "particles": 20,
+    "in_region": 0.3,
+    "under_suction": 12,
+    "switched": 8,
+    "share_of_suction_switched": 0.797
+   },
+   "above_9_m_s": {
+    "particles": 0,
+    "under_suction": 0
+   },
+   "region_other_if_upper_limit_0_8": 0
+  },
+  "state_016": {
+   "t_s": 0.08,
+   "surface_particles": 9429,
+   "all_oil": {
+    "particles": 344068,
+    "in_region": 0.0966,
+    "under_suction": 5462,
+    "switched": 2180,
+    "share_of_suction_switched": 0.37
+   },
+   "bath": {
+    "particles": 176732,
+    "in_region": 0.0,
+    "under_suction": 46,
+    "switched": 46,
+    "share_of_suction_switched": 1.0
+   },
+   "rim_dipped": {
+    "particles": 466,
+    "in_region": 0.526,
+    "under_suction": 189,
+    "switched": 98,
+    "share_of_suction_switched": 0.503
+   },
+   "rim_above": {
+    "particles": 414,
+    "in_region": 0.8,
+    "under_suction": 260,
+    "switched": 41,
+    "share_of_suction_switched": 0.202
+   },
+   "within_3_spacings_of_the_disk_above_the_level": {
+    "particles": 1138,
+    "in_region": 0.938,
+    "under_suction": 709,
+    "switched": 35,
+    "share_of_suction_switched": 0.0824
+   },
+   "in_walls": {
+    "particles": 57,
+    "in_region": 0.965,
+    "under_suction": 50,
+    "switched": 2,
+    "share_of_suction_switched": 0.0687
+   },
+   "above_9_m_s": {
+    "particles": 0,
+    "under_suction": 0
+   },
+   "region_other_if_upper_limit_0_8": 0
+  },
+  "state_020": {
+   "t_s": 0.1,
+   "surface_particles": 10649,
+   "all_oil": {
+    "particles": 344068,
+    "in_region": 0.0998,
+    "under_suction": 5945,
+    "switched": 1581,
+    "share_of_suction_switched": 0.304
+   },
+   "bath": {
+    "particles": 176382,
+    "under_suction": 0
+   },
+   "rim_dipped": {
+    "particles": 408,
+    "in_region": 0.527,
+    "under_suction": 209,
+    "switched": 94,
+    "share_of_suction_switched": 0.555
+   },
+   "rim_above": {
+    "particles": 256,
+    "in_region": 0.969,
+    "under_suction": 199,
+    "switched": 1,
+    "share_of_suction_switched": 0.00179
+   },
+   "within_3_spacings_of_the_disk_above_the_level": {
+    "particles": 603,
+    "in_region": 1.0,
+    "under_suction": 454,
+    "switched": 0,
+    "share_of_suction_switched": -0.0
+   },
+   "in_walls": {
+    "particles": 61,
+    "in_region": 0.951,
+    "under_suction": 57,
+    "switched": 1,
+    "share_of_suction_switched": 0.129
+   },
+   "above_9_m_s": {
+    "particles": 2,
+    "in_region": 1.0,
+    "under_suction": 2,
+    "switched": 0,
+    "share_of_suction_switched": -0.0
+   },
+   "region_other_if_upper_limit_0_8": 1
+  },
+  "state_024": {
+   "t_s": 0.12,
+   "surface_particles": 11728,
+   "all_oil": {
+    "particles": 343965,
+    "in_region": 0.103,
+    "under_suction": 10434,
+    "switched": 4958,
+    "share_of_suction_switched": 0.392
+   },
+   "bath": {
+    "particles": 176190,
+    "in_region": 0.0,
+    "under_suction": 389,
+    "switched": 389,
+    "share_of_suction_switched": 1.0
+   },
+   "rim_dipped": {
+    "particles": 390,
+    "in_region": 0.508,
+    "under_suction": 218,
+    "switched": 110,
+    "share_of_suction_switched": 0.604
+   },
+   "rim_above": {
+    "particles": 275,
+    "in_region": 1.0,
+    "under_suction": 244,
+    "switched": 0,
+    "share_of_suction_switched": -0.0
+   },
+   "within_3_spacings_of_the_disk_above_the_level": {
+    "particles": 485,
+    "in_region": 1.0,
+    "under_suction": 430,
+    "switched": 0,
+    "share_of_suction_switched": -0.0
+   },
+   "in_walls": {
+    "particles": 102,
+    "in_region": 0.941,
+    "under_suction": 95,
+    "switched": 2,
+    "share_of_suction_switched": 0.0137
+   },
+   "above_9_m_s": {
+    "particles": 1,
+    "in_region": 1.0,
+    "under_suction": 1,
+    "switched": 0,
+    "share_of_suction_switched": -0.0
+   },
+   "region_other_if_upper_limit_0_8": 0
+  },
+  "state_026": {
+   "t_s": 0.13,
+   "surface_particles": 11966,
+   "all_oil": {
+    "particles": 343800,
+    "in_region": 0.104,
+    "under_suction": 6720,
+    "switched": 1586,
+    "share_of_suction_switched": 0.306
+   },
+   "bath": {
+    "particles": 176275,
+    "under_suction": 0
+   },
+   "rim_dipped": {
+    "particles": 392,
+    "in_region": 0.393,
+    "under_suction": 205,
+    "switched": 117,
+    "share_of_suction_switched": 0.613
+   },
+   "rim_above": {
+    "particles": 233,
+    "in_region": 1.0,
+    "under_suction": 195,
+    "switched": 0,
+    "share_of_suction_switched": -0.0
+   },
+   "within_3_spacings_of_the_disk_above_the_level": {
+    "particles": 491,
+    "in_region": 1.0,
+    "under_suction": 403,
+    "switched": 0,
+    "share_of_suction_switched": -0.0
+   },
+   "in_walls": {
+    "particles": 98,
+    "in_region": 0.98,
+    "under_suction": 91,
+    "switched": 1,
+    "share_of_suction_switched": 0.00674
+   },
+   "above_9_m_s": {
+    "particles": 2,
+    "in_region": 1.0,
+    "under_suction": 2,
+    "switched": 0,
+    "share_of_suction_switched": -0.0
+   },
+   "region_other_if_upper_limit_0_8": 0
+  },
+  "state_027": {
+   "t_s": 0.135,
+   "surface_particles": 12133,
+   "all_oil": {
+    "particles": 343577,
+    "in_region": 0.106,
+    "under_suction": 16859,
+    "switched": 7546,
+    "share_of_suction_switched": 0.291
+   },
+   "bath": {
+    "particles": 176453,
+    "in_region": 0.0,
+    "under_suction": 577,
+    "switched": 577,
+    "share_of_suction_switched": 1.0
+   },
+   "rim_dipped": {
+    "particles": 391,
+    "in_region": 0.471,
+    "under_suction": 213,
+    "switched": 110,
+    "share_of_suction_switched": 0.553
+   },
+   "rim_above": {
+    "particles": 213,
+    "in_region": 0.995,
+    "under_suction": 198,
+    "switched": 0,
+    "share_of_suction_switched": -0.0
+   },
+   "within_3_spacings_of_the_disk_above_the_level": {
+    "particles": 418,
+    "in_region": 1.0,
+    "under_suction": 372,
+    "switched": 0,
+    "share_of_suction_switched": -0.0
+   },
+   "in_walls": {
+    "particles": 95,
+    "in_region": 0.926,
+    "under_suction": 88,
+    "switched": 5,
+    "share_of_suction_switched": 0.0871
+   },
+   "above_9_m_s": {
+    "particles": 8,
+    "in_region": 1.0,
+    "under_suction": 8,
+    "switched": 0,
+    "share_of_suction_switched": -0.0
+   },
+   "region_other_if_upper_limit_0_8": 0
+  },
+  "state_028": {
+   "t_s": 0.14,
+   "surface_particles": 12286,
+   "all_oil": {
+    "particles": 343355,
+    "in_region": 0.108,
+    "under_suction": 15737,
+    "switched": 7402,
+    "share_of_suction_switched": 0.259
+   },
+   "bath": {
+    "particles": 176911,
+    "in_region": 0.0,
+    "under_suction": 1066,
+    "switched": 1066,
+    "share_of_suction_switched": 1.0
+   },
+   "rim_dipped": {
+    "particles": 390,
+    "in_region": 0.7,
+    "under_suction": 186,
+    "switched": 58,
+    "share_of_suction_switched": 0.389
+   },
+   "rim_above": {
+    "particles": 206,
+    "in_region": 1.0,
+    "under_suction": 180,
+    "switched": 0,
+    "share_of_suction_switched": -0.0
+   },
+   "within_3_spacings_of_the_disk_above_the_level": {
+    "particles": 403,
+    "in_region": 1.0,
+    "under_suction": 337,
+    "switched": 0,
+    "share_of_suction_switched": -0.0
+   },
+   "in_walls": {
+    "particles": 113,
+    "in_region": 0.991,
+    "under_suction": 98,
+    "switched": 0,
+    "share_of_suction_switched": -0.0
+   },
+   "above_9_m_s": {
+    "particles": 9,
+    "in_region": 1.0,
+    "under_suction": 8,
+    "switched": 0,
+    "share_of_suction_switched": -0.0
+   },
+   "region_other_if_upper_limit_0_8": 0
+  },
+  "state_029": {
+   "t_s": 0.145,
+   "surface_particles": 12462,
+   "all_oil": {
+    "particles": 343065,
+    "in_region": 0.109,
+    "under_suction": 8883,
+    "switched": 2301,
+    "share_of_suction_switched": 0.179
+   },
+   "bath": {
+    "particles": 177180,
+    "in_region": 0.0,
+    "under_suction": 34,
+    "switched": 34,
+    "share_of_suction_switched": 1.0
+   },
+   "rim_dipped": {
+    "particles": 355,
+    "in_region": 0.707,
+    "under_suction": 206,
+    "switched": 54,
+    "share_of_suction_switched": 0.352
+   },
+   "rim_above": {
+    "particles": 240,
+    "in_region": 0.992,
+    "under_suction": 199,
+    "switched": 1,
+    "share_of_suction_switched": 0.0089
+   },
+   "within_3_spacings_of_the_disk_above_the_level": {
+    "particles": 423,
+    "in_region": 1.0,
+    "under_suction": 356,
+    "switched": 0,
+    "share_of_suction_switched": -0.0
+   },
+   "in_walls": {
+    "particles": 129,
+    "in_region": 0.977,
+    "under_suction": 117,
+    "switched": 2,
+    "share_of_suction_switched": 0.0057
+   },
+   "above_9_m_s": {
+    "particles": 12,
+    "in_region": 1.0,
+    "under_suction": 12,
+    "switched": 0,
+    "share_of_suction_switched": -0.0
+   },
+   "region_other_if_upper_limit_0_8": 5
+  },
+  "state_999": {
+   "t_s": 0.15,
+   "surface_particles": 12621,
+   "all_oil": {
+    "particles": 342923,
+    "in_region": 0.108,
+    "under_suction": 6252,
+    "switched": 924,
+    "share_of_suction_switched": 0.2
+   },
+   "bath": {
+    "particles": 177161,
+    "in_region": 0.0,
+    "under_suction": 1,
+    "switched": 1,
+    "share_of_suction_switched": 1.0
+   },
+   "rim_dipped": {
+    "particles": 343,
+    "in_region": 0.563,
+    "under_suction": 176,
+    "switched": 72,
+    "share_of_suction_switched": 0.396
+   },
+   "rim_above": {
+    "particles": 264,
+    "in_region": 1.0,
+    "under_suction": 231,
+    "switched": 0,
+    "share_of_suction_switched": -0.0
+   },
+   "within_3_spacings_of_the_disk_above_the_level": {
+    "particles": 490,
+    "in_region": 1.0,
+    "under_suction": 415,
+    "switched": 0,
+    "share_of_suction_switched": -0.0
+   },
+   "in_walls": {
+    "particles": 131,
+    "in_region": 0.969,
+    "under_suction": 118,
+    "switched": 1,
+    "share_of_suction_switched": 0.00791
+   },
+   "above_9_m_s": {
+    "particles": 12,
+    "in_region": 1.0,
+    "under_suction": 11,
+    "switched": 0,
+    "share_of_suction_switched": -0.0
+   },
+   "region_other_if_upper_limit_0_8": 30
+  }
+ },
+ "fast_particles_in_stored_states": [
+  {
+   "id": 130120,
+   "state": "state_029",
+   "pressure_pa": -2930.0,
+   "lam": 0.572,
+   "surface": false,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    -253.0,
+    -134.0,
+    132.0
+   ],
+   "check_replay_m_s2": [
+    -253.0,
+    -134.0,
+    132.0
+   ],
+   "the_switch_would_take_m_s2": [
+    -0.0,
+    -0.0,
+    0.0
+   ]
+  },
+  {
+   "id": 130887,
+   "state": "state_029",
+   "pressure_pa": -2160.0,
+   "lam": 0.55,
+   "surface": true,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    -357.0,
+    -665.0,
+    424.0
+   ],
+   "check_replay_m_s2": [
+    -357.0,
+    -665.0,
+    424.0
+   ],
+   "the_switch_would_take_m_s2": [
+    -0.0,
+    -0.0,
+    0.0
+   ]
+  },
+  {
+   "id": 137503,
+   "state": "state_029",
+   "pressure_pa": -1130.0,
+   "lam": 0.221,
+   "surface": true,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    432.0,
+    252.0,
+    409.0
+   ],
+   "check_replay_m_s2": [
+    432.0,
+    252.0,
+    409.0
+   ],
+   "the_switch_would_take_m_s2": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": 143121,
+   "state": "state_029",
+   "pressure_pa": -1680.0,
+   "lam": 0.55,
+   "surface": true,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    -77.5,
+    -144.0,
+    654.0
+   ],
+   "check_replay_m_s2": [
+    -77.5,
+    -144.0,
+    654.0
+   ],
+   "the_switch_would_take_m_s2": [
+    -0.0,
+    -0.0,
+    0.0
+   ]
+  },
+  {
+   "id": 200167,
+   "state": "state_029",
+   "pressure_pa": -2530.0,
+   "lam": 0.523,
+   "surface": true,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    -64.8,
+    189.0,
+    -1.78
+   ],
+   "check_replay_m_s2": [
+    -64.8,
+    189.0,
+    -1.78
+   ],
+   "the_switch_would_take_m_s2": [
+    -0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "id": 210848,
+   "state": "state_029",
+   "pressure_pa": -2440.0,
+   "lam": 0.602,
+   "surface": false,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    -420.0,
+    -723.0,
+    -359.0
+   ],
+   "check_replay_m_s2": [
+    -420.0,
+    -723.0,
+    -359.0
+   ],
+   "the_switch_would_take_m_s2": [
+    -0.0,
+    -0.0,
+    -0.0
+   ]
+  },
+  {
+   "id": 216586,
+   "state": "state_029",
+   "pressure_pa": -1890.0,
+   "lam": 0.497,
+   "surface": true,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    61.1,
+    -185.0,
+    3.55
+   ],
+   "check_replay_m_s2": [
+    61.1,
+    -185.0,
+    3.55
+   ],
+   "the_switch_would_take_m_s2": [
+    0.0,
+    -0.0,
+    0.0
+   ]
+  },
+  {
+   "id": 217362,
+   "state": "state_029",
+   "pressure_pa": -1860.0,
+   "lam": 0.508,
+   "surface": true,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    -18.8,
+    -118.0,
+    -211.0
+   ],
+   "check_replay_m_s2": [
+    -18.8,
+    -118.0,
+    -211.0
+   ],
+   "the_switch_would_take_m_s2": [
+    -0.0,
+    -0.0,
+    -0.0
+   ]
+  },
+  {
+   "id": 217516,
+   "state": "state_029",
+   "pressure_pa": -2110.0,
+   "lam": 0.00151,
+   "surface": true,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    303.0,
+    -22.1,
+    -202.0
+   ],
+   "check_replay_m_s2": [
+    303.0,
+    -22.1,
+    -202.0
+   ],
+   "the_switch_would_take_m_s2": [
+    0.0,
+    -0.0,
+    -0.0
+   ]
+  },
+  {
+   "id": 217825,
+   "state": "state_029",
+   "pressure_pa": -1930.0,
+   "lam": 0.506,
+   "surface": true,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    -26.2,
+    -98.4,
+    226.0
+   ],
+   "check_replay_m_s2": [
+    -26.2,
+    -98.4,
+    226.0
+   ],
+   "the_switch_would_take_m_s2": [
+    -0.0,
+    -0.0,
+    0.0
+   ]
+  },
+  {
+   "id": 217830,
+   "state": "state_029",
+   "pressure_pa": -6660.0,
+   "lam": 0.00911,
+   "surface": true,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    488.0,
+    -133.0,
+    367.0
+   ],
+   "check_replay_m_s2": [
+    488.0,
+    -133.0,
+    367.0
+   ],
+   "the_switch_would_take_m_s2": [
+    0.0,
+    -0.0,
+    0.0
+   ]
+  },
+  {
+   "id": 222867,
+   "state": "state_029",
+   "pressure_pa": -2310.0,
+   "lam": 0.405,
+   "surface": false,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    -349.0,
+    49.9,
+    -12.7
+   ],
+   "check_replay_m_s2": [
+    -349.0,
+    49.9,
+    -12.7
+   ],
+   "the_switch_would_take_m_s2": [
+    -0.0,
+    -0.0,
+    -0.0
+   ]
+  },
+  {
+   "id": 130120,
+   "state": "state_999",
+   "pressure_pa": -2080.0,
+   "lam": 0.559,
+   "surface": true,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    -67.8,
+    -132.0,
+    92.7
+   ],
+   "check_replay_m_s2": [
+    -64.5,
+    -124.0,
+    87.3
+   ],
+   "the_switch_would_take_m_s2": [
+    -0.0,
+    -0.0,
+    0.0
+   ]
+  },
+  {
+   "id": 130887,
+   "state": "state_999",
+   "pressure_pa": -3840.0,
+   "lam": 0.497,
+   "surface": true,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    -1010.0,
+    721.0,
+    -531.0
+   ],
+   "check_replay_m_s2": [
+    -1000.0,
+    707.0,
+    -542.0
+   ],
+   "the_switch_would_take_m_s2": [
+    -0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "id": 137503,
+   "state": "state_999",
+   "pressure_pa": -13000.0,
+   "lam": 0.00627,
+   "surface": true,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    1930.0,
+    -1140.0,
+    -1220.0
+   ],
+   "check_replay_m_s2": [
+    1930.0,
+    -1140.0,
+    -1190.0
+   ],
+   "the_switch_would_take_m_s2": [
+    0.0,
+    -0.0,
+    -0.0
+   ]
+  },
+  {
+   "id": 143121,
+   "state": "state_999",
+   "pressure_pa": -4410.0,
+   "lam": 0.537,
+   "surface": true,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    -499.0,
+    -1030.0,
+    -1340.0
+   ],
+   "check_replay_m_s2": [
+    -493.0,
+    -1030.0,
+    -1320.0
+   ],
+   "the_switch_would_take_m_s2": [
+    -0.0,
+    -0.0,
+    -0.0
+   ]
+  },
+  {
+   "id": 200167,
+   "state": "state_999",
+   "pressure_pa": -2390.0,
+   "lam": 0.517,
+   "surface": true,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    -126.0,
+    171.0,
+    -3.09
+   ],
+   "check_replay_m_s2": [
+    -124.0,
+    168.0,
+    -3.03
+   ],
+   "the_switch_would_take_m_s2": [
+    -0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "id": 210848,
+   "state": "state_999",
+   "pressure_pa": -2580.0,
+   "lam": 0.547,
+   "surface": true,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    -903.0,
+    253.0,
+    -833.0
+   ],
+   "check_replay_m_s2": [
+    -886.0,
+    250.0,
+    -819.0
+   ],
+   "the_switch_would_take_m_s2": [
+    -0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "id": 216586,
+   "state": "state_999",
+   "pressure_pa": -2330.0,
+   "lam": 0.508,
+   "surface": true,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    126.0,
+    -171.0,
+    3.07
+   ],
+   "check_replay_m_s2": [
+    124.0,
+    -168.0,
+    3.01
+   ],
+   "the_switch_would_take_m_s2": [
+    0.0,
+    -0.0,
+    0.0
+   ]
+  },
+  {
+   "id": 217362,
+   "state": "state_999",
+   "pressure_pa": -2230.0,
+   "lam": 0.534,
+   "surface": false,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    -46.7,
+    -81.7,
+    -37.9
+   ],
+   "check_replay_m_s2": [
+    -49.3,
+    -85.4,
+    -39.1
+   ],
+   "the_switch_would_take_m_s2": [
+    -0.0,
+    -0.0,
+    -0.0
+   ]
+  },
+  {
+   "id": 217516,
+   "state": "state_999",
+   "pressure_pa": 804.0,
+   "lam": 2.65e-18,
+   "surface": true,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    73.3,
+    66.5,
+    -26.7
+   ],
+   "check_replay_m_s2": [
+    73.4,
+    66.3,
+    -26.7
+   ],
+   "the_switch_would_take_m_s2": [
+    -0.0,
+    -0.0,
+    0.0
+   ]
+  },
+  {
+   "id": 217825,
+   "state": "state_999",
+   "pressure_pa": -1430.0,
+   "lam": 0.515,
+   "surface": true,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    -7.24,
+    -3.14,
+    173.0
+   ],
+   "check_replay_m_s2": [
+    -8.22,
+    -3.9,
+    178.0
+   ],
+   "the_switch_would_take_m_s2": [
+    -0.0,
+    -0.0,
+    0.0
+   ]
+  },
+  {
+   "id": 217830,
+   "state": "state_999",
+   "pressure_pa": -21300.0,
+   "lam": 0.000166,
+   "surface": true,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    1120.0,
+    492.0,
+    -524.0
+   ],
+   "check_replay_m_s2": [
+    1110.0,
+    487.0,
+    -526.0
+   ],
+   "the_switch_would_take_m_s2": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "id": 222867,
+   "state": "state_999",
+   "pressure_pa": -2740.0,
+   "lam": 0.424,
+   "surface": false,
+   "in_region": true,
+   "switched": false,
+   "suction_from_oil_m_s2": [
+    -488.0,
+    -454.0,
+    -140.0
+   ],
+   "check_replay_m_s2": [
+    -487.0,
+    -453.0,
+    -140.0
+   ],
+   "the_switch_would_take_m_s2": [
+    -0.0,
+    -0.0,
+    -0.0
+   ]
+  }
+ ],
+ "fast_particles_on_their_path": [
+  {
+   "id": 130120,
+   "most_oil_neighbours": 5,
+   "oil_neighbours_median": 5.0,
+   "steps_without_a_like": 0,
+   "likely_share_of_steps_outside_the_region": 0.0,
+   "work_j_kg": {
+    "suction_oil": 9.59,
+    "suction_wall": 14.3
+   },
+   "likely_size_of_the_work_the_switch_reaches_j_kg": {
+    "suction_oil": 0.0,
+    "suction_wall": 0.0
+   }
+  },
+  {
+   "id": 130887,
+   "most_oil_neighbours": 13,
+   "oil_neighbours_median": 12.0,
+   "steps_without_a_like": 0,
+   "likely_share_of_steps_outside_the_region": 0.0,
+   "work_j_kg": {
+    "suction_oil": 28.8,
+    "suction_wall": 5.86
+   },
+   "likely_size_of_the_work_the_switch_reaches_j_kg": {
+    "suction_oil": 0.0,
+    "suction_wall": 0.0
+   }
+  },
+  {
+   "id": 137503,
+   "most_oil_neighbours": 15,
+   "oil_neighbours_median": 12.0,
+   "steps_without_a_like": 0,
+   "likely_share_of_steps_outside_the_region": 0.0,
+   "work_j_kg": {
+    "suction_oil": 19.4,
+    "suction_wall": -3.66
+   },
+   "likely_size_of_the_work_the_switch_reaches_j_kg": {
+    "suction_oil": 0.0,
+    "suction_wall": 0.0
+   }
+  },
+  {
+   "id": 143121,
+   "most_oil_neighbours": 13,
+   "oil_neighbours_median": 12.0,
+   "steps_without_a_like": 0,
+   "likely_share_of_steps_outside_the_region": 0.0,
+   "work_j_kg": {
+    "suction_oil": 26.3,
+    "suction_wall": -0.639
+   },
+   "likely_size_of_the_work_the_switch_reaches_j_kg": {
+    "suction_oil": 0.0,
+    "suction_wall": 0.0
+   }
+  },
+  {
+   "id": 200167,
+   "most_oil_neighbours": 6,
+   "oil_neighbours_median": 2.0,
+   "steps_without_a_like": 789,
+   "likely_share_of_steps_outside_the_region": 0.0,
+   "work_j_kg": {
+    "suction_oil": -21.3,
+    "suction_wall": 31.7
+   },
+   "likely_size_of_the_work_the_switch_reaches_j_kg": {
+    "suction_oil": 0.0,
+    "suction_wall": 0.0
+   }
+  },
+  {
+   "id": 210848,
+   "most_oil_neighbours": 12,
+   "oil_neighbours_median": 11.0,
+   "steps_without_a_like": 0,
+   "likely_share_of_steps_outside_the_region": 0.0,
+   "work_j_kg": {
+    "suction_oil": 27.0,
+    "suction_wall": 6.83
+   },
+   "likely_size_of_the_work_the_switch_reaches_j_kg": {
+    "suction_oil": 0.0,
+    "suction_wall": 0.0
+   }
+  },
+  {
+   "id": 216586,
+   "most_oil_neighbours": 9,
+   "oil_neighbours_median": 4.0,
+   "steps_without_a_like": 1137,
+   "likely_share_of_steps_outside_the_region": 0.0,
+   "work_j_kg": {
+    "suction_oil": 7.73,
+    "suction_wall": -5.15
+   },
+   "likely_size_of_the_work_the_switch_reaches_j_kg": {
+    "suction_oil": 0.0,
+    "suction_wall": 0.0
+   }
+  },
+  {
+   "id": 217362,
+   "most_oil_neighbours": 13,
+   "oil_neighbours_median": 2.0,
+   "steps_without_a_like": 25,
+   "likely_share_of_steps_outside_the_region": 0.0,
+   "work_j_kg": {
+    "suction_oil": 5.96,
+    "suction_wall": 10.4
+   },
+   "likely_size_of_the_work_the_switch_reaches_j_kg": {
+    "suction_oil": 0.0,
+    "suction_wall": 0.0
+   }
+  },
+  {
+   "id": 217516,
+   "most_oil_neighbours": 7,
+   "oil_neighbours_median": 4.0,
+   "steps_without_a_like": 302,
+   "likely_share_of_steps_outside_the_region": 0.0,
+   "work_j_kg": {
+    "suction_oil": -1.15,
+    "suction_wall": 0.0426
+   },
+   "likely_size_of_the_work_the_switch_reaches_j_kg": {
+    "suction_oil": 0.0,
+    "suction_wall": 0.0
+   }
+  },
+  {
+   "id": 217825,
+   "most_oil_neighbours": 10,
+   "oil_neighbours_median": 2.0,
+   "steps_without_a_like": 0,
+   "likely_share_of_steps_outside_the_region": 0.0,
+   "work_j_kg": {
+    "suction_oil": 5.98,
+    "suction_wall": 11.1
+   },
+   "likely_size_of_the_work_the_switch_reaches_j_kg": {
+    "suction_oil": 0.0,
+    "suction_wall": 0.0
+   }
+  },
+  {
+   "id": 217830,
+   "most_oil_neighbours": 4,
+   "oil_neighbours_median": 4.0,
+   "steps_without_a_like": 371,
+   "likely_share_of_steps_outside_the_region": 0.0,
+   "work_j_kg": {
+    "suction_oil": 12.4,
+    "suction_wall": 0.179
+   },
+   "likely_size_of_the_work_the_switch_reaches_j_kg": {
+    "suction_oil": 0.0,
+    "suction_wall": 0.0
+   }
+  },
+  {
+   "id": 222867,
+   "most_oil_neighbours": 6,
+   "oil_neighbours_median": 5.0,
+   "steps_without_a_like": 0,
+   "likely_share_of_steps_outside_the_region": 0.0,
+   "work_j_kg": {
+    "suction_oil": 11.3,
+    "suction_wall": 3.87
+   },
+   "likely_size_of_the_work_the_switch_reaches_j_kg": {
+    "suction_oil": 0.0,
+    "suction_wall": 0.0
+   }
+  }
+ ]
+}

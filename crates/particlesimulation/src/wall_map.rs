@@ -330,6 +330,7 @@ pub fn check_settings(prm: &WcsphParams) -> Result<(), String> {
     if !prm.exact_wall_map { return Ok(()); }
     let no = |what: &str, why: &str| Err(format!("wcsph.exact_wall_map cannot be combined with {what}: {why}"));
     if prm.scheme_profile.is_some() { return no("scheme_profile", "its walls are wall particles with mirror points"); }
+    if prm.tension_control { return no("tension_control", "its free-surface test needs sums over the wall that are not in the map"); }
     if prm.wall_no_penetration { return no("wall_no_penetration", "the correction searches the nearest wall particle"); }
     if prm.wall_velocity != WallVelocity::Mirror { return no("this wall_velocity", "only mirror has a map form, the others need the velocity or depth of each wall particle"); }
     if prm.wall_pressure != WallPressure::Pair { return no("this wall_pressure", "only pair has a map form, the others need a pressure per wall particle"); }
@@ -538,6 +539,7 @@ mod tests {
                           (WcsphParams { wall_acceleration_pressure: true, ..on.clone() }, "wall_acceleration_pressure"),
                           (WcsphParams { viscosity_form: crate::wcsph::ViscosityForm::MonaghanCentral, ..on.clone() }, "viscosity_form"),
                           (WcsphParams { wall_density_prescribed_velocity: true, wall_density_ghost_within_spacings: 1.0, ..on.clone() }, "wall_density_ghost_within_spacings"),
+                          (WcsphParams { tension_control: true, ..on.clone() }, "tension_control"),
                           (WcsphParams { exact_wall_map: true, ..SchemeProfile::DualsphysicsLike.on(&on) }, "scheme_profile")] {
             let e = validate_run_controls(&p).unwrap_err();
             assert!(e.contains("exact_wall_map") && e.contains(word), "{word}: {e}");
