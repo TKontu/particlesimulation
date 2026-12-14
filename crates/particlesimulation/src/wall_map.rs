@@ -1,8 +1,10 @@
 //! Exact-wall map (M1-080, opt-in `wcsph.exact_wall_map`): walls without wall particles. For each body one grid holds what the wall contributes at a point:
-//! S = integral of W over the wall, G = grad S (points into the wall), L = integral of |W'|/r, M = integral of |W'|, and the distance d to the surface.
+//! S = integral of W over the wall, G = grad S (points into the wall), L = integral of |W'|/r, M = integral of |W'|, the distance d to the surface,
+//! and the six numbers of T_kl = integral of r_k r_l |W'|/r (r from the liquid to the wall point), which carry the weight of the liquid beside the wall (M1-087).
 //! The liquid reads the eight nodes around it (linear interpolation, nodes half a spacing apart) in the body's own frame, so a turning body needs no update.
 //! Form: docs/research/wall-model-comparison.md ("exact-wall map", the idea of the static confinement of SPHinXsys, Apache-2.0; written independently). The
-//! terms are our own pair formulas integrated over the wall ([`wall_rates`]); validation/runs/M1-080/premises.py checks them against fine wall particles.
+//! terms are our own pair formulas integrated over the wall ([`wall_rates`]); validation/runs/M1-080/premises.py checks them against fine wall particles,
+//! validation/runs/M1-087/premises.py the weight. The opt-in guard ([`guard`], `wcsph.wall_map_guard`) puts liquid behind the surface back onto it.
 //!
 //! The wall is sharp and described by convex parts with a sign ([`Part`]): along each ray from a node the stretch inside a part is found exactly and the
 //! kernel is integrated over it in closed form; only the sum over directions is numerical.
@@ -18,8 +20,8 @@ pub const WALL_MAP_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/wall_map.
 
 /// Nodes per spacing. One node per spacing misses the limits of M1-079.
 pub const NODES_PER_SPACING: f64 = 2.0;
-/// Numbers per node: S, G (3), L, M, d.
-pub const FIELDS: usize = 7;
+/// Numbers per node: S, G (3), L, M, d, T (xx, xy, xz, yy, yz, zz).
+pub const FIELDS: usize = 13;
 /// Largest map of one body: 1 GB in single precision.
 pub const MAX_MAP_NODES: u64 = (1u64 << 30) / (FIELDS as u64 * 4);
 const DIRECTIONS: (usize, usize) = (96, 96);
@@ -112,7 +114,14 @@ impl WallShape {
 
 /// What the wall contributes at one point, in SI units.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
-pub struct WallSample { pub s: f64, pub g: [f64; 3], pub l: f64, pub m: f64, pub d: f64 }
+pub struct WallSample { pub s: f64, pub g: [f64; 3], pub l: f64, pub m: f64, pub d: f64,
+    /// T of the module text: xx, xy, xz, yy, yz, zz. The unit tensor where the wall is all around.
+    pub t: [f64; 6] }
+
+/// T b for the six numbers of [`WallSample::t`].
+pub fn times(t: &[f64; 6], b: [f64; 3]) -> [f64; 3] {
+    [t[0] * b[0] + t[1] * b[1] + t[2] * b[2], t[1] * b[0] + t[3] * b[1] + t[4] * b[2], t[2] * b[0] + t[4] * b[1] + t[5] * b[2]]
+}
 
 /// Directions (unit vectors) and weights: Gauss points in the cosine to x, even steps around it.
 fn directions((nc, nf): (usize, usize)) -> Vec<([f64; 3], f64)> {
@@ -135,20 +144,21 @@ fn directions((nc, nf): (usize, usize)) -> Vec<([f64; 3], f64)> {
     v
 }
 
-/// Integrals from 0 to q of the kernel (Wendland C2, alpha = 1, h = 1): W q^2, -W' q^2, -W' q.
-fn radial(q: f64) -> [f64; 3] {
+/// Integrals from 0 to q of the kernel (Wendland C2, alpha = 1, h = 1): W q^2, -W' q^2, -W' q, -W' q^3.
+fn radial(q: f64) -> [f64; 4] {
     let q = q.min(2.0);
     let (q2, q3) = (q * q, q * q * q);
     // W = (1 - q/2)^4 (2 q + 1) = 1 - 5/2 q^2 + 5/2 q^3 - 15/16 q^4 + 1/8 q^5;  -W' = 5 q (1 - q/2)^3 = 5 q - 15/2 q^2 + 15/4 q^3 - 5/8 q^4
     [q3 * (1.0 / 3.0 + q2 * (-0.5 + q * (5.0 / 12.0 + q * (-15.0 / 112.0 + q / 64.0)))),
      q2 * q2 * (1.25 + q * (-1.5 + q * (0.625 - q * 5.0 / 56.0))),
-     q3 * (5.0 / 3.0 + q * (-1.875 + q * (0.75 - q * 5.0 / 48.0)))]
+     q3 * (5.0 / 3.0 + q * (-1.875 + q * (0.75 - q * 5.0 / 48.0))),
+     q2 * q3 * (1.0 + q * (-1.25 + q * (15.0 / 28.0 - q * 5.0 / 64.0)))]
 }
 
 /// The wall's integrals at `p` by rays, lengths in metres (`h`: smoothing length). `rays`: [`directions`].
 fn integrate(parts: &[Part], p: [f64; 3], h: f64, rays: &[([f64; 3], f64)]) -> WallSample {
     let reach = 2.0 * h;
-    let mut sum = [0.0f64; 6];
+    let mut sum = [0.0f64; 12];
     for (e, w) in rays {
         for part in parts {
             let (mut a, mut b) = (0.0f64, reach);
@@ -175,11 +185,13 @@ fn integrate(parts: &[Part], p: [f64; 3], h: f64, rays: &[([f64; 3], f64)]) -> W
             for k in 0..3 { sum[1 + k] += g * e[k]; }
             sum[4] += f * (v[2] - u[2]);
             sum[5] += g;
+            let t = f * (v[3] - u[3]);
+            for (n, (k, l)) in [(0, 0), (0, 1), (0, 2), (1, 1), (1, 2), (2, 2)].into_iter().enumerate() { sum[6 + n] += t * e[k] * e[l]; }
         }
     }
     let a = wendland_alpha(h);
     let (cs, cg, cl) = (a * h.powi(3), a * h * h, a * h);
-    WallSample { s: cs * sum[0], g: [cg * sum[1], cg * sum[2], cg * sum[3]], l: cl * sum[4], m: cg * sum[5], d: 0.0 }
+    WallSample { s: cs * sum[0], g: [cg * sum[1], cg * sum[2], cg * sum[3]], l: cl * sum[4], m: cg * sum[5], d: 0.0, t: std::array::from_fn(|n| cs * sum[6 + n]) }
 }
 
 /// The wall's integrals at `p` without a map (verification and node values); d is held within the support.
@@ -281,21 +293,24 @@ impl WallMap {
         let mut data = Vec::with_capacity(total * FIELDS);
         for (n, (i, t)) in which.iter().enumerate() {
             let v = &values[*i as usize];
-            let mut g = v.g;
+            let (mut g, mut q) = (v.g, v.t);
             if let Some((c, _)) = round {
                 g = [v.g[0] * t[0] as f64, v.g[0] * t[1] as f64, v.g[2]];
                 let z = origin[2] + (n / (dims[0] as usize * dims[1] as usize)) as f64 * step;
-                if dims[2] > 1 && z < c[2] { g[2] = -g[2]; }
+                // T of the stored place turned about the axis; below the middle it is mirrored in z.
+                let ([a, b], [xx, xy, xz, yy, yz, zz]) = (t.map(f64::from), v.t);
+                q = [a * a * xx - 2.0 * a * b * xy + b * b * yy, a * b * (xx - yy) + (a * a - b * b) * xy, a * xz - b * yz, b * b * xx + 2.0 * a * b * xy + a * a * yy, b * xz + a * yz, zz];
+                if dims[2] > 1 && z < c[2] { (g[2], q[2], q[4]) = (-g[2], -q[2], -q[4]); }
             }
-            data.extend([v.s, g[0] * spacing, g[1] * spacing, g[2] * spacing, v.l * spacing * spacing, v.m * spacing, v.d / spacing].map(|x| x as f32));
+            data.extend([v.s, g[0] * spacing, g[1] * spacing, g[2] * spacing, v.l * spacing * spacing, v.m * spacing, v.d / spacing].into_iter().chain(q).map(|x| x as f32));
         }
         Ok(WallMap { group, shape, spacing, origin, step, dims, data })
     }
 
     pub fn bytes(&self) -> u64 { self.data.len() as u64 * 4 }
 
-    /// Host oracle of `map_read` in kernels/wall_map.cu: linear interpolation at `p` in the rest frame; beyond the grid the value at its edge.
-    pub fn read(&self, p: [f64; 3]) -> WallSample {
+    /// First node of the cell around `p` and the place in it, 0 to 1 per axis; beyond the grid the place at its edge.
+    fn cell(&self, p: [f64; 3]) -> ([usize; 3], [f64; 3]) {
         let (mut i, mut f) = ([0usize; 3], [0.0f64; 3]);
         for k in 0..3 {
             let n = self.dims[k];
@@ -304,6 +319,29 @@ impl WallMap {
             i[k] = (q as usize).min(n as usize - 2);
             f[k] = q - i[k] as f64;
         }
+        (i, f)
+    }
+
+    /// Host oracle of `map_distance` in kernels/wall_map.cu: distance and its slope in the same cell, in the rest frame; both without units. The slope is
+    /// that of the interpolated distance, so a step along it lands on the surface that the map shows.
+    pub fn distance(&self, p: [f64; 3]) -> (f64, [f64; 3]) {
+        let (i, f) = self.cell(p);
+        let (nx, ny) = (self.dims[0] as usize, self.dims[1] as usize);
+        let (mut d, mut s) = (0.0, [0.0f64; 3]);
+        for c in 0..8usize {
+            let b = [c & 1, c >> 1 & 1, c >> 2];
+            if (0..3).any(|k| b[k] == 1 && self.dims[k] == 1) { continue; }
+            let w: [f64; 3] = std::array::from_fn(|k| if b[k] == 1 { f[k] } else { 1.0 - f[k] });
+            let v = self.data[FIELDS * ((i[0] + b[0]) + nx * ((i[1] + b[1]) + ny * (i[2] + b[2]))) + 6] as f64;
+            d += w[0] * w[1] * w[2] * v;
+            for k in 0..3 { if self.dims[k] > 1 { s[k] += if b[k] == 1 { v } else { -v } * w[(k + 1) % 3] * w[(k + 2) % 3] * NODES_PER_SPACING; } }
+        }
+        (d, s)
+    }
+
+    /// Host oracle of `map_read` in kernels/wall_map.cu: linear interpolation at `p` in the rest frame; beyond the grid the value at its edge.
+    pub fn read(&self, p: [f64; 3]) -> WallSample {
+        let (i, f) = self.cell(p);
         let (nx, ny) = (self.dims[0] as usize, self.dims[1] as usize);
         let mut v = [0.0f64; FIELDS];
         for c in 0..8usize {
@@ -314,7 +352,7 @@ impl WallMap {
             for (q, v) in v.iter_mut().enumerate() { *v += w * self.data[FIELDS * n + q] as f64; }
         }
         let s = self.spacing;
-        WallSample { s: v[0], g: [v[1] / s, v[2] / s, v[3] / s], l: v[4] / (s * s), m: v[5] / s, d: v[6] * s }
+        WallSample { s: v[0], g: [v[1] / s, v[2] / s, v[3] / s], l: v[4] / (s * s), m: v[5] / s, d: v[6] * s, t: v[7..].try_into().expect("six numbers") }
     }
 }
 
@@ -327,47 +365,98 @@ pub fn build_maps(shapes: &[(u32, WallShape)], spacing: f64, h: f64) -> Result<V
 /// Settings the map cannot serve are refused, not ignored (caller: `wcsph::validate_run_controls`).
 pub fn check_settings(prm: &WcsphParams) -> Result<(), String> {
     use crate::wcsph::{ViscosityForm, WallPressure, WallVelocity};
-    if !prm.exact_wall_map { return Ok(()); }
+    if !prm.exact_wall_map {
+        return if prm.wall_map_guard { Err("wcsph.wall_map_guard needs exact_wall_map: it reads the surface from the map".into()) } else { Ok(()) };
+    }
     let no = |what: &str, why: &str| Err(format!("wcsph.exact_wall_map cannot be combined with {what}: {why}"));
     if prm.scheme_profile.is_some() { return no("scheme_profile", "its walls are wall particles with mirror points"); }
     if prm.tension_control { return no("tension_control", "its free-surface test needs sums over the wall that are not in the map"); }
     if prm.wall_no_penetration { return no("wall_no_penetration", "the correction searches the nearest wall particle"); }
     if prm.wall_velocity != WallVelocity::Mirror { return no("this wall_velocity", "only mirror has a map form, the others need the velocity or depth of each wall particle"); }
     if prm.wall_pressure != WallPressure::Pair { return no("this wall_pressure", "only pair has a map form, the others need a pressure per wall particle"); }
-    if prm.wall_acceleration_pressure { return no("wall_acceleration_pressure", "the weight of the liquid beside the wall is not in the map"); }
     if prm.viscosity_form != ViscosityForm::Morris { return no("this viscosity_form", "only morris has a map form"); }
     if prm.wall_density_ghost_within_spacings > 0.0 { return no("wall_density_ghost_within_spacings", "the rule goes by the distance to each wall particle"); }
     Ok(())
 }
 
-/// Text of a run record's `wall_model` with the map.
-pub const WALL_MODEL: &str = "exact-wall map (M1-080), no wall particles: S, G, L, M and the distance to the wall read from one map per body (nodes half a spacing apart, linear interpolation, sharp wall, body's own frame); p_wall = p_i (weight of the liquid column beside the wall left out), dissipation once along -G/|G|, no-slip mirror friction, density rate 2 rho (u - v_w).G or half of it with wall_density_prescribed_velocity; no guard";
+/// Text of a run record's `wall_model` with the map (the guard has its own block, `wall_map_guard`).
+pub const WALL_MODEL: &str = "exact-wall map (M1-080, weight M1-087), no wall particles: S, G, L, M, T and the distance to the wall read from one map per body (nodes half a spacing apart, linear interpolation, sharp wall, body's own frame); p_wall = p_i + rho (g - a_wall).(r_wall - r_i), a_wall taken at the particle, wall pressure floors act on its mean along G; dissipation once along -G/|G|, no-slip mirror friction, density rate 2 rho (u - v_w).G or half of it with wall_density_prescribed_velocity";
 
 /// A liquid particle as the wall terms see it. `thin`: below `no_suction_below_kernel_sum`.
 #[derive(Debug, Clone, Copy)]
 pub struct Oil { pub u: [f64; 3], pub rho: f64, pub thin: bool }
 
+/// How the wall of a body moves at one liquid particle, and what pulls on the liquid there.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct WallMotion {
+    /// Wall velocity at the particle and angular velocity of the body.
+    pub v: [f64; 3], pub omega: [f64; 3],
+    /// Gravity minus the wall's acceleration at the particle.
+    pub pull: [f64; 3],
+}
+
 /// Host oracle of `ps_wall_map_rates`: (acceleration by pressure and dissipation, acceleration by friction, density rate) of one liquid particle by one body.
-/// `w`: the sample at the particle turned into the global frame; `v_w`, `omega`: wall velocity at the particle and angular velocity of the body.
-/// With p_w = p_i, floored as in `wcsph_rates_impl`:
-///   pressure     -(2 p*/rho) G,  p* = mean of the floored pressures + beta rho c du / 2,  du = 2 (u - v_w).G/|G|  (dissipation once, along the normal)
+/// `w`: the sample at the particle turned into the global frame. `reach`: 2 h.
+/// The wall pressure is p_w(y) = p_i + rho pull.(y - x), y in the wall. Its mean along G is p_m = p_i + rho G.(T pull)/|G|^2 (held within rho |pull| reach).
+/// The floors of `wcsph_rates_impl` act on p_m, not on every wall point; a floored wall has one pressure and no weight along it.
+///   pressure     -(1/rho) [(p_i + p_w + beta rho c du) G + rho T pull],  du = 2 (u - v_w).G/|G|  (dissipation once, along the normal)
 ///   friction     -(4 mu/rho) [L (u - v_w) - omega x G]
-///   density rate 2 rho (u - v_w).G, half with the prescribed wall velocity; - (p_i - p_w)/c M, the pressure jump where the wall pressure is floored
-pub fn wall_rates(prm: &WcsphParams, rho0: f64, c0: f64, oil: &Oil, w: &WallSample, v_w: [f64; 3], omega: [f64; 3]) -> ([f64; 3], [f64; 3], f64) {
+///   density rate 2 rho (u - v_w).G, half with the prescribed wall velocity; - (p_m - p_w)/c M, the pressure jump where the wall pressure is floored
+pub fn wall_rates(prm: &WcsphParams, rho0: f64, c0: f64, reach: f64, oil: &Oil, w: &WallSample, motion: &WallMotion) -> ([f64; 3], [f64; 3], f64) {
     let dot = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-    let (rho, g) = (oil.rho, w.g);
-    let rel: [f64; 3] = std::array::from_fn(|k| oil.u[k] - v_w[k]);
+    let (rho, g, omega) = (oil.rho, w.g, motion.omega);
+    let rel: [f64; 3] = std::array::from_fn(|k| oil.u[k] - motion.v[k]);
     let p = c0 * c0 * (rho - rho0);
-    let pw = if (prm.wall_pressure_non_negative || oil.thin) && p < 0.0 { 0.0 } else { p };
-    let floor = |q: f64| { let q = prm.tensile_pressure_floor_pa.map_or(q, |f| q.max(f)); if oil.thin { q.max(0.0) } else { q } };
     let (into, size) = (dot(rel, g), dot(g, g).sqrt());
+    let weight = times(&w.t, motion.pull);
+    let most = dot(motion.pull, motion.pull).sqrt() * reach;
+    let pm = p + if size > 0.0 { rho * (dot(g, weight) / (size * size)).clamp(-most, most) } else { 0.0 };
+    let pw = if (prm.wall_pressure_non_negative || oil.thin) && pm < 0.0 { 0.0 } else { pm };
+    let floor = |q: f64| { let q = prm.tensile_pressure_floor_pa.map_or(q, |f| q.max(f)); if oil.thin { q.max(0.0) } else { q } };
     let du = if size > 0.0 { 2.0 * into / size } else { 0.0 };
     let beta = if prm.riemann_dissipation_limiter { (3.0 * du.max(0.0) / c0).min(1.0) } else { 1.0 };
-    let ps = 0.5 * (floor(p) + floor(pw)) + 0.5 * beta * rho * c0 * du;
+    let (b, share_w) = if floor(pw) > pm { (floor(pw), 0.0) } else { (p, 1.0) };
+    let ps = floor(p) + b + beta * rho * c0 * du;
     let k = 4.0 * prm.viscosity_pa_s / rho;
     let wg = [omega[1] * g[2] - omega[2] * g[1], omega[2] * g[0] - omega[0] * g[2], omega[0] * g[1] - omega[1] * g[0]];
     let share = if prm.wall_density_prescribed_velocity { 1.0 } else { 2.0 };
-    (g.map(|g| -2.0 * ps / rho * g), std::array::from_fn(|i| -k * (w.l * rel[i] - wg[i])), share * rho * into - (p - pw) / c0 * w.m)
+    (std::array::from_fn(|i| -ps / rho * g[i] - share_w * weight[i]), std::array::from_fn(|i| -k * (w.l * rel[i] - wg[i])), share * rho * into - (pm - pw) / c0 * w.m)
+}
+
+/// Where the guard leaves the liquid: this far in front of the surface of the map [spacings], so that rounding does not leave it behind.
+pub const GUARD_MARGIN: f64 = 1e-5;
+
+/// Host oracle of `ps_wall_map_guard` (M1-087, decision 0016 item 5), all in the rest frame of the body: liquid at `p` behind the surface of the map goes
+/// back to it along the slope of the distance (up to four steps: one on a face, more in an edge). Returns the new place and the unit vector of the way out;
+/// None in front of the surface, and deep in a wall (2 h) where the map shows no way. `rel`: velocity relative to the wall; only its part into the wall is lost.
+pub fn guard(map: &WallMap, p: [f64; 3], rel: [f64; 3]) -> Option<([f64; 3], [f64; 3])> {
+    let mut x = p;
+    for _ in 0..4 {
+        let (d, s) = map.distance(x);
+        let size = s.iter().map(|v| v * v).sum::<f64>().sqrt();
+        if d >= 0.0 || size < 1e-6 { break; }
+        for k in 0..3 { x[k] += (GUARD_MARGIN - d) * map.spacing * s[k] / size; }
+    }
+    let way: [f64; 3] = std::array::from_fn(|k| x[k] - p[k]);
+    let size = way.iter().map(|v| v * v).sum::<f64>().sqrt();
+    if size == 0.0 { return None; }
+    let n = way.map(|v| v / size);
+    let into = (0..3).map(|k| rel[k] * n[k]).sum::<f64>().min(0.0);
+    Some((x, std::array::from_fn(|k| rel[k] - into * n[k])))
+}
+
+/// Sums of the guard on one body since the start.
+#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize)]
+pub struct GuardTotals {
+    /// Times a liquid particle was put back.
+    pub uses: u64,
+    /// Impulse on the body [N s] and its moment about the global origin [N m s], taken where the particle was put.
+    pub impulse_n_s: [f64; 3],
+    pub moment_origin_nm_s: [f64; 3],
+    /// Kinetic energy given to the liquid (negative: lost) [J].
+    pub energy_j: f64,
+    /// Sum of the ways the particles were moved [m].
+    pub moved_m: f64,
 }
 
 /// Force and moment about the global origin on the body from one liquid particle at `x` with mass `mass`: the opposite of [`wall_rates`], the pressure
@@ -448,10 +537,12 @@ mod tests {
                 for k in 0..3 { t.g[k] += v * dw * d[k] / r; }
                 t.l += v * dw / r;
                 t.m += v * dw;
+                for (n, (k, l)) in [(0, 0), (0, 1), (0, 2), (1, 1), (1, 2), (2, 2)].into_iter().enumerate() { t.t[n] += v * dw * d[k] * d[l] / r; }
             }
             let eg = len(std::array::from_fn(|k| w.g[k] - t.g[k])) / G0;
             assert!((w.s - t.s).abs() < 1.5e-3 && eg < 3e-3, "{name} {x:?}: S {} {} G {:?} {:?}", w.s, t.s, w.g, t.g);
             assert!((w.l - t.l).abs() * DP * DP < 3e-3 && (w.m - t.m).abs() * DP < 3e-3, "{name}: L {} {} M {} {}", w.l, t.l, w.m, t.m);
+            for n in 0..6 { assert!((w.t[n] - t.t[n]).abs() < 3e-3, "{name}: T {:?} {:?}", w.t, t.t); }
             assert!((shape.signed_distance(x) - w.d).abs() < 1e-15);
         }
     }
@@ -464,18 +555,18 @@ mod tests {
                               ("box with a window", WallShape::Box { lo: [0.0; 3], hi: [0.04; 3], hole: Some(([0.0, 0.012, 0.01], [0.01, 0.03, 0.03])) }, [0.02; 3])] {
             let map = WallMap::build(0, shape.clone(), DP, H).unwrap();
             assert_eq!(map.data.len(), FIELDS * map.dims.iter().map(|d| *d as usize).product::<usize>());
-            let (mut worst, mut n) = ([0.0f64; 5], 0);
+            let (mut worst, mut n) = ([0.0f64; 6], 0);
             for u in scatter(4000) {
                 let p: [f64; 3] = std::array::from_fn(|k| at[k] + (u[k] - 0.5) * 0.06);
                 let d = shape.signed_distance(p);
                 if d < 0.5 * DP || d > 3.2 * DP { continue; }
                 n += 1;
                 let (a, b) = (map.read(p), exact_sample(&shape, p, H));
-                let e = [(a.s - b.s).abs(), len(std::array::from_fn(|k| a.g[k] - b.g[k])) / G0, (a.l - b.l).abs() * DP * DP, (a.m - b.m).abs() * DP, (a.d - b.d).abs() / DP];
-                for k in 0..5 { worst[k] = worst[k].max(e[k]); }
+                let e = [(a.s - b.s).abs(), len(std::array::from_fn(|k| a.g[k] - b.g[k])) / G0, (a.l - b.l).abs() * DP * DP, (a.m - b.m).abs() * DP, (a.d - b.d).abs() / DP, (0..6).map(|q| (a.t[q] - b.t[q]).abs()).fold(0.0, f64::max)];
+                for k in 0..6 { worst[k] = worst[k].max(e[k]); }
             }
-            println!("{name}: {n} places, worst S, G, L, M, d {worst:.4?}");
-            assert!(n > 300 && worst[0] < 0.02 && worst[1] < 0.10 && worst[2] < 0.06 && worst[3] < 0.06 && worst[4] < 0.2, "{name}: {worst:?}");
+            println!("{name}: {n} places, worst S, G, L, M, d, T {worst:.4?}");
+            assert!(n > 300 && worst[0] < 0.02 && worst[1] < 0.10 && worst[2] < 0.06 && worst[3] < 0.06 && worst[4] < 0.2 && worst[5] < 0.04, "{name}: {worst:?}");
         }
     }
 
@@ -503,7 +594,7 @@ mod tests {
             let v = [-omega[2] * (x[1] + 0.02), omega[2] * (x[0] - 0.01), 0.0];
             let oil = Oil { u: [0.0; 3], rho: 885.0, thin: false };
             for (w, tol) in [(exact_sample(&shape, x, H), 5e-4), (map.read(x), 0.01)] {
-                let (push, f, rate) = wall_rates(&prm, 885.0, 100.0, &oil, &w, v, omega);
+                let (push, f, rate) = wall_rates(&prm, 885.0, 100.0, 2.0 * H, &oil, &w, &WallMotion { v, omega, pull: [0.0; 3] });
                 let full = 2.0 * 885.0 * len(v) * G0;
                 assert!(rate.abs() < tol * full, "density {rate} of {full}");
                 // With the limiter the dissipation is quadratic in the approach.
@@ -511,6 +602,76 @@ mod tests {
                 assert!(f[0] * v[0] + f[1] * v[1] > 0.9 * len(f) * len(v), "friction drags along");
             }
         }
+    }
+
+    /// Oil at rest in a tank: what the liquid side leaves of gravity, the wall's weight term makes up for, at a wall, an edge and a round wall alike; also when
+    /// the wall itself is accelerated and the oil falls with it. Without the weight a quarter of gravity is missing beside a side wall.
+    #[test]
+    fn the_weight_makes_up_for_the_missing_liquid() {
+        let prm = WcsphParams::default();
+        let pull = [0.0, -9.81, 0.0];
+        for (name, shape, x) in sites() {
+            let w = exact_sample(&shape, x, H);
+            // Liquid everywhere but in the wall, hydrostatic, particle pressure 0: -(unit tensor - T) pull, so the wall has to give -T pull.
+            let (push, f, rate) = wall_rates(&prm, 885.0, 100.0, 2.0 * H, &Oil { u: [0.0; 3], rho: 885.0, thin: false }, &w, &WallMotion { pull, ..Default::default() });
+            let mut want = [0.0f64; 3];
+            for (d, v) in fine_walls(&shape, x) { for k in 0..3 { want[k] += v * crate::wcsph::wendland_dw(len(d), H) * d[k] / len(d) * (pull[1] * d[1]); } }
+            assert!(len(std::array::from_fn(|k| push[k] - want[k])) < 0.004 * 9.81, "{name}: {push:?} {want:?}");
+            assert!(len(f) == 0.0 && rate.abs() < 1e-9, "weight alone changes no density");
+        }
+        let side = exact_sample(&WallShape::Outside { lo: [0.0, f64::NEG_INFINITY, f64::NEG_INFINITY], hi: INF3 }, [0.5 * DP, 0.0, 0.0], H);
+        assert!((side.t[3] - 0.265).abs() < 0.002, "a quarter of gravity: {}", side.t[3]);
+    }
+
+    /// The floors act on the mean wall pressure: a floored wall gives its floor times G and nothing along the wall, and the density takes the jump.
+    #[test]
+    fn a_floored_wall_has_no_weight() {
+        let prm = WcsphParams { wall_pressure_non_negative: true, tensile_pressure_floor_pa: Some(0.0), ..Default::default() };
+        let w = exact_sample(&floor(), [0.0, 0.5 * DP, 0.0], H);
+        let rates = |pull, p: f64| wall_rates(&prm, 885.0, 100.0, 2.0 * H, &Oil { u: [0.0; 3], rho: 885.0 + p / 1e4, thin: false }, &w, &WallMotion { pull, ..Default::default() });
+        let (a, _, r) = rates([3.0, 9.81, 0.0], 0.0); // the wall lies above the liquid
+        assert!(len(a) == 0.0 && r > 0.0, "{a:?} {r}");
+        let (a, _, r) = rates([3.0, -9.81, 0.0], 0.0);
+        assert!(a[1] > 0.4 * 9.81 && a[0] < 0.0 && r.abs() < 1e-9, "{a:?} {r}");
+        let (a, _, _) = rates([0.0, -9.81, 0.0], -1e4);
+        assert!(len(a) == 0.0, "far below the floor the weight does not help: {a:?}");
+    }
+
+    /// The guard puts oil on the true surface: on a face exactly, at edges within 0.2 spacings, and takes only the speed into the wall.
+    #[test]
+    fn guard_puts_oil_back_on_the_surface() {
+        let hole = ([0.0, 0.0123, 0.01], [0.01, 0.0301, 0.03]);
+        for (name, shape, at, faces) in [("tank", WallShape::Outside { lo: [0.0; 3], hi: [0.04, 0.03, f64::INFINITY] }, [0.0, 0.03, 0.02], 0.0), ("disk", disk(), [0.01, 0.0003, 0.0425], 0.2),
+                                        ("box with a window", WallShape::Box { lo: [0.0; 3], hi: [0.04; 3], hole: Some(hole) }, [0.0, 0.0123, 0.02], 0.2)] {
+            let map = WallMap::build(0, shape.clone(), DP, H).unwrap();
+            let (mut behind, mut worst, mut left) = (0, 0.0f64, 0.0f64);
+            for (i, u) in scatter(6000).enumerate() {
+                let p: [f64; 3] = std::array::from_fn(|k| at[k] + (u[k] - 0.5) * 4.0 * DP);
+                let d = shape.signed_distance(p);
+                let rel = [0, 1, 2].map(|k| ((i * 37 + k * 101) % 17) as f64 - 8.0);
+                match guard(&map, p, rel) {
+                    None => assert!(d > -0.2 * DP, "{name}: {p:?} stays {d} behind"),
+                    Some((x, v)) => {
+                        assert!(d < 0.2 * DP, "{name}: free oil moved");
+                        behind += 1;
+                        worst = worst.max(-shape.signed_distance(x) / DP);
+                        let way: [f64; 3] = std::array::from_fn(|k| (x[k] - p[k]) / len(std::array::from_fn(|k| x[k] - p[k])));
+                        let part = |q: [f64; 3]| (0..3).map(|k| q[k] * way[k]).sum::<f64>();
+                        assert!((part(v) - part(rel).max(0.0)).abs() < 1e-9 && len(v) <= len(rel) + 1e-9);
+                        assert!((len(std::array::from_fn(|k| v[k] - part(v) * way[k])) - len(std::array::from_fn(|k| rel[k] - part(rel) * way[k]))).abs() < 1e-9, "the speed along the wall stays");
+                        left = left.max(-map.distance(x).0);
+                    }
+                }
+            }
+            println!("{name}: {behind} put back, deepest afterwards {worst}, behind the surface of the map {left}");
+            assert!(behind > 1000 && left < 0.05 && worst <= faces, "{name}: {worst}");
+        }
+        let map = WallMap::build(0, WallShape::Box { lo: [0.0; 3], hi: [0.04; 3], hole: Some(hole) }, DP, H).unwrap();
+        for u in scatter(2000) { // oil on its way through the window
+            let p = [-0.002 + u[0] * 0.01, 0.0133 + u[1] * 0.0158, 0.011 + u[2] * 0.018];
+            assert!(guard(&map, p, [1.0, 0.0, 0.0]).is_none(), "{p:?}");
+        }
+        assert!(guard(&map, [0.02, 0.005, 0.02], [0.0; 3]).is_some() && guard(&map, [0.03, 0.02, 0.02], [0.0; 3]).is_none(), "no way out is shown deep in a wall");
     }
 
     /// Two boxes side by side are one wall: their S and G add up, also at the joint.
@@ -522,6 +683,7 @@ mod tests {
             let p = [(u[0] - 0.5) * 0.01, u[1] * 0.006, (u[2] - 0.5) * 0.01];
             let [l, r, one] = [0, 1, 2].map(|k| maps[k].read(p));
             assert!((l.s + r.s - one.s).abs() < 1e-5);
+            for k in 0..6 { assert!((l.t[k] + r.t[k] - one.t[k]).abs() < 1e-4, "{p:?}"); }
             for k in 0..3 { assert!((l.g[k] + r.g[k] - one.g[k]).abs() < 1e-4 * G0, "{p:?}"); }
         }
     }
@@ -534,9 +696,13 @@ mod tests {
         validate_run_controls(&on).unwrap();
         validate_run_controls(&WcsphParams { riemann_dissipation_limiter: true, particle_shifting: 2.0, no_shift_at_walls: true, density_reset_interval_steps: 5, no_suction_below_kernel_sum: 0.7,
             density_rate_from_new_velocity: true, wall_density_prescribed_velocity: true, wall_dissipation_normal_only: true, ..on.clone() }).unwrap();
+        // The map always holds the wall's acceleration; the option of the wall particles may say so too.
+        validate_run_controls(&WcsphParams { wall_acceleration_pressure: true, ..on.clone() }).unwrap();
+        assert!(!serde_json::to_string(&on).unwrap().contains("wall_map_guard"), "off by default, earlier records keep their text");
+        validate_run_controls(&WcsphParams { wall_map_guard: true, ..on.clone() }).unwrap();
+        assert!(validate_run_controls(&WcsphParams { wall_map_guard: true, ..Default::default() }).unwrap_err().contains("needs exact_wall_map"));
         for (p, word) in [(WcsphParams { wall_no_penetration: true, ..on.clone() }, "wall_no_penetration"), (WcsphParams { wall_velocity: WallVelocity::Extrapolated, ..on.clone() }, "wall_velocity"),
                           (WcsphParams { wall_velocity: WallVelocity::Shepard, ..on.clone() }, "wall_velocity"), (WcsphParams { wall_pressure: WallPressure::Adami, ..on.clone() }, "wall_pressure"),
-                          (WcsphParams { wall_acceleration_pressure: true, ..on.clone() }, "wall_acceleration_pressure"),
                           (WcsphParams { viscosity_form: crate::wcsph::ViscosityForm::MonaghanCentral, ..on.clone() }, "viscosity_form"),
                           (WcsphParams { wall_density_prescribed_velocity: true, wall_density_ghost_within_spacings: 1.0, ..on.clone() }, "wall_density_ghost_within_spacings"),
                           (WcsphParams { tension_control: true, ..on.clone() }, "tension_control"),

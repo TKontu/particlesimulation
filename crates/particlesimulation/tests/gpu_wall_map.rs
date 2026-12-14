@@ -26,7 +26,9 @@ mod gpu {
     const C0: f64 = 60.0;
     const RHO0: f64 = 885.0;
     const MASS: f64 = RHO0 * DP * DP * DP;
-    /// Start of the step: the bodies have turned by 0.8 and 0.28 rad.
+    /// Strong, so that the weight of the liquid beside the walls counts as much as the pressure (M1-087).
+    const GRAVITY: [f64; 3] = [900.0, -2500.0, 400.0];
+    /// Start of the step: the bodies have turned by 0.8 and 0.28 rad and still speed up.
     const T: f64 = 0.02;
 
     /// A corner of a housing (group 0), a turning disk (1) and a block with a window that swings about a far, tilted axis (2); the block touches the disk.
@@ -36,8 +38,8 @@ mod gpu {
              (2, WallShape::Box { lo: [0.052, 0.02, 0.02], hi: [0.07, 0.045, 0.04], hole: Some(([0.052, 0.026, 0.026], [0.06, 0.038, 0.034])) })]
     }
     fn bodies() -> Vec<RotatingBody> {
-        vec![RotatingBody { origin_m: [0.04, 0.03, 0.03], axis: [0.0, 0.0, 1.0], omega_rad_s: 40.0, ramp_s: 0.0 },
-             RotatingBody { origin_m: [0.06, 0.02, 0.03], axis: [0.2, -0.3, 0.9], omega_rad_s: -14.0, ramp_s: 0.0 }]
+        vec![RotatingBody { origin_m: [0.04, 0.03, 0.03], axis: [0.0, 0.0, 1.0], omega_rad_s: 160.0, ramp_s: 0.04 },
+             RotatingBody { origin_m: [0.06, 0.02, 0.03], axis: [0.2, -0.3, 0.9], omega_rad_s: -56.0, ramp_s: 0.04 }]
     }
 
     fn scatter(n: usize, d: usize) -> Vec<f64> { (1..=n).map(|i| ([0.8191725134, 0.6710436067, 0.5497004779][d] * i as f64).fract()).collect() }
@@ -82,27 +84,32 @@ mod gpu {
     fn solver(gpu: &Gpu, oil: &Oil3, prm: &WcsphParams) -> Solver {
         let maps = build_maps(&shapes(), DP, H).unwrap();
         let mut s = Solver::from_particles_with_maps(gpu, &oil.x, &oil.rho, &[], &no_walls(), Domain { min: [-0.02; 3], max: [0.12; 3] }, 0.0, &bodies(), RHO0, derived(1e-6), prm.clone(), maps).unwrap();
-        s.gravity = [0.0; 3];
+        s.gravity = GRAVITY;
         s.set_velocities(gpu, &oil.v).unwrap();
         s.time_s = T;
         s
     }
 
-    /// Samples of every body at a particle in the global frame: (group, sample, wall velocity there, angular velocity).
-    fn samples(maps: &[WallMap], x: [f64; 3]) -> Vec<(u32, WallSample, [f64; 3], [f64; 3])> {
+    /// Samples of every body at a particle in the global frame: (group, sample, motion of the wall there).
+    fn samples(maps: &[WallMap], x: [f64; 3]) -> Vec<(u32, WallSample, WallMotion)> {
         let bodies = bodies();
         maps.iter().map(|m| {
             let b = (m.group as usize).checked_sub(1).map(|k| &bodies[k]);
             let (p, r) = rest(b, x);
             let w = m.read(p);
             let g = std::array::from_fn(|k| (0..3).map(|j| r[k][j] * w.g[j]).sum());
-            (m.group, WallSample { g, ..w }, b.map_or([0.0; 3], |b| b.point_velocity(x, T)), b.map_or([0.0; 3], |b| b.angular_velocity(T)))
+            // R T R^T, column by column.
+            let col = |j: usize| -> [f64; 3] { let c = times(&w.t, r[j]); std::array::from_fn(|k| (0..3).map(|i| r[k][i] * c[i]).sum()) };
+            let c = [col(0), col(1), col(2)];
+            let t = [c[0][0], c[1][0], c[2][0], c[1][1], c[2][1], c[2][2]];
+            let a = b.map_or([0.0; 3], |b| b.point_acceleration(x, T));
+            (m.group, WallSample { g, t, ..w }, WallMotion { v: b.map_or([0.0; 3], |b| b.point_velocity(x, T)), omega: b.map_or([0.0; 3], |b| b.angular_velocity(T)), pull: std::array::from_fn(|k| GRAVITY[k] - a[k]) })
         }).collect()
     }
 
     fn own_sum() -> f64 { kernel_sum_over_rest(&[], &[], MASS, DP.powi(3), H, RHO0) }
     /// Kernel sum over rest of a lonely particle, walls included.
-    fn kernel_sum(w: &[(u32, WallSample, [f64; 3], [f64; 3])]) -> f64 { own_sum() + w.iter().map(|w| w.1.s).sum::<f64>() * RHO0 / MASS / lattice_number_density(DP, H) }
+    fn kernel_sum(w: &[(u32, WallSample, WallMotion)]) -> f64 { own_sum() + w.iter().map(|w| w.1.s).sum::<f64>() * RHO0 / MASS / lattice_number_density(DP, H) }
 
     fn settings() -> Vec<(&'static str, WcsphParams)> {
         let on = WcsphParams { exact_wall_map: true, viscosity_pa_s: 0.1, damping_time_s: 0.0, hydrostatic_init: false, ..Default::default() };
@@ -129,7 +136,7 @@ mod gpu {
                 let mut s = solver(&gpu, &oil, &prm);
                 s.record_loads = true;
                 assert_eq!(s.n_wall(), 0);
-                let acc = s.rates_preview(&gpu).unwrap();
+                let acc: Vec<[f64; 3]> = s.rates_preview(&gpu).unwrap().iter().map(|a| std::array::from_fn(|k| a[k] - GRAVITY[k])).collect();
                 let rate = s.density_rates(&gpu).unwrap();
                 let loads = s.wall_loads_by_body(&gpu).unwrap();
                 let mut want = (vec![[0.0f64; 3]; n], vec![0.0f64; n], [[0.0f64; 6]; 3], 0usize);
@@ -137,8 +144,8 @@ mod gpu {
                     let w = samples(&maps, oil.x[i]);
                     let thin = prm.no_suction_below_kernel_sum > 0.0 && kernel_sum(&w) < prm.no_suction_below_kernel_sum;
                     want.3 += thin as usize;
-                    for (g, w, v, om) in w {
-                        let (push, fr, r) = wall_rates(&prm, RHO0, C0, &Oil { u: oil.v[i], rho: oil.rho[i], thin }, &w, v, om);
+                    for (g, w, motion) in w {
+                        let (push, fr, r) = wall_rates(&prm, RHO0, C0, 2.0 * H, &Oil { u: oil.v[i], rho: oil.rho[i], thin }, &w, &motion);
                         let (f, m) = wall_load(oil.x[i], MASS, push, fr, &w);
                         want.1[i] += r;
                         for k in 0..3 { want.0[i][k] += push[k] + fr[k]; want.2[g as usize][k] += f[k]; want.2[g as usize][k + 3] += m[k]; }
@@ -165,6 +172,89 @@ mod gpu {
                 }
             }
         }
+    }
+
+    /// One step with the guard against the same step without it: oil behind a wall, fixed, turning or swinging, is put back as the host does it; all other
+    /// oil is left alone bit by bit; uses, impulse, moment and energy are what the liquid lost, body by body, and they are in the load of the step.
+    #[test]
+    fn gpu_guard_puts_oil_back_and_books_it() {
+        let gpu = Gpu::new(0).unwrap();
+        let (shapes, bodies) = (shapes(), bodies());
+        let maps = build_maps(&shapes, DP, H).unwrap();
+        let dt = 1e-5;
+        // Every body's own oil: near its surface on both sides, and not behind another one.
+        let mut oil = Oil3 { x: vec![], v: vec![], rho: vec![] };
+        let pose = |b: &RotatingBody, x: [f64; 3], t: f64| -> [f64; 3] { let (r, o) = (b.rotation_matrix(t), b.origin_m); std::array::from_fn(|k| o[k] + (0..3).map(|j| r[j][k] * (x[j] - o[j])).sum::<f64>()) };
+        let u = [scatter(60_000, 0), scatter(60_000, 1), scatter(60_000, 2)];
+        for i in 0..60_000 {
+            let x = [u[0][i] * 0.104 - 0.002, u[1][i] * 0.084 - 0.002, u[2][i] * 0.064 - 0.002];
+            let d: Vec<f64> = shapes.iter().map(|(g, s)| s.signed_distance(rest((*g as usize).checked_sub(1).map(|k| &bodies[k]), x).0)).collect();
+            if d.iter().any(|d| *d < -0.9 * DP) || d.iter().all(|d| *d > 0.9 * DP) || d.iter().filter(|d| **d < 0.3 * DP).count() > 1 || oil.x.iter().any(|y| dist(&x, y) < 3.1 * DP) { continue; }
+            oil.x.push(x);
+            oil.v.push(std::array::from_fn(|k| 6.0 * (u[(k + 1) % 3][i] - 0.5)));
+            oil.rho.push(RHO0 * 1.0005);
+        }
+        let prm = WcsphParams { exact_wall_map: true, viscosity_pa_s: 0.1, damping_time_s: 0.0, hydrostatic_init: false, speed_guard_fraction: 0.3, ..Default::default() };
+        let run = |guard: bool| {
+            let mut s = solver(&gpu, &oil, &WcsphParams { wall_map_guard: guard, ..prm.clone() });
+            (s.d.dt_s, s.record_loads) = (dt, true);
+            s.steps_done = (T / dt).round() as u64; // the pose at the end of the step
+            s.step(&gpu).unwrap();
+            (s.snapshot(&gpu).unwrap(), s.wall_loads_by_body(&gpu).unwrap(), s.guard_totals(&gpu).unwrap(), s.wall_map_guard_report(&gpu).unwrap(), s.guard_state(&gpu).unwrap())
+        };
+        let (free, held) = (run(false), run(true));
+        assert!(free.2.is_none() && free.3.is_none() && free.4.is_none());
+        let t1 = T + dt;
+        let (mut want, mut uses) = (vec![[0.0f64; 9]; 3], 0);
+        for i in 0..oil.x.len() {
+            let (mut x, mut v) = (free.0.pos[i], free.0.vel[i]);
+            for m in &maps {
+                let b = (m.group as usize).checked_sub(1).map(|k| &bodies[k]);
+                let p = b.map_or(x, |b| pose(b, x, t1));
+                let into_rest = |q: [f64; 3]| b.map_or(q, |b| { let r = b.rotation_matrix(t1); std::array::from_fn(|k| (0..3).map(|j| r[j][k] * q[j]).sum()) });
+                let out = |q: [f64; 3]| -> [f64; 3] { b.map_or(q, |b| { let r = b.rotation_matrix(t1); std::array::from_fn(|k| (0..3).map(|j| r[k][j] * q[j]).sum()) }) };
+                let Some((y, _)) = guard(m, p, [0.0; 3]) else { continue };
+                let way = out(std::array::from_fn(|k| y[k] - p[k]));
+                let y: [f64; 3] = std::array::from_fn(|k| x[k] + way[k]);
+                let wall = b.map_or([0.0; 3], |b| b.point_velocity(y, t1));
+                let rel = guard(m, p, into_rest(std::array::from_fn(|k| v[k] - wall[k]))).unwrap().1;
+                let rel = out(rel);
+                let new: [f64; 3] = std::array::from_fn(|k| wall[k] + rel[k]);
+                let j: [f64; 3] = std::array::from_fn(|k| -MASS * (new[k] - v[k]));
+                let w = &mut want[m.group as usize];
+                for (q, a) in [1.0, j[0], j[1], j[2], y[1] * j[2] - y[2] * j[1], y[2] * j[0] - y[0] * j[2], y[0] * j[1] - y[1] * j[0], 0.5 * MASS * (len(&new).powi(2) - len(&v).powi(2)), len(&way)].into_iter().enumerate() { w[q] += a; }
+                (x, v) = (y, new);
+                uses += 1;
+            }
+            if x == free.0.pos[i] { assert!(held.0.pos[i] == x && held.0.vel[i] == v, "free oil is left alone"); }
+            assert!(dist(&held.0.pos[i], &x) < 1e-12 && dist(&held.0.vel[i], &v) < 1e-9, "{i}: {:?} {x:?} {:?} {v:?}", held.0.pos[i], held.0.vel[i]);
+            assert_eq!(held.0.rho[i], free.0.rho[i]);
+        }
+        let got = held.2.unwrap();
+        println!("{} particles, put back: {:?}", oil.x.len(), got.iter().map(|g| g.uses).collect::<Vec<_>>());
+        assert!(got.iter().all(|g| g.uses > 5) && got.len() == 3);
+        for (g, w) in got.iter().zip(&want) {
+            assert_eq!(g.uses as f64, w[0]);
+            let size = MASS * 3.0 * w[0];
+            assert!(dist(&g.impulse_n_s, &[w[1], w[2], w[3]]) < 1e-9 * size && dist(&g.moment_origin_nm_s, &[w[4], w[5], w[6]]) < 1e-9 * size, "{g:?} {w:?}");
+            assert!((g.energy_j - w[7]).abs() < 1e-8 * size && (g.moved_m - w[8]).abs() < 1e-11);
+            assert!(len(&g.impulse_n_s) > 0.0);
+        }
+        let all = |l: &BodyLoads| [l.stationary, l.bodies[0], l.bodies[1], l.moving_total];
+        for (g, (a, b)) in all(&held.1).iter().zip(&all(&free.1)).enumerate() {
+            for k in 0..3 {
+                let (f, m) = if g < 3 { (want[g][1 + k], want[g][4 + k]) } else { (want[1][1 + k] + want[2][1 + k], want[1][4 + k] + want[2][4 + k]) };
+                assert!((a.force_n[k] - b.force_n[k] - f / dt).abs() < 1e-8 * MASS * 3.0 * uses as f64 / dt && (a.moment_origin_nm[k] - b.moment_origin_nm[k] - m / dt).abs() < 1e-8 * MASS * 3.0 * uses as f64 / dt, "load of group {g}");
+            }
+        }
+        let r = held.3.unwrap();
+        assert!(r["uses"] == uses && r["liquid_particles_ever_put_back"].as_u64().unwrap() <= uses && r["most_uses_of_one_particle"].as_u64().unwrap() >= 1, "{r}");
+        // A saved state carries the sums on.
+        let state = held.4.unwrap();
+        let mut s = solver(&gpu, &oil, &WcsphParams { wall_map_guard: true, ..prm.clone() });
+        s.restore_guard(&gpu, &state).unwrap();
+        assert_eq!((s.guard_totals(&gpu).unwrap().unwrap(), s.guard_state(&gpu).unwrap().unwrap()), (got, state.clone()));
+        assert!(s.restore_guard(&gpu, &state[1..]).is_err() && solver(&gpu, &oil, &prm).restore_guard(&gpu, &state).is_err());
     }
 
     /// Two bodies side by side act like one, and each carries its own load.
@@ -246,7 +336,7 @@ mod gpu {
             s.d.dt_s = 1e-5;
             s.step(&gpu).unwrap();
             let (rate, vel) = (s.density_rates(&gpu).unwrap(), s.snapshot(&gpu).unwrap().vel);
-            let host = |i: usize, u: [f64; 3]| samples(&maps, oil.x[i]).iter().map(|(_, w, v, om)| wall_rates(&prm, RHO0, C0, &Oil { u, rho: oil.rho[i], thin: false }, w, *v, *om).2).sum::<f64>();
+            let host = |i: usize, u: [f64; 3]| samples(&maps, oil.x[i]).iter().map(|(_, w, motion)| wall_rates(&prm, RHO0, C0, 2.0 * H, &Oil { u, rho: oil.rho[i], thin: false }, w, motion).2).sum::<f64>();
             let want: Vec<f64> = (0..rate.len()).map(|i| host(i, vel[i])).collect();
             let scale = want.iter().fold(0.0f64, |a, b| a.max(b.abs()));
             let tol = if precision == Precision::F64 { 1e-10 } else { 3e-5 };
@@ -283,11 +373,13 @@ mod gpu {
         report(&s, 1);
         let text = r#"{"scene": {"housing": {"size_m": [0.08, 0.06, 0.04]}, "bodies": [{"label": "roller", "shape": {"cylinder": {"centre_m": [0.04, 0.03, 0.02], "radius_m": 0.015, "length_m": 0.02}}, "omega_rad_s": 60.0, "ramp_s": 0.0}],
             "fill_height_m": 0.03, "spacing_m": 0.002, "density_kg_m3": 885.0, "sound_speed_m_s": 15.0, "clearance_spacings": 0.49, "max_particles": 100000, "sample_every_steps": 50,
-            "wcsph": {"end_time_s": 0.002, "viscosity_pa_s": 0.1, "damping_time_s": 0.0, "max_neighbours": 256, "hydrostatic_init": false, "riemann_dissipation_limiter": true, "wall_dissipation_normal_only": true}}}"#;
+            "wcsph": {"end_time_s": 0.002, "viscosity_pa_s": 0.1, "damping_time_s": 0.0, "max_neighbours": 256, "hydrostatic_init": false, "riemann_dissipation_limiter": true, "wall_dissipation_normal_only": true, "wall_map_guard": true}}}"#;
         let CaseFile::Scene(c) = parse(text, Some("scene"), true) else { panic!("scene") };
         let free = gpu.ctx.mem_get_info().unwrap().0;
         let (rec, _) = particlesimulation::scene::run(&gpu, &c, free, None).unwrap();
         assert!(rec["wall_map"]["maps"].as_array().unwrap().len() == 2 && rec["wall_map"]["model"].to_string().contains("exact-wall map"), "{}", rec["wall_map"]);
+        let g = &rec["wall_map_guard"];
+        assert!(g["totals"].as_array().unwrap().len() == 2 && g["uses"].is_u64() && !g["series"].as_array().unwrap().is_empty(), "{g}");
         let CaseFile::Scene(c) = parse(include_str!("../../../cases/splash_collector/splash_collector.json"), Some("scene"), true) else { panic!("scene") };
         let (mut s, _, _) = particlesimulation::scene::build_solver(&gpu, &c).unwrap();
         steps(&mut s);

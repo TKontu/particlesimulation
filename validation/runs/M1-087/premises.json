@@ -1,0 +1,203 @@
+{
+ "made_by": "LLM-built, not expert-reviewed",
+ "unit": "spacings, gravity",
+ "weight, oil on a lattice": {
+  "inside": {
+   "without": 0.0006,
+   "with": 0.0006,
+   "up, without": 0.0006,
+   "up, with": 0.0006
+  },
+  "side wall, first layer": {
+   "without": 0.2503,
+   "with": 0.0148,
+   "up, without": -0.2503,
+   "up, with": 0.0148
+  },
+  "side wall, second layer": {
+   "without": 0.0157,
+   "with": 0.0097,
+   "up, without": -0.0157,
+   "up, with": 0.0097
+  },
+  "floor, first layer": {
+   "without": 0.4997,
+   "with": 0.028,
+   "up, without": -0.4997,
+   "up, with": -0.028
+  },
+  "edge of floor and side, first particle": {
+   "without": 0.6361,
+   "with": 0.0165,
+   "up, without": -0.6252,
+   "up, with": -0.0134
+  },
+  "edge, second along the floor": {
+   "without": 0.5081,
+   "with": 0.0228,
+   "up, without": -0.5078,
+   "up, with": -0.0225
+  },
+  "edge, second up the side": {
+   "without": 0.3602,
+   "with": 0.0213,
+   "up, without": -0.3598,
+   "up, with": 0.021
+  },
+  "disk rim, first layer": {
+   "places": 60,
+   "without, median and worst": [
+    0.4801,
+    0.4997
+   ],
+   "with, median and worst": [
+    0.1555,
+    0.2813
+   ]
+  },
+  "disk edge, first layer": {
+   "places": 60,
+   "without, median and worst": [
+    0.3912,
+    0.4918
+   ],
+   "with, median and worst": [
+    0.2103,
+    0.2924
+   ]
+  },
+  "disk rim, oil laid in rings": {
+   "places": 43,
+   "without, median and worst": [
+    0.3928,
+    0.4994
+   ],
+   "with, median and worst": [
+    0.0229,
+    0.0292
+   ]
+  }
+ },
+ "weight with the wall pressure floored at 0": {
+  "floor": {
+   "largest difference": 0.0546,
+   "at particle pressure": -1.25
+  },
+  "side wall": {
+   "largest difference": 0.1864,
+   "at particle pressure": 0.0
+  },
+  "under a lid": {
+   "largest difference": 0.0546,
+   "at particle pressure": 1.25
+  },
+  "rim": {
+   "largest difference": 0.1296,
+   "at particle pressure": -0.75
+  }
+ },
+ "weight, oil and wall without grain": {
+  "side wall": {
+   "without": 0.2651,
+   "with": 0.0
+  },
+  "edge": {
+   "without": 0.6213,
+   "with": 0.0
+  },
+  "rim": {
+   "without": 0.3486,
+   "with": 0.0
+  },
+  "disk edge": {
+   "without": 0.1209,
+   "with": 0.0
+  }
+ },
+ "surface point from the map": {
+  "tank, faces on the nodes": {
+   "behind the surface, up to 1 deep": 62830,
+   "not seen by the map": 0.0,
+   "deepest not seen": 0.0,
+   "still behind after the guard, deepest": 0.0,
+   "in front after the guard, farthest": 0.0671,
+   "moved beyond the shortest way, most": 0.1876,
+   "free oil taken for oil in the wall": 0.0,
+   "farthest such oil in front of the wall": 0.0
+  },
+  "housing, faces between the nodes": {
+   "behind the surface, up to 1 deep": 46235,
+   "not seen by the map": 0.0,
+   "deepest not seen": 0.0,
+   "still behind after the guard, deepest": 0.0,
+   "in front after the guard, farthest": 0.16,
+   "moved beyond the shortest way, most": 0.3625,
+   "free oil taken for oil in the wall": 0.0127,
+   "farthest such oil in front of the wall": 0.127
+  },
+  "box, outer edges and corners": {
+   "behind the surface, up to 1 deep": 31902,
+   "not seen by the map": 0.0117,
+   "deepest not seen": 0.1164,
+   "still behind after the guard, deepest": 0.1635,
+   "in front after the guard, farthest": 0.0,
+   "moved beyond the shortest way, most": 0.3335,
+   "free oil taken for oil in the wall": 0.0,
+   "farthest such oil in front of the wall": 0.0
+  },
+  "disk rim": {
+   "behind the surface, up to 1 deep": 56011,
+   "not seen by the map": 0.0008,
+   "deepest not seen": 0.0007,
+   "still behind after the guard, deepest": 0.0008,
+   "in front after the guard, farthest": 0.0,
+   "moved beyond the shortest way, most": 0.0,
+   "free oil taken for oil in the wall": 0.0,
+   "farthest such oil in front of the wall": 0.0
+  },
+  "disk edge": {
+   "behind the surface, up to 1 deep": 71402,
+   "not seen by the map": 0.024,
+   "deepest not seen": 0.1403,
+   "still behind after the guard, deepest": 0.1475,
+   "in front after the guard, farthest": 0.0,
+   "moved beyond the shortest way, most": 0.2801,
+   "free oil taken for oil in the wall": 0.0,
+   "farthest such oil in front of the wall": 0.0
+  },
+  "window, its edges": {
+   "behind the surface, up to 1 deep": 39290,
+   "not seen by the map": 0.0131,
+   "deepest not seen": 0.1362,
+   "still behind after the guard, deepest": 0.1471,
+   "in front after the guard, farthest": 0.1442,
+   "moved beyond the shortest way, most": 0.3648,
+   "free oil taken for oil in the wall": 0.0009,
+   "farthest such oil in front of the wall": 0.1399
+  },
+  "oil passing through the window": {
+   "points in front of and in the hole": 200000,
+   "stopped by the guard": 0.0003,
+   "farthest from the rim of the hole where one is stopped": 0.2086,
+   "away from the rim by 0.5, stopped": 0
+  }
+ },
+ "wall acceleration of the disk": {
+  "0.25": {
+   "at the particle over at every wall point": 1.0479,
+   "difference": 0.0479
+  },
+  "0.5": {
+   "at the particle over at every wall point": 1.0472,
+   "difference": 0.0472
+  },
+  "1.0": {
+   "at the particle over at every wall point": 1.0486,
+   "difference": 0.0486
+  },
+  "2.0": {
+   "at the particle over at every wall point": 1.0594,
+   "difference": 0.0594
+  }
+ }
+}
