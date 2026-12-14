@@ -43,3 +43,9 @@ job may share the card; that is written beside the numbers. Size of the maps of 
 ## Device time
 
 About 2.5 h: two jets of about 45 minutes, the rest minutes. At most 6 h.
+
+## Notes added later
+
+- 2026-12-14, after the still-water run failed: two additions to find the reason, no limit changed. `posthoc.py` (host only) gives the first acceleration of still water
+  on its lattice. `still/` repeats the same still-water case and saves where the water is; it is the same setting, not another try.
+- 2026-12-14: main was merged after the runs (tension control, M1-078). The runs belong to revision 077b614.

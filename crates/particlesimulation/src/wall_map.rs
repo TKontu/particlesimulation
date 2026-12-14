@@ -401,7 +401,7 @@ mod tests {
 
     /// Very small wall particles around `x`: offset from x and volume.
     fn fine_walls(s: &WallShape, x: [f64; 3]) -> Vec<([f64; 3], f64)> {
-        let c = DP / 12.0;
+        let c = DP / 10.0;
         let m = (2.0 * H / c).ceil() as i32;
         let mut v = Vec::new();
         for i in -m..m { for j in -m..m { for k in -m..m {

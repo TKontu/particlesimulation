@@ -43,7 +43,22 @@
    "map_bytes": 1270500
   }
  },
- "still_water_look": {},
+ "still_water_look": {
+  "first_time_behind_a_wall_s": 0.6145,
+  "most_behind_a_wall": 36,
+  "deepest_spacings": 0.3735,
+  "behind_at_end": {
+   "floor": 20,
+   "side walls": 4,
+   "height_m_p0_50_100": [
+    -0.0009285,
+    -0.0002198,
+    0.00621
+   ]
+  },
+  "mean_upward_speed_at_20_ms_mm_s, first layer at side walls": -6.795,
+  "mean_upward_speed_at_20_ms_mm_s, rest": 2.232
+ },
  "ring": {
   "4mm_walls": {
    "drag_D": 0.4224,
@@ -613,9 +628,197 @@
     "wall force": "kept"
    },
    "decides": true
+  },
+  "jet_off_map": {
+   "rc": 0,
+   "fluid": 116000,
+   "wall": {
+    "wall_gap": {
+     "mean": 0.09428405715384132,
+     "half_range": 0.0031794967235437913,
+     "blocks": [
+      0.09799747812875073,
+      0.0932162086511101,
+      0.09163848468166315
+     ]
+    },
+    "pressure_layer": {
+     "mean": 0.19142138210294882,
+     "half_range": 0.016379584072394038,
+     "blocks": [
+      0.21062304841447044,
+      0.18577721762469368,
+      0.17786388026968236
+     ]
+    },
+    "wall_force": {
+     "mean": 1.156855703755435,
+     "half_range": 0.0049768552456815884,
+     "blocks": [
+      1.1510404228855686,
+      1.1585325550038046,
+      1.1609941333769318
+     ]
+    }
+   },
+   "steps": 28161,
+   "dt_s": 3.408969851922872e-05,
+   "max_speed_m_s": 8.302331084411497,
+   "wall_time_s": 6310.0,
+   "peak_device_bytes": 304087040,
+   "fluid_beyond_a_wall_most_any_step": 722,
+   "jet": {
+    "still_a_jet_until_ms": 960,
+    "last_saved_ms": 960,
+    "tail_to_plate_m_at_last": 0.23,
+    "speed_100_200mm_from_plate_0.15_0.30": 2.534,
+    "speed_there_at_last": 2.525,
+    "lowest_speed_over_reference": 0.996
+   },
+   "same_jet": {
+    "centre_gauge_over_stagnation_old_new": [
+     1.026,
+     1.24
+    ],
+    "line_gauges_new_over_old": 1.1865,
+    "same": false
+   },
+   "last_state": {
+    "t_ms": 960,
+    "beyond_plate": 721,
+    "in_film": 55,
+    "deeper_than_half_spacing": 0,
+    "liquid_neighbours_within_2h_p0_10_50_90_100": [
+     1.0,
+     7.0,
+     23.0,
+     35.0,
+     45.0
+    ],
+    "depth_over_dp": [
+     0.001,
+     0.025,
+     0.143,
+     0.342,
+     0.491
+    ],
+    "distance_from_axis_mm": [
+     2059.625,
+     2328.63,
+     3146.513,
+     3856.569,
+     4416.798
+    ],
+    "density_over_rest_minus_1": [
+     -0.0,
+     -0.0,
+     -0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "count": {
+    "word": "not kept",
+    "most_at_once": 721,
+    "at_end": 721,
+    "most_beyond_plate": 721,
+    "first_time_at_48_ms": 122,
+    "most_by_80_ms": {
+     "0-80": 0,
+     "80-160": 48,
+     "160-240": 84,
+     "240-320": 110,
+     "320-400": 133,
+     "400-480": 172,
+     "480-560": 245,
+     "560-640": 309,
+     "640-720": 391,
+     "720-800": 470,
+     "800-880": 584,
+     "880-960": 721
+    },
+    "first_320_ms_by_80_old_new": {
+     "0-80": [
+      0,
+      0
+     ],
+     "80-160": [
+      0,
+      48
+     ],
+     "160-240": [
+      3,
+      84
+     ],
+     "240-320": [
+      11,
+      110
+     ]
+    },
+    "mean_by_quarter_from_320_ms": [
+     133.662,
+     239.35,
+     390.319,
+     593.263
+    ],
+    "levels_off": false,
+    "different_particles": 842,
+    "back_inside_at_end": 121,
+    "ms_beyond_per_particle_p0_10_50_90_100": [
+     1.0,
+     35.0,
+     225.5,
+     639.7,
+     858.0
+    ],
+    "depth_mm_p0_10_50_90_100": [
+     0.0,
+     0.108,
+     0.691,
+     1.563,
+     2.505
+    ],
+    "distance_from_axis_mm_p0_10_50_90_100": [
+     425.632,
+     1500.31,
+     2536.121,
+     3314.212,
+     4416.799
+    ],
+    "speed_m_s_p0_10_50_90_100": [
+     2.568,
+     3.024,
+     3.484,
+     4.21,
+     5.064
+    ]
+   },
+   "deepest_behind_a_wall_spacings": 0.501,
+   "words": {
+    "liquid behind the plate": "not kept",
+    "wall gap": "not kept",
+    "pressure layer": "not kept",
+    "wall force": "not kept"
+   },
+   "decides": false
   }
  },
- "jet_cost_0.05s": {},
+ "jet_cost_0.05s": {
+  "jet_on_walls": {
+   "ms_per_step": 209.0,
+   "device_bytes": 236978176,
+   "liquid": 116000,
+   "wall_particles": 184080,
+   "map_bytes": null
+  },
+  "jet_on_map": {
+   "ms_per_step": 207.8,
+   "device_bytes": 304087040,
+   "liquid": 116000,
+   "wall_particles": 0,
+   "map_bytes": 180523980
+  }
+ },
  "map_size_splash_case": {
   "4 mm": {
    "housing": {
