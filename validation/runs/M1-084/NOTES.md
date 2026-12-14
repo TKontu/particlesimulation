@@ -62,8 +62,8 @@ Seen in a real record: a 4 mm run of 0.30 s with the ordinary program at 1f68d52
 
 | premise | shown by |
 | --- | --- |
-| the ordinary record carries what is needed | at the base of this branch `scene.rs`:756 (`ledger`), 757 (`initial_particles`), 760 (`series`), 762 to 768 (`excluded_oil`); the spacing and density are in `case` |
-| the evidence runner's record does too | `ledger`, `flow`, `case` from the runner of M1-068; `excluded` and `initial_particles` added in [make_watch.py](../M1-081/make_watch.py), lines 14 to 16 |
+| the ordinary record carries what is needed | at the base of this branch `scene.rs`:754 (`ledger`), 755 (`initial_particles`), 758 (`series`), 762 to 768 (`excluded_oil`); the spacing and density are in `case` |
+| the evidence runner's record does too | `case`, `ledger` and `flow`: `M1-068/watch/main.rs`:89 to 91; `excluded` and `initial_particles` added in [make_watch.py](../M1-081/make_watch.py), lines 12 and 13 |
 | 18 removed, 4022 counted, 344 068 at the start | the record with the SHA-256 below |
 | `verdict.py` accepts a record with removed oil | a made-up 2 mm record with 18 removed counts, with the same flow. `gates()` reads the program's own flag, and that flag includes removed oil (`scene.rs`:742 at the base) |
 
