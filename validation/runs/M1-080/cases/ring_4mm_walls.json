@@ -1,0 +1,40 @@
+{
+ "couette": {
+  "r_inner_m": 0.0805,
+  "r_outer_m": 0.1125,
+  "length_z_m": 0.048,
+  "spacing_m": 0.004,
+  "density_kg_m3": 885.0,
+  "omega_rad_s": 104.71975511965977,
+  "ramp_s": 0.0,
+  "sound_speed_m_s": 100.0,
+  "average_from_s": 0.0279,
+  "sample_every_steps": 1000,
+  "sample_radii_m": [
+   0.0965,
+   0.0965,
+   0.0965,
+   0.0965,
+   0.0965
+  ],
+  "profile_tolerance": 0.03,
+  "torque_tolerance": 0.03,
+  "max_particles": 3000000,
+  "wcsph": {
+   "viscosity_pa_s": 0.103545,
+   "gravity_m_s2": 0.0,
+   "damping_time_s": 0.0,
+   "end_time_s": 0.028,
+   "hydrostatic_init": false,
+   "max_neighbours": 256,
+   "riemann_dissipation_limiter": true,
+   "density_diffusion_delta": 0.1,
+   "particle_shifting": 2.0,
+   "wall_pressure": "pair",
+   "wall_pressure_non_negative": true,
+   "tensile_pressure_floor_pa": 0.0,
+   "precision": "f32",
+   "wall_dissipation_normal_only": true
+  }
+ }
+}

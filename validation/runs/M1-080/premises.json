@@ -1,0 +1,2272 @@
+{
+ "made_by": "LLM-built, not expert-reviewed",
+ "summary": {
+  "cells": 0.05,
+  "worst error": {
+   "pressure error": 0.001443,
+   "friction error": 0.001345,
+   "pressure error, own size": 0.04956,
+   "friction error, own size": 0.05121,
+   "density rate error": 0.001187,
+   "density rate error, M1-047": 0.0005934,
+   "density jump error": 0.0009337,
+   "sideways share of pressure": 4.689e-06
+  },
+  "dissipation, pairs over map, flat floor, closing": {
+   "0.25": [
+    0.6888,
+    0.5209
+   ],
+   "0.5": [
+    0.7298,
+    0.5673
+   ],
+   "1.0": [
+    0.8125,
+    0.678
+   ],
+   "1.5": [
+    0.8785,
+    0.7803
+   ],
+   "2.5": [
+    0.9621,
+    0.933
+   ]
+  },
+  "rim, wall turning, oil at rest: torque on the disk": {
+   "0.25": {
+    "pressure": {
+     "wall particles": 0.0004443,
+     "map": 2.672e-07,
+     "opposite of the oil's": 2.672e-07
+    },
+    "friction": {
+     "wall particles": -217.0,
+     "map": -220.0,
+     "opposite of the oil's": -221.4
+    }
+   },
+   "0.5": {
+    "pressure": {
+     "wall particles": -0.0002028,
+     "map": 8.498e-09,
+     "opposite of the oil's": 8.498e-09
+    },
+    "friction": {
+     "wall particles": -154.2,
+     "map": -156.1,
+     "opposite of the oil's": -158.0
+    }
+   },
+   "1.0": {
+    "pressure": {
+     "wall particles": 0.008905,
+     "map": 4.926e-10,
+     "opposite of the oil's": 4.926e-10
+    },
+    "friction": {
+     "wall particles": -63.26,
+     "map": -63.82,
+     "opposite of the oil's": -65.41
+    }
+   },
+   "1.5": {
+    "pressure": {
+     "wall particles": 0.001834,
+     "map": 2.361e-11,
+     "opposite of the oil's": 2.361e-11
+    },
+    "friction": {
+     "wall particles": -18.03,
+     "map": -18.14,
+     "opposite of the oil's": -18.81
+    }
+   },
+   "2.5": {
+    "pressure": {
+     "wall particles": -8.296e-06,
+     "map": 1.614e-09,
+     "opposite of the oil's": 1.614e-09
+    },
+    "friction": {
+     "wall particles": -0.09946,
+     "map": -0.09902,
+     "opposite of the oil's": -0.1052
+    }
+   }
+  }
+ },
+ "rows": [
+  {
+   "distance": 0.25,
+   "case": "wall at rest, oil closing",
+   "site": "floor 0.25",
+   "S": 0.377,
+   "G": 0.4764,
+   "L": 0.5873,
+   "M": 0.806,
+   "pressure error": 0.0001357,
+   "pressure error, own size": 0.0001424,
+   "friction error": 4.348e-05,
+   "friction error, own size": 5.759e-05,
+   "dissipation: pairs over map": 0.6888,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.5209,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 0.0001104,
+   "density rate error, M1-047": 5.521e-05,
+   "density jump error": 6.599e-06,
+   "sideways share of pressure": 4.879e-16,
+   "pressure torque on body": {
+    "wall particles": -2.776e-17,
+    "map": -2.593e-16,
+    "opposite of the oil's": -2.593e-16
+   },
+   "friction torque on body": {
+    "wall particles": -0.1372,
+    "map": 0.0,
+    "opposite of the oil's": 0.06112
+   }
+  },
+  {
+   "distance": 0.25,
+   "case": "wall sliding",
+   "site": "floor 0.25",
+   "S": 0.377,
+   "G": 0.4764,
+   "L": 0.5873,
+   "M": 0.806,
+   "pressure error": 0.0001357,
+   "pressure error, own size": 0.0001424,
+   "friction error": 4.348e-05,
+   "friction error, own size": 5.759e-05,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.0,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.0,
+   "density rate error": 4.124e-16,
+   "density rate error, M1-047": 2.062e-16,
+   "density jump error": 6.599e-06,
+   "sideways share of pressure": 4.879e-16,
+   "pressure torque on body": {
+    "wall particles": -2.776e-17,
+    "map": -2.593e-16,
+    "opposite of the oil's": -2.593e-16
+   },
+   "friction torque on body": {
+    "wall particles": -2.84,
+    "map": 0.0,
+    "opposite of the oil's": 1.265
+   }
+  },
+  {
+   "distance": 0.25,
+   "case": "wall at rest, oil closing",
+   "site": "rim 0.25",
+   "S": 0.3733,
+   "G": 0.4749,
+   "L": 0.5814,
+   "M": 0.7971,
+   "pressure error": 0.0001345,
+   "pressure error, own size": 0.0001416,
+   "friction error": 3.492e-05,
+   "friction error, own size": 4.671e-05,
+   "dissipation: pairs over map": 0.6902,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.5224,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 0.0001127,
+   "density rate error, M1-047": 5.634e-05,
+   "density jump error": 2.1e-05,
+   "sideways share of pressure": 3.114e-09,
+   "pressure torque on body": {
+    "wall particles": 0.0004443,
+    "map": 2.672e-07,
+    "opposite of the oil's": 2.672e-07
+   },
+   "friction torque on body": {
+    "wall particles": 14.91,
+    "map": 15.12,
+    "opposite of the oil's": 15.22
+   }
+  },
+  {
+   "distance": 0.25,
+   "case": "wall turning, oil at rest",
+   "site": "rim 0.25",
+   "S": 0.3733,
+   "G": 0.4749,
+   "L": 0.5814,
+   "M": 0.7971,
+   "pressure error": 0.0001345,
+   "pressure error, own size": 0.0001416,
+   "friction error": 3.647e-05,
+   "friction error, own size": 5.058e-05,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.4214,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.01057,
+   "density rate error": 4.914e-06,
+   "density rate error, M1-047": 2.457e-06,
+   "density jump error": 2.1e-05,
+   "sideways share of pressure": 3.114e-09,
+   "pressure torque on body": {
+    "wall particles": 0.0004443,
+    "map": 2.672e-07,
+    "opposite of the oil's": 2.672e-07
+   },
+   "friction torque on body": {
+    "wall particles": -217.0,
+    "map": -220.0,
+    "opposite of the oil's": -221.4
+   }
+  },
+  {
+   "distance": 0.25,
+   "case": "turning with the wall",
+   "site": "rim 0.25",
+   "S": 0.3733,
+   "G": 0.4749,
+   "L": 0.5814,
+   "M": 0.7971,
+   "pressure error": 0.0001345,
+   "pressure error, own size": 0.0001416,
+   "friction error": 0.0001345,
+   "friction error, own size": 0.0001416,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.4214,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.01057,
+   "density rate error": 9.902e-17,
+   "density rate error, M1-047": 4.951e-17,
+   "density jump error": 2.1e-05,
+   "sideways share of pressure": 3.114e-09,
+   "pressure torque on body": {
+    "wall particles": 0.0004443,
+    "map": 2.672e-07,
+    "opposite of the oil's": 2.672e-07
+   },
+   "friction torque on body": {
+    "wall particles": 4.352,
+    "map": 4.529,
+    "opposite of the oil's": 4.557
+   }
+  },
+  {
+   "distance": 0.25,
+   "case": "wall turning, oil closing",
+   "site": "rim 0.25",
+   "S": 0.3733,
+   "G": 0.4749,
+   "L": 0.5814,
+   "M": 0.7971,
+   "pressure error": 0.0001345,
+   "pressure error, own size": 0.0001416,
+   "friction error": 3.837e-05,
+   "friction error, own size": 5.59e-05,
+   "dissipation: pairs over map": 0.6902,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.5329,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 4.103e-05,
+   "density rate error, M1-047": 2.051e-05,
+   "density jump error": 2.1e-05,
+   "sideways share of pressure": 3.114e-09,
+   "pressure torque on body": {
+    "wall particles": 0.0004443,
+    "map": 2.672e-07,
+    "opposite of the oil's": 2.672e-07
+   },
+   "friction torque on body": {
+    "wall particles": -84.21,
+    "map": -85.29,
+    "opposite of the oil's": -85.82
+   }
+  },
+  {
+   "distance": 0.25,
+   "case": "wall at rest, oil closing",
+   "site": "disk edge 0.25",
+   "S": 0.1684,
+   "G": 0.2836,
+   "L": 0.2628,
+   "M": 0.3667,
+   "pressure error": 0.0008418,
+   "pressure error, own size": 0.001484,
+   "friction error": 0.0007997,
+   "friction error, own size": 0.002367,
+   "dissipation: pairs over map": 0.8126,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.6816,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 0.0006043,
+   "density rate error, M1-047": 0.0003022,
+   "density jump error": 0.0006549,
+   "sideways share of pressure": 1.722e-06,
+   "pressure torque on body": {
+    "wall particles": 0.001128,
+    "map": -0.0001246,
+    "opposite of the oil's": -0.0001246
+   },
+   "friction torque on body": {
+    "wall particles": 6.75,
+    "map": 6.834,
+    "opposite of the oil's": 6.864
+   }
+  },
+  {
+   "distance": 0.25,
+   "case": "wall turning, oil at rest",
+   "site": "disk edge 0.25",
+   "S": 0.1684,
+   "G": 0.2836,
+   "L": 0.2628,
+   "M": 0.3667,
+   "pressure error": 0.0008418,
+   "pressure error, own size": 0.001484,
+   "friction error": 0.0007742,
+   "friction error, own size": 0.002373,
+   "dissipation: pairs over map": -0.03625,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.00391,
+   "density rate error": 1.389e-05,
+   "density rate error, M1-047": 6.945e-06,
+   "density jump error": 0.0006549,
+   "sideways share of pressure": 1.722e-06,
+   "pressure torque on body": {
+    "wall particles": 0.001128,
+    "map": -0.0001246,
+    "opposite of the oil's": -0.0001246
+   },
+   "friction torque on body": {
+    "wall particles": -98.22,
+    "map": -99.39,
+    "opposite of the oil's": -99.82
+   }
+  },
+  {
+   "distance": 0.25,
+   "case": "turning with the wall",
+   "site": "disk edge 0.25",
+   "S": 0.1684,
+   "G": 0.2836,
+   "L": 0.2628,
+   "M": 0.3667,
+   "pressure error": 0.0008418,
+   "pressure error, own size": 0.001484,
+   "friction error": 0.0008267,
+   "friction error, own size": 0.002054,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.1738,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.00391,
+   "density rate error": 2.027e-17,
+   "density rate error, M1-047": 1.014e-17,
+   "density jump error": 0.0006549,
+   "sideways share of pressure": 1.722e-06,
+   "pressure torque on body": {
+    "wall particles": 0.001128,
+    "map": -0.0001246,
+    "opposite of the oil's": -0.0001246
+   },
+   "friction torque on body": {
+    "wall particles": 1.843,
+    "map": 1.919,
+    "opposite of the oil's": 1.928
+   }
+  },
+  {
+   "distance": 0.25,
+   "case": "wall turning, oil closing",
+   "site": "disk edge 0.25",
+   "S": 0.1684,
+   "G": 0.2836,
+   "L": 0.2628,
+   "M": 0.3667,
+   "pressure error": 0.0008418,
+   "pressure error, own size": 0.001484,
+   "friction error": 0.0007408,
+   "friction error, own size": 0.002381,
+   "dissipation: pairs over map": 0.8126,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.6885,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 0.0001751,
+   "density rate error, M1-047": 8.755e-05,
+   "density jump error": 0.0006549,
+   "sideways share of pressure": 1.722e-06,
+   "pressure torque on body": {
+    "wall particles": 0.001128,
+    "map": -0.0001246,
+    "opposite of the oil's": -0.0001246
+   },
+   "friction torque on body": {
+    "wall particles": -38.18,
+    "map": -38.6,
+    "opposite of the oil's": -38.77
+   }
+  },
+  {
+   "distance": 0.25,
+   "case": "wall at rest, oil closing",
+   "site": "ring outer wall 0.25",
+   "S": 0.3801,
+   "G": 0.4776,
+   "L": 0.5923,
+   "M": 0.8136,
+   "pressure error": 0.0001723,
+   "pressure error, own size": 0.0001804,
+   "friction error": 8.585e-05,
+   "friction error, own size": 0.0001127,
+   "dissipation: pairs over map": 0.6873,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.5196,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 0.0001484,
+   "density rate error, M1-047": 7.418e-05,
+   "density jump error": 9.3e-05,
+   "sideways share of pressure": 6.88e-11,
+   "pressure torque on body": {
+    "wall particles": -0.0001289,
+    "map": 7.037e-09,
+    "opposite of the oil's": 7.037e-09
+   },
+   "friction torque on body": {
+    "wall particles": 18.68,
+    "map": 18.46,
+    "opposite of the oil's": 18.37
+   }
+  },
+  {
+   "distance": 0.25,
+   "case": "wall turning, oil at rest",
+   "site": "ring outer wall 0.25",
+   "S": 0.3801,
+   "G": 0.4776,
+   "L": 0.5923,
+   "M": 0.8136,
+   "pressure error": 0.0001723,
+   "pressure error, own size": 0.0001804,
+   "friction error": 8.7e-05,
+   "friction error, own size": 0.0001139,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.4287,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.01061,
+   "density rate error": 1.204e-06,
+   "density rate error, M1-047": 6.02e-07,
+   "density jump error": 9.3e-05,
+   "sideways share of pressure": 6.88e-11,
+   "pressure torque on body": {
+    "wall particles": -0.0001289,
+    "map": 7.037e-09,
+    "opposite of the oil's": 7.037e-09
+   },
+   "friction torque on body": {
+    "wall particles": -334.3,
+    "map": -330.4,
+    "opposite of the oil's": -328.7
+   }
+  },
+  {
+   "distance": 0.25,
+   "case": "turning with the wall",
+   "site": "ring outer wall 0.25",
+   "S": 0.3801,
+   "G": 0.4776,
+   "L": 0.5923,
+   "M": 0.8136,
+   "pressure error": 0.0001723,
+   "pressure error, own size": 0.0001804,
+   "friction error": 0.0001723,
+   "friction error, own size": 0.0001804,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.4287,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.01061,
+   "density rate error": 1.055e-16,
+   "density rate error, M1-047": 5.273e-17,
+   "density jump error": 9.3e-05,
+   "sideways share of pressure": 6.88e-11,
+   "pressure torque on body": {
+    "wall particles": -0.0001289,
+    "map": 7.037e-09,
+    "opposite of the oil's": 7.037e-09
+   },
+   "friction torque on body": {
+    "wall particles": -5.64,
+    "map": -5.46,
+    "opposite of the oil's": -5.432
+   }
+  },
+  {
+   "distance": 0.25,
+   "case": "wall turning, oil closing",
+   "site": "ring outer wall 0.25",
+   "S": 0.3801,
+   "G": 0.4776,
+   "L": 0.5923,
+   "M": 0.8136,
+   "pressure error": 0.0001723,
+   "pressure error, own size": 0.0001804,
+   "friction error": 8.845e-05,
+   "friction error, own size": 0.0001154,
+   "dissipation: pairs over map": 0.6873,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.5301,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 3.852e-05,
+   "density rate error, M1-047": 1.926e-05,
+   "density jump error": 9.3e-05,
+   "sideways share of pressure": 6.88e-11,
+   "pressure torque on body": {
+    "wall particles": -0.0001289,
+    "map": 7.037e-09,
+    "opposite of the oil's": 7.037e-09
+   },
+   "friction torque on body": {
+    "wall particles": -137.1,
+    "map": -135.5,
+    "opposite of the oil's": -134.7
+   }
+  },
+  {
+   "distance": 0.5,
+   "case": "wall at rest, oil closing",
+   "site": "floor 0.5",
+   "S": 0.2651,
+   "G": 0.413,
+   "L": 0.4168,
+   "M": 0.6177,
+   "pressure error": 7.813e-05,
+   "pressure error, own size": 9.458e-05,
+   "friction error": 6.702e-05,
+   "friction error, own size": 0.0001251,
+   "dissipation: pairs over map": 0.7298,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.5673,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 6.357e-05,
+   "density rate error, M1-047": 3.179e-05,
+   "density jump error": 2.61e-05,
+   "sideways share of pressure": 5.502e-16,
+   "pressure torque on body": {
+    "wall particles": -5.551e-17,
+    "map": 5.069e-16,
+    "opposite of the oil's": 5.069e-16
+   },
+   "friction torque on body": {
+    "wall particles": -0.08522,
+    "map": 0.0,
+    "opposite of the oil's": 0.08674
+   }
+  },
+  {
+   "distance": 0.5,
+   "case": "wall sliding",
+   "site": "floor 0.5",
+   "S": 0.2651,
+   "G": 0.413,
+   "L": 0.4168,
+   "M": 0.6177,
+   "pressure error": 7.813e-05,
+   "pressure error, own size": 9.458e-05,
+   "friction error": 6.702e-05,
+   "friction error, own size": 0.0001251,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.0,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.0,
+   "density rate error": 4.396e-16,
+   "density rate error, M1-047": 2.198e-16,
+   "density jump error": 2.61e-05,
+   "sideways share of pressure": 5.502e-16,
+   "pressure torque on body": {
+    "wall particles": -5.551e-17,
+    "map": 5.069e-16,
+    "opposite of the oil's": 5.069e-16
+   },
+   "friction torque on body": {
+    "wall particles": -1.764,
+    "map": 0.0,
+    "opposite of the oil's": 1.795
+   }
+  },
+  {
+   "distance": 0.5,
+   "case": "wall at rest, oil closing",
+   "site": "rim 0.5",
+   "S": 0.262,
+   "G": 0.4104,
+   "L": 0.4117,
+   "M": 0.6096,
+   "pressure error": 0.000114,
+   "pressure error, own size": 0.0001389,
+   "friction error": 9.636e-06,
+   "friction error, own size": 1.82e-05,
+   "dissipation: pairs over map": 0.732,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.5699,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 9.89e-05,
+   "density rate error, M1-047": 4.945e-05,
+   "density jump error": 1.854e-05,
+   "sideways share of pressure": 1.139e-10,
+   "pressure torque on body": {
+    "wall particles": -0.0002028,
+    "map": 8.498e-09,
+    "opposite of the oil's": 8.498e-09
+   },
+   "friction torque on body": {
+    "wall particles": 10.57,
+    "map": 10.71,
+    "opposite of the oil's": 10.84
+   }
+  },
+  {
+   "distance": 0.5,
+   "case": "wall turning, oil at rest",
+   "site": "rim 0.5",
+   "S": 0.262,
+   "G": 0.4104,
+   "L": 0.4117,
+   "M": 0.6096,
+   "pressure error": 0.000114,
+   "pressure error, own size": 0.0001389,
+   "friction error": 1.126e-05,
+   "friction error, own size": 2.214e-05,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.3464,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.009857,
+   "density rate error": 2.231e-06,
+   "density rate error, M1-047": 1.116e-06,
+   "density jump error": 1.854e-05,
+   "sideways share of pressure": 1.139e-10,
+   "pressure torque on body": {
+    "wall particles": -0.0002028,
+    "map": 8.498e-09,
+    "opposite of the oil's": 8.498e-09
+   },
+   "friction torque on body": {
+    "wall particles": -154.2,
+    "map": -156.1,
+    "opposite of the oil's": -158.0
+   }
+  },
+  {
+   "distance": 0.5,
+   "case": "turning with the wall",
+   "site": "rim 0.5",
+   "S": 0.262,
+   "G": 0.4104,
+   "L": 0.4117,
+   "M": 0.6096,
+   "pressure error": 0.000114,
+   "pressure error, own size": 0.0001389,
+   "friction error": 0.000114,
+   "friction error, own size": 0.0001389,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.3464,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.009857,
+   "density rate error": 1.758e-16,
+   "density rate error, M1-047": 8.79e-17,
+   "density jump error": 1.854e-05,
+   "sideways share of pressure": 1.139e-10,
+   "pressure torque on body": {
+    "wall particles": -0.0002028,
+    "map": 8.498e-09,
+    "opposite of the oil's": 8.498e-09
+   },
+   "friction torque on body": {
+    "wall particles": 3.79,
+    "map": 3.914,
+    "opposite of the oil's": 3.963
+   }
+  },
+  {
+   "distance": 0.5,
+   "case": "wall turning, oil closing",
+   "site": "rim 0.5",
+   "S": 0.262,
+   "G": 0.4104,
+   "L": 0.4117,
+   "M": 0.6096,
+   "pressure error": 0.000114,
+   "pressure error, own size": 0.0001389,
+   "friction error": 1.336e-05,
+   "friction error, own size": 2.778e-05,
+   "dissipation: pairs over map": 0.732,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.5816,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 2.847e-05,
+   "density rate error, M1-047": 1.424e-05,
+   "density jump error": 1.854e-05,
+   "sideways share of pressure": 1.139e-10,
+   "pressure torque on body": {
+    "wall particles": -0.0002028,
+    "map": 8.498e-09,
+    "opposite of the oil's": 8.498e-09
+   },
+   "friction torque on body": {
+    "wall particles": -59.41,
+    "map": -60.08,
+    "opposite of the oil's": -60.82
+   }
+  },
+  {
+   "distance": 0.5,
+   "case": "wall at rest, oil closing",
+   "site": "disk edge 0.5",
+   "S": 0.1066,
+   "G": 0.211,
+   "L": 0.1687,
+   "M": 0.2567,
+   "pressure error": 0.001443,
+   "pressure error, own size": 0.00342,
+   "friction error": 0.0009594,
+   "friction error, own size": 0.004423,
+   "dissipation: pairs over map": 0.8495,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.7356,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 0.00114,
+   "density rate error, M1-047": 0.0005701,
+   "density jump error": 0.0009337,
+   "sideways share of pressure": 4.336e-07,
+   "pressure torque on body": {
+    "wall particles": 0.001168,
+    "map": -2.344e-05,
+    "opposite of the oil's": -2.344e-05
+   },
+   "friction torque on body": {
+    "wall particles": 4.349,
+    "map": 4.388,
+    "opposite of the oil's": 4.426
+   }
+  },
+  {
+   "distance": 0.5,
+   "case": "wall turning, oil at rest",
+   "site": "disk edge 0.5",
+   "S": 0.1066,
+   "G": 0.211,
+   "L": 0.1687,
+   "M": 0.2567,
+   "pressure error": 0.001443,
+   "pressure error, own size": 0.00342,
+   "friction error": 0.0009235,
+   "friction error, own size": 0.004422,
+   "dissipation: pairs over map": -0.3719,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.0031,
+   "density rate error": 1.315e-05,
+   "density rate error, M1-047": 6.577e-06,
+   "density jump error": 0.0009337,
+   "sideways share of pressure": 4.336e-07,
+   "pressure torque on body": {
+    "wall particles": 0.001168,
+    "map": -2.344e-05,
+    "opposite of the oil's": -2.344e-05
+   },
+   "friction torque on body": {
+    "wall particles": -63.36,
+    "map": -63.9,
+    "opposite of the oil's": -64.46
+   }
+  },
+  {
+   "distance": 0.5,
+   "case": "turning with the wall",
+   "site": "disk edge 0.5",
+   "S": 0.1066,
+   "G": 0.211,
+   "L": 0.1687,
+   "M": 0.2567,
+   "pressure error": 0.001443,
+   "pressure error, own size": 0.00342,
+   "friction error": 0.001345,
+   "friction error, own size": 0.004492,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.1217,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.0031,
+   "density rate error": 4.47e-18,
+   "density rate error, M1-047": 2.235e-18,
+   "density jump error": 0.0009337,
+   "sideways share of pressure": 4.336e-07,
+   "pressure torque on body": {
+    "wall particles": 0.001168,
+    "map": -2.344e-05,
+    "opposite of the oil's": -2.344e-05
+   },
+   "friction torque on body": {
+    "wall particles": 1.383,
+    "map": 1.427,
+    "opposite of the oil's": 1.44
+   }
+  },
+  {
+   "distance": 0.5,
+   "case": "wall turning, oil closing",
+   "site": "disk edge 0.5",
+   "S": 0.1066,
+   "G": 0.211,
+   "L": 0.1687,
+   "M": 0.2567,
+   "pressure error": 0.001443,
+   "pressure error, own size": 0.00342,
+   "friction error": 0.0008767,
+   "friction error, own size": 0.004419,
+   "dissipation: pairs over map": 0.8495,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.7432,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 0.0003436,
+   "density rate error, M1-047": 0.0001718,
+   "density jump error": 0.0009337,
+   "sideways share of pressure": 4.336e-07,
+   "pressure torque on body": {
+    "wall particles": 0.001168,
+    "map": -2.344e-05,
+    "opposite of the oil's": -2.344e-05
+   },
+   "friction torque on body": {
+    "wall particles": -24.51,
+    "map": -24.7,
+    "opposite of the oil's": -24.92
+   }
+  },
+  {
+   "distance": 0.5,
+   "case": "wall at rest, oil closing",
+   "site": "ring outer wall 0.5",
+   "S": 0.2678,
+   "G": 0.4152,
+   "L": 0.4211,
+   "M": 0.6245,
+   "pressure error": 0.000174,
+   "pressure error, own size": 0.0002095,
+   "friction error": 4.246e-05,
+   "friction error, own size": 7.842e-05,
+   "dissipation: pairs over map": 0.7276,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.5649,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 9.564e-05,
+   "density rate error, M1-047": 4.782e-05,
+   "density jump error": 5.58e-05,
+   "sideways share of pressure": 2.78e-11,
+   "pressure torque on body": {
+    "wall particles": 0.008033,
+    "map": 2.459e-09,
+    "opposite of the oil's": 2.459e-09
+   },
+   "friction torque on body": {
+    "wall particles": 13.26,
+    "map": 13.13,
+    "opposite of the oil's": 12.99
+   }
+  },
+  {
+   "distance": 0.5,
+   "case": "wall turning, oil at rest",
+   "site": "ring outer wall 0.5",
+   "S": 0.2678,
+   "G": 0.4152,
+   "L": 0.4211,
+   "M": 0.6245,
+   "pressure error": 0.000174,
+   "pressure error, own size": 0.0002095,
+   "friction error": 4.399e-05,
+   "friction error, own size": 8.067e-05,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.3585,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.01,
+   "density rate error": 7.541e-05,
+   "density rate error, M1-047": 3.77e-05,
+   "density jump error": 5.58e-05,
+   "sideways share of pressure": 2.78e-11,
+   "pressure torque on body": {
+    "wall particles": 0.008033,
+    "map": 2.459e-09,
+    "opposite of the oil's": 2.459e-09
+   },
+   "friction torque on body": {
+    "wall particles": -237.0,
+    "map": -234.6,
+    "opposite of the oil's": -232.2
+   }
+  },
+  {
+   "distance": 0.5,
+   "case": "turning with the wall",
+   "site": "ring outer wall 0.5",
+   "S": 0.2678,
+   "G": 0.4152,
+   "L": 0.4211,
+   "M": 0.6245,
+   "pressure error": 0.000174,
+   "pressure error, own size": 0.0002095,
+   "friction error": 0.000174,
+   "friction error, own size": 0.0002095,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.3585,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.01,
+   "density rate error": 8.31e-17,
+   "density rate error, M1-047": 4.155e-17,
+   "density jump error": 5.58e-05,
+   "sideways share of pressure": 2.78e-11,
+   "pressure torque on body": {
+    "wall particles": 0.008033,
+    "map": 2.459e-09,
+    "opposite of the oil's": 2.459e-09
+   },
+   "friction torque on body": {
+    "wall particles": -4.873,
+    "map": -4.746,
+    "opposite of the oil's": -4.697
+   }
+  },
+  {
+   "distance": 0.5,
+   "case": "wall turning, oil closing",
+   "site": "ring outer wall 0.5",
+   "S": 0.2678,
+   "G": 0.4152,
+   "L": 0.4211,
+   "M": 0.6245,
+   "pressure error": 0.000174,
+   "pressure error, own size": 0.0002095,
+   "friction error": 4.552e-05,
+   "friction error, own size": 8.279e-05,
+   "dissipation: pairs over map": 0.7276,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.5766,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 0.0001097,
+   "density rate error, M1-047": 5.483e-05,
+   "density jump error": 5.58e-05,
+   "sideways share of pressure": 2.78e-11,
+   "pressure torque on body": {
+    "wall particles": 0.008033,
+    "map": 2.459e-09,
+    "opposite of the oil's": 2.459e-09
+   },
+   "friction torque on body": {
+    "wall particles": -97.73,
+    "map": -96.68,
+    "opposite of the oil's": -95.68
+   }
+  },
+  {
+   "distance": 1.0,
+   "case": "wall at rest, oil closing",
+   "site": "floor 1.0",
+   "S": 0.1024,
+   "G": 0.2341,
+   "L": 0.1707,
+   "M": 0.2975,
+   "pressure error": 3.203e-05,
+   "pressure error, own size": 6.841e-05,
+   "friction error": 6.859e-05,
+   "friction error, own size": 0.0003125,
+   "dissipation: pairs over map": 0.8125,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.678,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 2.606e-05,
+   "density rate error, M1-047": 1.303e-05,
+   "density jump error": 5.336e-05,
+   "sideways share of pressure": 1.583e-16,
+   "pressure torque on body": {
+    "wall particles": 0.0,
+    "map": -1.654e-16,
+    "opposite of the oil's": -1.654e-16
+   },
+   "friction torque on body": {
+    "wall particles": -0.02641,
+    "map": 0.0,
+    "opposite of the oil's": 0.07106
+   }
+  },
+  {
+   "distance": 1.0,
+   "case": "wall sliding",
+   "site": "floor 1.0",
+   "S": 0.1024,
+   "G": 0.2341,
+   "L": 0.1707,
+   "M": 0.2975,
+   "pressure error": 3.203e-05,
+   "pressure error, own size": 6.841e-05,
+   "friction error": 6.859e-05,
+   "friction error, own size": 0.0003125,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.0,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.0,
+   "density rate error": 7.118e-17,
+   "density rate error, M1-047": 3.559e-17,
+   "density jump error": 5.336e-05,
+   "sideways share of pressure": 1.583e-16,
+   "pressure torque on body": {
+    "wall particles": 0.0,
+    "map": -1.654e-16,
+    "opposite of the oil's": -1.654e-16
+   },
+   "friction torque on body": {
+    "wall particles": -0.5466,
+    "map": 0.0,
+    "opposite of the oil's": 1.471
+   }
+  },
+  {
+   "distance": 1.0,
+   "case": "wall at rest, oil closing",
+   "site": "rim 1.0",
+   "S": 0.1007,
+   "G": 0.2312,
+   "L": 0.1679,
+   "M": 0.2924,
+   "pressure error": 9.739e-05,
+   "pressure error, own size": 0.0002106,
+   "friction error": 3.846e-05,
+   "friction error, own size": 0.0001782,
+   "dissipation: pairs over map": 0.8152,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.6819,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 4.038e-05,
+   "density rate error, M1-047": 2.019e-05,
+   "density jump error": 2.223e-05,
+   "sideways share of pressure": 1.158e-11,
+   "pressure torque on body": {
+    "wall particles": 0.008905,
+    "map": 4.926e-10,
+    "opposite of the oil's": 4.926e-10
+   },
+   "friction torque on body": {
+    "wall particles": 4.325,
+    "map": 4.365,
+    "opposite of the oil's": 4.474
+   }
+  },
+  {
+   "distance": 1.0,
+   "case": "wall turning, oil at rest",
+   "site": "rim 1.0",
+   "S": 0.1007,
+   "G": 0.2312,
+   "L": 0.1679,
+   "M": 0.2924,
+   "pressure error": 9.739e-05,
+   "pressure error, own size": 0.0002106,
+   "friction error": 3.806e-05,
+   "friction error, own size": 0.0001853,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.1649,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.006286,
+   "density rate error": 9.677e-05,
+   "density rate error, M1-047": 4.838e-05,
+   "density jump error": 2.223e-05,
+   "sideways share of pressure": 1.158e-11,
+   "pressure torque on body": {
+    "wall particles": 0.008905,
+    "map": 4.926e-10,
+    "opposite of the oil's": 4.926e-10
+   },
+   "friction torque on body": {
+    "wall particles": -63.26,
+    "map": -63.82,
+    "opposite of the oil's": -65.41
+   }
+  },
+  {
+   "distance": 1.0,
+   "case": "turning with the wall",
+   "site": "rim 1.0",
+   "S": 0.1007,
+   "G": 0.2312,
+   "L": 0.1679,
+   "M": 0.2924,
+   "pressure error": 9.739e-05,
+   "pressure error, own size": 0.0002106,
+   "friction error": 9.739e-05,
+   "friction error, own size": 0.0002106,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.1649,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.006286,
+   "density rate error": 1.592e-16,
+   "density rate error, M1-047": 7.962e-17,
+   "density jump error": 2.223e-05,
+   "sideways share of pressure": 1.158e-11,
+   "pressure torque on body": {
+    "wall particles": 0.008905,
+    "map": 4.926e-10,
+    "opposite of the oil's": 4.926e-10
+   },
+   "friction torque on body": {
+    "wall particles": 2.158,
+    "map": 2.205,
+    "opposite of the oil's": 2.26
+   }
+  },
+  {
+   "distance": 1.0,
+   "case": "wall turning, oil closing",
+   "site": "rim 1.0",
+   "S": 0.1007,
+   "G": 0.2312,
+   "L": 0.1679,
+   "M": 0.2924,
+   "pressure error": 9.739e-05,
+   "pressure error, own size": 0.0002106,
+   "friction error": 3.668e-05,
+   "friction error, own size": 0.0001911,
+   "dissipation: pairs over map": 0.8152,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.6964,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 9.621e-05,
+   "density rate error, M1-047": 4.81e-05,
+   "density jump error": 2.223e-05,
+   "sideways share of pressure": 1.158e-11,
+   "pressure torque on body": {
+    "wall particles": 0.008905,
+    "map": 4.926e-10,
+    "opposite of the oil's": 4.926e-10
+   },
+   "friction torque on body": {
+    "wall particles": -24.01,
+    "map": -24.21,
+    "opposite of the oil's": -24.81
+   }
+  },
+  {
+   "distance": 1.0,
+   "case": "wall at rest, oil closing",
+   "site": "disk edge 1.0",
+   "S": 0.03324,
+   "G": 0.09057,
+   "L": 0.05659,
+   "M": 0.1017,
+   "pressure error": 0.001441,
+   "pressure error, own size": 0.007956,
+   "friction error": 0.0006671,
+   "friction error, own size": 0.009169,
+   "dissipation: pairs over map": 0.8951,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.8155,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 0.001187,
+   "density rate error, M1-047": 0.0005934,
+   "density jump error": 0.0008234,
+   "sideways share of pressure": 1.578e-07,
+   "pressure torque on body": {
+    "wall particles": 0.002692,
+    "map": -3.692e-06,
+    "opposite of the oil's": -3.692e-06
+   },
+   "friction torque on body": {
+    "wall particles": 1.443,
+    "map": 1.472,
+    "opposite of the oil's": 1.498
+   }
+  },
+  {
+   "distance": 1.0,
+   "case": "wall turning, oil at rest",
+   "site": "disk edge 1.0",
+   "S": 0.03324,
+   "G": 0.09057,
+   "L": 0.05659,
+   "M": 0.1017,
+   "pressure error": 0.001441,
+   "pressure error, own size": 0.007956,
+   "friction error": 0.0006379,
+   "friction error, own size": 0.009158,
+   "dissipation: pairs over map": -13.23,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.001396,
+   "density rate error": 2.951e-05,
+   "density rate error, M1-047": 1.475e-05,
+   "density jump error": 0.0008234,
+   "sideways share of pressure": 1.578e-07,
+   "pressure torque on body": {
+    "wall particles": 0.002692,
+    "map": -3.692e-06,
+    "opposite of the oil's": -3.692e-06
+   },
+   "friction torque on body": {
+    "wall particles": -21.08,
+    "map": -21.49,
+    "opposite of the oil's": -21.87
+   }
+  },
+  {
+   "distance": 1.0,
+   "case": "turning with the wall",
+   "site": "disk edge 1.0",
+   "S": 0.03324,
+   "G": 0.09057,
+   "L": 0.05659,
+   "M": 0.1017,
+   "pressure error": 0.001441,
+   "pressure error, own size": 0.007956,
+   "friction error": 0.001227,
+   "friction error, own size": 0.009555,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.04298,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.001396,
+   "density rate error": 1.87e-18,
+   "density rate error, M1-047": 9.351e-19,
+   "density jump error": 0.0008234,
+   "sideways share of pressure": 1.578e-07,
+   "pressure torque on body": {
+    "wall particles": 0.002692,
+    "map": -3.692e-06,
+    "opposite of the oil's": -3.692e-06
+   },
+   "friction torque on body": {
+    "wall particles": 0.5909,
+    "map": 0.6122,
+    "opposite of the oil's": 0.623
+   }
+  },
+  {
+   "distance": 1.0,
+   "case": "wall turning, oil closing",
+   "site": "disk edge 1.0",
+   "S": 0.03324,
+   "G": 0.09057,
+   "L": 0.05659,
+   "M": 0.1017,
+   "pressure error": 0.001441,
+   "pressure error, own size": 0.007956,
+   "friction error": 0.0006001,
+   "friction error, own size": 0.009146,
+   "dissipation: pairs over map": 0.8951,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.824,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 0.0004032,
+   "density rate error, M1-047": 0.0002016,
+   "density jump error": 0.0008234,
+   "sideways share of pressure": 1.578e-07,
+   "pressure torque on body": {
+    "wall particles": 0.002692,
+    "map": -3.692e-06,
+    "opposite of the oil's": -3.692e-06
+   },
+   "friction torque on body": {
+    "wall particles": -8.077,
+    "map": -8.229,
+    "opposite of the oil's": -8.374
+   }
+  },
+  {
+   "distance": 1.0,
+   "case": "wall at rest, oil closing",
+   "site": "ring outer wall 1.0",
+   "S": 0.1039,
+   "G": 0.2366,
+   "L": 0.1732,
+   "M": 0.3019,
+   "pressure error": 6.234e-05,
+   "pressure error, own size": 0.0001318,
+   "friction error": 7.473e-05,
+   "friction error, own size": 0.0003356,
+   "dissipation: pairs over map": 0.8101,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.6746,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 6.061e-05,
+   "density rate error, M1-047": 3.031e-05,
+   "density jump error": 6.733e-05,
+   "sideways share of pressure": 3.482e-13,
+   "pressure torque on body": {
+    "wall particles": 0.004604,
+    "map": 1.736e-11,
+    "opposite of the oil's": 1.736e-11
+   },
+   "friction torque on body": {
+    "wall particles": 5.442,
+    "map": 5.399,
+    "opposite of the oil's": 5.287
+   }
+  },
+  {
+   "distance": 1.0,
+   "case": "wall turning, oil at rest",
+   "site": "ring outer wall 1.0",
+   "S": 0.1039,
+   "G": 0.2366,
+   "L": 0.1732,
+   "M": 0.3019,
+   "pressure error": 6.234e-05,
+   "pressure error, own size": 0.0001318,
+   "friction error": 7.433e-05,
+   "friction error, own size": 0.0003289,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.1766,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.006599,
+   "density rate error": 4.368e-05,
+   "density rate error, M1-047": 2.184e-05,
+   "density jump error": 6.733e-05,
+   "sideways share of pressure": 3.482e-13,
+   "pressure torque on body": {
+    "wall particles": 0.004604,
+    "map": 1.736e-11,
+    "opposite of the oil's": 1.736e-11
+   },
+   "friction torque on body": {
+    "wall particles": -97.03,
+    "map": -96.24,
+    "opposite of the oil's": -94.25
+   }
+  },
+  {
+   "distance": 1.0,
+   "case": "turning with the wall",
+   "site": "ring outer wall 1.0",
+   "S": 0.1039,
+   "G": 0.2366,
+   "L": 0.1732,
+   "M": 0.3019,
+   "pressure error": 6.234e-05,
+   "pressure error, own size": 0.0001318,
+   "friction error": 6.234e-05,
+   "friction error, own size": 0.0001318,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.1766,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.006599,
+   "density rate error": 4.499e-17,
+   "density rate error, M1-047": 2.25e-17,
+   "density jump error": 6.733e-05,
+   "sideways share of pressure": 3.482e-13,
+   "pressure torque on body": {
+    "wall particles": 0.004604,
+    "map": 1.736e-11,
+    "opposite of the oil's": 1.736e-11
+   },
+   "friction torque on body": {
+    "wall particles": -2.754,
+    "map": -2.704,
+    "opposite of the oil's": -2.648
+   }
+  },
+  {
+   "distance": 1.0,
+   "case": "wall turning, oil closing",
+   "site": "ring outer wall 1.0",
+   "S": 0.1039,
+   "G": 0.2366,
+   "L": 0.1732,
+   "M": 0.3019,
+   "pressure error": 6.234e-05,
+   "pressure error, own size": 0.0001318,
+   "friction error": 7.406e-05,
+   "friction error, own size": 0.0003216,
+   "dissipation: pairs over map": 0.8101,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.6894,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 3.207e-05,
+   "density rate error, M1-047": 1.604e-05,
+   "density jump error": 6.733e-05,
+   "sideways share of pressure": 3.482e-13,
+   "pressure torque on body": {
+    "wall particles": 0.004604,
+    "map": 1.736e-11,
+    "opposite of the oil's": 1.736e-11
+   },
+   "friction torque on body": {
+    "wall particles": -40.46,
+    "map": -40.12,
+    "opposite of the oil's": -39.29
+   }
+  },
+  {
+   "distance": 1.5,
+   "case": "wall at rest, oil closing",
+   "site": "floor 1.5",
+   "S": 0.02539,
+   "G": 0.08594,
+   "L": 0.04861,
+   "M": 0.09896,
+   "pressure error": 7.091e-05,
+   "pressure error, own size": 0.0004126,
+   "friction error": 4.34e-05,
+   "friction error, own size": 0.0006944,
+   "dissipation: pairs over map": 0.8785,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.7803,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 5.77e-05,
+   "density rate error, M1-047": 2.885e-05,
+   "density jump error": 5.064e-05,
+   "sideways share of pressure": 2.4e-16,
+   "pressure torque on body": {
+    "wall particles": -1.388e-17,
+    "map": -1.38e-16,
+    "opposite of the oil's": -1.38e-16
+   },
+   "friction torque on body": {
+    "wall particles": -0.005426,
+    "map": 0.0,
+    "opposite of the oil's": 0.03035
+   }
+  },
+  {
+   "distance": 1.5,
+   "case": "wall sliding",
+   "site": "floor 1.5",
+   "S": 0.02539,
+   "G": 0.08594,
+   "L": 0.04861,
+   "M": 0.09896,
+   "pressure error": 7.091e-05,
+   "pressure error, own size": 0.0004126,
+   "friction error": 4.34e-05,
+   "friction error, own size": 0.0006944,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.0,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.0,
+   "density rate error": 3.53e-17,
+   "density rate error, M1-047": 1.765e-17,
+   "density jump error": 5.064e-05,
+   "sideways share of pressure": 2.4e-16,
+   "pressure torque on body": {
+    "wall particles": -1.388e-17,
+    "map": -1.38e-16,
+    "opposite of the oil's": -1.38e-16
+   },
+   "friction torque on body": {
+    "wall particles": -0.1123,
+    "map": 0.0,
+    "opposite of the oil's": 0.6282
+   }
+  },
+  {
+   "distance": 1.5,
+   "case": "wall at rest, oil closing",
+   "site": "rim 1.5",
+   "S": 0.02486,
+   "G": 0.08437,
+   "L": 0.04757,
+   "M": 0.09682,
+   "pressure error": 8.359e-05,
+   "pressure error, own size": 0.0004954,
+   "friction error": 4.684e-05,
+   "friction error, own size": 0.0007658,
+   "dissipation: pairs over map": 0.8816,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.7848,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 7.98e-05,
+   "density rate error, M1-047": 3.99e-05,
+   "density jump error": 5.473e-05,
+   "sideways share of pressure": 1.502e-12,
+   "pressure torque on body": {
+    "wall particles": 0.001834,
+    "map": 2.361e-11,
+    "opposite of the oil's": 2.361e-11
+   },
+   "friction torque on body": {
+    "wall particles": 1.23,
+    "map": 1.237,
+    "opposite of the oil's": 1.283
+   }
+  },
+  {
+   "distance": 1.5,
+   "case": "wall turning, oil at rest",
+   "site": "rim 1.5",
+   "S": 0.02486,
+   "G": 0.08437,
+   "L": 0.04757,
+   "M": 0.09682,
+   "pressure error": 8.359e-05,
+   "pressure error, own size": 0.0004954,
+   "friction error": 4.49e-05,
+   "friction error, own size": 0.0007784,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.04642,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.002313,
+   "density rate error": 1.969e-05,
+   "density rate error, M1-047": 9.845e-06,
+   "density jump error": 5.473e-05,
+   "sideways share of pressure": 1.502e-12,
+   "pressure torque on body": {
+    "wall particles": 0.001834,
+    "map": 2.361e-11,
+    "opposite of the oil's": 2.361e-11
+   },
+   "friction torque on body": {
+    "wall particles": -18.03,
+    "map": -18.14,
+    "opposite of the oil's": -18.81
+   }
+  },
+  {
+   "distance": 1.5,
+   "case": "turning with the wall",
+   "site": "rim 1.5",
+   "S": 0.02486,
+   "G": 0.08437,
+   "L": 0.04757,
+   "M": 0.09682,
+   "pressure error": 8.359e-05,
+   "pressure error, own size": 0.0004954,
+   "friction error": 8.359e-05,
+   "friction error, own size": 0.0004954,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.04642,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.002313,
+   "density rate error": 1.995e-17,
+   "density rate error, M1-047": 9.977e-18,
+   "density jump error": 5.473e-05,
+   "sideways share of pressure": 1.502e-12,
+   "pressure torque on body": {
+    "wall particles": 0.001834,
+    "map": 2.361e-11,
+    "opposite of the oil's": 2.361e-11
+   },
+   "friction torque on body": {
+    "wall particles": 0.7933,
+    "map": 0.8046,
+    "opposite of the oil's": 0.8345
+   }
+  },
+  {
+   "distance": 1.5,
+   "case": "wall turning, oil closing",
+   "site": "rim 1.5",
+   "S": 0.02486,
+   "G": 0.08437,
+   "L": 0.04757,
+   "M": 0.09682,
+   "pressure error": 8.359e-05,
+   "pressure error, own size": 0.0004954,
+   "friction error": 4.217e-05,
+   "friction error, own size": 0.0007931,
+   "dissipation: pairs over map": 0.8816,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.8006,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 2.338e-06,
+   "density rate error, M1-047": 1.169e-06,
+   "density jump error": 5.473e-05,
+   "sideways share of pressure": 1.502e-12,
+   "pressure torque on body": {
+    "wall particles": 0.001834,
+    "map": 2.361e-11,
+    "opposite of the oil's": 2.361e-11
+   },
+   "friction torque on body": {
+    "wall particles": -6.737,
+    "map": -6.772,
+    "opposite of the oil's": -7.024
+   }
+  },
+  {
+   "distance": 1.5,
+   "case": "wall at rest, oil closing",
+   "site": "disk edge 1.5",
+   "S": 0.00654,
+   "G": 0.02537,
+   "L": 0.01299,
+   "M": 0.02713,
+   "pressure error": 0.0001715,
+   "pressure error, own size": 0.003379,
+   "friction error": 5.875e-05,
+   "friction error, own size": 0.003517,
+   "dissipation: pairs over map": 0.9366,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.8838,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 0.0001434,
+   "density rate error, M1-047": 7.169e-05,
+   "density jump error": 9.177e-05,
+   "sideways share of pressure": 1.305e-07,
+   "pressure torque on body": {
+    "wall particles": 0.0003049,
+    "map": 8.63e-07,
+    "opposite of the oil's": 8.63e-07
+   },
+   "friction torque on body": {
+    "wall particles": 0.334,
+    "map": 0.3379,
+    "opposite of the oil's": 0.3468
+   }
+  },
+  {
+   "distance": 1.5,
+   "case": "wall turning, oil at rest",
+   "site": "disk edge 1.5",
+   "S": 0.00654,
+   "G": 0.02537,
+   "L": 0.01299,
+   "M": 0.02713,
+   "pressure error": 0.0001715,
+   "pressure error, own size": 0.003379,
+   "friction error": 5.572e-05,
+   "friction error, own size": 0.003505,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.00928,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.0003711,
+   "density rate error": 3.299e-06,
+   "density rate error, M1-047": 1.649e-06,
+   "density jump error": 9.177e-05,
+   "sideways share of pressure": 1.305e-07,
+   "pressure torque on body": {
+    "wall particles": 0.0003049,
+    "map": 8.63e-07,
+    "opposite of the oil's": 8.63e-07
+   },
+   "friction torque on body": {
+    "wall particles": -4.892,
+    "map": -4.947,
+    "opposite of the oil's": -5.078
+   }
+  },
+  {
+   "distance": 1.5,
+   "case": "turning with the wall",
+   "site": "disk edge 1.5",
+   "S": 0.00654,
+   "G": 0.02537,
+   "L": 0.01299,
+   "M": 0.02713,
+   "pressure error": 0.0001715,
+   "pressure error, own size": 0.003379,
+   "friction error": 0.0001392,
+   "friction error, own size": 0.003872,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.00928,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.0003711,
+   "density rate error": 1.562e-18,
+   "density rate error, M1-047": 7.812e-19,
+   "density jump error": 9.177e-05,
+   "sideways share of pressure": 1.305e-07,
+   "pressure torque on body": {
+    "wall particles": 0.0003049,
+    "map": 8.63e-07,
+    "opposite of the oil's": 8.63e-07
+   },
+   "friction torque on body": {
+    "wall particles": 0.1677,
+    "map": 0.1714,
+    "opposite of the oil's": 0.1759
+   }
+  },
+  {
+   "distance": 1.5,
+   "case": "wall turning, oil closing",
+   "site": "disk edge 1.5",
+   "S": 0.00654,
+   "G": 0.02537,
+   "L": 0.01299,
+   "M": 0.02713,
+   "pressure error": 0.0001715,
+   "pressure error, own size": 0.003379,
+   "friction error": 5.182e-05,
+   "friction error, own size": 0.003489,
+   "dissipation: pairs over map": 0.9366,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.8924,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 4.805e-05,
+   "density rate error, M1-047": 2.403e-05,
+   "density jump error": 9.177e-05,
+   "sideways share of pressure": 1.305e-07,
+   "pressure torque on body": {
+    "wall particles": 0.0003049,
+    "map": 8.63e-07,
+    "opposite of the oil's": 8.63e-07
+   },
+   "friction torque on body": {
+    "wall particles": -1.856,
+    "map": -1.876,
+    "opposite of the oil's": -1.925
+   }
+  },
+  {
+   "distance": 1.5,
+   "case": "wall at rest, oil closing",
+   "site": "ring outer wall 1.5",
+   "S": 0.02586,
+   "G": 0.0873,
+   "L": 0.04952,
+   "M": 0.1008,
+   "pressure error": 1.318e-05,
+   "pressure error, own size": 7.548e-05,
+   "friction error": 1.656e-05,
+   "friction error, own size": 0.00026,
+   "dissipation: pairs over map": 0.8766,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.777,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 6.044e-06,
+   "density rate error, M1-047": 3.022e-06,
+   "density jump error": 1.511e-05,
+   "sideways share of pressure": 1.357e-11,
+   "pressure torque on body": {
+    "wall particles": -0.0007229,
+    "map": -2.471e-10,
+    "opposite of the oil's": -2.471e-10
+   },
+   "friction torque on body": {
+    "wall particles": 1.553,
+    "map": 1.544,
+    "opposite of the oil's": 1.496
+   }
+  },
+  {
+   "distance": 1.5,
+   "case": "wall turning, oil at rest",
+   "site": "ring outer wall 1.5",
+   "S": 0.02586,
+   "G": 0.0873,
+   "L": 0.04952,
+   "M": 0.1008,
+   "pressure error": 1.318e-05,
+   "pressure error, own size": 7.548e-05,
+   "friction error": 1.648e-05,
+   "friction error, own size": 0.0002529,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.05142,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.002522,
+   "density rate error": 6.932e-06,
+   "density rate error, M1-047": 3.466e-06,
+   "density jump error": 1.511e-05,
+   "sideways share of pressure": 1.357e-11,
+   "pressure torque on body": {
+    "wall particles": -0.0007229,
+    "map": -2.471e-10,
+    "opposite of the oil's": -2.471e-10
+   },
+   "friction torque on body": {
+    "wall particles": -27.63,
+    "map": -27.46,
+    "opposite of the oil's": -26.61
+   }
+  },
+  {
+   "distance": 1.5,
+   "case": "turning with the wall",
+   "site": "ring outer wall 1.5",
+   "S": 0.02586,
+   "G": 0.0873,
+   "L": 0.04952,
+   "M": 0.1008,
+   "pressure error": 1.318e-05,
+   "pressure error, own size": 7.548e-05,
+   "friction error": 1.318e-05,
+   "friction error, own size": 7.548e-05,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.05142,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.002522,
+   "density rate error": 8.434e-18,
+   "density rate error, M1-047": 4.217e-18,
+   "density jump error": 1.511e-05,
+   "sideways share of pressure": 1.357e-11,
+   "pressure torque on body": {
+    "wall particles": -0.0007229,
+    "map": -2.471e-10,
+    "opposite of the oil's": -2.471e-10
+   },
+   "friction torque on body": {
+    "wall particles": -1.01,
+    "map": -0.9979,
+    "opposite of the oil's": -0.9669
+   }
+  },
+  {
+   "distance": 1.5,
+   "case": "wall turning, oil closing",
+   "site": "ring outer wall 1.5",
+   "S": 0.02586,
+   "G": 0.0873,
+   "L": 0.04952,
+   "M": 0.1008,
+   "pressure error": 1.318e-05,
+   "pressure error, own size": 7.548e-05,
+   "friction error": 1.632e-05,
+   "friction error, own size": 0.0002432,
+   "dissipation: pairs over map": 0.8766,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.7935,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 9.383e-06,
+   "density rate error, M1-047": 4.691e-06,
+   "density jump error": 1.511e-05,
+   "sideways share of pressure": 1.357e-11,
+   "pressure torque on body": {
+    "wall particles": -0.0007229,
+    "map": -2.471e-10,
+    "opposite of the oil's": -2.471e-10
+   },
+   "friction torque on body": {
+    "wall particles": -11.66,
+    "map": -11.58,
+    "opposite of the oil's": -11.22
+   }
+  },
+  {
+   "distance": 2.5,
+   "case": "wall at rest, oil closing",
+   "site": "floor 2.5",
+   "S": 5.984e-05,
+   "G": 0.0006894,
+   "L": 0.0002667,
+   "M": 0.0007121,
+   "pressure error": 9.868e-06,
+   "pressure error, own size": 0.007156,
+   "friction error": 2.675e-06,
+   "friction error, own size": 0.007802,
+   "dissipation: pairs over map": 0.9621,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.933,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 8.029e-06,
+   "density rate error, M1-047": 4.015e-06,
+   "density jump error": 5.204e-06,
+   "sideways share of pressure": 3.443e-16,
+   "pressure torque on body": {
+    "wall particles": -4.337e-19,
+    "map": -2.648e-18,
+    "opposite of the oil's": -2.648e-18
+   },
+   "friction torque on body": {
+    "wall particles": -9.529e-06,
+    "map": 0.0,
+    "opposite of the oil's": 0.0002776
+   }
+  },
+  {
+   "distance": 2.5,
+   "case": "wall sliding",
+   "site": "floor 2.5",
+   "S": 5.984e-05,
+   "G": 0.0006894,
+   "L": 0.0002667,
+   "M": 0.0007121,
+   "pressure error": 9.868e-06,
+   "pressure error, own size": 0.007156,
+   "friction error": 2.675e-06,
+   "friction error, own size": 0.007802,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.0,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 0.0,
+   "density rate error": 2.872e-19,
+   "density rate error, M1-047": 1.436e-19,
+   "density jump error": 5.204e-06,
+   "sideways share of pressure": 3.443e-16,
+   "pressure torque on body": {
+    "wall particles": -4.337e-19,
+    "map": -2.648e-18,
+    "opposite of the oil's": -2.648e-18
+   },
+   "friction torque on body": {
+    "wall particles": -0.0001972,
+    "map": 0.0,
+    "opposite of the oil's": 0.005745
+   }
+  },
+  {
+   "distance": 2.5,
+   "case": "wall at rest, oil closing",
+   "site": "rim 2.5",
+   "S": 5.801e-05,
+   "G": 0.0006689,
+   "L": 0.0002585,
+   "M": 0.0006902,
+   "pressure error": 7.803e-06,
+   "pressure error, own size": 0.005833,
+   "friction error": 2.136e-06,
+   "friction error, own size": 0.006427,
+   "dissipation: pairs over map": 0.9754,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.9465,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 6.646e-06,
+   "density rate error, M1-047": 3.323e-06,
+   "density jump error": 4.119e-06,
+   "sideways share of pressure": 1.265e-08,
+   "pressure torque on body": {
+    "wall particles": -8.296e-06,
+    "map": 1.614e-09,
+    "opposite of the oil's": 1.614e-09
+   },
+   "friction torque on body": {
+    "wall particles": 0.006753,
+    "map": 0.006724,
+    "opposite of the oil's": 0.007142
+   }
+  },
+  {
+   "distance": 2.5,
+   "case": "wall turning, oil at rest",
+   "site": "rim 2.5",
+   "S": 5.801e-05,
+   "G": 0.0006689,
+   "L": 0.0002585,
+   "M": 0.0006902,
+   "pressure error": 7.803e-06,
+   "pressure error, own size": 0.005833,
+   "friction error": 1.989e-06,
+   "friction error, own size": 0.006465,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.0001264,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 9.619e-06,
+   "density rate error": 8.701e-08,
+   "density rate error, M1-047": 4.35e-08,
+   "density jump error": 4.119e-06,
+   "sideways share of pressure": 1.265e-08,
+   "pressure torque on body": {
+    "wall particles": -8.296e-06,
+    "map": 1.614e-09,
+    "opposite of the oil's": 1.614e-09
+   },
+   "friction torque on body": {
+    "wall particles": -0.09946,
+    "map": -0.09902,
+    "opposite of the oil's": -0.1052
+   }
+  },
+  {
+   "distance": 2.5,
+   "case": "turning with the wall",
+   "site": "rim 2.5",
+   "S": 5.801e-05,
+   "G": 0.0006689,
+   "L": 0.0002585,
+   "M": 0.0006902,
+   "pressure error": 7.803e-06,
+   "pressure error, own size": 0.005833,
+   "friction error": 7.803e-06,
+   "friction error, own size": 0.005833,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.0001264,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 9.619e-06,
+   "density rate error": 3.976e-20,
+   "density rate error, M1-047": 1.988e-20,
+   "density jump error": 4.119e-06,
+   "sideways share of pressure": 1.265e-08,
+   "pressure torque on body": {
+    "wall particles": -8.296e-06,
+    "map": 1.614e-09,
+    "opposite of the oil's": 1.614e-09
+   },
+   "friction torque on body": {
+    "wall particles": 0.006389,
+    "map": 0.006379,
+    "opposite of the oil's": 0.006775
+   }
+  },
+  {
+   "distance": 2.5,
+   "case": "wall turning, oil closing",
+   "site": "rim 2.5",
+   "S": 5.801e-05,
+   "G": 0.0006689,
+   "L": 0.0002585,
+   "M": 0.0006902,
+   "pressure error": 7.803e-06,
+   "pressure error, own size": 0.005833,
+   "friction error": 1.799e-06,
+   "friction error, own size": 0.006527,
+   "dissipation: pairs over map": 0.9754,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.9558,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 2.089e-06,
+   "density rate error, M1-047": 1.044e-06,
+   "density jump error": 4.119e-06,
+   "sideways share of pressure": 1.265e-08,
+   "pressure torque on body": {
+    "wall particles": -8.296e-06,
+    "map": 1.614e-09,
+    "opposite of the oil's": 1.614e-09
+   },
+   "friction torque on body": {
+    "wall particles": -0.03595,
+    "map": -0.03578,
+    "opposite of the oil's": -0.038
+   }
+  },
+  {
+   "distance": 2.5,
+   "case": "wall at rest, oil closing",
+   "site": "disk edge 2.5",
+   "S": 7.737e-06,
+   "G": 9.782e-05,
+   "L": 3.686e-05,
+   "M": 9.927e-05,
+   "pressure error": 9.696e-06,
+   "pressure error, own size": 0.04956,
+   "friction error": 2.426e-06,
+   "friction error, own size": 0.05119,
+   "dissipation: pairs over map": 1.034,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 1.02,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 8.312e-06,
+   "density rate error, M1-047": 4.156e-06,
+   "density jump error": 4.939e-06,
+   "sideways share of pressure": 4.689e-06,
+   "pressure torque on body": {
+    "wall particles": 1.429e-07,
+    "map": -1.216e-07,
+    "opposite of the oil's": -1.216e-07
+   },
+   "friction torque on body": {
+    "wall particles": 0.001005,
+    "map": 0.0009587,
+    "opposite of the oil's": 0.001001
+   }
+  },
+  {
+   "distance": 2.5,
+   "case": "wall turning, oil at rest",
+   "site": "disk edge 2.5",
+   "S": 7.737e-06,
+   "G": 9.782e-05,
+   "L": 3.686e-05,
+   "M": 9.927e-05,
+   "pressure error": 9.696e-06,
+   "pressure error, own size": 0.04956,
+   "friction error": 2.283e-06,
+   "friction error, own size": 0.0512,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 1.294e-05,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 7.195e-07,
+   "density rate error": 2.822e-09,
+   "density rate error, M1-047": 1.411e-09,
+   "density jump error": 4.939e-06,
+   "sideways share of pressure": 4.689e-06,
+   "pressure torque on body": {
+    "wall particles": 1.429e-07,
+    "map": -1.216e-07,
+    "opposite of the oil's": -1.216e-07
+   },
+   "friction torque on body": {
+    "wall particles": -0.01479,
+    "map": -0.01411,
+    "opposite of the oil's": -0.01473
+   }
+  },
+  {
+   "distance": 2.5,
+   "case": "turning with the wall",
+   "site": "disk edge 2.5",
+   "S": 7.737e-06,
+   "G": 9.782e-05,
+   "L": 3.686e-05,
+   "M": 9.927e-05,
+   "pressure error": 9.696e-06,
+   "pressure error, own size": 0.04956,
+   "friction error": 7.06e-06,
+   "friction error, own size": 0.051,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 1.294e-05,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 7.195e-07,
+   "density rate error": 4.344e-20,
+   "density rate error, M1-047": 2.172e-20,
+   "density jump error": 4.939e-06,
+   "sideways share of pressure": 4.689e-06,
+   "pressure torque on body": {
+    "wall particles": 1.429e-07,
+    "map": -1.216e-07,
+    "opposite of the oil's": -1.216e-07
+   },
+   "friction torque on body": {
+    "wall particles": 0.0006899,
+    "map": 0.0006601,
+    "opposite of the oil's": 0.000689
+   }
+  },
+  {
+   "distance": 2.5,
+   "case": "wall turning, oil closing",
+   "site": "disk edge 2.5",
+   "S": 7.737e-06,
+   "G": 9.782e-05,
+   "L": 3.686e-05,
+   "M": 9.927e-05,
+   "pressure error": 9.696e-06,
+   "pressure error, own size": 0.04956,
+   "friction error": 2.098e-06,
+   "friction error, own size": 0.05121,
+   "dissipation: pairs over map": 1.034,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 1.025,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 2.527e-06,
+   "density rate error, M1-047": 1.264e-06,
+   "density jump error": 4.939e-06,
+   "sideways share of pressure": 4.689e-06,
+   "pressure torque on body": {
+    "wall particles": 1.429e-07,
+    "map": -1.216e-07,
+    "opposite of the oil's": -1.216e-07
+   },
+   "friction torque on body": {
+    "wall particles": -0.005504,
+    "map": -0.005248,
+    "opposite of the oil's": -0.005478
+   }
+  },
+  {
+   "distance": 2.5,
+   "case": "wall at rest, oil closing",
+   "site": "ring outer wall 2.5",
+   "S": 6.15e-05,
+   "G": 0.000708,
+   "L": 0.0002742,
+   "M": 0.0007319,
+   "pressure error": 1.061e-05,
+   "pressure error, own size": 0.007491,
+   "friction error": 2.867e-06,
+   "friction error, own size": 0.008133,
+   "dissipation: pairs over map": 0.9752,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.9446,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 8.927e-06,
+   "density rate error, M1-047": 4.463e-06,
+   "density jump error": 5.571e-06,
+   "sideways share of pressure": 1.513e-08,
+   "pressure torque on body": {
+    "wall particles": -3.272e-05,
+    "map": -2.186e-09,
+    "opposite of the oil's": -2.186e-09
+   },
+   "friction torque on body": {
+    "wall particles": 0.008632,
+    "map": 0.008548,
+    "opposite of the oil's": 0.008105
+   }
+  },
+  {
+   "distance": 2.5,
+   "case": "wall turning, oil at rest",
+   "site": "ring outer wall 2.5",
+   "S": 6.15e-05,
+   "G": 0.000708,
+   "L": 0.0002742,
+   "M": 0.0007319,
+   "pressure error": 1.061e-05,
+   "pressure error, own size": 0.007491,
+   "friction error": 2.974e-06,
+   "friction error, own size": 0.008099,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.0001499,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 1.133e-05,
+   "density rate error": 3.206e-07,
+   "density rate error, M1-047": 1.603e-07,
+   "density jump error": 5.571e-06,
+   "sideways share of pressure": 1.513e-08,
+   "pressure torque on body": {
+    "wall particles": -3.272e-05,
+    "map": -2.186e-09,
+    "opposite of the oil's": -2.186e-09
+   },
+   "friction torque on body": {
+    "wall particles": -0.153,
+    "map": -0.1515,
+    "opposite of the oil's": -0.1436
+   }
+  },
+  {
+   "distance": 2.5,
+   "case": "turning with the wall",
+   "site": "ring outer wall 2.5",
+   "S": 6.15e-05,
+   "G": 0.000708,
+   "L": 0.0002742,
+   "M": 0.0007319,
+   "pressure error": 1.061e-05,
+   "pressure error, own size": 0.007491,
+   "friction error": 1.061e-05,
+   "friction error, own size": 0.007491,
+   "dissipation: pairs over map": null,
+   "dissipation: pairs when map gives none": 0.0001499,
+   "dissipation, limiter: pairs over map": null,
+   "dissipation, limiter: pairs when map gives none": 1.133e-05,
+   "density rate error": 2.479e-20,
+   "density rate error, M1-047": 1.101e-19,
+   "density jump error": 5.571e-06,
+   "sideways share of pressure": 1.513e-08,
+   "pressure torque on body": {
+    "wall particles": -3.272e-05,
+    "map": -2.186e-09,
+    "opposite of the oil's": -2.186e-09
+   },
+   "friction torque on body": {
+    "wall particles": -0.008184,
+    "map": -0.008094,
+    "opposite of the oil's": -0.007674
+   }
+  },
+  {
+   "distance": 2.5,
+   "case": "wall turning, oil closing",
+   "site": "ring outer wall 2.5",
+   "S": 6.15e-05,
+   "G": 0.000708,
+   "L": 0.0002742,
+   "M": 0.0007319,
+   "pressure error": 1.061e-05,
+   "pressure error, own size": 0.007491,
+   "friction error": 3.11e-06,
+   "friction error, own size": 0.008051,
+   "dissipation: pairs over map": 0.9751,
+   "dissipation: pairs when map gives none": null,
+   "dissipation, limiter: pairs over map": 0.9546,
+   "dissipation, limiter: pairs when map gives none": null,
+   "density rate error": 2.867e-06,
+   "density rate error, M1-047": 1.433e-06,
+   "density jump error": 5.571e-06,
+   "sideways share of pressure": 1.513e-08,
+   "pressure torque on body": {
+    "wall particles": -3.272e-05,
+    "map": -2.186e-09,
+    "opposite of the oil's": -2.186e-09
+   },
+   "friction torque on body": {
+    "wall particles": -0.0661,
+    "map": -0.06545,
+    "opposite of the oil's": -0.06206
+   }
+  }
+ ]
+}

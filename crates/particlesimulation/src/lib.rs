@@ -12,6 +12,7 @@ pub mod saved_state;
 pub mod scene;
 pub mod tank_drain;
 pub mod timing;
+pub mod wall_map;
 pub mod wcsph;
 
 use serde::{Deserialize, Serialize};
