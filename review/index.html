@@ -33,6 +33,17 @@
       <p><strong>Next:</strong> add the weight to the map and repeat still water. For the film we need a decision, for example a guard at the wall. A more exact wall model would probably not help there; that is our reasoning, not a test.</p>
       <p>Records (LLM-built, not expert-reviewed): <a href="https://github.com/TKontu/particlesimulation/blob/8901369e1f2628a7c35bf975c7496d86af0e40f3/validation/runs/M1-080/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/8901369e1f2628a7c35bf975c7496d86af0e40f3/validation/runs/M1-080/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/8901369e1f2628a7c35bf975c7496d86af0e40f3/validation/runs/M1-080/summary.json">summary.json</a>.</p>
     </article>
+    <article id="r26-m1-081-first-reading">
+      <small><time datetime="2026-12-14">14 Dec 2026</time> · Interim, not reviewed · <a href="#r26-m1-081-first-reading">Entry link</a></small>
+      <h2>The 2&nbsp;mm splash run reaches 0.30&nbsp;s for the first time (M1-081)</h2>
+      <p>What changed since <a href="#r26-rulings-2026-12-14">the rulings</a>: the run is done. Earlier 2&nbsp;mm runs at this sound speed stopped before 0.20&nbsp;s.</p>
+      <ul>
+        <li><strong>Removed oil:</strong> 18 of 344&nbsp;068 particles, 0.005&nbsp;% (limit 1&nbsp;%), the first at 0.150&nbsp;s. Collected in the same run: 4022 particles, about 28&nbsp;g. The balance closes at every step.</li>
+        <li><strong>Not a cure:</strong> the cause of the too fast oil is still there. Whether the other limits are met, such as oil staying out of walls, comes with the full write-up.</li>
+        <li><strong>Next:</strong> the same run goes on to 1.0&nbsp;s (M1-085), because 18 particles are too few to tell whether the removal rate grows.</li>
+      </ul>
+      <p>Basis: the raw run record of code revision 376c090, read by the planner. One run. LLM-built, not expert-reviewed.</p>
+    </article>
     <article id="r26-rulings-2026-12-14">
       <small><time datetime="2026-12-14">14 Dec 2026</time> · Rulings carried out · <a href="#r26-rulings-2026-12-14">Entry link</a></small>
       <h2>Runaway oil is taken out and counted; raw run outputs left git</h2>
