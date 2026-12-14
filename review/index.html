@@ -18,6 +18,23 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r26-m1-087-wall-weight">
+      <small><time datetime="2026-12-14">14 Dec 2026</time> · Solver option, default off, small checks · <a href="#r26-m1-087-wall-weight">Entry link</a></small>
+      <h2>Walls without wall particles, second try (M1-087): still water and the ring pass, the jet does not</h2>
+      <p>What changed since <a href="#r26-m1-080-exact-wall-map">the first try</a>: the weight of the liquid beside the wall is now in the map. A guard that puts liquid back out of a wall and counts every use is a separate option. The limits are unchanged, and the rules were committed before the runs.</p>
+      <p><strong>Not ready for a splash run yet.</strong> Still water is cured. The thin film of the jet still gets into the plate, and the guard only holds it back.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/32ce1a46278cc7e22d0ec0c0ce2b1148f472e635/validation/runs/M1-087/checks.png" alt="Three plots. Still water: the fastest particle is at 2 mm/s with the weight, 17 without, limit 9.9. Ring at 2 mm: drag 0.88 with the map, 0.75 with wall particles, right is 0.75 to 1.25. Jet: up to 550 particles behind the plate with the map, 93 with wall particles, none with the guard, limit 4" style="max-width:100%;width:1000px">
+      <ul>
+        <li><strong>Still water passes:</strong> pressure within 0.44&nbsp;% (limit 2&nbsp;%), 2.2&nbsp;mm/s at the end (limit 9.9), nothing in a wall. Before: 5.2&nbsp;%, 17.4&nbsp;mm/s, 24 particles.</li>
+        <li><strong>The ring passes:</strong> drag 0.88 at 2&nbsp;mm, no oil in the walls. The guard was never used in these two.</li>
+        <li><strong>The jet fails without the guard:</strong> up to 550 particles behind the plate (limit 4). The wall gap lies on its limit and cannot be told, with or without the guard. Pressure layer and force are right.</li>
+        <li><strong>With the guard</strong> nothing is behind the plate. It acts on 0.095&nbsp;% of the liquid per step; above 0.1&nbsp;% we had said beforehand that it is no longer a mere backstop. In the last 0.1&nbsp;s it is 0.20&nbsp;%, so a longer run would cross the line.</li>
+        <li><strong>New clue:</strong> nearly every use of the guard corrects the particle shifting, which moves particles without changing their speed, and not the flow itself.</li>
+        <li><strong>Cost:</strong> about the same time per step. The maps of the splash case at 2&nbsp;mm grow from 0.5 to an estimated 0.9&nbsp;GB, which still fits the shared cards. At 1.5&nbsp;mm the housing would be refused.</li>
+      </ul>
+      <p><strong>Next:</strong> the jet once more with the existing option that turns the shifting off at walls. It has not been tried with the map. Feedback wanted: is a guard that just meets our own 0.1&nbsp;% good enough?</p>
+      <p>One run per setting, LLM-built, not expert-reviewed, run at 8260fd1. Records: <a href="https://github.com/TKontu/particlesimulation/blob/32ce1a46278cc7e22d0ec0c0ce2b1148f472e635/validation/runs/M1-087/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/32ce1a46278cc7e22d0ec0c0ce2b1148f472e635/validation/runs/M1-087/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/32ce1a46278cc7e22d0ec0c0ce2b1148f472e635/validation/runs/M1-087/summary.json">summary.json</a>.</p>
+    </article>
     <article id="r26-m1-076-stop-sweep">
       <small><time datetime="2026-12-14">14 Dec 2026</time> · Result · <a href="#r26-m1-076-stop-sweep">Entry link</a></small>
       <h2>Sound speed, time step, shifting (M1-076): none of them cures the stop of the 2&nbsp;mm splash run</h2>
