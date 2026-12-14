@@ -1,0 +1,25 @@
+{
+  "definition": "after each step liquid behind the surface of the wall map goes back onto it and loses the part of its velocity relative to the wall that points into it; sums since the start, per wall group (0 = not moving); the force and moment of a step are in the wall loads of that step",
+  "liquid_particles_ever_put_back": 2933,
+  "most_uses_of_one_particle": 944,
+  "share_of_liquid_per_step": 0.00014054868006499574,
+  "totals": [
+    {
+      "energy_j": -0.00010103184455416468,
+      "impulse_n_s": [
+        0.017866001751456397,
+        0.0,
+        0.0
+      ],
+      "moment_origin_nm_s": [
+        0.0,
+        0.00044515156142391356,
+        -0.10741273957584538
+      ],
+      "moved_m": 0.02545480375665443,
+      "uses": 459127
+    }
+  ],
+  "uses": 459127,
+  "uses_per_step": 16.303646887539504
+}

@@ -1,0 +1,491 @@
+{
+ "note": "LLM-built, not expert-reviewed. Stored-state check of Marrone et al. (2010) free-surface detector (arXiv 2611.41376 eqs. 19-22, constants lambda_lo=0.2, lambda_hi=0.75, H=1.33 dp) and a two-sided density reset p_reset = rho0 * c0^2 * (S - 1). No run.",
+ "shift": {
+  "early_025": {
+   "t": 0.25,
+   "hole_ml": 0.264,
+   "classes": {
+    "open_surface": {
+     "n": 3009,
+     "S_mean": 0.6818,
+     "G_mean_pct": 41.7,
+     "p_carried_mean_pa": 4.4,
+     "marrone_surface_pct": 87.7,
+     "marrone_region_pct": 100.0,
+     "p_reset_mean_pa": -2816088.0,
+     "p_reset_p05_pa": -5521300.0,
+     "p_reset_min_pa": -7118857.0,
+     "unflagged_n": 0,
+     "p_reset_if_unflagged_mean_pa": null
+    },
+    "near_open_surface": {
+     "n": 2221,
+     "S_mean": 0.8459,
+     "G_mean_pct": 17.56,
+     "p_carried_mean_pa": 33.3,
+     "marrone_surface_pct": 5.0,
+     "marrone_region_pct": 100.0,
+     "p_reset_mean_pa": -1363717.0,
+     "p_reset_p05_pa": -3409889.0,
+     "p_reset_min_pa": -4924868.0,
+     "unflagged_n": 0,
+     "p_reset_if_unflagged_mean_pa": null
+    },
+    "hole_surface": {
+     "n": 24,
+     "S_mean": 0.8041,
+     "G_mean_pct": 21.97,
+     "p_carried_mean_pa": 12.7,
+     "marrone_surface_pct": 0.0,
+     "marrone_region_pct": 54.2,
+     "p_reset_mean_pa": -1733735.0,
+     "p_reset_p05_pa": -2365901.0,
+     "p_reset_min_pa": -2387541.0,
+     "unflagged_n": 11,
+     "p_reset_if_unflagged_mean_pa": -1598064.0
+    },
+    "beside_hole": {
+     "n": 8,
+     "S_mean": 0.9059,
+     "G_mean_pct": 9.88,
+     "p_carried_mean_pa": 5.1,
+     "marrone_surface_pct": 0.0,
+     "marrone_region_pct": 0.0,
+     "p_reset_mean_pa": -832758.0,
+     "p_reset_p05_pa": -856366.0,
+     "p_reset_min_pa": -858547.0,
+     "unflagged_n": 8,
+     "p_reset_if_unflagged_mean_pa": -832758.0
+    },
+    "deep_folded_surf": {
+     "n": 427,
+     "S_mean": 0.9066,
+     "G_mean_pct": 9.86,
+     "p_carried_mean_pa": 190.4,
+     "marrone_surface_pct": 0.0,
+     "marrone_region_pct": 0.0,
+     "p_reset_mean_pa": -826347.0,
+     "p_reset_p05_pa": -1294826.0,
+     "p_reset_min_pa": -2518190.0,
+     "unflagged_n": 427,
+     "p_reset_if_unflagged_mean_pa": -826347.0
+    },
+    "deep_never_surf": {
+     "n": 3694,
+     "S_mean": 0.9376,
+     "G_mean_pct": 6.46,
+     "p_carried_mean_pa": 320.9,
+     "marrone_surface_pct": 0.0,
+     "marrone_region_pct": 0.0,
+     "p_reset_mean_pa": -551930.0,
+     "p_reset_p05_pa": -768430.0,
+     "p_reset_min_pa": -1393142.0,
+     "unflagged_n": 3694,
+     "p_reset_if_unflagged_mean_pa": -551930.0
+    }
+   }
+  },
+  "calm_175": {
+   "t": 1.75,
+   "hole_ml": 0.056,
+   "classes": {
+    "open_surface": {
+     "n": 744,
+     "S_mean": 0.5052,
+     "G_mean_pct": 72.48,
+     "p_carried_mean_pa": 37.0,
+     "marrone_surface_pct": 80.9,
+     "marrone_region_pct": 99.9,
+     "p_reset_mean_pa": -4379060.0,
+     "p_reset_p05_pa": -6196844.0,
+     "p_reset_min_pa": -7757914.0,
+     "unflagged_n": 1,
+     "p_reset_if_unflagged_mean_pa": -3701464.0
+    },
+    "near_open_surface": {
+     "n": 721,
+     "S_mean": 0.6664,
+     "G_mean_pct": 42.22,
+     "p_carried_mean_pa": 101.1,
+     "marrone_surface_pct": 3.7,
+     "marrone_region_pct": 98.1,
+     "p_reset_mean_pa": -2952093.0,
+     "p_reset_p05_pa": -4975505.0,
+     "p_reset_min_pa": -5948900.0,
+     "unflagged_n": 14,
+     "p_reset_if_unflagged_mean_pa": -3379215.0
+    },
+    "hole_surface": {
+     "n": 0
+    },
+    "beside_hole": {
+     "n": 1,
+     "S_mean": 0.7381,
+     "G_mean_pct": 30.36,
+     "p_carried_mean_pa": 176.5,
+     "marrone_surface_pct": 0.0,
+     "marrone_region_pct": 0.0,
+     "p_reset_mean_pa": -2317477.0,
+     "p_reset_p05_pa": -2317477.0,
+     "p_reset_min_pa": -2317477.0,
+     "unflagged_n": 1,
+     "p_reset_if_unflagged_mean_pa": -2317477.0
+    },
+    "deep_folded_surf": {
+     "n": 4328,
+     "S_mean": 0.849,
+     "G_mean_pct": 16.55,
+     "p_carried_mean_pa": 402.7,
+     "marrone_surface_pct": 0.0,
+     "marrone_region_pct": 0.0,
+     "p_reset_mean_pa": -1336607.0,
+     "p_reset_p05_pa": -2188087.0,
+     "p_reset_min_pa": -3030252.0,
+     "unflagged_n": 4326,
+     "p_reset_if_unflagged_mean_pa": -1336300.0
+    },
+    "deep_never_surf": {
+     "n": 2905,
+     "S_mean": 0.8954,
+     "G_mean_pct": 11.07,
+     "p_carried_mean_pa": 534.2,
+     "marrone_surface_pct": 0.0,
+     "marrone_region_pct": 0.0,
+     "p_reset_mean_pa": -925388.0,
+     "p_reset_p05_pa": -1160119.0,
+     "p_reset_min_pa": -2096752.0,
+     "unflagged_n": 2905,
+     "p_reset_if_unflagged_mean_pa": -925388.0
+    }
+   }
+  },
+  "peak_hole": {
+   "t": 0.075,
+   "hole_ml": 18.536,
+   "classes": {
+    "open_surface": {
+     "n": 1427,
+     "S_mean": 0.5992,
+     "G_mean_pct": 54.1,
+     "p_carried_mean_pa": 168.2,
+     "marrone_surface_pct": 83.7,
+     "marrone_region_pct": 100.0,
+     "p_reset_mean_pa": -3547487.0,
+     "p_reset_p05_pa": -5511464.0,
+     "p_reset_min_pa": -7103832.0,
+     "unflagged_n": 0,
+     "p_reset_if_unflagged_mean_pa": null
+    },
+    "near_open_surface": {
+     "n": 1479,
+     "S_mean": 0.7859,
+     "G_mean_pct": 25.45,
+     "p_carried_mean_pa": 264.7,
+     "marrone_surface_pct": 7.1,
+     "marrone_region_pct": 99.9,
+     "p_reset_mean_pa": -1895012.0,
+     "p_reset_p05_pa": -3735870.0,
+     "p_reset_min_pa": -4657893.0,
+     "unflagged_n": 1,
+     "p_reset_if_unflagged_mean_pa": -3173791.0
+    },
+    "hole_surface": {
+     "n": 300,
+     "S_mean": 0.7865,
+     "G_mean_pct": 27.74,
+     "p_carried_mean_pa": 839.8,
+     "marrone_surface_pct": 76.3,
+     "marrone_region_pct": 98.7,
+     "p_reset_mean_pa": -1889297.0,
+     "p_reset_p05_pa": -5979737.0,
+     "p_reset_min_pa": -6925120.0,
+     "unflagged_n": 4,
+     "p_reset_if_unflagged_mean_pa": -2486141.0
+    },
+    "beside_hole": {
+     "n": 275,
+     "S_mean": 0.8785,
+     "G_mean_pct": 13.01,
+     "p_carried_mean_pa": 758.9,
+     "marrone_surface_pct": 36.7,
+     "marrone_region_pct": 90.9,
+     "p_reset_mean_pa": -1075595.0,
+     "p_reset_p05_pa": -1378229.0,
+     "p_reset_min_pa": -1527337.0,
+     "unflagged_n": 25,
+     "p_reset_if_unflagged_mean_pa": -724363.0
+    },
+    "deep_folded_surf": {
+     "n": 721,
+     "S_mean": 0.8262,
+     "G_mean_pct": 19.73,
+     "p_carried_mean_pa": 684.6,
+     "marrone_surface_pct": 0.0,
+     "marrone_region_pct": 0.6,
+     "p_reset_mean_pa": -1537892.0,
+     "p_reset_p05_pa": -2996247.0,
+     "p_reset_min_pa": -3398997.0,
+     "unflagged_n": 717,
+     "p_reset_if_unflagged_mean_pa": -1542226.0
+    },
+    "deep_never_surf": {
+     "n": 6451,
+     "S_mean": 0.9549,
+     "G_mean_pct": 4.66,
+     "p_carried_mean_pa": 981.7,
+     "marrone_surface_pct": 0.0,
+     "marrone_region_pct": 0.0,
+     "p_reset_mean_pa": -399463.0,
+     "p_reset_p05_pa": -685617.0,
+     "p_reset_min_pa": -834741.0,
+     "unflagged_n": 6451,
+     "p_reset_if_unflagged_mean_pa": -399463.0
+    }
+   }
+  }
+ },
+ "noshift": {
+  "early_025": {
+   "t": 0.25,
+   "hole_ml": 0.504,
+   "classes": {
+    "open_surface": {
+     "n": 3171,
+     "S_mean": 0.7061,
+     "G_mean_pct": 37.53,
+     "p_carried_mean_pa": 2.6,
+     "marrone_surface_pct": 82.9,
+     "marrone_region_pct": 100.0,
+     "p_reset_mean_pa": -2601201.0,
+     "p_reset_p05_pa": -4786461.0,
+     "p_reset_min_pa": -7332265.0,
+     "unflagged_n": 0,
+     "p_reset_if_unflagged_mean_pa": null
+    },
+    "near_open_surface": {
+     "n": 2180,
+     "S_mean": 0.8608,
+     "G_mean_pct": 16.4,
+     "p_carried_mean_pa": 41.9,
+     "marrone_surface_pct": 2.4,
+     "marrone_region_pct": 100.0,
+     "p_reset_mean_pa": -1231825.0,
+     "p_reset_p05_pa": -3348075.0,
+     "p_reset_min_pa": -4300739.0,
+     "unflagged_n": 0,
+     "p_reset_if_unflagged_mean_pa": null
+    },
+    "hole_surface": {
+     "n": 102,
+     "S_mean": 0.8961,
+     "G_mean_pct": 11.63,
+     "p_carried_mean_pa": 11.0,
+     "marrone_surface_pct": 2.0,
+     "marrone_region_pct": 56.9,
+     "p_reset_mean_pa": -919476.0,
+     "p_reset_p05_pa": -2331123.0,
+     "p_reset_min_pa": -3302509.0,
+     "unflagged_n": 44,
+     "p_reset_if_unflagged_mean_pa": -646350.0
+    },
+    "beside_hole": {
+     "n": 11,
+     "S_mean": 0.9999,
+     "G_mean_pct": 0.02,
+     "p_carried_mean_pa": 10.2,
+     "marrone_surface_pct": 0.0,
+     "marrone_region_pct": 0.0,
+     "p_reset_mean_pa": -796.0,
+     "p_reset_p05_pa": -147651.0,
+     "p_reset_min_pa": -196582.0,
+     "unflagged_n": 11,
+     "p_reset_if_unflagged_mean_pa": -796.0
+    },
+    "deep_folded_surf": {
+     "n": 332,
+     "S_mean": 0.7827,
+     "G_mean_pct": 24.82,
+     "p_carried_mean_pa": 223.3,
+     "marrone_surface_pct": 0.0,
+     "marrone_region_pct": 0.0,
+     "p_reset_mean_pa": -1923012.0,
+     "p_reset_p05_pa": -2776834.0,
+     "p_reset_min_pa": -3363971.0,
+     "unflagged_n": 332,
+     "p_reset_if_unflagged_mean_pa": -1923012.0
+    },
+    "deep_never_surf": {
+     "n": 3784,
+     "S_mean": 0.9948,
+     "G_mean_pct": 0.54,
+     "p_carried_mean_pa": 291.1,
+     "marrone_surface_pct": 0.0,
+     "marrone_region_pct": 0.0,
+     "p_reset_mean_pa": -46214.0,
+     "p_reset_p05_pa": -405232.0,
+     "p_reset_min_pa": -1362369.0,
+     "unflagged_n": 3784,
+     "p_reset_if_unflagged_mean_pa": -46214.0
+    }
+   }
+  },
+  "calm_175": {
+   "t": 1.75,
+   "hole_ml": 0.072,
+   "classes": {
+    "open_surface": {
+     "n": 1217,
+     "S_mean": 0.6962,
+     "G_mean_pct": 36.94,
+     "p_carried_mean_pa": 19.8,
+     "marrone_surface_pct": 94.1,
+     "marrone_region_pct": 100.0,
+     "p_reset_mean_pa": -2688810.0,
+     "p_reset_p05_pa": -4022068.0,
+     "p_reset_min_pa": -5827699.0,
+     "unflagged_n": 0,
+     "p_reset_if_unflagged_mean_pa": null
+    },
+    "near_open_surface": {
+     "n": 800,
+     "S_mean": 0.7685,
+     "G_mean_pct": 26.64,
+     "p_carried_mean_pa": 102.1,
+     "marrone_surface_pct": 3.0,
+     "marrone_region_pct": 100.0,
+     "p_reset_mean_pa": -2049017.0,
+     "p_reset_p05_pa": -3014917.0,
+     "p_reset_min_pa": -3792757.0,
+     "unflagged_n": 0,
+     "p_reset_if_unflagged_mean_pa": null
+    },
+    "hole_surface": {
+     "n": 6,
+     "S_mean": 0.6851,
+     "G_mean_pct": 37.92,
+     "p_carried_mean_pa": 112.1,
+     "marrone_surface_pct": 0.0,
+     "marrone_region_pct": 100.0,
+     "p_reset_mean_pa": -2787059.0,
+     "p_reset_p05_pa": -3042684.0,
+     "p_reset_min_pa": -3054306.0,
+     "unflagged_n": 0,
+     "p_reset_if_unflagged_mean_pa": null
+    },
+    "beside_hole": {
+     "n": 0
+    },
+    "deep_folded_surf": {
+     "n": 3480,
+     "S_mean": 0.8908,
+     "G_mean_pct": 11.79,
+     "p_carried_mean_pa": 338.8,
+     "marrone_surface_pct": 0.0,
+     "marrone_region_pct": 0.0,
+     "p_reset_mean_pa": -966137.0,
+     "p_reset_p05_pa": -1889525.0,
+     "p_reset_min_pa": -2576763.0,
+     "unflagged_n": 3480,
+     "p_reset_if_unflagged_mean_pa": -966137.0
+    },
+    "deep_never_surf": {
+     "n": 2955,
+     "S_mean": 0.9813,
+     "G_mean_pct": 1.92,
+     "p_carried_mean_pa": 459.4,
+     "marrone_surface_pct": 0.0,
+     "marrone_region_pct": 0.0,
+     "p_reset_mean_pa": -165825.0,
+     "p_reset_p05_pa": -557472.0,
+     "p_reset_min_pa": -1260627.0,
+     "unflagged_n": 2955,
+     "p_reset_if_unflagged_mean_pa": -165825.0
+    }
+   }
+  },
+  "peak_hole": {
+   "t": 0.22,
+   "hole_ml": 0.936,
+   "classes": {
+    "open_surface": {
+     "n": 2862,
+     "S_mean": 0.6858,
+     "G_mean_pct": 40.17,
+     "p_carried_mean_pa": 6.6,
+     "marrone_surface_pct": 77.9,
+     "marrone_region_pct": 99.0,
+     "p_reset_mean_pa": -2780317.0,
+     "p_reset_p05_pa": -4807466.0,
+     "p_reset_min_pa": -7382420.0,
+     "unflagged_n": 29,
+     "p_reset_if_unflagged_mean_pa": -2330831.0
+    },
+    "near_open_surface": {
+     "n": 2322,
+     "S_mean": 0.8541,
+     "G_mean_pct": 17.18,
+     "p_carried_mean_pa": 31.2,
+     "marrone_surface_pct": 2.2,
+     "marrone_region_pct": 98.5,
+     "p_reset_mean_pa": -1291202.0,
+     "p_reset_p05_pa": -3364262.0,
+     "p_reset_min_pa": -4767176.0,
+     "unflagged_n": 35,
+     "p_reset_if_unflagged_mean_pa": -2303662.0
+    },
+    "hole_surface": {
+     "n": 132,
+     "S_mean": 0.8759,
+     "G_mean_pct": 14.21,
+     "p_carried_mean_pa": 4.3,
+     "marrone_surface_pct": 3.8,
+     "marrone_region_pct": 62.1,
+     "p_reset_mean_pa": -1098465.0,
+     "p_reset_p05_pa": -2855179.0,
+     "p_reset_min_pa": -3938849.0,
+     "unflagged_n": 50,
+     "p_reset_if_unflagged_mean_pa": -1111898.0
+    },
+    "beside_hole": {
+     "n": 11,
+     "S_mean": 0.9963,
+     "G_mean_pct": 0.37,
+     "p_carried_mean_pa": -3.9,
+     "marrone_surface_pct": 0.0,
+     "marrone_region_pct": 0.0,
+     "p_reset_mean_pa": -32742.0,
+     "p_reset_p05_pa": -145968.0,
+     "p_reset_min_pa": -170824.0,
+     "unflagged_n": 11,
+     "p_reset_if_unflagged_mean_pa": -32742.0
+    },
+    "deep_folded_surf": {
+     "n": 257,
+     "S_mean": 0.7728,
+     "G_mean_pct": 26.11,
+     "p_carried_mean_pa": 214.8,
+     "marrone_surface_pct": 0.0,
+     "marrone_region_pct": 0.0,
+     "p_reset_mean_pa": -2010504.0,
+     "p_reset_p05_pa": -2864550.0,
+     "p_reset_min_pa": -3059229.0,
+     "unflagged_n": 257,
+     "p_reset_if_unflagged_mean_pa": -2010504.0
+    },
+    "deep_never_surf": {
+     "n": 3645,
+     "S_mean": 0.9953,
+     "G_mean_pct": 0.49,
+     "p_carried_mean_pa": 240.3,
+     "marrone_surface_pct": 0.0,
+     "marrone_region_pct": 0.0,
+     "p_reset_mean_pa": -41533.0,
+     "p_reset_p05_pa": -386055.0,
+     "p_reset_min_pa": -1354382.0,
+     "unflagged_n": 3645,
+     "p_reset_if_unflagged_mean_pa": -41533.0
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,293 @@
+{
+ "note": "LLM-built, not expert-reviewed. Gap G = 100*(ln(rho/rho0) - ln(S)) in percent; positive means oil is thinner than carried density says.",
+ "verdict": "exists, large",
+ "verdict_reason": "noshift late Delta_fold = 10.21 pp (>= 0.81 pp, shifting Delta_shift = 9.17 pp)",
+ "fade_ratio_noshift": 0.4091,
+ "fade_ratio_shift": 1.624,
+ "comparison": {
+  "early": {
+   "delta_shift_never": 7.16,
+   "delta_shift_never_threshold": 2.304,
+   "delta_shift_clean": 4.477,
+   "delta_shift_clean_threshold": 2.457,
+   "delta_fold_noshift": 24.96,
+   "delta_fold_shift": 3.508,
+   "ratio_fold_to_shift_never": 3.486
+  },
+  "late": {
+   "delta_shift_never": 9.172,
+   "delta_shift_never_threshold": 0.7217,
+   "delta_shift_clean": 7.016,
+   "delta_shift_clean_threshold": 0.7071,
+   "delta_fold_noshift": 10.21,
+   "delta_fold_shift": 5.697,
+   "ratio_fold_to_shift_never": 1.113
+  }
+ },
+ "runs": {
+  "shift": {
+   "oil": 18496,
+   "walls": 11232,
+   "dt_s": 1.364e-05,
+   "steps": 146667,
+   "steps_done": 146667,
+   "end_time_s": 2.0,
+   "stopped": null,
+   "elapsed_s": 1565.0,
+   "device_h": 0.4347,
+   "code": "e08f62d",
+   "particle_shifting": 2.0,
+   "max_id_residual_spacings": 2.39
+  },
+  "noshift": {
+   "oil": 18496,
+   "walls": 11232,
+   "dt_s": 1.364e-05,
+   "steps": 146667,
+   "steps_done": 146667,
+   "end_time_s": 2.0,
+   "stopped": null,
+   "elapsed_s": 1061.0,
+   "device_h": 0.2947,
+   "code": "e08f62d",
+   "particle_shifting": 0.0,
+   "max_id_residual_spacings": 2.37
+  }
+ },
+ "windows": {
+  "shift": {
+   "early": {
+    "states": 60,
+    "from_s": 0.2,
+    "to_s": 0.495,
+    "surf_n_min": 366,
+    "surf_n_mean": 852.2,
+    "surf_G": 11.24,
+    "surf_G_err": 0.4948,
+    "never_n_min": 3582,
+    "never_n_mean": 4457.0,
+    "never_G": 7.735,
+    "never_G_err": 1.125,
+    "mid_G": 9.686,
+    "mid_G_err": 0.2551,
+    "clean_G": 8.484,
+    "clean_G_err": 1.104,
+    "hole_n_mean": 299.4,
+    "hole_ml_mean": 15.12,
+    "hole_ml_max": 184.9,
+    "hole_G": 15.34,
+    "delta_fold": 3.508,
+    "delta_fold_threshold": 2.458,
+    "clump_clean_max": 0.0,
+    "clump_surf_max": 0.0,
+    "clump_never_max": 0.0,
+    "rms_u_mean": 0.5664,
+    "max_u_mean": 2.263,
+    "median_nn_clean_mean": 0.9416
+   },
+   "late": {
+    "states": 101,
+    "from_s": 1.5,
+    "to_s": 2.0,
+    "surf_n_min": 4229,
+    "surf_n_mean": 4414.0,
+    "surf_G": 16.77,
+    "surf_G_err": 0.25,
+    "never_n_min": 2849,
+    "never_n_mean": 2956.0,
+    "never_G": 11.07,
+    "never_G_err": 0.25,
+    "mid_G": 12.35,
+    "mid_G_err": 0.25,
+    "clean_G": 13.65,
+    "clean_G_err": 0.25,
+    "hole_n_mean": 19.5,
+    "hole_ml_mean": 0.06899,
+    "hole_ml_max": 0.24,
+    "hole_G": 29.93,
+    "delta_fold": 5.697,
+    "delta_fold_threshold": 0.7071,
+    "clump_clean_max": 0.0,
+    "clump_surf_max": 0.0,
+    "clump_never_max": 0.0,
+    "rms_u_mean": 0.09798,
+    "max_u_mean": 0.8757,
+    "median_nn_clean_mean": 0.9765
+   }
+  },
+  "noshift": {
+   "early": {
+    "states": 60,
+    "from_s": 0.2,
+    "to_s": 0.495,
+    "surf_n_min": 257,
+    "surf_n_mean": 593.6,
+    "surf_G": 25.53,
+    "surf_G_err": 0.5715,
+    "never_n_min": 3645,
+    "never_n_mean": 4457.0,
+    "never_G": 0.5742,
+    "never_G_err": 0.25,
+    "mid_G": 6.867,
+    "mid_G_err": 2.298,
+    "clean_G": 4.007,
+    "clean_G_err": 0.5389,
+    "hole_n_mean": 201.2,
+    "hole_ml_mean": 6.02,
+    "hole_ml_max": 79.22,
+    "hole_G": 7.955,
+    "delta_fold": 24.96,
+    "delta_fold_threshold": 1.248,
+    "clump_clean_max": 0.2588,
+    "clump_surf_max": 1.241,
+    "clump_never_max": 0.2737,
+    "rms_u_mean": 0.5889,
+    "max_u_mean": 2.25,
+    "median_nn_clean_mean": 0.8685
+   },
+   "late": {
+    "states": 101,
+    "from_s": 1.5,
+    "to_s": 2.0,
+    "surf_n_min": 3393,
+    "surf_n_mean": 3658.0,
+    "surf_G": 12.11,
+    "surf_G_err": 0.311,
+    "never_n_min": 2943,
+    "never_n_mean": 3029.0,
+    "never_G": 1.902,
+    "never_G_err": 0.2602,
+    "mid_G": 5.418,
+    "mid_G_err": 0.25,
+    "clean_G": 6.631,
+    "clean_G_err": 0.25,
+    "hole_n_mean": 11.62,
+    "hole_ml_mean": 0.0457,
+    "hole_ml_max": 0.2,
+    "hole_G": 22.94,
+    "delta_fold": 10.21,
+    "delta_fold_threshold": 0.8111,
+    "clump_clean_max": 0.01791,
+    "clump_surf_max": 0.0587,
+    "clump_never_max": 0.0,
+    "rms_u_mean": 0.1172,
+    "max_u_mean": 0.6985,
+    "median_nn_clean_mean": 0.9352
+   }
+  }
+ },
+ "chance_point_check": {
+  "shift": {
+   "0.25s": {
+    "t": 0.25,
+    "surf_particle_G": 9.861,
+    "surf_chance_G": 10.39,
+    "never_particle_G": 6.457,
+    "never_chance_G": 6.802,
+    "delta_particle": 3.404,
+    "delta_chance": 3.587
+   },
+   "0.35s": {
+    "t": 0.35,
+    "surf_particle_G": 11.55,
+    "surf_chance_G": 11.71,
+    "never_particle_G": 8.012,
+    "never_chance_G": 8.47,
+    "delta_particle": 3.541,
+    "delta_chance": 3.242
+   },
+   "0.45s": {
+    "t": 0.45,
+    "surf_particle_G": 13.28,
+    "surf_chance_G": 13.55,
+    "never_particle_G": 8.807,
+    "never_chance_G": 9.223,
+    "delta_particle": 4.472,
+    "delta_chance": 4.329
+   },
+   "1.50s": {
+    "t": 1.5,
+    "surf_particle_G": 16.93,
+    "surf_chance_G": 17.14,
+    "never_particle_G": 10.97,
+    "never_chance_G": 11.3,
+    "delta_particle": 5.956,
+    "delta_chance": 5.847
+   },
+   "1.75s": {
+    "t": 1.75,
+    "surf_particle_G": 16.55,
+    "surf_chance_G": 16.95,
+    "never_particle_G": 11.06,
+    "never_chance_G": 11.44,
+    "delta_particle": 5.489,
+    "delta_chance": 5.513
+   },
+   "2.00s": {
+    "t": 2.0,
+    "surf_particle_G": 16.89,
+    "surf_chance_G": 17.23,
+    "never_particle_G": 11.2,
+    "never_chance_G": 11.55,
+    "delta_particle": 5.684,
+    "delta_chance": 5.687
+   }
+  },
+  "noshift": {
+   "0.25s": {
+    "t": 0.25,
+    "surf_particle_G": 24.82,
+    "surf_chance_G": 25.16,
+    "never_particle_G": 0.543,
+    "never_chance_G": 1.076,
+    "delta_particle": 24.27,
+    "delta_chance": 24.08
+   },
+   "0.35s": {
+    "t": 0.35,
+    "surf_particle_G": 25.51,
+    "surf_chance_G": 25.68,
+    "never_particle_G": 0.685,
+    "never_chance_G": 1.162,
+    "delta_particle": 24.83,
+    "delta_chance": 24.52
+   },
+   "0.45s": {
+    "t": 0.45,
+    "surf_particle_G": 30.13,
+    "surf_chance_G": 30.07,
+    "never_particle_G": 0.512,
+    "never_chance_G": 0.926,
+    "delta_particle": 29.62,
+    "delta_chance": 29.14
+   },
+   "1.50s": {
+    "t": 1.5,
+    "surf_particle_G": 12.36,
+    "surf_chance_G": 12.54,
+    "never_particle_G": 1.478,
+    "never_chance_G": 1.902,
+    "delta_particle": 10.88,
+    "delta_chance": 10.64
+   },
+   "1.75s": {
+    "t": 1.75,
+    "surf_particle_G": 11.79,
+    "surf_chance_G": 11.88,
+    "never_particle_G": 1.923,
+    "never_chance_G": 2.342,
+    "delta_particle": 9.865,
+    "delta_chance": 9.54
+   },
+   "2.00s": {
+    "t": 2.0,
+    "surf_particle_G": 11.87,
+    "surf_chance_G": 12.16,
+    "never_particle_G": 2.235,
+    "never_chance_G": 2.545,
+    "delta_particle": 9.629,
+    "delta_chance": 9.614
+   }
+  }
+ }
+}
