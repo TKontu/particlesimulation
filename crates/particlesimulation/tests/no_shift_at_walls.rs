@@ -1,4 +1,5 @@
 //! M1-072: `no_shift_at_walls`. Oil with a fixed or a moving wall particle within 2h is not shifted; all other oil is shifted as before.
+//! M1-092: the same with the exact-wall map, where no wall particles exist and the map's S > 0 says that a wall is near.
 //! The host tests need no device; the others need one (`--features gpu`).
 use particlesimulation::wcsph::*;
 
@@ -33,6 +34,7 @@ mod gpu {
     use super::*;
     use particlesimulation::kinematics::RotatingBody;
     use particlesimulation::neighbours::Domain;
+    use particlesimulation::wall_map::{build_maps, WallShape};
     use particlesimulation::Gpu;
 
     const C0: f64 = 100.0;
@@ -166,5 +168,89 @@ mod gpu {
             changed |= zone.iter().zip(first.iter()).filter(|(a, b)| a != b).count() > 5;
         }
         assert!(changed, "the piece passed over other oil");
+    }
+
+    /// Walls of the map test: a floor whose face lies on nodes of its map, as the plate of the jet does, and a round bar that has swung about a far axis.
+    fn map_shapes() -> Vec<(u32, WallShape)> {
+        let inf = f64::INFINITY;
+        vec![(0, WallShape::Outside { lo: [-inf, 0.0, -inf], hi: [inf; 3] }), (1, WallShape::Cylinder { centre: [8.3 * DP, 13.1 * DP, 5.2 * DP], radius: 2.3 * DP, half_length: 1.7 * DP })]
+    }
+    const SWING: RotatingBody = RotatingBody { origin_m: [0.0, 0.05, 0.02], axis: [0.0, 0.0, 1.0], omega_rad_s: 10.0, ramp_s: 0.0 };
+    const MAP_T: f64 = 0.01;
+
+    /// True distance to the floor and to the bar at MAP_T, negative inside.
+    fn to_walls(x: &[f64; 3]) -> [f64; 2] {
+        let (r, o, w) = (SWING.rotation_matrix(MAP_T), SWING.origin_m, map_shapes());
+        let rest = std::array::from_fn(|k| o[k] + (0..3).map(|j| r[j][k] * (x[j] - o[j])).sum::<f64>());
+        [w[0].1.signed_distance(*x), w[1].1.signed_distance(rest)]
+    }
+
+    /// A full block of oil on the floor around the bar; some of it sits up to 0.3 spacings behind a surface.
+    fn map_oil() -> Vec<[f64; 3]> {
+        (0..16 * 16 * 11).map(|q: i32| {
+            let mut x = at(q / 176, q / 11 % 16, q % 11);
+            for (k, c) in x.iter_mut().enumerate() { *c += 0.15 * DP * (((q as usize * 7919 + k * 104729) % 201) as f64 / 100.0 - 1.0); }
+            if q % 13 == 0 && q / 11 % 16 == 0 { x[1] = -0.3 * DP; }
+            x
+        }).filter(|x| to_walls(x)[1] > -0.3 * DP).collect()
+    }
+
+    fn map_solver(gpu: &Gpu, precision: Precision, coef: f64, off_walls: bool) -> Solver {
+        let x = map_oil();
+        let d = Derived { h_m: H, support_m: 2.0 * H, c0_m_s: C0, particle_mass_kg: RHO0 * DP.powi(3), wall_volume_m3: DP.powi(3), dt_s: DT, dt_acoustic_s: DT, dt_viscous_s: f64::INFINITY,
+            dt_body_force_s: 1.0, steps: 1_000_000, depth_m: 0.03, pressure_scale_pa: 1.0, residual_velocity_threshold_m_s: 0.0 };
+        let prm = WcsphParams { exact_wall_map: true, hydrostatic_init: false, ..prm(precision, coef, off_walls) };
+        let none = WallGeometry { normals: vec![], depths: vec![], groups: vec![] };
+        let mut s = Solver::from_particles_with_maps(gpu, &x, &vec![RHO0; x.len()], &[], &none, Domain { min: [-0.02; 3], max: [0.09; 3] }, 0.0, &[SWING], RHO0, d, prm, build_maps(&map_shapes(), DP, H).unwrap()).unwrap();
+        assert_eq!(s.n_wall(), 0);
+        s.set_velocities(gpu, &velocities(x.len())).unwrap();
+        s.time_s = MAP_T;
+        s
+    }
+
+    /// What the option has to do with oil at `x`: Some(true) no shift, Some(false) the shift it had, None: either. The map is read between nodes half a
+    /// spacing apart, so at the bar, whose surface lies off the nodes, oil up to one cell beyond 2h may be held too. At the floor the edge is 2h itself.
+    fn map_held(x: &[f64; 3]) -> Option<bool> {
+        let [floor, bar] = to_walls(x);
+        if floor.min(bar) < 2.0 * H { Some(true) } else if bar > 2.0 * H + 0.5 * 3f64.sqrt() * DP { Some(false) } else { None }
+    }
+
+    #[test]
+    fn gpu_with_the_map_no_shift_within_two_h_and_the_rest_as_before() {
+        let gpu = Gpu::new(0).unwrap();
+        let x = map_oil();
+        for precision in BOTH {
+            let shifts = |on: bool| map_solver(&gpu, precision, A, on).shift_preview(&gpu).unwrap();
+            let (on, off) = (shifts(true), shifts(false));
+            let (mut held, mut kept, mut between, mut just_beyond_floor) = ([0; 2], 0, [0; 2], 0);
+            for i in 0..x.len() {
+                let (w, moved) = (to_walls(&x[i]), off[i] != [0.0; 3]);
+                match map_held(&x[i]) {
+                    Some(true) => { assert_eq!(on[i], [0.0; 3], "{i}: {w:?}"); for k in 0..2 { held[k] += (w[k] < 2.0 * H && w[1 - k] >= 2.0 * H && moved) as usize; } }
+                    Some(false) => { assert_eq!(on[i], off[i], "{i}: {w:?}"); kept += moved as usize; just_beyond_floor += (moved && w[0] < 2.0 * H + 0.5 * DP) as usize; }
+                    None => { assert!(on[i] == off[i] || on[i] == [0.0; 3], "{i}"); between[(on[i] == off[i]) as usize] += moved as usize; }
+                }
+            }
+            println!("{precision:?}: held at the floor and at the bar {held:?}, shifted as before {kept}, of them less than half a spacing beyond 2h of the floor {just_beyond_floor}; within a cell beyond 2h of the bar held / shifted {between:?}");
+            assert!(held[0] > 100 && held[1] > 50 && kept > 100 && just_beyond_floor > 20);
+        }
+    }
+
+    /// The same in a whole step, bit by bit. The map is read after the drift, so there the place after the drift counts.
+    #[test]
+    fn gpu_with_the_map_a_step_moves_oil_at_walls_as_without_shifting() {
+        let gpu = Gpu::new(0).unwrap();
+        for precision in BOTH {
+            let step = |coef: f64, on: bool| { let mut s = map_solver(&gpu, precision, coef, on); s.step(&gpu).unwrap(); s.snapshot(&gpu).unwrap() };
+            let (on, with, without) = (step(A, true), step(A, false), step(0.0, false));
+            assert!(on.vel == with.vel && on.rho == with.rho, "velocity and density are not touched");
+            let mut differ = [0; 2];
+            for i in 0..on.pos.len() {
+                let Some(held) = map_held(&without.pos[i]) else { continue };
+                assert_eq!(on.pos[i], if held { without.pos[i] } else { with.pos[i] }, "{precision:?}, {i}, held {held}");
+                differ[held as usize] += (with.pos[i] != without.pos[i]) as usize;
+            }
+            assert!(differ[0] > 100 && differ[1] > 100, "{differ:?}");
+        }
     }
 }
