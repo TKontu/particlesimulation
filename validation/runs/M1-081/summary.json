@@ -1,0 +1,897 @@
+{
+ "note": "LLM-built. Rules: RULES.md. One run. No flow is compared with the measurement. Excluded oil is missing from the measures of the run.",
+ "check_4mm_repeats_m1_073": {
+  "files": 66,
+  "identical": 66,
+  "series_identical": {
+   "umax": true,
+   "disk": true,
+   "flow": true
+  },
+  "samples": 220,
+  "same_step_size": true,
+  "excluded": 0
+ },
+ "same_as_m1_073_until_the_first_exclusion": {
+  "files": 30,
+  "identical": 30,
+  "series_identical": {
+   "umax": true,
+   "disk": true,
+   "flow": true
+  },
+  "samples": 436,
+  "same_step_size": true
+ },
+ "excluded": {
+  "particles": 18,
+  "listed": 18,
+  "of": 344068,
+  "share": 5.232e-05,
+  "volume_mL": 0.144,
+  "limit_share": 0.01,
+  "first_at_s": 0.1496,
+  "last_at_s": 0.2929,
+  "balance": {
+   "initial": 344068,
+   "returned": 2592,
+   "in_the_pool": 342620,
+   "captured": 0,
+   "drained": 4022,
+   "excluded": 18,
+   "exact": true,
+   "every_step": true
+  },
+  "per_10_ms": [
+   [
+    0.1,
+    0
+   ],
+   [
+    0.11,
+    0
+   ],
+   [
+    0.12,
+    0
+   ],
+   [
+    0.13,
+    0
+   ],
+   [
+    0.14,
+    1
+   ],
+   [
+    0.15,
+    1
+   ],
+   [
+    0.16,
+    0
+   ],
+   [
+    0.17,
+    3
+   ],
+   [
+    0.18,
+    0
+   ],
+   [
+    0.19,
+    4
+   ],
+   [
+    0.2,
+    0
+   ],
+   [
+    0.21,
+    0
+   ],
+   [
+    0.22,
+    0
+   ],
+   [
+    0.23,
+    1
+   ],
+   [
+    0.24,
+    4
+   ],
+   [
+    0.25,
+    0
+   ],
+   [
+    0.26,
+    3
+   ],
+   [
+    0.27,
+    0
+   ],
+   [
+    0.28,
+    0
+   ],
+   [
+    0.29,
+    1
+   ]
+  ],
+  "last_50_ms": 4,
+  "the_50_ms_before": 5,
+  "rate": "cannot be told",
+  "share_per_s_at_the_end": 0.000233,
+  "share_at_this_rate": {
+   "3_s": 0.00068,
+   "5_s": 0.00115
+  },
+  "reaches_1_percent_at_s": 43.1,
+  "where": {
+   "in_a_wall": 8,
+   "in_which": {
+    "disk": 8,
+    "tank": 0,
+    "housing": 0
+   },
+   "deepest_spacings": {
+    "disk": 0.541,
+    "tank": 0.0,
+    "housing": 0.0
+   },
+   "on_the_disk": 7,
+   "elsewhere": 3
+  },
+  "degrees_from_the_lowest_point_p10_50_90": [
+   -96.8,
+   -56.3,
+   -29.8
+  ],
+  "side_going_down": 17,
+  "speed_m_s_p10_50_90_max": [
+   10.0,
+   10.0,
+   10.0,
+   10.01
+  ],
+  "each_columns": [
+   "t_s",
+   "step",
+   "id",
+   "x_m",
+   "y_m",
+   "z_m",
+   "speed_m_s",
+   "degrees_from_the_lowest_point",
+   "off_the_rim_spacings"
+  ],
+  "each": [
+   [
+    0.14965,
+    21948,
+    137503,
+    0.06616,
+    0.08652,
+    0.05434,
+    10.009,
+    -52.6,
+    2.45
+   ],
+   [
+    0.15441,
+    22647,
+    216437,
+    0.07129,
+    0.07434,
+    0.05247,
+    10.001,
+    -44.4,
+    4.57
+   ],
+   [
+    0.1732,
+    25403,
+    229155,
+    0.1461,
+    0.05938,
+    0.05194,
+    10.001,
+    8.69,
+    -0.279
+   ],
+   [
+    0.17337,
+    25428,
+    118508,
+    0.06091,
+    0.09833,
+    0.0548,
+    10.003,
+    -61.3,
+    1.43
+   ],
+   [
+    0.17778,
+    26075,
+    154111,
+    0.08757,
+    0.07261,
+    0.05597,
+    10.001,
+    -35.2,
+    0.0121
+   ],
+   [
+    0.19109,
+    28027,
+    119280,
+    0.05567,
+    0.1554,
+    0.0521,
+    10.001,
+    -102.0,
+    -0.176
+   ],
+   [
+    0.1917,
+    28116,
+    119112,
+    0.0507,
+    0.1501,
+    0.05083,
+    10.007,
+    -98.0,
+    1.81
+   ],
+   [
+    0.19278,
+    28275,
+    230095,
+    0.05202,
+    0.1403,
+    0.05124,
+    10.002,
+    -91.3,
+    0.749
+   ],
+   [
+    0.19639,
+    28804,
+    113007,
+    0.05281,
+    0.1473,
+    0.05972,
+    10.0,
+    -96.2,
+    0.589
+   ],
+   [
+    0.23913,
+    35073,
+    113303,
+    0.0545,
+    0.1283,
+    0.05002,
+    10.002,
+    -82.8,
+    -0.183
+   ],
+   [
+    0.24148,
+    35417,
+    242642,
+    0.06454,
+    0.09022,
+    0.04625,
+    10.003,
+    -55.3,
+    2.02
+   ],
+   [
+    0.24397,
+    35783,
+    242023,
+    0.1107,
+    0.06247,
+    0.05404,
+    10.001,
+    -17.0,
+    -0.541
+   ],
+   [
+    0.24426,
+    35825,
+    242025,
+    0.07138,
+    0.08889,
+    0.048,
+    10.002,
+    -51.7,
+    -0.334
+   ],
+   [
+    0.24937,
+    36574,
+    118009,
+    0.06541,
+    0.09032,
+    0.04939,
+    10.003,
+    -55.0,
+    1.63
+   ],
+   [
+    0.26697,
+    39155,
+    247982,
+    0.06481,
+    0.09847,
+    0.04997,
+    10.0,
+    -60.0,
+    -0.308
+   ],
+   [
+    0.26742,
+    39221,
+    248610,
+    0.06666,
+    0.09527,
+    0.04819,
+    10.002,
+    -57.4,
+    -0.266
+   ],
+   [
+    0.26935,
+    39504,
+    210367,
+    0.07722,
+    0.08259,
+    0.04607,
+    10.0,
+    -45.5,
+    -0.441
+   ],
+   [
+    0.29291,
+    42960,
+    259764,
+    0.05927,
+    0.1017,
+    0.04677,
+    10.0,
+    -63.9,
+    1.38
+   ]
+  ],
+  "neighbours": {
+   "with_another_within_1_ms_and_6_mm": 0.111,
+   "the_same_5_to_6_ms_before_as_a_control": 0.0556,
+   "largest_number_in_one_step": 1
+  },
+  "torque": {
+   "angular_momentum_taken_along_nms": 0.000104,
+   "as_a_mean_torque_nm": 0.000692,
+   "median_change_between_samples_nm": {
+    "with_an_exclusion": 0.00254,
+    "without": 0.00345,
+    "pairs": [
+     17,
+     425
+    ]
+   }
+  }
+ },
+ "torque_by_50_ms": [
+  [
+   0.1,
+   0.152
+  ],
+  [
+   0.15,
+   0.123
+  ],
+  [
+   0.2,
+   0.127
+  ],
+  [
+   0.25,
+   0.114
+  ]
+ ],
+ "dipped_rim_by_50_ms": [
+  [
+   0.1,
+   0.533
+  ],
+  [
+   0.15,
+   0.409
+  ],
+  [
+   0.2,
+   0.439
+  ],
+  [
+   0.25,
+   0.382
+  ]
+ ],
+ "above_9_m_s_per_state_by_50_ms": [
+  [
+   0.1,
+   4.8
+  ],
+  [
+   0.15,
+   10.3
+  ],
+  [
+   0.2,
+   9.1
+  ],
+  [
+   0.25,
+   9.0
+  ]
+ ],
+ "verdict": {
+  "reaches_0_30_s": true,
+  "stopped": null,
+  "met": {
+   "reaches_the_end": true,
+   "filled": true,
+   "torque": true,
+   "window": true,
+   "no_oil_in_walls": false,
+   "dipped_rim": false,
+   "false_pressure_mean": true,
+   "false_pressure_scatter": true,
+   "spread": true,
+   "clumps_near_the_disk": true,
+   "oil_excluded": true
+  },
+  "missed": [
+   "no_oil_in_walls",
+   "dipped_rim"
+  ],
+  "clumps_near_the_disk": {
+   "mean": 0.00132,
+   "last": 0.00476
+  },
+  "m1_035": "does not start: no_oil_in_walls, dipped_rim"
+ },
+ "limits": {
+  "filled": 0.5,
+  "torque_nm": 0.1,
+  "window_mL": 1.0,
+  "leak_spacings": 0.5,
+  "clumps": 0.05,
+  "rim_dipped": 0.5,
+  "false_mean_pa": 200.0,
+  "false_scatter_pa": 881.0,
+  "spread": 0.02
+ },
+ "run_2mm": {
+  "revision": "376c090804eced58fe73b1c286484df024eabedd",
+  "source": "this item",
+  "end_time_s": 0.3,
+  "stopped": null,
+  "ledger_closes_every_step": true,
+  "contact_from_s": [
+   0.15,
+   0.225,
+   0.3
+  ],
+  "filled": {
+   "all": 0.569,
+   "rim": 0.799,
+   "sides": 0.248
+  },
+  "torque_nm": 0.1287,
+  "torque_from": "0.10 s to the end",
+  "above_axis_free_mL": 31.9,
+  "at_window_mL": 32.18,
+  "fastest_oil_m_s": 10.01,
+  "in_walls": {
+   "disk": {
+    "most_particles": 134,
+    "deepest_spacings": 0.828
+   },
+   "tank": {
+    "most_particles": 46,
+    "deepest_spacings": 1.0
+   },
+   "housing": {
+    "most_particles": 7,
+    "deepest_spacings": 0.178
+   }
+  },
+  "leak": true,
+  "pressure_pa": {
+   "rim": {
+    "particles": 22884,
+    "lowest": -35700.0,
+    "five_percent": -9290.0,
+    "median": -1020.0,
+    "share_below_0": 0.676
+   },
+   "sides": {
+    "particles": 8113,
+    "lowest": -10100.0,
+    "five_percent": -2230.0,
+    "median": 167.0,
+    "share_below_0": 0.408
+   },
+   "bath": {
+    "particles": 7224707,
+    "lowest": -437.0,
+    "five_percent": 156.0,
+    "median": 387.0,
+    "share_below_0": 0.000593
+   },
+   "states": 41,
+   "clump_share": 0.00133,
+   "particles_below_minus_101_kpa": 29
+  },
+  "pressure_from_s": [
+   0.1,
+   0.3
+  ],
+  "elapsed_s": 7595.0,
+  "full_speed": true,
+  "parts": {
+   "mean": {
+    "rim_dipped": 0.44,
+    "rim_above": 0.0979,
+    "sides_dipped": 0.261
+   },
+   "last": {
+    "rim_dipped": 0.414,
+    "rim_above": 0.101,
+    "sides_dipped": 0.247
+   },
+   "states": 41
+  },
+  "filled_last": {
+   "all": 0.545,
+   "rim": 0.751,
+   "sides": 0.254
+  },
+  "bath": {
+   "false_mean_pa": -11.2,
+   "false_scatter_pa": 75.3,
+   "largest_scatter_pa": 131.0,
+   "spread_worst": 0.00819,
+   "spread_last": 0.00757,
+   "first_10_to_50_ms": {
+    "false_mean_pa": -4.33,
+    "false_scatter_pa": 37.2
+   }
+  },
+  "deepest_by_state": [
+   [
+    0.0,
+    0.0,
+    0
+   ],
+   [
+    0.02,
+    0.0,
+    0
+   ],
+   [
+    0.04,
+    0.0293,
+    6
+   ],
+   [
+    0.06,
+    0.251,
+    32
+   ],
+   [
+    0.08,
+    0.669,
+    57
+   ],
+   [
+    0.1,
+    0.606,
+    61
+   ],
+   [
+    0.12,
+    0.772,
+    102
+   ],
+   [
+    0.14,
+    0.868,
+    113
+   ],
+   [
+    0.16,
+    0.985,
+    154
+   ],
+   [
+    0.18,
+    0.989,
+    151
+   ],
+   [
+    0.2,
+    0.996,
+    134
+   ],
+   [
+    0.22,
+    0.983,
+    157
+   ],
+   [
+    0.24,
+    0.957,
+    154
+   ],
+   [
+    0.26,
+    0.975,
+    160
+   ],
+   [
+    0.28,
+    0.981,
+    165
+   ],
+   [
+    0.3,
+    0.988,
+    156
+   ]
+  ],
+  "fastest_by_state_from_0.1_s": [
+   [
+    0.1,
+    9.36
+   ],
+   [
+    0.105,
+    9.76
+   ],
+   [
+    0.11,
+    9.07
+   ],
+   [
+    0.115,
+    9.23
+   ],
+   [
+    0.12,
+    9.18
+   ],
+   [
+    0.125,
+    9.78
+   ],
+   [
+    0.13,
+    9.36
+   ],
+   [
+    0.135,
+    9.71
+   ],
+   [
+    0.14,
+    9.88
+   ],
+   [
+    0.145,
+    9.52
+   ],
+   [
+    0.15,
+    9.75
+   ],
+   [
+    0.155,
+    9.63
+   ],
+   [
+    0.16,
+    9.69
+   ],
+   [
+    0.165,
+    9.72
+   ],
+   [
+    0.17,
+    9.82
+   ],
+   [
+    0.175,
+    9.71
+   ],
+   [
+    0.18,
+    9.7
+   ],
+   [
+    0.185,
+    9.62
+   ],
+   [
+    0.19,
+    9.76
+   ],
+   [
+    0.195,
+    9.67
+   ],
+   [
+    0.2,
+    9.8
+   ],
+   [
+    0.205,
+    9.54
+   ],
+   [
+    0.21,
+    9.48
+   ],
+   [
+    0.215,
+    9.78
+   ],
+   [
+    0.22,
+    9.68
+   ],
+   [
+    0.225,
+    9.68
+   ],
+   [
+    0.23,
+    9.46
+   ],
+   [
+    0.235,
+    9.49
+   ],
+   [
+    0.24,
+    9.79
+   ],
+   [
+    0.245,
+    9.55
+   ],
+   [
+    0.25,
+    9.56
+   ],
+   [
+    0.255,
+    9.4
+   ],
+   [
+    0.26,
+    9.48
+   ],
+   [
+    0.265,
+    9.72
+   ],
+   [
+    0.27,
+    9.71
+   ],
+   [
+    0.275,
+    9.84
+   ],
+   [
+    0.28,
+    9.72
+   ],
+   [
+    0.285,
+    9.5
+   ],
+   [
+    0.29,
+    9.53
+   ],
+   [
+    0.295,
+    9.59
+   ],
+   [
+    0.3,
+    9.87
+   ]
+  ],
+  "ms_per_step": 172.6
+ },
+ "m1_073_2mm": {
+  "end_time_s": 0.1497,
+  "stopped": "max |u| = 10.033534612799693 m/s exceeds 0.1 c0 = 10 m/s at step 21950; first exceeding particle 137503 at step 21948: sound speed assumption broken",
+  "filled": {
+   "all": 0.6,
+   "rim": 0.819,
+   "sides": 0.267
+  },
+  "filled_last": {
+   "all": 0.6,
+   "rim": 0.819,
+   "sides": 0.267
+  },
+  "parts": {
+   "mean": {
+    "rim_dipped": 0.533,
+    "rim_above": 0.102,
+    "sides_dipped": 0.279
+   },
+   "last": {
+    "rim_dipped": 0.488,
+    "rim_above": 0.0986,
+    "sides_dipped": 0.241
+   },
+   "states": 10
+  },
+  "torque_nm": 0.1409,
+  "in_walls": {
+   "disk": {
+    "most_particles": 118,
+    "deepest_spacings": 0.736
+   },
+   "tank": {
+    "most_particles": 17,
+    "deepest_spacings": 0.987
+   },
+   "housing": {
+    "most_particles": 0,
+    "deepest_spacings": 0.0
+   }
+  },
+  "bath": {
+   "false_mean_pa": -11.4,
+   "false_scatter_pa": 100.0,
+   "largest_scatter_pa": 131.0,
+   "spread_worst": 0.00554,
+   "spread_last": -0.000237,
+   "first_10_to_50_ms": {
+    "false_mean_pa": -4.33,
+    "false_scatter_pa": 37.2
+   }
+  },
+  "to_the_stop": {
+   "filled": {
+    "all": 0.638,
+    "rim": 0.874,
+    "sides": 0.294
+   },
+   "torque_nm": 0.152
+  }
+ },
+ "device_time_h": 2.2,
+ "raw_sha256": {
+  "both_4mm/record.json": "698ed5038d3aea37beeb29e03dda898afe5e74d488c6da87a38a1d519410dbe0",
+  "both_2mm/record.json": "aa7598b5da96553e8705fcc25e0726662bd466787bfd9653b6043d633da37ab5",
+  "both_2mm/state_060.bin": "80b8df9bbd0109a7aa37a54f23b60a979a999bd909364a63217d7a31b0f48301"
+ }
+}
