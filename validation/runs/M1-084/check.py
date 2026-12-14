@@ -86,9 +86,9 @@ def flat(d, at=""):
 
 
 def differences(r, ref):
-    """Settings of the case that differ; they are named, not refused."""
+    """Settings of the case that differ; they are named, not refused. An option that is off is the same as one that is missing."""
     a, b = flat(r["case"]), flat(ref["case"])
-    return sorted(k for k in a.keys() | b.keys() if a.get(k) != b.get(k))
+    return sorted(k for k in a.keys() | b.keys() if (a.get(k) or None) != (b.get(k) or None))
 
 
 def show(r):

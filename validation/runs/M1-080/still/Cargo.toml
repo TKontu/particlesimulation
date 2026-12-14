@@ -1,0 +1,16 @@
+# M1-080 evidence tool, not part of the product: runs a plain tank case with the library and writes where the liquid is and how it moves.
+[package]
+name = "m1080-still"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "m1080-still"
+path = "main.rs"
+
+[dependencies]
+particlesimulation = { path = "../../../../crates/particlesimulation" }
+serde_json = "1"
+
+[workspace]

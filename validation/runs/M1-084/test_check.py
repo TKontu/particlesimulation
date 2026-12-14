@@ -110,6 +110,12 @@ class Check(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("wcsph.wall_pressure", text)
         self.assertNotIn("differs", ask(runner())[1])
+        # An option added later and left off is no difference.
+        r = runner()
+        r["case"]["wcsph"]["new_option"] = False
+        self.assertNotIn("differs", ask(r)[1])
+        r["case"]["wcsph"]["new_option"] = True
+        self.assertIn("wcsph.new_option", ask(r)[1])
 
 
 if __name__ == "__main__":

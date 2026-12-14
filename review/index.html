@@ -29,8 +29,41 @@
         <li><strong>Steady window:</strong> the M1-081 run ends before it starts, so it has whole-run figures only. Longer runs will get both.</li>
       </ul>
       <p>So far only made-up records have been judged better or worse. A short 4&nbsp;mm run shows the new figures in a real record; nothing was removed in it. LLM-built, not expert-reviewed.</p>
-      <p><strong>Next:</strong> the check runs on the next 2&nbsp;mm splash run to 0.30&nbsp;s, the first with the wall map (M1-080) included.</p>
+      <p><strong>Next:</strong> the check runs on the next 2&nbsp;mm splash run to 0.30&nbsp;s, and on the first one with the wall map (<a href="#r26-m1-080-exact-wall-map">M1-080</a>) once that is ready.</p>
       <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/001618d42899100b0f1abe3a87fc9353cdff9fc5/validation/runs/M1-084/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/001618d42899100b0f1abe3a87fc9353cdff9fc5/validation/runs/M1-084/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/001618d42899100b0f1abe3a87fc9353cdff9fc5/validation/runs/M1-084/reference_2mm.json">reference</a>, <a href="https://github.com/TKontu/particlesimulation/blob/001618d42899100b0f1abe3a87fc9353cdff9fc5/validation/runs/M1-084/live_4mm.json">4&nbsp;mm figures</a>.</p>
+    </article>
+    <article id="r26-m1-086-rim-cover">
+      <small><time datetime="2026-12-14">14 Dec 2026</time> · Result · <a href="#r26-m1-086-rim-cover">Entry link</a></small>
+      <h2>Why the dipped rim loses oil after 0.15&nbsp;s (M1-086): the bath comes away from it</h2>
+      <p>What changed since <a href="#r26-m1-081-runaway-oil">the run to 0.30&nbsp;s</a>: that run left open why the rim below the oil level goes from 53&nbsp;% to about 41&nbsp;% covered. The stored states were read for it, every particle followed, and the 4&nbsp;mm case was run on to 0.30&nbsp;s.</p>
+      <p><strong>Nothing takes the oil off harder than before. Less oil gets on. The disk carries oil to its other side, the bath sinks where the rim enters, and an air gap opens under the middle of the disk. The sinking explains a part of the loss, 41 to 45&nbsp;% by the rules; why the rim also gets wet more slowly is not known.</strong></p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/e2a5ddd0301a7402a7070483eb1d4444ea64873e/validation/runs/M1-086/bath.png" alt="Cut through the middle of the disk at 100, 170 and 280 ms, 2 mm. On the left, where the rim enters, the bath sinks below the level at rest, and an air gap opens between the rim and the bath along the bottom" style="max-width:100%;width:720px">
+      <ul>
+        <li><strong>Not a settled value:</strong> the cover falls from 73&nbsp;% at 0.06&nbsp;s to 37&nbsp;% at 0.17&nbsp;s. The 53&nbsp;% was a point on the way down. In the longer run (M1-085, read to 0.565&nbsp;s) it stays at 36 to 43&nbsp;% per turn.</li>
+        <li><strong>Where:</strong> mostly just after the rim enters, and in the middle of its width: 50 to 25&nbsp;% there, 55 to 48&nbsp;% nearer the edges.</li>
+        <li><strong>Not the reason:</strong> the film lost over the top (the rim enters almost bare before and after), the thickness of the measured layer. No sign of suction noise or the pressure floor.</li>
+        <li><strong>How sure:</strong> the share of the sinking bath depends on how the ragged surface is read, 13 to 72&nbsp;%.</li>
+        <li><strong>4&nbsp;mm:</strong> the bath sinks as deep there, but the cover falls only from 57 to 52&nbsp;%.</li>
+        <li><strong>The limit (50&nbsp;%) is unchanged and still missed.</strong> The long splash runs (M1-035) stay blocked.</li>
+      </ul>
+      <p>The test was not blind. Whether the sinking and the gap are real flow or a fault of the solver is not known: the solver has no air, and nothing is compared with a measurement. LLM-built, not expert-reviewed. The 2&nbsp;mm and 4&nbsp;mm runs are at 376c090.</p>
+      <p><strong>Next, proposed:</strong> the same 2&nbsp;mm case with 6&nbsp;mm more oil. 50&nbsp;% cover or more means the level decides; 43&nbsp;% or less means it is how the rim gets wet.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/e2a5ddd0301a7402a7070483eb1d4444ea64873e/validation/runs/M1-086/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/e2a5ddd0301a7402a7070483eb1d4444ea64873e/validation/runs/M1-086/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/e2a5ddd0301a7402a7070483eb1d4444ea64873e/validation/runs/M1-086/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/e2a5ddd0301a7402a7070483eb1d4444ea64873e/validation/runs/M1-086/where.png">cover by angle and over time</a>.</p>
+    </article>
+    <article id="r26-m1-080-exact-wall-map">
+      <small><time datetime="2026-12-14">14 Dec 2026</time> · Solver option, default off, small checks · <a href="#r26-m1-080-exact-wall-map">Entry link</a></small>
+      <h2>Walls without wall particles (M1-080): the ring passes, still water and the jet do not</h2>
+      <p>What changed since <a href="#r26-m1-079-wall-model-study">the study</a>: the map of the true wall is now an option in the solver, and it ran the three small checks. The limits were committed before the runs.</p>
+      <p><strong>Not ready for a splash run.</strong> The map gives better drag on the ring, but still water does not come to rest and more liquid gets behind the plate of the jet than with wall particles.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/8901369e1f2628a7c35bf975c7496d86af0e40f3/validation/runs/M1-080/checks.png" alt="Three plots, wall particles against the map: still water keeps moving at 17 mm/s with the map, limit 9.9; drag on the ring at 2 mm is 0.88 with the map and 0.75 with wall particles, right is 0.75 to 1.25; behind the plate of the jet are up to 514 particles with the map and 93 with wall particles, limit 4" style="max-width:100%;width:1000px">
+      <ul>
+        <li><strong>Still water fails:</strong> pressure up to 5&nbsp;% too high (limit 2&nbsp;%), 17&nbsp;mm/s at the end (limit 9.9), 24 of 16&nbsp;000 particles in a wall. The reason is the weight of the liquid beside the wall, which was left out on purpose to see whether it is needed. It is: without it the water sinks along the side walls.</li>
+        <li><strong>The ring passes:</strong> drag 0.88 at 2&nbsp;mm (0.75 with wall particles), no oil in the walls.</li>
+        <li><strong>The jet fails on one count:</strong> up to 514 particles behind the plate (93 with wall particles, limit 4), at most half a spacing deep. They are in the thin film far from the jet, where there is no pressure and so no push from the wall. Pressure layer and force are right; the wall gap is on its limit.</li>
+        <li><strong>Cost:</strong> about the same time per step. The maps of the splash case need 0.5&nbsp;GB at 2&nbsp;mm.</li>
+      </ul>
+      <p><strong>Next:</strong> add the weight to the map and repeat still water. For the film we need a decision, for example a guard at the wall. A more exact wall model would probably not help there; that is our reasoning, not a test.</p>
+      <p>Records (LLM-built, not expert-reviewed): <a href="https://github.com/TKontu/particlesimulation/blob/8901369e1f2628a7c35bf975c7496d86af0e40f3/validation/runs/M1-080/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/8901369e1f2628a7c35bf975c7496d86af0e40f3/validation/runs/M1-080/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/8901369e1f2628a7c35bf975c7496d86af0e40f3/validation/runs/M1-080/summary.json">summary.json</a>.</p>
     </article>
     <article id="r26-m1-081-runaway-oil">
       <small><time datetime="2026-12-14">14 Dec 2026</time> · Result · <a href="#r26-m1-081-runaway-oil">Entry link</a></small>
