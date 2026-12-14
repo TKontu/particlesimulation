@@ -1,0 +1,48 @@
+{
+ "note": "LLM-built, not expert-reviewed. Premise check on short shift run try4b (0 to 0.252 s, 4 mm).",
+ "oil_particles": 18496,
+ "wall_particles": 11232,
+ "steps_done": 18500,
+ "end_time_s": 0.2523,
+ "elapsed_s": 446.1,
+ "ms_per_step": 24.11,
+ "stopped": null,
+ "max_id_residual_spacings": 2.39,
+ "max_id_residual_after_0_13s_spacings": 0.977,
+ "snapshots": {
+  "0.000s": {
+   "hole_ml": 0.0,
+   "surf_n": 0,
+   "surf_G_pct": null,
+   "never_n": 7452,
+   "never_G_pct": -0.01,
+   "beside_hole_n": 0
+  },
+  "0.050s": {
+   "hole_ml": 0.04,
+   "surf_n": 1615,
+   "surf_G_pct": 35.21,
+   "never_n": 7198,
+   "never_G_pct": 2.77,
+   "beside_hole_n": 10
+  },
+  "0.150s": {
+   "hole_ml": 0.056,
+   "surf_n": 487,
+   "surf_G_pct": 19.32,
+   "never_n": 4019,
+   "never_G_pct": 6.35,
+   "beside_hole_n": 0
+  },
+  "0.250s": {
+   "hole_ml": 0.264,
+   "surf_n": 427,
+   "surf_G_pct": 9.86,
+   "never_n": 3694,
+   "never_G_pct": 6.46,
+   "beside_hole_n": 8
+  }
+ },
+ "premise_1_case_and_id_tracking": true,
+ "premise_2_groups_separable": true
+}
