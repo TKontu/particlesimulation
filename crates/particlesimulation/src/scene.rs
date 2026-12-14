@@ -13,6 +13,7 @@
 //! Optional `circulation` (M1-050, [`Circulation`]): a window in the face of a fixed box body. Liquid that crosses the
 //! window plane inwards is counted and leaves through the particle pool ([`crate::pool::Outlet`]); it comes back through
 //! a return that follows the count ([`crate::pool::ReturnFlow`]). Without the block a run is the same as before.
+//! With it, oil above the speed limit is taken out and counted instead of stopping the run, up to 1 % of the initial oil (M1-081).
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::f64::consts::PI;
@@ -21,7 +22,7 @@ use crate::case::{lattice_state, Boundary, BodySpec, LatticeState, Shape};
 use crate::gear_sump::Housing;
 use crate::kinematics::RotatingBody;
 use crate::neighbours::Domain;
-use crate::pool::{DevicePool, LevelGauge, Outlet, Parking, PoolLayout, ReturnFlow, PARK_PAD_CELLS};
+use crate::pool::{DevicePool, LevelGauge, Outlet, Parking, PoolLayout, ReturnFlow, EXCLUDED_LIMIT_PERCENT, EXCLUDED_LOG, PARK_PAD_CELLS};
 use crate::saved_state::{self, SavedState, Saver};
 use crate::wcsph::{eos_density, Derived, Solver, WallGeometry, WallVelocity, WcsphParams};
 use crate::Gpu;
@@ -426,6 +427,7 @@ pub fn build_solver(gpu: &Gpu, case: &SceneCase) -> Result<(Solver, LatticeState
         let emitters: Vec<_> = c.return_flow.iter().map(ReturnFlow::emitter).collect();
         let mut pool = DevicePool::new(gpu, &layout, n, Parking::new(&st.domain, d.support_m), bounds, case.spacing_m, rho0, &emitters, &c.window.outlets(case.spacing_m)?, &c.gauges)?;
         if let Some(r) = &c.return_flow { pool.update_return(0, r, 0); }
+        pool.exclude_runaways(gpu, EXCLUDED_LOG)?;
         solver.attach_pool(gpu, &layout, pool)?;
     }
     Ok((solver, st, d))
@@ -737,11 +739,14 @@ fn circulation_report(gpu: &Gpu, case: &SceneCase, c: &Circulation, solver: &Sol
                       stopped: Option<String>, elapsed: f64) -> Result<(serde_json::Value, bool), DynErr> {
     let (l, n0, vp) = (solver.ledger(gpu)?, solver.n_fluid as u64, case.spacing_m.powi(3));
     let (active, duplicates) = crate::tank_drain::id_check(ids, removed);
-    let ledger_ok = l.max_abs_residual == 0 && l.steps_checked == solver.steps_done && l.active + l.drained == n0 + l.emitted && l.emitted <= l.drained;
+    let ledger_ok = l.max_abs_residual == 0 && l.steps_checked == solver.steps_done && l.active + l.drained + l.excluded == n0 + l.emitted && l.emitted <= l.drained;
     let ids_ok = duplicates == 0 && active as u64 == l.active;
     let pass = ledger_ok && ids_ok && l.max_escaped == 0 && l.emit_deficit == 0 && stopped.is_none();
     let levels: Vec<_> = rows.iter().map(|r| json!([r[0], c.gauges.iter().zip(&r[5..]).map(|(g, n)| g.level_y(*n as u64, vp)).collect::<Vec<_>>()])).collect();
     let particles = solver.particles.count as u64;
+    let excluded: Vec<_> = solver.pool.as_ref().map_or(Ok(Vec::new()), |p| p.excluded_rows(gpu))?.iter().map(|r| {
+        json!([r[0] * solver.d.dt_s, r[1] as u64, r[2], r[3], r[4], (r[5] * r[5] + r[6] * r[6] + r[7] * r[7]).sqrt()])
+    }).collect();
     let report = json!({
         "window_rule": "a particle whose step crosses the window plane along the normal inside the rectangle is counted once and leaves the pool (Outlet::drains); one that slips in at the edge of the opening is counted one spacing behind it, in the rectangle widened by one spacing; start of the step = stored position with particle shifting, else x - dt u",
         "return_rule": "return flow = (counted - returned) x particle volume / averaging_s, at most max_flow_m3_s, updated every readback; whole lattice layers, never more than counted; a returned particle gets a new id",
@@ -754,9 +759,19 @@ fn circulation_report(gpu: &Gpu, case: &SceneCase, c: &Circulation, solver: &Sol
         "levels_columns": ["t_s", "level of each gauge above the floor [m]"],
         "levels": levels,
         "stopped": stopped,
+        "excluded_oil": {
+            "rule": "oil above the speed limit after a step's velocity update is taken out in that step and for good: not captured, not drained, and not brought back by the return, so the bath holds that much less; the run fails above the limit share, checked at every guard readback. max_speed_m_s and history contain the last speed of such oil",
+            "speed_limit_m_s": solver.prm.speed_guard_fraction * solver.d.c0_m_s, "limit_share": EXCLUDED_LIMIT_PERCENT as f64 / 100.0,
+            "particles": l.excluded, "volume_m3": l.excluded as f64 * vp, "share": l.excluded as f64 / n0 as f64,
+            "series_columns": ["t_s", "excluded since the start"],
+            // The ledger closes on every step, so the rest of the balance is the excluded oil.
+            "series": rows.iter().map(|r| json!([r[0], (n0 as f64 + r[2] - r[1] - r[3]) as u64])).collect::<Vec<_>>(),
+            "each_columns": ["t_s (end of the step)", "id", "x_m", "y_m", "z_m", "speed_m_s"],
+            "each_at_most": EXCLUDED_LOG, "each": excluded,
+        },
         "memory": {
             "pool_bytes_per_liquid_slot": 12 + solver.pool.as_ref().map_or(0, |p| p.step_start_bytes_per_slot()),
-            "note": "id 8 and free-stack entry 4; with particle shifting also the start of the step, 24; plus 1 bit per slot. Cases without circulation allocate none of it",
+            "note": "id 8 and free-stack entry 4; with particle shifting also the start of the step, 24; plus 1 bit per slot, and 1 MiB for the list of excluded oil. Cases without circulation allocate none of it",
         },
         "particles_total": particles, "particle_steps_per_s": particles as f64 * solver.steps_done as f64 / elapsed,
         "pass": pass,

@@ -14,13 +14,17 @@
 // The result does not depend on thread scheduling.
 //
 // Counters (unsigned long long, cnt[]):
-//   0 free_top   1 next_id   2 emitted   3 drained   4 emit_deficit (requested but no free slot)
+//   0 free_top   1 next_id   2 emitted   3 drained   4 emit_deficit (requested but no free slot)   5 excluded (M1-081)
 
 #define C_FREE_TOP 0
 #define C_NEXT_ID 1
 #define C_EMITTED 2
 #define C_DRAINED 3
 #define C_DEFICIT 4
+#define C_EXCLUDED 5
+
+// Values per row of the excluded-particle log (pool.rs: EXCLUDED_ROW).
+#define EXCLUDED_ROW 8
 
 // One thread block of ps_pool_push_freed covers one group: 256 mask words of 32 slots (pool.rs: GROUP_SLOTS).
 #define GROUP_WORDS 256
@@ -101,6 +105,32 @@ extern "C" __global__ void ps_pool_drain(
     atomicAdd(&cnt[C_DRAINED], 1ull);
 }
 
+// Runaway oil (M1-081): an active particle whose speed after the step's kick is above the limit leaves the pool for good: flagged, parked,
+// at rest, counted in cnt[C_EXCLUDED]. Runs after ps_wcsph_integrate (which is not changed by it) and before the particle shift and the
+// drains, so it is in no sum after this step and no drain can count it again. Its slot stays off the free stack, as a collector's:
+// only drained slots are reused. A non-finite state is left to the guard. The row log[EXCLUDED_ROW * k] = step, id, x, y, z, u, v, w (after
+// the drift) is written for the first log_cap particles; the count goes on when the log is full.
+extern "C" __global__ void ps_pool_exclude(
+    double *x, double *y, double *z, double *vx, double *vy, double *vz, unsigned int *removed, const unsigned long long *ids,
+    unsigned int cap, double u2_limit, unsigned long long step,
+    double park_x0, double park_dx, double py0, double pz0, double pcell, unsigned int pny, unsigned int pnz,
+    double *log, unsigned long long log_cap, unsigned long long *cnt) {
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= cap || removed[i]) return;
+    double u = vx[i], v = vy[i], w = vz[i];
+    double u2 = u * u + v * v + w * w;
+    if (!(isfinite(u2) && u2 > u2_limit)) return;
+    unsigned long long k = atomicAdd(&cnt[C_EXCLUDED], 1ull);
+    if (k < log_cap) {
+        double *r = log + EXCLUDED_ROW * k;
+        r[0] = (double)step; r[1] = (double)ids[i];
+        r[2] = x[i]; r[3] = y[i]; r[4] = z[i]; r[5] = u; r[6] = v; r[7] = w;
+    }
+    removed[i] = 1u;
+    park(i, x, y, z, park_x0, park_dx, py0, pz0, pcell, pny, pnz);
+    vx[i] = 0.0; vy[i] = 0.0; vz[i] = 0.0;
+}
+
 // Writes the slots marked by this step's drains on the free stack in descending order: the slot with r marked slots
 // below it goes to free_stack[top - 1 - r]. Launch one block of GROUP_WORDS threads per group; thread = mask word.
 // A group without marked slots returns after one read. Clears its mask words; the host clears freed_group before
@@ -160,9 +190,9 @@ extern "C" __global__ void ps_pool_count(
 }
 
 // Per-step ledger, one thread. Inventory = active slots counted by ps_pool_count (independent of the counters).
-// residual = (active - prev_active) - ((E - prev_E) - (D - prev_D) - (C - prev_C)), in particles.
+// residual = (active - prev_active) - ((E - prev_E) - (D - prev_D) - (C - prev_C) - (X - prev_X)), in particles (X: excluded).
 // led: 0 prev_active 1 prev_E 2 prev_D 3 prev_C 4 max |residual| 5 steps with residual != 0 6 steps checked
-//      7 min active 8 max active 9 max escaped (any step)
+//      7 min active 8 max active 9 max escaped (any step) 10 prev_X
 // count[0..2) is the ps_pool_count output of this step; it is zeroed here for the next step.
 extern "C" __global__ void ps_pool_ledger(unsigned long long *count, const unsigned long long *cnt,
                                           const unsigned int *captured, unsigned long long *led) {
@@ -170,7 +200,8 @@ extern "C" __global__ void ps_pool_ledger(unsigned long long *count, const unsig
     long long a = (long long)count[0];
     long long e = (long long)cnt[C_EMITTED], d = (long long)cnt[C_DRAINED];
     long long c = captured ? (long long)captured[0] : 0;
-    long long res = (a - (long long)led[0]) - ((e - (long long)led[1]) - (d - (long long)led[2]) - (c - (long long)led[3]));
+    long long o = (long long)cnt[C_EXCLUDED];
+    long long res = (a - (long long)led[0]) - ((e - (long long)led[1]) - (d - (long long)led[2]) - (c - (long long)led[3]) - (o - (long long)led[10]));
     unsigned long long r = (unsigned long long)(res < 0 ? -res : res);
     if (r > led[4]) led[4] = r;
     if (r) led[5] += 1;
@@ -178,7 +209,7 @@ extern "C" __global__ void ps_pool_ledger(unsigned long long *count, const unsig
     if ((unsigned long long)a < led[7]) led[7] = (unsigned long long)a;
     if ((unsigned long long)a > led[8]) led[8] = (unsigned long long)a;
     if (count[1] > led[9]) led[9] = count[1];
-    led[0] = (unsigned long long)a; led[1] = (unsigned long long)e; led[2] = (unsigned long long)d; led[3] = (unsigned long long)c;
+    led[0] = (unsigned long long)a; led[1] = (unsigned long long)e; led[2] = (unsigned long long)d; led[3] = (unsigned long long)c; led[10] = (unsigned long long)o;
     count[0] = 0; count[1] = 0;
 }
 

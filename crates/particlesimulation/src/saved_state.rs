@@ -1,7 +1,7 @@
 //! Saved state of a scene run (M1-063): write it at an interval, go on from it later.
 //!
 //! The file holds everything a step takes from the one before: the fluid slots (position, velocity, density, removal flag), the
-//! particle pool (ids, free stack, counters, ledger, return schedule), the guard accumulators, and the rows the run loop has
+//! particle pool (ids, free stack, counters, ledger, return schedule, log of excluded oil), the guard accumulators, and the rows the run loop has
 //! collected. It leaves out what each step computes again: wall poses, wall velocities and accelerations, neighbour lists, rates,
 //! per-body loads, and the step-start positions of the pool (stored and used within one step).
 //!
@@ -26,7 +26,8 @@ type DynErr = Box<dyn std::error::Error>;
 
 pub const MAGIC: &[u8; 8] = b"PSSTATE\0";
 /// Raise it with every change of the header, the arrays or their order.
-pub const FORMAT: u32 = 1;
+/// 2: rows of the excluded particles after the pool (M1-081).
+pub const FORMAT: u32 = 2;
 /// Saved states kept beside the record.
 pub const KEEP: usize = 2;
 
@@ -281,6 +282,10 @@ fn visit(gpu: &Gpu, solver: &mut Solver, v: &mut impl Visitor) -> Result<(), Dyn
         let mut s = pool.schedules();
         v.host(&mut s)?;
         pool.set_schedules(&s);
+        // The counters above are in place, so the number of rows is the right one in both directions.
+        let mut rows: Vec<u64> = pool.excluded_rows(gpu)?.iter().flatten().map(|v| v.to_bits()).collect();
+        v.host(&mut rows)?;
+        pool.set_excluded_rows(gpu, &rows.iter().map(|b| f64::from_bits(*b)).collect::<Vec<_>>())?;
     }
     Ok(())
 }
