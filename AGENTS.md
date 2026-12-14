@@ -32,8 +32,9 @@ safe environments. A skipped check is not a pass. Review relevant callers, data 
   never queue for one, write "overflow" in the lease note, release at once, and if a language-model
   lease waits for the card, stop and requeue on an A2000.
   Operator ruling 2026-12-14 ([decision 0019](docs/decisions/0019-gpu-work-always-queued.md)): keep GPU
-  work queued in `gq` at all times and let the queue pick what runs next. Lanes submit their next runs
-  with `gq run` instead of waiting for a free card; the planner keeps enough assigned runs ahead.
+  work queued in `gq` and let the queue pick what runs next, but only runs that move the main path or
+  an open question forward. No filler or repeat runs; an empty queue is fine when nothing useful is
+  ready. Lanes submit their next runs with `gq run` instead of waiting for a free card.
 - **Absent data is reported:** private data, databases and `.env` are absent from fresh checkouts.
   An assignment names where each comes from; a check skipped for lack of them, or of network or a
   service, is reported as skipped.
