@@ -169,7 +169,7 @@ impl DamBreakCase {
                 for i in -l..nx + l {
                     let p = [(i as f64 + 0.5) * dp, (j as f64 + 0.5) * dp, (k as f64 + 0.5) * dp];
                     let interior = i >= 0 && i < nx && j >= 0 && j < ny;
-                    if !interior { walls.push(p); } else if i >= ox && i < ox + ax && j >= oy && j < oy + ay { fluid.push(p); }
+                    if !interior { if !self.wcsph.exact_wall_map { walls.push(p); } } else if i >= ox && i < ox + ax && j >= oy && j < oy + ay { fluid.push(p); }
                 }
             }
         }
@@ -317,7 +317,12 @@ pub fn build_solver(gpu: &Gpu, case: &DamBreakCase) -> Result<(Solver, InitialSt
     let (normals, depths) = if case.wcsph.wall_no_penetration { box_wall_geometry(&st.walls, [plan(case.tank_size_m[0]), plan(case.tank_size_m[1]), f64::INFINITY]) }
         else { (vec![[0.0; 3]; nw], vec![0.0; nw]) };
     let wg = WallGeometry { groups: vec![0; nw], normals, depths };
-    let mut solver = Solver::from_particles(gpu, &st.fluid, &rho_init, &st.walls, &wg, st.domain, st.period_z_m, &[], rho0, d, case.wcsph.clone())?;
+    // M1-080: the box without wall particles, endless along the slab axis.
+    let maps = if case.wcsph.exact_wall_map {
+        let space = crate::wall_map::WallShape::Outside { lo: [0.0, 0.0, f64::NEG_INFINITY], hi: [plan(case.tank_size_m[0]), plan(case.tank_size_m[1]), f64::INFINITY] };
+        crate::wall_map::build_maps(&[(0, space)], case.spacing_m, d.h_m)?
+    } else { Vec::new() };
+    let mut solver = Solver::from_particles_with_maps(gpu, &st.fluid, &rho_init, &st.walls, &wg, st.domain, st.period_z_m, &[], rho0, d, case.wcsph.clone(), maps)?;
     solver.gravity = [0.0, -g, 0.0];
     if let Some([vx, vy]) = case.initial_velocity_m_s { solver.set_velocities(gpu, &vec![[vx, vy, 0.0]; st.fluid.len()])?; }
     Ok((solver, st, d))
@@ -489,6 +494,7 @@ pub fn run(gpu: &Gpu, case: &DamBreakCase, mem_free_at_start: usize, probe_csv: 
         "note": "run integrity only (the run errors on non-finite state, neighbour overflow or |u| > speed_guard_fraction c0); the metric comparison is validation/runs/M1-012/compare.py",
     });
     if let Some(t) = solver.no_penetration_totals(gpu)? { rec["no_penetration"] = json!(t); }
+    if let Some(m) = solver.wall_map_report() { rec["wall_model"] = m["model"].clone(); rec["wall_map"] = m; }
     if let Some(t) = solver.tension_totals(gpu)? { rec["tension_control_last_load_step"] = json!(t); }
     if area_on {
         // Additive (M1-019): present only when a gauge has sensor_diameter_m.

@@ -105,6 +105,8 @@ out["excluded"] = dict(particles=l["excluded"], listed=len(E), of=n0, share=num(
     reaches_1_percent_at_s=num(end + (PERCENT - share) / rate, 3) if rate > 0 else None,
     where=dict(in_a_wall=int(inside.sum()), in_which={k: int((d > 0).sum()) for k, d in depth.items()}, deepest_spacings={k: num(max(d.max(), 0) / DP, 3) for k, d in depth.items()}, on_the_disk=int(on.sum()), elsewhere=int((~inside & ~on).sum())),
     degrees_from_the_lowest_point_p10_50_90=pct(angle), side_going_down=int((angle < 0).sum()), speed_m_s_p10_50_90_max=(pct(np.linalg.norm(v, axis=1)) or []) + ([num(np.linalg.norm(v, axis=1).max(), 4)] if len(E) else []),
+    each_columns=["t_s", "step", "id", "x_m", "y_m", "z_m", "speed_m_s", "degrees_from_the_lowest_point", "off_the_rim_spacings"],
+    each=[[num(t[i], 5), int(E[i, 0]), int(E[i, 1]), *(num(z) for z in p[i]), num(np.linalg.norm(v[i]), 5), num(angle[i], 3), num((np.hypot(x[i, 0], x[i, 1]) - F.RAD) / DP, 3)] for i in range(min(len(E), 200))],
     neighbours=dict(with_another_within_1_ms_and_6_mm=company(0, 0.001), the_same_5_to_6_ms_before_as_a_control=company(0.005, 0.006), largest_number_in_one_step=int(np.unique(E[:, 0], return_counts=True)[1].max()) if len(E) else 0),
     torque=dict(angular_momentum_taken_along_nms=num(spin, 3), as_a_mean_torque_nm=num(spin / (end - first), 3) if len(E) else None, median_change_between_samples_nm=dict(with_an_exclusion=median(jump[phase & with_one]), without=median(jump[phase & ~with_one]), pairs=[int((phase & with_one).sum()), int((phase & ~with_one).sum())])))
 out["torque_by_50_ms"] = [[num(a, 3), window(a, a + 0.05)] for a in np.arange(0.1, end - 1e-9, 0.05)]

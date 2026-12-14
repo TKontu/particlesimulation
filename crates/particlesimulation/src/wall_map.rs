@@ -1,0 +1,554 @@
+//! Exact-wall map (M1-080, opt-in `wcsph.exact_wall_map`): walls without wall particles. For each body one grid holds what the wall contributes at a point:
+//! S = integral of W over the wall, G = grad S (points into the wall), L = integral of |W'|/r, M = integral of |W'|, and the distance d to the surface.
+//! The liquid reads the eight nodes around it (linear interpolation, nodes half a spacing apart) in the body's own frame, so a turning body needs no update.
+//! Form: docs/research/wall-model-comparison.md ("exact-wall map", the idea of the static confinement of SPHinXsys, Apache-2.0; written independently). The
+//! terms are our own pair formulas integrated over the wall ([`wall_rates`]); validation/runs/M1-080/premises.py checks them against fine wall particles.
+//!
+//! The wall is sharp and described by convex parts with a sign ([`Part`]): along each ray from a node the stretch inside a part is found exactly and the
+//! kernel is integrated over it in closed form; only the sum over directions is numerical.
+//!
+//! Grids are dense, so their size is bounded ([`MAX_MAP_NODES`]); blocks around the surface only are a later step.
+//! Production callers: `scene::build_solver`, `couette::run`, `dam_break::build_solver` and `Solver::new` (plain tank), all through
+//! [`crate::wcsph::Solver::from_particles_with_maps`].
+use crate::wcsph::{wendland_alpha, WcsphParams};
+use std::collections::HashMap;
+use std::f64::consts::PI;
+
+pub const WALL_MAP_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/wall_map.ptx"));
+
+/// Nodes per spacing. One node per spacing misses the limits of M1-079.
+pub const NODES_PER_SPACING: f64 = 2.0;
+/// Numbers per node: S, G (3), L, M, d.
+pub const FIELDS: usize = 7;
+/// Largest map of one body: 1 GB in single precision.
+pub const MAX_MAP_NODES: u64 = (1u64 << 30) / (FIELDS as u64 * 4);
+const DIRECTIONS: (usize, usize) = (96, 96);
+
+/// The solid of one wall body at rest. Infinite bounds mean that it does not change along that axis.
+#[derive(Debug, Clone, PartialEq)]
+pub enum WallShape {
+    /// Everything outside the box [lo, hi]: housing, tank, slab.
+    Outside { lo: [f64; 3], hi: [f64; 3] },
+    /// Box, optionally without the part `hole` (which must lie in it).
+    Box { lo: [f64; 3], hi: [f64; 3], hole: Option<([f64; 3], [f64; 3])> },
+    /// Cylinder along z.
+    Cylinder { centre: [f64; 3], radius: f64, half_length: f64 },
+    /// Everything outside an endless cylinder along z (the concave outer wall of a ring).
+    OutsideCylinder { centre: [f64; 3], radius: f64 },
+}
+
+/// A convex piece of a solid, counted `sign` times: an axis-aligned box cut with a cylinder about z (centre x, y and radius).
+struct Part { sign: f64, lo: [f64; 3], hi: [f64; 3], round: Option<([f64; 2], f64)> }
+
+const INF3: [f64; 3] = [f64::INFINITY; 3];
+const NINF3: [f64; 3] = [f64::NEG_INFINITY; 3];
+
+/// Signed distance to a box, negative inside.
+fn box_distance(p: [f64; 3], lo: &[f64; 3], hi: &[f64; 3]) -> f64 {
+    let q: [f64; 3] = std::array::from_fn(|k| (lo[k] - p[k]).max(p[k] - hi[k]));
+    q.iter().map(|v| v.max(0.0).powi(2)).sum::<f64>().sqrt() + q.iter().fold(f64::NEG_INFINITY, |a, v| a.max(*v)).min(0.0)
+}
+
+impl WallShape {
+    fn parts(&self) -> Vec<Part> {
+        let part = |sign, lo, hi, round| Part { sign, lo, hi, round };
+        match *self {
+            WallShape::Outside { lo, hi } => vec![part(1.0, NINF3, INF3, None), part(-1.0, lo, hi, None)],
+            WallShape::Box { lo, hi, hole } => std::iter::once(part(1.0, lo, hi, None)).chain(hole.map(|(a, b)| part(-1.0, a, b, None))).collect(),
+            WallShape::Cylinder { centre: c, radius, half_length: l } =>
+                vec![part(1.0, [f64::NEG_INFINITY, f64::NEG_INFINITY, c[2] - l], [f64::INFINITY, f64::INFINITY, c[2] + l], Some(([c[0], c[1]], radius)))],
+            WallShape::OutsideCylinder { centre: c, radius } => vec![part(1.0, NINF3, INF3, None), part(-1.0, NINF3, INF3, Some(([c[0], c[1]], radius)))],
+        }
+    }
+
+    /// Distance to the surface, negative inside the solid.
+    pub fn signed_distance(&self, p: [f64; 3]) -> f64 {
+        match self {
+            WallShape::Outside { lo, hi } => -box_distance(p, lo, hi),
+            WallShape::Box { lo, hi, hole: None } => box_distance(p, lo, hi),
+            WallShape::Box { lo, hi, hole: Some((a, b)) } => {
+                let (outer, inner) = (box_distance(p, lo, hi), box_distance(p, a, b));
+                // Strictly inside: in the mouth of the hole both are 0, and there is no wall there.
+                if outer < 0.0 && inner > 0.0 { return outer.max(-inner); }
+                // Outside: the nearest of the boxes that make up what the hole leaves.
+                let (mut l, mut h, mut near) = (*lo, *hi, f64::INFINITY);
+                for k in 0..3 {
+                    for (from, to) in [(l[k], a[k]), (b[k], h[k])] {
+                        if to > from { let (mut s, mut t) = (l, h); (s[k], t[k]) = (from, to); near = near.min(box_distance(p, &s, &t)); }
+                    }
+                    (l[k], h[k]) = (a[k], b[k]);
+                }
+                near
+            }
+            WallShape::Cylinder { centre: c, radius, half_length } => {
+                let q = [(p[0] - c[0]).hypot(p[1] - c[1]) - radius, (p[2] - c[2]).abs() - half_length];
+                q[0].max(0.0).hypot(q[1].max(0.0)) + q[0].max(q[1]).min(0.0)
+            }
+            WallShape::OutsideCylinder { centre: c, radius } => radius - (p[0] - c[0]).hypot(p[1] - c[1]),
+        }
+    }
+
+    fn validate(&self) -> Result<(), String> {
+        let ok = match self {
+            WallShape::Outside { lo, hi } | WallShape::Box { lo, hi, hole: None } => (0..3).all(|k| lo[k] < hi[k]),
+            WallShape::Box { lo, hi, hole: Some((a, b)) } => (0..3).all(|k| lo[k] <= a[k] && a[k] < b[k] && b[k] <= hi[k]),
+            WallShape::Cylinder { centre, radius, half_length } => centre.iter().all(|v| v.is_finite()) && *radius > 0.0 && *half_length > 0.0,
+            WallShape::OutsideCylinder { centre, radius } => centre.iter().all(|v| v.is_finite()) && *radius > 0.0 && radius.is_finite(),
+        };
+        if ok { Ok(()) } else { Err(format!("exact wall map: bad shape {self:?}")) }
+    }
+
+    /// Coordinates along axis `k` where the solid begins or ends (box faces, ends of a cylinder; not the round surface).
+    fn breaks(&self, k: usize) -> Vec<f64> {
+        let mut v: Vec<f64> = self.parts().iter().flat_map(|p| [p.lo[k], p.hi[k]]).filter(|v| v.is_finite()).collect();
+        v.sort_by(f64::total_cmp);
+        v
+    }
+
+    fn round(&self) -> Option<([f64; 3], f64)> {
+        match *self { WallShape::Cylinder { centre, radius, .. } | WallShape::OutsideCylinder { centre, radius } => Some((centre, radius)), _ => None }
+    }
+}
+
+/// What the wall contributes at one point, in SI units.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct WallSample { pub s: f64, pub g: [f64; 3], pub l: f64, pub m: f64, pub d: f64 }
+
+/// Directions (unit vectors) and weights: Gauss points in the cosine to x, even steps around it.
+fn directions((nc, nf): (usize, usize)) -> Vec<([f64; 3], f64)> {
+    // 8-point Gauss-Legendre rule on panels of [-1, 1].
+    const X: [f64; 4] = [0.1834346424956498, 0.5255324099163290, 0.7966664774136267, 0.9602898564975363];
+    const W: [f64; 4] = [0.3626837833783620, 0.3137066458778873, 0.2223810344533745, 0.1012285362903763];
+    let panels = nc / 8;
+    let mut v = Vec::with_capacity(nc * nf);
+    for p in 0..panels {
+        let (half, mid) = (1.0 / panels as f64, -1.0 + (2 * p + 1) as f64 / panels as f64);
+        for (x, w) in X.iter().zip(W).flat_map(|(x, w)| [(-x, w), (*x, w)]) {
+            let c: f64 = mid + half * x;
+            let s = (1.0 - c * c).sqrt();
+            for k in 0..nf {
+                let f = (k as f64 + 0.5) * 2.0 * PI / nf as f64;
+                v.push(([c, s * f.cos(), s * f.sin()], half * w * 2.0 * PI / nf as f64));
+            }
+        }
+    }
+    v
+}
+
+/// Integrals from 0 to q of the kernel (Wendland C2, alpha = 1, h = 1): W q^2, -W' q^2, -W' q.
+fn radial(q: f64) -> [f64; 3] {
+    let q = q.min(2.0);
+    let (q2, q3) = (q * q, q * q * q);
+    // W = (1 - q/2)^4 (2 q + 1) = 1 - 5/2 q^2 + 5/2 q^3 - 15/16 q^4 + 1/8 q^5;  -W' = 5 q (1 - q/2)^3 = 5 q - 15/2 q^2 + 15/4 q^3 - 5/8 q^4
+    [q3 * (1.0 / 3.0 + q2 * (-0.5 + q * (5.0 / 12.0 + q * (-15.0 / 112.0 + q / 64.0)))),
+     q2 * q2 * (1.25 + q * (-1.5 + q * (0.625 - q * 5.0 / 56.0))),
+     q3 * (5.0 / 3.0 + q * (-1.875 + q * (0.75 - q * 5.0 / 48.0)))]
+}
+
+/// The wall's integrals at `p` by rays, lengths in metres (`h`: smoothing length). `rays`: [`directions`].
+fn integrate(parts: &[Part], p: [f64; 3], h: f64, rays: &[([f64; 3], f64)]) -> WallSample {
+    let reach = 2.0 * h;
+    let mut sum = [0.0f64; 6];
+    for (e, w) in rays {
+        for part in parts {
+            let (mut a, mut b) = (0.0f64, reach);
+            for k in 0..3 {
+                if part.lo[k] == f64::NEG_INFINITY && part.hi[k] == f64::INFINITY { continue; }
+                if e[k].abs() < 1e-14 { if p[k] < part.lo[k] || p[k] > part.hi[k] { b = -1.0; } continue; }
+                let (s, t) = ((part.lo[k] - p[k]) / e[k], (part.hi[k] - p[k]) / e[k]);
+                a = a.max(s.min(t)); b = b.min(s.max(t));
+            }
+            if let Some((c, r)) = part.round {
+                let (x, y) = (p[0] - c[0], p[1] - c[1]);
+                let (aa, bb, cc) = (e[0] * e[0] + e[1] * e[1], e[0] * x + e[1] * y, x * x + y * y - r * r);
+                if aa < 1e-28 { if cc > 0.0 { b = -1.0; } }
+                else {
+                    let disc = bb * bb - aa * cc;
+                    if disc <= 0.0 { b = -1.0; } else { a = a.max((-bb - disc.sqrt()) / aa); b = b.min((-bb + disc.sqrt()) / aa); }
+                }
+            }
+            if b <= a { continue; }
+            let (u, v) = (radial(a / h), radial(b / h));
+            let f = part.sign * w;
+            sum[0] += f * (v[0] - u[0]);
+            let g = f * (v[1] - u[1]);
+            for k in 0..3 { sum[1 + k] += g * e[k]; }
+            sum[4] += f * (v[2] - u[2]);
+            sum[5] += g;
+        }
+    }
+    let a = wendland_alpha(h);
+    let (cs, cg, cl) = (a * h.powi(3), a * h * h, a * h);
+    WallSample { s: cs * sum[0], g: [cg * sum[1], cg * sum[2], cg * sum[3]], l: cl * sum[4], m: cg * sum[5], d: 0.0 }
+}
+
+/// The wall's integrals at `p` without a map (verification and node values); d is held within the support.
+pub fn exact_sample(shape: &WallShape, p: [f64; 3], h: f64) -> WallSample {
+    WallSample { d: shape.signed_distance(p).clamp(-2.0 * h, 2.0 * h), ..integrate(&shape.parts(), p, h, &directions(DIRECTIONS)) }
+}
+
+/// The map of one body in its rest frame. Values are stored without units (lengths in spacings).
+#[derive(Debug, Clone)]
+pub struct WallMap {
+    /// Wall group: 0 = stationary, k >= 1 = moves with body k - 1.
+    pub group: u32,
+    pub shape: WallShape,
+    pub spacing: f64,
+    /// Position of node 0; nodes lie `step` apart. One node along an axis: the wall does not change along it.
+    pub origin: [f64; 3],
+    pub step: f64,
+    pub dims: [u32; 3],
+    /// [`FIELDS`] numbers per node, x fastest.
+    pub data: Vec<f32>,
+}
+
+/// Origin, nodes per axis and node distance of the map of `shape`; an error above [`MAX_MAP_NODES`].
+pub fn map_size(shape: &WallShape, spacing: f64, h: f64) -> Result<([f64; 3], [u32; 3], f64), String> {
+    shape.validate()?;
+    let step = spacing / NODES_PER_SPACING;
+    let pad = (2.0 * h / step).ceil() + 1.0;
+    let (mut origin, mut dims) = ([0.0; 3], [1u32; 3]);
+    for k in 0..3 {
+        let b = match shape.round() { Some((c, r)) if k < 2 => vec![c[k] - r, c[k] + r], _ => shape.breaks(k) };
+        let (Some(lo), Some(hi)) = (b.first(), b.last()) else { continue };
+        // Nodes on the lower face, or on the axis of a round wall.
+        let anchor = match shape.round() { Some((c, _)) => c[k], None => *lo };
+        let below = ((anchor - lo) / step - 1e-9).ceil() + pad;
+        let n = below + ((hi - anchor) / step - 1e-9).ceil() + pad + 1.0;
+        if !(n < u32::MAX as f64) { return Err("exact wall map: the body is too large for its spacing".into()); }
+        (origin[k], dims[k]) = (anchor - below * step, n as u32);
+    }
+    let nodes: u128 = dims.iter().map(|d| *d as u128).product();
+    if nodes > MAX_MAP_NODES as u128 {
+        return Err(format!("wcsph.exact_wall_map: one body needs a map of {} x {} x {} = {nodes} nodes, {:.1} GB; the bound is {MAX_MAP_NODES} nodes, 1.1 GB (dense map; a sparse one is a later step). Use a larger spacing or wall particles",
+            dims[0], dims[1], dims[2], nodes as f64 * FIELDS as f64 * 4e-9));
+    }
+    Ok((origin, dims, step))
+}
+
+impl WallMap {
+    /// Compute the map. Nodes that see the same wall up to a shift along it or a turn about the axis share one integration.
+    pub fn build(group: u32, shape: WallShape, spacing: f64, h: f64) -> Result<Self, String> {
+        let (origin, dims, step) = map_size(&shape, spacing, h)?;
+        let (reach, round) = (2.0 * h, shape.round());
+        let breaks: [Vec<f64>; 3] = std::array::from_fn(|k| shape.breaks(k));
+        // Out of reach of every face along an axis the place does not matter: one stands for all.
+        let snap = |x: f64, b: &[f64]| {
+            if b.iter().any(|v| (x - v).abs() < reach) { return x; }
+            match (b.iter().rev().find(|v| **v < x), b.first()) { (Some(v), _) => v + reach, (None, Some(v)) => v - reach, _ => 0.0 }
+        };
+        let coords: [Vec<f64>; 3] = std::array::from_fn(|k| (0..dims[k]).map(|i| if dims[k] == 1 { 0.0 } else {
+            let x = origin[k] + i as f64 * step;
+            if round.is_some() && k < 2 { x } else { snap(x, &breaks[k]) }
+        }).collect());
+        let unit = spacing * 1e-8;
+        let mut index: HashMap<[i64; 3], u32> = HashMap::new();
+        let mut points: Vec<[f64; 3]> = Vec::new();
+        let total = dims.iter().map(|d| *d as usize).product::<usize>();
+        let mut which: Vec<(u32, [f32; 2])> = Vec::with_capacity(total); // place in `points`, direction of its x axis (round walls)
+        for &z in &coords[2] { for &y in &coords[1] { for &x in &coords[0] {
+            let (q, turn) = match round {
+                Some((c, rad)) => {
+                    let (a, b) = (x - c[0], y - c[1]);
+                    let r = a.hypot(b);
+                    let t = if r > 0.0 { [(a / r) as f32, (b / r) as f32] } else { [1.0, 0.0] };
+                    let far = if (r - rad).abs() < reach { r } else { (rad + reach * (r - rad).signum()).max(0.0) };
+                    let z = if breaks[2].is_empty() { z } else { c[2] + (z - c[2]).abs() };
+                    ([c[0] + far, c[1], z], t)
+                }
+                None => ([x, y, z], [1.0, 0.0]),
+            };
+            let key = q.map(|v| (v / unit).round() as i64);
+            let n = points.len() as u32;
+            let i = *index.entry(key).or_insert_with(|| { points.push(q); n });
+            which.push((i, turn));
+        } } }
+        let (parts, rays) = (shape.parts(), directions(DIRECTIONS));
+        let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).min(8);
+        let chunk = points.len().div_ceil(threads).max(1);
+        let values: Vec<WallSample> = std::thread::scope(|s| {
+            let jobs: Vec<_> = points.chunks(chunk).map(|c| { let (parts, rays, shape) = (&parts, &rays, &shape);
+                s.spawn(move || c.iter().map(|p| {
+                    let d = shape.signed_distance(*p);
+                    // Out of reach of the surface the integrals are those of no wall or of wall all around.
+                    if d >= reach { return WallSample { d: reach, ..Default::default() }; }
+                    let mut v = integrate(parts, *p, h, rays);
+                    if d <= -reach { v.g = [0.0; 3]; }
+                    WallSample { d: d.max(-reach), ..v }
+                }).collect::<Vec<_>>()) }).collect();
+            jobs.into_iter().flat_map(|j| j.join().expect("map worker")).collect()
+        });
+        let mut data = Vec::with_capacity(total * FIELDS);
+        for (n, (i, t)) in which.iter().enumerate() {
+            let v = &values[*i as usize];
+            let mut g = v.g;
+            if let Some((c, _)) = round {
+                g = [v.g[0] * t[0] as f64, v.g[0] * t[1] as f64, v.g[2]];
+                let z = origin[2] + (n / (dims[0] as usize * dims[1] as usize)) as f64 * step;
+                if dims[2] > 1 && z < c[2] { g[2] = -g[2]; }
+            }
+            data.extend([v.s, g[0] * spacing, g[1] * spacing, g[2] * spacing, v.l * spacing * spacing, v.m * spacing, v.d / spacing].map(|x| x as f32));
+        }
+        Ok(WallMap { group, shape, spacing, origin, step, dims, data })
+    }
+
+    pub fn bytes(&self) -> u64 { self.data.len() as u64 * 4 }
+
+    /// Host oracle of `map_read` in kernels/wall_map.cu: linear interpolation at `p` in the rest frame; beyond the grid the value at its edge.
+    pub fn read(&self, p: [f64; 3]) -> WallSample {
+        let (mut i, mut f) = ([0usize; 3], [0.0f64; 3]);
+        for k in 0..3 {
+            let n = self.dims[k];
+            if n == 1 { continue; }
+            let q = ((p[k] - self.origin[k]) / self.step).clamp(0.0, (n - 1) as f64);
+            i[k] = (q as usize).min(n as usize - 2);
+            f[k] = q - i[k] as f64;
+        }
+        let (nx, ny) = (self.dims[0] as usize, self.dims[1] as usize);
+        let mut v = [0.0f64; FIELDS];
+        for c in 0..8usize {
+            let b = [c & 1, c >> 1 & 1, c >> 2];
+            if (0..3).any(|k| b[k] == 1 && self.dims[k] == 1) { continue; }
+            let w: f64 = (0..3).map(|k| if b[k] == 1 { f[k] } else { 1.0 - f[k] }).product();
+            let n = (i[0] + b[0]) + nx * ((i[1] + b[1]) + ny * (i[2] + b[2]));
+            for (q, v) in v.iter_mut().enumerate() { *v += w * self.data[FIELDS * n + q] as f64; }
+        }
+        let s = self.spacing;
+        WallSample { s: v[0], g: [v[1] / s, v[2] / s, v[3] / s], l: v[4] / (s * s), m: v[5] / s, d: v[6] * s }
+    }
+}
+
+/// Build the maps of all bodies; refused if one of them is too large, before any is computed.
+pub fn build_maps(shapes: &[(u32, WallShape)], spacing: f64, h: f64) -> Result<Vec<WallMap>, String> {
+    for (_, s) in shapes { map_size(s, spacing, h)?; }
+    shapes.iter().map(|(g, s)| WallMap::build(*g, s.clone(), spacing, h)).collect()
+}
+
+/// Settings the map cannot serve are refused, not ignored (caller: `wcsph::validate_run_controls`).
+pub fn check_settings(prm: &WcsphParams) -> Result<(), String> {
+    use crate::wcsph::{ViscosityForm, WallPressure, WallVelocity};
+    if !prm.exact_wall_map { return Ok(()); }
+    let no = |what: &str, why: &str| Err(format!("wcsph.exact_wall_map cannot be combined with {what}: {why}"));
+    if prm.scheme_profile.is_some() { return no("scheme_profile", "its walls are wall particles with mirror points"); }
+    if prm.tension_control { return no("tension_control", "its free-surface test needs sums over the wall that are not in the map"); }
+    if prm.wall_no_penetration { return no("wall_no_penetration", "the correction searches the nearest wall particle"); }
+    if prm.wall_velocity != WallVelocity::Mirror { return no("this wall_velocity", "only mirror has a map form, the others need the velocity or depth of each wall particle"); }
+    if prm.wall_pressure != WallPressure::Pair { return no("this wall_pressure", "only pair has a map form, the others need a pressure per wall particle"); }
+    if prm.wall_acceleration_pressure { return no("wall_acceleration_pressure", "the weight of the liquid beside the wall is not in the map"); }
+    if prm.viscosity_form != ViscosityForm::Morris { return no("this viscosity_form", "only morris has a map form"); }
+    if prm.wall_density_ghost_within_spacings > 0.0 { return no("wall_density_ghost_within_spacings", "the rule goes by the distance to each wall particle"); }
+    Ok(())
+}
+
+/// Text of a run record's `wall_model` with the map.
+pub const WALL_MODEL: &str = "exact-wall map (M1-080), no wall particles: S, G, L, M and the distance to the wall read from one map per body (nodes half a spacing apart, linear interpolation, sharp wall, body's own frame); p_wall = p_i (weight of the liquid column beside the wall left out), dissipation once along -G/|G|, no-slip mirror friction, density rate 2 rho (u - v_w).G or half of it with wall_density_prescribed_velocity; no guard";
+
+/// A liquid particle as the wall terms see it. `thin`: below `no_suction_below_kernel_sum`.
+#[derive(Debug, Clone, Copy)]
+pub struct Oil { pub u: [f64; 3], pub rho: f64, pub thin: bool }
+
+/// Host oracle of `ps_wall_map_rates`: (acceleration by pressure and dissipation, acceleration by friction, density rate) of one liquid particle by one body.
+/// `w`: the sample at the particle turned into the global frame; `v_w`, `omega`: wall velocity at the particle and angular velocity of the body.
+/// With p_w = p_i, floored as in `wcsph_rates_impl`:
+///   pressure     -(2 p*/rho) G,  p* = mean of the floored pressures + beta rho c du / 2,  du = 2 (u - v_w).G/|G|  (dissipation once, along the normal)
+///   friction     -(4 mu/rho) [L (u - v_w) - omega x G]
+///   density rate 2 rho (u - v_w).G, half with the prescribed wall velocity; - (p_i - p_w)/c M, the pressure jump where the wall pressure is floored
+pub fn wall_rates(prm: &WcsphParams, rho0: f64, c0: f64, oil: &Oil, w: &WallSample, v_w: [f64; 3], omega: [f64; 3]) -> ([f64; 3], [f64; 3], f64) {
+    let dot = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let (rho, g) = (oil.rho, w.g);
+    let rel: [f64; 3] = std::array::from_fn(|k| oil.u[k] - v_w[k]);
+    let p = c0 * c0 * (rho - rho0);
+    let pw = if (prm.wall_pressure_non_negative || oil.thin) && p < 0.0 { 0.0 } else { p };
+    let floor = |q: f64| { let q = prm.tensile_pressure_floor_pa.map_or(q, |f| q.max(f)); if oil.thin { q.max(0.0) } else { q } };
+    let (into, size) = (dot(rel, g), dot(g, g).sqrt());
+    let du = if size > 0.0 { 2.0 * into / size } else { 0.0 };
+    let beta = if prm.riemann_dissipation_limiter { (3.0 * du.max(0.0) / c0).min(1.0) } else { 1.0 };
+    let ps = 0.5 * (floor(p) + floor(pw)) + 0.5 * beta * rho * c0 * du;
+    let k = 4.0 * prm.viscosity_pa_s / rho;
+    let wg = [omega[1] * g[2] - omega[2] * g[1], omega[2] * g[0] - omega[0] * g[2], omega[0] * g[1] - omega[1] * g[0]];
+    let share = if prm.wall_density_prescribed_velocity { 1.0 } else { 2.0 };
+    (g.map(|g| -2.0 * ps / rho * g), std::array::from_fn(|i| -k * (w.l * rel[i] - wg[i])), share * rho * into - (p - pw) / c0 * w.m)
+}
+
+/// Force and moment about the global origin on the body from one liquid particle at `x` with mass `mass`: the opposite of [`wall_rates`], the pressure
+/// taken at the particle (its line of action passes through it), the friction at the nearest point of the surface, x + d G/|G|.
+pub fn wall_load(x: [f64; 3], mass: f64, push: [f64; 3], friction: [f64; 3], w: &WallSample) -> ([f64; 3], [f64; 3]) {
+    let size = w.g.iter().map(|v| v * v).sum::<f64>().sqrt();
+    let y: [f64; 3] = std::array::from_fn(|k| x[k] + if size > 0.0 { w.d * w.g[k] / size } else { 0.0 });
+    let cross = |a: [f64; 3], b: [f64; 3]| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    let (p, f) = (push.map(|v| -mass * v), friction.map(|v| -mass * v));
+    let (a, b) = (cross(x, p), cross(y, f));
+    (std::array::from_fn(|k| p[k] + f[k]), std::array::from_fn(|k| a[k] + b[k]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::wcsph::{validate_run_controls, SchemeProfile, WallPressure, WallVelocity};
+
+    const DP: f64 = 0.002;
+    const H: f64 = 1.5 * DP;
+    const G0: f64 = 0.5 / DP; // push of a flat wall at its surface is 0.49 / spacing
+
+    fn disk() -> WallShape { WallShape::Cylinder { centre: [0.01, -0.02, 0.03], radius: 0.0203, half_length: 0.0125 } }
+    fn floor() -> WallShape { WallShape::Outside { lo: [f64::NEG_INFINITY, 0.0, f64::NEG_INFINITY], hi: INF3 } }
+    fn len(v: [f64; 3]) -> f64 { v.iter().map(|x| x * x).sum::<f64>().sqrt() }
+
+    /// Even but irregular points in [0, 1)^3.
+    fn scatter(n: usize) -> impl Iterator<Item = [f64; 3]> { (1..=n).map(|i| [0.8191725134, 0.6710436067, 0.5497004779].map(|a: f64| (a * i as f64).fract())) }
+
+    fn inside(s: &WallShape, p: [f64; 3]) -> bool { s.signed_distance(p) < 0.0 }
+
+    /// Very small wall particles around `x`: offset from x and volume.
+    fn fine_walls(s: &WallShape, x: [f64; 3]) -> Vec<([f64; 3], f64)> {
+        let c = DP / 10.0;
+        let m = (2.0 * H / c).ceil() as i32;
+        let mut v = Vec::new();
+        for i in -m..m { for j in -m..m { for k in -m..m {
+            let d = [i, j, k].map(|a| (a as f64 + 0.5) * c);
+            if len(d) >= 2.0 * H { continue; }
+            let y: [f64; 3] = std::array::from_fn(|q| x[q] + d[q]);
+            let sd = s.signed_distance(y);
+            let share = if sd.abs() > c { (sd < 0.0) as u32 as f64 } else {
+                let mut n = 0;
+                for a in 0..10 { for b in 0..10 { for e in 0..10 { let o = [a, b, e].map(|t| ((t as f64 + 0.5) / 10.0 - 0.5) * c); n += inside(s, std::array::from_fn(|q| y[q] + o[q])) as u32; } } }
+                n as f64 / 1000.0
+            };
+            if share > 0.0 { v.push((d, share * c * c * c)); }
+        } } }
+        v
+    }
+
+    /// Distance of 0.2 to 2.5 spacings at places around each kind of wall.
+    fn sites() -> Vec<(&'static str, WallShape, [f64; 3])> {
+        let s = 0.5f64.sqrt();
+        let hole = WallShape::Box { lo: [0.0; 3], hi: [0.04; 3], hole: Some(([0.0, 0.012, 0.01], [0.01, 0.03, 0.03])) };
+        let mut v = Vec::new();
+        for d in [0.2, 0.5, 1.1, 2.0].map(|d| d * DP) {
+            v.push(("floor", floor(), [0.3 * DP, d, 0.0]));
+            v.push(("rim", disk(), [0.01 + 0.6 * (0.0203 + d), -0.02 + 0.8 * (0.0203 + d), 0.0313]));
+            v.push(("disk edge", disk(), [0.01 - 0.0203 - d * s, -0.02, 0.0175 - d * s]));
+            v.push(("ring outer wall", WallShape::OutsideCylinder { centre: [0.0; 3], radius: 0.0965 }, [0.0, -(0.0965 - d), 0.4]));
+            v.push(("corner", WallShape::Outside { lo: [0.0; 3], hi: [0.1, 0.1, f64::INFINITY] }, [d, 0.1 - d, 0.05]));
+            v.push(("window edge", hole.clone(), [-d * s, 0.012 + d * s, 0.02]));
+        }
+        v
+    }
+
+    #[test]
+    fn integrals_agree_with_very_small_wall_particles() {
+        let window = &sites().pop().unwrap().1;
+        assert!((window.signed_distance([0.0, 0.021, 0.02]) - 0.009).abs() < 1e-12, "no wall in the mouth of the window");
+        for (name, shape, x) in sites() {
+            let w = exact_sample(&shape, x, H);
+            let mut t = WallSample::default();
+            for (d, v) in fine_walls(&shape, x) {
+                let (r, dw) = (len(d), -crate::wcsph::wendland_dw(len(d), H));
+                t.s += v * crate::wcsph::wendland(r, H);
+                for k in 0..3 { t.g[k] += v * dw * d[k] / r; }
+                t.l += v * dw / r;
+                t.m += v * dw;
+            }
+            let eg = len(std::array::from_fn(|k| w.g[k] - t.g[k])) / G0;
+            assert!((w.s - t.s).abs() < 1.5e-3 && eg < 3e-3, "{name} {x:?}: S {} {} G {:?} {:?}", w.s, t.s, w.g, t.g);
+            assert!((w.l - t.l).abs() * DP * DP < 3e-3 && (w.m - t.m).abs() * DP < 3e-3, "{name}: L {} {} M {} {}", w.l, t.l, w.m, t.m);
+            assert!((shape.signed_distance(x) - w.d).abs() < 1e-15);
+        }
+    }
+
+    /// The maps meet the limits of M1-079 (0.02 in S, 0.10 of a full push in G) at every kind of wall, and L, M and d are as close.
+    #[test]
+    fn map_reads_the_true_wall() {
+        for (name, shape, at) in [("disk", disk(), [0.01, -0.02, 0.03]), ("ring", WallShape::OutsideCylinder { centre: [0.0; 3], radius: 0.0265 }, [0.0; 3]),
+                              ("tank", WallShape::Outside { lo: [0.0; 3], hi: [0.04, 0.03, f64::INFINITY] }, [0.02, 0.015, 0.0]),
+                              ("box with a window", WallShape::Box { lo: [0.0; 3], hi: [0.04; 3], hole: Some(([0.0, 0.012, 0.01], [0.01, 0.03, 0.03])) }, [0.02; 3])] {
+            let map = WallMap::build(0, shape.clone(), DP, H).unwrap();
+            assert_eq!(map.data.len(), FIELDS * map.dims.iter().map(|d| *d as usize).product::<usize>());
+            let (mut worst, mut n) = ([0.0f64; 5], 0);
+            for u in scatter(4000) {
+                let p: [f64; 3] = std::array::from_fn(|k| at[k] + (u[k] - 0.5) * 0.06);
+                let d = shape.signed_distance(p);
+                if d < 0.5 * DP || d > 3.2 * DP { continue; }
+                n += 1;
+                let (a, b) = (map.read(p), exact_sample(&shape, p, H));
+                let e = [(a.s - b.s).abs(), len(std::array::from_fn(|k| a.g[k] - b.g[k])) / G0, (a.l - b.l).abs() * DP * DP, (a.m - b.m).abs() * DP, (a.d - b.d).abs() / DP];
+                for k in 0..5 { worst[k] = worst[k].max(e[k]); }
+            }
+            println!("{name}: {n} places, worst S, G, L, M, d {worst:.4?}");
+            assert!(n > 300 && worst[0] < 0.02 && worst[1] < 0.10 && worst[2] < 0.06 && worst[3] < 0.06 && worst[4] < 0.2, "{name}: {worst:?}");
+        }
+    }
+
+    /// Beyond the grid and deep in the wall nothing pushes; a wall that does not change along an axis has one node there.
+    #[test]
+    fn map_ends_quietly() {
+        let m = WallMap::build(1, disk(), DP, H).unwrap();
+        assert_eq!(m.read([1.0, 1.0, 1.0]), WallSample { d: 2.0 * H, ..Default::default() });
+        assert!((m.read([0.01, -0.02, 0.03]).s - 1.0).abs() < 1e-4 && len(m.read([0.01, -0.02, 0.03]).g) == 0.0);
+        let m = WallMap::build(0, floor(), DP, H).unwrap();
+        assert_eq!((m.dims[0], m.dims[2]), (1, 1));
+        let w = m.read([5.0, -1.0, 3.0]);
+        assert!((w.s - 1.0).abs() < 1e-4 && len(w.g) == 0.0 && w.d < 0.0);
+    }
+
+    /// Sliding or turning along a round wall gives no push and no density; oil that turns with it feels no friction beyond the curvature term.
+    #[test]
+    fn turning_along_the_rim_gives_no_push() {
+        let (shape, omega) = (disk(), [0.0, 0.0, 100.0]);
+        let map = WallMap::build(1, shape.clone(), DP, H).unwrap();
+        let prm = WcsphParams { riemann_dissipation_limiter: true, viscosity_pa_s: 0.1, ..Default::default() };
+        for k in 0..50 {
+            let (a, r) = (k as f64 * 0.7, 0.0203 + 0.5 * DP);
+            let x = [0.01 + r * a.cos(), -0.02 + r * a.sin(), 0.03];
+            let v = [-omega[2] * (x[1] + 0.02), omega[2] * (x[0] - 0.01), 0.0];
+            let oil = Oil { u: [0.0; 3], rho: 885.0, thin: false };
+            for (w, tol) in [(exact_sample(&shape, x, H), 5e-4), (map.read(x), 0.01)] {
+                let (push, f, rate) = wall_rates(&prm, 885.0, 100.0, &oil, &w, v, omega);
+                let full = 2.0 * 885.0 * len(v) * G0;
+                assert!(rate.abs() < tol * full, "density {rate} of {full}");
+                // With the limiter the dissipation is quadratic in the approach.
+                assert!(len(push) < 3.0 * 4.0 * (tol * len(v)).powi(2) * 2.0 * G0 + 1e-9, "push {push:?}");
+                assert!(f[0] * v[0] + f[1] * v[1] > 0.9 * len(f) * len(v), "friction drags along");
+            }
+        }
+    }
+
+    /// Two boxes side by side are one wall: their S and G add up, also at the joint.
+    #[test]
+    fn touching_bodies_add_up() {
+        let b = |x0, x1| WallShape::Box { lo: [x0, -0.02, -0.02], hi: [x1, 0.0, 0.02], hole: None };
+        let maps = [b(-0.02, 0.0), b(0.0, 0.02), b(-0.02, 0.02)].map(|s| WallMap::build(0, s, DP, H).unwrap());
+        for u in scatter(200) {
+            let p = [(u[0] - 0.5) * 0.01, u[1] * 0.006, (u[2] - 0.5) * 0.01];
+            let [l, r, one] = [0, 1, 2].map(|k| maps[k].read(p));
+            assert!((l.s + r.s - one.s).abs() < 1e-5);
+            for k in 0..3 { assert!((l.g[k] + r.g[k] - one.g[k]).abs() < 1e-4 * G0, "{p:?}"); }
+        }
+    }
+
+    #[test]
+    fn settings_it_cannot_serve_are_refused() {
+        let on = WcsphParams { exact_wall_map: true, ..Default::default() };
+        assert!(!WcsphParams::default().exact_wall_map, "off by default");
+        assert!(!serde_json::to_string(&WcsphParams::default()).unwrap().contains("exact_wall_map"), "earlier records keep their text");
+        validate_run_controls(&on).unwrap();
+        validate_run_controls(&WcsphParams { riemann_dissipation_limiter: true, particle_shifting: 2.0, no_shift_at_walls: true, density_reset_interval_steps: 5, no_suction_below_kernel_sum: 0.7,
+            density_rate_from_new_velocity: true, wall_density_prescribed_velocity: true, wall_dissipation_normal_only: true, ..on.clone() }).unwrap();
+        for (p, word) in [(WcsphParams { wall_no_penetration: true, ..on.clone() }, "wall_no_penetration"), (WcsphParams { wall_velocity: WallVelocity::Extrapolated, ..on.clone() }, "wall_velocity"),
+                          (WcsphParams { wall_velocity: WallVelocity::Shepard, ..on.clone() }, "wall_velocity"), (WcsphParams { wall_pressure: WallPressure::Adami, ..on.clone() }, "wall_pressure"),
+                          (WcsphParams { wall_acceleration_pressure: true, ..on.clone() }, "wall_acceleration_pressure"),
+                          (WcsphParams { viscosity_form: crate::wcsph::ViscosityForm::MonaghanCentral, ..on.clone() }, "viscosity_form"),
+                          (WcsphParams { wall_density_prescribed_velocity: true, wall_density_ghost_within_spacings: 1.0, ..on.clone() }, "wall_density_ghost_within_spacings"),
+                          (WcsphParams { tension_control: true, ..on.clone() }, "tension_control"),
+                          (WcsphParams { exact_wall_map: true, ..SchemeProfile::DualsphysicsLike.on(&on) }, "scheme_profile")] {
+            let e = validate_run_controls(&p).unwrap_err();
+            assert!(e.contains("exact_wall_map") && e.contains(word), "{word}: {e}");
+        }
+    }
+
+    #[test]
+    fn a_map_beyond_the_bound_is_refused_with_its_size() {
+        let e = build_maps(&[(0, WallShape::Outside { lo: [0.0; 3], hi: [1.0, 0.6, 0.6] })], 0.001, 0.0015).unwrap_err();
+        assert!(e.contains("nodes") && e.contains("bound"), "{e}");
+    }
+}
