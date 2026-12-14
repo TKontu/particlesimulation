@@ -1,0 +1,185 @@
+{
+ "note": "LLM-built. Added after the third run, no role in the words. Percent.",
+ "runs": {
+  "noshift_030_to_050": {
+   "from_s": 0.3,
+   "to_s": 0.5,
+   "between": {
+    "G_start_of_the_place": 0.3133,
+    "G_end": 1.117,
+    "came_from": {
+     "below_50_mm": {
+      "share_of_the_oil": 0.8472,
+      "G_start": 0.2789,
+      "G_end": 0.257,
+      "part": 0.2177
+     },
+     "50_to_78_mm_S_over_0.9": {
+      "share_of_the_oil": 0.1256,
+      "G_start": 4.223,
+      "G_end": 4.386,
+      "part": 0.5511
+     },
+     "50_to_78_mm_S_under_0.9": {
+      "share_of_the_oil": 0.007208,
+      "G_start": 16.35,
+      "G_end": 9.692,
+      "part": 0.06987
+     },
+     "above_the_level_at_rest": {
+      "share_of_the_oil": 0.01994,
+      "G_start": 18.9,
+      "G_end": 13.95,
+      "part": 0.2782
+     }
+    }
+   },
+   "deep": {
+    "G_start_of_the_place": 0.1462,
+    "G_end": 0.3614,
+    "came_from": {
+     "below_50_mm": {
+      "share_of_the_oil": 0.9484,
+      "G_start": 0.07673,
+      "G_end": 0.06753,
+      "part": 0.06404
+     },
+     "50_to_78_mm_S_over_0.9": {
+      "share_of_the_oil": 0.04014,
+      "G_start": 3.04,
+      "G_end": 3.235,
+      "part": 0.1299
+     },
+     "50_to_78_mm_S_under_0.9": {
+      "share_of_the_oil": 0.002407,
+      "G_start": 18.26,
+      "G_end": 10.99,
+      "part": 0.02646
+     },
+     "above_the_level_at_rest": {
+      "share_of_the_oil": 0.009067,
+      "G_start": 21.15,
+      "G_end": 15.55,
+      "part": 0.141
+     }
+    }
+   }
+  },
+  "stored_095": {
+   "from_s": 0.9501,
+   "to_s": 1.0,
+   "between": {
+    "G_start_of_the_place": 6.411,
+    "G_end": 6.474,
+    "came_from": {
+     "below_50_mm": {
+      "share_of_the_oil": 0.9794,
+      "G_start": 6.394,
+      "G_end": 6.271,
+      "part": 6.142
+     },
+     "50_to_78_mm_S_over_0.9": {
+      "share_of_the_oil": 0.01086,
+      "G_start": 9.988,
+      "G_end": 10.04,
+      "part": 0.109
+     },
+     "50_to_78_mm_S_under_0.9": {
+      "share_of_the_oil": 0.009754,
+      "G_start": 23.04,
+      "G_end": 22.91,
+      "part": 0.2235
+     }
+    }
+   },
+   "deep": {
+    "G_start_of_the_place": 2.241,
+    "G_end": 2.361,
+    "came_from": {
+     "below_50_mm": {
+      "share_of_the_oil": 0.9862,
+      "G_start": 2.155,
+      "G_end": 2.19,
+      "part": 2.16
+     },
+     "50_to_78_mm_S_over_0.9": {
+      "share_of_the_oil": 0.008396,
+      "G_start": 5.72,
+      "G_end": 5.81,
+      "part": 0.04878
+     },
+     "50_to_78_mm_S_under_0.9": {
+      "share_of_the_oil": 0.005381,
+      "G_start": 29.32,
+      "G_end": 28.11,
+      "part": 0.1512
+     },
+     "above_the_level_at_rest": {
+      "share_of_the_oil": 4.14e-05,
+      "G_start": 25.13,
+      "G_end": 33.35,
+      "part": 0.00138
+     }
+    }
+   }
+  },
+  "noshift_095": {
+   "from_s": 0.9501,
+   "to_s": 1.0,
+   "between": {
+    "G_start_of_the_place": 6.411,
+    "G_end": 6.585,
+    "came_from": {
+     "below_50_mm": {
+      "share_of_the_oil": 0.9791,
+      "G_start": 6.396,
+      "G_end": 6.375,
+      "part": 6.242
+     },
+     "50_to_78_mm_S_over_0.9": {
+      "share_of_the_oil": 0.01083,
+      "G_start": 9.988,
+      "G_end": 10.15,
+      "part": 0.1098
+     },
+     "50_to_78_mm_S_under_0.9": {
+      "share_of_the_oil": 0.01003,
+      "G_start": 23.59,
+      "G_end": 23.3,
+      "part": 0.2337
+     }
+    }
+   },
+   "deep": {
+    "G_start_of_the_place": 2.241,
+    "G_end": 2.321,
+    "came_from": {
+     "below_50_mm": {
+      "share_of_the_oil": 0.9857,
+      "G_start": 2.155,
+      "G_end": 2.149,
+      "part": 2.118
+     },
+     "50_to_78_mm_S_over_0.9": {
+      "share_of_the_oil": 0.00871,
+      "G_start": 5.616,
+      "G_end": 5.666,
+      "part": 0.04936
+     },
+     "50_to_78_mm_S_under_0.9": {
+      "share_of_the_oil": 0.005462,
+      "G_start": 29.48,
+      "G_end": 28.56,
+      "part": 0.156
+     },
+     "above_the_level_at_rest": {
+      "share_of_the_oil": 0.0001655,
+      "G_start": 19.48,
+      "G_end": -12.52,
+      "part": -0.002072
+     }
+    }
+   }
+  }
+ }
+}
