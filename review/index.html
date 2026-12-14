@@ -35,6 +35,23 @@
       <p><strong>Next:</strong> we propose to judge the next changes by more than one run, or by a measure other than the stop time. The two missed limits are the work that remains.</p>
       <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/39b7280d1e0e27b69ad73f2abbdfaa68b0dcce6c/validation/runs/M1-076/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/39b7280d1e0e27b69ad73f2abbdfaa68b0dcce6c/validation/runs/M1-076/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/39b7280d1e0e27b69ad73f2abbdfaa68b0dcce6c/validation/runs/M1-076/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/39b7280d1e0e27b69ad73f2abbdfaa68b0dcce6c/validation/runs/M1-076/premises.json">checks before the runs</a>.</p>
     </article>
+    <article id="r26-m1-089-bath-reference">
+      <small><time datetime="2026-12-14">14 Dec 2026</time> · Result · <a href="#r26-m1-089-bath-reference">Entry link</a></small>
+      <h2>The thinning bath is a fault of our solver; the bare rim cannot be judged yet (M1-089)</h2>
+      <p>What changed since <a href="#r26-m1-088-level-test">the test with more oil</a>: the stored DualSPHysics frames of the same case were read with our own measures for the first time, and the oil missing from the bath after 0.5&nbsp;s was traced. No new run.</p>
+      <p><strong>About 80&nbsp;% of the oil missing from the fixed bath region is missing because particles stand further apart, not because the surface has moved.</strong> Between disk and tank 7&nbsp;% are missing at 1.0&nbsp;s, while the solver still carries the density of oil at rest. It was still growing at 1.0&nbsp;s.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/1d2cec7021b5d9762e6d533456a494cc4c4da1bc/validation/runs/M1-089/cut.png" alt="Cut through the disk in both codes at the same times. At 2 mm and 155 ms our bath has come away from the rim on the side where it enters; in DualSPHysics it lies closer, with single fast particles inside the disk. At 4 mm and 280 ms our bath on that side has sunk; that of DualSPHysics is ragged but higher" style="max-width:100%;width:720px">
+      <ul>
+        <li><strong>Cover of the dipped rim: cannot be told by the rules.</strong> At 2&nbsp;mm, 0.10 to 0.145&nbsp;s, DualSPHysics has 36&nbsp;% in the first layer and we have 53&nbsp;%. Counting oil just inside its disk as well, both have about 55&nbsp;%. It would miss the 50&nbsp;% limit too.</li>
+        <li><strong>Gap under the middle:</strong> the same in both at 2&nbsp;mm up to 0.145&nbsp;s, only in ours from 0.15 to 0.155&nbsp;s.</li>
+        <li><strong>Sinking bath:</strong> seen in ours. DualSPHysics shows less or none of it, but at 4&nbsp;mm that rests on a correction for lost oil, so no firm word.</li>
+        <li><strong>Weak points:</strong> the 2&nbsp;mm run of DualSPHysics ended at 0.1575&nbsp;s, so there is no late window. At 4&nbsp;mm it lost 2.6&nbsp;% of the oil. Half of its oil near the disk is in clumps. It is a comparison, not the truth.</li>
+        <li><strong>The 50&nbsp;% limit</strong> has no source: it was set in M1-062 without a reason and copied since.</li>
+      </ul>
+      <p>LLM-built, not expert-reviewed, nothing compared with a measurement. No limit was changed.</p>
+      <p><strong>Next, proposed:</strong> keep the 2&nbsp;% limit on the spread and look for the cause of the drift before a run of 3 to 5&nbsp;s. Keep the 50&nbsp;% limit as provisional until DualSPHysics has run the 2&nbsp;mm case to 0.30&nbsp;s with its option against oil in walls.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/1d2cec7021b5d9762e6d533456a494cc4c4da1bc/validation/runs/M1-089/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/1d2cec7021b5d9762e6d533456a494cc4c4da1bc/validation/runs/M1-089/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/1d2cec7021b5d9762e6d533456a494cc4c4da1bc/validation/runs/M1-089/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/1d2cec7021b5d9762e6d533456a494cc4c4da1bc/validation/runs/M1-089/density.json">density check</a>, <a href="https://github.com/TKontu/particlesimulation/blob/1d2cec7021b5d9762e6d533456a494cc4c4da1bc/validation/runs/M1-089/series.png">cover, level and spread over time</a>.</p>
+    </article>
     <article id="r26-m1-088-level-test">
       <small><time datetime="2026-12-14">14 Dec 2026</time> · Result · <a href="#r26-m1-088-level-test">Entry link</a></small>
       <h2>More oil covers more of the dipped rim, but not enough (M1-088): 47&nbsp;%</h2>
