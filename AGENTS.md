@@ -26,10 +26,16 @@ safe environments. A skipped check is not a pass. Review relevant callers, data 
   paid usage, or record the untested bound as a residual.
 - **GPU choice** (operator ruling 2026-12-12): lease an RTX A2000 12 GB (`gq` claim `gpu.a2000`) by
   default. Use an RTX 3090 only when the case needs more than 12 GB of device memory, and say so in
-  the lease note. The 3090s host language models for other projects.
+  the lease note. The 3090s host language models for other projects. Operator ruling 2026-12-13: run
+  independent trials in parallel, one per usable A2000 (not a paused card). A short overflow run may
+  use a 3090 only when both usable A2000s are busy and `gq status` shows the 3090 free right now:
+  never queue for one, write "overflow" in the lease note, release at once, and if a language-model
+  lease waits for the card, stop and requeue on an A2000.
 - **Absent data is reported:** private data, databases and `.env` are absent from fresh checkouts.
   An assignment names where each comes from; a check skipped for lack of them, or of network or a
   service, is reported as skipped.
+- **Raw outputs:** summaries stay in git; raw run outputs above 100 kB go to the data folder outside git, named
+  with their SHA-256 in the run's record ([how](validation/RAW_OUTPUTS.md)).
 - **Who judged what:** call a judgment "expert" only when a named expert made it; anything a model
   produced is "LLM-built". Quote a figure only with its basis: population, metric, reference and
   who built it.

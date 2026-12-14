@@ -239,6 +239,7 @@ impl SceneCase {
     /// Whether a rule of this case reads the wall normals; a case that cannot give them is refused then.
     fn needs_wall_normals(&self) -> bool {
         self.wcsph.wall_dissipation_normal_only || self.wcsph.wall_no_penetration || self.wcsph.wall_velocity == WallVelocity::Extrapolated
+            || self.wcsph.scheme_profile.is_some() // M1-074: mirror points need normals and depths
     }
 
     /// Unit normal into the liquid at every wall particle (M1-056), and how many lie at an edge or corner.
@@ -412,7 +413,7 @@ pub fn build_solver(gpu: &Gpu, case: &SceneCase) -> Result<(Solver, LatticeState
         let (n, d, _) = case.wall_surface(&st)?;
         normals = n;
         // Extrapolated with depth 0 would silently take the wall velocity itself (M1-073).
-        if case.wcsph.wall_no_penetration || case.wcsph.wall_velocity == WallVelocity::Extrapolated { depths = d; }
+        if case.wcsph.wall_no_penetration || case.wcsph.wall_velocity == WallVelocity::Extrapolated || case.wcsph.scheme_profile.is_some() { depths = d; }
     }
     let wg = WallGeometry { groups: st.groups.clone(), normals, depths };
     let mut solver = Solver::from_particles(gpu, &st.fluid, &rho_init, &st.walls, &wg, st.domain, 0.0, &case.motions(), rho0, d, case.wcsph.clone())?;
@@ -479,6 +480,8 @@ struct RunLog {
     elapsed: f64,
     /// Per sample t, then per wall group the sums of the no-penetration correction so far, 8 each (M1-069; empty without the option).
     no_pen: Vec<f64>,
+    /// Per sample t and the 20 numbers of the tension control (M1-078; empty without the option).
+    tension: Vec<f64>,
     /// Neighbour pool: largest demand of a step and its time, before this part.
     pool_peak: (u64, f64),
 }
@@ -486,7 +489,7 @@ struct RunLog {
 impl RunLog {
     fn new(bodies: usize) -> Self {
         RunLog { history: Vec::new(), total_moment: Vec::new(), flow: Vec::new(), bodies: vec![Vec::new(); bodies], sum_check: Default::default(),
-            shared_max: 0, umax_all: 0.0, elapsed: 0.0, no_pen: Vec::new(), pool_peak: (0, 0.0) }
+            shared_max: 0, umax_all: 0.0, elapsed: 0.0, no_pen: Vec::new(), tension: Vec::new(), pool_peak: (0, 0.0) }
     }
     /// Larger of the two demands; the earlier one when equal.
     fn peak(&self, now: (u64, f64)) -> (u64, f64) { if now.0 > self.pool_peak.0 { now } else { self.pool_peak } }
@@ -496,10 +499,14 @@ impl RunLog {
         let figures = vec![s[0].max_abs, s[0].max_rel, s[1].max_abs, s[1].max_rel, self.shared_max as f64, self.umax_all, elapsed,
             p.0 as f64, p.1, solver.search.pool_used as f64, solver.search.longest_list as f64];
         let no_pen = solver.no_penetration_sums(gpu)?.map_or(vec![], |sums| vec![sums, self.no_pen.clone()]);
-        Ok([vec![figures, self.history.clone(), self.total_moment.clone(), self.flow.clone()], self.bodies.clone(), no_pen].concat())
+        Ok([vec![figures, self.history.clone(), self.total_moment.clone(), self.flow.clone()], self.bodies.clone(), no_pen, if solver.prm.tension_control { vec![self.tension.clone()] } else { vec![] }].concat())
     }
     fn from_arrays(gpu: &Gpu, a: &[Vec<f64>], bodies: usize, solver: &mut Solver) -> Result<Self, DynErr> {
         let [f, history, total_moment, flow, rows @ ..] = a else { return Err("saved state: rows missing".into()) };
+        let (rows, tension) = match rows {
+            [rows @ .., series] if solver.prm.tension_control => (rows, series.clone()),
+            _ => (rows, Vec::new()),
+        };
         let (rows, no_pen) = match rows {
             [rows @ .., sums, series] if solver.prm.wall_no_penetration => { solver.restore_no_penetration(gpu, sums)?; (rows, series.clone()) }
             _ => (rows, Vec::new()),
@@ -509,7 +516,7 @@ impl RunLog {
         solver.search.longest_list = solver.search.longest_list.max(f[10] as u32);
         Ok(RunLog { history: history.clone(), total_moment: total_moment.clone(), flow: flow.clone(), bodies: rows.to_vec(),
             sum_check: [SumCheck { max_abs: f[0], max_rel: f[1] }, SumCheck { max_abs: f[2], max_rel: f[3] }],
-            shared_max: f[4] as usize, umax_all: f[5], elapsed: f[6], no_pen, pool_peak: (f[7] as u64, f[8]) })
+            shared_max: f[4] as usize, umax_all: f[5], elapsed: f[6], no_pen, tension, pool_peak: (f[7] as u64, f[8]) })
     }
 }
 
@@ -593,6 +600,11 @@ pub fn run_with(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: O
             log.sum_check[0].add(l.bodies.iter().map(|b| b.force_n), l.moving_total.force_n);
             log.sum_check[1].add(l.bodies.iter().map(|b| b.moment_origin_nm), l.moving_total.moment_origin_nm);
             if let Some(sums) = solver.no_penetration_sums(gpu)? { log.no_pen.push(solver.time_s); log.no_pen.extend(sums); }
+            if let Some(q) = solver.tension_totals(gpu)? {
+                log.tension.extend([t_start, q.switched as f64]);
+                for l in [q.oil_pairs_net, q.walls[0], q.walls[1]] { log.tension.extend(l.force_n.iter().chain(&l.moment_origin_nm)); }
+                log.tension.push(q.oil_pairs_size_n);
+            }
             log.shared_max = log.shared_max.max(solver.shared_contacts().map_or(0, |s| s.0));
             mem_min = mem_min.min(gpu.ctx.mem_get_info()?.0);
         }
@@ -700,6 +712,13 @@ pub fn run_with(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: O
             "totals": t,
             "series_columns": ["t_s", "per wall group: corrections, impulse x y z [N s], moment x y z [N m s], energy [J]"],
             "series": log.no_pen.chunks_exact(1 + 8 * t.len()).map(|r| json!([r[0], r[1..].chunks_exact(8).collect::<Vec<_>>()])).collect::<Vec<_>>(),
+        });
+    }
+    if case.wcsph.tension_control {
+        result["tension_control"] = json!({
+            "definition": "liquid under suction outside the free-surface region feels p_j - p_i. oil_net: net force of the oil pairs on the liquid (the momentum error, 0 without the switch) and its moment about the global origin; housing, bodies: change of the wall load by the switch, already in body_loads; oil_size: sum of the sizes of the oil part over the particles",
+            "series_columns": ["t_s", "switched particles", "oil_net force (3) [N], moment (3) [N m]", "housing force, moment", "all moving bodies force, moment", "oil_size [N]"],
+            "series": log.tension.chunks_exact(21).map(|r| json!([r[0], r[1], r[2..8], r[8..14], r[14..20], r[20]])).collect::<Vec<_>>(),
         });
     }
     if let Some(c) = circulation {

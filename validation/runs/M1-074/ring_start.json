@@ -1,0 +1,27 @@
+{
+ "note": "LLM-built, host only, at the first step; negative = towards the cylinder",
+ "rows": [
+  {
+   "spacing_mm": 4.0,
+   "wall_pressure_by_layer_pa": [
+    -3047.4,
+    -8676.4,
+    -13684.2
+   ],
+   "radial_acceleration_first_layer_m_s2": -470.8,
+   "along_the_wall_from_friction_m_s2": 91.5,
+   "turning_with_the_rim_needs_m_s2": 882.8
+  },
+  {
+   "spacing_mm": 2.0,
+   "wall_pressure_by_layer_pa": [
+    -1543.1,
+    -4512.9,
+    -7327.4
+   ],
+   "radial_acceleration_first_layer_m_s2": -487.3,
+   "along_the_wall_from_friction_m_s2": 377.9,
+   "turning_with_the_rim_needs_m_s2": 882.8
+  }
+ ]
+}

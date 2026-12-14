@@ -1,0 +1,42 @@
+{
+ "basis": "text of each kernel in the PTX file, running numbers in the names of labels and stack blocks left out",
+ "kernels_of_the_base": 26,
+ "same": [
+  "ps_apply_shift",
+  "ps_density_reset",
+  "ps_density_reset_f32",
+  "ps_kernel_sum",
+  "ps_kernel_sum_f32",
+  "ps_particle_shift",
+  "ps_wall_ghost_velocity",
+  "ps_wall_kinematics",
+  "ps_wall_mirror_point",
+  "ps_wall_mirror_point_f32",
+  "ps_wall_no_penetration",
+  "ps_wall_pressure",
+  "ps_wcsph_density_rate",
+  "ps_wcsph_density_rate_f32",
+  "ps_wcsph_density_rate_profile",
+  "ps_wcsph_density_rate_profile_f32",
+  "ps_wcsph_integrate",
+  "ps_wcsph_kick",
+  "ps_wcsph_rates",
+  "ps_wcsph_rates_bodies",
+  "ps_wcsph_rates_bodies_f32",
+  "ps_wcsph_rates_bodies_profile",
+  "ps_wcsph_rates_bodies_profile_f32",
+  "ps_wcsph_rates_f32",
+  "ps_wcsph_rates_profile",
+  "ps_wcsph_rates_profile_f32"
+ ],
+ "changed": [],
+ "new": [
+  "ps_surface_flags",
+  "ps_surface_flags_f32",
+  "ps_tension_switch",
+  "ps_wcsph_rates_bodies_tension",
+  "ps_wcsph_rates_bodies_tension_f32",
+  "ps_wcsph_rates_tension",
+  "ps_wcsph_rates_tension_f32"
+ ]
+}
