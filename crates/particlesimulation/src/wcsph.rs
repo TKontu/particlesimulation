@@ -1295,7 +1295,8 @@ impl Solver {
     /// across the steps since the previous guard readback, read on the steps where [`Solver::guard_due`]
     /// holds; on other steps it returns the value of the last readback. With `guard_interval_steps` = 1 this is
     /// max |u| after every step (the earlier behaviour). Neighbour overflow, non-finite state and
-    /// max |u| > 0.1 c0 are errors when read back (at most `guard_interval_steps` - 1 steps late).
+    /// max |u| > 0.1 c0 are errors when read back (at most `guard_interval_steps` - 1 steps late). With a pool that takes runaways out
+    /// (M1-081) the last one is replaced: they leave in their step, and more than 1 % of the initial oil is the error.
     pub fn step(&mut self, gpu: &Gpu) -> Result<f64, DynErr> {
         let n = self.n_fluid;
         if n == 0 { return Ok(0.0); }
@@ -1387,6 +1388,10 @@ impl Solver {
                 .arg(&u2_limit).arg(&step_no).arg(&mut self.first_over).arg(&kicked);
             b.launch(cfg(n))?;
         }
+        // M1-081: oil above the limit goes before the shift and the next step see it.
+        if let Some(pool) = self.pool.as_mut() {
+            pool.exclude(gpu, self.steps_done + 1, u2_limit, &mut p.x, &mut p.y, &mut p.z, &mut self.vx, &mut self.vy, &mut self.vz, &mut self.removed)?;
+        }
         if self.prm.particle_shifting > 0.0 {
             self.launch_shift(gpu)?;
             let p = &mut self.particles;
@@ -1432,7 +1437,16 @@ impl Solver {
             return Err(format!("{bad} fluid particles became non-finite at step {}", self.steps_done).into());
         }
         let fr = self.prm.speed_guard_fraction;
-        if umax > fr * c0 {
+        // M1-081: where runaways are taken out, the run goes on until too much oil is gone. `umax` contains their last speed.
+        let excludes = self.pool.as_ref().is_some_and(|p| p.excludes());
+        if let Some(pool) = self.pool.as_ref().filter(|_| excludes) {
+            let (gone, n0) = (pool.excluded_count(gpu)?, pool.initial);
+            if crate::pool::too_much_excluded(gone, n0) {
+                return Err(format!("run failed at step {}: {gone} of {n0} oil particles passed the speed limit {fr} c0 = {} m/s and were taken out, {:.3} %, above {} % of the initial oil",
+                    self.steps_done, fr * c0, 100.0 * gone as f64 / n0 as f64, crate::pool::EXCLUDED_LIMIT_PERCENT).into());
+            }
+        }
+        if !excludes && umax > fr * c0 {
             let fo = s.clone_dtoh(&self.first_over)?;
             self.first_exceed = (fo[0] != u32::MAX).then(|| (fo[0], fo[1] as u64));
             let first = self.first_exceed.map(|(i, k)| format!("; first exceeding particle {i} at step {k}")).unwrap_or_default();

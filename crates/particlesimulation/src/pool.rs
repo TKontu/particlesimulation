@@ -6,7 +6,9 @@
 //!   the integrator (the M1-004 removal path). Free slots sit on a device stack; emission pops (LIFO: drained
 //!   slots are reused first). The slots drained in one step are pushed together in descending slot index, so
 //!   the order does not depend on GPU scheduling and two runs reuse the same slots (M1-023). The collector
-//!   frees no slots: a captured particle's slot stays inactive.
+//!   frees no slots: a captured particle's slot stays inactive, and so does that of an excluded one.
+//! - **Excluded oil** (M1-081, [`DevicePool::exclude_runaways`], scene cases with circulation): a particle above the speed limit leaves the
+//!   pool in the step in which it passes and is counted on its own line of the ledger.
 //! - **Identity.** `ids[slot]` is a u64 drawn from a monotone counter at every activation, so an id is never
 //!   reused even when its slot is. The buffer index is storage, the id is identity.
 //! - **Emitter** ([`Emitter`]): a rectangle on the fluid lattice with a prescribed volume flow Q (and linear
@@ -43,6 +45,17 @@ const C_NEXT_ID: usize = 1;
 const C_EMITTED: usize = 2;
 const C_DRAINED: usize = 3;
 const C_DEFICIT: usize = 4;
+const C_EXCLUDED: usize = 5;
+
+/// Values per row of the log of excluded particles: step, id, position, velocity (kernels/pool.cu: EXCLUDED_ROW).
+pub const EXCLUDED_ROW: usize = 8;
+/// Rows of that log on the device (64 B each, 1 MiB). When it is full the count stays exact and further particles have no row.
+pub const EXCLUDED_LOG: usize = 16_384;
+/// A run fails when more than this share of the initial oil has been excluded (operator ruling of 2026-12-14).
+pub const EXCLUDED_LIMIT_PERCENT: u64 = 1;
+
+/// Whether `excluded` particles are strictly more than [`EXCLUDED_LIMIT_PERCENT`] of `initial`, in whole numbers. Caller: `wcsph::Solver::step`.
+pub fn too_much_excluded(excluded: u64, initial: u64) -> bool { excluded * 100 > initial * EXCLUDED_LIMIT_PERCENT }
 
 /// Slots per thread block of ps_pool_push_freed (kernels/pool.cu): 256 mask words of 32 slots.
 const GROUP_SLOTS: u32 = 32 * BLOCK_SIZE;
@@ -320,10 +333,12 @@ pub struct LedgerState {
     pub emitted: u64,
     pub drained: u64,
     pub captured: u64,
+    /// Taken out above the speed limit (M1-081); 0 unless [`DevicePool::exclude_runaways`] is on.
+    pub excluded: u64,
     pub emit_deficit: u64,
     pub free_slots: u64,
     pub next_id: u64,
-    /// Largest per-step |Δ active − (emitted − drained − captured)| [particles] so far.
+    /// Largest per-step |Δ active − (emitted − drained − captured − excluded)| [particles] so far.
     pub max_abs_residual: u64,
     pub steps_not_closing: u64,
     pub steps_checked: u64,
@@ -383,6 +398,11 @@ pub struct DevicePool {
     start: Option<[CudaSlice<f64>; 3]>,
     /// `start` holds the current step (set by `save_step_start`, cleared by `drain_and_ledger`).
     start_saved: bool,
+    /// Rows of the excluded particles (M1-081), [`EXCLUDED_ROW`] values each; none: runaways are not taken out.
+    excluded: Option<CudaSlice<f64>>,
+    /// Particles the pool started with.
+    pub initial: u64,
+    f_exclude: CudaFunction,
     f_emit: CudaFunction,
     f_commit: CudaFunction,
     f_drain: CudaFunction,
@@ -428,6 +448,7 @@ impl DevicePool {
             freed_mask: s.alloc_zeros(capacity.div_ceil(32).max(1) as usize)?, freed_group: s.alloc_zeros(capacity.div_ceil(GROUP_SLOTS).max(1) as usize)?,
             cnt: s.clone_htod(&cnt)?, count: s.alloc_zeros(2)?, led: s.clone_htod(&led)?, gauge_out: s.alloc_zeros(gauges.len().max(1))?,
             parking, bounds, spacing, rho0, emitters: em, outlets: ou, gauges: gauges.to_vec(), drain_lookback_steps: 1.0, start: None, start_saved: false,
+            excluded: None, initial: n_active as u64, f_exclude: module.load_function("ps_pool_exclude")?,
             f_emit: module.load_function("ps_pool_emit")?, f_commit: module.load_function("ps_pool_emit_commit")?,
             f_drain: module.load_function("ps_pool_drain")?, f_push: module.load_function("ps_pool_push_freed")?, f_count: module.load_function("ps_pool_count")?,
             f_ledger: module.load_function("ps_pool_ledger")?, f_gauge: module.load_function("ps_pool_gauge")?,
@@ -505,6 +526,52 @@ impl DevicePool {
         Ok(())
     }
 
+    /// Take particles above the speed limit out from now on, with a log of `rows` particles (M1-081; [`EXCLUDED_LOG`] in production).
+    /// Caller: `scene::build_solver`.
+    pub fn exclude_runaways(&mut self, gpu: &Gpu, rows: usize) -> Result<(), DynErr> {
+        self.excluded = Some(gpu.stream.alloc_zeros(rows.max(1) * EXCLUDED_ROW)?);
+        Ok(())
+    }
+    /// Whether [`Self::exclude_runaways`] is on. Caller: `wcsph::Solver::step`.
+    pub fn excludes(&self) -> bool { self.excluded.is_some() }
+
+    /// Take out what is above the limit after the kick and drift of step `step`. Caller: `wcsph::Solver::step`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn exclude(&mut self, gpu: &Gpu, step: u64, u2_limit: f64, x: &mut CudaSlice<f64>, y: &mut CudaSlice<f64>, z: &mut CudaSlice<f64>,
+                   vx: &mut CudaSlice<f64>, vy: &mut CudaSlice<f64>, vz: &mut CudaSlice<f64>, removed: &mut CudaSlice<u32>) -> Result<(), DynErr> {
+        let Some(log) = self.excluded.as_mut() else { return Ok(()) };
+        let (pk, rows) = (self.parking, (log.len() / EXCLUDED_ROW) as u64);
+        // SAFETY: argument order/types match ps_pool_exclude; slot buffers and ids hold >= capacity entries, log `rows` rows, cnt 8.
+        unsafe {
+            let mut b = gpu.stream.launch_builder(&self.f_exclude);
+            b.arg(x).arg(y).arg(z).arg(vx).arg(vy).arg(vz).arg(removed).arg(&self.ids).arg(&self.capacity).arg(&u2_limit).arg(&step)
+                .arg(&pk.x0).arg(&pk.dx).arg(&pk.y0).arg(&pk.z0).arg(&pk.cell).arg(&pk.ny).arg(&pk.nz).arg(log).arg(&rows).arg(&mut self.cnt);
+            b.launch(cfg(self.capacity))?;
+        }
+        Ok(())
+    }
+
+    /// Particles excluded so far (a readback of the counters). Caller: `wcsph::Solver::step`, at its guard readback.
+    pub fn excluded_count(&self, gpu: &Gpu) -> Result<u64, DynErr> { Ok(gpu.stream.clone_dtoh(&self.cnt)?[C_EXCLUDED]) }
+
+    /// Rows of the excluded particles, [`EXCLUDED_ROW`] values each, by step and then id (on the device the order within a step is
+    /// arbitrary). Fewer than the count when the log is full. Callers: `scene::circulation_report`, `saved_state`.
+    pub fn excluded_rows(&self, gpu: &Gpu) -> Result<Vec<[f64; EXCLUDED_ROW]>, DynErr> {
+        let Some(log) = &self.excluded else { return Ok(Vec::new()) };
+        let used = (self.excluded_count(gpu)? as usize).min(log.len() / EXCLUDED_ROW);
+        let v = gpu.stream.clone_dtoh(log)?;
+        let mut rows: Vec<[f64; EXCLUDED_ROW]> = v.chunks_exact(EXCLUDED_ROW).take(used).map(|r| std::array::from_fn(|k| r[k])).collect();
+        rows.sort_by(|a, b| a[0].total_cmp(&b[0]).then(a[1].total_cmp(&b[1])));
+        Ok(rows)
+    }
+    /// Take back what [`Self::excluded_rows`] gave; the counters must be restored first. Caller: `saved_state`.
+    pub fn set_excluded_rows(&mut self, gpu: &Gpu, rows: &[f64]) -> Result<(), DynErr> {
+        match self.excluded.as_mut() {
+            Some(log) if !rows.is_empty() => Ok(gpu.stream.memcpy_htod(rows, &mut log.slice_mut(..rows.len()))?),
+            _ => Ok(()),
+        }
+    }
+
     /// Drain test after the integrator, then count active slots and close the step's ledger on the device.
     /// `captured`: the collector's counter, if the solver has one.
     #[allow(clippy::too_many_arguments)]
@@ -567,7 +634,7 @@ impl DevicePool {
         let l = gpu.stream.clone_dtoh(&self.led)?;
         let cap = match captured { Some(v) => gpu.stream.clone_dtoh(v)?[0] as u64, None => 0 };
         Ok(LedgerState {
-            active: l[0], emitted: c[C_EMITTED], drained: c[C_DRAINED], captured: cap, emit_deficit: c[C_DEFICIT],
+            active: l[0], emitted: c[C_EMITTED], drained: c[C_DRAINED], captured: cap, excluded: c[C_EXCLUDED], emit_deficit: c[C_DEFICIT],
             free_slots: c[C_FREE_TOP], next_id: c[C_NEXT_ID], max_abs_residual: l[4], steps_not_closing: l[5], steps_checked: l[6],
             min_active: l[7], max_active: l[8], max_escaped: l[9],
         })
@@ -593,7 +660,7 @@ impl DevicePool {
         Ok(v)
     }
 
-    /// Ids, counters and ledger: with `free_stack` and [`Self::schedules`] all a step reads from the one before (M1-063;
+    /// Ids, counters and ledger: with `free_stack`, [`Self::schedules`] and [`Self::excluded_rows`] all a step reads from the one before (M1-063;
     /// the freed-slot marks, the count and the step start are used up within a step). Caller: `saved_state`.
     pub fn carried_u64(&mut self) -> [&mut CudaSlice<u64>; 3] { [&mut self.ids, &mut self.cnt, &mut self.led] }
 
@@ -725,6 +792,13 @@ mod tests {
         assert!(a[0] > d.max[0] + 0.5 && (b[0] - a[0] - 0.06).abs() < 1e-12);
         assert!(a[1] > d.min[1] && a[1] < d.max[1] && a[2] > d.min[2] && a[2] < d.max[2]);
         assert!((0..10_000).all(|i| { let q = p.position(i); q[1] < d.max[1] && q[2] < d.max[2] }));
+    }
+
+    #[test]
+    fn exactly_one_percent_may_be_excluded() {
+        for (excluded, initial, fails) in [(0, 0, false), (0, 50, false), (1, 100, false), (1, 99, true), (2, 100, true), (171, 17_199, false), (172, 17_199, true), (3440, 344_000, false), (3441, 344_000, true)] {
+            assert_eq!(too_much_excluded(excluded, initial), fails, "{excluded} of {initial}");
+        }
     }
 
     #[test]

@@ -169,4 +169,20 @@ fn the_record_accounts_for_the_excluded_oil_and_survives_a_resume() {
 }
 
 /// Share of the sound speed at which the roller throws a little oil over the limit, less than 1 %.
-const FRACTION: f64 = 0.06;
+const FRACTION: f64 = 0.03;
+
+/// More runaways than the list on the device has rows: the count and the balance stay exact, the rest has no row.
+#[test]
+fn a_full_list_keeps_the_count_exact() {
+    let gpu = Gpu::new(0).unwrap();
+    let (mut s, _, _) = build_solver(&gpu, &small(Precision::F32, true)).unwrap();
+    s.pool.as_mut().unwrap().exclude_runaways(&gpu, 3).unwrap();
+    let who = top(&gpu, &s, 9);
+    for (part, total, listed) in [(&who[..2], 2u64, 2usize), (&who[2..], 9, 3)] {
+        throw(&gpu, &mut s, part, 2.0);
+        s.step(&gpu).unwrap();
+        let l = ledger(&gpu, &s);
+        assert_eq!((n(&l["excluded"]), n(&l["max_abs_residual"])), (total, 0), "{l}");
+        assert_eq!(s.pool.as_ref().unwrap().excluded_rows(&gpu).unwrap().len(), listed);
+    }
+}
