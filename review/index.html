@@ -18,6 +18,57 @@
   <main>
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
+    <article id="r26-m1-090-density-drift">
+      <small><time datetime="2026-12-14">14 Dec 2026</time> · Result · <a href="#r26-m1-090-density-drift">Entry link</a></small>
+      <h2>The thinning bath has two sources: particle shifting, and oil folded in from above (M1-090)</h2>
+      <p>What changed since <a href="#r26-m1-089-bath-reference">the thinning bath was found</a>: for single steps of the stored 2&nbsp;mm run it was worked out what each term of the solver does to the spacing of the particles. Then the run went on from 0.30 and 0.95&nbsp;s with shifting off and with density diffusion off.</p>
+      <p><strong>Shifting is the only term that makes oil under the surface thinner, by 2.1&nbsp;% per second below 50&nbsp;mm. But switching it off did not stop the loss within 0.2&nbsp;s, so by the rules set before the runs no firm word is given.</strong></p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/29f642c34cf4d4d58dda496ddeeec2f2f285ea6d/validation/runs/M1-090/drift.png" alt="Left: between disk and tank the gap grows to 3.3 % by 0.50 s in the stored run and to 2.8 % with shifting off; with density diffusion off it lies on the stored run. Middle: in the whole deep bath from 0.95 s the three runs stay close. Right: of all terms only shifting makes the oil below 50 mm thinner" style="max-width:100%;width:720px">
+      <ul>
+        <li><strong>Where:</strong> shifting thins the oil around the dipped disk. The flow carries it in front of the tank, where the bath is thinnest.</li>
+        <li><strong>Second source:</strong> thin oil comes down from above 50&nbsp;mm, part of it from the splash. Between disk and tank the loss from 0.40 to 0.50&nbsp;s was as fast without shifting (15.2 against 15.3&nbsp;% per second). How much of this oil shifting had thinned earlier cannot be told.</li>
+        <li><strong>No cause:</strong> density diffusion, the time step and the suction floor.</li>
+        <li><strong>The planned cure does not fit as published:</strong> worked out on the stored oil, the two density terms after Sun et al. 2019 would close about a seventh of what shifting opens; the first of them alone nearly all. This is an estimate, not a run, and the terms were read in a later paper.</li>
+      </ul>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/29f642c34cf4d4d58dda496ddeeec2f2f285ea6d/validation/runs/M1-090/where.png" alt="Cut as wide as the disk. Top: shifting moves oil apart along the dipped rim and in the wave behind it. Bottom: the thin oil lies along the rim and above all in front of the tank" style="max-width:100%;width:720px">
+      <p>LLM-built, not expert-reviewed, nothing compared with a measurement. Nothing in the solver was changed. The runs are at 376c090.</p>
+      <p><strong>Next, proposed:</strong> change M1-083 so that the density follows the shift first, and test it on a disk turning wholly under oil in a closed box. Then a small case for oil folding into a bath. The runs of 3 to 5&nbsp;s (M1-035) stay blocked.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/29f642c34cf4d4d58dda496ddeeec2f2f285ea6d/validation/runs/M1-090/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/29f642c34cf4d4d58dda496ddeeec2f2f285ea6d/validation/runs/M1-090/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/29f642c34cf4d4d58dda496ddeeec2f2f285ea6d/validation/runs/M1-090/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/29f642c34cf4d4d58dda496ddeeec2f2f285ea6d/validation/runs/M1-090/source.json">where the thin oil came from</a>, <a href="https://github.com/TKontu/particlesimulation/blob/29f642c34cf4d4d58dda496ddeeec2f2f285ea6d/validation/runs/M1-090/cure.json">candidate terms</a>.</p>
+    </article>
+    <article id="r26-m1-087-wall-weight">
+      <small><time datetime="2026-12-14">14 Dec 2026</time> · Solver option, default off, small checks · <a href="#r26-m1-087-wall-weight">Entry link</a></small>
+      <h2>Walls without wall particles, second try (M1-087): still water and the ring pass, the jet does not</h2>
+      <p>What changed since <a href="#r26-m1-080-exact-wall-map">the first try</a>: the weight of the liquid beside the wall is now in the map. A guard that puts liquid back out of a wall and counts every use is a separate option. The limits are unchanged, and the rules were committed before the runs.</p>
+      <p><strong>Not ready for a splash run yet.</strong> Still water is cured. The thin film of the jet still gets into the plate, and the guard only holds it back.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/32ce1a46278cc7e22d0ec0c0ce2b1148f472e635/validation/runs/M1-087/checks.png" alt="Three plots. Still water: the fastest particle is at 2 mm/s with the weight, 17 without, limit 9.9. Ring at 2 mm: drag 0.88 with the map, 0.75 with wall particles, right is 0.75 to 1.25. Jet: up to 550 particles behind the plate with the map, 93 with wall particles, none with the guard, limit 4" style="max-width:100%;width:1000px">
+      <ul>
+        <li><strong>Still water passes:</strong> pressure within 0.44&nbsp;% (limit 2&nbsp;%), 2.2&nbsp;mm/s at the end (limit 9.9), nothing in a wall. Before: 5.2&nbsp;%, 17.4&nbsp;mm/s, 24 particles.</li>
+        <li><strong>The ring passes:</strong> drag 0.88 at 2&nbsp;mm, no oil in the walls. The guard was never used in these two.</li>
+        <li><strong>The jet fails without the guard:</strong> up to 550 particles behind the plate (limit 4). The wall gap lies on its limit and cannot be told, with or without the guard. Pressure layer and force are right.</li>
+        <li><strong>With the guard</strong> nothing is behind the plate. It acts on 0.095&nbsp;% of the liquid per step; above 0.1&nbsp;% we had said beforehand that it is no longer a mere backstop. In the last 0.1&nbsp;s it is 0.20&nbsp;%, so a longer run would cross the line.</li>
+        <li><strong>New clue:</strong> nearly every use of the guard corrects the particle shifting, which moves particles without changing their speed, and not the flow itself.</li>
+        <li><strong>Cost:</strong> about the same time per step. The maps of the splash case at 2&nbsp;mm grow from 0.5 to an estimated 0.9&nbsp;GB, which still fits the shared cards. At 1.5&nbsp;mm the housing would be refused.</li>
+      </ul>
+      <p><strong>Next:</strong> the jet once more with the existing option that turns the shifting off at walls. It has not been tried with the map. Feedback wanted: is a guard that just meets our own 0.1&nbsp;% good enough?</p>
+      <p>One run per setting, LLM-built, not expert-reviewed, run at 8260fd1. Records: <a href="https://github.com/TKontu/particlesimulation/blob/32ce1a46278cc7e22d0ec0c0ce2b1148f472e635/validation/runs/M1-087/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/32ce1a46278cc7e22d0ec0c0ce2b1148f472e635/validation/runs/M1-087/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/32ce1a46278cc7e22d0ec0c0ce2b1148f472e635/validation/runs/M1-087/summary.json">summary.json</a>.</p>
+    </article>
+    <article id="r26-m1-076-stop-sweep">
+      <small><time datetime="2026-12-14">14 Dec 2026</time> · Result · <a href="#r26-m1-076-stop-sweep">Entry link</a></small>
+      <h2>Sound speed, time step, shifting (M1-076): none of them cures the stop of the 2&nbsp;mm splash run</h2>
+      <p>What changed since <a href="#r26-m1-081-runaway-oil">the first run to 0.30&nbsp;s</a>: nine more runs of the older case without taking oil out (<a href="#r25-m1-065-disk-new-order">M1-065</a>), each with one value changed. We compare when oil first passes 10&nbsp;m/s, where a run normally stops. The limits were committed before the runs.</p>
+      <p><strong>Much of the stop time is chance.</strong> A change of 2&nbsp;% in the time step moves it from 0.162 to 0.144 or 0.167&nbsp;s. Five earlier variants stopped between 0.139 and 0.164&nbsp;s, so their order says nothing.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/39b7280d1e0e27b69ad73f2abbdfaa68b0dcce6c/validation/runs/M1-076/stops.png" alt="Time at which oil first passes 10 m/s for ten settings, with the range of chance behind, and the fastest oil against time. Only shifting 4 lies far outside, on the early side. With a higher sound speed the runs go on to 0.30 s while the fastest oil stays between 9 and 11 m/s, M1-076" style="max-width:100%;width:1000px">
+      <ul>
+        <li><strong>Sound speed (168.6 and 240 instead of 100&nbsp;m/s):</strong> no more than chance. Both runs reach 0.30&nbsp;s, but only because their speed limit is higher. Their oil passes 10&nbsp;m/s at 0.14&nbsp;s too, so this is not a cure.</li>
+        <li><strong>Time step:</strong> half the step stopped at 0.190&nbsp;s (undecided), a quarter at 0.151&nbsp;s (chance).</li>
+        <li><strong>Shifting (2 is normal):</strong> 4 stops earlier, at 0.107&nbsp;s. 0 and 1 are no more than chance. Without shifting the oil clumps.</li>
+        <li><strong>The speed does not run away:</strong> in the two long runs the fastest oil stays between 9 and 11&nbsp;m/s. The disk rim moves at 8.4&nbsp;m/s.</li>
+        <li><strong>Missed in every run:</strong> oil gets 0.9 to 1.0 spacings into a wall (limit 0.5), and less than half of the rim below the oil level is covered (limit 50&nbsp;%).</li>
+      </ul>
+      <p>The long splash runs (M1-035) cannot start on any of these settings. One run per setting, LLM-built, not expert-reviewed, RTX A2000, 12&nbsp;h in all, solver at e73cce7. No flow is compared with the measured one.</p>
+      <p><strong>Next:</strong> we propose to judge the next changes by more than one run, or by a measure other than the stop time. The two missed limits are the work that remains.</p>
+      <p>Records: <a href="https://github.com/TKontu/particlesimulation/blob/39b7280d1e0e27b69ad73f2abbdfaa68b0dcce6c/validation/runs/M1-076/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/39b7280d1e0e27b69ad73f2abbdfaa68b0dcce6c/validation/runs/M1-076/RULES.md">rules</a>, <a href="https://github.com/TKontu/particlesimulation/blob/39b7280d1e0e27b69ad73f2abbdfaa68b0dcce6c/validation/runs/M1-076/summary.json">summary.json</a>, <a href="https://github.com/TKontu/particlesimulation/blob/39b7280d1e0e27b69ad73f2abbdfaa68b0dcce6c/validation/runs/M1-076/premises.json">checks before the runs</a>.</p>
+    </article>
     <article id="r26-m1-089-bath-reference">
       <small><time datetime="2026-12-14">14 Dec 2026</time> · Result · <a href="#r26-m1-089-bath-reference">Entry link</a></small>
       <h2>The thinning bath is a fault of our solver; the bare rim cannot be judged yet (M1-089)</h2>

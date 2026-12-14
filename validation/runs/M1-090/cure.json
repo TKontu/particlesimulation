@@ -1,0 +1,71 @@
+{
+ "note": "LLM-built. Ten stored states of M1-085, 0.30 to 1.0 s, mean. Percent per second; no run.",
+ "mean": {
+  "between": {
+   "spacing": 0.4125,
+   "difference_term": -0.6484,
+   "both_terms": -0.7768,
+   "one_reset_would_give_kpa": -298.5
+  },
+  "under": {
+   "spacing": 1.461,
+   "difference_term": -1.448,
+   "both_terms": -0.01054,
+   "one_reset_would_give_kpa": -39.16
+  },
+  "entry": {
+   "spacing": 0.4846,
+   "difference_term": -0.4814,
+   "both_terms": -0.008283,
+   "one_reset_would_give_kpa": -8.726
+  },
+  "behind": {
+   "spacing": 0.7967,
+   "difference_term": -0.7895,
+   "both_terms": -0.02097,
+   "one_reset_would_give_kpa": -26.84
+  },
+  "deep": {
+   "spacing": 1.199,
+   "difference_term": -1.263,
+   "both_terms": -0.2758,
+   "one_reset_would_give_kpa": -104.1
+  },
+  "deep_rim": {
+   "spacing": 2.993,
+   "difference_term": -2.943,
+   "both_terms": -0.1204,
+   "one_reset_would_give_kpa": -103.5
+  },
+  "deep_floor": {
+   "spacing": 0.03733,
+   "difference_term": -0.1907,
+   "both_terms": -0.4223,
+   "one_reset_would_give_kpa": -94.48
+  },
+  "deep_far": {
+   "spacing": 0.604,
+   "difference_term": -0.6741,
+   "both_terms": -0.2347,
+   "one_reset_would_give_kpa": -124.6
+  },
+  "skin_of_the_walls": {
+   "spacing": 1.655,
+   "difference_term": -1.383,
+   "both_terms": 0.3124,
+   "one_reset_would_give_kpa": -38.87
+  },
+  "by_the_disk": {
+   "spacing": 26.13,
+   "difference_term": -25.02,
+   "both_terms": -9.558,
+   "one_reset_would_give_kpa": -367.0
+  },
+  "all_low": {
+   "spacing": 2.025,
+   "difference_term": -1.944,
+   "both_terms": -0.2899,
+   "one_reset_would_give_kpa": -95.12
+  }
+ }
+}

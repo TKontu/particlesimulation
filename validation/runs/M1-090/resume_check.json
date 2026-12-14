@@ -1,0 +1,68 @@
+{
+ "note": "LLM-built. The stored run of M1-085 done again for two short stretches with the runner of this item and no setting changed; compared bit for bit.",
+ "runs": {
+  "check_030": {
+   "agrees": true,
+   "setting": "none",
+   "from_step": 43999,
+   "to_step": 46934,
+   "from_s": 0.2999931818181818,
+   "to_s": 0.3200045454545455,
+   "rows_compared": {
+    "umax": 59,
+    "disk": 59,
+    "flow": 59
+   },
+   "states": {
+    "state_060.bin": true,
+    "state_061.bin": true,
+    "state_062.bin": true,
+    "state_063.bin": true,
+    "state_064.bin": true
+   },
+   "same": {
+    "case": true,
+    "dt_s": true,
+    "steps": true,
+    "umax": true,
+    "disk": true,
+    "flow": true,
+    "excluded": true,
+    "no_other_states": true
+   },
+   "stopped": null,
+   "device_s": 391.022028263
+  },
+  "check_095": {
+   "agrees": true,
+   "setting": "none",
+   "from_step": 139346,
+   "to_step": 142267,
+   "from_s": 0.9500863636363637,
+   "to_s": 0.9700022727272728,
+   "rows_compared": {
+    "umax": 59,
+    "disk": 59,
+    "flow": 59
+   },
+   "states": {
+    "state_191.bin": true,
+    "state_192.bin": true,
+    "state_193.bin": true,
+    "state_194.bin": true
+   },
+   "same": {
+    "case": true,
+    "dt_s": true,
+    "steps": true,
+    "umax": true,
+    "disk": true,
+    "flow": true,
+    "excluded": true,
+    "no_other_states": true
+   },
+   "stopped": null,
+   "device_s": 659.923816053
+  }
+ }
+}

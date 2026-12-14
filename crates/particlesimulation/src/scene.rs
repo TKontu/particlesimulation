@@ -522,6 +522,8 @@ struct RunLog {
     no_pen: Vec<f64>,
     /// Per sample t and the 20 numbers of the tension control (M1-078; empty without the option).
     tension: Vec<f64>,
+    /// Per sample t, then per wall group how often the guard at the wall map put liquid back so far (M1-087; empty without the option).
+    guard: Vec<f64>,
     /// Neighbour pool: largest demand of a step and its time, before this part.
     pool_peak: (u64, f64),
 }
@@ -529,7 +531,7 @@ struct RunLog {
 impl RunLog {
     fn new(bodies: usize) -> Self {
         RunLog { history: Vec::new(), total_moment: Vec::new(), flow: Vec::new(), bodies: vec![Vec::new(); bodies], sum_check: Default::default(),
-            shared_max: 0, umax_all: 0.0, elapsed: 0.0, no_pen: Vec::new(), tension: Vec::new(), pool_peak: (0, 0.0) }
+            shared_max: 0, umax_all: 0.0, elapsed: 0.0, no_pen: Vec::new(), tension: Vec::new(), guard: Vec::new(), pool_peak: (0, 0.0) }
     }
     /// Larger of the two demands; the earlier one when equal.
     fn peak(&self, now: (u64, f64)) -> (u64, f64) { if now.0 > self.pool_peak.0 { now } else { self.pool_peak } }
@@ -539,10 +541,15 @@ impl RunLog {
         let figures = vec![s[0].max_abs, s[0].max_rel, s[1].max_abs, s[1].max_rel, self.shared_max as f64, self.umax_all, elapsed,
             p.0 as f64, p.1, solver.search.pool_used as f64, solver.search.longest_list as f64];
         let no_pen = solver.no_penetration_sums(gpu)?.map_or(vec![], |sums| vec![sums, self.no_pen.clone()]);
-        Ok([vec![figures, self.history.clone(), self.total_moment.clone(), self.flow.clone()], self.bodies.clone(), no_pen, if solver.prm.tension_control { vec![self.tension.clone()] } else { vec![] }].concat())
+        let guard = solver.guard_state(gpu)?.map_or(vec![], |state| vec![state, self.guard.clone()]);
+        Ok([vec![figures, self.history.clone(), self.total_moment.clone(), self.flow.clone()], self.bodies.clone(), no_pen, if solver.prm.tension_control { vec![self.tension.clone()] } else { vec![] }, guard].concat())
     }
     fn from_arrays(gpu: &Gpu, a: &[Vec<f64>], bodies: usize, solver: &mut Solver) -> Result<Self, DynErr> {
         let [f, history, total_moment, flow, rows @ ..] = a else { return Err("saved state: rows missing".into()) };
+        let (rows, guard) = match rows {
+            [rows @ .., state, series] if solver.prm.wall_map_guard => { solver.restore_guard(gpu, state)?; (rows, series.clone()) }
+            _ => (rows, Vec::new()),
+        };
         let (rows, tension) = match rows {
             [rows @ .., series] if solver.prm.tension_control => (rows, series.clone()),
             _ => (rows, Vec::new()),
@@ -556,7 +563,7 @@ impl RunLog {
         solver.search.longest_list = solver.search.longest_list.max(f[10] as u32);
         Ok(RunLog { history: history.clone(), total_moment: total_moment.clone(), flow: flow.clone(), bodies: rows.to_vec(),
             sum_check: [SumCheck { max_abs: f[0], max_rel: f[1] }, SumCheck { max_abs: f[2], max_rel: f[3] }],
-            shared_max: f[4] as usize, umax_all: f[5], elapsed: f[6], no_pen, tension, pool_peak: (f[7] as u64, f[8]) })
+            shared_max: f[4] as usize, umax_all: f[5], elapsed: f[6], no_pen, tension, guard, pool_peak: (f[7] as u64, f[8]) })
     }
 }
 
@@ -640,6 +647,7 @@ pub fn run_with(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: O
             log.sum_check[0].add(l.bodies.iter().map(|b| b.force_n), l.moving_total.force_n);
             log.sum_check[1].add(l.bodies.iter().map(|b| b.moment_origin_nm), l.moving_total.moment_origin_nm);
             if let Some(sums) = solver.no_penetration_sums(gpu)? { log.no_pen.push(solver.time_s); log.no_pen.extend(sums); }
+            if let Some(t) = solver.guard_totals(gpu)? { log.guard.push(solver.time_s); log.guard.extend(t.iter().map(|g| g.uses as f64)); }
             if let Some(q) = solver.tension_totals(gpu)? {
                 log.tension.extend([t_start, q.switched as f64]);
                 for l in [q.oil_pairs_net, q.walls[0], q.walls[1]] { log.tension.extend(l.force_n.iter().chain(&l.moment_origin_nm)); }
@@ -755,6 +763,12 @@ pub fn run_with(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: O
         });
     }
     if let Some(m) = solver.wall_map_report() { result["wall_map"] = m; }
+    if let Some(mut g) = solver.wall_map_guard_report(gpu)? {
+        g["wall_groups"] = json!(std::iter::once("housing").chain(case.bodies.iter().map(|b| b.label.as_str())).collect::<Vec<_>>());
+        g["series_columns"] = json!(["t_s", "uses so far, per wall group"]);
+        g["series"] = json!(log.guard.chunks_exact(2 + case.bodies.len()).map(|r| json!([r[0], r[1..]])).collect::<Vec<_>>());
+        result["wall_map_guard"] = g;
+    }
     if case.wcsph.tension_control {
         result["tension_control"] = json!({
             "definition": "liquid under suction outside the free-surface region feels p_j - p_i. oil_net: net force of the oil pairs on the liquid (the momentum error, 0 without the switch) and its moment about the global origin; housing, bodies: change of the wall load by the switch, already in body_loads; oil_size: sum of the sizes of the oil part over the particles",

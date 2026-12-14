@@ -494,6 +494,7 @@ pub fn run(gpu: &Gpu, case: &DamBreakCase, mem_free_at_start: usize, probe_csv: 
         "note": "run integrity only (the run errors on non-finite state, neighbour overflow or |u| > speed_guard_fraction c0); the metric comparison is validation/runs/M1-012/compare.py",
     });
     if let Some(t) = solver.no_penetration_totals(gpu)? { rec["no_penetration"] = json!(t); }
+    if let Some(g) = solver.wall_map_guard_report(gpu)? { rec["wall_map_guard"] = g; }
     if let Some(m) = solver.wall_map_report() { rec["wall_model"] = m["model"].clone(); rec["wall_map"] = m; }
     if let Some(t) = solver.tension_totals(gpu)? { rec["tension_control_last_load_step"] = json!(t); }
     if area_on {

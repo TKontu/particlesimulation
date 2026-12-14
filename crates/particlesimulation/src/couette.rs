@@ -321,6 +321,7 @@ pub fn run(gpu: &Gpu, case: &CouetteCase, mem_free_at_start: usize) -> Result<se
         },
     });
     if let Some(t) = solver.no_penetration_totals(gpu)? { rec["no_penetration"] = json!(t); }
+    if let Some(g) = solver.wall_map_guard_report(gpu)? { rec["wall_map_guard"] = g; }
     if let Some(m) = solver.wall_map_report() { rec["wall_model"] = m["model"].clone(); rec["wall_map"] = m; rec["wall_map"]["deepest_oil_in_a_wall_spacings"] = json!(deepest / case.spacing_m); }
     if let Some(t) = solver.tension_totals(gpu)? { rec["tension_control_last_load_step"] = json!(t); }
     Ok(rec)
