@@ -47,6 +47,8 @@ Growth of the gap between carried density and kernel sum, percent per second. It
 | **brought from above 50 mm** | **-0.57** | **1.29** | **1.47** |
 | growth seen | 1.28 | 2.48 | 3.17 |
 
+Minus in the line "brought": early on, more thin oil leaves upwards than comes down.
+
 ## Where
 
 **Around the dipped disk, then carried away. Not everywhere.**
