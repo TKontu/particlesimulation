@@ -68,10 +68,10 @@ __device__ __forceinline__ void body_record(unsigned int i, unsigned int group, 
 
 #define PS_WALL_RATES_PARAMS const double *x, const double *y, const double *z, const double *vx, const double *vy, const double *vz, const double *rho, \
     const unsigned int *removed, unsigned int n_fluid, PS_MAP_PARAMS, double wx, double wy, double wz, unsigned int group, \
-    double gx, double gy, double gz, double alx, double aly, double alz, double reach, double mass, double rho0, double c0, double mu, int limiter, int wall_pclamp, int pfloor_on, double pfloor, int wall_vdens, const double *ksum, double floor_below, \
+    double gx, double gy, double gz, double alx, double aly, double alz, double reach, double mass, double rho0, double c0, double mu, int limiter, int wall_inward_damping, int wall_pclamp, int pfloor_on, double pfloor, int wall_vdens, const double *ksum, double floor_below, \
     int density_only, int loads, int by_body, double *ax, double *ay, double *az, double *drho, double *wall_load, \
     unsigned int *body_owner, unsigned int shared_cap, unsigned int *shared_count, unsigned int *shared_key, double *shared_load
-#define PS_WALL_RATES_ARGS x, y, z, vx, vy, vz, rho, removed, n_fluid, PS_MAP_ARGS, wx, wy, wz, group, gx, gy, gz, alx, aly, alz, reach, mass, rho0, c0, mu, limiter, wall_pclamp, pfloor_on, pfloor, \
+#define PS_WALL_RATES_ARGS x, y, z, vx, vy, vz, rho, removed, n_fluid, PS_MAP_ARGS, wx, wy, wz, group, gx, gy, gz, alx, aly, alz, reach, mass, rho0, c0, mu, limiter, wall_inward_damping, wall_pclamp, pfloor_on, pfloor, \
     wall_vdens, ksum, floor_below, density_only, loads, by_body, ax, ay, az, drho, wall_load, body_owner, shared_cap, shared_count, shared_key, shared_load
 
 // density_only = 1: second pass of the update order (M1-060), writes drho alone.
@@ -106,7 +106,9 @@ __device__ __forceinline__ void wall_map_rates_impl(PS_WALL_RATES_PARAMS) {
     const R on = b > pm ? R(0) : R(1);  // a floored wall has one pressure and no weight along it
     if (on != R(0)) b = p;
     const R du = size > R(0) ? R(2) * into / size : R(0);
-    const R beta = limiter ? fmin(R(3) * fmax(du, R(0)) / c, R(1)) : R(1);
+    const R beta = limiter
+        ? (wall_inward_damping ? (du > R(0) ? R(1) : R(0)) : fmin(R(3) * fmax(du, R(0)) / c, R(1)))
+        : R(1);
     const R push = -(a + b + beta * ri * c * du) / ri;
     const R k = R(4) * (R)mu / ri, ux = (R)wx, uy = (R)wy, uz = (R)wz;
     const R px = push * w.gx - on * cx, py = push * w.gy - on * cy, pz = push * w.gz - on * cz;

@@ -597,6 +597,8 @@ extern "C" __global__ void ps_wcsph_integrate(
 // during a step is held from the next step on.
 // wall_mode = 2 (M1-094, opt-in `shift_tangent_at_walls`, MAP only): where S > 0 and |G| > 1e-12/h, remove only the inward wall-normal component of
 // the shift along n = -G/|G| (pointing from wall into fluid); outward-normal and tangential shifts are kept unchanged.
+// wall_mode = 3 (M1-099, opt-in `shift_wall_tangent_symmetric`, MAP only): where S > 0 and |G| > 1e-12/h, remove the entire wall-normal component
+// along n = -G/|G| (both inward and outward), keeping tangential shifting active.
 // MAP (M1-080): walls from the exact-wall map; wall_sums holds S and G of all bodies (ps_wall_map_sums). They enter Gamma, gG and gC; the tensile term is
 // left out for the wall, and "a wall within 2h" is S > 0. Without it the code is the one before.
 template <bool MAP>
@@ -654,12 +656,12 @@ __device__ __forceinline__ void particle_shift_impl(
             ex -= d * nx; ey -= d * ny; ez -= d * nz;
         } else { return; }
     }
-    if (MAP && wall_mode == 2 && ws > 0.0) {
+    if (MAP && (wall_mode == 2 || wall_mode == 3) && ws > 0.0) {
         double wn = sqrt(wgx * wgx + wgy * wgy + wgz * wgz);
         if (wn > 1e-12 / h) {
             double nx = -wgx / wn, ny = -wgy / wn, nz = -wgz / wn;
             double dn = ex * nx + ey * ny + ez * nz;
-            if (dn < 0.0) { ex -= dn * nx; ey -= dn * ny; ez -= dn * nz; }
+            if (wall_mode == 3 || dn < 0.0) { ex -= dn * nx; ey -= dn * ny; ez -= dn * nz; }
         }
     }
     double m = sqrt(ex * ex + ey * ey + ez * ez);

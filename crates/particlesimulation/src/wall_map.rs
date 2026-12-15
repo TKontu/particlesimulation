@@ -368,6 +368,8 @@ pub fn check_settings(prm: &WcsphParams) -> Result<(), String> {
     if !prm.exact_wall_map {
         if prm.wall_map_guard { return Err("wcsph.wall_map_guard needs exact_wall_map: it reads the surface from the map".into()); }
         if prm.shift_tangent_at_walls { return Err("wcsph.shift_tangent_at_walls needs exact_wall_map: it reads the wall normal from the map".into()); }
+        if prm.shift_wall_tangent_symmetric { return Err("wcsph.shift_wall_tangent_symmetric needs exact_wall_map: it reads the wall normal from the map".into()); }
+        if prm.wall_map_inward_damping { return Err("wcsph.wall_map_inward_damping needs exact_wall_map: it acts in the wall-map rates kernel".into()); }
         return Ok(());
     }
     let no = |what: &str, why: &str| Err(format!("wcsph.exact_wall_map cannot be combined with {what}: {why}"));
@@ -416,7 +418,11 @@ pub fn wall_rates(prm: &WcsphParams, rho0: f64, c0: f64, reach: f64, oil: &Oil, 
     let pw = if (prm.wall_pressure_non_negative || oil.thin) && pm < 0.0 { 0.0 } else { pm };
     let floor = |q: f64| { let q = prm.tensile_pressure_floor_pa.map_or(q, |f| q.max(f)); if oil.thin { q.max(0.0) } else { q } };
     let du = if size > 0.0 { 2.0 * into / size } else { 0.0 };
-    let beta = if prm.riemann_dissipation_limiter { (3.0 * du.max(0.0) / c0).min(1.0) } else { 1.0 };
+    let beta = if prm.riemann_dissipation_limiter {
+        if prm.wall_map_inward_damping { if du > 0.0 { 1.0 } else { 0.0 } } else { (3.0 * du.max(0.0) / c0).min(1.0) }
+    } else {
+        1.0
+    };
     let (b, share_w) = if floor(pw) > pm { (floor(pw), 0.0) } else { (p, 1.0) };
     let ps = floor(p) + b + beta * rho * c0 * du;
     let k = 4.0 * prm.viscosity_pa_s / rho;
