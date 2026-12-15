@@ -10,20 +10,24 @@ fn host_defaults_and_serialization() {
     let d = WcsphParams::default();
     assert!(!d.wall_map_ksum_lattice);
     assert!(!d.shift_wall_tangent_exact_normal);
+    assert!(!d.wall_map_corner_exact_normal);
     let s = serde_json::to_string(&d).unwrap();
     assert!(!s.contains("wall_map_ksum_lattice"), "earlier records keep their text");
     assert!(!s.contains("shift_wall_tangent_exact_normal"), "earlier records keep their text");
+    assert!(!s.contains("wall_map_corner_exact_normal"), "earlier records keep their text");
 
     let j: WcsphParams = serde_json::from_str(
-        r#"{"exact_wall_map": true, "particle_shifting": 2.0, "wall_map_ksum_lattice": true, "shift_wall_tangent_exact_normal": true}"#,
+        r#"{"exact_wall_map": true, "particle_shifting": 2.0, "wall_map_ksum_lattice": true, "shift_wall_tangent_exact_normal": true, "wall_map_corner_exact_normal": true}"#,
     )
     .unwrap();
     assert!(j.wall_map_ksum_lattice);
     assert!(j.shift_wall_tangent_exact_normal);
+    assert!(j.wall_map_corner_exact_normal);
     validate_run_controls(&j).unwrap();
     let v = serde_json::to_value(&j).unwrap();
     assert_eq!(v["wall_map_ksum_lattice"], true);
     assert_eq!(v["shift_wall_tangent_exact_normal"], true);
+    assert_eq!(v["wall_map_corner_exact_normal"], true);
     validate_run_controls(&WcsphParams { wall_map_guard: true, ..j }).unwrap();
 }
 
@@ -33,6 +37,12 @@ fn host_validation_refusals() {
     let ok_lat = WcsphParams { exact_wall_map: true, wall_map_ksum_lattice: true, ..Default::default() };
     validate_run_controls(&ok_lat).unwrap();
     let e = validate_run_controls(&WcsphParams { exact_wall_map: false, ..ok_lat }).unwrap_err();
+    assert!(e.contains("needs exact_wall_map"), "{e}");
+
+    // wall_map_corner_exact_normal: ok with exact_wall_map (even without particle_shifting), refused without it
+    let ok_corner = WcsphParams { exact_wall_map: true, wall_map_corner_exact_normal: true, ..Default::default() };
+    validate_run_controls(&ok_corner).unwrap();
+    let e = validate_run_controls(&WcsphParams { exact_wall_map: false, ..ok_corner }).unwrap_err();
     assert!(e.contains("needs exact_wall_map"), "{e}");
 
     // shift_wall_tangent_exact_normal: ok with exact_wall_map + particle_shifting
@@ -124,7 +134,50 @@ fn host_s_lat_rest_lattice_oracle() {
         assert!((sample.s - cont).abs() < 1e-3, "{name}: continuous s changed ({} vs {cont})", sample.s);
     }
 
-    // Smooth 0.5 tie-breaker at integer-dp nodes: strictly monotonic in d.
+    // Off-lattice gradient oracle (M1-106): dS_lat/dd must match fixed wall_particles identically
+    // at d = 0.35, 0.50, 0.65, 0.80 dp (proving the M1-103 p-centered dS_lat/dd ≈ 0 bug is gone).
+    let s_wall_particles_at = |p: [f64; 3]| -> f64 {
+        let mut sum = 0.0;
+        for ix in -6i32..0 {
+            let qx = (ix as f64 + 0.5) * dp;
+            for iy in 0..20i32 {
+                let qy = (iy as f64 + 0.5) * dp;
+                for iz in 0..20i32 {
+                    let qz = (iz as f64 + 0.5) * dp;
+                    let r = ((p[0] - qx).powi(2) + (p[1] - qy).powi(2) + (p[2] - qz).powi(2)).sqrt();
+                    if r < 2.0 * h {
+                        sum += wendland(r, h);
+                    }
+                }
+            }
+        }
+        dp3 * sum
+    };
+    let eps = 1e-4 * dp;
+    let yz_mid = 0.02 + 0.5 * dp;
+    for d_dp in [0.35, 0.50, 0.65, 0.80] {
+        let d_m = d_dp * dp;
+        let ds_lat = (wall_lattice_sum(&housing, [d_m + eps, yz_mid, yz_mid], dp, h)
+            - wall_lattice_sum(&housing, [d_m - eps, yz_mid, yz_mid], dp, h))
+            / (2.0 * eps / dp);
+        let ds_wp = (s_wall_particles_at([d_m + eps, yz_mid, yz_mid])
+            - s_wall_particles_at([d_m - eps, yz_mid, yz_mid]))
+            / (2.0 * eps / dp);
+        assert!(ds_wp < -0.1, "wall_particles dS/dd at d={d_dp} dp should be strongly negative, got {ds_wp}");
+        assert!(
+            (ds_lat - ds_wp).abs() <= 1e-3,
+            "off-lattice dS_lat/dd mismatch at d={d_dp} dp: ds_lat={ds_lat}, ds_wp={ds_wp}"
+        );
+        // Trilinear map slope must also be strongly negative (not ~0 like M1-103 p-centered lattice).
+        let ds_map = (map.read([d_m + eps, yz_mid, yz_mid]).s_lat - map.read([d_m - eps, yz_mid, yz_mid]).s_lat)
+            / (2.0 * eps / dp);
+        assert!(
+            ds_map < -0.1 && (ds_map - ds_wp).abs() < 0.08,
+            "mapped dS_lat/dd at d={d_dp} dp must track wall_particles: ds_map={ds_map}, ds_wp={ds_wp}"
+        );
+    }
+
+    // Smoothness / monotonicity at half-dp steps.
     let mut prev = f64::INFINITY;
     for k in 0..=6 {
         let d = k as f64 * 0.5 * dp;
@@ -352,6 +405,90 @@ mod gpu {
                 }
             }
             assert!(bulk > 50, "expected bulk particles in test");
+        }
+    }
+
+    /// GPU test (f64 and f32): `wall_map_corner_exact_normal` produces exact zero change on a smooth flat wall
+    /// (`cos_theta >= 0.98`) and restores exact normal pressure push along `n_exact` at a 90° convex box edge (`cos_theta < 0.98`).
+    #[test]
+    fn gpu_wall_map_corner_exact_normal_flat_unchanged_and_corner_restored() {
+        let gpu = Gpu::new(0).unwrap();
+        let box_shape = WallShape::Box { lo: [0.04, 0.04, 0.0], hi: [0.08, 0.08, 0.08], hole: None };
+        let maps = build_maps(&[(0, box_shape)], DP, H).unwrap();
+
+        // Particle 0: smooth flat -x face (far from edges), p > 0 -> cos_theta == 1.0 >= 0.98 -> exact zero change.
+        // Particle 1: 90° convex edge at (x = 0.04, y = 0.04), strictly on -x face (y = 0.04 + 0.05*dp, x = 0.04 - 0.25*dp),
+        //             p > 0 -> n_exact = (-1, 0, 0), cos_theta < 0.98 -> pressure push aligned along (-1, 0, 0) with 1/max(cos_theta, 0.5).
+        // Particle 2: same 90° convex edge location, but p < 0 (push > 0) -> exact zero change.
+        let p_flat = [0.04 - 0.5 * DP, 0.06, 0.04];
+        let p_edge = [0.04 - 0.25 * DP, 0.04 + 0.05 * DP, 0.04];
+        let p_edge_neg = [0.04 - 0.25 * DP, 0.04 + 0.05 * DP, 0.06];
+        let x = vec![p_flat, p_edge, p_edge_neg];
+        let rho = vec![RHO0 + 0.5, RHO0 + 0.5, RHO0 - 0.5];
+
+        // Verify geometric premises on the map.
+        let (_, gd_flat) = maps[0].distance(p_flat);
+        let n_flat = gd_flat.map(|v| v / norm(gd_flat));
+        let w_flat = maps[0].read(p_flat);
+        let cos_flat = -dot(w_flat.g, n_flat) / norm(w_flat.g);
+        assert!(cos_flat > 0.999, "premise: flat face cos_theta must be ~1.0, got {cos_flat}");
+
+        let (_, gd_edge) = maps[0].distance(p_edge);
+        let n_edge = gd_edge.map(|v| v / norm(gd_edge));
+        let w_edge = maps[0].read(p_edge);
+        let cos_edge = -dot(w_edge.g, n_edge) / norm(w_edge.g);
+        assert!((n_edge[0] + 1.0).abs() < 1e-6 && n_edge[1].abs() < 1e-6, "premise: n_edge = (-1, 0, 0), got {n_edge:?}");
+        assert!(cos_edge < 0.95 && cos_edge > 0.5, "premise: 90 deg edge cos_theta must be in (0.5, 0.95), got {cos_edge}");
+
+        let none = WallGeometry { normals: vec![], depths: vec![], groups: vec![] };
+        let dom = Domain { min: [-0.02; 3], max: [0.10; 3] };
+
+        for precision in BOTH {
+            let run = |corner_exact: bool| -> Vec<[f64; 3]> {
+                let prm = WcsphParams {
+                    precision,
+                    exact_wall_map: true,
+                    wall_map_corner_exact_normal: corner_exact,
+                    gravity_m_s2: 0.0,
+                    viscosity_pa_s: 0.0,
+                    hydrostatic_init: false,
+                    damping_time_s: 0.0,
+                    ..Default::default()
+                };
+                let mut s = Solver::from_particles_with_maps(
+                    &gpu, &x, &rho, &[], &none, dom, 0.0, &[], RHO0, derived(), prm, maps.clone(),
+                )
+                .unwrap();
+                s.rates_preview(&gpu).unwrap()
+            };
+
+            let base = run(false);
+            let cured = run(true);
+
+            // Particle 0 (smooth flat wall): bit-identical!
+            assert_eq!(cured[0], base[0], "{precision:?}: smooth flat wall must have exact zero change");
+            // Particle 2 (corner with p < 0, push > 0): bit-identical!
+            assert_eq!(cured[2], base[2], "{precision:?}: corner with push > 0 must have exact zero change");
+
+            // Particle 1 (90° convex edge with p > 0, push < 0):
+            // Base has significant y component due to tilted w.g.
+            assert!(base[1][1].abs() > 0.1 * base[1][0].abs(), "{precision:?}: base edge accel should tilt in y: {:?}", base[1]);
+            // Cured aligns strictly along n_exact = (-1, 0, 0) with magnitude restored by 1 / cos_edge.
+            let tol = match precision { Precision::F64 => 1e-11, Precision::F32 => 1e-5 };
+            assert!(cured[1][0] < 0.0, "{precision:?}: cured edge push must point along -x");
+            assert!(
+                cured[1][1].abs() <= tol * cured[1][0].abs() && cured[1][2].abs() <= tol * cured[1][0].abs(),
+                "{precision:?}: cured edge accel must align with n_exact=(-1,0,0), got {:?}",
+                cured[1]
+            );
+            let expected_mag = norm(base[1]) / cos_edge.max(0.5);
+            let rel_err = (cured[1][0].abs() - expected_mag).abs() / expected_mag;
+            assert!(
+                rel_err <= 1e-5,
+                "{precision:?}: cured edge magnitude {:.6} vs expected {:.6} (rel_err={rel_err:.2e})",
+                cured[1][0].abs(),
+                expected_mag
+            );
         }
     }
 }

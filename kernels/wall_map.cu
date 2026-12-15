@@ -22,6 +22,30 @@ __device__ __forceinline__ void grid_place(double v, double o, double step, unsi
     *i = k; *f = q - (double)k;
 }
 
+// Distance to the wall and its slope in the cell of a place (a, b, c) of the rest frame, both without units.
+__device__ __forceinline__ double map_distance(double a, double b, double c, const float *map, unsigned int nx, unsigned int ny, unsigned int nz, double mx, double my, double mz,
+                                               double step, double dp, double *sx, double *sy, double *sz) {
+    unsigned int i, j, k;
+    double fx, fy, fz, d = 0.0;
+    grid_place(a, mx, step, nx, &i, &fx);
+    grid_place(b, my, step, ny, &j, &fy);
+    grid_place(c, mz, step, nz, &k, &fz);
+    *sx = *sy = *sz = 0.0;
+    for (int q = 0; q < 8; ++q) {
+        const int bx = q & 1, by = (q >> 1) & 1, bz = q >> 2;
+        if ((bx && nx == 1) || (by && ny == 1) || (bz && nz == 1)) continue;
+        const double wx = bx ? fx : 1.0 - fx, wy = by ? fy : 1.0 - fy, wz = bz ? fz : 1.0 - fz;
+        const double v = map[PS_MAP_FIELDS * ((size_t)(i + bx) + (size_t)nx * ((size_t)(j + by) + (size_t)ny * (size_t)(k + bz))) + 6];
+        d += wx * wy * wz * v;
+        if (nx > 1) *sx += (bx ? v : -v) * wy * wz;
+        if (ny > 1) *sy += (by ? v : -v) * wz * wx;
+        if (nz > 1) *sz += (bz ? v : -v) * wx * wy;
+    }
+    const double u = dp / step;
+    *sx *= u; *sy *= u; *sz *= u;
+    return d;
+}
+
 // Fields at (x, y, z), G turned into the global frame: p = o + R p0, so the rest place is o + R^T (p - o).
 // N: how many numbers of a node are read, 7 (without T) or all.
 template <typename R, int N>
@@ -70,10 +94,10 @@ __device__ __forceinline__ void body_record(unsigned int i, unsigned int group, 
 
 #define PS_WALL_RATES_PARAMS const double *x, const double *y, const double *z, const double *vx, const double *vy, const double *vz, const double *rho, \
     const unsigned int *removed, unsigned int n_fluid, PS_MAP_PARAMS, double wx, double wy, double wz, unsigned int group, \
-    double gx, double gy, double gz, double alx, double aly, double alz, double reach, double mass, double rho0, double c0, double mu, int limiter, int wall_inward_damping, int wall_pclamp, int pfloor_on, double pfloor, int wall_vdens, const double *ksum, double floor_below, \
+    double gx, double gy, double gz, double alx, double aly, double alz, double reach, double mass, double rho0, double c0, double mu, int limiter, int wall_inward_damping, int corner_exact_normal, int wall_pclamp, int pfloor_on, double pfloor, int wall_vdens, const double *ksum, double floor_below, \
     int density_only, int loads, int by_body, double *ax, double *ay, double *az, double *drho, double *wall_load, \
     unsigned int *body_owner, unsigned int shared_cap, unsigned int *shared_count, unsigned int *shared_key, double *shared_load
-#define PS_WALL_RATES_ARGS x, y, z, vx, vy, vz, rho, removed, n_fluid, PS_MAP_ARGS, wx, wy, wz, group, gx, gy, gz, alx, aly, alz, reach, mass, rho0, c0, mu, limiter, wall_inward_damping, wall_pclamp, pfloor_on, pfloor, \
+#define PS_WALL_RATES_ARGS x, y, z, vx, vy, vz, rho, removed, n_fluid, PS_MAP_ARGS, wx, wy, wz, group, gx, gy, gz, alx, aly, alz, reach, mass, rho0, c0, mu, limiter, wall_inward_damping, corner_exact_normal, wall_pclamp, pfloor_on, pfloor, \
     wall_vdens, ksum, floor_below, density_only, loads, by_body, ax, ay, az, drho, wall_load, body_owner, shared_cap, shared_count, shared_key, shared_load
 
 // density_only = 1: second pass of the update order (M1-060), writes drho alone.
@@ -113,7 +137,30 @@ __device__ __forceinline__ void wall_map_rates_impl(PS_WALL_RATES_PARAMS) {
         : R(1);
     const R push = -(a + b + beta * ri * c * du) / ri;
     const R k = R(4) * (R)mu / ri, ux = (R)wx, uy = (R)wy, uz = (R)wz;
-    const R px = push * w.gx - on * cx, py = push * w.gy - on * cy, pz = push * w.gz - on * cz;
+    R pgx = w.gx, pgy = w.gy, pgz = w.gz;
+    if (corner_exact_normal && size > R(0) && push < R(0)) {
+        const double a0 = ox + r00 * bx + r10 * by + r20 * bz;
+        const double b0 = oy + r01 * bx + r11 * by + r21 * bz;
+        const double c0_r = oz + r02 * bx + r12 * by + r22 * bz;
+        double dgx, dgy, dgz;
+        map_distance(a0, b0, c0_r, map, nx, ny, nz, mx, my, mz, step, dp, &dgx, &dgy, &dgz);
+        const double gnorm = sqrt(dgx * dgx + dgy * dgy + dgz * dgz);
+        if (gnorm > 1e-12) {
+            const double inv_g = 1.0 / gnorm;
+            const R nx_e = (R)((r00 * dgx + r01 * dgy + r02 * dgz) * inv_g);
+            const R ny_e = (R)((r10 * dgx + r11 * dgy + r12 * dgz) * inv_g);
+            const R nz_e = (R)((r20 * dgx + r21 * dgy + r22 * dgz) * inv_g);
+            const R cos_theta = -(w.gx * nx_e + w.gy * ny_e + w.gz * nz_e) / size;
+            if (cos_theta < R(0.98)) {
+                const R inv_cos = R(1) / fmax(cos_theta, R(0.5));
+                const R scale = -size * inv_cos;
+                pgx = scale * nx_e;
+                pgy = scale * ny_e;
+                pgz = scale * nz_e;
+            }
+        }
+    }
+    const R px = push * pgx - on * cx, py = push * pgy - on * cy, pz = push * pgz - on * cz;
     const R fx = -k * (w.l * rx - (uy * w.gz - uz * w.gy)), fy = -k * (w.l * ry - (uz * w.gx - ux * w.gz)), fz = -k * (w.l * rz - (ux * w.gy - uy * w.gx));
     ax[i] += (double)(px + fx); ay[i] += (double)(py + fy); az[i] += (double)(pz + fz);
     if (!loads) return;
@@ -189,30 +236,6 @@ extern "C" __global__ void ps_wall_map_kernel_sum(const double *wall_sums, const
     if (i >= n_fluid || removed[i]) return;
     ksum[i] += weight * wall_sums[i];
     if (reset) rho[i] = fmax(rho0, rho0 * ksum[i]);
-}
-
-// Distance to the wall and its slope in the cell of a place (a, b, c) of the rest frame, both without units.
-__device__ __forceinline__ double map_distance(double a, double b, double c, const float *map, unsigned int nx, unsigned int ny, unsigned int nz, double mx, double my, double mz,
-                                               double step, double dp, double *sx, double *sy, double *sz) {
-    unsigned int i, j, k;
-    double fx, fy, fz, d = 0.0;
-    grid_place(a, mx, step, nx, &i, &fx);
-    grid_place(b, my, step, ny, &j, &fy);
-    grid_place(c, mz, step, nz, &k, &fz);
-    *sx = *sy = *sz = 0.0;
-    for (int q = 0; q < 8; ++q) {
-        const int bx = q & 1, by = (q >> 1) & 1, bz = q >> 2;
-        if ((bx && nx == 1) || (by && ny == 1) || (bz && nz == 1)) continue;
-        const double wx = bx ? fx : 1.0 - fx, wy = by ? fy : 1.0 - fy, wz = bz ? fz : 1.0 - fz;
-        const double v = map[PS_MAP_FIELDS * ((size_t)(i + bx) + (size_t)nx * ((size_t)(j + by) + (size_t)ny * (size_t)(k + bz))) + 6];
-        d += wx * wy * wz * v;
-        if (nx > 1) *sx += (bx ? v : -v) * wy * wz;
-        if (ny > 1) *sy += (by ? v : -v) * wz * wx;
-        if (nz > 1) *sz += (bz ? v : -v) * wx * wy;
-    }
-    const double u = dp / step;
-    *sx *= u; *sy *= u; *sz *= u;
-    return d;
 }
 
 // The guard (M1-087, opt-in wcsph.wall_map_guard; rule: wall_map.rs `guard`): after the step, liquid behind the surface of this body goes back onto it and
