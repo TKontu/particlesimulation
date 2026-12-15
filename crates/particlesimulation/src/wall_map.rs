@@ -196,30 +196,55 @@ fn integrate(parts: &[Part], p: [f64; 3], h: f64, rays: &[([f64; 3], f64)]) -> W
     WallSample { s: cs * sum[0], g: [cg * sum[1], cg * sum[2], cg * sum[3]], l: cl * sum[4], m: cg * sum[5], d: 0.0, t: std::array::from_fn(|n| cs * sum[6 + n]), s_lat: 0.0 }
 }
 
-/// Discrete-lattice-consistent wall kernel sum at `p` (M1-103): `dp^3 * sum_{q} W(|q - p|, h)` over the `dp`-spaced
-/// cubic lattice `q = p + (ix, iy, iz) * dp` within `2h` of `p`, weighted by `(0.5 - signed_distance(q) / dp).clamp(0, 1)`.
-/// On any half-integer rest lattice (`d = 0.5, 1.5, 2.5 dp`, 2-wall edges, 3-wall corners), every lattice point has
-/// `|signed_distance(q)| >= 0.5 dp`, so the weight is identically `1` inside and `0` outside (`s_fluid + weight * s_lat = 1.000000`),
-/// while at `d = 0, 1, 2 dp` and on curved `Cylinder`/`OutsideCylinder` grids it is continuous and C0-smooth without step jumps.
+/// Wall-fixed discrete-lattice kernel sum at `p` in the body's rest frame (M1-106, behind opt-in `wcsph.wall_map_ksum_lattice`):
+/// `dp^3 * sum_{sd(q) < 0, |p - q| < 2h} W(|p - q|, h)` over the fixed half-integer lattice `q = anchor + (ix + 0.5, iy + 0.5, iz + 0.5) * dp`.
+/// Anchored to `lo` for `Box`/`Outside` (so axis-aligned box faces sit at exact half-integer offsets from the lattice) and to
+/// cylinder centre / axial `lo` (or `0.0` if infinite) for `Cylinder`/`OutsideCylinder`.
+/// Because the virtual wall lattice is fixed to the wall and `wendland` is C2-smooth, `S_lat(p)` is C2-smooth in `p`, satisfies
+/// `s_fluid + s_lat = 1.000000` identically on any half-integer rest lattice (flat walls, 2-wall edges, 3-wall corners), and matches
+/// `dS_lat/dd = dS_wall_particles/dd` off-lattice (curing the M1-103 particle-centered `dS_lat/dd ≈ 0` pump).
 /// Production caller: [`WallMap::build`].
 pub fn wall_lattice_sum(shape: &WallShape, p: [f64; 3], spacing: f64, h: f64) -> f64 {
     let reach = 2.0 * h;
     let d = shape.signed_distance(p);
     let dp3 = spacing.powi(3);
-    if d >= reach + 0.5 * spacing { return 0.0; }
-    if d <= -(reach + 0.5 * spacing) { return dp3 * crate::wcsph::lattice_number_density(spacing, h); }
-    let m = (reach / spacing).floor() as i32 + 1;
+    if d >= reach { return 0.0; }
+    if d <= -(reach + spacing) { return dp3 * crate::wcsph::lattice_number_density(spacing, h); }
+    let anchor: [f64; 3] = match *shape {
+        WallShape::Outside { lo, hi } | WallShape::Box { lo, hi, .. } => {
+            std::array::from_fn(|k| if lo[k].is_finite() { lo[k] } else if hi[k].is_finite() { hi[k] } else { 0.0 })
+        }
+        WallShape::Cylinder { centre, half_length, .. } => {
+            [centre[0], centre[1], if half_length.is_finite() { centre[2] - half_length } else { 0.0 }]
+        }
+        WallShape::OutsideCylinder { centre, .. } => [centre[0], centre[1], 0.0],
+    };
+    let bounds = |k: usize| -> (i64, i64) {
+        let lo = ((p[k] - anchor[k] - reach) / spacing - 0.5).floor() as i64;
+        let hi = ((p[k] - anchor[k] + reach) / spacing - 0.5).ceil() as i64;
+        (lo, hi)
+    };
+    let ((x0, x1), (y0, y1), (z0, z1)) = (bounds(0), bounds(1), bounds(2));
+    let reach2 = reach * reach;
     let mut sum = 0.0f64;
-    for ix in -m..=m {
-        for iy in -m..=m {
-            for iz in -m..=m {
-                let r = ((ix * ix + iy * iy + iz * iz) as f64).sqrt() * spacing;
-                if r >= reach { continue; }
-                let q = [p[0] + ix as f64 * spacing, p[1] + iy as f64 * spacing, p[2] + iz as f64 * spacing];
-                let sd = shape.signed_distance(q);
-                let t = (0.5 - sd / spacing).clamp(0.0, 1.0);
-                let w_in = t * t * (3.0 - 2.0 * t);
-                if w_in > 0.0 { sum += w_in * crate::wcsph::wendland(r, h); }
+    for ix in x0..=x1 {
+        let qx = anchor[0] + (ix as f64 + 0.5) * spacing;
+        let dx = p[0] - qx;
+        let dx2 = dx * dx;
+        if dx2 >= reach2 { continue; }
+        for iy in y0..=y1 {
+            let qy = anchor[1] + (iy as f64 + 0.5) * spacing;
+            let dy = p[1] - qy;
+            let dxy2 = dx2 + dy * dy;
+            if dxy2 >= reach2 { continue; }
+            for iz in z0..=z1 {
+                let qz = anchor[2] + (iz as f64 + 0.5) * spacing;
+                let dz = p[2] - qz;
+                let r2 = dxy2 + dz * dz;
+                if r2 >= reach2 { continue; }
+                if shape.signed_distance([qx, qy, qz]) < 0.0 {
+                    sum += crate::wcsph::wendland(r2.sqrt(), h);
+                }
             }
         }
     }
@@ -276,10 +301,20 @@ impl WallMap {
         let (origin, dims, step) = map_size(&shape, spacing, h)?;
         let (reach, round) = (2.0 * h, shape.round());
         let breaks: [Vec<f64>; 3] = std::array::from_fn(|k| shape.breaks(k));
-        // Out of reach of every face along an axis the place does not matter: one stands for all.
+        // Out of reach of every face along an axis the place does not matter up to its lattice phase (mod spacing).
         let snap = |x: f64, b: &[f64]| {
             if b.iter().any(|v| (x - v).abs() < reach) { return x; }
-            match (b.iter().rev().find(|v| **v < x), b.first()) { (Some(v), _) => v + reach, (None, Some(v)) => v - reach, _ => 0.0 }
+            match (b.iter().rev().find(|v| **v < x), b.first()) {
+                (Some(v), _) => {
+                    let rem = (x - (*v + reach)).rem_euclid(spacing);
+                    *v + reach + rem
+                }
+                (None, Some(v)) => {
+                    let rem = ((*v - reach) - x).rem_euclid(spacing);
+                    *v - reach - rem
+                }
+                _ => 0.0,
+            }
         };
         let coords: [Vec<f64>; 3] = std::array::from_fn(|k| (0..dims[k]).map(|i| if dims[k] == 1 { 0.0 } else {
             let x = origin[k] + i as f64 * step;
@@ -405,6 +440,7 @@ pub fn check_settings(prm: &WcsphParams) -> Result<(), String> {
         if prm.shift_wall_tangent_exact_normal { return Err("wcsph.shift_wall_tangent_exact_normal needs exact_wall_map: it reads the exact distance gradient from the map".into()); }
         if prm.wall_map_ksum_lattice { return Err("wcsph.wall_map_ksum_lattice needs exact_wall_map: it reads the discrete-lattice wall sum from the map".into()); }
         if prm.wall_map_inward_damping { return Err("wcsph.wall_map_inward_damping needs exact_wall_map: it acts in the wall-map rates kernel".into()); }
+        if prm.wall_map_corner_exact_normal { return Err("wcsph.wall_map_corner_exact_normal needs exact_wall_map: it acts in the wall-map rates kernel".into()); }
         return Ok(());
     }
     let no = |what: &str, why: &str| Err(format!("wcsph.exact_wall_map cannot be combined with {what}: {why}"));
