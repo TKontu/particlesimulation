@@ -1,0 +1,657 @@
+{
+  "assignment": "A33",
+  "code_revision": "e65c236",
+  "device_time_cap_h": 5.5,
+  "item": "M1-103",
+  "round": "R26",
+  "stage1": {
+    "jet_guard_exact": {
+      "clumps_note": "CLI dam_break run records probe CSV and guard totals without binary state dumps; wall force is 1.0151 +- 0.0013 (closer to 1.000 than M1-100 1.029).",
+      "clumps_pct": null,
+      "gate_pass": true,
+      "guard_ever_put_back": 3743,
+      "guard_ever_put_back_pct": 3.227,
+      "guard_uses": 1562132,
+      "guard_uses_per_step_pct": 0.04782,
+      "wall_force_in_1_00_pm_0_05": true,
+      "wall_force_over_momentum_flux": {
+        "blocks": [
+          1.0141,
+          1.0145,
+          1.0141,
+          1.0166,
+          1.0164
+        ],
+        "half_range": 0.0013,
+        "mean": 1.0151
+      },
+      "wall_time_s": 2525.673
+    },
+    "replay_high_095s_exact": {
+      "detail_events": 1199,
+      "distinct_tank_particles": 79,
+      "gate_pass": false,
+      "guard_uses_delta_by_group": [
+        89,
+        20541,
+        9121
+      ],
+      "logged_tank_events": 9121,
+      "m102_baseline_tank_events": 15342,
+      "max_ds_in_dp": 1.50948e-21,
+      "median_dv_in_dp": 1.63462e-06,
+      "median_p0_pa": 337.0,
+      "p0_neg_share_pct": 8.17,
+      "reduction_vs_m102_pct": 40.55,
+      "region_counts": {
+        "edge_corner": 9121
+      },
+      "shifting_positive_share_pct": 0.0,
+      "steps_run": 1470,
+      "uses_per_distinct_particle": 115.46,
+      "velocity_positive_share_pct": 100.0,
+      "wall_time_s": 306.023
+    },
+    "ring_2mm_cure": {
+      "D_14ms": 0.9064,
+      "D_28ms": 1.1165,
+      "deepest_oil_in_wall_spacings": 0.000773,
+      "final_fluid_inside_gap": 26630,
+      "fluid_particles": 26688,
+      "gate_pass": true,
+      "guard_ever_put_back": 208,
+      "guard_uses": 27719,
+      "oil_inside_gap": false,
+      "wall_time_s": 31.864
+    },
+    "splash_4mm_cure_20": {
+      "bath_spread_last_pct": 0.275,
+      "bath_spread_worst_pct": 0.334,
+      "clumps_last_pct": 0.383,
+      "clumps_mean_pct": 0.369,
+      "device_memory_mib": 194.0,
+      "excluded_runaways": 0,
+      "gate_pass": false,
+      "guard_ever_put_back": 3353,
+      "guard_ever_put_back_pct": 8.078,
+      "guard_uses_by_group": [
+        192951,
+        115002,
+        8465
+      ],
+      "guard_uses_per_step_pct": 0.0693,
+      "guard_uses_total": 316418,
+      "pressure_series": [
+        {
+          "all_max_pa": 642.46,
+          "all_min_pa": 17.36,
+          "sump_mean_pa": -34.727,
+          "sump_std_pa": 0.0,
+          "t_s": 0.0
+        },
+        {
+          "all_max_pa": 14593.59,
+          "all_min_pa": -9299.56,
+          "sump_mean_pa": 9.956,
+          "sump_std_pa": 218.259,
+          "t_s": 0.005005
+        },
+        {
+          "all_max_pa": 18249.63,
+          "all_min_pa": -21493.87,
+          "sump_mean_pa": 134.736,
+          "sump_std_pa": 407.659,
+          "t_s": 0.010009
+        },
+        {
+          "all_max_pa": 27433.47,
+          "all_min_pa": -26127.65,
+          "sump_mean_pa": 262.785,
+          "sump_std_pa": 1050.054,
+          "t_s": 0.015
+        },
+        {
+          "all_max_pa": 17775.23,
+          "all_min_pa": -21544.27,
+          "sump_mean_pa": -241.63,
+          "sump_std_pa": 1841.435,
+          "t_s": 0.020005
+        },
+        {
+          "all_max_pa": 33027.99,
+          "all_min_pa": -41331.44,
+          "sump_mean_pa": 148.581,
+          "sump_std_pa": 1360.217,
+          "t_s": 0.025009
+        },
+        {
+          "all_max_pa": 17562.84,
+          "all_min_pa": -39902.52,
+          "sump_mean_pa": 215.097,
+          "sump_std_pa": 713.832,
+          "t_s": 0.03
+        },
+        {
+          "all_max_pa": 18911.58,
+          "all_min_pa": -20710.42,
+          "sump_mean_pa": -368.285,
+          "sump_std_pa": 779.493,
+          "t_s": 0.035005
+        },
+        {
+          "all_max_pa": 24601.18,
+          "all_min_pa": -45490.09,
+          "sump_mean_pa": 61.002,
+          "sump_std_pa": 660.046,
+          "t_s": 0.040009
+        },
+        {
+          "all_max_pa": 24009.05,
+          "all_min_pa": -28722.93,
+          "sump_mean_pa": -238.276,
+          "sump_std_pa": 720.747,
+          "t_s": 0.045
+        },
+        {
+          "all_max_pa": 18604.05,
+          "all_min_pa": -24697.88,
+          "sump_mean_pa": 260.616,
+          "sump_std_pa": 787.365,
+          "t_s": 0.050005
+        },
+        {
+          "all_max_pa": 32398.74,
+          "all_min_pa": -51074.15,
+          "sump_mean_pa": -392.069,
+          "sump_std_pa": 691.681,
+          "t_s": 0.055009
+        },
+        {
+          "all_max_pa": 22517.44,
+          "all_min_pa": -32216.01,
+          "sump_mean_pa": 373.359,
+          "sump_std_pa": 560.542,
+          "t_s": 0.06
+        },
+        {
+          "all_max_pa": 22580.93,
+          "all_min_pa": -25482.55,
+          "sump_mean_pa": 145.906,
+          "sump_std_pa": 755.013,
+          "t_s": 0.065005
+        },
+        {
+          "all_max_pa": 33064.37,
+          "all_min_pa": -49725.45,
+          "sump_mean_pa": -1038.448,
+          "sump_std_pa": 1557.04,
+          "t_s": 0.070009
+        },
+        {
+          "all_max_pa": 57867.68,
+          "all_min_pa": -43661.81,
+          "sump_mean_pa": 2091.141,
+          "sump_std_pa": 2312.751,
+          "t_s": 0.075
+        },
+        {
+          "all_max_pa": 27554.62,
+          "all_min_pa": -60155.55,
+          "sump_mean_pa": -2228.995,
+          "sump_std_pa": 2645.282,
+          "t_s": 0.080005
+        },
+        {
+          "all_max_pa": 37522.89,
+          "all_min_pa": -71836.24,
+          "sump_mean_pa": 3669.695,
+          "sump_std_pa": 3067.829,
+          "t_s": 0.085009
+        },
+        {
+          "all_max_pa": 17177.28,
+          "all_min_pa": -39970.2,
+          "sump_mean_pa": -2610.391,
+          "sump_std_pa": 3346.441,
+          "t_s": 0.09
+        },
+        {
+          "all_max_pa": 46095.64,
+          "all_min_pa": -42651.45,
+          "sump_mean_pa": 3729.629,
+          "sump_std_pa": 2103.292,
+          "t_s": 0.095005
+        },
+        {
+          "all_max_pa": 38792.89,
+          "all_min_pa": -63981.95,
+          "sump_mean_pa": -4641.874,
+          "sump_std_pa": 2204.008,
+          "t_s": 0.100009
+        },
+        {
+          "all_max_pa": 52773.83,
+          "all_min_pa": -31884.83,
+          "sump_mean_pa": 6571.763,
+          "sump_std_pa": 5111.074,
+          "t_s": 0.105
+        },
+        {
+          "all_max_pa": 42562.84,
+          "all_min_pa": -38832.88,
+          "sump_mean_pa": -9280.976,
+          "sump_std_pa": 4744.229,
+          "t_s": 0.110005
+        },
+        {
+          "all_max_pa": 42397.91,
+          "all_min_pa": -78314.0,
+          "sump_mean_pa": 8787.168,
+          "sump_std_pa": 5446.844,
+          "t_s": 0.115009
+        },
+        {
+          "all_max_pa": 33264.54,
+          "all_min_pa": -40974.41,
+          "sump_mean_pa": -4823.455,
+          "sump_std_pa": 6677.556,
+          "t_s": 0.12
+        },
+        {
+          "all_max_pa": 44828.87,
+          "all_min_pa": -49747.59,
+          "sump_mean_pa": 5337.484,
+          "sump_std_pa": 9316.984,
+          "t_s": 0.125005
+        },
+        {
+          "all_max_pa": 51972.88,
+          "all_min_pa": -27996.83,
+          "sump_mean_pa": -141.395,
+          "sump_std_pa": 6315.537,
+          "t_s": 0.130009
+        },
+        {
+          "all_max_pa": 21962.77,
+          "all_min_pa": -36165.88,
+          "sump_mean_pa": -638.331,
+          "sump_std_pa": 2733.472,
+          "t_s": 0.135
+        },
+        {
+          "all_max_pa": 51840.22,
+          "all_min_pa": -43756.08,
+          "sump_mean_pa": 1508.011,
+          "sump_std_pa": 6608.288,
+          "t_s": 0.140005
+        },
+        {
+          "all_max_pa": 97804.05,
+          "all_min_pa": -62628.17,
+          "sump_mean_pa": -2098.433,
+          "sump_std_pa": 5592.328,
+          "t_s": 0.145009
+        },
+        {
+          "all_max_pa": 38755.94,
+          "all_min_pa": -45193.09,
+          "sump_mean_pa": 2843.255,
+          "sump_std_pa": 8003.899,
+          "t_s": 0.15
+        }
+      ],
+      "sump_10_50ms_mean_pa": -3.55,
+      "sump_10_50ms_std_pa": 1059.14,
+      "torque_nm": 0.2621,
+      "wall_time_s": 139.22
+    },
+    "splash_4mm_cure_50": {
+      "bath_spread_last_pct": 0.026,
+      "bath_spread_worst_pct": 0.057,
+      "clumps_last_pct": 0.231,
+      "clumps_mean_pct": 0.233,
+      "device_memory_mib": 194.0,
+      "excluded_runaways": 0,
+      "gate_pass": false,
+      "guard_ever_put_back": 1163,
+      "guard_ever_put_back_pct": 2.802,
+      "guard_uses_by_group": [
+        22479,
+        75327,
+        242
+      ],
+      "guard_uses_per_step_pct": 0.02147,
+      "guard_uses_total": 98048,
+      "pressure_series": [
+        {
+          "all_max_pa": 642.46,
+          "all_min_pa": 17.36,
+          "sump_mean_pa": -34.727,
+          "sump_std_pa": 0.0,
+          "t_s": 0.0
+        },
+        {
+          "all_max_pa": 19111.51,
+          "all_min_pa": -1083.28,
+          "sump_mean_pa": -17.385,
+          "sump_std_pa": 741.442,
+          "t_s": 0.005005
+        },
+        {
+          "all_max_pa": 3113.73,
+          "all_min_pa": -2263.4,
+          "sump_mean_pa": 121.64,
+          "sump_std_pa": 550.814,
+          "t_s": 0.010009
+        },
+        {
+          "all_max_pa": 4004.73,
+          "all_min_pa": -3643.94,
+          "sump_mean_pa": -35.573,
+          "sump_std_pa": 874.565,
+          "t_s": 0.015
+        },
+        {
+          "all_max_pa": 22063.45,
+          "all_min_pa": -16454.59,
+          "sump_mean_pa": 125.039,
+          "sump_std_pa": 1521.468,
+          "t_s": 0.020005
+        },
+        {
+          "all_max_pa": 4697.97,
+          "all_min_pa": -4734.89,
+          "sump_mean_pa": 23.548,
+          "sump_std_pa": 1112.603,
+          "t_s": 0.025009
+        },
+        {
+          "all_max_pa": 7596.85,
+          "all_min_pa": -4628.7,
+          "sump_mean_pa": -211.075,
+          "sump_std_pa": 599.129,
+          "t_s": 0.03
+        },
+        {
+          "all_max_pa": 25546.41,
+          "all_min_pa": -18637.81,
+          "sump_mean_pa": -634.519,
+          "sump_std_pa": 1474.813,
+          "t_s": 0.035005
+        },
+        {
+          "all_max_pa": 7586.02,
+          "all_min_pa": -6170.68,
+          "sump_mean_pa": 59.343,
+          "sump_std_pa": 1029.223,
+          "t_s": 0.040009
+        },
+        {
+          "all_max_pa": 5621.02,
+          "all_min_pa": -3822.87,
+          "sump_mean_pa": 817.74,
+          "sump_std_pa": 754.915,
+          "t_s": 0.045
+        },
+        {
+          "all_max_pa": 27887.73,
+          "all_min_pa": -50744.2,
+          "sump_mean_pa": -737.184,
+          "sump_std_pa": 2136.284,
+          "t_s": 0.050005
+        },
+        {
+          "all_max_pa": 8147.45,
+          "all_min_pa": -9309.32,
+          "sump_mean_pa": 256.171,
+          "sump_std_pa": 1507.935,
+          "t_s": 0.055009
+        },
+        {
+          "all_max_pa": 4909.28,
+          "all_min_pa": -4755.23,
+          "sump_mean_pa": 301.438,
+          "sump_std_pa": 855.107,
+          "t_s": 0.06
+        },
+        {
+          "all_max_pa": 27828.33,
+          "all_min_pa": -39083.33,
+          "sump_mean_pa": -393.342,
+          "sump_std_pa": 1681.602,
+          "t_s": 0.065005
+        },
+        {
+          "all_max_pa": 8055.4,
+          "all_min_pa": -4965.48,
+          "sump_mean_pa": 207.88,
+          "sump_std_pa": 1801.83,
+          "t_s": 0.070009
+        },
+        {
+          "all_max_pa": 4808.79,
+          "all_min_pa": -7677.79,
+          "sump_mean_pa": 128.102,
+          "sump_std_pa": 910.569,
+          "t_s": 0.075
+        },
+        {
+          "all_max_pa": 22650.83,
+          "all_min_pa": -48376.63,
+          "sump_mean_pa": -245.332,
+          "sump_std_pa": 1334.955,
+          "t_s": 0.080005
+        },
+        {
+          "all_max_pa": 7610.18,
+          "all_min_pa": -5342.37,
+          "sump_mean_pa": 153.93,
+          "sump_std_pa": 1255.042,
+          "t_s": 0.085009
+        },
+        {
+          "all_max_pa": 4831.77,
+          "all_min_pa": -9715.71,
+          "sump_mean_pa": 525.768,
+          "sump_std_pa": 965.88,
+          "t_s": 0.09
+        },
+        {
+          "all_max_pa": 30297.49,
+          "all_min_pa": -46801.94,
+          "sump_mean_pa": -438.231,
+          "sump_std_pa": 2062.555,
+          "t_s": 0.095005
+        },
+        {
+          "all_max_pa": 12708.99,
+          "all_min_pa": -20352.35,
+          "sump_mean_pa": 128.794,
+          "sump_std_pa": 1258.041,
+          "t_s": 0.100009
+        },
+        {
+          "all_max_pa": 5115.82,
+          "all_min_pa": -12318.86,
+          "sump_mean_pa": 17.707,
+          "sump_std_pa": 715.173,
+          "t_s": 0.105
+        },
+        {
+          "all_max_pa": 28578.61,
+          "all_min_pa": -50339.46,
+          "sump_mean_pa": -269.344,
+          "sump_std_pa": 1451.915,
+          "t_s": 0.110005
+        },
+        {
+          "all_max_pa": 8913.96,
+          "all_min_pa": -8217.11,
+          "sump_mean_pa": 84.058,
+          "sump_std_pa": 744.131,
+          "t_s": 0.115009
+        },
+        {
+          "all_max_pa": 7671.91,
+          "all_min_pa": -54667.69,
+          "sump_mean_pa": 276.671,
+          "sump_std_pa": 870.174,
+          "t_s": 0.12
+        },
+        {
+          "all_max_pa": 31005.57,
+          "all_min_pa": -49894.13,
+          "sump_mean_pa": -428.772,
+          "sump_std_pa": 1289.705,
+          "t_s": 0.125005
+        },
+        {
+          "all_max_pa": 22593.29,
+          "all_min_pa": -14270.13,
+          "sump_mean_pa": 201.52,
+          "sump_std_pa": 1030.327,
+          "t_s": 0.130009
+        },
+        {
+          "all_max_pa": 7798.85,
+          "all_min_pa": -30948.5,
+          "sump_mean_pa": 522.157,
+          "sump_std_pa": 962.359,
+          "t_s": 0.135
+        },
+        {
+          "all_max_pa": 34267.02,
+          "all_min_pa": -43405.01,
+          "sump_mean_pa": -393.806,
+          "sump_std_pa": 1670.045,
+          "t_s": 0.140005
+        },
+        {
+          "all_max_pa": 31662.12,
+          "all_min_pa": -16476.12,
+          "sump_mean_pa": 201.982,
+          "sump_std_pa": 1025.606,
+          "t_s": 0.145009
+        },
+        {
+          "all_max_pa": 35290.71,
+          "all_min_pa": -15341.41,
+          "sump_mean_pa": 270.771,
+          "sump_std_pa": 692.564,
+          "t_s": 0.15
+        }
+      ],
+      "sump_10_50ms_mean_pa": 32.78,
+      "sump_10_50ms_std_pa": 1113.83,
+      "torque_nm": 0.2115,
+      "wall_time_s": 136.147
+    },
+    "still_4mm_lat_two_sided_20": {
+      "device_memory_mib": 162.0,
+      "excluded_runaways": 0,
+      "gate_pass": false,
+      "guard_ever_put_back": 1167,
+      "guard_ever_put_back_pct": 2.411,
+      "guard_uses_by_group": [
+        72627,
+        0
+      ],
+      "guard_uses_per_step_pct": 0.04091,
+      "guard_uses_total": 72627,
+      "pressure_series": [
+        {
+          "all_max_pa": 642.46,
+          "all_min_pa": 17.36,
+          "sump_mean_pa": -34.727,
+          "sump_std_pa": 0.0,
+          "t_s": 0.0
+        },
+        {
+          "all_max_pa": 1148.67,
+          "all_min_pa": -1041.28,
+          "sump_mean_pa": 11.67,
+          "sump_std_pa": 41.006,
+          "t_s": 0.005004
+        },
+        {
+          "all_max_pa": 6530.75,
+          "all_min_pa": -23015.22,
+          "sump_mean_pa": 120.568,
+          "sump_std_pa": 254.82,
+          "t_s": 0.010008
+        },
+        {
+          "all_max_pa": 150191.97,
+          "all_min_pa": -76866.86,
+          "sump_mean_pa": 475.473,
+          "sump_std_pa": 3333.299,
+          "t_s": 0.015012
+        },
+        {
+          "all_max_pa": 15694.38,
+          "all_min_pa": -20584.95,
+          "sump_mean_pa": -578.03,
+          "sump_std_pa": 2050.647,
+          "t_s": 0.020003
+        },
+        {
+          "all_max_pa": 34075.23,
+          "all_min_pa": -30972.12,
+          "sump_mean_pa": 238.794,
+          "sump_std_pa": 1318.521,
+          "t_s": 0.025007
+        },
+        {
+          "all_max_pa": 185918.94,
+          "all_min_pa": -77814.66,
+          "sump_mean_pa": 126.044,
+          "sump_std_pa": 6074.369,
+          "t_s": 0.030011
+        },
+        {
+          "all_max_pa": 15538.17,
+          "all_min_pa": -20682.73,
+          "sump_mean_pa": -839.929,
+          "sump_std_pa": 939.565,
+          "t_s": 0.035001
+        },
+        {
+          "all_max_pa": 30145.51,
+          "all_min_pa": -25678.76,
+          "sump_mean_pa": 683.026,
+          "sump_std_pa": 502.243,
+          "t_s": 0.040005
+        },
+        {
+          "all_max_pa": 114532.2,
+          "all_min_pa": -81815.3,
+          "sump_mean_pa": -727.379,
+          "sump_std_pa": 2397.258,
+          "t_s": 0.04501
+        },
+        {
+          "all_max_pa": 14999.32,
+          "all_min_pa": -20660.07,
+          "sump_mean_pa": 781.524,
+          "sump_std_pa": 487.222,
+          "t_s": 0.05
+        }
+      ],
+      "sump_10_50ms_mean_pa": 32.03,
+      "sump_10_50ms_std_pa": 2666.76,
+      "wall_time_s": 43.101
+    }
+  },
+  "stage1_all_pass": false,
+  "stage1_gates": {
+    "jet_guard_exact": true,
+    "replay_high_095s_exact": false,
+    "ring_2mm_cure": true,
+    "splash_4mm_cure_any": false,
+    "still_4mm_lat_two_sided_20": false
+  },
+  "stage2_skip_reason": "Stopped before Stage 2 per RULES.md hard gate: still_4mm_lat_two_sided_20 (sump scatter 2666.8 Pa >= 100 Pa, 72627 housing guard uses), splash_4mm_cure_20/50 (sump scatter 1059.1 / 1113.8 Pa >= 150 Pa), and replay_high_095s_exact (9121 tank guard uses = -40.5%, did not reach <= 4600 / -70%).",
+  "stage2_skipped": true,
+  "total_active_gpu_time_h": 0.8839,
+  "total_active_gpu_time_s": 3182.03
+}
