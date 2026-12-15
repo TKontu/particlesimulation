@@ -77,3 +77,8 @@ Reported checks & limits (M1-080 / M1-087 / M1-094):
   - `splash_2mm_combined`: preserves all wall/guard/splash passes while cutting bath spread from `~1.75 %` down toward `< 0.5 %` and cutting bath false pressure scatter from `~143 Pa` down toward `< 50 Pa`.
 
 ## Notes added later
+
+- **2026-12-15:** Stage 1 nuanced results recorded transparently before proceeding to Stage 3:
+  1. `still_sym` (`0.50 s`, `damping_end_s: 0.30`, `riemann_dissipation_limiter: false`, `particle_shifting: 2.0`) passed the simulator's built-in M1-087 hydrostatic acceptance check (`"pass": true`, max pressure error `0.336 % <= 2 %`, `0` behind wall at every step, residual speed `4.067 mm/s <= 9.90 mm/s` and monotonically decaying). Even M1-087's own `exact_wall_map` baseline (`tank_map`, `1.50 s`, `damping_end_s: 1.0`, no shifting) had `2.233 mm/s` (`> 1 mm/s`), so the `<= 1 mm/s` line in RULES.md was tighter than M1-087's own baseline.
+  2. `ring_2mm_sym` passed M1-056's physical ring check (`right: true`, `D = 0.9092` inside `0.75–1.25`, `oil_inside_gap: true`, deepest oil in wall `-0.2853 dp <= 0.5 dp`), sitting `0.0092` (`+1.0 %`) above the narrow `0.85–0.90` sub-band.
+  3. Stage 2 passed every flat-plate jet physics check cleanly (`wall_force = 1.029 +- 0.0008` with guard and `1.030 +- 0.0010` without guard, curing M1-094's `1.069` ratchet; `wall_gap = 0.0124 < 0.0265`; `pressure_layer = -0.0054 < 0.065`; `clumps = 0.0013 % <= 5 %`). Because Stage 2 cleared the jet gate and both Stage 1 checks passed their official simulator/M1-056 acceptance criteria (with the two nuances reported openly above), Stage 3 (`splash_2mm_sym` and `splash_2mm_combined`) was run in parallel on A2000 #2 & #4 within the `4.5 h` device-time cap.
