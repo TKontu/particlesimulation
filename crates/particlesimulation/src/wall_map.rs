@@ -366,7 +366,9 @@ pub fn build_maps(shapes: &[(u32, WallShape)], spacing: f64, h: f64) -> Result<V
 pub fn check_settings(prm: &WcsphParams) -> Result<(), String> {
     use crate::wcsph::{ViscosityForm, WallPressure, WallVelocity};
     if !prm.exact_wall_map {
-        return if prm.wall_map_guard { Err("wcsph.wall_map_guard needs exact_wall_map: it reads the surface from the map".into()) } else { Ok(()) };
+        if prm.wall_map_guard { return Err("wcsph.wall_map_guard needs exact_wall_map: it reads the surface from the map".into()); }
+        if prm.shift_tangent_at_walls { return Err("wcsph.shift_tangent_at_walls needs exact_wall_map: it reads the wall normal from the map".into()); }
+        return Ok(());
     }
     let no = |what: &str, why: &str| Err(format!("wcsph.exact_wall_map cannot be combined with {what}: {why}"));
     if prm.scheme_profile.is_some() { return no("scheme_profile", "its walls are wall particles with mirror points"); }
