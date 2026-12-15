@@ -66,6 +66,31 @@ fn host_sum_is_rest_on_the_lattice_and_at_a_surface_and_higher_where_crowded() {
     assert_eq!(oracle(&[sunk[low]], &[], M), [RHO0]);
 }
 
+#[test]
+fn host_two_sided_reset_controls_and_oracle() {
+    let d = WcsphParams::default();
+    assert!(!d.density_reset_two_sided);
+    assert!(serde_json::to_value(&d).unwrap().get("density_reset_two_sided").is_none());
+    let bad: WcsphParams = serde_json::from_str(r#"{"density_reset_two_sided": true}"#).unwrap();
+    assert!(validate_run_controls(&bad).unwrap_err().contains("density_reset_interval_steps"));
+    let ok: WcsphParams = serde_json::from_str(r#"{"density_reset_interval_steps": 10, "density_reset_two_sided": true}"#).unwrap();
+    validate_run_controls(&ok).unwrap();
+    assert_eq!(serde_json::to_value(&ok).unwrap()["density_reset_two_sided"], true);
+
+    let c0 = 100.0;
+    // Inside Marrone 2h band: always one-sided max(rho0, rho0 * S).
+    assert_eq!(reset_density_two_sided(0.85, true, RHO0, c0, None), RHO0);
+    assert_eq!(reset_density_two_sided(0.85, true, RHO0, c0, Some(-1e5)), RHO0);
+    assert!((reset_density_two_sided(1.03, true, RHO0, c0, None) - 1.03 * RHO0).abs() < 1e-12);
+    // Outside 2h band (interior): two-sided rho0 * S, clamped at tensile_pressure_floor_pa when set.
+    assert!((reset_density_two_sided(0.85, false, RHO0, c0, None) - 0.85 * RHO0).abs() < 1e-12);
+    assert!((reset_density_two_sided(0.995, false, RHO0, c0, Some(-1e5)) - 0.995 * RHO0).abs() < 1e-12);
+    let floor_rho = eos_density(-1e5, RHO0, c0);
+    assert!((reset_density_two_sided(0.85, false, RHO0, c0, Some(-1e5)) - floor_rho).abs() < 1e-12);
+    assert_eq!(reset_density_two_sided(0.85, false, RHO0, c0, Some(0.0)), RHO0);
+    assert!((reset_density_two_sided(1.03, false, RHO0, c0, Some(-1e5)) - 1.03 * RHO0).abs() < 1e-12);
+}
+
 #[cfg(feature = "gpu")]
 mod gpu {
     use super::*;
@@ -154,5 +179,84 @@ mod gpu {
                 if k % 3 == 0 { assert!(apart(&start, &before.rho) > 1e-5, "step {k}: the reset must matter"); }
             }
         } }
+    }
+
+    fn sub(a: &[f64; 3], b: &[f64; 3]) -> [f64; 3] { std::array::from_fn(|k| a[k] - b[k]) }
+    fn far(a: &[f64; 3], b: &[f64; 3]) -> f64 { sub(a, b).iter().map(|v| v * v).sum::<f64>().sqrt() }
+
+    /// Host oracle for Marrone-gated two-sided reset (M1-096).
+    fn oracle_two_sided(fluid: &[[f64; 3]], rho_in: &[f64], walls: &[[f64; 3]], mass: f64, floor: Option<f64>) -> (Vec<bool>, Vec<f64>) {
+        let surf: Vec<bool> = (0..fluid.len()).map(|i| {
+            let oil = (0..fluid.len()).filter(|&j| j != i).map(|j| (sub(&fluid[j], &fluid[i]), mass / rho_in[j]));
+            surface_test(&oil.chain(walls.iter().map(|w| (sub(w, &fluid[i]), DP.powi(3)))).collect::<Vec<_>>(), H, DP).1
+        }).collect();
+        let band: Vec<bool> = (0..fluid.len()).map(|i| {
+            surf[i] || (0..fluid.len()).any(|j| surf[j] && far(&fluid[i], &fluid[j]) < 2.0 * H * (1.0 - 1e-9))
+        }).collect();
+        let out = (0..fluid.len()).map(|i| {
+            let f: Vec<f64> = (0..fluid.len()).filter(|&j| j != i).map(|j| far(&fluid[i], &fluid[j])).collect();
+            let w: Vec<f64> = walls.iter().map(|x| far(&fluid[i], x)).collect();
+            let s = kernel_sum_over_rest(&f, &w, mass, DP.powi(3), H, RHO0);
+            reset_density_two_sided(s, band[i], RHO0, C0, floor)
+        }).collect();
+        (band, out)
+    }
+
+    /// M1-096: Marrone-gated two-sided reset matches host oracle in f64 and f32, with and without tensile floor.
+    #[test]
+    fn gpu_two_sided_reset_agrees_with_host() {
+        let gpu = Gpu::new(0).unwrap();
+        let (fluid, walls) = basin();
+        let fluid = stirred(fluid);
+        let rho_in = vec![RHO0; fluid.len()];
+        for precision in BOTH {
+            for floor in [None, Some(-1e5), Some(0.0)] {
+                let (band, want) = oracle_two_sided(&fluid, &rho_in, &walls, M, floor);
+                let in_band_n = band.iter().filter(|&&b| b).count();
+                let interior_thin = band.iter().zip(&want).filter(|&(&b, &r)| !b && r < RHO0 - 1e-6).count();
+                assert!(in_band_n > 50, "must have surface-band particles: {in_band_n}");
+                if floor != Some(0.0) {
+                    assert!(interior_thin > 10, "must have thin interior particles reset below rho0: {interior_thin}");
+                }
+                let prm = WcsphParams { density_reset_two_sided: true, tensile_pressure_floor_pa: floor, ..params(precision, 1) };
+                let mut s = solver(&gpu, &fluid, &rho_in, &walls, vec![0; walls.len()], &[], M, prm);
+                let got = s.density_reset_preview(&gpu).unwrap();
+                let e = apart(&got, &want);
+                eprintln!("two_sided {precision:?}, floor {floor:?}: off by {e:.1e} (band {in_band_n}, thin {interior_thin})");
+                assert!(e < tolerance(precision), "{precision:?}, floor {floor:?}: {e:e}");
+                // Surface-band particles never drop below rho0.
+                for (i, (&b, &r)) in band.iter().zip(&got).enumerate() {
+                    if b { assert!(r >= RHO0, "{precision:?} surface-band particle {i} dropped to {r}"); }
+                }
+            }
+        }
+    }
+
+    /// M1-096: Marrone-gated two-sided reset works with exact_wall_map (no wall particles) in f64 and f32.
+    #[test]
+    fn gpu_two_sided_reset_with_exact_wall_map() {
+        use particlesimulation::wall_map::{build_maps, WallShape};
+        let gpu = Gpu::new(0).unwrap();
+        // 2 % stretched basin inside a matching open-top box: interior particles are ~6 % thin (S ~ 0.94).
+        let scale = 1.02;
+        let fluid: Vec<[f64; 3]> = basin().0.into_iter().map(|p| p.map(|c| c * scale)).collect();
+        let rho_in = vec![RHO0; fluid.len()];
+        let shape = WallShape::Outside { lo: [0.0, 0.0, 0.0], hi: [7.0 * scale * DP, f64::INFINITY, 7.0 * scale * DP] };
+        let maps = build_maps(&[(0, shape)], DP, H).unwrap();
+        let d = Derived { h_m: H, support_m: 2.0 * H, c0_m_s: C0, particle_mass_kg: M, wall_volume_m3: DP.powi(3), dt_s: DT, dt_acoustic_s: DT, dt_viscous_s: f64::INFINITY,
+            dt_body_force_s: 1.0, steps: 1_000_000, depth_m: 0.03, pressure_scale_pa: 1.0, residual_velocity_threshold_m_s: 0.0 };
+        for precision in BOTH {
+            let prm = WcsphParams { exact_wall_map: true, density_reset_two_sided: true, tensile_pressure_floor_pa: Some(-1e5), ..params(precision, 1) };
+            let mut s = Solver::from_particles_with_maps(&gpu, &fluid, &rho_in, &[], &WallGeometry::default(),
+                Domain { min: [-0.02; 3], max: [0.06; 3] }, 0.0, &[], RHO0, d.clone(), prm, maps.clone()).unwrap();
+            let got = s.density_reset_preview(&gpu).unwrap();
+            let floor_rho = eos_density(-1e5, RHO0, C0);
+            let thin_interior = got.iter().enumerate().filter(|&(i, &r)| fluid[i][1] < 3.0 * scale * DP && r < RHO0 - 1e-3).count();
+            let top_below = got.iter().enumerate().filter(|&(i, &r)| fluid[i][1] > 5.0 * scale * DP && r < RHO0 - 1e-12).count();
+            eprintln!("exact_wall_map {precision:?}: thin_interior={thin_interior}, top_below={top_below}");
+            assert!(thin_interior > 50, "{precision:?}: exact_wall_map interior thin particles must reset below rho0 (got {thin_interior})");
+            assert_eq!(top_below, 0, "{precision:?}: top free-surface band must stay >= rho0");
+            assert!(got.iter().all(|&r| r >= floor_rho - 1e-12), "{precision:?}: must respect tensile floor");
+        }
     }
 }

@@ -139,6 +139,14 @@ pub struct WcsphParams {
     /// 0 (default) is off and keeps every earlier case unchanged. Remove the option, or make it the default, when a recorded scheme
     /// decision (M1-032) settles the density treatment; remove it too if M1-035 runs on another rule.
     pub density_reset_interval_steps: u32,
+    /// Marrone-gated two-sided density reset (M1-096): when `density_reset_interval_steps > 0`, particles outside the
+    /// Marrone et al. (2010) `2h` free-surface band reset to `rho0 * S` (clamped below at `eos_density(tensile_pressure_floor_pa, rho0, c0)`
+    /// when `tensile_pressure_floor_pa` is set), while particles inside the `2h` band keep one-sided `max(rho0 * S, rho0)`.
+    /// Default `false` leaves all existing runs bit-identical. Refused when `density_reset_interval_steps == 0`.
+    /// Production callers: [`Solver::launch_density_reset`], [`validate_run_controls`].
+    /// Lifecycle: remove or promote when M1-035 settles the scheme in M1-032.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub density_reset_two_sided: bool,
     /// No suction only where there is little liquid (M1-068): the two floors at 0, [`Self::wall_pressure_non_negative`] and
     /// [`Self::tensile_pressure_floor_pa`], act only on liquid particles whose kernel sum over its value on a full lattice, walls included
     /// ([`kernel_sum_over_rest`], `ps_kernel_sum`), is below this value; found anew in every step. A wall pair goes by its liquid particle.
@@ -590,6 +598,7 @@ impl Default for WcsphParams {
             wall_density_prescribed_velocity: false,
             density_rate_from_new_velocity: false,
             density_reset_interval_steps: 0,
+            density_reset_two_sided: false,
             no_suction_below_kernel_sum: 0.0,
             wall_density_ghost_within_spacings: 0.0,
             wall_dissipation_normal_only: false,
@@ -676,6 +685,22 @@ pub fn kernel_sum_over_rest(fluid: &[f64], walls: &[f64], mass: f64, v_wall: f64
 /// Density of one liquid particle after a reset (host oracle of `ps_density_reset`, M1-064): max(rho0, rho0 times [`kernel_sum_over_rest`]).
 pub fn reset_density(fluid: &[f64], walls: &[f64], mass: f64, v_wall: f64, h: f64, rho0: f64) -> f64 {
     (rho0 * kernel_sum_over_rest(fluid, walls, mass, v_wall, h, rho0)).max(rho0)
+}
+
+/// Density of one liquid particle after a Marrone-gated two-sided reset (host oracle of `ps_density_reset_two_sided`, M1-096):
+/// inside the Marrone `2h` free-surface band keeps one-sided `max(rho0, rho0 * s)`; outside it uses two-sided `rho0 * s`,
+/// clamped below at `eos_density(floor, rho0, c0)` when `tensile_pressure_floor_pa` is set.
+/// Production caller: host/GPU parity oracle for [`Solver::launch_density_reset`] (`tests/density_reset.rs`).
+pub fn reset_density_two_sided(s: f64, in_surface_band: bool, rho0: f64, c0: f64, tensile_pressure_floor_pa: Option<f64>) -> f64 {
+    let raw = rho0 * s;
+    if in_surface_band {
+        raw.max(rho0)
+    } else {
+        match tensile_pressure_floor_pa {
+            Some(floor) => raw.max(eos_density(floor, rho0, c0)),
+            None => raw,
+        }
+    }
 }
 
 /// Whether the step after `steps_done` steps starts with a density reset. It depends on the step count alone, so a run continued from
@@ -900,6 +925,9 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     if near > 0.0 && !prm.wall_density_prescribed_velocity {
         return Err("wcsph.wall_density_ghost_within_spacings needs wall_density_prescribed_velocity (without it every wall pair already uses the ghost velocity)".into());
     }
+    if prm.density_reset_two_sided && prm.density_reset_interval_steps == 0 {
+        return Err("wcsph.density_reset_two_sided needs density_reset_interval_steps > 0".into());
+    }
     if let Some(f) = prm.tensile_pressure_floor_pa {
         if !(f.is_finite() && f <= 0.0) { return Err(format!("wcsph.tensile_pressure_floor_pa must be finite and <= 0 (got {f})")); }
     }
@@ -1047,14 +1075,16 @@ pub struct Solver {
     f_kick: CudaFunction,
     f_no_pen: CudaFunction,
     f_reset: CudaFunction,
+    f_reset_two_sided: CudaFunction,
     f_sum: CudaFunction,
     /// Kernel sum over rest of each liquid particle, from the positions at the start of the step (M1-068; one entry if the option is off).
     ksum: CudaSlice<f64>,
-    /// M1-078: surface particles and particles on the p_j - p_i form, found anew in every step (one entry each if the option is off); sums of the last load step.
+    /// M1-078 / M1-096: surface particles and particles on the p_j - p_i form (one entry each if the options are off); sums of the last load step.
     surface: CudaSlice<u32>,
     switched: CudaSlice<u32>,
     tension: CudaSlice<f64>,
     f_surface: CudaFunction,
+    f_surface_map: CudaFunction,
     f_switch: CudaFunction,
     f_int: CudaFunction,
     f_kin: CudaFunction,
@@ -1156,8 +1186,11 @@ struct DeviceMaps {
     data: Vec<CudaSlice<f32>>,
     /// S and G of all bodies at the liquid, 4 rows (one entry if no option reads them).
     sums: CudaSlice<f64>,
+    /// G (3) and R T R^T (6) of all bodies at the liquid, 9 rows (one entry unless density_reset_two_sided).
+    surface_sums: CudaSlice<f64>,
     f_rates: CudaFunction,
     f_sums: CudaFunction,
+    f_surface_sums: CudaFunction,
     f_kernel_sum: CudaFunction,
     guard: Option<MapGuard>,
 }
@@ -1178,8 +1211,11 @@ impl DeviceMaps {
         let data = maps.iter_mut().map(|m| { let d = s.clone_htod(&m.data); m.data = Vec::new(); d }).collect::<Result<_, _>>()?;
         let sums = prm.particle_shifting > 0.0 || prm.density_reset_interval_steps > 0 || prm.no_suction_below_kernel_sum > 0.0;
         Ok(Self { maps, data, sums: s.alloc_zeros(if sums { 4 * nf } else { 1 })?,
+            surface_sums: s.alloc_zeros(if prm.density_reset_two_sided { 9 * nf } else { 1 })?,
             f_rates: module.load_function(match prm.precision { Precision::F64 => "ps_wall_map_rates", Precision::F32 => "ps_wall_map_rates_f32" })?,
-            f_sums: module.load_function("ps_wall_map_sums")?, f_kernel_sum: module.load_function("ps_wall_map_kernel_sum")?,
+            f_sums: module.load_function("ps_wall_map_sums")?,
+            f_surface_sums: module.load_function("ps_wall_map_surface_sums")?,
+            f_kernel_sum: module.load_function("ps_wall_map_kernel_sum")?,
             guard: if prm.wall_map_guard {
                 Some(MapGuard { f: module.load_function("ps_wall_map_guard")?, totals: s.alloc_zeros(9 * groups)?, now: s.alloc_zeros(6 * groups)?, touched: s.alloc_zeros(nf)? })
             } else { None } })
@@ -1360,6 +1396,7 @@ impl Solver {
         let form = if prm.scheme_profile.is_some() { "_profile" } else { "" }; // M1-074
         let rates_name = |f: &str| format!("{f}{}{f32}", if prm.tension_control { "_tension" } else { form }); // M1-078
         let flags = if prm.tension_control { nf } else { 1 };
+        let surf_flags = if prm.tension_control || prm.density_reset_two_sided { nf } else { 1 };
         let rho = if !fluid.is_empty() { s.clone_htod(rho_init)? } else { s.alloc_zeros(1)? };
         let col = |k: usize| -> Vec<f64> { if walls.is_empty() { vec![0.0] } else { walls.iter().map(|p| p[k]).collect() } };
         let grp: Vec<u32> = if groups.is_empty() { vec![0] } else { groups.to_vec() };
@@ -1391,10 +1428,12 @@ impl Solver {
             f_no_pen: module.load_function("ps_wall_no_penetration")?,
             f_kick: module.load_function("ps_wcsph_kick")?,
             f_reset: module.load_function(match prm.precision { Precision::F64 => "ps_density_reset", Precision::F32 => "ps_density_reset_f32" })?,
+            f_reset_two_sided: module.load_function("ps_density_reset_two_sided")?,
             f_sum: module.load_function(match prm.precision { Precision::F64 => "ps_kernel_sum", Precision::F32 => "ps_kernel_sum_f32" })?,
-            ksum: s.alloc_zeros(if prm.no_suction_below_kernel_sum > 0.0 || (prm.exact_wall_map && prm.density_reset_interval_steps > 0) { nf } else { 1 })?,
-            surface: s.alloc_zeros(flags)?, switched: s.alloc_zeros(flags)?, tension: s.alloc_zeros(TENSION_SUMS)?,
+            ksum: s.alloc_zeros(if prm.no_suction_below_kernel_sum > 0.0 || prm.density_reset_two_sided || (prm.exact_wall_map && prm.density_reset_interval_steps > 0) { nf } else { 1 })?,
+            surface: s.alloc_zeros(surf_flags)?, switched: s.alloc_zeros(flags)?, tension: s.alloc_zeros(TENSION_SUMS)?,
             f_surface: module.load_function(&format!("ps_surface_flags{f32}"))?,
+            f_surface_map: module.load_function(&format!("ps_surface_flags_map{f32}"))?,
             f_switch: module.load_function("ps_tension_switch")?,
             f_int: module.load_function("ps_wcsph_integrate")?,
             f_kin: module.load_function("ps_wall_kinematics")?,
@@ -1904,8 +1943,78 @@ impl Solver {
         Ok(())
     }
 
-    /// Density reset of the active liquid from the current positions and neighbour lists, in place (`ps_density_reset`, M1-064).
-    fn launch_density_reset(&mut self, gpu: &Gpu) -> Result<(), DynErr> { self.launch_lattice_sum(gpu, true) }
+    /// G (3) and global-frame R T R^T (6) of all wall maps at the current positions (`ps_wall_map_surface_sums`, M1-096).
+    fn launch_map_surface_sums(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        let Some(mut m) = self.wall_maps.take() else { return Ok(()) };
+        gpu.stream.memset_zeros(&mut m.surface_sums)?;
+        let (n, p) = (self.n_fluid, &self.particles);
+        for (map, data) in m.maps.iter().zip(&m.data) {
+            let (r, o, _) = self.map_pose(map.group);
+            // SAFETY: argument order/types match ps_wall_map_surface_sums; caller runs only when density_reset_two_sided sizes surface_sums to 9 n_fluid.
+            unsafe {
+                let mut b = gpu.stream.launch_builder(&m.f_surface_sums);
+                b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.removed).arg(&n)
+                    .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
+                for v in r.iter().flatten() { b.arg(v); }
+                b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&mut m.surface_sums);
+                b.launch(cfg(n))?;
+            }
+        }
+        self.wall_maps = Some(m);
+        Ok(())
+    }
+
+    /// Density reset of the active liquid from the current positions and neighbour lists, in place (`ps_density_reset`, M1-064;
+    /// Marrone-gated two-sided form `ps_density_reset_two_sided`, M1-096).
+    fn launch_density_reset(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        if !self.prm.density_reset_two_sided {
+            return self.launch_lattice_sum(gpu, true);
+        }
+        // 1. Kernel sum over rest S into ksum (fluid + wall particles or exact_wall_map).
+        self.launch_lattice_sum(gpu, false)?;
+        // 2. Marrone et al. (2010) free-surface flags into self.surface.
+        let n = self.n_fluid;
+        let (h, m, vw) = (self.d.h_m, self.d.particle_mass_kg, self.d.wall_volume_m3);
+        let (alpha, scan) = (wendland_alpha(h), SURFACE_SCAN * vw.cbrt());
+        let max_nb = self.search.max_neighbours;
+        let pooled: i32 = self.search.pool_entries().is_some().into();
+        if self.wall_maps.is_some() {
+            self.launch_map_surface_sums(gpu)?;
+            let maps = self.wall_maps.as_ref().expect("wall maps");
+            let p = &self.particles;
+            // SAFETY: argument order/types match ps_surface_flags_map; rho, removed, surface hold n_fluid entries, surface_sums 9 n_fluid.
+            unsafe {
+                let mut b = gpu.stream.launch_builder(&self.f_surface_map);
+                b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.rho).arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb)
+                    .arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&self.period_z).arg(&SURFACE_LAMBDA_LO).arg(&SURFACE_LAMBDA_HI).arg(&scan).arg(&self.removed).arg(&mut self.surface)
+                    .arg(&maps.surface_sums);
+                b.launch(cfg(n))?;
+            }
+        } else {
+            let p = &self.particles;
+            // SAFETY: argument order/types match ps_surface_flags; rho, removed, surface hold n_fluid entries, positions and lists cover fluid + wall ids.
+            unsafe {
+                let mut b = gpu.stream.launch_builder(&self.f_surface);
+                b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.rho).arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb)
+                    .arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&self.period_z).arg(&SURFACE_LAMBDA_LO).arg(&SURFACE_LAMBDA_HI).arg(&scan).arg(&self.removed).arg(&mut self.surface);
+                b.launch(cfg(n))?;
+            }
+        }
+        // 3. Two-sided reset outside the Marrone 2h band (clamped at tensile_pressure_floor_pa when set), one-sided inside.
+        let rho_min = match self.prm.tensile_pressure_floor_pa {
+            Some(floor) => eos_density(floor, self.rho0, self.d.c0_m_s),
+            None => 0.0,
+        };
+        let p = &self.particles;
+        // SAFETY: argument order/types match ps_density_reset_two_sided; removed, surface, ksum and rho hold n_fluid entries.
+        unsafe {
+            let mut b = gpu.stream.launch_builder(&self.f_reset_two_sided);
+            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb)
+                .arg(&h).arg(&self.period_z).arg(&self.rho0).arg(&rho_min).arg(&self.removed).arg(&self.surface).arg(&self.ksum).arg(&mut self.rho);
+            b.launch(cfg(n))?;
+        }
+        Ok(())
+    }
 
     /// Kernel sums of the active liquid from the current positions and neighbour lists into `ksum` (`ps_kernel_sum`, M1-068; no launch
     /// if `no_suction_below_kernel_sum` is off).

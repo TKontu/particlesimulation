@@ -893,7 +893,7 @@ __device__ __forceinline__ bool above(const R m[6], R t) {  // m: xx xy xz yy yz
     double wall_volume, double period_z, double lambda_lo, double lambda_hi, double scan, const unsigned int *removed, unsigned int *surface
 #define PS_SURFACE_ARGS x, y, z, rho, n_fluid, counts, list, offsets, pooled, max_nb, h_d, alpha_d, mass, wall_volume, period_z, lambda_lo, lambda_hi, scan, removed, surface
 template <typename R>
-__device__ __forceinline__ void surface_flag_impl(PS_SURFACE_PARAMS) {
+__device__ __forceinline__ void surface_flag_impl(PS_SURFACE_PARAMS, const double *wall_surface) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid) return;
     surface[i] = 0;
@@ -907,6 +907,7 @@ __device__ __forceinline__ void surface_flag_impl(PS_SURFACE_PARAMS) {
     for (int pass = 0; pass < 2; ++pass) {  // 0: the sums, 1: the scan along the normal
         for (unsigned int k = 0; k < c; ++k) {
             const unsigned int j = ids[k];
+            if (j < n_fluid && removed[j]) continue;
             double dzd = z[j] - zi;
             if (period_z > 0.0) dzd -= period_z * rint(dzd / period_z);
             const R d[3] = {(R)(x[j] - xi), (R)(y[j] - yi), (R)dzd};
@@ -924,6 +925,12 @@ __device__ __forceinline__ void surface_flag_impl(PS_SURFACE_PARAMS) {
             }
         }
         if (pass) break;
+        if (wall_surface != nullptr) {
+            g[0] += (R)wall_surface[(size_t)0 * n_fluid + i];
+            g[1] += (R)wall_surface[(size_t)1 * n_fluid + i];
+            g[2] += (R)wall_surface[(size_t)2 * n_fluid + i];
+            for (int q = 0; q < 6; ++q) m[q] += (R)wall_surface[(size_t)(3 + q) * n_fluid + i];
+        }
         if (!above<R>(m, (R)lambda_lo)) break;  // too few around it for a normal
         if (above<R>(m, (R)lambda_hi)) return;
         // -adj(M) g, the direction of -M^-1 g (det M > 0 here)
@@ -936,8 +943,41 @@ __device__ __forceinline__ void surface_flag_impl(PS_SURFACE_PARAMS) {
     }
     surface[i] = 1;
 }
-extern "C" __global__ void ps_surface_flags(PS_SURFACE_PARAMS) { surface_flag_impl<double>(PS_SURFACE_ARGS); }
-extern "C" __global__ void ps_surface_flags_f32(PS_SURFACE_PARAMS) { surface_flag_impl<float>(PS_SURFACE_ARGS); }
+extern "C" __global__ void ps_surface_flags(PS_SURFACE_PARAMS) { surface_flag_impl<double>(PS_SURFACE_ARGS, nullptr); }
+extern "C" __global__ void ps_surface_flags_f32(PS_SURFACE_PARAMS) { surface_flag_impl<float>(PS_SURFACE_ARGS, nullptr); }
+extern "C" __global__ void ps_surface_flags_map(PS_SURFACE_PARAMS, const double *wall_surface) { surface_flag_impl<double>(PS_SURFACE_ARGS, wall_surface); }
+extern "C" __global__ void ps_surface_flags_map_f32(PS_SURFACE_PARAMS, const double *wall_surface) { surface_flag_impl<float>(PS_SURFACE_ARGS, wall_surface); }
+
+// Marrone-gated two-sided density reset (M1-096, opt-in wcsph.density_reset_two_sided):
+// Inside the Marrone 2h free-surface band (surface[i] != 0 or any fluid neighbour j with surface[j] != 0 within 2h),
+// keep one-sided max(rho0, rho0 * ksum[i]).
+// Outside the 2h band (interior), reset two-sided to fmax(rho_min, rho0 * ksum[i]), where rho_min = rho0 + pfloor / c0^2
+// when tensile_pressure_floor_pa is set, else 0.0 (unclamped rho0 * ksum[i]).
+extern "C" __global__ void ps_density_reset_two_sided(
+    const double *x, const double *y, const double *z, unsigned int n_fluid,
+    const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb,
+    double h, double period_z, double rho0, double rho_min, const unsigned int *removed, const unsigned int *surface,
+    const double *ksum, double *rho) {
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n_fluid || removed[i]) return;
+    bool in_band = (surface[i] != 0);
+    if (!in_band) {
+        unsigned int c = counts[i];
+        if (c > max_nb) c = max_nb;
+        const unsigned int *ids = neighbour_ids(list, offsets, pooled, max_nb, i);
+        const double xi = x[i], yi = y[i], zi = z[i];
+        const double r2_max = 4.0 * h * h;
+        for (unsigned int k = 0; k < c; ++k) {
+            const unsigned int j = ids[k];
+            if (j >= n_fluid || removed[j] || !surface[j]) continue;
+            double dx = x[j] - xi, dy = y[j] - yi, dz = z[j] - zi;
+            if (period_z > 0.0) dz -= period_z * rint(dz / period_z);
+            if (dx * dx + dy * dy + dz * dz < r2_max) { in_band = true; break; }
+        }
+    }
+    const double raw = rho0 * ksum[i];
+    rho[i] = in_band ? fmax(rho0, raw) : fmax(rho_min, raw);
+}
 
 // 1 for a particle under suction that is no surface particle and has none within 2h.
 extern "C" __global__ void ps_tension_switch(
