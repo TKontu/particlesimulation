@@ -1,0 +1,960 @@
+{
+ "note": "LLM-built (R26/A27 executor), not expert-reviewed. Rules: RULES.md. One run per spacing. No flow is compared with the measurement.",
+ "revision": "b1e3b468c7ea14359478d9ae5d1f4b26280d031c",
+ "device_time_h": 1.23,
+ "verdict": {
+  "outcome": "oil-in-walls limit missed",
+  "wall_blocker_cleared": false,
+  "guard_is_backstop": false,
+  "guard_missed": [
+   "ever_put_back",
+   "growth"
+  ],
+  "splash_required_missed": [
+   "no_oil_in_walls"
+  ],
+  "dipped_rim_met_provisional": false,
+  "m1_084_check_rc": 0,
+  "m1_084_check_output": "0 to 0.3 s: removed 1.416e-05 kg (2 particles, 4.72e-05 kg/s), collected 0.008942 kg (1263 particles, 0.02981 kg/s), removed / collected 0.001584\nnote: the case differs from the reference in wcsph.exact_wall_map, wcsph.wall_map_guard, wcsph.wall_velocity\nREMOVAL RATE: BETTER: 2 removed, the reference has 18 in the same time"
+ },
+ "limits": {
+  "splash": {
+   "filled": 0.5,
+   "torque_nm": 0.1,
+   "window_mL": 1.0,
+   "leak_spacings": 0.5,
+   "clumps": 0.05,
+   "rim_dipped": 0.5,
+   "false_mean_pa": 200.0,
+   "false_scatter_pa": 881.0,
+   "spread": 0.02
+  },
+  "runaway_share": 0.01,
+  "guard": {
+   "uses_per_step_share": 0.001,
+   "ever_put_back_share": 0.01,
+   "impulse_share": 0.01,
+   "growth_ratio": 1.2,
+   "last_50ms_share": 0.001,
+   "negligible_last_50ms": 1e-05
+  }
+ },
+ "run_4mm": {
+  "end_time_s": 0.15,
+  "stopped": null,
+  "steps_done": 11000,
+  "dt_s": 1.3636363636363637e-05,
+  "ms_per_step": 11.03,
+  "elapsed_s": 121.3,
+  "device_memory_mib": 194.0,
+  "wall_map": {
+   "bound_nodes_per_body": 20648881,
+   "bytes": 142011740,
+   "bytes_per_liquid_particle_for_sums": 32,
+   "maps": [
+    {
+     "bytes": 108063228,
+     "node_distance_m": 0.002,
+     "nodes": [
+      211,
+      147,
+      67
+     ],
+     "wall_group": 0
+    },
+    {
+     "bytes": 14188772,
+     "node_distance_m": 0.002,
+     "nodes": [
+      97,
+      97,
+      29
+     ],
+     "wall_group": 1
+    },
+    {
+     "bytes": 19759740,
+     "node_distance_m": 0.002,
+     "nodes": [
+      55,
+      147,
+      47
+     ],
+     "wall_group": 2
+    }
+   ],
+   "model": "exact-wall map (M1-080, weight M1-087), no wall particles: S, G, L, M, T and the distance to the wall read from one map per body (nodes half a spacing apart, linear interpolation, sharp wall, body's own frame); p_wall = p_i + rho (g - a_wall).(r_wall - r_i), a_wall taken at the particle, wall pressure floors act on its mean along G; dissipation once along -G/|G|, no-slip mirror friction, density rate 2 rho (u - v_w).G or half of it with wall_density_prescribed_velocity"
+  },
+  "filled": {
+   "all": 2.45,
+   "rim": 1.59,
+   "sides": 3.12
+  },
+  "filled_last": {
+   "all": 2.73,
+   "rim": 1.72,
+   "sides": 3.57
+  },
+  "parts": {
+   "mean": {
+    "rim_dipped": 0.552,
+    "rim_above": 0.297,
+    "sides_dipped": 0.405
+   },
+   "last": {
+    "rim_dipped": 0.572,
+    "rim_above": 0.342,
+    "sides_dipped": 0.426
+   },
+   "states": 21
+  },
+  "torque_nm": 0.2009,
+  "at_window_mL": 0.0,
+  "above_axis_free_mL": 13.7,
+  "fastest_oil_m_s": 7.058,
+  "in_walls": {
+   "disk": {
+    "most_particles": 52,
+    "deepest_spacings": 0.0729
+   },
+   "tank": {
+    "most_particles": 0,
+    "deepest_spacings": 0.0
+   },
+   "housing": {
+    "most_particles": 0,
+    "deepest_spacings": 0.0
+   }
+  },
+  "bath": {
+   "false_mean_pa": -14.7,
+   "false_scatter_pa": 33.3,
+   "largest_scatter_pa": 77.5,
+   "spread_worst": 0.0379,
+   "spread_last": 0.0224,
+   "first_10_to_50_ms": {
+    "false_mean_pa": -3.01,
+    "false_scatter_pa": 8.3
+   }
+  },
+  "clumps_near_the_disk": {
+   "mean": 0.001579,
+   "last": 0.001172
+  },
+  "removed_and_collected": {
+   "removed_particles": 0,
+   "collected_particles": 0,
+   "initial_particles": 41510,
+   "removed_share": 0.0,
+   "removed_percent": 0.0,
+   "removed_mL": 0.0,
+   "removed_kg": 0.0,
+   "collected_kg": 0.0,
+   "removed_over_collected": null,
+   "balance_exact": true,
+   "ledger_closes_every_step": true,
+   "end_time_s": 0.15
+  },
+  "guard": {
+   "uses": 274700,
+   "uses_per_step": 24.97,
+   "uses_per_step_share": 0.00060161,
+   "uses_per_step_percent": 0.06016,
+   "ever_put_back": 371,
+   "ever_put_back_share": 0.0089376,
+   "ever_put_back_percent": 0.8938,
+   "most_uses_of_one_particle": 3609,
+   "guard_impulse_sum_mag_n_s": 0.03438,
+   "wall_impulse_sum_mag_n_s": 3.501,
+   "impulse_share": 0.0098208,
+   "impulse_percent": 0.9821,
+   "impulse_denominator": "sum_g ||integral F_wall,g(t) dt|| over housing, disk, collector_tank",
+   "disk_only_impulse_percent": 71.15,
+   "disk_torque_impulse_percent": 1.253,
+   "impulse_over_bath_weight_percent": 0.9938,
+   "energy_j": 0.01665,
+   "mean_moved_spacings": 0.0001918,
+   "last_50ms_share": 0.0014477,
+   "last_50ms_percent": 0.1448,
+   "growth_ratio": 2.406,
+   "growth_note": "2.406x whole-run share",
+   "by_50ms": [
+    {
+     "from_s": 0.0,
+     "to_s": 0.05,
+     "actual_from_s": 0.0,
+     "actual_to_s": 0.049773,
+     "steps": 3650,
+     "uses": 1580,
+     "uses_by_group": {
+      "housing": 0,
+      "disk": 1580,
+      "collector_tank": 0
+     },
+     "uses_per_step": 0.4329,
+     "share_of_liquid_per_step": 1.0428e-05,
+     "share_by_group": {
+      "housing": 0.0,
+      "disk": 1.0428e-05,
+      "collector_tank": 0.0
+     }
+    },
+    {
+     "from_s": 0.05,
+     "to_s": 0.1,
+     "actual_from_s": 0.049773,
+     "actual_to_s": 0.099545,
+     "steps": 3650,
+     "uses": 50776,
+     "uses_by_group": {
+      "housing": 0,
+      "disk": 50776,
+      "collector_tank": 0
+     },
+     "uses_per_step": 13.91,
+     "share_of_liquid_per_step": 0.00033513,
+     "share_by_group": {
+      "housing": 0.0,
+      "disk": 0.00033513,
+      "collector_tank": 0.0
+     }
+    },
+    {
+     "from_s": 0.1,
+     "to_s": 0.15,
+     "actual_from_s": 0.099545,
+     "actual_to_s": 0.15,
+     "steps": 3700,
+     "uses": 222344,
+     "uses_by_group": {
+      "housing": 0,
+      "disk": 222344,
+      "collector_tank": 0
+     },
+     "uses_per_step": 60.09,
+     "share_of_liquid_per_step": 0.0014477,
+     "share_by_group": {
+      "housing": 0.0,
+      "disk": 0.0014477,
+      "collector_tank": 0.0
+     }
+    }
+   ],
+   "by_group": {
+    "housing": {
+     "uses": 0,
+     "uses_per_step": 0.0,
+     "share_of_liquid_per_step": 0.0,
+     "guard_impulse_n_s": 0.0,
+     "wall_impulse_n_s": 3.447,
+     "impulse_share": 0.0,
+     "moved_m": 0.0,
+     "mean_moved_spacings": 0.0,
+     "energy_j": 0.0
+    },
+    "disk": {
+     "uses": 274700,
+     "uses_per_step": 24.97,
+     "share_of_liquid_per_step": 0.00060161,
+     "guard_impulse_n_s": 0.03438,
+     "wall_impulse_n_s": 0.04832,
+     "impulse_share": 0.7115,
+     "moved_m": 0.2107,
+     "mean_moved_spacings": 0.0001918,
+     "energy_j": 0.01665
+    },
+    "collector_tank": {
+     "uses": 0,
+     "uses_per_step": 0.0,
+     "share_of_liquid_per_step": 0.0,
+     "guard_impulse_n_s": 0.0,
+     "wall_impulse_n_s": 0.005322,
+     "impulse_share": 0.0,
+     "moved_m": 0.0,
+     "mean_moved_spacings": 0.0,
+     "energy_j": 0.0
+    }
+   },
+   "met": {
+    "uses_per_step": true,
+    "ever_put_back": true,
+    "impulse": true,
+    "growth": false
+   },
+   "is_backstop": false
+  },
+  "splash_met": {
+   "reaches_the_end": true,
+   "filled": true,
+   "torque": true,
+   "window": false,
+   "no_oil_in_walls": true,
+   "dipped_rim": true,
+   "false_pressure_mean": true,
+   "false_pressure_scatter": true,
+   "spread": false,
+   "clumps_near_the_disk": true,
+   "oil_excluded": true
+  },
+  "deepest_by_state": [
+   [
+    0.0,
+    0.0,
+    0
+   ],
+   [
+    0.01001,
+    0.0,
+    0
+   ],
+   [
+    0.02,
+    0.0,
+    0
+   ],
+   [
+    0.03,
+    0.0,
+    0
+   ],
+   [
+    0.04001,
+    0.0443,
+    10
+   ],
+   [
+    0.05,
+    0.00154,
+    6
+   ],
+   [
+    0.06,
+    0.0386,
+    8
+   ],
+   [
+    0.07001,
+    0.0448,
+    14
+   ],
+   [
+    0.08,
+    0.00316,
+    16
+   ],
+   [
+    0.09,
+    0.016,
+    26
+   ],
+   [
+    0.1,
+    0.0279,
+    42
+   ],
+   [
+    0.11,
+    0.049,
+    33
+   ],
+   [
+    0.12,
+    0.038,
+    29
+   ],
+   [
+    0.13,
+    0.0121,
+    21
+   ],
+   [
+    0.14,
+    0.037,
+    50
+   ],
+   [
+    0.15,
+    0.0437,
+    42
+   ]
+  ]
+ },
+ "run_2mm": {
+  "end_time_s": 0.3,
+  "stopped": null,
+  "steps_done": 44000,
+  "dt_s": 6.818181818181818e-06,
+  "ms_per_step": 97.58,
+  "elapsed_s": 4294.0,
+  "device_memory_mib": 1122.0,
+  "wall_map": {
+   "bound_nodes_per_body": 20648881,
+   "bytes": 887637140,
+   "bytes_per_liquid_particle_for_sums": 32,
+   "maps": [
+    {
+     "bytes": 711180652,
+     "node_distance_m": 0.001,
+     "nodes": [
+      409,
+      281,
+      119
+     ],
+     "wall_group": 0
+    },
+    {
+     "bytes": 66793428,
+     "node_distance_m": 0.001,
+     "nodes": [
+      177,
+      177,
+      41
+     ],
+     "wall_group": 1
+    },
+    {
+     "bytes": 109663060,
+     "node_distance_m": 0.001,
+     "nodes": [
+      95,
+      281,
+      79
+     ],
+     "wall_group": 2
+    }
+   ],
+   "model": "exact-wall map (M1-080, weight M1-087), no wall particles: S, G, L, M, T and the distance to the wall read from one map per body (nodes half a spacing apart, linear interpolation, sharp wall, body's own frame); p_wall = p_i + rho (g - a_wall).(r_wall - r_i), a_wall taken at the particle, wall pressure floors act on its mean along G; dissipation once along -G/|G|, no-slip mirror friction, density rate 2 rho (u - v_w).G or half of it with wall_density_prescribed_velocity"
+  },
+  "filled": {
+   "all": 1.44,
+   "rim": 1.64,
+   "sides": 1.12
+  },
+  "filled_last": {
+   "all": 1.46,
+   "rim": 1.65,
+   "sides": 1.13
+  },
+  "parts": {
+   "mean": {
+    "rim_dipped": 0.476,
+    "rim_above": 0.354,
+    "sides_dipped": 0.301
+   },
+   "last": {
+    "rim_dipped": 0.49,
+    "rim_above": 0.347,
+    "sides_dipped": 0.267
+   },
+   "states": 41
+  },
+  "torque_nm": 0.1953,
+  "at_window_mL": 10.1,
+  "above_axis_free_mL": 33.42,
+  "fastest_oil_m_s": 10.02,
+  "in_walls": {
+   "disk": {
+    "most_particles": 249,
+    "deepest_spacings": 0.14
+   },
+   "tank": {
+    "most_particles": 11,
+    "deepest_spacings": 0.991
+   },
+   "housing": {
+    "most_particles": 1,
+    "deepest_spacings": 1.31e-06
+   }
+  },
+  "bath": {
+   "false_mean_pa": 2.07,
+   "false_scatter_pa": 143.0,
+   "largest_scatter_pa": 301.0,
+   "spread_worst": 0.0175,
+   "spread_last": 0.0175,
+   "first_10_to_50_ms": {
+    "false_mean_pa": -0.487,
+    "false_scatter_pa": 9.17
+   }
+  },
+  "clumps_near_the_disk": {
+   "mean": 0.0009973,
+   "last": 0.001363
+  },
+  "removed_and_collected": {
+   "removed_particles": 2,
+   "collected_particles": 1263,
+   "initial_particles": 344068,
+   "removed_share": 5.8128e-06,
+   "removed_percent": 0.0005813,
+   "removed_mL": 0.016,
+   "removed_kg": 1.416e-05,
+   "collected_kg": 0.008942,
+   "removed_over_collected": 0.001584,
+   "balance_exact": true,
+   "ledger_closes_every_step": true,
+   "end_time_s": 0.3
+  },
+  "guard": {
+   "uses": 10391873,
+   "uses_per_step": 236.2,
+   "uses_per_step_share": 0.00068643,
+   "uses_per_step_percent": 0.06864,
+   "ever_put_back": 6078,
+   "ever_put_back_share": 0.017665,
+   "ever_put_back_percent": 1.767,
+   "most_uses_of_one_particle": 17318,
+   "guard_impulse_sum_mag_n_s": 0.02846,
+   "wall_impulse_sum_mag_n_s": 7.303,
+   "impulse_share": 0.0038967,
+   "impulse_percent": 0.3897,
+   "impulse_denominator": "sum_g ||integral F_wall,g(t) dt|| over housing, disk, collector_tank",
+   "disk_only_impulse_percent": 80.84,
+   "disk_torque_impulse_percent": 0.8425,
+   "impulse_over_bath_weight_percent": 0.3969,
+   "energy_j": 0.03378,
+   "mean_moved_spacings": 0.0002909,
+   "last_50ms_share": 0.00099505,
+   "last_50ms_percent": 0.09951,
+   "growth_ratio": 1.45,
+   "growth_note": "1.450x whole-run share",
+   "by_50ms": [
+    {
+     "from_s": 0.0,
+     "to_s": 0.05,
+     "actual_from_s": 0.0,
+     "actual_to_s": 0.049773,
+     "steps": 7300,
+     "uses": 36831,
+     "uses_by_group": {
+      "housing": 0,
+      "disk": 36831,
+      "collector_tank": 0
+     },
+     "uses_per_step": 5.045,
+     "share_of_liquid_per_step": 1.4664e-05,
+     "share_by_group": {
+      "housing": 0.0,
+      "disk": 1.4664e-05,
+      "collector_tank": 0.0
+     }
+    },
+    {
+     "from_s": 0.05,
+     "to_s": 0.1,
+     "actual_from_s": 0.049773,
+     "actual_to_s": 0.099886,
+     "steps": 7350,
+     "uses": 840204,
+     "uses_by_group": {
+      "housing": 0,
+      "disk": 840204,
+      "collector_tank": 0
+     },
+     "uses_per_step": 114.3,
+     "share_of_liquid_per_step": 0.00033224,
+     "share_by_group": {
+      "housing": 0.0,
+      "disk": 0.00033224,
+      "collector_tank": 0.0
+     }
+    },
+    {
+     "from_s": 0.1,
+     "to_s": 0.15,
+     "actual_from_s": 0.099886,
+     "actual_to_s": 0.15,
+     "steps": 7350,
+     "uses": 2145016,
+     "uses_by_group": {
+      "housing": 7993,
+      "disk": 2137023,
+      "collector_tank": 0
+     },
+     "uses_per_step": 291.8,
+     "share_of_liquid_per_step": 0.0008482,
+     "share_by_group": {
+      "housing": 3.1607e-06,
+      "disk": 0.00084504,
+      "collector_tank": 0.0
+     }
+    },
+    {
+     "from_s": 0.15,
+     "to_s": 0.2,
+     "actual_from_s": 0.15,
+     "actual_to_s": 0.19977,
+     "steps": 7300,
+     "uses": 2449871,
+     "uses_by_group": {
+      "housing": 81503,
+      "disk": 2363155,
+      "collector_tank": 5213
+     },
+     "uses_per_step": 335.6,
+     "share_of_liquid_per_step": 0.00097539,
+     "share_by_group": {
+      "housing": 3.2449e-05,
+      "disk": 0.00094086,
+      "collector_tank": 2.0755e-06
+     }
+    },
+    {
+     "from_s": 0.2,
+     "to_s": 0.25,
+     "actual_from_s": 0.19977,
+     "actual_to_s": 0.24989,
+     "steps": 7350,
+     "uses": 2403557,
+     "uses_by_group": {
+      "housing": 65448,
+      "disk": 2268445,
+      "collector_tank": 69664
+     },
+     "uses_per_step": 327.0,
+     "share_of_liquid_per_step": 0.00095044,
+     "share_by_group": {
+      "housing": 2.588e-05,
+      "disk": 0.00089701,
+      "collector_tank": 2.7547e-05
+     }
+    },
+    {
+     "from_s": 0.25,
+     "to_s": 0.3,
+     "actual_from_s": 0.24989,
+     "actual_to_s": 0.3,
+     "steps": 7350,
+     "uses": 2516394,
+     "uses_by_group": {
+      "housing": 31919,
+      "disk": 2335379,
+      "collector_tank": 149096
+     },
+     "uses_per_step": 342.4,
+     "share_of_liquid_per_step": 0.00099505,
+     "share_by_group": {
+      "housing": 1.2622e-05,
+      "disk": 0.00092348,
+      "collector_tank": 5.8957e-05
+     }
+    }
+   ],
+   "by_group": {
+    "housing": {
+     "uses": 186863,
+     "uses_per_step": 4.247,
+     "share_of_liquid_per_step": 1.2343e-05,
+     "guard_impulse_n_s": 0.002233,
+     "wall_impulse_n_s": 7.196,
+     "impulse_share": 0.0003104,
+     "moved_m": 0.0223,
+     "mean_moved_spacings": 5.968e-05,
+     "energy_j": -2.174e-05
+    },
+    "disk": {
+     "uses": 9981037,
+     "uses_per_step": 226.8,
+     "share_of_liquid_per_step": 0.00065929,
+     "guard_impulse_n_s": 0.02348,
+     "wall_impulse_n_s": 0.02905,
+     "impulse_share": 0.8084,
+     "moved_m": 5.999,
+     "mean_moved_spacings": 0.0003005,
+     "energy_j": 0.0339
+    },
+    "collector_tank": {
+     "uses": 223973,
+     "uses_per_step": 5.09,
+     "share_of_liquid_per_step": 1.4794e-05,
+     "guard_impulse_n_s": 0.002739,
+     "wall_impulse_n_s": 0.07749,
+     "impulse_share": 0.03534,
+     "moved_m": 0.02354,
+     "mean_moved_spacings": 5.254e-05,
+     "energy_j": -0.0001044
+    }
+   },
+   "met": {
+    "uses_per_step": true,
+    "ever_put_back": false,
+    "impulse": true,
+    "growth": false
+   },
+   "is_backstop": false
+  },
+  "splash_met": {
+   "reaches_the_end": true,
+   "filled": true,
+   "torque": true,
+   "window": true,
+   "no_oil_in_walls": false,
+   "dipped_rim": false,
+   "false_pressure_mean": true,
+   "false_pressure_scatter": true,
+   "spread": true,
+   "clumps_near_the_disk": true,
+   "oil_excluded": true
+  },
+  "deepest_by_state": [
+   [
+    0.0,
+    0.0,
+    0
+   ],
+   [
+    0.02,
+    0.0,
+    0
+   ],
+   [
+    0.04,
+    0.0262,
+    18
+   ],
+   [
+    0.06,
+    0.0624,
+    40
+   ],
+   [
+    0.08,
+    0.121,
+    102
+   ],
+   [
+    0.1,
+    0.124,
+    190
+   ],
+   [
+    0.12,
+    0.118,
+    210
+   ],
+   [
+    0.14,
+    0.111,
+    205
+   ],
+   [
+    0.16,
+    0.133,
+    229
+   ],
+   [
+    0.18,
+    0.809,
+    237
+   ],
+   [
+    0.2,
+    0.724,
+    253
+   ],
+   [
+    0.22,
+    0.94,
+    229
+   ],
+   [
+    0.24,
+    0.906,
+    245
+   ],
+   [
+    0.26,
+    0.964,
+    235
+   ],
+   [
+    0.28,
+    0.335,
+    220
+   ],
+   [
+    0.3,
+    0.285,
+    253
+   ]
+  ]
+ },
+ "baseline_m1_081_2mm": {
+  "end_time_s": 0.3,
+  "stopped": null,
+  "steps_done": 44000,
+  "dt_s": 6.818181818181818e-06,
+  "ms_per_step": 172.6,
+  "elapsed_s": 7595.0,
+  "device_memory_mib": 120.9,
+  "wall_map": null,
+  "filled": {
+   "all": 0.569,
+   "rim": 0.799,
+   "sides": 0.248
+  },
+  "filled_last": {
+   "all": 0.545,
+   "rim": 0.751,
+   "sides": 0.254
+  },
+  "parts": {
+   "mean": {
+    "rim_dipped": 0.44,
+    "rim_above": 0.0979,
+    "sides_dipped": 0.261
+   },
+   "last": {
+    "rim_dipped": 0.414,
+    "rim_above": 0.101,
+    "sides_dipped": 0.247
+   },
+   "states": 41
+  },
+  "torque_nm": 0.1287,
+  "at_window_mL": 32.18,
+  "above_axis_free_mL": 31.9,
+  "fastest_oil_m_s": 10.01,
+  "in_walls": {
+   "disk": {
+    "most_particles": 134,
+    "deepest_spacings": 0.828
+   },
+   "tank": {
+    "most_particles": 46,
+    "deepest_spacings": 1.0
+   },
+   "housing": {
+    "most_particles": 7,
+    "deepest_spacings": 0.178
+   }
+  },
+  "bath": {
+   "false_mean_pa": -11.2,
+   "false_scatter_pa": 75.3,
+   "largest_scatter_pa": 131.0,
+   "spread_worst": 0.00819,
+   "spread_last": 0.00757,
+   "first_10_to_50_ms": {
+    "false_mean_pa": -4.33,
+    "false_scatter_pa": 37.2
+   }
+  },
+  "clumps_near_the_disk": {
+   "mean": 0.001317,
+   "last": 0.004757
+  },
+  "removed_and_collected": {
+   "removed_particles": 18,
+   "collected_particles": 4022,
+   "initial_particles": 344068,
+   "removed_share": 5.2315e-05,
+   "removed_percent": 0.005232,
+   "removed_mL": 0.144,
+   "removed_kg": 0.0001274,
+   "collected_kg": 0.02848,
+   "removed_over_collected": 0.004475,
+   "balance_exact": true,
+   "ledger_closes_every_step": true,
+   "end_time_s": 0.3
+  },
+  "guard": null,
+  "splash_met": {
+   "reaches_the_end": true,
+   "filled": true,
+   "torque": true,
+   "window": true,
+   "no_oil_in_walls": false,
+   "dipped_rim": false,
+   "false_pressure_mean": true,
+   "false_pressure_scatter": true,
+   "spread": true,
+   "clumps_near_the_disk": true,
+   "oil_excluded": true
+  },
+  "deepest_by_state": [
+   [
+    0.0,
+    0.0,
+    0
+   ],
+   [
+    0.02,
+    0.0,
+    0
+   ],
+   [
+    0.04,
+    0.0293,
+    6
+   ],
+   [
+    0.06,
+    0.251,
+    32
+   ],
+   [
+    0.08,
+    0.669,
+    57
+   ],
+   [
+    0.1,
+    0.606,
+    61
+   ],
+   [
+    0.12,
+    0.772,
+    102
+   ],
+   [
+    0.14,
+    0.868,
+    113
+   ],
+   [
+    0.16,
+    0.985,
+    154
+   ],
+   [
+    0.18,
+    0.989,
+    151
+   ],
+   [
+    0.2,
+    0.996,
+    134
+   ],
+   [
+    0.22,
+    0.983,
+    157
+   ],
+   [
+    0.24,
+    0.957,
+    154
+   ],
+   [
+    0.26,
+    0.975,
+    160
+   ],
+   [
+    0.28,
+    0.981,
+    165
+   ],
+   [
+    0.3,
+    0.988,
+    156
+   ]
+  ]
+ },
+ "raw_file_count": 138,
+ "raw_total_bytes": 815309344
+}
