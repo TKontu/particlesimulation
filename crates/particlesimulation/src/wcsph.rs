@@ -24,6 +24,9 @@ use crate::{DeviceParticles, FillPlan, Gpu, TankCase, BLOCK_SIZE};
 
 pub const WCSPH_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/wcsph.ptx"));
 
+fn default_one() -> f64 { 1.0 }
+fn is_one(v: &f64) -> bool { *v == 1.0 }
+
 /// Liquid, solver and run controls of a case (`"wcsph"` block). Every field has a default.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, default)]
@@ -169,6 +172,16 @@ pub struct WcsphParams {
     /// Lifecycle: remove or promote when M1-035 settles the scheme in M1-032.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub density_reset_two_sided: bool,
+    /// Relaxation factor `beta` in `(0.0, 1.0]` for density reset (M1-108): blends
+    /// `rho <- (1.0 - beta) * rho + beta * rho_target` inside `density_reset` (`ps_density_reset`,
+    /// `ps_wall_map_kernel_sum`, and `ps_density_reset_two_sided`), damping the `step % N == 1`
+    /// hydrostatic-wipeout acoustic impulse while keeping drift control active.
+    /// Default `1.0` sets `rho = rho_target` identically (omitted from JSON when `1.0` so earlier
+    /// records keep their text). Refused when `< 1.0` while `density_reset_interval_steps == 0`.
+    /// Production callers: [`Solver::launch_density_reset`], [`Solver::launch_lattice_sum`], [`validate_run_controls`].
+    /// Lifecycle: remove or promote when M1-035 settles the scheme in M1-032.
+    #[serde(default = "default_one", skip_serializing_if = "is_one")]
+    pub density_reset_relaxation: f64,
     /// No suction only where there is little liquid (M1-068): the two floors at 0, [`Self::wall_pressure_non_negative`] and
     /// [`Self::tensile_pressure_floor_pa`], act only on liquid particles whose kernel sum over its value on a full lattice, walls included
     /// ([`kernel_sum_over_rest`], `ps_kernel_sum`), is below this value; found anew in every step. A wall pair goes by its liquid particle.
@@ -647,6 +660,7 @@ impl Default for WcsphParams {
             density_rate_from_new_velocity: false,
             density_reset_interval_steps: 0,
             density_reset_two_sided: false,
+            density_reset_relaxation: 1.0,
             no_suction_below_kernel_sum: 0.0,
             wall_density_ghost_within_spacings: 0.0,
             wall_dissipation_normal_only: false,
@@ -752,6 +766,13 @@ pub fn reset_density_two_sided(s: f64, in_surface_band: bool, rho0: f64, c0: f64
             None => raw,
         }
     }
+}
+
+/// Blend current density `rho` toward reset target `rho_target` with relaxation factor `beta` in `(0, 1]` (M1-108).
+/// When `beta == 1.0`, returns `rho_target` identically for bit-identical backwards compatibility.
+/// Production caller: host/GPU parity oracle for [`Solver::launch_density_reset`] (`tests/wall_map_ksum_exact.rs`).
+pub fn relax_reset_density(rho: f64, rho_target: f64, beta: f64) -> f64 {
+    if beta == 1.0 { rho_target } else { (1.0 - beta) * rho + beta * rho_target }
 }
 
 /// Whether the step after `steps_done` steps starts with a density reset. It depends on the step count alone, so a run continued from
@@ -987,6 +1008,13 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     }
     if prm.density_reset_two_sided && prm.density_reset_interval_steps == 0 {
         return Err("wcsph.density_reset_two_sided needs density_reset_interval_steps > 0".into());
+    }
+    let beta = prm.density_reset_relaxation;
+    if !(beta.is_finite() && beta > 0.0 && beta <= 1.0) {
+        return Err(format!("wcsph.density_reset_relaxation must be finite and in (0, 1] (got {beta})"));
+    }
+    if beta < 1.0 && prm.density_reset_interval_steps == 0 {
+        return Err("wcsph.density_reset_relaxation < 1.0 needs density_reset_interval_steps > 0".into());
     }
     if let Some(f) = prm.tensile_pressure_floor_pa {
         if !(f.is_finite() && f <= 0.0) { return Err(format!("wcsph.tensile_pressure_floor_pa must be finite and <= 0 (got {f})")); }
@@ -1930,6 +1958,7 @@ impl Solver {
         let (h, alpha) = (self.d.h_m, wendland_alpha(self.d.h_m));
         for (map, data) in m.maps.iter().zip(&m.data) {
             let (r, o, _) = self.map_pose(map.group);
+            let (shape_kind, cyl_cx, cyl_cy, cyl_cz, cyl_r, cyl_hl) = map.shape.cylindrical_params();
             // SAFETY: argument order/types match ps_wall_map_sums; the callers run only with an option that sizes `sums` to 4 n_fluid.
             unsafe {
                 let mut b = gpu.stream.launch_builder(&m.f_sums);
@@ -1938,6 +1967,7 @@ impl Solver {
                 for v in r.iter().flatten() { b.arg(v); }
                 b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&use_lat)
                     .arg(&map.anchor[0]).arg(&map.anchor[1]).arg(&map.anchor[2]).arg(&h).arg(&alpha)
+                    .arg(&shape_kind).arg(&cyl_cx).arg(&cyl_cy).arg(&cyl_cz).arg(&cyl_r).arg(&cyl_hl)
                     .arg(&mut m.sums);
                 b.launch(cfg(n))?;
             }
@@ -2072,11 +2102,12 @@ impl Solver {
             None => 0.0,
         };
         let p = &self.particles;
+        let relaxation = self.prm.density_reset_relaxation;
         // SAFETY: argument order/types match ps_density_reset_two_sided; removed, surface, ksum and rho hold n_fluid entries.
         unsafe {
             let mut b = gpu.stream.launch_builder(&self.f_reset_two_sided);
             b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb)
-                .arg(&h).arg(&self.period_z).arg(&self.rho0).arg(&rho_min).arg(&self.removed).arg(&self.surface).arg(&self.ksum).arg(&mut self.rho);
+                .arg(&h).arg(&self.period_z).arg(&self.rho0).arg(&rho_min).arg(&relaxation).arg(&self.removed).arg(&self.surface).arg(&self.ksum).arg(&mut self.rho);
             b.launch(cfg(n))?;
         }
         Ok(())
@@ -2142,12 +2173,13 @@ impl Solver {
         let p = &self.particles;
         let with_map = self.wall_maps.is_some();
         let (f, out) = if reset && !with_map { (&self.f_reset, &mut self.rho) } else { (&self.f_sum, &mut self.ksum) };
+        let relaxation = self.prm.density_reset_relaxation;
         // SAFETY: argument order/types match ps_density_reset and ps_kernel_sum, which are the same; rho, ksum (option on) and removed
         // hold n_fluid entries, positions and neighbour lists cover fluid + wall ids.
         unsafe {
             let mut b = gpu.stream.launch_builder(f);
             b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb)
-                .arg(&h).arg(&alpha).arg(&self.period_z).arg(&rho0).arg(&sigma0).arg(&wall_weight).arg(&self.removed).arg(out);
+                .arg(&h).arg(&alpha).arg(&self.period_z).arg(&rho0).arg(&sigma0).arg(&wall_weight).arg(&self.removed).arg(&relaxation).arg(out);
             b.launch(cfg(n))?;
         }
         if with_map { // M1-080: the walls' share from the map; the reset takes the larger of both densities only after that
@@ -2157,7 +2189,7 @@ impl Solver {
             // SAFETY: argument order/types match ps_wall_map_kernel_sum; ksum and rho hold n_fluid entries, sums 4 n_fluid.
             unsafe {
                 let mut b = gpu.stream.launch_builder(&maps.f_kernel_sum);
-                b.arg(&maps.sums).arg(&self.removed).arg(&n).arg(&weight).arg(&reset).arg(&rho0).arg(&mut self.ksum).arg(&mut self.rho);
+                b.arg(&maps.sums).arg(&self.removed).arg(&n).arg(&weight).arg(&reset).arg(&rho0).arg(&relaxation).arg(&mut self.ksum).arg(&mut self.rho);
                 b.launch(cfg(n))?;
             }
         }

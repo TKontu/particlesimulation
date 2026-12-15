@@ -207,10 +207,12 @@ __device__ __forceinline__ void wall_map_rates_impl(PS_WALL_RATES_PARAMS) {
 extern "C" __global__ void ps_wall_map_rates(PS_WALL_RATES_PARAMS) { wall_map_rates_impl<double>(PS_WALL_RATES_ARGS); }
 extern "C" __global__ void ps_wall_map_rates_f32(PS_WALL_RATES_PARAMS) { wall_map_rates_impl<float>(PS_WALL_RATES_ARGS); }
 
-// S (or direct GPU wall-fixed S_lat when use_lat != 0, M1-103/M1-107) and G of all bodies at every particle, 4 rows of n_fluid, added body by body (the host clears them first):
+// S (or direct GPU wall-fixed S_lat when use_lat != 0, M1-103/M1-107/M1-108) and G of all bodies at every particle, 4 rows of n_fluid, added body by body (the host clears them first):
 // for the kernel sum, the density reset and the shifting.
+// shape_kind: 0 = Box/Outside (3D wall-fixed Cartesian lattice, M1-107), 1 = Cylinder, 2 = OutsideCylinder (rotationally invariant local cylindrical lattice, M1-108).
 extern "C" __global__ void ps_wall_map_sums(const double *x, const double *y, const double *z, const unsigned int *removed, unsigned int n_fluid, PS_MAP_PARAMS, int use_lat,
-                                            double anc_x, double anc_y, double anc_z, double h, double alpha, double *out) {
+                                            double anc_x, double anc_y, double anc_z, double h, double alpha,
+                                            int shape_kind, double cyl_cx, double cyl_cy, double cyl_cz, double cyl_r, double cyl_hl, double *out) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid || removed[i]) return;
     const WallAt<double> w = map_read<double, 7>(x[i], y[i], z[i], PS_MAP_ARGS);
@@ -226,40 +228,92 @@ extern "C" __global__ void ps_wall_map_sums(const double *x, const double *y, co
         const double a0 = ox + r00 * px + r10 * py + r20 * pz;
         const double b0 = oy + r01 * px + r11 * py + r21 * pz;
         const double c0 = oz + r02 * px + r12 * py + r22 * pz;
-        const double d_p = map_distance_only(a0, b0, c0, map, nx, ny, nz, mx, my, mz, step);
-        if (d_p * dp < reach) {
-            const long long x0 = (long long)floor((a0 - anc_x - reach) / dp - 0.5);
-            const long long x1 = (long long)ceil((a0 - anc_x + reach) / dp - 0.5);
-            const long long y0 = (long long)floor((b0 - anc_y - reach) / dp - 0.5);
-            const long long y1 = (long long)ceil((b0 - anc_y + reach) / dp - 0.5);
-            const long long z0 = (long long)floor((c0 - anc_z - reach) / dp - 0.5);
-            const long long z1 = (long long)ceil((c0 - anc_z + reach) / dp - 0.5);
-            const double reach2 = reach * reach;
-            double sum = 0.0;
-            for (long long ix = x0; ix <= x1; ++ix) {
-                const double qx = anc_x + ((double)ix + 0.5) * dp;
-                const double dx = a0 - qx;
-                const double dx2 = dx * dx;
-                if (dx2 >= reach2) continue;
-                for (long long iy = y0; iy <= y1; ++iy) {
-                    const double qy = anc_y + ((double)iy + 0.5) * dp;
-                    const double dy = b0 - qy;
-                    const double dxy2 = dx2 + dy * dy;
-                    if (dxy2 >= reach2) continue;
-                    for (long long iz = z0; iz <= z1; ++iz) {
-                        const double qz = anc_z + ((double)iz + 0.5) * dp;
-                        const double dz = c0 - qz;
-                        const double r2 = dxy2 + dz * dz;
-                        if (r2 >= reach2) continue;
-                        if (map_distance_only(qx, qy, qz, map, nx, ny, nz, mx, my, mz, step) < 0.0) {
+        if (shape_kind == 0) {
+            const double d_p = map_distance_only(a0, b0, c0, map, nx, ny, nz, mx, my, mz, step);
+            if (d_p * dp < reach) {
+                const long long x0 = (long long)floor((a0 - anc_x - reach) / dp - 0.5);
+                const long long x1 = (long long)ceil((a0 - anc_x + reach) / dp - 0.5);
+                const long long y0 = (long long)floor((b0 - anc_y - reach) / dp - 0.5);
+                const long long y1 = (long long)ceil((b0 - anc_y + reach) / dp - 0.5);
+                const long long z0 = (long long)floor((c0 - anc_z - reach) / dp - 0.5);
+                const long long z1 = (long long)ceil((c0 - anc_z + reach) / dp - 0.5);
+                const double reach2 = reach * reach;
+                double sum = 0.0;
+                for (long long ix = x0; ix <= x1; ++ix) {
+                    const double qx = anc_x + ((double)ix + 0.5) * dp;
+                    const double dx = a0 - qx;
+                    const double dx2 = dx * dx;
+                    if (dx2 >= reach2) continue;
+                    for (long long iy = y0; iy <= y1; ++iy) {
+                        const double qy = anc_y + ((double)iy + 0.5) * dp;
+                        const double dy = b0 - qy;
+                        const double dxy2 = dx2 + dy * dy;
+                        if (dxy2 >= reach2) continue;
+                        for (long long iz = z0; iz <= z1; ++iz) {
+                            const double qz = anc_z + ((double)iz + 0.5) * dp;
+                            const double dz = c0 - qz;
+                            const double r2 = dxy2 + dz * dz;
+                            if (r2 >= reach2) continue;
+                            if (map_distance_only(qx, qy, qz, map, nx, ny, nz, mx, my, mz, step) < 0.0) {
+                                const double q = sqrt(r2) / h;
+                                const double t = 1.0 - 0.5 * q;
+                                sum += alpha * t * t * t * t * (2.0 * q + 1.0);
+                            }
+                        }
+                    }
+                }
+                s_lat = dp * dp * dp * sum;
+            }
+        } else {
+            const double r_p = hypot(a0 - cyl_cx, b0 - cyl_cy);
+            const double z_p = c0;
+            double d_analytic;
+            if (shape_kind == 1) {
+                const double dr = r_p - cyl_r;
+                if (cyl_hl >= 0.0) {
+                    const double dz = fabs(z_p - cyl_cz) - cyl_hl;
+                    d_analytic = hypot(fmax(dr, 0.0), fmax(dz, 0.0)) + fmin(fmax(dr, dz), 0.0);
+                } else {
+                    d_analytic = dr;
+                }
+            } else {
+                d_analytic = cyl_r - r_p;
+            }
+            if (d_analytic < reach) {
+                const long long x0 = (long long)floor((r_p - cyl_r - reach) / dp - 0.5);
+                const long long x1 = (long long)ceil((r_p - cyl_r + reach) / dp - 0.5);
+                const long long my_l = (long long)ceil(reach / dp);
+                const long long z0 = (long long)floor((z_p - anc_z - reach) / dp - 0.5);
+                const long long z1 = (long long)ceil((z_p - anc_z + reach) / dp - 0.5);
+                const double reach2 = reach * reach;
+                const double cyl_r2 = cyl_r * cyl_r;
+                double sum = 0.0;
+                for (long long ix = x0; ix <= x1; ++ix) {
+                    const double qx = cyl_r + ((double)ix + 0.5) * dp;
+                    const double dx = r_p - qx;
+                    const double dx2 = dx * dx;
+                    if (dx2 >= reach2) continue;
+                    const double qx2 = qx * qx;
+                    for (long long iy = -my_l; iy <= my_l; ++iy) {
+                        const double qy = (double)iy * dp;
+                        const double dxy2 = dx2 + qy * qy;
+                        if (dxy2 >= reach2) continue;
+                        const double rq2 = qx2 + qy * qy;
+                        if (shape_kind == 1 ? !(rq2 < cyl_r2) : !(rq2 > cyl_r2)) continue;
+                        for (long long iz = z0; iz <= z1; ++iz) {
+                            const double qz = anc_z + ((double)iz + 0.5) * dp;
+                            if (shape_kind == 1 && cyl_hl >= 0.0 && !(fabs(qz - cyl_cz) < cyl_hl)) continue;
+                            const double dz = z_p - qz;
+                            const double r2 = dxy2 + dz * dz;
+                            if (r2 >= reach2) continue;
                             const double q = sqrt(r2) / h;
                             const double t = 1.0 - 0.5 * q;
                             sum += alpha * t * t * t * t * (2.0 * q + 1.0);
                         }
                     }
                 }
+                s_lat = dp * dp * dp * sum;
             }
-            s_lat = dp * dp * dp * sum;
         }
     }
     const double v[4] = {s_lat, w.gx, w.gy, w.gz};
@@ -290,13 +344,16 @@ extern "C" __global__ void ps_wall_map_surface_sums(const double *x, const doubl
 }
 
 // The wall's share of the kernel sum over rest, S rho0/m / sigma0, added to the liquid's own (ps_kernel_sum without wall particles). reset = 1: also the
-// density reset of ps_density_reset from that sum.
+// density reset of ps_density_reset from that sum (with opt-in relaxation beta in (0, 1], M1-108).
 extern "C" __global__ void ps_wall_map_kernel_sum(const double *wall_sums, const unsigned int *removed, unsigned int n_fluid, double weight, int reset, double rho0,
-                                                  double *ksum, double *rho) {
+                                                  double relaxation, double *ksum, double *rho) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid || removed[i]) return;
     ksum[i] += weight * wall_sums[i];
-    if (reset) rho[i] = fmax(rho0, rho0 * ksum[i]);
+    if (reset) {
+        const double target = fmax(rho0, rho0 * ksum[i]);
+        rho[i] = (relaxation == 1.0) ? target : ((1.0 - relaxation) * rho[i] + relaxation * target);
+    }
 }
 
 // The guard (M1-087, opt-in wcsph.wall_map_guard; rule: wall_map.rs `guard`): after the step, liquid behind the surface of this body goes back onto it and

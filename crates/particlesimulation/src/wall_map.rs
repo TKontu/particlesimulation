@@ -110,6 +110,21 @@ impl WallShape {
     fn round(&self) -> Option<([f64; 3], f64)> {
         match *self { WallShape::Cylinder { centre, radius, .. } | WallShape::OutsideCylinder { centre, radius } => Some((centre, radius)), _ => None }
     }
+
+    /// Compact cylindrical shape parameters for direct GPU `S_lat` evaluation (M1-108):
+    /// `(shape_kind, cx, cy, cz, radius, half_length)` with `0 = Box/Outside`, `1 = Cylinder`,
+    /// `2 = OutsideCylinder`, and `half_length = -1.0` when infinite or unused.
+    /// Production callers: [`wall_lattice_sum`], [`crate::wcsph::Solver::launch_map_sums`].
+    pub fn cylindrical_params(&self) -> (i32, f64, f64, f64, f64, f64) {
+        match *self {
+            WallShape::Cylinder { centre, radius, half_length } => {
+                let hl = if half_length.is_finite() { half_length } else { -1.0 };
+                (1, centre[0], centre[1], centre[2], radius, hl)
+            }
+            WallShape::OutsideCylinder { centre, radius } => (2, centre[0], centre[1], centre[2], radius, -1.0),
+            WallShape::Outside { .. } | WallShape::Box { .. } => (0, 0.0, 0.0, 0.0, 0.0, -1.0),
+        }
+    }
 }
 
 /// What the wall contributes at one point, in SI units.
@@ -210,13 +225,12 @@ pub fn wall_lattice_anchor(shape: &WallShape) -> [f64; 3] {
     }
 }
 
-/// Wall-fixed discrete-lattice kernel sum at `p` in the body's rest frame (M1-106, behind opt-in `wcsph.wall_map_ksum_lattice`):
-/// `dp^3 * sum_{sd(q) < 0, |p - q| < 2h} W(|p - q|, h)` over the fixed half-integer lattice `q = anchor + (ix + 0.5, iy + 0.5, iz + 0.5) * dp`.
-/// Anchored to `lo` for `Box`/`Outside` (so axis-aligned box faces sit at exact half-integer offsets from the lattice) and to
-/// cylinder centre / axial `lo` (or `0.0` if infinite) for `Cylinder`/`OutsideCylinder`.
-/// Because the virtual wall lattice is fixed to the wall and `wendland` is C2-smooth, `S_lat(p)` is C2-smooth in `p`, satisfies
-/// `s_fluid + s_lat = 1.000000` identically on any half-integer rest lattice (flat walls, 2-wall edges, 3-wall corners), and matches
-/// `dS_lat/dd = dS_wall_particles/dd` off-lattice (curing the M1-103 particle-centered `dS_lat/dd ≈ 0` pump).
+/// Wall-fixed discrete-lattice kernel sum at `p` in the body's rest frame (M1-106/M1-108, behind opt-in `wcsph.wall_map_ksum_lattice`):
+/// - For `Box`/`Outside`: `dp^3 * sum_{sd(q) < 0, |p - q| < 2h} W(|p - q|, h)` over the fixed 3D Cartesian half-integer lattice
+///   `q = anchor + (ix + 0.5, iy + 0.5, iz + 0.5) * dp` anchored to `lo` (`0.0 Pa` on flat walls, 2-wall edges, and 3-wall corners).
+/// - For `Cylinder`/`OutsideCylinder` (M1-108): evaluated in the particle's local cylindrical frame rotated to `theta = 0`,
+///   `p' = (r_p, 0, z_p)`, with radial lattice `qx = R + (ix + 0.5) * dp`, tangential lattice `qy = iy * dp`, and axial lattice
+///   `qz = anc_z + (iz + 0.5) * dp`, giving `0.0 Pa` azimuthal staircase error across all `theta` and exact curvature/rim solid angle.
 /// Production caller: [`WallMap::build`].
 pub fn wall_lattice_sum(shape: &WallShape, p: [f64; 3], spacing: f64, h: f64) -> f64 {
     let reach = 2.0 * h;
@@ -225,13 +239,49 @@ pub fn wall_lattice_sum(shape: &WallShape, p: [f64; 3], spacing: f64, h: f64) ->
     if d >= reach { return 0.0; }
     if d <= -(reach + spacing) { return dp3 * crate::wcsph::lattice_number_density(spacing, h); }
     let anchor = wall_lattice_anchor(shape);
+    let reach2 = reach * reach;
+    let (shape_kind, cx, cy, cz, radius, hl) = shape.cylindrical_params();
+    if shape_kind != 0 {
+        let r_p = (p[0] - cx).hypot(p[1] - cy);
+        let z_p = p[2];
+        let anc_z = anchor[2];
+        let x0 = ((r_p - radius - reach) / spacing - 0.5).floor() as i64;
+        let x1 = ((r_p - radius + reach) / spacing - 0.5).ceil() as i64;
+        let my = (reach / spacing).ceil() as i64;
+        let z0 = ((z_p - anc_z - reach) / spacing - 0.5).floor() as i64;
+        let z1 = ((z_p - anc_z + reach) / spacing - 0.5).ceil() as i64;
+        let r_cyl2 = radius * radius;
+        let mut sum = 0.0f64;
+        for ix in x0..=x1 {
+            let qx = radius + (ix as f64 + 0.5) * spacing;
+            let dx = r_p - qx;
+            let dx2 = dx * dx;
+            if dx2 >= reach2 { continue; }
+            let qx2 = qx * qx;
+            for iy in -my..=my {
+                let qy = iy as f64 * spacing;
+                let dxy2 = dx2 + qy * qy;
+                if dxy2 >= reach2 { continue; }
+                let rq2 = qx2 + qy * qy;
+                if if shape_kind == 1 { !(rq2 < r_cyl2) } else { !(rq2 > r_cyl2) } { continue; }
+                for iz in z0..=z1 {
+                    let qz = anc_z + (iz as f64 + 0.5) * spacing;
+                    if shape_kind == 1 && hl >= 0.0 && !((qz - cz).abs() < hl) { continue; }
+                    let dz = z_p - qz;
+                    let r2 = dxy2 + dz * dz;
+                    if r2 >= reach2 { continue; }
+                    sum += crate::wcsph::wendland(r2.sqrt(), h);
+                }
+            }
+        }
+        return dp3 * sum;
+    }
     let bounds = |k: usize| -> (i64, i64) {
         let lo = ((p[k] - anchor[k] - reach) / spacing - 0.5).floor() as i64;
         let hi = ((p[k] - anchor[k] + reach) / spacing - 0.5).ceil() as i64;
         (lo, hi)
     };
     let ((x0, x1), (y0, y1), (z0, z1)) = (bounds(0), bounds(1), bounds(2));
-    let reach2 = reach * reach;
     let mut sum = 0.0f64;
     for ix in x0..=x1 {
         let qx = anchor[0] + (ix as f64 + 0.5) * spacing;

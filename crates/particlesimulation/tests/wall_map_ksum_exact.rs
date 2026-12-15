@@ -11,10 +11,12 @@ fn host_defaults_and_serialization() {
     assert!(!d.wall_map_ksum_lattice);
     assert!(!d.shift_wall_tangent_exact_normal);
     assert!(!d.wall_map_corner_exact_normal);
+    assert_eq!(d.density_reset_relaxation, 1.0);
     let s = serde_json::to_string(&d).unwrap();
     assert!(!s.contains("wall_map_ksum_lattice"), "earlier records keep their text");
     assert!(!s.contains("shift_wall_tangent_exact_normal"), "earlier records keep their text");
     assert!(!s.contains("wall_map_corner_exact_normal"), "earlier records keep their text");
+    assert!(!s.contains("density_reset_relaxation"), "default 1.0 omitted so earlier records keep their text");
 
     let j: WcsphParams = serde_json::from_str(
         r#"{"exact_wall_map": true, "particle_shifting": 2.0, "wall_map_ksum_lattice": true, "shift_wall_tangent_exact_normal": true, "wall_map_corner_exact_normal": true}"#,
@@ -219,6 +221,89 @@ fn host_s_lat_rest_lattice_oracle() {
         let v = ring_map.read([r_ring * a.cos(), r_ring * a.sin(), 0.0]).s_lat;
         assert!((v - ring_ref).abs() < 0.03, "ring s_lat interpolation error at {deg} deg: {v} vs {ring_ref}");
     }
+}
+
+#[test]
+fn host_cylindrical_slat_azimuthal_invariance() {
+    let dp = 0.004;
+    let h = 1.5 * dp;
+    let angles = [0.0f64, 15.0, 30.0, 36.0, 45.0, 60.0, 75.0];
+
+    // Splash disk cylinder (R = 80.5 mm, half_length = 6.0 mm): M1-107 had 1407.3 kPa azimuthal staircase at d = 0.60 dp.
+    let cyl = WallShape::Cylinder { centre: [0.197, 0.130, 0.052], radius: 0.0805, half_length: 0.006 };
+    let r_probe = 0.0805 + 0.60 * dp;
+    let ref_cyl = wall_lattice_sum(&cyl, [0.197 + r_probe, 0.130, 0.052], dp, h);
+    assert!(ref_cyl > 0.1 && ref_cyl < 0.5, "unexpected cyl S_lat: {ref_cyl}");
+    for &deg in &angles {
+        let a = deg.to_radians();
+        let v = wall_lattice_sum(&cyl, [0.197 + r_probe * a.cos(), 0.130 + r_probe * a.sin(), 0.052], dp, h);
+        assert!(
+            (v - ref_cyl).abs() <= 1e-12,
+            "Cylinder azimuthal staircase error at {deg} deg: {v:.15} vs {ref_cyl:.15} (diff={:.2e})",
+            (v - ref_cyl).abs()
+        );
+    }
+
+    // 90° circular rim edge of Cylinder: azimuthally invariant as well.
+    let r_rim = 0.0805 + 0.50 * dp;
+    let z_rim = 0.052 + 0.006 + 0.50 * dp;
+    let ref_rim = wall_lattice_sum(&cyl, [0.197 + r_rim, 0.130, z_rim], dp, h);
+    assert!(ref_rim > 0.0 && ref_rim < ref_cyl);
+    for &deg in &angles {
+        let a = deg.to_radians();
+        let v = wall_lattice_sum(&cyl, [0.197 + r_rim * a.cos(), 0.130 + r_rim * a.sin(), z_rim], dp, h);
+        assert!(
+            (v - ref_rim).abs() <= 1e-12,
+            "Cylinder rim azimuthal error at {deg} deg: {v:.15} vs {ref_rim:.15}"
+        );
+    }
+
+    // OutsideCylinder (concave ring wall): azimuthally invariant to <= 1e-12.
+    let ring = WallShape::OutsideCylinder { centre: [0.01, -0.02, 0.0], radius: 0.040 };
+    let r_ring = 0.040 - 0.60 * dp;
+    let ref_ring = wall_lattice_sum(&ring, [0.01 + r_ring, -0.02, 0.0], dp, h);
+    assert!(ref_ring > 0.1 && ref_ring < 0.6, "unexpected ring S_lat: {ref_ring}");
+    for &deg in &angles {
+        let a = deg.to_radians();
+        let v = wall_lattice_sum(&ring, [0.01 + r_ring * a.cos(), -0.02 + r_ring * a.sin(), 0.0], dp, h);
+        assert!(
+            (v - ref_ring).abs() <= 1e-12,
+            "OutsideCylinder azimuthal staircase error at {deg} deg: {v:.15} vs {ref_ring:.15}"
+        );
+    }
+}
+
+#[test]
+fn host_density_reset_relaxation_defaults_validation_and_oracle() {
+    let d = WcsphParams::default();
+    assert_eq!(d.density_reset_relaxation, 1.0);
+    assert!(serde_json::to_value(&d).unwrap().get("density_reset_relaxation").is_none());
+
+    // Valid deserialization + serialization when < 1.0
+    let ok: WcsphParams = serde_json::from_str(
+        r#"{"density_reset_interval_steps": 20, "density_reset_two_sided": true, "density_reset_relaxation": 0.10}"#,
+    )
+    .unwrap();
+    assert!((ok.density_reset_relaxation - 0.10).abs() < 1e-15);
+    validate_run_controls(&ok).unwrap();
+    assert_eq!(serde_json::to_value(&ok).unwrap()["density_reset_relaxation"], 0.10);
+
+    // Refused if < 1.0 with density_reset_interval_steps == 0
+    let no_iv: WcsphParams = serde_json::from_str(r#"{"density_reset_relaxation": 0.25}"#).unwrap();
+    let e = validate_run_controls(&no_iv).unwrap_err();
+    assert!(e.contains("density_reset_interval_steps"), "{e}");
+
+    // Refused outside (0.0, 1.0] or non-finite
+    for bad in [0.0, -0.1, 1.01, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let p = WcsphParams { density_reset_interval_steps: 20, density_reset_relaxation: bad, ..d.clone() };
+        let e = validate_run_controls(&p).unwrap_err();
+        assert!(e.contains("density_reset_relaxation"), "bad={bad}: {e}");
+    }
+
+    // Exact blend oracle
+    assert_eq!(relax_reset_density(890.0, 885.0, 1.0), 885.0);
+    assert!((relax_reset_density(890.0, 885.0, 0.10) - 889.5).abs() < 1e-12);
+    assert!((relax_reset_density(880.0, 888.0, 0.25) - 882.0).abs() < 1e-12);
 }
 
 #[cfg(feature = "gpu")]
@@ -614,6 +699,189 @@ mod gpu {
                     err <= 1e-5,
                     "{precision:?} {label}: gpu S_lat={got:.8} vs host={want:.8} (err={err:.2e})"
                 );
+            }
+        }
+    }
+
+    /// GPU test (M1-108, f64 and f32): cylindrical-local `S_lat(p)` in `ps_wall_map_sums` is
+    /// azimuthally invariant to <= 1e-5 across `theta = 0, 15, 30, 36, 45, 60, 75` deg at `d = 0.60 dp`
+    /// on `Cylinder` and `OutsideCylinder` (proving the 1 407.3 kPa staircase is 0.0 Pa), and matches
+    /// host `wall_lattice_sum` to <= 1e-5 on radial belly, flat end-caps (including near axis), and 90° rim edge.
+    #[test]
+    fn gpu_cylindrical_slat_azimuthal_invariance_and_rim_match() {
+        let gpu = Gpu::new(0).unwrap();
+        let sigma0 = lattice_number_density(DP, H);
+        let dp3 = DP.powi(3);
+        let self_share = wendland(0.0, H) / sigma0;
+        let none = WallGeometry { normals: vec![], depths: vec![], groups: vec![] };
+        let angles = [0.0f64, 15.0, 30.0, 36.0, 45.0, 60.0, 75.0];
+
+        let eval_gpu_slat = |shape: &WallShape, probes: &[[f64; 3]], dom: Domain, precision: Precision| -> Vec<f64> {
+            let maps = build_maps(&[(0, shape.clone())], DP, H).unwrap();
+            let prm = WcsphParams {
+                precision,
+                exact_wall_map: true,
+                wall_map_ksum_lattice: true,
+                no_suction_below_kernel_sum: 0.5,
+                hydrostatic_init: false,
+                damping_time_s: 0.0,
+                ..Default::default()
+            };
+            probes
+                .iter()
+                .map(|&p| {
+                    let mut s = Solver::from_particles_with_maps(
+                        &gpu, &[p], &[RHO0], &[], &none, dom, 0.0, &[], RHO0, derived(), prm.clone(), maps.clone(),
+                    )
+                    .unwrap();
+                    let ksum = s.kernel_sum_preview(&gpu).unwrap()[0];
+                    (ksum - self_share) * (dp3 * sigma0)
+                })
+                .collect()
+        };
+
+        // 1. Cylinder (R = 80.5 mm, half_length = 6.0 mm — exact splash disk geometry)
+        let cyl = WallShape::Cylinder { centre: [0.01, -0.02, 0.03], radius: 0.0805, half_length: 0.006 };
+        let dom_cyl = Domain { min: [-0.12, -0.14, -0.04], max: [0.14, 0.10, 0.10] };
+        let r_060 = 0.0805 + 0.60 * DP;
+        let azi_probes: Vec<[f64; 3]> = angles
+            .iter()
+            .map(|&deg| {
+                let a = deg.to_radians();
+                [0.01 + r_060 * a.cos(), -0.02 + r_060 * a.sin(), 0.03]
+            })
+            .collect();
+        // End-cap (near axis and off-axis) + 90° circular rim edge probes
+        let rim_and_cap_probes = vec![
+            ("end-cap near axis d=0.50", [0.01 + 0.1 * DP, -0.02 + 0.1 * DP, 0.03 + 0.006 + 0.50 * DP]),
+            ("end-cap mid d=0.75", [0.01 + 0.04, -0.02, 0.03 + 0.006 + 0.75 * DP]),
+            ("rim edge 0 deg d=(0.50,0.50)", [0.01 + 0.0805 + 0.50 * DP, -0.02, 0.03 + 0.006 + 0.50 * DP]),
+            ("rim edge 36 deg d=(0.50,0.50)", [
+                0.01 + (0.0805 + 0.50 * DP) * 36.0f64.to_radians().cos(),
+                -0.02 + (0.0805 + 0.50 * DP) * 36.0f64.to_radians().sin(),
+                0.03 + 0.006 + 0.50 * DP,
+            ]),
+            ("rim edge 60 deg d=(0.35,0.65)", [
+                0.01 + (0.0805 + 0.35 * DP) * 60.0f64.to_radians().cos(),
+                -0.02 + (0.0805 + 0.35 * DP) * 60.0f64.to_radians().sin(),
+                0.03 + 0.006 + 0.65 * DP,
+            ]),
+        ];
+        let rim_pts: Vec<[f64; 3]> = rim_and_cap_probes.iter().map(|(_, p)| *p).collect();
+
+        for precision in BOTH {
+            let vals = eval_gpu_slat(&cyl, &azi_probes, dom_cyl, precision);
+            let ref_v = vals[0];
+            let host_ref = wall_lattice_sum(&cyl, azi_probes[0], DP, H);
+            for ((&deg, &p), &got) in angles.iter().zip(&azi_probes).zip(&vals) {
+                let host_v = wall_lattice_sum(&cyl, p, DP, H);
+                assert!((got - ref_v).abs() <= 1e-5, "{precision:?} cyl azi {deg} deg: {got:.8} vs {ref_v:.8}");
+                assert!((got - host_v).abs() <= 1e-5, "{precision:?} cyl host {deg} deg: {got:.8} vs {host_v:.8}");
+                assert!((host_v - host_ref).abs() <= 1e-12);
+            }
+            let rc_vals = eval_gpu_slat(&cyl, &rim_pts, dom_cyl, precision);
+            for ((label, p), &got) in rim_and_cap_probes.iter().zip(&rc_vals) {
+                let want = wall_lattice_sum(&cyl, *p, DP, H);
+                assert!(
+                    (got - want).abs() <= 1e-5,
+                    "{precision:?} {label}: gpu={got:.8} vs host={want:.8}"
+                );
+            }
+        }
+
+        // 2. OutsideCylinder (concave ring wall) across theta = 0..75 deg at d = 0.60 dp
+        let ring = WallShape::OutsideCylinder { centre: [0.0; 3], radius: 0.040 };
+        let dom_ring = Domain { min: [-0.06, -0.06, -0.04], max: [0.06, 0.06, 0.04] };
+        let r_ring = 0.040 - 0.60 * DP;
+        let ring_probes: Vec<[f64; 3]> = angles
+            .iter()
+            .map(|&deg| {
+                let a = deg.to_radians();
+                [r_ring * a.cos(), r_ring * a.sin(), 0.0]
+            })
+            .collect();
+        for precision in BOTH {
+            let vals = eval_gpu_slat(&ring, &ring_probes, dom_ring, precision);
+            let ref_v = vals[0];
+            for ((&deg, &p), &got) in angles.iter().zip(&ring_probes).zip(&vals) {
+                let host_v = wall_lattice_sum(&ring, p, DP, H);
+                assert!((got - ref_v).abs() <= 1e-5, "{precision:?} ring azi {deg} deg: {got:.8} vs {ref_v:.8}");
+                assert!((got - host_v).abs() <= 1e-5, "{precision:?} ring host {deg} deg: {got:.8} vs {host_v:.8}");
+            }
+        }
+    }
+
+    /// GPU test (M1-108, f64 and f32): `density_reset_relaxation` blends `rho <- (1 - beta) * rho + beta * rho_target`
+    /// identically across all three GPU density-reset paths (wall-particles one-sided, exact-wall-map one-sided,
+    /// and exact-wall-map two-sided), with `beta = 1.0` bit-identical to unrelaxed reset.
+    #[test]
+    fn gpu_density_reset_relaxation_blend_oracle() {
+        let gpu = Gpu::new(0).unwrap();
+        let n_side = 6;
+        let len = n_side as f64 * DP;
+        let housing = WallShape::Outside { lo: [0.0; 3], hi: [len; 3] };
+        let maps = build_maps(&[(0, housing)], DP, H).unwrap();
+        let mut x = Vec::with_capacity(n_side * n_side * n_side);
+        let mut rho_init = Vec::with_capacity(n_side * n_side * n_side);
+        for i in 0..n_side {
+            for j in 0..n_side {
+                for k in 0..n_side {
+                    // Slight squeeze on interior so rho_target differs from rho_init.
+                    let px = (i as f64 + 0.5) * DP;
+                    let py = (j as f64 + 0.5) * DP;
+                    let pz = (k as f64 + 0.5) * DP;
+                    x.push([px, py, pz]);
+                    rho_init.push(RHO0 + 2.5 * ((i + j + k) as f64 / 10.0 - 0.5));
+                }
+            }
+        }
+        let none = WallGeometry { normals: vec![], depths: vec![], groups: vec![] };
+        let dom = Domain { min: [-0.02; 3], max: [len + 0.02; 3] };
+
+        for precision in BOTH {
+            let tol = match precision { Precision::F64 => 1e-12, Precision::F32 => 1e-6 };
+            for (use_map, two_sided) in [(false, false), (true, false), (true, true)] {
+                let run = |beta: f64| -> Vec<f64> {
+                    let prm = WcsphParams {
+                        precision,
+                        exact_wall_map: use_map,
+                        wall_map_ksum_lattice: use_map,
+                        density_reset_interval_steps: 20,
+                        density_reset_two_sided: two_sided,
+                        density_reset_relaxation: beta,
+                        hydrostatic_init: false,
+                        damping_time_s: 0.0,
+                        ..Default::default()
+                    };
+                    let mut s = if use_map {
+                        Solver::from_particles_with_maps(
+                            &gpu, &x, &rho_init, &[], &none, dom, 0.0, &[], RHO0, derived(), prm, maps.clone(),
+                        )
+                        .unwrap()
+                    } else {
+                        Solver::from_particles(
+                            &gpu, &x, &rho_init, &[], &none, dom, 0.0, &[], RHO0, derived(), prm,
+                        )
+                        .unwrap()
+                    };
+                    s.density_reset_preview(&gpu).unwrap()
+                };
+
+                let target = run(1.0);
+                // Sanity: at least some particles actually move under reset so the blend test is non-trivial.
+                let max_diff = target.iter().zip(&rho_init).map(|(a, b)| (a - b).abs()).fold(0.0f64, f64::max);
+                assert!(max_diff > 0.5, "premise: expected non-trivial density change, got {max_diff}");
+
+                for beta in [0.10, 0.25] {
+                    let got = run(beta);
+                    for ((&r0, &rt), &rg) in rho_init.iter().zip(&target).zip(&got) {
+                        let want = relax_reset_density(r0, rt, beta);
+                        assert!(
+                            (rg - want).abs() <= tol,
+                            "{precision:?} map={use_map} two_sided={two_sided} beta={beta}: got={rg:.12} want={want:.12}"
+                        );
+                    }
+                }
             }
         }
     }
