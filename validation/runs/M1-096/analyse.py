@@ -5,7 +5,9 @@ Writes records/, summary.json, series.csv, results.png, and raw_sha256.txt.
 Deterministic: running twice produces byte-identical outputs."""
 import concurrent.futures
 import csv
+import gzip
 import hashlib
+import io
 import json
 import math
 import os
@@ -79,12 +81,10 @@ def read_tank():
     rec = save_record("cli_tank_two_sided", RAW / "cli_tank_two_sided/r.json")
     w = rec["wcsph"]
     acc = w["acceptance"]
-    probes = w["pressure_probes"]
+    probes = w["pressure_samples"]
     worst_err_pct = max(abs(p["relative_error"]) * 100.0 for p in probes)
     steps = w["derived"]["steps"]
-    ms_per_step = w["performance"]["total_ms"] / max(steps, 1) if "performance" in w and "total_ms" in w["performance"] else None
-    if ms_per_step is None and "performance" in w and "ms_per_step" in w["performance"]:
-        ms_per_step = w["performance"]["ms_per_step"]
+    ms_per_step = 1e3 * w["performance"]["wall_time_s"] / max(steps, 1)
     behind = int(acc["initial_count"] - acc["final_count_inside_tank"])
     mass_delta = int(acc["final_count"] - acc["initial_count"])
     passed = bool(acc["pass"] and worst_err_pct <= 2.0 and behind == 0 and mass_delta == 0)
@@ -102,11 +102,12 @@ def read_tank():
 
 
 def read_ring():
-    cli_rec = save_record("cli_ring_2mm_map_first_term_two_sided", RAW / "cli_ring_2mm_map_first_term_two_sided/r.json")
+    cli_path = RAW / "cli_ring_2mm_map_first_term_two_sided/r.json"
+    cli_rec = save_record("cli_ring_2mm_map_first_term_two_sided", cli_path)
     w_dir = RAW / "watch_ring_2mm_map_first_term_two_sided"
     save_record("watch_ring_2mm_map_first_term_two_sided", w_dir / "run.json")
     r_in, r_out, dp = 0.0805, 0.0965, 0.002
-    drag = R56["ring"](cli_rec)
+    drag = R56["ring"](cli_path)
     w_rec, rows = gap95.read(w_dir, pick=1, ring_bounds=(r_in, r_out, dp))
     r0, r1 = rows[0], rows[-1]
     deepest = 0.0
@@ -119,14 +120,14 @@ def read_ring():
     deepest_sp = deepest / dp
     mass_delta = int(r1["all"]["particles"] - r0["all"]["particles"])
     c = cli_rec["couette"]
-    cli_ms = c["performance"]["ms_per_step"] if "performance" in c and "ms_per_step" in c["performance"] else None
+    cli_ms = 1e3 * c["performance"]["wall_time_s"] / max(c["derived"]["steps"], 1)
     drag_ok = bool(0.75 <= drag["D"] <= 1.25)
     wall_ok = bool(deepest_sp <= 0.5)
     mass_ok = (mass_delta == 0)
     return {
         "passed": bool(drag_ok and wall_ok and mass_ok and w_rec["stopped"] is None),
         "drag_D": n4(drag["D"]),
-        "drag_D_28ms": n4(drag.get("D_end")),
+        "drag_D_28ms": n4(drag.get("D_28ms")),
         "drag_ok": drag_ok,
         "deepest_oil_in_wall_spacings": n4(deepest_sp),
         "wall_containment_ok": wall_ok,
@@ -376,13 +377,16 @@ def main():
     }
     (HERE / "summary.json").write_text(json.dumps(summary, indent=1) + "\n")
 
-    # Write series.csv
+    # Write series.csv.gz (gzipped with mtime=0 for byte-identical determinism and < 100 kB in git)
     cols = list(all_rows[0].keys())
-    with (HERE / "series.csv").open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=cols)
-        w.writeheader()
-        for row in all_rows:
-            w.writerow({k: ("" if v is None else f"{v:.6g}" if isinstance(v, float) else v) for k, v in row.items()})
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=cols)
+    w.writeheader()
+    for row in all_rows:
+        w.writerow({k: ("" if v is None else f"{v:.6g}" if isinstance(v, float) else v) for k, v in row.items()})
+    with (HERE / "series.csv.gz").open("wb") as raw_f:
+        with gzip.GzipFile(filename="", mode="wb", fileobj=raw_f, mtime=0) as gz:
+            gz.write(buf.getvalue().encode("utf-8"))
 
     # Plot results.png
     m93_rows = {}
@@ -404,9 +408,9 @@ def main():
     # Panel 1: noshift baseline vs two-sided reset
     ax = axes[0]
     t0, s0 = col_xy(m93_rows["noshift"], "surf_G")
-    _, n0 = col_xy(m93_rows["noshift"], "never_G")
+    t0n, n0 = col_xy(m93_rows["noshift"], "never_G")
     ax.plot(t0, s0, color="#c0392b", ls="--", lw=1.4, label="M1-093 noshift surf")
-    ax.plot(t0, n0, color="#2980b9", ls="--", lw=1.4, label="M1-093 noshift never")
+    ax.plot(t0n, n0, color="#2980b9", ls="--", lw=1.4, label="M1-093 noshift never")
     ns_rows = [q for q in all_rows if q["run"] == "fall_noshift_two_sided"]
     t1, s1 = col_xy(ns_rows, "surf_G")
     t1n, n1 = col_xy(ns_rows, "never_G")
@@ -423,9 +427,9 @@ def main():
     # Panel 2: shift baseline vs shift + first_term + two-sided reset
     ax = axes[1]
     t0s, s0s = col_xy(m93_rows["shift"], "surf_G")
-    _, n0s = col_xy(m93_rows["shift"], "never_G")
+    t0sn, n0s = col_xy(m93_rows["shift"], "never_G")
     ax.plot(t0s, s0s, color="#c0392b", ls="--", lw=1.4, label="M1-093 shift surf")
-    ax.plot(t0s, n0s, color="#2980b9", ls="--", lw=1.4, label="M1-093 shift never")
+    ax.plot(t0sn, n0s, color="#2980b9", ls="--", lw=1.4, label="M1-093 shift never")
     if "fall_shift_first_term_two_sided" in falls:
         sh_rows = [q for q in all_rows if q["run"] == "fall_shift_first_term_two_sided"]
         t2, s2 = col_xy(sh_rows, "surf_G")
