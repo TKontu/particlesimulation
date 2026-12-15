@@ -79,3 +79,6 @@ Limits (from M1-080 / M1-087 / M1-094):
 - **Stage 3 (2 mm splash):** guard uses/step drops from `0.506 %` to `< 0.02 %`, distinct particles ever put back drops from `25.81 %` to `< 1 %` (tightest check: disk rim edge particles), impulse `< 0.1 %`, late-window growth `<= 1.2x` (or `< 0.001 %`), torque `~0.13–0.15 N m`, clumps `< 1 %`, solid-wall depth `<= 0.2 dp`.
 
 ## Notes added later
+
+- **2026-12-15:** Because `still_both` (with `riemann_dissipation_limiter: true`, `particle_shifting: 2.0`, `density_rate_from_new_velocity: false`) had `22.68 mm/s` residual speed at `0.50 s`, an additional check `still_both_neworder` (`density_rate_from_new_velocity: true`) was run to rule out forward-Euler acoustic growth; it also had `23.01 mm/s` residual speed (`0.65 %` pressure error, `0` behind wall), confirming the residual speed is from undamped sloshing under `riemann_dissipation_limiter: true` + `damping_end_s: 0.30` rather than wall crossing. Both runs are reported in `NOTES.md` and `summary.json`.
+- **2026-12-15:** Per the pre-committed Stage 3 gate, Stage 3 (`splash_2mm_both`) was **not run** because both Stage 1 primary (`splash_4mm_both`: torque `0.0731 N m < 0.10 N m`) and Stage 2 (`jet_map_both` / `jet_guard_both`: wall force `0.7837 +- 0.0060` outside `1.00 +- 0.05`) failed.
