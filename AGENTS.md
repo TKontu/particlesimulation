@@ -60,7 +60,12 @@ identify the revision or run ID. Embed pictures, plots and short clips inline in
 text (`<img>`/`<video>`, sensible max-width); link JSON, CSV and run records (operator ruling
 2026-12-11). Every simulation entry in `review/index.html` must include inline 2D particle figures
 (spatial slices of oil + geometry, e.g. via `scripts/render_2d_slices.py`), not only charts
-(operator ruling `review-2d-particle-figures`). Keep earlier entries and their artifacts accessible.
+(operator ruling `review-2d-particle-figures`). Keep the compact `#progress-summary` section and
+`review/progress_summary.png` at the top of `review/index.html` current via
+`scripts/render_progress_summary.py`, tracking the project North Star metric (2 mm splash gate
+clearance toward M1-035) alongside numbered backlog scope and burn-down (total, added, burned down,
+remaining open), with no CI, PR, or commit metrics (operator rulings `review-progress-summary` and
+`review-progress-metrics`). Keep earlier entries and their artifacts accessible.
 Verify the served entry and its links, then share its URL in the project conversation.
 The coordinator maintains the stable project page; worktree previews follow the shared hub naming convention.
 
