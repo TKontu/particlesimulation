@@ -101,6 +101,13 @@ pub struct WcsphParams {
     /// `particle_shifting`. Default off keeps every earlier case unchanged. Remove the option, or make it the only form, when a recorded scheme
     /// decision (M1-032, decision 0013) settles particle regularisation; remove it too if M1-035 runs on another rule.
     pub no_shift_at_walls: bool,
+    /// Normal-projected shifting at exact-wall maps (M1-094): within 2h of a wall (`S > 0` and `|G| > 1e-12 / h`), remove only the inward
+    /// wall-normal component of the shift (where `n = -G / |G|` points from wall into fluid and `dot(delta_r, n) < 0`), keeping tangential and
+    /// outward-normal shifting unchanged (`ps_particle_shift_map`). Needs `particle_shifting` and `exact_wall_map`; refused with `no_shift_at_walls`.
+    /// Default off keeps every earlier case unchanged. Remove the option, or make it the default, when a recorded scheme decision (M1-032) settles
+    /// particle regularisation at walls.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub shift_tangent_at_walls: bool,
     /// Speed guard: a run stops when max |u| > speed_guard_fraction × c0 (0.1 default, the weakly compressible
     /// assumption behind c0). The dam break also uses it as u_max in the acoustic time step. Raising it trades
     /// compressibility error (Ma² ~ fraction²) for not stopping on a legitimate fast jet (M1-015 diagnosis).
@@ -591,6 +598,7 @@ impl Default for WcsphParams {
             density_diffusion_delta: 0.0,
             particle_shifting: 0.0,
             no_shift_at_walls: false,
+            shift_tangent_at_walls: false,
             speed_guard_fraction: 0.1,
             wall_pressure: WallPressure::Pair,
             wall_pressure_non_negative: false,
@@ -916,6 +924,8 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
         return Err(format!("wcsph.particle_shifting must be >= 0 (got {})", prm.particle_shifting));
     }
     if prm.no_shift_at_walls && prm.particle_shifting == 0.0 { return Err("wcsph.no_shift_at_walls needs particle_shifting (there is no shift to leave out)".into()); }
+    if prm.shift_tangent_at_walls && prm.particle_shifting == 0.0 { return Err("wcsph.shift_tangent_at_walls needs particle_shifting (there is no shift to project)".into()); }
+    if prm.shift_tangent_at_walls && prm.no_shift_at_walls { return Err("wcsph.shift_tangent_at_walls and no_shift_at_walls are mutually exclusive".into()); }
     if !prm.density_follows_shift.is_none() && prm.particle_shifting == 0.0 { return Err("wcsph.density_follows_shift needs particle_shifting (there is no shift to follow)".into()); }
     if !(prm.speed_guard_fraction > 0.0 && prm.speed_guard_fraction <= 0.3) {
         return Err(format!("wcsph.speed_guard_fraction must be in (0, 0.3] (got {})", prm.speed_guard_fraction));
@@ -2200,7 +2210,7 @@ impl Solver {
         let dp = vw.cbrt();
         let w_dp = wendland(dp, h);
         let max_shift = SHIFT_MAX_FRACTION * dp;
-        let off_walls: i32 = self.prm.no_shift_at_walls.into();
+        let wall_mode: i32 = if self.prm.no_shift_at_walls { 1 } else if self.prm.shift_tangent_at_walls { 2 } else { 0 };
         let max_nb = self.search.max_neighbours;
         let pooled: i32 = self.search.pool_entries().is_some().into();
         let p = &self.particles;
@@ -2210,7 +2220,7 @@ impl Solver {
             let mut b = s.launch_builder(&self.f_shift);
             b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho).arg(&n)
                 .arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb).arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&self.period_z)
-                .arg(&self.prm.particle_shifting).arg(&self.d.dt_s).arg(&w_dp).arg(&SHIFT_SURFACE_LO).arg(&SHIFT_SURFACE_HI).arg(&max_shift).arg(&off_walls)
+                .arg(&self.prm.particle_shifting).arg(&self.d.dt_s).arg(&w_dp).arg(&SHIFT_SURFACE_LO).arg(&SHIFT_SURFACE_HI).arg(&max_shift).arg(&wall_mode)
                 .arg(&self.removed).arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
             if let Some(m) = &self.wall_maps { b.arg(&m.sums); } // ps_particle_shift_map
             b.launch(cfg(n))?;
