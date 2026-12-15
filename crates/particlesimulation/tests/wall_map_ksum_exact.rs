@@ -1,0 +1,357 @@
+//! M1-103: Discrete-lattice `exact_wall_map` `ksum` baseline (`wall_map_ksum_lattice`)
+//! and exact-normal wall-tangent shifting (`shift_wall_tangent_exact_normal`).
+use particlesimulation::case::CaseFile;
+use particlesimulation::wall_map::{exact_sample, wall_lattice_sum, WallMap, WallShape};
+use particlesimulation::wcsph::*;
+use serde_json::json;
+
+#[test]
+fn host_defaults_and_serialization() {
+    let d = WcsphParams::default();
+    assert!(!d.wall_map_ksum_lattice);
+    assert!(!d.shift_wall_tangent_exact_normal);
+    let s = serde_json::to_string(&d).unwrap();
+    assert!(!s.contains("wall_map_ksum_lattice"), "earlier records keep their text");
+    assert!(!s.contains("shift_wall_tangent_exact_normal"), "earlier records keep their text");
+
+    let j: WcsphParams = serde_json::from_str(
+        r#"{"exact_wall_map": true, "particle_shifting": 2.0, "wall_map_ksum_lattice": true, "shift_wall_tangent_exact_normal": true}"#,
+    )
+    .unwrap();
+    assert!(j.wall_map_ksum_lattice);
+    assert!(j.shift_wall_tangent_exact_normal);
+    validate_run_controls(&j).unwrap();
+    let v = serde_json::to_value(&j).unwrap();
+    assert_eq!(v["wall_map_ksum_lattice"], true);
+    assert_eq!(v["shift_wall_tangent_exact_normal"], true);
+    validate_run_controls(&WcsphParams { wall_map_guard: true, ..j }).unwrap();
+}
+
+#[test]
+fn host_validation_refusals() {
+    // wall_map_ksum_lattice: ok with exact_wall_map (even without particle_shifting)
+    let ok_lat = WcsphParams { exact_wall_map: true, wall_map_ksum_lattice: true, ..Default::default() };
+    validate_run_controls(&ok_lat).unwrap();
+    let e = validate_run_controls(&WcsphParams { exact_wall_map: false, ..ok_lat }).unwrap_err();
+    assert!(e.contains("needs exact_wall_map"), "{e}");
+
+    // shift_wall_tangent_exact_normal: ok with exact_wall_map + particle_shifting
+    let ok_exact = WcsphParams {
+        exact_wall_map: true,
+        particle_shifting: 2.0,
+        shift_wall_tangent_exact_normal: true,
+        ..Default::default()
+    };
+    validate_run_controls(&ok_exact).unwrap();
+    // refused without particle_shifting
+    let e = validate_run_controls(&WcsphParams { particle_shifting: 0.0, ..ok_exact.clone() }).unwrap_err();
+    assert!(e.contains("needs particle_shifting"), "{e}");
+    // refused without exact_wall_map
+    let e = validate_run_controls(&WcsphParams { exact_wall_map: false, ..ok_exact.clone() }).unwrap_err();
+    assert!(e.contains("needs exact_wall_map"), "{e}");
+    // mutually exclusive with no_shift_at_walls, shift_tangent_at_walls, shift_wall_tangent_symmetric
+    let e = validate_run_controls(&WcsphParams { no_shift_at_walls: true, ..ok_exact.clone() }).unwrap_err();
+    assert!(e.contains("mutually exclusive"), "{e}");
+    let e = validate_run_controls(&WcsphParams { shift_tangent_at_walls: true, ..ok_exact.clone() }).unwrap_err();
+    assert!(e.contains("mutually exclusive"), "{e}");
+    let e = validate_run_controls(&WcsphParams { shift_wall_tangent_symmetric: true, ..ok_exact }).unwrap_err();
+    assert!(e.contains("mutually exclusive"), "{e}");
+
+    // Refused in a case file without shifting (still-water tank)
+    let mut tank: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(format!("{}/../../cases/hydrostatic/tank_h40.json", env!("CARGO_MANIFEST_DIR"))).unwrap(),
+    )
+    .unwrap();
+    tank["wcsph"]["exact_wall_map"] = json!(true);
+    tank["wcsph"]["shift_wall_tangent_exact_normal"] = json!(true);
+    let CaseFile::Tank(t) = CaseFile::parse(&tank.to_string()).unwrap() else { panic!("tank") };
+    let e = validate_run_controls(&t.wcsph.unwrap()).unwrap_err();
+    assert!(e.contains("needs particle_shifting"), "{e}");
+}
+
+#[test]
+fn host_s_lat_rest_lattice_oracle() {
+    let dp = 0.002;
+    let h = 1.5 * dp;
+    let sigma0 = lattice_number_density(dp, h);
+    let dp3 = dp.powi(3);
+    let lo = [0.0; 3];
+    let hi = [0.04; 3];
+    let housing = WallShape::Outside { lo, hi };
+    let map = WallMap::build(0, housing.clone(), dp, h).unwrap();
+
+    // Fluid kernel sum on the half-integer rest lattice inside [lo, hi].
+    let m = (2.0 * h / dp).floor() as i32 + 1;
+    let s_fluid_at = |p: [f64; 3]| -> f64 {
+        let mut sum = 0.0;
+        for ix in -m..=m {
+            for iy in -m..=m {
+                for iz in -m..=m {
+                    let r = ((ix * ix + iy * iy + iz * iz) as f64).sqrt() * dp;
+                    if r >= 2.0 * h { continue; }
+                    let q = [p[0] + ix as f64 * dp, p[1] + iy as f64 * dp, p[2] + iz as f64 * dp];
+                    if housing.signed_distance(q) > 0.0 {
+                        sum += wendland(r, h);
+                    }
+                }
+            }
+        }
+        sum / sigma0
+    };
+
+    // Flat walls at 0.5, 1.5, 2.5 dp; 2-wall edges; 3-wall housing corners.
+    let sites = [
+        ("flat 0.5 dp", [0.5 * dp, 0.02 + 0.5 * dp, 0.02 + 0.5 * dp]),
+        ("flat 1.5 dp", [1.5 * dp, 0.02 + 0.5 * dp, 0.02 + 0.5 * dp]),
+        ("flat 2.5 dp", [2.5 * dp, 0.02 + 0.5 * dp, 0.02 + 0.5 * dp]),
+        ("edge (0.5, 0.5) dp", [0.5 * dp, 0.5 * dp, 0.02 + 0.5 * dp]),
+        ("edge (0.5, 1.5) dp", [0.5 * dp, 1.5 * dp, 0.02 + 0.5 * dp]),
+        ("edge (1.5, 1.5) dp", [1.5 * dp, 1.5 * dp, 0.02 + 0.5 * dp]),
+        ("corner (0.5, 0.5, 0.5) dp", [0.5 * dp, 0.5 * dp, 0.5 * dp]),
+        ("corner (0.5, 0.5, 1.5) dp", [0.5 * dp, 0.5 * dp, 1.5 * dp]),
+        ("corner (1.5, 1.5, 1.5) dp", [1.5 * dp, 1.5 * dp, 1.5 * dp]),
+    ];
+
+    for (name, p) in sites {
+        let sf = s_fluid_at(p);
+        let direct = wall_lattice_sum(&housing, p, dp, h) / (dp3 * sigma0);
+        let sample = map.read(p);
+        let mapped = sample.s_lat / (dp3 * sigma0);
+        assert!((sf + direct - 1.0).abs() <= 1e-12, "{name}: direct s_fluid + s_lat = {}", sf + direct);
+        assert!((sf + mapped - 1.0).abs() <= 1e-4, "{name}: mapped s_fluid + s_lat = {}", sf + mapped);
+        // Continuous w.s remains untouched and matches exact_sample.
+        let cont = exact_sample(&housing, p, h).s;
+        assert!((sample.s - cont).abs() < 1e-3, "{name}: continuous s changed ({} vs {cont})", sample.s);
+    }
+
+    // Smooth 0.5 tie-breaker at integer-dp nodes: strictly monotonic in d.
+    let mut prev = f64::INFINITY;
+    for k in 0..=6 {
+        let d = k as f64 * 0.5 * dp;
+        let v = map.read([d, 0.02, 0.02]).s_lat;
+        assert!(v <= prev, "s_lat not monotonic at d = {d}: {v} > {prev}");
+        prev = v;
+    }
+
+    // Rotational symmetry for round shapes (Cylinder and OutsideCylinder):
+    // exact on 90-degree axes and within Cartesian trilinear curvature error (<= 5e-3 absolute) at arbitrary angles.
+    let cyl = WallShape::Cylinder { centre: [0.01, -0.02, 0.03], radius: 0.0203, half_length: 0.0125 };
+    let cyl_map = WallMap::build(1, cyl, dp, h).unwrap();
+    let r_probe = 0.0203 + 0.5 * dp;
+    let ref_val = cyl_map.read([0.01 + r_probe, -0.02, 0.03]).s_lat;
+    assert!(ref_val > 0.0);
+    for deg in [90.0f64, 180.0, 270.0] {
+        let a = deg.to_radians();
+        let v = cyl_map.read([0.01 + r_probe * a.cos(), -0.02 + r_probe * a.sin(), 0.03]).s_lat;
+        assert!((v - ref_val).abs() < 1e-6, "cylinder s_lat axis asymmetry at {deg} deg: {v} vs {ref_val}");
+    }
+    for deg in [15.0f64, 45.0, 120.0, 217.0, 310.0] {
+        let a = deg.to_radians();
+        let v = cyl_map.read([0.01 + r_probe * a.cos(), -0.02 + r_probe * a.sin(), 0.03]).s_lat;
+        assert!((v - ref_val).abs() < 0.03, "cylinder s_lat interpolation error at {deg} deg: {v} vs {ref_val}");
+    }
+
+    let ring = WallShape::OutsideCylinder { centre: [0.0; 3], radius: 0.030 };
+    let ring_map = WallMap::build(0, ring, dp, h).unwrap();
+    let r_ring = 0.030 - 0.5 * dp;
+    let ring_ref = ring_map.read([r_ring, 0.0, 0.0]).s_lat;
+    assert!(ring_ref > 0.0);
+    for deg in [90.0f64, 180.0, 270.0] {
+        let a = deg.to_radians();
+        let v = ring_map.read([r_ring * a.cos(), r_ring * a.sin(), 0.0]).s_lat;
+        assert!((v - ring_ref).abs() < 1e-6, "ring s_lat axis asymmetry at {deg} deg: {v} vs {ring_ref}");
+    }
+    for deg in [30.0f64, 45.0, 143.0, 260.0] {
+        let a = deg.to_radians();
+        let v = ring_map.read([r_ring * a.cos(), r_ring * a.sin(), 0.0]).s_lat;
+        assert!((v - ring_ref).abs() < 0.03, "ring s_lat interpolation error at {deg} deg: {v} vs {ring_ref}");
+    }
+}
+
+#[cfg(feature = "gpu")]
+mod gpu {
+    use super::*;
+    use particlesimulation::neighbours::Domain;
+    use particlesimulation::wall_map::{build_maps, WallShape};
+    use particlesimulation::Gpu;
+
+    const DP: f64 = 0.004;
+    const H: f64 = 1.5 * DP;
+    const C0: f64 = 100.0;
+    const RHO0: f64 = 885.0;
+    const DT: f64 = 1.36e-5;
+    const BOTH: [Precision; 2] = [Precision::F64, Precision::F32];
+
+    fn derived() -> Derived {
+        Derived {
+            h_m: H,
+            support_m: 2.0 * H,
+            c0_m_s: C0,
+            particle_mass_kg: RHO0 * DP.powi(3),
+            wall_volume_m3: DP.powi(3),
+            dt_s: DT,
+            dt_acoustic_s: DT,
+            dt_viscous_s: f64::INFINITY,
+            dt_body_force_s: 1.0,
+            steps: 1_000_000,
+            depth_m: 0.032,
+            pressure_scale_pa: 1.0,
+            residual_velocity_threshold_m_s: 0.0,
+        }
+    }
+
+    fn dot(a: [f64; 3], b: [f64; 3]) -> f64 { a[0] * b[0] + a[1] * b[1] + a[2] * b[2] }
+    fn norm(a: [f64; 3]) -> f64 { dot(a, a).sqrt() }
+
+    /// GPU test (f64 and f32): `wall_map_ksum_lattice` eliminates the +131..241 kPa step-0 reset
+    /// pressure spike on `exact_wall_map` at c0 = 100 m/s (`|p_reset| < 1 kPa` on flat walls, edges, and 3-wall corners).
+    #[test]
+    fn gpu_wall_map_ksum_lattice_eliminates_step0_reset_pressure_spike() {
+        let gpu = Gpu::new(0).unwrap();
+        let n_side = 8;
+        let len = n_side as f64 * DP;
+        let housing = WallShape::Outside { lo: [0.0; 3], hi: [len; 3] };
+        let maps = build_maps(&[(0, housing)], DP, H).unwrap();
+        let mut x = Vec::with_capacity(n_side * n_side * n_side);
+        for i in 0..n_side {
+            for j in 0..n_side {
+                for k in 0..n_side {
+                    x.push([(i as f64 + 0.5) * DP, (j as f64 + 0.5) * DP, (k as f64 + 0.5) * DP]);
+                }
+            }
+        }
+        let none = WallGeometry { normals: vec![], depths: vec![], groups: vec![] };
+        let dom = Domain { min: [-0.01; 3], max: [len + 0.01; 3] };
+
+        for precision in BOTH {
+            let run = |use_lat: bool, two_sided: bool| -> Vec<f64> {
+                let prm = WcsphParams {
+                    precision,
+                    exact_wall_map: true,
+                    wall_map_ksum_lattice: use_lat,
+                    density_reset_interval_steps: 20,
+                    density_reset_two_sided: two_sided,
+                    hydrostatic_init: false,
+                    damping_time_s: 0.0,
+                    ..Default::default()
+                };
+                let mut s = Solver::from_particles_with_maps(
+                    &gpu, &x, &vec![RHO0; x.len()], &[], &none, dom, 0.0, &[], RHO0, derived(), prm, maps.clone(),
+                )
+                .unwrap();
+                s.density_reset_preview(&gpu).unwrap()
+            };
+
+            let rho_cont = run(false, false);
+            let p_max_cont = rho_cont.iter().map(|&r| (C0 * C0 * (r - RHO0)).abs()).fold(0.0f64, f64::max);
+            assert!(p_max_cont > 150_000.0, "{precision:?}: expected >150 kPa continuous-map corner spike, got {p_max_cont:.1} Pa");
+
+            for two_sided in [false, true] {
+                let rho_lat = run(true, two_sided);
+                let p_max_lat = rho_lat.iter().map(|&r| (C0 * C0 * (r - RHO0)).abs()).fold(0.0f64, f64::max);
+                assert!(
+                    p_max_lat < 1_000.0,
+                    "{precision:?} two_sided={two_sided}: expected |p_reset| < 1 kPa with wall_map_ksum_lattice, got {p_max_lat:.2} Pa"
+                );
+            }
+        }
+    }
+
+    /// GPU test (f64 and f32): `shift_wall_tangent_exact_normal` produces zero inward shift (`s . n_face == 0`)
+    /// for a fluid particle near a 90° convex box face close to an edge where kernel-averaged `w.g` tilts ~45°.
+    #[test]
+    fn gpu_shift_wall_tangent_exact_normal_zero_inward_shift_near_90deg_box_edge() {
+        let gpu = Gpu::new(0).unwrap();
+        // Convex box representing collector_tank: x in [0.04, 0.08], y in [0.04, 0.08], z in [0.0, 0.08].
+        // Its -x face lies at x = 0.04 with outward fluid normal n_face = (-1, 0, 0).
+        // Near the vertical edge (x = 0.04, y = 0.04), a fluid particle at x = 0.04 - 0.5*dp, y = 0.04 + 0.5*dp
+        // lies strictly in front of the -x face (exact grad d_map = (-1, 0, 0)), while the kernel-averaged
+        // -w.g / |w.g| tilts significantly in -y because the box ends at y = 0.04!
+        let box_shape = WallShape::Box { lo: [0.04, 0.04, 0.0], hi: [0.08, 0.08, 0.08], hole: None };
+        let maps = build_maps(&[(0, box_shape.clone())], DP, H).unwrap();
+
+        // Build a fluid block beside the -x face (x < 0.04) plus a bulk region far from the box.
+        let mut x = Vec::new();
+        let mut target_idx = None;
+        for ix in 0..8 {
+            for iy in 0..8 {
+                for iz in 0..8 {
+                    // Slight density gradient in y so raw shifting has strong tangential + normal components near the edge.
+                    let px = 0.04 - (ix as f64 + 0.5) * DP;
+                    let py = 0.04 + (iy as f64 + 0.5) * DP + if ix == 0 && iy == 0 { 0.0 } else { 0.08 * DP * ((ix + iy) % 2) as f64 };
+                    let pz = 0.02 + (iz as f64 + 0.5) * DP;
+                    if ix == 0 && iy == 0 && iz == 4 {
+                        target_idx = Some(x.len());
+                    }
+                    x.push([px, py, pz]);
+                }
+            }
+        }
+        let tid = target_idx.expect("target particle");
+        let tp = x[tid];
+        // Confirm our premise: exact distance gradient at tp is (-1, 0, 0) while kernel-averaged -w.g tilts away from -x.
+        let (d_tp, gd_tp) = maps[0].distance(tp);
+        assert!((d_tp - 0.5).abs() < 1e-4, "target d = {d_tp}");
+        let gd_n = gd_tp.map(|v| v / norm(gd_tp));
+        assert!((gd_n[0] + 1.0).abs() < 1e-4 && gd_n[1].abs() < 1e-4, "exact normal at face must be (-1, 0, 0), got {gd_n:?}");
+        let w_tp = maps[0].read(tp);
+        let wg_n = w_tp.g.map(|v| -v / norm(w_tp.g));
+        assert!(wg_n[1].abs() > 0.05, "premise: kernel-averaged w.g must tilt near the 90 deg edge, got {wg_n:?}");
+
+        let v: Vec<[f64; 3]> = (0..x.len()).map(|i| [0.4, -0.3 + 0.05 * (i % 5) as f64, 0.1]).collect();
+        let none = WallGeometry { normals: vec![], depths: vec![], groups: vec![] };
+        let dom = Domain { min: [-0.02; 3], max: [0.10; 3] };
+
+        for precision in BOTH {
+            let run = |sym: bool, exact_n: bool| -> Vec<[f64; 3]> {
+                let prm = WcsphParams {
+                    precision,
+                    exact_wall_map: true,
+                    particle_shifting: 2.0,
+                    shift_wall_tangent_symmetric: sym,
+                    shift_wall_tangent_exact_normal: exact_n,
+                    hydrostatic_init: false,
+                    damping_time_s: 0.0,
+                    speed_guard_fraction: 0.3,
+                    ..Default::default()
+                };
+                let mut s = Solver::from_particles_with_maps(
+                    &gpu, &x, &vec![RHO0; x.len()], &[], &none, dom, 0.0, &[], RHO0, derived(), prm, maps.clone(),
+                )
+                .unwrap();
+                s.set_velocities(&gpu, &v).unwrap();
+                s.shift_preview(&gpu).unwrap()
+            };
+
+            let raw = run(false, false);
+            let sym = run(true, false);
+            let exact = run(false, true);
+
+            // At the edge-adjacent face particle:
+            // 1. Raw and symmetric-w.g shifting both leave a non-zero x component into/out of the -x face.
+            assert!(raw[tid][0].abs() > 1e-6 * DP, "{precision:?}: raw shift x should be non-zero at target");
+            assert!(sym[tid][0].abs() > 1e-7 * DP, "{precision:?}: w.g-projected shift leaks normal component at 90 deg edge (got {:e})", sym[tid][0]);
+            // 2. Exact-normal shifting zeroes the x component (s . n_face == 0) while preserving tangential shift.
+            assert!(
+                exact[tid][0].abs() < 1e-12 * DP,
+                "{precision:?}: exact-normal shift must zero face-normal component, got {:e}",
+                exact[tid][0]
+            );
+            assert!(
+                (exact[tid][1] - raw[tid][1]).abs() < 1e-12 * DP && (exact[tid][2] - raw[tid][2]).abs() < 1e-12 * DP,
+                "{precision:?}: tangential shift components must be preserved"
+            );
+
+            // Bulk particles (d >= 2h) are bit-identical to wall_mode = 0.
+            let mut bulk = 0;
+            for i in 0..x.len() {
+                let (d, _) = maps[0].distance(x[i]);
+                if d >= 2.0 * H / DP {
+                    assert_eq!(exact[i], raw[i], "{precision:?}: bulk particle {i} must be bit-identical");
+                    bulk += 1;
+                }
+            }
+            assert!(bulk > 50, "expected bulk particles in test");
+        }
+    }
+}

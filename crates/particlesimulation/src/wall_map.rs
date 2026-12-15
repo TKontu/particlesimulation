@@ -20,8 +20,8 @@ pub const WALL_MAP_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/wall_map.
 
 /// Nodes per spacing. One node per spacing misses the limits of M1-079.
 pub const NODES_PER_SPACING: f64 = 2.0;
-/// Numbers per node: S, G (3), L, M, d, T (xx, xy, xz, yy, yz, zz).
-pub const FIELDS: usize = 13;
+/// Numbers per node: S, G (3), L, M, d, T (xx, xy, xz, yy, yz, zz), S_lat (M1-103).
+pub const FIELDS: usize = 14;
 /// Largest map of one body: 1 GB in single precision.
 pub const MAX_MAP_NODES: u64 = (1u64 << 30) / (FIELDS as u64 * 4);
 const DIRECTIONS: (usize, usize) = (96, 96);
@@ -116,7 +116,9 @@ impl WallShape {
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct WallSample { pub s: f64, pub g: [f64; 3], pub l: f64, pub m: f64, pub d: f64,
     /// T of the module text: xx, xy, xz, yy, yz, zz. The unit tensor where the wall is all around.
-    pub t: [f64; 6] }
+    pub t: [f64; 6],
+    /// Discrete-lattice-consistent wall kernel sum `dp^3 * sum_{q in wall} W(|q - p|, h)` (M1-103); 0 for continuous-only [`exact_sample`].
+    pub s_lat: f64 }
 
 /// T b for the six numbers of [`WallSample::t`].
 pub fn times(t: &[f64; 6], b: [f64; 3]) -> [f64; 3] {
@@ -191,7 +193,37 @@ fn integrate(parts: &[Part], p: [f64; 3], h: f64, rays: &[([f64; 3], f64)]) -> W
     }
     let a = wendland_alpha(h);
     let (cs, cg, cl) = (a * h.powi(3), a * h * h, a * h);
-    WallSample { s: cs * sum[0], g: [cg * sum[1], cg * sum[2], cg * sum[3]], l: cl * sum[4], m: cg * sum[5], d: 0.0, t: std::array::from_fn(|n| cs * sum[6 + n]) }
+    WallSample { s: cs * sum[0], g: [cg * sum[1], cg * sum[2], cg * sum[3]], l: cl * sum[4], m: cg * sum[5], d: 0.0, t: std::array::from_fn(|n| cs * sum[6 + n]), s_lat: 0.0 }
+}
+
+/// Discrete-lattice-consistent wall kernel sum at `p` (M1-103): `dp^3 * sum_{q} W(|q - p|, h)` over the `dp`-spaced
+/// cubic lattice `q = p + (ix, iy, iz) * dp` within `2h` of `p`, weighted by `(0.5 - signed_distance(q) / dp).clamp(0, 1)`.
+/// On any half-integer rest lattice (`d = 0.5, 1.5, 2.5 dp`, 2-wall edges, 3-wall corners), every lattice point has
+/// `|signed_distance(q)| >= 0.5 dp`, so the weight is identically `1` inside and `0` outside (`s_fluid + weight * s_lat = 1.000000`),
+/// while at `d = 0, 1, 2 dp` and on curved `Cylinder`/`OutsideCylinder` grids it is continuous and C0-smooth without step jumps.
+/// Production caller: [`WallMap::build`].
+pub fn wall_lattice_sum(shape: &WallShape, p: [f64; 3], spacing: f64, h: f64) -> f64 {
+    let reach = 2.0 * h;
+    let d = shape.signed_distance(p);
+    let dp3 = spacing.powi(3);
+    if d >= reach + 0.5 * spacing { return 0.0; }
+    if d <= -(reach + 0.5 * spacing) { return dp3 * crate::wcsph::lattice_number_density(spacing, h); }
+    let m = (reach / spacing).floor() as i32 + 1;
+    let mut sum = 0.0f64;
+    for ix in -m..=m {
+        for iy in -m..=m {
+            for iz in -m..=m {
+                let r = ((ix * ix + iy * iy + iz * iz) as f64).sqrt() * spacing;
+                if r >= reach { continue; }
+                let q = [p[0] + ix as f64 * spacing, p[1] + iy as f64 * spacing, p[2] + iz as f64 * spacing];
+                let sd = shape.signed_distance(q);
+                let t = (0.5 - sd / spacing).clamp(0.0, 1.0);
+                let w_in = t * t * (3.0 - 2.0 * t);
+                if w_in > 0.0 { sum += w_in * crate::wcsph::wendland(r, h); }
+            }
+        }
+    }
+    dp3 * sum
 }
 
 /// The wall's integrals at `p` without a map (verification and node values); d is held within the support.
@@ -286,6 +318,7 @@ impl WallMap {
                     if d >= reach { return WallSample { d: reach, ..Default::default() }; }
                     let mut v = integrate(parts, *p, h, rays);
                     if d <= -reach { v.g = [0.0; 3]; }
+                    v.s_lat = wall_lattice_sum(shape, *p, spacing, h);
                     WallSample { d: d.max(-reach), ..v }
                 }).collect::<Vec<_>>()) }).collect();
             jobs.into_iter().flat_map(|j| j.join().expect("map worker")).collect()
@@ -302,7 +335,7 @@ impl WallMap {
                 q = [a * a * xx - 2.0 * a * b * xy + b * b * yy, a * b * (xx - yy) + (a * a - b * b) * xy, a * xz - b * yz, b * b * xx + 2.0 * a * b * xy + a * a * yy, b * xz + a * yz, zz];
                 if dims[2] > 1 && z < c[2] { (g[2], q[2], q[4]) = (-g[2], -q[2], -q[4]); }
             }
-            data.extend([v.s, g[0] * spacing, g[1] * spacing, g[2] * spacing, v.l * spacing * spacing, v.m * spacing, v.d / spacing].into_iter().chain(q).map(|x| x as f32));
+            data.extend([v.s, g[0] * spacing, g[1] * spacing, g[2] * spacing, v.l * spacing * spacing, v.m * spacing, v.d / spacing].into_iter().chain(q).chain(std::iter::once(v.s_lat)).map(|x| x as f32));
         }
         Ok(WallMap { group, shape, spacing, origin, step, dims, data })
     }
@@ -352,7 +385,7 @@ impl WallMap {
             for (q, v) in v.iter_mut().enumerate() { *v += w * self.data[FIELDS * n + q] as f64; }
         }
         let s = self.spacing;
-        WallSample { s: v[0], g: [v[1] / s, v[2] / s, v[3] / s], l: v[4] / (s * s), m: v[5] / s, d: v[6] * s, t: v[7..].try_into().expect("six numbers") }
+        WallSample { s: v[0], g: [v[1] / s, v[2] / s, v[3] / s], l: v[4] / (s * s), m: v[5] / s, d: v[6] * s, t: v[7..13].try_into().expect("six numbers"), s_lat: v[13] }
     }
 }
 
@@ -369,6 +402,8 @@ pub fn check_settings(prm: &WcsphParams) -> Result<(), String> {
         if prm.wall_map_guard { return Err("wcsph.wall_map_guard needs exact_wall_map: it reads the surface from the map".into()); }
         if prm.shift_tangent_at_walls { return Err("wcsph.shift_tangent_at_walls needs exact_wall_map: it reads the wall normal from the map".into()); }
         if prm.shift_wall_tangent_symmetric { return Err("wcsph.shift_wall_tangent_symmetric needs exact_wall_map: it reads the wall normal from the map".into()); }
+        if prm.shift_wall_tangent_exact_normal { return Err("wcsph.shift_wall_tangent_exact_normal needs exact_wall_map: it reads the exact distance gradient from the map".into()); }
+        if prm.wall_map_ksum_lattice { return Err("wcsph.wall_map_ksum_lattice needs exact_wall_map: it reads the discrete-lattice wall sum from the map".into()); }
         if prm.wall_map_inward_damping { return Err("wcsph.wall_map_inward_damping needs exact_wall_map: it acts in the wall-map rates kernel".into()); }
         return Ok(());
     }

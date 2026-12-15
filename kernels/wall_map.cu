@@ -1,17 +1,17 @@
 // Exact-wall map (M1-080, opt-in wcsph.exact_wall_map): what a wall without wall particles adds to the liquid, read from one grid per body. Kept apart from
 // the pair loop of kernels/wcsph.cu: one launch per body after the rates kernel, adding to what that wrote. Fields, formulas and host oracles:
 // crates/particlesimulation/src/wall_map.rs (WallMap::read, wall_rates, wall_load, WallMap::distance, guard).
-// Values per node, lengths in spacings: S, G (3), L, M, d, T (xx, xy, xz, yy, yz, zz; M1-087). Nodes `step` apart; a grid with one node along an axis does not change along it.
+// Values per node, lengths in spacings: S, G (3), L, M, d, T (xx, xy, xz, yy, yz, zz; M1-087), S_lat (M1-103). Nodes `step` apart; a grid with one node along an axis does not change along it.
 // R = float: node values, interpolated fields and the terms in FP32; the place in the grid, density offsets and loads in FP64, as in wcsph.cu.
 #define PS_SHARED 0xffffffffu
-#define PS_MAP_FIELDS 13
+#define PS_MAP_FIELDS 14
 
 #define PS_MAP_PARAMS const float *map, unsigned int nx, unsigned int ny, unsigned int nz, double mx, double my, double mz, double step, double dp, \
     double r00, double r01, double r02, double r10, double r11, double r12, double r20, double r21, double r22, double ox, double oy, double oz
 #define PS_MAP_ARGS map, nx, ny, nz, mx, my, mz, step, dp, r00, r01, r02, r10, r11, r12, r20, r21, r22, ox, oy, oz
 
-// T in the rest frame; tensor_times turns it.
-template <typename R> struct WallAt { R s, gx, gy, gz, l, m, d, t[6]; };
+// T in the rest frame; tensor_times turns it. s_lat (M1-103) is populated when N == 14.
+template <typename R> struct WallAt { R s, gx, gy, gz, l, m, d, t[6], s_lat; };
 
 __device__ __forceinline__ void grid_place(double v, double o, double step, unsigned int n, unsigned int *i, double *f) {
     *i = 0; *f = 0.0;
@@ -47,7 +47,9 @@ __device__ __forceinline__ WallAt<R> map_read(double x, double y, double z, PS_M
     o.s = v[0];
     o.gx = (R)r00 * gx + (R)r01 * gy + (R)r02 * gz; o.gy = (R)r10 * gx + (R)r11 * gy + (R)r12 * gz; o.gz = (R)r20 * gx + (R)r21 * gy + (R)r22 * gz;
     o.l = v[4] * u * u; o.m = v[5] * u; o.d = v[6] * (R)dp;
-    for (int e = 7; e < N; ++e) o.t[e - 7] = v[e];
+    const int t_end = N < 13 ? N : 13;
+    for (int e = 7; e < t_end; ++e) o.t[e - 7] = v[e];
+    if (N > 13) o.s_lat = v[13];
     return o;
 }
 
@@ -80,7 +82,7 @@ template <typename R>
 __device__ __forceinline__ void wall_map_rates_impl(PS_WALL_RATES_PARAMS) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid || removed[i]) return;
-    const WallAt<R> w = map_read<R, PS_MAP_FIELDS>(x[i], y[i], z[i], PS_MAP_ARGS);
+    const WallAt<R> w = map_read<R, 13>(x[i], y[i], z[i], PS_MAP_ARGS);
     if (!(w.l > R(0))) return;  // out of reach
     // Wall velocity at the particle, omega x (p - o).
     const double bx = x[i] - ox, by = y[i] - oy, bz = z[i] - oz;
@@ -140,14 +142,20 @@ __device__ __forceinline__ void wall_map_rates_impl(PS_WALL_RATES_PARAMS) {
 extern "C" __global__ void ps_wall_map_rates(PS_WALL_RATES_PARAMS) { wall_map_rates_impl<double>(PS_WALL_RATES_ARGS); }
 extern "C" __global__ void ps_wall_map_rates_f32(PS_WALL_RATES_PARAMS) { wall_map_rates_impl<float>(PS_WALL_RATES_ARGS); }
 
-// S and G of all bodies at every particle, 4 rows of n_fluid, added body by body (the host clears them first): for the kernel sum, the density reset and
-// the shifting.
-extern "C" __global__ void ps_wall_map_sums(const double *x, const double *y, const double *z, const unsigned int *removed, unsigned int n_fluid, PS_MAP_PARAMS, double *out) {
+// S (or S_lat when use_lat != 0, M1-103) and G of all bodies at every particle, 4 rows of n_fluid, added body by body (the host clears them first):
+// for the kernel sum, the density reset and the shifting.
+extern "C" __global__ void ps_wall_map_sums(const double *x, const double *y, const double *z, const unsigned int *removed, unsigned int n_fluid, PS_MAP_PARAMS, int use_lat, double *out) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid || removed[i]) return;
-    const WallAt<double> w = map_read<double, 7>(x[i], y[i], z[i], PS_MAP_ARGS);
-    const double v[4] = {w.s, w.gx, w.gy, w.gz};
-    for (int q = 0; q < 4; ++q) out[(size_t)q * n_fluid + i] += v[q];
+    if (use_lat) {
+        const WallAt<double> w = map_read<double, PS_MAP_FIELDS>(x[i], y[i], z[i], PS_MAP_ARGS);
+        const double v[4] = {w.s_lat, w.gx, w.gy, w.gz};
+        for (int q = 0; q < 4; ++q) out[(size_t)q * n_fluid + i] += v[q];
+    } else {
+        const WallAt<double> w = map_read<double, 7>(x[i], y[i], z[i], PS_MAP_ARGS);
+        const double v[4] = {w.s, w.gx, w.gy, w.gz};
+        for (int q = 0; q < 4; ++q) out[(size_t)q * n_fluid + i] += v[q];
+    }
 }
 
 // G (3) and global-frame R T R^T (6: xx, xy, xz, yy, yz, zz) of all bodies at every particle, 9 rows of n_fluid,
@@ -155,7 +163,7 @@ extern "C" __global__ void ps_wall_map_sums(const double *x, const double *y, co
 extern "C" __global__ void ps_wall_map_surface_sums(const double *x, const double *y, const double *z, const unsigned int *removed, unsigned int n_fluid, PS_MAP_PARAMS, double *out) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid || removed[i]) return;
-    const WallAt<double> w = map_read<double, PS_MAP_FIELDS>(x[i], y[i], z[i], PS_MAP_ARGS);
+    const WallAt<double> w = map_read<double, 13>(x[i], y[i], z[i], PS_MAP_ARGS);
     if (!(w.l > 0.0)) return;
     out[(size_t)0 * n_fluid + i] += w.gx;
     out[(size_t)1 * n_fluid + i] += w.gy;
@@ -241,4 +249,28 @@ extern "C" __global__ void ps_wall_map_guard(double *x, double *y, double *z, do
     for (int q = 0; q < 9; ++q) atomicAdd(totals + 9 * (size_t)group + q, f[q]);
     for (int q = 0; q < 6; ++q) atomicAdd(now + 6 * (size_t)group + q, f[1 + q] / dt);
     touched[i] += 1u;
+}
+
+// Exact-normal wall-tangent shift projection (M1-103, opt-in wcsph.shift_wall_tangent_exact_normal):
+// per-body projection after ps_particle_shift_map (wall_mode = 0) and before ps_density_follows_shift / ps_apply_shift.
+// Wherever d_map < reach_dp (2h / dp) and |grad d_map| > 1e-12, remove the shift component along n = R * grad d_map / |grad d_map|.
+extern "C" __global__ void ps_wall_map_project_shift(const double *x, const double *y, const double *z, const unsigned int *removed, unsigned int n_fluid,
+                                                     PS_MAP_PARAMS, double reach_dp, double *sx, double *sy, double *sz) {
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n_fluid || removed[i]) return;
+    const double px = x[i] - ox, py = y[i] - oy, pz = z[i] - oz;
+    const double a0 = ox + r00 * px + r10 * py + r20 * pz, b0 = oy + r01 * px + r11 * py + r21 * pz, c0 = oz + r02 * px + r12 * py + r22 * pz;
+    double gx, gy, gz;
+    const double d = map_distance(a0, b0, c0, map, nx, ny, nz, mx, my, mz, step, dp, &gx, &gy, &gz);
+    if (!(d < reach_dp)) return;
+    const double gnorm = sqrt(gx * gx + gy * gy + gz * gz);
+    if (!(gnorm > 1e-12)) return;
+    const double inv = 1.0 / gnorm;
+    const double nx_g = (r00 * gx + r01 * gy + r02 * gz) * inv;
+    const double ny_g = (r10 * gx + r11 * gy + r12 * gz) * inv;
+    const double nz_g = (r20 * gx + r21 * gy + r22 * gz) * inv;
+    const double dn = sx[i] * nx_g + sy[i] * ny_g + sz[i] * nz_g;
+    sx[i] -= dn * nx_g;
+    sy[i] -= dn * ny_g;
+    sz[i] -= dn * nz_g;
 }

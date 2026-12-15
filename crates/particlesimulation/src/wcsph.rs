@@ -115,6 +115,14 @@ pub struct WcsphParams {
     /// Lifecycle: remove or promote when M1-035 settles the scheme in M1-032.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub shift_wall_tangent_symmetric: bool,
+    /// Exact-normal wall-tangent shifting at exact-wall maps (M1-103): computes raw shift with `wall_mode = 0` in
+    /// `ps_particle_shift_map`, then projects out the component along each body's exact unit distance gradient
+    /// `n = R * grad d_map / |grad d_map|` wherever `d_map < 2h / dp` and `|grad d_map| > 1e-12` (`ps_wall_map_project_shift`).
+    /// Needs `particle_shifting > 0` and `exact_wall_map`; mutually exclusive with `no_shift_at_walls`, `shift_tangent_at_walls`,
+    /// and `shift_wall_tangent_symmetric`. Production callers: [`Solver::launch_shift`], [`validate_run_controls`].
+    /// Lifecycle: remove or promote when M1-035 settles the scheme in M1-032.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub shift_wall_tangent_exact_normal: bool,
     /// Speed guard: a run stops when max |u| > speed_guard_fraction × c0 (0.1 default, the weakly compressible
     /// assumption behind c0). The dam break also uses it as u_max in the acoustic time step. Raising it trades
     /// compressibility error (Ma² ~ fraction²) for not stopping on a legitimate fast jet (M1-015 diagnosis).
@@ -206,6 +214,13 @@ pub struct WcsphParams {
     /// Lifecycle: remove or promote when M1-035 settles the scheme in M1-032.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub wall_map_inward_damping: bool,
+    /// Discrete-lattice-consistent wall kernel sum `S_lat` for `ksum` / density reset on exact-wall maps (M1-103):
+    /// feeds field 13 (`S_lat`) into `ps_wall_map_sums` when called from `launch_lattice_sum`, while keeping continuous `w.s`
+    /// untouched for `ps_wall_map_rates` and `ps_particle_shift_map` `Gamma`. Needs `exact_wall_map`.
+    /// Production callers: [`Solver::launch_lattice_sum`], [`crate::wall_map::WallMap::build`], [`crate::wall_map::check_settings`].
+    /// Lifecycle: remove or promote when M1-035 settles the scheme in M1-032.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub wall_map_ksum_lattice: bool,
     /// A whole scheme under one name (M1-074, decision 0013), see [`SchemeProfile`]. The case file gives the name alone: [`expand_profile`] fills in every
     /// term, and a case that also gives one of them another value is refused. Absent (default) leaves every case as it is. Remove it, or make it the
     /// default, when the splash runs of M1-074 and a recorded scheme decision (M1-032) have settled the scheme.
@@ -614,6 +629,7 @@ impl Default for WcsphParams {
             no_shift_at_walls: false,
             shift_tangent_at_walls: false,
             shift_wall_tangent_symmetric: false,
+            shift_wall_tangent_exact_normal: false,
             speed_guard_fraction: 0.1,
             wall_pressure: WallPressure::Pair,
             wall_pressure_non_negative: false,
@@ -629,6 +645,7 @@ impl Default for WcsphParams {
             exact_wall_map: false,
             wall_map_guard: false,
             wall_map_inward_damping: false,
+            wall_map_ksum_lattice: false,
             scheme_profile: None,
             tension_control: false,
             density_follows_shift: DensityFollowsShift::None,
@@ -945,6 +962,10 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     if prm.shift_wall_tangent_symmetric && prm.particle_shifting == 0.0 { return Err("wcsph.shift_wall_tangent_symmetric needs particle_shifting (there is no shift to project)".into()); }
     if prm.shift_wall_tangent_symmetric && prm.no_shift_at_walls { return Err("wcsph.shift_wall_tangent_symmetric and no_shift_at_walls are mutually exclusive".into()); }
     if prm.shift_wall_tangent_symmetric && prm.shift_tangent_at_walls { return Err("wcsph.shift_wall_tangent_symmetric and shift_tangent_at_walls are mutually exclusive".into()); }
+    if prm.shift_wall_tangent_exact_normal && prm.particle_shifting == 0.0 { return Err("wcsph.shift_wall_tangent_exact_normal needs particle_shifting (there is no shift to project)".into()); }
+    if prm.shift_wall_tangent_exact_normal && prm.no_shift_at_walls { return Err("wcsph.shift_wall_tangent_exact_normal and no_shift_at_walls are mutually exclusive".into()); }
+    if prm.shift_wall_tangent_exact_normal && prm.shift_tangent_at_walls { return Err("wcsph.shift_wall_tangent_exact_normal and shift_tangent_at_walls are mutually exclusive".into()); }
+    if prm.shift_wall_tangent_exact_normal && prm.shift_wall_tangent_symmetric { return Err("wcsph.shift_wall_tangent_exact_normal and shift_wall_tangent_symmetric are mutually exclusive".into()); }
     if !prm.density_follows_shift.is_none() && prm.particle_shifting == 0.0 { return Err("wcsph.density_follows_shift needs particle_shifting (there is no shift to follow)".into()); }
     if !(prm.speed_guard_fraction > 0.0 && prm.speed_guard_fraction <= 0.3) {
         return Err(format!("wcsph.speed_guard_fraction must be in (0, 0.3] (got {})", prm.speed_guard_fraction));
@@ -1221,6 +1242,7 @@ struct DeviceMaps {
     f_sums: CudaFunction,
     f_surface_sums: CudaFunction,
     f_kernel_sum: CudaFunction,
+    f_project_shift: CudaFunction,
     guard: Option<MapGuard>,
 }
 
@@ -1245,6 +1267,7 @@ impl DeviceMaps {
             f_sums: module.load_function("ps_wall_map_sums")?,
             f_surface_sums: module.load_function("ps_wall_map_surface_sums")?,
             f_kernel_sum: module.load_function("ps_wall_map_kernel_sum")?,
+            f_project_shift: module.load_function("ps_wall_map_project_shift")?,
             guard: if prm.wall_map_guard {
                 Some(MapGuard { f: module.load_function("ps_wall_map_guard")?, totals: s.alloc_zeros(9 * groups)?, now: s.alloc_zeros(6 * groups)?, touched: s.alloc_zeros(nf)? })
             } else { None } })
@@ -1888,11 +1911,12 @@ impl Solver {
             "most_uses_of_one_particle": touched.iter().max()})))
     }
 
-    /// S and G of all walls at the current positions, bodies as at the start of the step (`ps_wall_map_sums`, M1-080).
-    fn launch_map_sums(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+    /// S (or S_lat when `use_lat`, M1-103) and G of all walls at the current positions, bodies as at the start of the step (`ps_wall_map_sums`, M1-080).
+    fn launch_map_sums(&mut self, gpu: &Gpu, use_lat: bool) -> Result<(), DynErr> {
         let Some(mut m) = self.wall_maps.take() else { return Ok(()) };
         gpu.stream.memset_zeros(&mut m.sums)?;
         let (n, p) = (self.n_fluid, &self.particles);
+        let use_lat: i32 = use_lat.into();
         for (map, data) in m.maps.iter().zip(&m.data) {
             let (r, o, _) = self.map_pose(map.group);
             // SAFETY: argument order/types match ps_wall_map_sums; the callers run only with an option that sizes `sums` to 4 n_fluid.
@@ -1901,7 +1925,7 @@ impl Solver {
                 b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.removed).arg(&n)
                     .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
                 for v in r.iter().flatten() { b.arg(v); }
-                b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&mut m.sums);
+                b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&use_lat).arg(&mut m.sums);
                 b.launch(cfg(n))?;
             }
         }
@@ -2114,7 +2138,7 @@ impl Solver {
             b.launch(cfg(n))?;
         }
         if with_map { // M1-080: the walls' share from the map; the reset takes the larger of both densities only after that
-            self.launch_map_sums(gpu)?;
+            self.launch_map_sums(gpu, self.prm.wall_map_ksum_lattice)?;
             let maps = self.wall_maps.as_ref().expect("wall maps");
             let (weight, reset): (f64, i32) = (rho0 / m / sigma0, reset.into());
             // SAFETY: argument order/types match ps_wall_map_kernel_sum; ksum and rho hold n_fluid entries, sums 4 n_fluid.
@@ -2221,7 +2245,7 @@ impl Solver {
     /// Particle shift of every fluid particle from the current positions, velocities and the last neighbour
     /// lists, into the ax/ay/az buffers (consumed by the integrator already; overwritten by the next rates).
     fn launch_shift(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
-        self.launch_map_sums(gpu)?;
+        self.launch_map_sums(gpu, false)?;
         let s = &gpu.stream;
         let n = self.n_fluid;
         let (h, m, vw) = (self.d.h_m, self.d.particle_mass_kg, self.d.wall_volume_m3);
@@ -2243,6 +2267,25 @@ impl Solver {
                 .arg(&self.removed).arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
             if let Some(m) = &self.wall_maps { b.arg(&m.sums); } // ps_particle_shift_map
             b.launch(cfg(n))?;
+        }
+        if self.prm.shift_wall_tangent_exact_normal {
+            if let Some(wm) = self.wall_maps.take() {
+                let reach_dp = 2.0 * h / dp;
+                for (map, data) in wm.maps.iter().zip(&wm.data) {
+                    let (r, o, _) = self.map_pose(map.group);
+                    let p = &self.particles;
+                    // SAFETY: argument order/types match ps_wall_map_project_shift; fluid buffers and ax/ay/az hold n_fluid entries.
+                    unsafe {
+                        let mut b = gpu.stream.launch_builder(&wm.f_project_shift);
+                        b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.removed).arg(&n)
+                            .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
+                        for v in r.iter().flatten() { b.arg(v); }
+                        b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&reach_dp).arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
+                        b.launch(cfg(n))?;
+                    }
+                }
+                self.wall_maps = Some(wm);
+            }
         }
         Ok(())
     }
