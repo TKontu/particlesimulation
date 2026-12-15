@@ -1,0 +1,49 @@
+{
+ "tank_size_m": [
+  0.3,
+  0.3
+ ],
+ "bath_depth_m": 0.064,
+ "cubes": {
+  "origin_m": [
+   0.06,
+   0.076
+  ],
+  "count": [
+   4,
+   8,
+   2
+  ],
+  "edge_spacings": 4,
+  "gap_spacings": 2,
+  "velocity_m_s": [
+   1.0,
+   -3.0
+  ]
+ },
+ "start_jitter_spacings": 0.02,
+ "slab_layers": 12,
+ "states": 400,
+ "spacing_m": 0.004,
+ "density_kg_m3": 885.0,
+ "sound_speed_m_s": 100.0,
+ "wcsph": {
+  "end_time_s": 2.0,
+  "viscosity_pa_s": 0.103545,
+  "damping_time_s": 0.0,
+  "guard_interval_steps": 50,
+  "max_neighbours": 256,
+  "riemann_dissipation_limiter": true,
+  "density_diffusion_delta": 0.1,
+  "wall_pressure": "pair",
+  "precision": "f32",
+  "wall_dissipation_normal_only": true,
+  "density_rate_from_new_velocity": true,
+  "wall_velocity": "extrapolated",
+  "tensile_pressure_floor_pa": -100000.0,
+  "density_reset_interval_steps": 35,
+  "density_reset_two_sided": true,
+  "particle_shifting": 2.0,
+  "density_follows_shift": "first_term"
+ }
+}

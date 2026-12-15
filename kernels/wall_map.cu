@@ -148,6 +148,29 @@ extern "C" __global__ void ps_wall_map_sums(const double *x, const double *y, co
     for (int q = 0; q < 4; ++q) out[(size_t)q * n_fluid + i] += v[q];
 }
 
+// G (3) and global-frame R T R^T (6: xx, xy, xz, yy, yz, zz) of all bodies at every particle, 9 rows of n_fluid,
+// added body by body (the host clears them first): wall part of Marrone free-surface detection with exact_wall_map (M1-096).
+extern "C" __global__ void ps_wall_map_surface_sums(const double *x, const double *y, const double *z, const unsigned int *removed, unsigned int n_fluid, PS_MAP_PARAMS, double *out) {
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n_fluid || removed[i]) return;
+    const WallAt<double> w = map_read<double, PS_MAP_FIELDS>(x[i], y[i], z[i], PS_MAP_ARGS);
+    if (!(w.l > 0.0)) return;
+    out[(size_t)0 * n_fluid + i] += w.gx;
+    out[(size_t)1 * n_fluid + i] += w.gy;
+    out[(size_t)2 * n_fluid + i] += w.gz;
+    const double R[3][3] = {{r00, r01, r02}, {r10, r11, r12}, {r20, r21, r22}};
+    const double T[3][3] = {{w.t[0], w.t[1], w.t[2]}, {w.t[1], w.t[3], w.t[4]}, {w.t[2], w.t[4], w.t[5]}};
+    double RT[3][3];
+    for (int a = 0; a < 3; ++a)
+        for (int b = 0; b < 3; ++b)
+            RT[a][b] = R[a][0] * T[0][b] + R[a][1] * T[1][b] + R[a][2] * T[2][b];
+    const int idx[6][2] = {{0, 0}, {0, 1}, {0, 2}, {1, 1}, {1, 2}, {2, 2}};
+    for (int q = 0; q < 6; ++q) {
+        const int a = idx[q][0], b = idx[q][1];
+        out[(size_t)(3 + q) * n_fluid + i] += RT[a][0] * R[b][0] + RT[a][1] * R[b][1] + RT[a][2] * R[b][2];
+    }
+}
+
 // The wall's share of the kernel sum over rest, S rho0/m / sigma0, added to the liquid's own (ps_kernel_sum without wall particles). reset = 1: also the
 // density reset of ps_density_reset from that sum.
 extern "C" __global__ void ps_wall_map_kernel_sum(const double *wall_sums, const unsigned int *removed, unsigned int n_fluid, double weight, int reset, double rho0,
