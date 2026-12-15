@@ -40,7 +40,7 @@ for name, overrides in ABLATIONS.items():
     c["scene"]["wcsph"].update(overrides)
     (out / f"{name}.json").write_text(json.dumps(c, indent=1) + "\n")
 
-# Short 0.09 s jet case (same as M1-087 jet_on_guard, truncated to 0.09 s for per-step crossing diagnostic).
+# Short 0.16 s jet case (same as M1-087 jet_on_guard, truncated to 0.16 s for per-step crossing diagnostic in 0.11-0.16 s).
 jet = json.loads((root / "validation/runs/M1-087/cases/jet_on_guard.json").read_text())
-jet["dam_break"]["wcsph"]["end_time_s"] = 0.09
-(out / "jet_diag_90ms.json").write_text(json.dumps(jet, indent=1) + "\n")
+jet["dam_break"]["wcsph"]["end_time_s"] = 0.16
+(out / "jet_diag_160ms.json").write_text(json.dumps(jet, indent=1) + "\n")

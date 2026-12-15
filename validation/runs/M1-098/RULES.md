@@ -80,3 +80,5 @@ Metrics reported for every ablation: completion (`0.15 s` or stop time), total g
 Estimated ~0.25–0.35 h on leased RTX A2000 cards #2 and #4 (5 ablations at ~2 min each = ~10 min, 2 mm 5 ms replay ~3 min, jet 90 ms diagnostic ~4 min; parallel across cards #2 and #4 -> ~10 min wall time). Cap: 1.5 h.
 
 ## Notes added later
+
+- **2026-12-15:** `jetdiag` at `0.09 s` (`detail_from_s = 0.040`, `detail_every = 5`) recorded only the 20 impact-step guard uses at `t = 0.041 s` (on a step not divisible by 5), because sustained film crossings on the M1-087 jet begin at `t = 0.11 s` (`guard.csv`). Extended `jetdiag` to `0.16 s` (`detail_from_s = 0.110`, `detail_every = 5`) to capture per-step film crossings directly.

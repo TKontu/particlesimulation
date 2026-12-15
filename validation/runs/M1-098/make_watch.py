@@ -99,7 +99,7 @@ fn check(cases_dir: &str, full_state_path: &str) -> R<()> {
     let case2 = read_scene(dir.join("both_2mm.json").to_str().unwrap())?;
     let ss = SavedState::open(Path::new(full_state_path))?;
     ss.check(&case2, true)?;
-    let jet_j: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(dir.join("jet_diag_90ms.json"))?)?;
+    let jet_j: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(dir.join("jet_diag_160ms.json"))?)?;
     let jet_case: DamBreakCase = serde_json::from_value(jet_j["dam_break"].clone())?;
     validate_run_controls(&jet_case.wcsph)?;
     let out = json!({
