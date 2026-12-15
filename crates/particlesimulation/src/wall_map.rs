@@ -196,6 +196,20 @@ fn integrate(parts: &[Part], p: [f64; 3], h: f64, rays: &[([f64; 3], f64)]) -> W
     WallSample { s: cs * sum[0], g: [cg * sum[1], cg * sum[2], cg * sum[3]], l: cl * sum[4], m: cg * sum[5], d: 0.0, t: std::array::from_fn(|n| cs * sum[6 + n]), s_lat: 0.0 }
 }
 
+/// Fixed half-integer lattice anchor in the body's rest frame (M1-107, shared by host [`wall_lattice_sum`] and GPU `ps_wall_map_sums`).
+/// Production callers: [`wall_lattice_sum`], [`WallMap::build`].
+pub fn wall_lattice_anchor(shape: &WallShape) -> [f64; 3] {
+    match *shape {
+        WallShape::Outside { lo, hi } | WallShape::Box { lo, hi, .. } => {
+            std::array::from_fn(|k| if lo[k].is_finite() { lo[k] } else if hi[k].is_finite() { hi[k] } else { 0.0 })
+        }
+        WallShape::Cylinder { centre, half_length, .. } => {
+            [centre[0], centre[1], if half_length.is_finite() { centre[2] - half_length } else { 0.0 }]
+        }
+        WallShape::OutsideCylinder { centre, .. } => [centre[0], centre[1], 0.0],
+    }
+}
+
 /// Wall-fixed discrete-lattice kernel sum at `p` in the body's rest frame (M1-106, behind opt-in `wcsph.wall_map_ksum_lattice`):
 /// `dp^3 * sum_{sd(q) < 0, |p - q| < 2h} W(|p - q|, h)` over the fixed half-integer lattice `q = anchor + (ix + 0.5, iy + 0.5, iz + 0.5) * dp`.
 /// Anchored to `lo` for `Box`/`Outside` (so axis-aligned box faces sit at exact half-integer offsets from the lattice) and to
@@ -210,15 +224,7 @@ pub fn wall_lattice_sum(shape: &WallShape, p: [f64; 3], spacing: f64, h: f64) ->
     let dp3 = spacing.powi(3);
     if d >= reach { return 0.0; }
     if d <= -(reach + spacing) { return dp3 * crate::wcsph::lattice_number_density(spacing, h); }
-    let anchor: [f64; 3] = match *shape {
-        WallShape::Outside { lo, hi } | WallShape::Box { lo, hi, .. } => {
-            std::array::from_fn(|k| if lo[k].is_finite() { lo[k] } else if hi[k].is_finite() { hi[k] } else { 0.0 })
-        }
-        WallShape::Cylinder { centre, half_length, .. } => {
-            [centre[0], centre[1], if half_length.is_finite() { centre[2] - half_length } else { 0.0 }]
-        }
-        WallShape::OutsideCylinder { centre, .. } => [centre[0], centre[1], 0.0],
-    };
+    let anchor = wall_lattice_anchor(shape);
     let bounds = |k: usize| -> (i64, i64) {
         let lo = ((p[k] - anchor[k] - reach) / spacing - 0.5).floor() as i64;
         let hi = ((p[k] - anchor[k] + reach) / spacing - 0.5).ceil() as i64;
@@ -265,6 +271,8 @@ pub struct WallMap {
     pub spacing: f64,
     /// Position of node 0; nodes lie `step` apart. One node along an axis: the wall does not change along it.
     pub origin: [f64; 3],
+    /// Fixed half-integer lattice anchor in the body's rest frame (M1-107, for direct GPU `S_lat` evaluation).
+    pub anchor: [f64; 3],
     pub step: f64,
     pub dims: [u32; 3],
     /// [`FIELDS`] numbers per node, x fastest.
@@ -372,7 +380,8 @@ impl WallMap {
             }
             data.extend([v.s, g[0] * spacing, g[1] * spacing, g[2] * spacing, v.l * spacing * spacing, v.m * spacing, v.d / spacing].into_iter().chain(q).chain(std::iter::once(v.s_lat)).map(|x| x as f32));
         }
-        Ok(WallMap { group, shape, spacing, origin, step, dims, data })
+        let anchor = wall_lattice_anchor(&shape);
+        Ok(WallMap { group, shape, spacing, origin, anchor, step, dims, data })
     }
 
     pub fn bytes(&self) -> u64 { self.data.len() as u64 * 4 }

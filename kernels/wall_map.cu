@@ -22,6 +22,24 @@ __device__ __forceinline__ void grid_place(double v, double o, double step, unsi
     *i = k; *f = q - (double)k;
 }
 
+// Distance to the wall in the rest frame without slope (in spacings), used by direct GPU S_lat (M1-107).
+__device__ __forceinline__ double map_distance_only(double a, double b, double c, const float *map, unsigned int nx, unsigned int ny, unsigned int nz, double mx, double my, double mz,
+                                                    double step) {
+    unsigned int i, j, k;
+    double fx, fy, fz, d = 0.0;
+    grid_place(a, mx, step, nx, &i, &fx);
+    grid_place(b, my, step, ny, &j, &fy);
+    grid_place(c, mz, step, nz, &k, &fz);
+    for (int q = 0; q < 8; ++q) {
+        const int bx = q & 1, by = (q >> 1) & 1, bz = q >> 2;
+        if ((bx && nx == 1) || (by && ny == 1) || (bz && nz == 1)) continue;
+        const double wx = bx ? fx : 1.0 - fx, wy = by ? fy : 1.0 - fy, wz = bz ? fz : 1.0 - fz;
+        const double v = map[PS_MAP_FIELDS * ((size_t)(i + bx) + (size_t)nx * ((size_t)(j + by) + (size_t)ny * (size_t)(k + bz))) + 6];
+        d += wx * wy * wz * v;
+    }
+    return d;
+}
+
 // Distance to the wall and its slope in the cell of a place (a, b, c) of the rest frame, both without units.
 __device__ __forceinline__ double map_distance(double a, double b, double c, const float *map, unsigned int nx, unsigned int ny, unsigned int nz, double mx, double my, double mz,
                                                double step, double dp, double *sx, double *sy, double *sz) {
@@ -189,20 +207,63 @@ __device__ __forceinline__ void wall_map_rates_impl(PS_WALL_RATES_PARAMS) {
 extern "C" __global__ void ps_wall_map_rates(PS_WALL_RATES_PARAMS) { wall_map_rates_impl<double>(PS_WALL_RATES_ARGS); }
 extern "C" __global__ void ps_wall_map_rates_f32(PS_WALL_RATES_PARAMS) { wall_map_rates_impl<float>(PS_WALL_RATES_ARGS); }
 
-// S (or S_lat when use_lat != 0, M1-103) and G of all bodies at every particle, 4 rows of n_fluid, added body by body (the host clears them first):
+// S (or direct GPU wall-fixed S_lat when use_lat != 0, M1-103/M1-107) and G of all bodies at every particle, 4 rows of n_fluid, added body by body (the host clears them first):
 // for the kernel sum, the density reset and the shifting.
-extern "C" __global__ void ps_wall_map_sums(const double *x, const double *y, const double *z, const unsigned int *removed, unsigned int n_fluid, PS_MAP_PARAMS, int use_lat, double *out) {
+extern "C" __global__ void ps_wall_map_sums(const double *x, const double *y, const double *z, const unsigned int *removed, unsigned int n_fluid, PS_MAP_PARAMS, int use_lat,
+                                            double anc_x, double anc_y, double anc_z, double h, double alpha, double *out) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid || removed[i]) return;
-    if (use_lat) {
-        const WallAt<double> w = map_read<double, PS_MAP_FIELDS>(x[i], y[i], z[i], PS_MAP_ARGS);
-        const double v[4] = {w.s_lat, w.gx, w.gy, w.gz};
-        for (int q = 0; q < 4; ++q) out[(size_t)q * n_fluid + i] += v[q];
-    } else {
-        const WallAt<double> w = map_read<double, 7>(x[i], y[i], z[i], PS_MAP_ARGS);
+    const WallAt<double> w = map_read<double, 7>(x[i], y[i], z[i], PS_MAP_ARGS);
+    if (!use_lat) {
         const double v[4] = {w.s, w.gx, w.gy, w.gz};
         for (int q = 0; q < 4; ++q) out[(size_t)q * n_fluid + i] += v[q];
+        return;
     }
+    double s_lat = 0.0;
+    const double reach = 2.0 * h;
+    if (w.l > 0.0) {
+        const double px = x[i] - ox, py = y[i] - oy, pz = z[i] - oz;
+        const double a0 = ox + r00 * px + r10 * py + r20 * pz;
+        const double b0 = oy + r01 * px + r11 * py + r21 * pz;
+        const double c0 = oz + r02 * px + r12 * py + r22 * pz;
+        const double d_p = map_distance_only(a0, b0, c0, map, nx, ny, nz, mx, my, mz, step);
+        if (d_p * dp < reach) {
+            const long long x0 = (long long)floor((a0 - anc_x - reach) / dp - 0.5);
+            const long long x1 = (long long)ceil((a0 - anc_x + reach) / dp - 0.5);
+            const long long y0 = (long long)floor((b0 - anc_y - reach) / dp - 0.5);
+            const long long y1 = (long long)ceil((b0 - anc_y + reach) / dp - 0.5);
+            const long long z0 = (long long)floor((c0 - anc_z - reach) / dp - 0.5);
+            const long long z1 = (long long)ceil((c0 - anc_z + reach) / dp - 0.5);
+            const double reach2 = reach * reach;
+            double sum = 0.0;
+            for (long long ix = x0; ix <= x1; ++ix) {
+                const double qx = anc_x + ((double)ix + 0.5) * dp;
+                const double dx = a0 - qx;
+                const double dx2 = dx * dx;
+                if (dx2 >= reach2) continue;
+                for (long long iy = y0; iy <= y1; ++iy) {
+                    const double qy = anc_y + ((double)iy + 0.5) * dp;
+                    const double dy = b0 - qy;
+                    const double dxy2 = dx2 + dy * dy;
+                    if (dxy2 >= reach2) continue;
+                    for (long long iz = z0; iz <= z1; ++iz) {
+                        const double qz = anc_z + ((double)iz + 0.5) * dp;
+                        const double dz = c0 - qz;
+                        const double r2 = dxy2 + dz * dz;
+                        if (r2 >= reach2) continue;
+                        if (map_distance_only(qx, qy, qz, map, nx, ny, nz, mx, my, mz, step) < 0.0) {
+                            const double q = sqrt(r2) / h;
+                            const double t = 1.0 - 0.5 * q;
+                            sum += alpha * t * t * t * t * (2.0 * q + 1.0);
+                        }
+                    }
+                }
+            }
+            s_lat = dp * dp * dp * sum;
+        }
+    }
+    const double v[4] = {s_lat, w.gx, w.gy, w.gz};
+    for (int q = 0; q < 4; ++q) out[(size_t)q * n_fluid + i] += v[q];
 }
 
 // G (3) and global-frame R T R^T (6: xx, xy, xz, yy, yz, zz) of all bodies at every particle, 9 rows of n_fluid,
