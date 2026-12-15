@@ -1,0 +1,790 @@
+{
+ "ablations_4mm": {
+  "A1_tangent_shift": {
+   "clumps_near_disk": {
+    "last": 0.01498,
+    "mean": 0.008239
+   },
+   "device_memory_mib": 194.0,
+   "disk_uses_change_percent": -97.88,
+   "disk_uses_reduction_percent": 97.88,
+   "elapsed_s": 108.7,
+   "end_time_s": 0.15,
+   "excluded_particles": 0,
+   "guard": {
+    "disk_only_impulse_percent": 15.84,
+    "disk_uses": 5830,
+    "ever_put_back": 112,
+    "ever_put_back_percent": 0.2698,
+    "housing_uses": 0,
+    "impulse_percent": 0.2527,
+    "mean_moved_spacings": 0.0001856,
+    "most_uses_of_one_particle": 1084,
+    "tank_uses": 0,
+    "uses": 5830,
+    "uses_per_step": 0.53,
+    "uses_per_step_percent": 0.001277
+   },
+   "in_walls_legacy": {
+    "disk": {
+     "deepest_spacings": 0.07,
+     "most_particles": 6
+    },
+    "housing": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    },
+    "tank": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    }
+   },
+   "in_walls_solid": {
+    "disk": {
+     "deepest_spacings": 0.07,
+     "most_particles": 6
+    },
+    "housing": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    },
+    "tank_solid": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    }
+   },
+   "ledger_closes_every_step": true,
+   "ms_per_step": 9.88,
+   "rim_dipped": {
+    "last": 0.4293,
+    "mean": 0.4531
+   },
+   "steps_done": 11000,
+   "stopped": null,
+   "torque_nm": 0.1167
+  },
+  "A2_no_wall_suction": {
+   "clumps_near_disk": {
+    "last": 0.007491,
+    "mean": 0.00589
+   },
+   "device_memory_mib": 194.0,
+   "disk_uses_change_percent": -63.65,
+   "disk_uses_reduction_percent": 63.65,
+   "elapsed_s": 110.7,
+   "end_time_s": 0.15,
+   "excluded_particles": 0,
+   "guard": {
+    "disk_only_impulse_percent": 12.27,
+    "disk_uses": 99857,
+    "ever_put_back": 240,
+    "ever_put_back_percent": 0.5782,
+    "housing_uses": 0,
+    "impulse_percent": 0.178,
+    "mean_moved_spacings": 0.000206,
+    "most_uses_of_one_particle": 3011,
+    "tank_uses": 0,
+    "uses": 99857,
+    "uses_per_step": 9.078,
+    "uses_per_step_percent": 0.02187
+   },
+   "in_walls_legacy": {
+    "disk": {
+     "deepest_spacings": 0.0796,
+     "most_particles": 14
+    },
+    "housing": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    },
+    "tank": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    }
+   },
+   "in_walls_solid": {
+    "disk": {
+     "deepest_spacings": 0.0796,
+     "most_particles": 14
+    },
+    "housing": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    },
+    "tank_solid": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    }
+   },
+   "ledger_closes_every_step": true,
+   "ms_per_step": 10.06,
+   "rim_dipped": {
+    "last": 0.2807,
+    "mean": 0.3458
+   },
+   "steps_done": 11000,
+   "stopped": null,
+   "torque_nm": 0.1401
+  },
+  "A3_tangent_plus_no_suction": {
+   "clumps_near_disk": {
+    "last": 0.02029,
+    "mean": 0.01522
+   },
+   "device_memory_mib": 194.0,
+   "disk_uses_change_percent": -99.31,
+   "disk_uses_reduction_percent": 99.31,
+   "elapsed_s": 113.1,
+   "end_time_s": 0.15,
+   "excluded_particles": 0,
+   "guard": {
+    "disk_only_impulse_percent": 2.001,
+    "disk_uses": 1899,
+    "ever_put_back": 43,
+    "ever_put_back_percent": 0.1036,
+    "housing_uses": 0,
+    "impulse_percent": 0.03322,
+    "mean_moved_spacings": 0.000193,
+    "most_uses_of_one_particle": 304,
+    "tank_uses": 0,
+    "uses": 1899,
+    "uses_per_step": 0.1726,
+    "uses_per_step_percent": 0.0004159
+   },
+   "in_walls_legacy": {
+    "disk": {
+     "deepest_spacings": 0.0514,
+     "most_particles": 2
+    },
+    "housing": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    },
+    "tank": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    }
+   },
+   "in_walls_solid": {
+    "disk": {
+     "deepest_spacings": 0.0514,
+     "most_particles": 2
+    },
+    "housing": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    },
+    "tank_solid": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    }
+   },
+   "ledger_closes_every_step": true,
+   "ms_per_step": 10.28,
+   "rim_dipped": {
+    "last": 0.2312,
+    "mean": 0.2899
+   },
+   "steps_done": 11000,
+   "stopped": null,
+   "torque_nm": 0.05867
+  },
+  "A4_no_shifting": {
+   "clumps_near_disk": {
+    "last": 0.3907,
+    "mean": 0.3527
+   },
+   "device_memory_mib": 194.0,
+   "disk_uses_change_percent": -93.69,
+   "disk_uses_reduction_percent": 93.69,
+   "elapsed_s": 61.12,
+   "end_time_s": 0.15,
+   "excluded_particles": 0,
+   "guard": {
+    "disk_only_impulse_percent": 23.79,
+    "disk_uses": 17342,
+    "ever_put_back": 196,
+    "ever_put_back_percent": 0.4722,
+    "housing_uses": 0,
+    "impulse_percent": 0.4814,
+    "mean_moved_spacings": 0.0001062,
+    "most_uses_of_one_particle": 867,
+    "tank_uses": 0,
+    "uses": 17342,
+    "uses_per_step": 1.577,
+    "uses_per_step_percent": 0.003798
+   },
+   "in_walls_legacy": {
+    "disk": {
+     "deepest_spacings": 0.0526,
+     "most_particles": 14
+    },
+    "housing": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    },
+    "tank": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    }
+   },
+   "in_walls_solid": {
+    "disk": {
+     "deepest_spacings": 0.0526,
+     "most_particles": 14
+    },
+    "housing": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    },
+    "tank_solid": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    }
+   },
+   "ledger_closes_every_step": true,
+   "ms_per_step": 5.557,
+   "rim_dipped": {
+    "last": 0.5669,
+    "mean": 0.5641
+   },
+   "steps_done": 11000,
+   "stopped": null,
+   "torque_nm": 0.155
+  },
+  "A5_unlimited_riemann": {
+   "clumps_near_disk": {
+    "last": 0.0,
+    "mean": 0.0
+   },
+   "device_memory_mib": 194.0,
+   "disk_uses_change_percent": -99.69,
+   "disk_uses_reduction_percent": 99.69,
+   "elapsed_s": 111.3,
+   "end_time_s": 0.15,
+   "excluded_particles": 0,
+   "guard": {
+    "disk_only_impulse_percent": 10.77,
+    "disk_uses": 860,
+    "ever_put_back": 20,
+    "ever_put_back_percent": 0.04818,
+    "housing_uses": 0,
+    "impulse_percent": 0.3828,
+    "mean_moved_spacings": 0.0007638,
+    "most_uses_of_one_particle": 85,
+    "tank_uses": 0,
+    "uses": 860,
+    "uses_per_step": 0.07818,
+    "uses_per_step_percent": 0.0001883
+   },
+   "in_walls_legacy": {
+    "disk": {
+     "deepest_spacings": 0.016,
+     "most_particles": 6
+    },
+    "housing": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    },
+    "tank": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    }
+   },
+   "in_walls_solid": {
+    "disk": {
+     "deepest_spacings": 0.016,
+     "most_particles": 6
+    },
+    "housing": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    },
+    "tank_solid": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    }
+   },
+   "ledger_closes_every_step": true,
+   "ms_per_step": 10.12,
+   "rim_dipped": {
+    "last": 0.8256,
+    "mean": 0.8439
+   },
+   "steps_done": 11000,
+   "stopped": null,
+   "torque_nm": 0.116
+  },
+  "M1_097_baseline": {
+   "clumps_near_disk": {
+    "last": 0.001172,
+    "mean": 0.001579
+   },
+   "device_memory_mib": 194.0,
+   "disk_uses_change_percent": 0.0,
+   "disk_uses_reduction_percent": 0.0,
+   "elapsed_s": 121.3,
+   "end_time_s": 0.15,
+   "excluded_particles": 0,
+   "guard": {
+    "disk_only_impulse_percent": 71.15,
+    "disk_uses": 274700,
+    "ever_put_back": 371,
+    "ever_put_back_percent": 0.8938,
+    "housing_uses": 0,
+    "impulse_percent": 0.9821,
+    "mean_moved_spacings": 0.0001918,
+    "most_uses_of_one_particle": 3609,
+    "tank_uses": 0,
+    "uses": 274700,
+    "uses_per_step": 24.97,
+    "uses_per_step_percent": 0.06016
+   },
+   "in_walls_legacy": {
+    "disk": {
+     "deepest_spacings": 0.0729,
+     "most_particles": 52
+    },
+    "housing": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    },
+    "tank": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    }
+   },
+   "in_walls_solid": {
+    "disk": {
+     "deepest_spacings": 0.0729,
+     "most_particles": 52
+    },
+    "housing": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    },
+    "tank_solid": {
+     "deepest_spacings": 0.0,
+     "most_particles": 0
+    }
+   },
+   "ledger_closes_every_step": true,
+   "ms_per_step": 11.03,
+   "rim_dipped": {
+    "last": 0.5724,
+    "mean": 0.5517
+   },
+   "steps_done": 11000,
+   "stopped": null,
+   "torque_nm": 0.2009
+  }
+ },
+ "device_time_h": 0.281,
+ "jet_diag": {
+  "live_90ms": {
+   "dominant_term_percent": {
+    "shifting": 99.96,
+    "velocity": 0.03963
+   },
+   "ds_in_dp": {
+    "mean": 6.563e-05,
+    "median": 6.386e-05,
+    "n": 7570,
+    "p10": 1.354e-05,
+    "p90": 0.0001208,
+    "pos_percent": 100.0
+   },
+   "dv_in_dp": {
+    "mean": 9.924e-08,
+    "median": -1.145e-12,
+    "n": 7570,
+    "p10": -1.553e-08,
+    "p90": 6.534e-08,
+    "pos_percent": 49.34
+   },
+   "logged_events": 7570,
+   "p0_pa": {
+    "mean": -110.1,
+    "median": -70.56,
+    "n": 7570,
+    "p10": -262.5,
+    "p90": -0.01654,
+    "pos_percent": 0.01321
+   },
+   "p_abs_lt_500_percent": 100.0,
+   "p_gt_500_percent": 0.0,
+   "p_lt_0_percent": 99.99,
+   "positive_inward_share_percent": {
+    "shifting": 99.84,
+    "velocity": 0.1588
+   },
+   "record": {
+    "detail_every": 5,
+    "detail_from_s": 0.11,
+    "device": "NVIDIA RTX A2000 12GB",
+    "dt_s": 3.408606731998296e-05,
+    "elapsed_s": 382.025558212,
+    "end_time_s": 0.16000000000000003,
+    "logged_events": 7570,
+    "sampled_steps": 293,
+    "steps": 4694,
+    "wall_map_guard": {
+     "definition": "after each step liquid behind the surface of the wall map goes back onto it and loses the part of its velocity relative to the wall that points into it; sums since the start, per wall group (0 = not moving); the force and moment of a step are in the wall loads of that step",
+     "liquid_particles_ever_put_back": 53,
+     "most_uses_of_one_particle": 1324,
+     "share_of_liquid_per_step": 6.968543849080998e-05,
+     "totals": [
+      {
+       "energy_j": -9.933903607295163e-07,
+       "impulse_n_s": [
+        0.00010801270955999967,
+        0.0,
+        0.0
+       ],
+       "moment_origin_nm_s": [
+        0.0,
+        2.615564274296433e-06,
+        -0.000647539619520884
+       ],
+       "moved_m": 0.012550868020657635,
+       "uses": 37944
+      }
+     ],
+     "uses": 37944,
+     "uses_per_step": 8.083510864933958
+    }
+   },
+   "vx0_m_s": {
+    "mean": 1.168e-05,
+    "median": -1.618e-10,
+    "n": 7570,
+    "p10": -2.279e-06,
+    "p90": 0.0,
+    "pos_percent": 2.602
+   },
+   "vx_kick_m_s": {
+    "mean": 1.456e-05,
+    "median": -1.68e-10,
+    "n": 7570,
+    "p10": -2.279e-06,
+    "p90": 9.585e-06,
+    "pos_percent": 49.34
+   },
+   "would_cross_alone_percent": {
+    "shifting": 99.96,
+    "velocity": 0.06605
+   },
+   "y_rel_m": {
+    "mean": 0.7438,
+    "median": 0.7501,
+    "n": 7570,
+    "p10": 0.5989,
+    "p90": 0.8623,
+    "pos_percent": 100.0
+   }
+  },
+  "stored_late_film": {
+   "M1_087_map_t0.50": {
+    "median_vx_m_s": 0.0007769,
+    "median_y_rel_m": 1.961,
+    "n_beyond": 195,
+    "p_abs_lt_500_percent": 98.97,
+    "p_gt_500_percent": 0.5128,
+    "p_lt_0_percent": 63.08,
+    "vx_gt_0_percent": 51.79
+   },
+   "M1_087_map_t0.96": {
+    "median_vx_m_s": 0.003323,
+    "median_y_rel_m": 3.218,
+    "n_beyond": 550,
+    "p_abs_lt_500_percent": 100.0,
+    "p_gt_500_percent": 0.0,
+    "p_lt_0_percent": 75.09,
+    "vx_gt_0_percent": 62.18
+   },
+   "M1_094_tangent_t0.50": {
+    "median_vx_m_s": 0.006982,
+    "median_y_rel_m": 1.664,
+    "n_beyond": 231,
+    "p_abs_lt_500_percent": 98.7,
+    "p_gt_500_percent": 0.0,
+    "p_lt_0_percent": 71.0,
+    "vx_gt_0_percent": 90.91
+   },
+   "M1_094_tangent_t0.96": {
+    "median_vx_m_s": 0.00398,
+    "median_y_rel_m": 2.347,
+    "n_beyond": 744,
+    "p_abs_lt_500_percent": 99.06,
+    "p_gt_500_percent": 0.0,
+    "p_lt_0_percent": 64.52,
+    "vx_gt_0_percent": 73.12
+   }
+  }
+ },
+ "note": "LLM-built (R26/A28 executor), not expert-reviewed. Rules: RULES.md. Diagnostic only, zero solver changes.",
+ "raw_file_count": 120,
+ "raw_total_bytes": 197967655,
+ "replay_2mm": {
+  "by_azimuth": {
+   "dipped_bottom": {
+    "events": 31074,
+    "share_percent": 13.75
+   },
+   "falling_right": {
+    "events": 63139,
+    "share_percent": 27.93
+   },
+   "rising_left": {
+    "events": 61534,
+    "share_percent": 27.22
+   },
+   "top": {
+    "events": 70301,
+    "share_percent": 31.1
+   }
+  },
+  "by_region": {
+   "edge": {
+    "distinct_particles": 158,
+    "events": 33694,
+    "map_minus_exact_dp": {
+     "mean": 0.01017,
+     "median": 0.0,
+     "n": 33694,
+     "p10": 0.0,
+     "p90": 0.04021,
+     "pos_percent": 41.44
+    },
+    "p0_pa": {
+     "mean": -3638.0,
+     "median": -2875.0,
+     "n": 33694,
+     "p10": -7264.0,
+     "p90": -217.0,
+     "pos_percent": 7.82
+    },
+    "p_abs_lt_500_percent": 10.33,
+    "p_gt_500_percent": 4.413,
+    "p_lt_0_percent": 92.18,
+    "p_lt_m500_percent": 85.25,
+    "share_percent": 14.91,
+    "vn0_m_s": {
+     "mean": -0.01047,
+     "median": 0.0,
+     "n": 33694,
+     "p10": -0.03229,
+     "p90": 3.799e-05,
+     "pos_percent": 34.64
+    }
+   },
+   "face": {
+    "distinct_particles": 160,
+    "events": 59840,
+    "map_minus_exact_dp": {
+     "mean": 3.342e-20,
+     "median": 0.0,
+     "n": 59840,
+     "p10": 0.0,
+     "p90": 0.0,
+     "pos_percent": 0.005013
+    },
+    "p0_pa": {
+     "mean": -1739.0,
+     "median": -515.6,
+     "n": 59840,
+     "p10": -4839.0,
+     "p90": 94.18,
+     "pos_percent": 26.23
+    },
+    "p_abs_lt_500_percent": 48.66,
+    "p_gt_500_percent": 0.9876,
+    "p_lt_0_percent": 73.77,
+    "p_lt_m500_percent": 50.34,
+    "share_percent": 26.47,
+    "vn0_m_s": {
+     "mean": -0.0167,
+     "median": -2.267e-18,
+     "n": 59840,
+     "p10": -0.06475,
+     "p90": 7.4e-18,
+     "pos_percent": 21.94
+    }
+   },
+   "hub_other": {
+    "distinct_particles": 0,
+    "events": 0,
+    "map_minus_exact_dp": {
+     "n": 0
+    },
+    "p0_pa": {
+     "n": 0
+    },
+    "p_abs_lt_500_percent": 0.0,
+    "p_gt_500_percent": 0.0,
+    "p_lt_0_percent": 0.0,
+    "p_lt_m500_percent": 0.0,
+    "share_percent": 0.0,
+    "vn0_m_s": {
+     "n": 0
+    }
+   },
+   "rim": {
+    "distinct_particles": 313,
+    "events": 132514,
+    "map_minus_exact_dp": {
+     "mean": 0.0005173,
+     "median": 0.0005575,
+     "n": 132514,
+     "p10": 0.0002191,
+     "p90": 0.0007437,
+     "pos_percent": 100.0
+    },
+    "p0_pa": {
+     "mean": -755.0,
+     "median": -560.6,
+     "n": 132514,
+     "p10": -1145.0,
+     "p90": -213.6,
+     "pos_percent": 3.886
+    },
+    "p_abs_lt_500_percent": 37.69,
+    "p_gt_500_percent": 1.046,
+    "p_lt_0_percent": 96.11,
+    "p_lt_m500_percent": 61.24,
+    "share_percent": 58.62,
+    "vn0_m_s": {
+     "mean": -0.06603,
+     "median": -0.05344,
+     "n": 132514,
+     "p10": -0.1529,
+     "p90": -6.069e-07,
+     "pos_percent": 6.428
+    }
+   }
+  },
+  "displacement_budget": {
+   "by_region_positive_share_percent": {
+    "edge": {
+     "n": 7433,
+     "rotation_grid": 37.99,
+     "shifting": 55.73,
+     "velocity": 6.278
+    },
+    "face": {
+     "n": 11654,
+     "rotation_grid": 2.586e-12,
+     "shifting": 90.0,
+     "velocity": 10.0
+    },
+    "rim": {
+     "n": 27684,
+     "rotation_grid": 5.631,
+     "shifting": 93.48,
+     "velocity": 0.8853
+    }
+   },
+   "detail_events": 46771,
+   "dominant_term_percent": {
+    "rotation_grid": 4.417,
+    "shifting": 85.02,
+    "velocity": 10.56
+   },
+   "drot_in_dp": {
+    "mean": 2.416e-05,
+    "median": 0.0,
+    "n": 46771,
+    "p10": -9.004e-05,
+    "p90": 9.984e-05,
+    "pos_percent": 48.57
+   },
+   "ds_in_dp": {
+    "mean": 0.0004191,
+    "median": 0.0003462,
+    "n": 46771,
+    "p10": 1.574e-05,
+    "p90": 0.0009333,
+    "pos_percent": 95.68
+   },
+   "dv_in_dp": {
+    "mean": -0.0001371,
+    "median": -7.402e-05,
+    "n": 46771,
+    "p10": -0.0004161,
+    "p90": 4.327e-05,
+    "pos_percent": 37.08
+   },
+   "map_minus_exact_dp": {
+    "mean": 0.002152,
+    "median": 0.0003725,
+    "n": 46771,
+    "p10": 0.0,
+    "p90": 0.000747,
+    "pos_percent": 65.44
+   },
+   "positive_inward_share_percent": {
+    "rotation_grid": 11.67,
+    "shifting": 85.41,
+    "velocity": 2.922
+   },
+   "vn_kick_m_s": {
+    "mean": -0.04022,
+    "median": -0.02171,
+    "n": 46771,
+    "p10": -0.1221,
+    "p90": 0.01269,
+    "pos_percent": 37.08
+   },
+   "would_cross_alone_percent": {
+    "rotation_grid": 31.06,
+    "shifting": 91.69,
+    "velocity": 31.12
+   }
+  },
+  "distinct_disk_particles": 591,
+  "p0_pa": {
+   "mean": -1445.0,
+   "median": -605.6,
+   "n": 226048,
+   "p10": -3820.0,
+   "p90": 4.049,
+   "pos_percent": 10.39
+  },
+  "pressure_buckets_percent": {
+   "p_0_to_500": 8.857,
+   "p_abs_lt_500": 36.52,
+   "p_gt_500": 1.532,
+   "p_lt_0": 89.61,
+   "p_lt_m500": 61.94,
+   "p_m500_to_0": 27.68
+  },
+  "record": {
+   "detail_steps": 150,
+   "device": "NVIDIA RTX A2000 12GB",
+   "dt_s": 6.818181818181818e-06,
+   "elapsed_s": 123.96609353,
+   "end_time_s": 0.2550340909090909,
+   "guard_uses_delta_by_group": [
+    4699,
+    226048,
+    12282
+   ],
+   "logged_detail_disk_events": 46771,
+   "logged_disk_events": 226048,
+   "logged_other_events": 16981,
+   "start_step": 36670,
+   "start_time_s": 0.2500227272727273,
+   "steps_run": 735
+  },
+  "total_disk_events": 226048,
+  "vn0_m_s": {
+   "mean": -0.04469,
+   "median": -0.0203,
+   "n": 226048,
+   "p10": -0.1271,
+   "p90": 7.538e-18,
+   "pos_percent": 14.74
+  }
+ },
+ "revision": "07f45c1556671df8ab27ccc4e8d81f2ae682d235"
+}
