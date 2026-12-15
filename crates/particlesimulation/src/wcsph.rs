@@ -108,6 +108,13 @@ pub struct WcsphParams {
     /// particle regularisation at walls.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub shift_tangent_at_walls: bool,
+    /// Symmetric tangential shifting at exact-wall maps (M1-099): within 2h of a wall (`S > 0` and `|G| > 1e-12 / h`), remove the entire
+    /// wall-normal component of the shift along `n = -G / |G|` (both inward push and outward ratchet), keeping tangential shifting active
+    /// (`ps_particle_shift_map`, `wall_mode == 3`). Needs `particle_shifting` and `exact_wall_map`; refused with `no_shift_at_walls` or
+    /// `shift_tangent_at_walls`. Production callers: [`Solver::launch_shift`], [`validate_run_controls`].
+    /// Lifecycle: remove or promote when M1-035 settles the scheme in M1-032.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub shift_wall_tangent_symmetric: bool,
     /// Speed guard: a run stops when max |u| > speed_guard_fraction × c0 (0.1 default, the weakly compressible
     /// assumption behind c0). The dam break also uses it as u_max in the acoustic time step. Raising it trades
     /// compressibility error (Ma² ~ fraction²) for not stopping on a legitimate fast jet (M1-015 diagnosis).
@@ -192,6 +199,13 @@ pub struct WcsphParams {
     /// the liquid out alone (M1-032).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub wall_map_guard: bool,
+    /// Wall-only inward Riemann damping at exact-wall maps (M1-099): when `riemann_dissipation_limiter` is `true`, use full acoustic
+    /// dissipation (`beta = 1`) for inward wall approach (`du > 0`) and zero (`beta = 0`) for outward motion (`du <= 0`) in
+    /// `ps_wall_map_rates`, leaving fluid-fluid pairs unchanged. Needs `exact_wall_map`. Production callers: [`Solver::launch_map_rates`],
+    /// [`crate::wall_map::wall_rates`], [`crate::wall_map::check_settings`].
+    /// Lifecycle: remove or promote when M1-035 settles the scheme in M1-032.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub wall_map_inward_damping: bool,
     /// A whole scheme under one name (M1-074, decision 0013), see [`SchemeProfile`]. The case file gives the name alone: [`expand_profile`] fills in every
     /// term, and a case that also gives one of them another value is refused. Absent (default) leaves every case as it is. Remove it, or make it the
     /// default, when the splash runs of M1-074 and a recorded scheme decision (M1-032) have settled the scheme.
@@ -599,6 +613,7 @@ impl Default for WcsphParams {
             particle_shifting: 0.0,
             no_shift_at_walls: false,
             shift_tangent_at_walls: false,
+            shift_wall_tangent_symmetric: false,
             speed_guard_fraction: 0.1,
             wall_pressure: WallPressure::Pair,
             wall_pressure_non_negative: false,
@@ -613,6 +628,7 @@ impl Default for WcsphParams {
             wall_no_penetration: false,
             exact_wall_map: false,
             wall_map_guard: false,
+            wall_map_inward_damping: false,
             scheme_profile: None,
             tension_control: false,
             density_follows_shift: DensityFollowsShift::None,
@@ -926,6 +942,9 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     if prm.no_shift_at_walls && prm.particle_shifting == 0.0 { return Err("wcsph.no_shift_at_walls needs particle_shifting (there is no shift to leave out)".into()); }
     if prm.shift_tangent_at_walls && prm.particle_shifting == 0.0 { return Err("wcsph.shift_tangent_at_walls needs particle_shifting (there is no shift to project)".into()); }
     if prm.shift_tangent_at_walls && prm.no_shift_at_walls { return Err("wcsph.shift_tangent_at_walls and no_shift_at_walls are mutually exclusive".into()); }
+    if prm.shift_wall_tangent_symmetric && prm.particle_shifting == 0.0 { return Err("wcsph.shift_wall_tangent_symmetric needs particle_shifting (there is no shift to project)".into()); }
+    if prm.shift_wall_tangent_symmetric && prm.no_shift_at_walls { return Err("wcsph.shift_wall_tangent_symmetric and no_shift_at_walls are mutually exclusive".into()); }
+    if prm.shift_wall_tangent_symmetric && prm.shift_tangent_at_walls { return Err("wcsph.shift_wall_tangent_symmetric and shift_tangent_at_walls are mutually exclusive".into()); }
     if !prm.density_follows_shift.is_none() && prm.particle_shifting == 0.0 { return Err("wcsph.density_follows_shift needs particle_shifting (there is no shift to follow)".into()); }
     if !(prm.speed_guard_fraction > 0.0 && prm.speed_guard_fraction <= 0.3) {
         return Err(format!("wcsph.speed_guard_fraction must be in (0, 0.3] (got {})", prm.speed_guard_fraction));
@@ -1772,7 +1791,7 @@ impl Solver {
         let Some(m) = &self.wall_maps else { return Ok(()) };
         let (n, p, prm) = (self.n_fluid, &self.particles, &self.prm);
         let flag = |b: bool| -> i32 { b.into() };
-        let (limiter, clamp, pfloor_on, vdens) = (flag(prm.riemann_dissipation_limiter), flag(prm.wall_pressure_non_negative), flag(prm.tensile_pressure_floor_pa.is_some()), flag(prm.wall_density_prescribed_velocity));
+        let (limiter, wall_inward_damping, clamp, pfloor_on, vdens) = (flag(prm.riemann_dissipation_limiter), flag(prm.wall_map_inward_damping), flag(prm.wall_pressure_non_negative), flag(prm.tensile_pressure_floor_pa.is_some()), flag(prm.wall_density_prescribed_velocity));
         let pfloor = prm.tensile_pressure_floor_pa.unwrap_or(0.0);
         let (density_only, loads, by_body) = (flag(pass == RatesPass::DensityRate), flag(self.record_loads), flag(pass == RatesPass::ByBody));
         for (map, data) in m.maps.iter().zip(&m.data) {
@@ -1787,7 +1806,7 @@ impl Solver {
                     .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
                 for v in r.iter().flatten() { b.arg(v); }
                 b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&w[0]).arg(&w[1]).arg(&w[2]).arg(&map.group)
-                    .arg(&gx).arg(&gy).arg(&gz).arg(&al[0]).arg(&al[1]).arg(&al[2]).arg(&self.d.support_m).arg(&self.d.particle_mass_kg).arg(&self.rho0).arg(&self.d.c0_m_s).arg(&prm.viscosity_pa_s).arg(&limiter).arg(&clamp).arg(&pfloor_on).arg(&pfloor).arg(&vdens)
+                    .arg(&gx).arg(&gy).arg(&gz).arg(&al[0]).arg(&al[1]).arg(&al[2]).arg(&self.d.support_m).arg(&self.d.particle_mass_kg).arg(&self.rho0).arg(&self.d.c0_m_s).arg(&prm.viscosity_pa_s).arg(&limiter).arg(&wall_inward_damping).arg(&clamp).arg(&pfloor_on).arg(&pfloor).arg(&vdens)
                     .arg(&self.ksum).arg(&prm.no_suction_below_kernel_sum).arg(&density_only).arg(&loads).arg(&by_body)
                     .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
                 let (cap, null) = (self.body_split.as_ref().map_or(0, |x| x.cap as u32), 0u64);
@@ -2210,7 +2229,7 @@ impl Solver {
         let dp = vw.cbrt();
         let w_dp = wendland(dp, h);
         let max_shift = SHIFT_MAX_FRACTION * dp;
-        let wall_mode: i32 = if self.prm.no_shift_at_walls { 1 } else if self.prm.shift_tangent_at_walls { 2 } else { 0 };
+        let wall_mode: i32 = if self.prm.no_shift_at_walls { 1 } else if self.prm.shift_tangent_at_walls { 2 } else if self.prm.shift_wall_tangent_symmetric { 3 } else { 0 };
         let max_nb = self.search.max_neighbours;
         let pooled: i32 = self.search.pool_entries().is_some().into();
         let p = &self.particles;

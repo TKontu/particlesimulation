@@ -1,0 +1,347 @@
+{
+  "baselines": {
+    "m1087_jet_guard": {
+      "behind_map_max": 550,
+      "guard_by_window": {
+        "0.00-0.06": 9.796e-06,
+        "0.06-0.16": 0.01282,
+        "0.16-0.26": 0.03528,
+        "0.26-0.36": 0.05715,
+        "0.36-0.46": 0.07119,
+        "0.46-0.56": 0.0953,
+        "0.56-0.66": 0.1192,
+        "0.66-0.76": 0.1454,
+        "0.76-0.86": 0.1729,
+        "0.86-0.96": 0.1953
+      },
+      "guard_ever_pct": 0.594,
+      "guard_growth": 2.063,
+      "wall_force": 1.0292000393858198,
+      "wall_force_hr": 0.003114296979076614
+    },
+    "m1094_jet_guard": {
+      "behind_map_max": 745,
+      "guard_by_window": {
+        "0.00-0.06": 0.0,
+        "0.06-0.16": 0.0,
+        "0.16-0.26": 0.0006709,
+        "0.26-0.36": 0.001112,
+        "0.36-0.46": 0.002976,
+        "0.46-0.56": 0.005722,
+        "0.56-0.66": 0.007527,
+        "0.66-0.76": 0.008603,
+        "0.76-0.86": 0.01034,
+        "0.86-0.96": 0.01143
+      },
+      "guard_ever_pct": 1.005,
+      "guard_growth": 2.255,
+      "wall_force": 1.069,
+      "wall_force_hr": 0.002365
+    },
+    "m1097_4mm": {
+      "clumps_last_pct": 0.12,
+      "clumps_mean_pct": 0.16,
+      "disk_uses": 274700,
+      "ever_put_back_pct": 0.89,
+      "rim_dipped_mean_pct": 47.6,
+      "torque_mean_nm": 0.201
+    }
+  },
+  "item": "M1-099",
+  "stage1": {
+    "ring_2mm_both": {
+      "D_14ms": 0.8717,
+      "D_28ms": 1.088,
+      "D_in_0.85_0.90": true,
+      "deepest_oil_in_wall_spacings": -0.4056,
+      "oil_inside_gap": true,
+      "pass": true,
+      "stopped": null,
+      "wall_depth_ok": true,
+      "wall_time_s": 28.28
+    },
+    "splash_4mm_both": {
+      "clumps_last_pct": 3.149,
+      "clumps_mean_pct": 2.451,
+      "deepest_legacy_dp": {
+        "disk": 0.0289,
+        "housing": 0.0,
+        "tank": 0.0
+      },
+      "device_memory_mib": 194.0,
+      "disk_uses_cut_pct_vs_m1097": 99.96,
+      "elapsed_s": 113.6,
+      "end_time_s": 0.15,
+      "ever_put_back": 8,
+      "ever_put_back_pct": 0.01927,
+      "excluded_count": 0,
+      "excluded_pct": 0.0,
+      "impulse_share_pct": 0.02464,
+      "initial_particles": 41510,
+      "rim_dipped_last_pct": 8.806,
+      "rim_dipped_mean_pct": 13.51,
+      "solid_tank_depth_dp": 0.0,
+      "solid_tank_max_particles": 0,
+      "solid_wall_max_dp": 0.0289,
+      "stage1_checks": {
+        "clumps_le_5pct": true,
+        "completed_cleanly": true,
+        "disk_uses_cut_ge_90pct": true,
+        "solid_wall_le_0.5_dp": true,
+        "torque_ge_0.10_nm": false
+      },
+      "stage1_pass": false,
+      "steps_done": 11000,
+      "stopped": null,
+      "torque_mean_nm": 0.07311,
+      "total_guard_uses": 112,
+      "uses_by_group": {
+        "collector_tank": 0,
+        "disk": 112,
+        "housing": 0
+      },
+      "uses_per_step_pct": 2.453e-05
+    },
+    "splash_4mm_damp": {
+      "clumps_last_pct": 0.5215,
+      "clumps_mean_pct": 0.3847,
+      "deepest_legacy_dp": {
+        "disk": 0.0324,
+        "housing": 0.0,
+        "tank": 0.0
+      },
+      "device_memory_mib": 194.0,
+      "disk_uses_cut_pct_vs_m1097": 26.58,
+      "elapsed_s": 117.1,
+      "end_time_s": 0.15,
+      "ever_put_back": 183,
+      "ever_put_back_pct": 0.4409,
+      "excluded_count": 0,
+      "excluded_pct": 0.0,
+      "impulse_share_pct": 0.7844,
+      "initial_particles": 41510,
+      "rim_dipped_last_pct": 22.01,
+      "rim_dipped_mean_pct": 18.71,
+      "solid_tank_depth_dp": 0.0,
+      "solid_tank_max_particles": 0,
+      "solid_wall_max_dp": 0.0324,
+      "stage1_checks": {
+        "clumps_le_5pct": true,
+        "completed_cleanly": true,
+        "disk_uses_cut_ge_90pct": false,
+        "solid_wall_le_0.5_dp": true,
+        "torque_ge_0.10_nm": true
+      },
+      "stage1_pass": false,
+      "steps_done": 11000,
+      "stopped": null,
+      "torque_mean_nm": 0.1524,
+      "total_guard_uses": 201682,
+      "uses_by_group": {
+        "collector_tank": 0,
+        "disk": 201682,
+        "housing": 0
+      },
+      "uses_per_step_pct": 0.04417
+    },
+    "splash_4mm_sym": {
+      "clumps_last_pct": 2.821,
+      "clumps_mean_pct": 2.061,
+      "deepest_legacy_dp": {
+        "disk": 0.0586,
+        "housing": 0.0,
+        "tank": 0.0
+      },
+      "device_memory_mib": 194.0,
+      "disk_uses_cut_pct_vs_m1097": 97.94,
+      "elapsed_s": 112.7,
+      "end_time_s": 0.15,
+      "ever_put_back": 132,
+      "ever_put_back_pct": 0.318,
+      "excluded_count": 0,
+      "excluded_pct": 0.0,
+      "impulse_share_pct": 0.3748,
+      "initial_particles": 41510,
+      "rim_dipped_last_pct": 39.63,
+      "rim_dipped_mean_pct": 48.18,
+      "solid_tank_depth_dp": 0.0,
+      "solid_tank_max_particles": 0,
+      "solid_wall_max_dp": 0.0586,
+      "stage1_checks": {
+        "clumps_le_5pct": true,
+        "completed_cleanly": true,
+        "disk_uses_cut_ge_90pct": true,
+        "solid_wall_le_0.5_dp": true,
+        "torque_ge_0.10_nm": true
+      },
+      "stage1_pass": true,
+      "steps_done": 11000,
+      "stopped": null,
+      "torque_mean_nm": 0.138,
+      "total_guard_uses": 5657,
+      "uses_by_group": {
+        "collector_tank": 0,
+        "disk": 5657,
+        "housing": 0
+      },
+      "uses_per_step_pct": 0.001239
+    },
+    "still_both_initial": {
+      "behind_wall_final": 0,
+      "behind_wall_max": 0,
+      "density_rate_from_new_velocity": false,
+      "end_time_s": 0.5,
+      "mass_conserved": true,
+      "max_pressure_rel_error_pct": 0.6528,
+      "pass": false,
+      "pressure_ok": true,
+      "quiet_1mm_s_ok": false,
+      "residual_speed_mm_s": 22.68
+    },
+    "still_both_neworder": {
+      "behind_wall_final": 0,
+      "behind_wall_max": 0,
+      "density_rate_from_new_velocity": true,
+      "end_time_s": 0.5,
+      "mass_conserved": true,
+      "max_pressure_rel_error_pct": 0.6309,
+      "pass": false,
+      "pressure_ok": true,
+      "quiet_1mm_s_ok": false,
+      "residual_speed_mm_s": 23.01
+    }
+  },
+  "stage2": {
+    "jet_guard_both": {
+      "behind_plate_end": 0,
+      "behind_plate_max": 0,
+      "clumps_last_0.1s_pct": 0.04077,
+      "clumps_pct": 0.06184,
+      "deepest_behind_dp": 0.0,
+      "guard": {
+        "all_4_met": true,
+        "by_window_pct": {
+          "0.00-0.06": 0.0,
+          "0.06-0.16": 0.0,
+          "0.16-0.26": 0.0,
+          "0.26-0.36": 0.0,
+          "0.36-0.46": 0.0,
+          "0.46-0.56": 0.0,
+          "0.56-0.66": 0.0,
+          "0.66-0.76": 0.0,
+          "0.76-0.86": 0.0,
+          "0.86-0.96": 0.0
+        },
+        "ever_put_back": 0,
+        "ever_put_back_pct": 0.0,
+        "impulse_pct": 0.0,
+        "last_0.1s_pct": 0.0,
+        "last_over_whole": 0.0,
+        "limits_met": {
+          "ever_put_back_le_1pct": true,
+          "growth_le_1.2x": true,
+          "impulse_le_1pct": true,
+          "uses_per_step_le_0.1pct": true
+        },
+        "uses": 0,
+        "uses_per_step_pct": 0.0
+      },
+      "level": true,
+      "peak_device_mib": 418.0,
+      "pressure_layer": {
+        "blocks": [
+          -0.1836,
+          -0.1951,
+          -0.1971
+        ],
+        "half_range": 0.006774,
+        "mean": -0.1919
+      },
+      "wall_force": {
+        "blocks": [
+          0.7773,
+          0.7844,
+          0.7893
+        ],
+        "half_range": 0.006027,
+        "mean": 0.7837
+      },
+      "wall_force_in_1.00_pm_0.05": false,
+      "wall_gap": {
+        "blocks": [
+          0.07649,
+          0.07162,
+          0.07233
+        ],
+        "half_range": 0.002436,
+        "mean": 0.07348
+      },
+      "wall_time_s": 2701.0,
+      "words": {
+        "behind_plate": "kept",
+        "clumps_le_5pct": "kept",
+        "pressure_layer": "not kept",
+        "wall_force": "not kept",
+        "wall_gap": "not kept"
+      }
+    },
+    "jet_map_both": {
+      "behind_plate_end": 0,
+      "behind_plate_max": 0,
+      "clumps_last_0.1s_pct": 0.04077,
+      "clumps_pct": 0.06184,
+      "deepest_behind_dp": 0.0,
+      "guard": null,
+      "level": true,
+      "peak_device_mib": 418.0,
+      "pressure_layer": {
+        "blocks": [
+          -0.1836,
+          -0.1951,
+          -0.1971
+        ],
+        "half_range": 0.006774,
+        "mean": -0.1919
+      },
+      "wall_force": {
+        "blocks": [
+          0.7773,
+          0.7844,
+          0.7893
+        ],
+        "half_range": 0.006027,
+        "mean": 0.7837
+      },
+      "wall_force_in_1.00_pm_0.05": false,
+      "wall_gap": {
+        "blocks": [
+          0.07649,
+          0.07162,
+          0.07233
+        ],
+        "half_range": 0.002436,
+        "mean": 0.07348
+      },
+      "wall_time_s": 2728.0,
+      "words": {
+        "behind_plate": "kept",
+        "clumps_le_5pct": "kept",
+        "pressure_layer": "not kept",
+        "wall_force": "not kept",
+        "wall_gap": "not kept"
+      }
+    }
+  },
+  "stage3_gate": {
+    "reasons": [
+      "Stage 1 still_water failed",
+      "Stage 1 splash_4mm_both (primary) failed: torque_ge_0.10_nm (torque=0.07311 N m < 0.10 N m; rim_dipped collapsed to 13.51%/8.806%)",
+      "Stage 2 jet wall force outside 1.00 +- 0.05"
+    ],
+    "run_stage3": false,
+    "stage1_ring_ok": true,
+    "stage1_splash_4mm_primary_ok": false,
+    "stage1_still_ok": false,
+    "stage2_jet_force_ok": false
+  }
+}
