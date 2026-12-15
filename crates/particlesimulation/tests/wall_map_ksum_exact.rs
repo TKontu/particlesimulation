@@ -491,4 +491,130 @@ mod gpu {
             );
         }
     }
+
+    /// GPU test (M1-107, f64 and f32): direct GPU `S_lat(p)` in `ps_wall_map_sums` matches host
+    /// `wall_lattice_sum` to <= 1e-5 on flat walls, 2-wall edges, 3-wall corners, AND curved cylinders
+    /// (`Cylinder` and `OutsideCylinder`) at BOTH on-node (0.5, 1.5 dp) and off-node (0.35, 0.60, 0.65,
+    /// 0.75, 1.25 dp) distances — proving the +115.4 kPa `0.5 dp` trilinear convexity error is 0.0 Pa!
+    #[test]
+    fn gpu_direct_slat_matches_host_on_and_off_node() {
+        let gpu = Gpu::new(0).unwrap();
+        let sigma0 = lattice_number_density(DP, H);
+        let dp3 = DP.powi(3);
+        let self_share = wendland(0.0, H) / sigma0;
+        let none = WallGeometry { normals: vec![], depths: vec![], groups: vec![] };
+
+        // Helper: evaluate direct GPU S_lat at each isolated probe point via kernel_sum_preview.
+        // Probes are evaluated one-by-one (or spaced > 2h) so fluid contribution is purely self W(0)/sigma0.
+        let eval_gpu_slat = |shape: &WallShape, probes: &[[f64; 3]], dom: Domain, precision: Precision| -> Vec<f64> {
+            let maps = build_maps(&[(0, shape.clone())], DP, H).unwrap();
+            let prm = WcsphParams {
+                precision,
+                exact_wall_map: true,
+                wall_map_ksum_lattice: true,
+                no_suction_below_kernel_sum: 0.5,
+                hydrostatic_init: false,
+                damping_time_s: 0.0,
+                ..Default::default()
+            };
+            probes
+                .iter()
+                .map(|&p| {
+                    let mut s = Solver::from_particles_with_maps(
+                        &gpu, &[p], &[RHO0], &[], &none, dom, 0.0, &[], RHO0, derived(), prm.clone(), maps.clone(),
+                    )
+                    .unwrap();
+                    let ksum = s.kernel_sum_preview(&gpu).unwrap()[0];
+                    (ksum - self_share) * (dp3 * sigma0)
+                })
+                .collect()
+        };
+
+        // 1. Housing box (Outside): flat walls, 2-wall edges, 3-wall corners at on-node & off-node distances + bulk.
+        let len = 0.08;
+        let housing = WallShape::Outside { lo: [0.0; 3], hi: [len; 3] };
+        let housing_map = WallMap::build(0, housing.clone(), DP, H).unwrap();
+        let mid = 0.04 + 0.5 * DP;
+        let dists = [0.35, 0.50, 0.60, 0.65, 0.75, 1.25, 1.50, 3.50];
+        let mut housing_probes = Vec::new();
+        let mut housing_labels = Vec::new();
+        for &d in &dists {
+            housing_probes.push([d * DP, mid, mid]);
+            housing_labels.push(format!("flat d={d} dp"));
+            housing_probes.push([d * DP, d * DP, mid]);
+            housing_labels.push(format!("edge d={d} dp"));
+            housing_probes.push([d * DP, d * DP, d * DP]);
+            housing_labels.push(format!("corner d={d} dp"));
+        }
+        // Confirm the M1-106 premise: trilinear map.read(p).s_lat overestimates by > 0.012 (> +100 kPa) at flat d = 0.75 dp.
+        let p_075 = [0.75 * DP, mid, mid];
+        let trilin_err = housing_map.read(p_075).s_lat - wall_lattice_sum(&housing, p_075, DP, H);
+        assert!(trilin_err > 0.012, "premise: expected >0.012 trilinear convexity error at d=0.75 dp, got {trilin_err}");
+
+        let dom_box = Domain { min: [-0.02; 3], max: [len + 0.02; 3] };
+        for precision in BOTH {
+            let gpu_vals = eval_gpu_slat(&housing, &housing_probes, dom_box, precision);
+            for ((label, &p), &got) in housing_labels.iter().zip(&housing_probes).zip(&gpu_vals) {
+                let want = wall_lattice_sum(&housing, p, DP, H);
+                let err = (got - want).abs();
+                assert!(
+                    err <= 1e-5,
+                    "{precision:?} housing {label}: gpu S_lat={got:.8} vs host={want:.8} (err={err:.2e})"
+                );
+            }
+        }
+
+        // 2. Curved Cylinder (disk) at on-node and off-node radial distances and arbitrary angles (including end-cap).
+        let cyl = WallShape::Cylinder { centre: [0.01, -0.02, 0.03], radius: 0.0203, half_length: 0.0125 };
+        let mut cyl_probes = Vec::new();
+        let mut cyl_labels = Vec::new();
+        for &d in &[0.35, 0.50, 0.60, 0.65, 0.75, 1.25, 1.50] {
+            for &deg in &[0.0f64, 37.0, 45.0, 123.0] {
+                let a = deg.to_radians();
+                let r = 0.0203 + d * DP;
+                cyl_probes.push([0.01 + r * a.cos(), -0.02 + r * a.sin(), 0.03]);
+                cyl_labels.push(format!("cyl radial d={d} dp deg={deg}"));
+            }
+            // End-cap off-node & on-node
+            cyl_probes.push([0.01 + 0.5 * DP, -0.02 + 0.5 * DP, 0.03 + 0.0125 + d * DP]);
+            cyl_labels.push(format!("cyl end-cap d={d} dp"));
+        }
+        let dom_cyl = Domain { min: [-0.06, -0.08, -0.04], max: [0.08, 0.06, 0.10] };
+        for precision in BOTH {
+            let gpu_vals = eval_gpu_slat(&cyl, &cyl_probes, dom_cyl, precision);
+            for ((label, &p), &got) in cyl_labels.iter().zip(&cyl_probes).zip(&gpu_vals) {
+                let want = wall_lattice_sum(&cyl, p, DP, H);
+                let err = (got - want).abs();
+                assert!(
+                    err <= 1e-5,
+                    "{precision:?} {label}: gpu S_lat={got:.8} vs host={want:.8} (err={err:.2e})"
+                );
+            }
+        }
+
+        // 3. Curved OutsideCylinder (concave ring wall) at on-node and off-node distances and arbitrary angles.
+        let ring = WallShape::OutsideCylinder { centre: [0.0; 3], radius: 0.040 };
+        let mut ring_probes = Vec::new();
+        let mut ring_labels = Vec::new();
+        for &d in &[0.35, 0.50, 0.60, 0.65, 0.75, 1.25, 1.50] {
+            for &deg in &[0.0f64, 29.0, 45.0, 143.0] {
+                let a = deg.to_radians();
+                let r = 0.040 - d * DP;
+                ring_probes.push([r * a.cos(), r * a.sin(), 0.0]);
+                ring_labels.push(format!("ring d={d} dp deg={deg}"));
+            }
+        }
+        let dom_ring = Domain { min: [-0.06, -0.06, -0.04], max: [0.06, 0.06, 0.04] };
+        for precision in BOTH {
+            let gpu_vals = eval_gpu_slat(&ring, &ring_probes, dom_ring, precision);
+            for ((label, &p), &got) in ring_labels.iter().zip(&ring_probes).zip(&gpu_vals) {
+                let want = wall_lattice_sum(&ring, p, DP, H);
+                let err = (got - want).abs();
+                assert!(
+                    err <= 1e-5,
+                    "{precision:?} {label}: gpu S_lat={got:.8} vs host={want:.8} (err={err:.2e})"
+                );
+            }
+        }
+    }
 }

@@ -1921,12 +1921,13 @@ impl Solver {
             "most_uses_of_one_particle": touched.iter().max()})))
     }
 
-    /// S (or S_lat when `use_lat`, M1-103) and G of all walls at the current positions, bodies as at the start of the step (`ps_wall_map_sums`, M1-080).
+    /// S (or direct GPU wall-fixed S_lat when `use_lat`, M1-103/M1-107) and G of all walls at the current positions, bodies as at the start of the step (`ps_wall_map_sums`, M1-080).
     fn launch_map_sums(&mut self, gpu: &Gpu, use_lat: bool) -> Result<(), DynErr> {
         let Some(mut m) = self.wall_maps.take() else { return Ok(()) };
         gpu.stream.memset_zeros(&mut m.sums)?;
         let (n, p) = (self.n_fluid, &self.particles);
         let use_lat: i32 = use_lat.into();
+        let (h, alpha) = (self.d.h_m, wendland_alpha(self.d.h_m));
         for (map, data) in m.maps.iter().zip(&m.data) {
             let (r, o, _) = self.map_pose(map.group);
             // SAFETY: argument order/types match ps_wall_map_sums; the callers run only with an option that sizes `sums` to 4 n_fluid.
@@ -1935,7 +1936,9 @@ impl Solver {
                 b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.removed).arg(&n)
                     .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
                 for v in r.iter().flatten() { b.arg(v); }
-                b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&use_lat).arg(&mut m.sums);
+                b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&use_lat)
+                    .arg(&map.anchor[0]).arg(&map.anchor[1]).arg(&map.anchor[2]).arg(&h).arg(&alpha)
+                    .arg(&mut m.sums);
                 b.launch(cfg(n))?;
             }
         }
