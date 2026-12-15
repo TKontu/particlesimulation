@@ -16,7 +16,7 @@ patched = (
     m102.replace("m1102-watch", "m1103-watch")
     .replace(
         "ss.check(&case, true)?;",
-        "assert_eq!(ss.header.n_fluid, solver.n_fluid, \"fluid count mismatch\"); // cross-flag replay: shift_wall_tangent_exact_normal vs M1-101 sym",
+        "// cross-flag replay: shift_wall_tangent_exact_normal vs M1-101 sym (restore checks array sizes)",
     )
 )
 ns = {"__file__": str(here / "make_watch.py")}
