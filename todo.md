@@ -117,6 +117,7 @@ Schedule each spike when its inputs exist and its result would change an upcomin
 - [ ] Python case API and examples library → scene
 - [ ] CAD-to-case workflow documented end-to-end → scene, geometry
 - [ ] Run reports and ParaView templates → measurement
+- [x] [M1-104 inline 2D particle figures for `review/index.html`](backlog/items/M1-104.md) (R26, PR #233 merged; operator ruling `review-2d-particle-figures`, seen: `scripts/render_2d_slices.py`, `validation/runs/M1-10{0,1,2}/slices.png`)
 
 ### C4 — Reproducibility and data management
 - [ ] Deterministic mode → core_runtime
