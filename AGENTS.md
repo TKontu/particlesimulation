@@ -58,7 +58,9 @@ change direction. Add a short newest-first entry in `review/index.html` with a s
 what changed since the previous result, and what feedback or next check matters. For a run,
 identify the revision or run ID. Embed pictures, plots and short clips inline in the entry
 text (`<img>`/`<video>`, sensible max-width); link JSON, CSV and run records (operator ruling
-2026-12-11). Keep earlier entries and their artifacts accessible.
+2026-12-11). Every simulation entry in `review/index.html` must include inline 2D particle figures
+(spatial slices of oil + geometry, e.g. via `scripts/render_2d_slices.py`), not only charts
+(operator ruling `review-2d-particle-figures`). Keep earlier entries and their artifacts accessible.
 Verify the served entry and its links, then share its URL in the project conversation.
 The coordinator maintains the stable project page; worktree previews follow the shared hub naming convention.
 
