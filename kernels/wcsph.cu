@@ -396,7 +396,7 @@ template <typename R, bool RESET>
 __device__ __forceinline__ void lattice_sum_impl(
     const double *x, const double *y, const double *z, unsigned int n_fluid,
     const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb,
-    double h_d, double alpha_d, double period_z, double rho0, double sigma0, double wall_weight, const unsigned int *removed, double *out) {
+    double h_d, double alpha_d, double period_z, double rho0, double sigma0, double wall_weight, const unsigned int *removed, double relaxation, double *out) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid || removed[i]) return;
     const R h = (R)h_d;
@@ -417,14 +417,18 @@ __device__ __forceinline__ void lattice_sum_impl(
         R w = t * t * t * t * (R(2) * q + R(1));
         if (j < n_fluid) fluid += (double)w; else wall += (double)w;
     }
-    if (RESET) out[i] = fmax(rho0, rho0 * (alpha_d / sigma0) * (fluid + wall_weight * wall));
-    else out[i] = (alpha_d / sigma0) * (fluid + wall_weight * wall);
+    if (RESET) {
+        const double target = fmax(rho0, rho0 * (alpha_d / sigma0) * (fluid + wall_weight * wall));
+        out[i] = (relaxation == 1.0) ? target : ((1.0 - relaxation) * out[i] + relaxation * target);
+    } else {
+        out[i] = (alpha_d / sigma0) * (fluid + wall_weight * wall);
+    }
 }
 
 #define PS_RESET_PARAMS const double *x, const double *y, const double *z, unsigned int n_fluid, \
     const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb, \
-    double h, double alpha, double period_z, double rho0, double sigma0, double wall_weight, const unsigned int *removed, double *out
-#define PS_RESET_ARGS x, y, z, n_fluid, counts, list, offsets, pooled, max_nb, h, alpha, period_z, rho0, sigma0, wall_weight, removed, out
+    double h, double alpha, double period_z, double rho0, double sigma0, double wall_weight, const unsigned int *removed, double relaxation, double *out
+#define PS_RESET_ARGS x, y, z, n_fluid, counts, list, offsets, pooled, max_nb, h, alpha, period_z, rho0, sigma0, wall_weight, removed, relaxation, out
 extern "C" __global__ void ps_density_reset(PS_RESET_PARAMS) { lattice_sum_impl<double, true>(PS_RESET_ARGS); }
 extern "C" __global__ void ps_density_reset_f32(PS_RESET_PARAMS) { lattice_sum_impl<float, true>(PS_RESET_ARGS); }
 extern "C" __global__ void ps_kernel_sum(PS_RESET_PARAMS) { lattice_sum_impl<double, false>(PS_RESET_ARGS); }
@@ -971,7 +975,7 @@ extern "C" __global__ void ps_surface_flags_map_f32(PS_SURFACE_PARAMS, const dou
 extern "C" __global__ void ps_density_reset_two_sided(
     const double *x, const double *y, const double *z, unsigned int n_fluid,
     const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb,
-    double h, double period_z, double rho0, double rho_min, const unsigned int *removed, const unsigned int *surface,
+    double h, double period_z, double rho0, double rho_min, double relaxation, const unsigned int *removed, const unsigned int *surface,
     const double *ksum, double *rho) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid || removed[i]) return;
@@ -991,7 +995,8 @@ extern "C" __global__ void ps_density_reset_two_sided(
         }
     }
     const double raw = rho0 * ksum[i];
-    rho[i] = in_band ? fmax(rho0, raw) : fmax(rho_min, raw);
+    const double target = in_band ? fmax(rho0, raw) : fmax(rho_min, raw);
+    rho[i] = (relaxation == 1.0) ? target : ((1.0 - relaxation) * rho[i] + relaxation * target);
 }
 
 // 1 for a particle under suction that is no surface particle and has none within 2h.
