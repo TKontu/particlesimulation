@@ -73,4 +73,4 @@ If Stage 1 fails ANY gate, stop before Stage 2 (saving ~4.5 h GPU), diagnose the
 
 ## Notes added later
 
-(none)
+- **2026-12-16 (device-time note):** Stage 1 took `0.135 h` (`485.1 s`) and passed all 3 hard gates (`still_4mm_rel010_20`: `47.05 Pa`, `0` guard; `ring_2mm_cure`: `D_14ms = 0.9107`; `splash_4mm_cure_rel010_20`: `124.24 Pa`, `0.1534 N m`, `0.005 %` spread). Stage 2 ran concurrently across RTX A2000 #2 & #4: `splash_2mm_exact_corner_030s` took `1.233 h` (`4 438 s`), while `splash_2mm_cure_1s` (344 068 particles, 146 667 steps, `density_reset_two_sided@20` + direct `S_lat`) took `5.747 h` (`20 690 s`, ~2.1x slower per step than unreset 2 mm). Total active GPU time was **`7.113 h`** vs the `5.0 h` planned estimate (`splash_2mm_cure_1s` was allowed to complete its final 1.0 s horizon rather than being aborted mid-run).
