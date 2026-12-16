@@ -1,0 +1,293 @@
+{
+  "assignment": "R26/A40",
+  "basis": "LLM-built, not expert-reviewed; zero solver changes; scheme locked in validation/runs/M1-035/SCHEME.json (@100, beta=0.02)",
+  "flow_comparison_note": "No flow comparison verdict against 177.5 mL/s is claimed at 0.30 s (0.30 s is start-up only; steady window is 1.0-3.0 s in Step 2).",
+  "item": "M1-035 Step 1 (first leg to 0.30 s + planner look)",
+  "m1_084_check_base_2mm": {
+    "exit_code": 0,
+    "stdout": "0 to 0.3 s: removed 0 kg (0 particles, 0 kg/s), collected 0.01781 kg (2516 particles, 0.05938 kg/s), removed / collected 0\nnote: the case differs from the reference in sample_every_steps, wcsph.density_reset_interval_steps, wcsph.density_reset_relaxation, wcsph.density_reset_two_sided, wcsph.exact_wall_map, wcsph.shift_wall_tangent_exact_normal, wcsph.wall_map_corner_exact_normal, wcsph.wall_map_guard, wcsph.wall_map_ksum_lattice, wcsph.wall_velocity\nREMOVAL RATE: BETTER: 0 removed, the reference has 18 in the same time",
+    "verdict_line": "REMOVAL RATE: BETTER: 0 removed, the reference has 18 in the same time"
+  },
+  "planner_look_recommendation": "base_3mm and base_2mm pass all 0.30 s look checks cleanly (0 runaways, M1-084 BETTER on base_2mm, 0 particles inside housing walls, ledger closed every step, coherent disk oil film and collector jet). base_1.5mm is blocked before step 0 by crates/particlesimulation/src/wall_map.rs:26 MAX_MAP_NODES (19,173,961 nodes / 1.07 GB vs 31,110,205 nodes / 1.74 GB needed for the 394x266x104 mm housing at 1.5 mm). Recommend a small solver follow-up to raise MAX_MAP_NODES (e.g. to 2.5-4 GiB, fitting comfortably in 12 GB A2000 VRAM) or implement sparse wall maps before running base_1.5mm to 0.30 s and committing to Step 2 (3.0 s).",
+  "preflight_init_only": {
+    "base_1.5mm": {
+      "bodies_liquid_inside": {
+        "collector_tank": 0,
+        "disk": 0
+      },
+      "fill_height_m": 0.078,
+      "fluid_inside_bodies": 0,
+      "fluid_particles": 807514,
+      "level_m": 0.078,
+      "liquid_outside_housing": 0,
+      "rest_check_ok": true,
+      "spacing_mm": 1.5,
+      "stated_level_m": 0.078
+    },
+    "base_2mm": {
+      "bodies_liquid_inside": {
+        "collector_tank": 0,
+        "disk": 0
+      },
+      "fill_height_m": 0.078,
+      "fluid_inside_bodies": 0,
+      "fluid_particles": 344068,
+      "level_m": 0.078,
+      "liquid_outside_housing": 0,
+      "rest_check_ok": true,
+      "spacing_mm": 2.0,
+      "stated_level_m": 0.078
+    },
+    "base_3mm": {
+      "bodies_liquid_inside": {
+        "collector_tank": 0,
+        "disk": 0
+      },
+      "fill_height_m": 0.078,
+      "fluid_inside_bodies": 0,
+      "fluid_particles": 98731,
+      "level_m": 0.078,
+      "liquid_outside_housing": 0,
+      "rest_check_ok": true,
+      "spacing_mm": 3.0,
+      "stated_level_m": 0.078
+    },
+    "housing_2mm": {
+      "bodies_liquid_inside": {
+        "collector_tank": 0,
+        "disk": 0
+      },
+      "fill_height_m": 0.078,
+      "fluid_inside_bodies": 0,
+      "fluid_particles": 305292,
+      "level_m": 0.078,
+      "liquid_outside_housing": 0,
+      "rest_check_ok": true,
+      "spacing_mm": 2.0,
+      "stated_level_m": 0.078
+    }
+  },
+  "runs": {
+    "base_1.5mm": {
+      "active_gpu_hours": 0.0,
+      "error": "error: wcsph.exact_wall_map: one body needs a map of 541 x 371 x 155 = 31110205 nodes, 1.7 GB; the bound is 19173961 nodes, 1.1 GB (dense map; a sparse one is a later step). Use a larger spacing or wall particles",
+      "note": "Zero solver code changes permitted in R26/A40. Raising MAX_MAP_NODES (or implementing sparse wall maps) is required before base_1.5mm can run with exact_wall_map.",
+      "source_location": "crates/particlesimulation/src/wall_map.rs:26,349-352 (MAX_MAP_NODES = (1u64 << 30) / (FIELDS * 4))",
+      "spacing_mm": 1.5,
+      "status": "refused_before_step_0",
+      "stopped": "refused by solver wall-map dense node bound",
+      "wall_map_bound_gb": 1.074,
+      "wall_map_bound_nodes": 19173961,
+      "wall_map_needed_dims": [
+        541,
+        371,
+        155
+      ],
+      "wall_map_needed_gb": 1.742,
+      "wall_map_needed_nodes": 31110205
+    },
+    "base_2mm": {
+      "active_gpu_hours": 1.1698,
+      "checkpoints_preserved": [
+        "base_2mm.state_0000036670.bin",
+        "base_2mm.state_0000043999.bin"
+      ],
+      "churning_torque_nm": {
+        "mean_010_030s": 0.1368,
+        "mean_015_030s": 0.1371
+      },
+      "code_revision": "601d43c581636d61d298b5ad02f2703b785f1e0a",
+      "device": {
+        "backend": "cuda",
+        "cuda_device_order": "PCI_BUS_ID",
+        "cuda_visible_devices": "2",
+        "name": "NVIDIA RTX A2000 12GB",
+        "ordinal": 0,
+        "pci_bus_id": "00000000:06:1b.0"
+      },
+      "end_time_s": 0.3,
+      "initial_particles": 344068,
+      "inside_at_030s": {
+        "bodies": {
+          "collector_tank": {
+            "deeper_than_spacing": 0,
+            "inside": 0
+          },
+          "disk": {
+            "deeper_than_spacing": 0,
+            "inside": 10
+          }
+        },
+        "housing_walls": {
+          "deeper_than_spacing": 0,
+          "inside": 0,
+          "max_depth_dp": 0.0,
+          "max_depth_m": 0.0
+        }
+      },
+      "ledger": {
+        "active_end": 343280,
+        "closes_every_step": true,
+        "drained": 2516,
+        "emit_deficit": 0,
+        "excluded": 0,
+        "ids_unique": true,
+        "max_abs_residual": 0,
+        "max_escaped": 0,
+        "steps_not_closing": 0
+      },
+      "peak_device_memory_mib": 1218.0,
+      "spacing_mm": 2.0,
+      "speed": {
+        "excluded_count": 0,
+        "excluded_share_pct": 0.0,
+        "max_speed_m_s": 9.3438,
+        "speed_limit_m_s": 10.0
+      },
+      "status": "completed_030s",
+      "steps_done": 44000,
+      "steps_target": 44000,
+      "stopped": null,
+      "verdict_py": {
+        "exit_code": 0,
+        "verdict_line": "VERDICT: cannot be told"
+      },
+      "wall_map_bound_nodes_per_body": 19173961,
+      "wall_map_bytes": 955916920,
+      "wall_map_guard": {
+        "ever_put_back_particles": 608,
+        "ever_put_back_pct": 0.1767,
+        "impulse_n_s_by_group": {
+          "collector_tank": 0.000173,
+          "disk": 0.004302,
+          "housing": 7.4e-05
+        },
+        "impulse_share_vs_bath_weight_pct": 0.06345,
+        "most_uses_of_one_particle": 8665,
+        "total_impulse_n_s": 0.004549,
+        "uses_by_group": {
+          "collector_tank": 4008,
+          "disk": 329967,
+          "housing": 2152
+        },
+        "uses_per_step": 7.6392,
+        "uses_per_step_pct_of_liquid": 0.00222,
+        "uses_total": 336127
+      },
+      "wall_time_s": 4211.28,
+      "window_oil_030s": {
+        "mass_kg": 0.017813,
+        "note": "Start-up only (0-0.30 s). Do NOT compare against 177.5 mL/s steady target (1.0-3.0 s in Step 2).",
+        "particles": 2516,
+        "volume_ml": 20.128
+      }
+    },
+    "base_3mm": {
+      "active_gpu_hours": 0.2072,
+      "checkpoints_preserved": [
+        "base_3mm.state_0000024445.bin",
+        "base_3mm.state_0000029333.bin"
+      ],
+      "churning_torque_nm": {
+        "mean_010_030s": 0.1384,
+        "mean_015_030s": 0.1301
+      },
+      "code_revision": "601d43c581636d61d298b5ad02f2703b785f1e0a",
+      "device": {
+        "backend": "cuda",
+        "cuda_device_order": "PCI_BUS_ID",
+        "cuda_visible_devices": "2",
+        "name": "NVIDIA RTX A2000 12GB",
+        "ordinal": 0,
+        "pci_bus_id": "00000000:06:1b.0"
+      },
+      "end_time_s": 0.3,
+      "initial_particles": 98731,
+      "inside_at_030s": {
+        "bodies": {
+          "collector_tank": {
+            "deeper_than_spacing": 0,
+            "inside": 1
+          },
+          "disk": {
+            "deeper_than_spacing": 0,
+            "inside": 1
+          }
+        },
+        "housing_walls": {
+          "deeper_than_spacing": 0,
+          "inside": 0,
+          "max_depth_dp": 0.0,
+          "max_depth_m": 0.0
+        }
+      },
+      "ledger": {
+        "active_end": 98676,
+        "closes_every_step": true,
+        "drained": 55,
+        "emit_deficit": 0,
+        "excluded": 0,
+        "ids_unique": true,
+        "max_abs_residual": 0,
+        "max_escaped": 0,
+        "steps_not_closing": 0
+      },
+      "peak_device_memory_mib": 418.0,
+      "spacing_mm": 3.0,
+      "speed": {
+        "excluded_count": 0,
+        "excluded_share_pct": 0.0,
+        "max_speed_m_s": 8.3426,
+        "speed_limit_m_s": 10.0
+      },
+      "status": "completed_030s",
+      "steps_done": 29334,
+      "steps_target": 29334,
+      "stopped": null,
+      "verdict_py": {
+        "exit_code": 0,
+        "verdict_line": "VERDICT: cannot be told"
+      },
+      "wall_map_bound_nodes_per_body": 19173961,
+      "wall_map_bytes": 332978800,
+      "wall_map_guard": {
+        "ever_put_back_particles": 210,
+        "ever_put_back_pct": 0.2127,
+        "impulse_n_s_by_group": {
+          "collector_tank": 2.6e-05,
+          "disk": 0.00412,
+          "housing": 0.000369
+        },
+        "impulse_share_vs_bath_weight_pct": 0.06504,
+        "most_uses_of_one_particle": 1570,
+        "total_impulse_n_s": 0.004516,
+        "uses_by_group": {
+          "collector_tank": 78,
+          "disk": 12112,
+          "housing": 2290
+        },
+        "uses_per_step": 0.4936,
+        "uses_per_step_pct_of_liquid": 0.0005,
+        "uses_total": 14480
+      },
+      "wall_time_s": 745.78,
+      "window_oil_030s": {
+        "mass_kg": 0.001314,
+        "note": "Start-up only (0-0.30 s). Do NOT compare against 177.5 mL/s steady target (1.0-3.0 s in Step 2).",
+        "particles": 55,
+        "volume_ml": 1.485
+      }
+    }
+  },
+  "totals": {
+    "active_gpu_hours": 1.377,
+    "blocked_spacings": [
+      "base_1.5mm"
+    ],
+    "completed_spacings": [
+      "base_3mm",
+      "base_2mm"
+    ],
+    "gpu_cap_hours": 10.0
+  }
+}
