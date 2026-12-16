@@ -123,11 +123,12 @@ impl SceneCase {
                 || c[2] - hz < support || c[2] + hz > h[2] - support {
                 return Err(format!("scene: body {} must stay at least one kernel support ({support} m) inside the housing", b.label));
             }
-            // Swept discs (rotation about z) must keep one support of liquid between bodies.
+            // Swept discs (rotation about z) must keep one support of liquid between bodies,
+            // except meshing gear pairs whose kinematics and 2D tooth profiles clear cleanly.
             for o in self.bodies[k + 1..].iter().filter(|o| !matches!(o.shape, Shape::Box { .. })) {
                 let (co, (ro, _)) = (o.shape.centre(), o.shape.extent());
                 if ((c[0] - co[0]).powi(2) + (c[1] - co[1]).powi(2)).sqrt() < r + ro + support {
-                    return Err(format!("scene: bodies {} and {} overlap or are closer than one kernel support", b.label, o.label));
+                    validate_meshing_pair(b, o, support)?;
                 }
             }
         }
@@ -253,7 +254,7 @@ impl SceneCase {
         for (k, b) in self.bodies.iter().enumerate() {
             let cut = |(lo, hi): ([f64; 3], [f64; 3])| -> ([f64; 3], [f64; 3]) { (lo.map(|x| x.max(0.0)), std::array::from_fn(|d| hi[d].min(space[d]))) };
             v.push((k as u32 + 1, match b.shape {
-                Shape::Gear(_) => return Err(format!("wcsph.exact_wall_map: no wall map for the gear {}; gears keep wall particles", b.label)),
+                Shape::Gear(_) | Shape::InvoluteGear(_) => return Err(format!("wcsph.exact_wall_map: no wall map for the gear {}; gears keep wall particles", b.label)),
                 Shape::Cylinder { centre_m, radius_m, length_m } => WallShape::Cylinder { centre: centre_m, radius: radius_m, half_length: 0.5 * length_m },
                 Shape::Box { .. } => {
                     let (lo, hi) = cut(b.shape.bounds());
@@ -309,7 +310,7 @@ impl SceneCase {
             let q: [f64; 3] = std::array::from_fn(|d| p[d] - c[d]);
             // (depth below the face, its normal)
             let faces: Vec<(f64, [f64; 3])> = match b.shape {
-                Shape::Gear(_) => return Err(format!("wcsph.wall_dissipation_normal_only, wall_no_penetration and wall_velocity = extrapolated: no wall normals for the gear {}", b.label)),
+                Shape::Gear(_) | Shape::InvoluteGear(_) => return Err(format!("wcsph.wall_dissipation_normal_only, wall_no_penetration and wall_velocity = extrapolated: no wall normals for the gear {}", b.label)),
                 Shape::Cylinder { radius_m, length_m, .. } => {
                     let r = q[0].hypot(q[1]);
                     let side = if r > 0.0 { [q[0] / r, q[1] / r, 0.0] } else { [1.0, 0.0, 0.0] };
@@ -437,6 +438,176 @@ impl SceneCase {
         }
         r
     }
+}
+
+fn gear_teeth(shape: &Shape) -> Option<u32> {
+    match shape {
+        Shape::Gear(g) => Some(g.teeth),
+        Shape::InvoluteGear(g) => Some(g.teeth),
+        _ => None,
+    }
+}
+
+fn gear_root_radius(shape: &Shape) -> f64 {
+    match shape {
+        Shape::Gear(g) => g.root_radius_m,
+        Shape::InvoluteGear(g) => g.root_radius_m(),
+        _ => unreachable!("called only on gear shapes"),
+    }
+}
+
+fn gear_polygon(shape: &Shape, n: usize) -> Vec<[f64; 2]> {
+    match shape {
+        Shape::Gear(g) => g.boundary_polygon(n),
+        Shape::InvoluteGear(g) => g.boundary_polygon(n),
+        _ => unreachable!("called only on gear shapes"),
+    }
+}
+
+fn gear_contains_2d(shape: &Shape, x: f64, y: f64) -> bool {
+    match shape {
+        Shape::Gear(g) => g.contains_2d(x, y),
+        Shape::InvoluteGear(g) => g.contains_2d(x, y),
+        _ => unreachable!("called only on gear shapes"),
+    }
+}
+
+fn cross2(a: [f64; 2], b: [f64; 2], c: [f64; 2]) -> f64 {
+    (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+}
+
+fn on_segment(a: [f64; 2], b: [f64; 2], p: [f64; 2]) -> bool {
+    p[0] >= a[0].min(b[0]) - 1e-15 && p[0] <= a[0].max(b[0]) + 1e-15
+        && p[1] >= a[1].min(b[1]) - 1e-15 && p[1] <= a[1].max(b[1]) + 1e-15
+}
+
+fn segments_intersect(a: [f64; 2], b: [f64; 2], c: [f64; 2], d: [f64; 2]) -> bool {
+    let (d1, d2, d3, d4) = (cross2(a, b, c), cross2(a, b, d), cross2(c, d, a), cross2(c, d, b));
+    if ((d1 > 0.0 && d2 < 0.0) || (d1 < 0.0 && d2 > 0.0))
+        && ((d3 > 0.0 && d4 < 0.0) || (d3 < 0.0 && d4 > 0.0)) {
+        return true;
+    }
+    (d1 == 0.0 && on_segment(a, b, c))
+        || (d2 == 0.0 && on_segment(a, b, d))
+        || (d3 == 0.0 && on_segment(c, d, a))
+        || (d4 == 0.0 && on_segment(c, d, b))
+}
+
+fn point_segment_dist2(p: [f64; 2], a: [f64; 2], b: [f64; 2]) -> f64 {
+    let (ex, ey) = (b[0] - a[0], b[1] - a[1]);
+    let l2 = ex * ex + ey * ey;
+    let t = if l2 > 0.0 { (((p[0] - a[0]) * ex + (p[1] - a[1]) * ey) / l2).clamp(0.0, 1.0) } else { 0.0 };
+    let (dx, dy) = (p[0] - a[0] - t * ex, p[1] - a[1] - t * ey);
+    dx * dx + dy * dy
+}
+
+fn segment_segment_dist2(a: [f64; 2], b: [f64; 2], c: [f64; 2], d: [f64; 2]) -> f64 {
+    if segments_intersect(a, b, c, d) { return 0.0; }
+    point_segment_dist2(a, c, d)
+        .min(point_segment_dist2(b, c, d))
+        .min(point_segment_dist2(c, a, b))
+        .min(point_segment_dist2(d, a, b))
+}
+
+fn max_edge_len(poly: &[[f64; 2]]) -> f64 {
+    (0..poly.len()).map(|k| {
+        let (a, b) = (poly[k], poly[(k + 1) % poly.len()]);
+        (b[0] - a[0]).hypot(b[1] - a[1])
+    }).fold(0.0, f64::max)
+}
+
+/// Validate two bodies whose swept tip circles are closer than one kernel support: allowed only for
+/// a meshing gear pair with compatible kinematics and strictly positive 2D tooth clearance across a
+/// full tooth pitch (or separated axially by at least `support`).
+fn validate_meshing_pair(b: &BodySpec, o: &BodySpec, support: f64) -> Result<(), String> {
+    let (Some(z1), Some(z2)) = (gear_teeth(&b.shape), gear_teeth(&o.shape)) else {
+        return Err(format!("scene: bodies {} and {} overlap or are closer than one kernel support", b.label, o.label));
+    };
+    let both_stationary = matches!((b.omega_rad_s, o.omega_rad_s), (None, None))
+        || matches!((b.omega_rad_s, o.omega_rad_s), (Some(w1), Some(w2)) if w1 == 0.0 && w2 == 0.0);
+    if !both_stationary {
+        let (Some(w1), Some(w2)) = (b.omega_rad_s, o.omega_rad_s) else {
+            return Err(format!("scene: meshing gears {} and {} must both be stationary or both rotate in opposite directions", b.label, o.label));
+        };
+        if !(w1 * w2 < 0.0) {
+            return Err(format!("scene: meshing gears {} and {} must counter-rotate (got omega {} and {})", b.label, o.label, w1, w2));
+        }
+        let (z1f, z2f) = (z1 as f64, z2 as f64);
+        let rel = (z1f * w1 + z2f * w2).abs() / (z1f * w1.abs() + z2f * w2.abs());
+        if rel > 1e-6 {
+            return Err(format!("scene: meshing gears {} and {} have mismatched speed ratio (relative error {rel:.3e} > 1e-6)", b.label, o.label));
+        }
+        if (b.ramp_s - o.ramp_s).abs() > 1e-9 {
+            return Err(format!("scene: meshing gears {} and {} must have matching ramp_s ({} vs {})", b.label, o.label, b.ramp_s, o.ramp_s));
+        }
+    }
+    let (c1, (ra1, hz1)) = (b.shape.centre(), b.shape.extent());
+    let (c2, (ra2, hz2)) = (o.shape.centre(), o.shape.extent());
+    if (c1[2] - c2[2]).abs() - (hz1 + hz2) >= support {
+        return Ok(());
+    }
+    let dist = (c1[0] - c2[0]).hypot(c1[1] - c2[1]);
+    let (rf1, rf2) = (gear_root_radius(&b.shape), gear_root_radius(&o.shape));
+    if dist <= rf1 + rf2 {
+        return Err(format!("scene: meshing gears {} and {} collide (centre distance {dist} m <= root radii sum {} m)", b.label, o.label, rf1 + rf2));
+    }
+    let poly1 = gear_polygon(&b.shape, (z1 as usize * 32).max(256));
+    let poly2 = gear_polygon(&o.shape, (z2 as usize * 32).max(256));
+    let d_upper = (dist - rf1 - rf2).max(0.0) + 1e-6;
+    let cut1 = ra2 + d_upper + max_edge_len(&poly1);
+    let cut2 = ra1 + d_upper + max_edge_len(&poly2);
+    const PHASES: usize = 64;
+    let mut w1: Vec<[f64; 2]> = vec![[0.0; 2]; poly1.len()];
+    let mut w2: Vec<[f64; 2]> = vec![[0.0; 2]; poly2.len()];
+    let mut e1: Vec<([f64; 2], [f64; 2])> = Vec::new();
+    let mut e2: Vec<([f64; 2], [f64; 2])> = Vec::new();
+    for k in 0..PHASES {
+        let dth1 = (2.0 * PI / z1 as f64) * (k as f64 / PHASES as f64);
+        let dth2 = -(z1 as f64 / z2 as f64) * dth1;
+        let (th1, th2) = (b.start_angle_rad + dth1, o.start_angle_rad + dth2);
+        let ((s1, co1), (s2, co2)) = (th1.sin_cos(), th2.sin_cos());
+        for (dst, &[x, y]) in w1.iter_mut().zip(&poly1) {
+            *dst = [c1[0] + co1 * x - s1 * y, c1[1] + s1 * x + co1 * y];
+            let (dx, dy) = (dst[0] - c2[0], dst[1] - c2[1]);
+            if dx.hypot(dy) <= ra2 && gear_contains_2d(&o.shape, co2 * dx + s2 * dy, -s2 * dx + co2 * dy) {
+                return Err(format!("scene: meshing gears {} and {} tooth profiles overlap at phase {k}/{PHASES}", b.label, o.label));
+            }
+        }
+        for (dst, &[x, y]) in w2.iter_mut().zip(&poly2) {
+            *dst = [c2[0] + co2 * x - s2 * y, c2[1] + s2 * x + co2 * y];
+            let (dx, dy) = (dst[0] - c1[0], dst[1] - c1[1]);
+            if dx.hypot(dy) <= ra1 && gear_contains_2d(&b.shape, co1 * dx + s1 * dy, -s1 * dx + co1 * dy) {
+                return Err(format!("scene: meshing gears {} and {} tooth profiles overlap at phase {k}/{PHASES}", b.label, o.label));
+            }
+        }
+        e1.clear();
+        for i in 0..w1.len() {
+            let (p, q) = (w1[i], w1[(i + 1) % w1.len()]);
+            if (p[0] - c2[0]).hypot(p[1] - c2[1]) <= cut1 || (q[0] - c2[0]).hypot(q[1] - c2[1]) <= cut1 {
+                e1.push((p, q));
+            }
+        }
+        e2.clear();
+        for i in 0..w2.len() {
+            let (p, q) = (w2[i], w2[(i + 1) % w2.len()]);
+            if (p[0] - c1[0]).hypot(p[1] - c1[1]) <= cut2 || (q[0] - c1[0]).hypot(q[1] - c1[1]) <= cut2 {
+                e2.push((p, q));
+            }
+        }
+        let mut best_d2 = f64::INFINITY;
+        for &(a, b_pt) in &e1 {
+            for &(c, d) in &e2 {
+                best_d2 = best_d2.min(segment_segment_dist2(a, b_pt, c, d));
+                if best_d2 == 0.0 {
+                    return Err(format!("scene: meshing gears {} and {} tooth boundaries touch or intersect at phase {k}/{PHASES}", b.label, o.label));
+                }
+            }
+        }
+        if !(best_d2 > 0.0 && best_d2.is_finite()) {
+            return Err(format!("scene: meshing gears {} and {} have zero tooth clearance at phase {k}/{PHASES}", b.label, o.label));
+        }
+    }
+    Ok(())
 }
 
 /// Build the solver of a scene case; with `circulation` its liquid slots are a particle pool (also used by the GPU tests).
@@ -1015,5 +1186,113 @@ mod tests {
         assert!(!bad(&|c| circ(c).return_flow = None));
         let CaseFile::Scene(old) = CaseFile::parse(include_str!("../../../cases/two_body/two_gears.json")).unwrap() else { panic!() };
         assert!(old.circulation.is_none() && serde_json::to_value(&old).unwrap().get("circulation").is_none());
+    }
+
+    fn fzg_cpt_scene() -> SceneCase {
+        use crate::gear_sump::InvoluteGear;
+        let omega1 = 2.0 * PI * 540.0 / 60.0; // OP-03: 540 rpm CCW
+        let omega2 = -omega1 * (16.0 / 24.0); // 360 rpm CW
+        SceneCase {
+            housing: Housing { size_m: [0.260, 0.171, 0.056] },
+            bodies: vec![
+                BodySpec {
+                    label: "pinion".into(),
+                    shape: Shape::InvoluteGear(InvoluteGear {
+                        centre_m: [0.08425, 0.0855, 0.028],
+                        module_m: 4.5e-3,
+                        teeth: 16,
+                        pressure_angle_deg: 20.0,
+                        profile_shift: 0.182,
+                        tip_diameter_m: 82.5e-3,
+                        root_diameter_m: 62.39e-3,
+                        face_width_m: 14.0e-3,
+                    }),
+                    start_angle_rad: 0.0,
+                    omega_rad_s: Some(omega1),
+                    ramp_s: 0.05,
+                },
+                BodySpec {
+                    label: "wheel".into(),
+                    shape: Shape::InvoluteGear(InvoluteGear {
+                        centre_m: [0.17575, 0.0855, 0.028],
+                        module_m: 4.5e-3,
+                        teeth: 24,
+                        pressure_angle_deg: 20.0,
+                        profile_shift: 0.171,
+                        tip_diameter_m: 118.4e-3,
+                        root_diameter_m: 98.29e-3,
+                        face_width_m: 14.0e-3,
+                    }),
+                    start_angle_rad: PI / 24.0,
+                    omega_rad_s: Some(omega2),
+                    ramp_s: 0.05,
+                },
+            ],
+            circulation: None,
+            fill_height_m: 0.0533,
+            spacing_m: 0.004,
+            density_kg_m3: 864.0,
+            sound_speed_m_s: 25.0,
+            clearance_spacings: 0.5,
+            max_particles: 500_000,
+            sample_every_steps: 200,
+            wcsph: WcsphParams {
+                h_ratio: 1.5,
+                viscosity_pa_s: 864.0 * 95e-6,
+                gravity_m_s2: 9.81,
+                wall_layers: 3,
+                cfl: 0.25,
+                viscous_cfl: 0.125,
+                end_time_s: 1.0,
+                ..WcsphParams::default()
+            },
+        }
+    }
+
+    #[test]
+    fn meshing_fzg_cpt_gear_pair_validates_and_initialises() {
+        let c = fzg_cpt_scene();
+        c.validate().unwrap();
+        let st = c.initial_state().unwrap();
+        let rep = c.init_report(&st);
+        assert_eq!(rep["fluid_inside_bodies"], 0, "{rep}");
+        assert!(st.fluid.len() > 10_000);
+        assert_eq!(st.body_walls.len(), 2);
+        assert!(st.body_walls[0] > 100 && st.body_walls[1] > 100);
+        // Stationary meshing pair also passes.
+        let mut still = c.clone();
+        still.bodies[0].omega_rad_s = None;
+        still.bodies[1].omega_rad_s = None;
+        still.validate().unwrap();
+    }
+
+    #[test]
+    fn meshing_validation_rejects_bad_phase_ratio_direction_and_non_gears() {
+        let base = fzg_cpt_scene();
+        // Bad start_angle_rad: tooth-on-tooth collision.
+        let mut bad_phase = base.clone();
+        bad_phase.bodies[1].start_angle_rad = 0.0;
+        assert!(bad_phase.validate().unwrap_err().contains("overlap"), "tooth-on-tooth should fail");
+        // Wrong speed ratio.
+        let mut bad_ratio = base.clone();
+        bad_ratio.bodies[1].omega_rad_s = Some(bad_ratio.bodies[1].omega_rad_s.unwrap() * 1.01);
+        assert!(bad_ratio.validate().unwrap_err().contains("speed ratio"));
+        // Same-direction gears.
+        let mut same_dir = base.clone();
+        same_dir.bodies[1].omega_rad_s = Some(same_dir.bodies[1].omega_rad_s.unwrap().abs());
+        assert!(same_dir.validate().unwrap_err().contains("counter-rotate"));
+        // Mismatched ramp_s.
+        let mut bad_ramp = base.clone();
+        bad_ramp.bodies[1].ramp_s = 0.10;
+        assert!(bad_ramp.validate().unwrap_err().contains("ramp_s"));
+        // One moving, one stationary.
+        let mut one_still = base.clone();
+        one_still.bodies[1].omega_rad_s = None;
+        assert!(one_still.validate().is_err());
+        // Overlapping non-gear cylinders still fail.
+        let mut cyls = base.clone();
+        cyls.bodies[0].shape = Shape::Cylinder { centre_m: [0.08425, 0.0855, 0.028], radius_m: 0.04125, length_m: 0.014 };
+        cyls.bodies[1].shape = Shape::Cylinder { centre_m: [0.17575, 0.0855, 0.028], radius_m: 0.0592, length_m: 0.014 };
+        assert!(cyls.validate().unwrap_err().contains("overlap or are closer than one kernel support"));
     }
 }
