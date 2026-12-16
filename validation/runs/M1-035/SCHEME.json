@@ -1,0 +1,23 @@
+{
+  "density_diffusion_delta": 0.1,
+  "density_follows_shift": "none",
+  "density_rate_from_new_velocity": true,
+  "density_reset_interval_steps": 100,
+  "density_reset_relaxation": 0.02,
+  "density_reset_two_sided": true,
+  "exact_wall_map": true,
+  "no_shift_at_walls": false,
+  "particle_shifting": 2.0,
+  "precision": "f32",
+  "riemann_dissipation_limiter": true,
+  "shift_tangent_at_walls": false,
+  "shift_wall_tangent_exact_normal": true,
+  "shift_wall_tangent_symmetric": false,
+  "tensile_pressure_floor_pa": -100000.0,
+  "wall_dissipation_normal_only": true,
+  "wall_map_corner_exact_normal": true,
+  "wall_map_guard": true,
+  "wall_map_inward_damping": false,
+  "wall_map_ksum_lattice": true,
+  "wall_pressure": "pair"
+}
