@@ -22,8 +22,8 @@ pub const WALL_MAP_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/wall_map.
 pub const NODES_PER_SPACING: f64 = 2.0;
 /// Numbers per node: S, G (3), L, M, d, T (xx, xy, xz, yy, yz, zz), S_lat (M1-103).
 pub const FIELDS: usize = 14;
-/// Largest map of one body: 1 GB in single precision.
-pub const MAX_MAP_NODES: u64 = (1u64 << 30) / (FIELDS as u64 * 4);
+/// Largest map of one body: 4 GiB in single precision.
+pub const MAX_MAP_NODES: u64 = (4u64 << 30) / (FIELDS as u64 * 4);
 const DIRECTIONS: (usize, usize) = (96, 96);
 
 /// The solid of one wall body at rest. Infinite bounds mean that it does not change along that axis.
@@ -347,8 +347,8 @@ pub fn map_size(shape: &WallShape, spacing: f64, h: f64) -> Result<([f64; 3], [u
     }
     let nodes: u128 = dims.iter().map(|d| *d as u128).product();
     if nodes > MAX_MAP_NODES as u128 {
-        return Err(format!("wcsph.exact_wall_map: one body needs a map of {} x {} x {} = {nodes} nodes, {:.1} GB; the bound is {MAX_MAP_NODES} nodes, 1.1 GB (dense map; a sparse one is a later step). Use a larger spacing or wall particles",
-            dims[0], dims[1], dims[2], nodes as f64 * FIELDS as f64 * 4e-9));
+        return Err(format!("wcsph.exact_wall_map: one body needs a map of {} x {} x {} = {nodes} nodes, {:.1} GB; the bound is {MAX_MAP_NODES} nodes, {:.1} GB (dense map; a sparse one is a later step). Use a larger spacing or wall particles",
+            dims[0], dims[1], dims[2], nodes as f64 * FIELDS as f64 * 4e-9, MAX_MAP_NODES as f64 * FIELDS as f64 * 4e-9));
     }
     Ok((origin, dims, step))
 }
@@ -854,5 +854,21 @@ mod tests {
     fn a_map_beyond_the_bound_is_refused_with_its_size() {
         let e = build_maps(&[(0, WallShape::Outside { lo: [0.0; 3], hi: [1.0, 0.6, 0.6] })], 0.001, 0.0015).unwrap_err();
         assert!(e.contains("nodes") && e.contains("bound"), "{e}");
+    }
+
+    #[test]
+    fn housing_1_5mm_fits_and_0_5mm_is_refused() {
+        let housing = WallShape::Outside { lo: [0.0; 3], hi: [0.394, 0.266, 0.104] };
+        let dp = 0.0015;
+        let (_, dims, _) = map_size(&housing, dp, 1.3 * dp).expect("1.5 mm housing fits within MAX_MAP_NODES");
+        assert_eq!(dims, [541, 370, 154]);
+        let nodes = dims.iter().map(|&d| d as u64).product::<u64>();
+        assert_eq!(nodes, 30_826_180);
+        assert!(nodes > (1u64 << 30) / (FIELDS as u64 * 4) && nodes <= MAX_MAP_NODES);
+
+        let dp_fine = 0.0005;
+        let e = map_size(&housing, dp_fine, 1.3 * dp_fine).unwrap_err();
+        let expected_gb = format!("{:.1} GB", MAX_MAP_NODES as f64 * FIELDS as f64 * 4e-9);
+        assert!(e.contains("nodes") && e.contains(&expected_gb), "{e}");
     }
 }
