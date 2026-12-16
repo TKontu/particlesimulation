@@ -186,6 +186,242 @@ impl<'a> GearDistance<'a> {
     }
 }
 
+/// Involute function: inv(α) = tan(α) − α.
+#[inline]
+fn involute(alpha_rad: f64) -> f64 { alpha_rad.tan() - alpha_rad }
+
+/// Spur gear with DIN 3960 / ISO 21771 involute tooth flanks and profile shift, extruded along z.
+/// Tooth 0 is centred along +x at rest pose (angle 0). Below the base circle (`r_f < r_b`), the
+/// flank continues radially at the base-circle tooth half-angle down to the root circle.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct InvoluteGear {
+    /// Axis position (x, y) and the z of the gear's mid-plane [m].
+    pub centre_m: [f64; 3],
+    /// Normal / transverse module m_n [m].
+    pub module_m: f64,
+    /// Number of teeth z.
+    pub teeth: u32,
+    /// Reference pressure angle α_n [deg].
+    pub pressure_angle_deg: f64,
+    /// Dimensionless profile shift coefficient x.
+    pub profile_shift: f64,
+    /// Tip (outside) diameter d_a [m].
+    pub tip_diameter_m: f64,
+    /// Root diameter d_f [m].
+    pub root_diameter_m: f64,
+    /// Axial face width b [m], centred on centre_m[2].
+    pub face_width_m: f64,
+}
+
+impl InvoluteGear {
+    pub fn pitch_radius_m(&self) -> f64 { 0.5 * self.module_m * self.teeth as f64 }
+    pub fn base_radius_m(&self) -> f64 { self.pitch_radius_m() * self.pressure_angle_deg.to_radians().cos() }
+    pub fn tip_radius_m(&self) -> f64 { 0.5 * self.tip_diameter_m }
+    pub fn root_radius_m(&self) -> f64 { 0.5 * self.root_diameter_m }
+
+    /// Tooth half-angle at the reference pitch circle [rad]: (π/2 + 2·x·tan(α_n)) / z.
+    pub fn tooth_half_angle_pitch_rad(&self) -> f64 {
+        (0.5 * PI + 2.0 * self.profile_shift * self.pressure_angle_deg.to_radians().tan()) / self.teeth as f64
+    }
+
+    /// Tooth half-angle [rad] at radius `r` (radial below base circle, involute above).
+    pub fn tooth_half_angle_at_radius(&self, r: f64) -> f64 {
+        let alpha_n = self.pressure_angle_deg.to_radians();
+        let base_half = self.tooth_half_angle_pitch_rad() + involute(alpha_n);
+        let rb = self.base_radius_m();
+        if r <= rb {
+            base_half
+        } else {
+            let alpha = (rb / r).clamp(-1.0, 1.0).acos();
+            base_half - involute(alpha)
+        }
+    }
+
+    pub fn validate(&self) -> Result<(), String> {
+        if !self.centre_m.iter().all(|v| v.is_finite()) {
+            return Err("involute_gear.centre_m must be finite".into());
+        }
+        for (n, v) in [("module_m", self.module_m), ("tip_diameter_m", self.tip_diameter_m),
+                       ("root_diameter_m", self.root_diameter_m), ("face_width_m", self.face_width_m)] {
+            if !(v.is_finite() && v > 0.0) {
+                return Err(format!("involute_gear.{n} must be finite and > 0 (got {v})"));
+            }
+        }
+        if !self.profile_shift.is_finite() {
+            return Err("involute_gear.profile_shift must be finite".into());
+        }
+        if !(self.pressure_angle_deg.is_finite() && self.pressure_angle_deg > 0.0 && self.pressure_angle_deg < 45.0) {
+            return Err(format!("involute_gear.pressure_angle_deg must lie in (0, 45) (got {})", self.pressure_angle_deg));
+        }
+        if self.teeth < 1 {
+            return Err("involute_gear.teeth must be >= 1".into());
+        }
+        if !(self.tip_radius_m() > self.root_radius_m()) {
+            return Err("involute_gear.tip_diameter_m must exceed root_diameter_m".into());
+        }
+        let half_pitch = PI / self.teeth as f64;
+        let psi_p = self.tooth_half_angle_pitch_rad();
+        if !(psi_p > 0.0 && psi_p < half_pitch) {
+            return Err("involute_gear: tooth half-angle at pitch circle must lie in (0, pi/teeth)".into());
+        }
+        if !(self.tooth_half_angle_at_radius(self.root_radius_m()) < half_pitch) {
+            return Err("involute_gear: teeth overlap at the root/base circle".into());
+        }
+        if self.tooth_half_angle_at_radius(self.tip_radius_m()) < 0.0 {
+            return Err("involute_gear: tooth flanks cross below the tip circle (pointed/invalid tip)".into());
+        }
+        Ok(())
+    }
+
+    /// 2D point-in-profile test, (x, y) relative to the axis, gear at rest pose (angle 0).
+    pub fn contains_2d(&self, x: f64, y: f64) -> bool {
+        let r = x.hypot(y);
+        if r <= self.root_radius_m() { return true; }
+        if r > self.tip_radius_m() { return false; }
+        let pitch = 2.0 * PI / self.teeth as f64;
+        let th = y.atan2(x);
+        let phi = (th - (th / pitch).round() * pitch).abs();
+        phi <= self.tooth_half_angle_at_radius(r)
+    }
+
+    /// Point-in-solid test at the rest pose (angle 0).
+    pub fn contains(&self, p: [f64; 3]) -> bool {
+        let c = self.centre_m;
+        (p[2] - c[2]).abs() <= 0.5 * self.face_width_m && self.contains_2d(p[0] - c[0], p[1] - c[1])
+    }
+
+    /// Point-in-solid test with the gear turned by `angle` (right-handed about +z).
+    pub fn contains_rotated(&self, p: [f64; 3], angle: f64) -> bool {
+        let c = self.centre_m;
+        let (s, co) = angle.sin_cos();
+        let (x, y) = (p[0] - c[0], p[1] - c[1]);
+        self.contains([c[0] + co * x + s * y, c[1] - s * x + co * y, p[2]])
+    }
+
+    /// Boundary radius along the ray at angle θ (rest pose).
+    pub fn boundary_radius(&self, th: f64) -> f64 {
+        let pitch = 2.0 * PI / self.teeth as f64;
+        let phi = (th - (th / pitch).round() * pitch).abs();
+        let (rf, ra, rb) = (self.root_radius_m(), self.tip_radius_m(), self.base_radius_m());
+        let psi_tip = self.tooth_half_angle_at_radius(ra);
+        let psi_root = self.tooth_half_angle_at_radius(rf);
+        if phi <= psi_tip { return ra; }
+        if phi >= psi_root || ra <= rb { return rf; }
+        let alpha_n = self.pressure_angle_deg.to_radians();
+        let target = self.tooth_half_angle_pitch_rad() + involute(alpha_n) - phi;
+        let r_start = rf.max(rb);
+        let mut lo = (rb / r_start).clamp(-1.0, 1.0).acos();
+        let mut hi = (rb / ra).clamp(-1.0, 1.0).acos();
+        for _ in 0..64 {
+            let mid = 0.5 * (lo + hi);
+            if involute(mid) < target { lo = mid; } else { hi = mid; }
+        }
+        (rb / (0.5 * (lo + hi)).cos()).clamp(rf, ra)
+    }
+
+    /// Closed CCW boundary polygon at the rest pose, relative to the axis, with approximately `n`
+    /// vertices distributed across all teeth (including exact root, base, and tip corners).
+    pub fn boundary_polygon(&self, n: usize) -> Vec<[f64; 2]> {
+        let z = self.teeth as usize;
+        let per_tooth = (n / z.max(1)).max(16);
+        let n_flank = (per_tooth / 3).max(6);
+        let n_tip = (per_tooth / 6).max(2);
+        let n_root = (per_tooth / 12).max(1);
+        let pitch = 2.0 * PI / self.teeth as f64;
+        let (rf, ra, rb) = (self.root_radius_m(), self.tip_radius_m(), self.base_radius_m());
+        let alpha_n = self.pressure_angle_deg.to_radians();
+        let base_half = self.tooth_half_angle_pitch_rad() + involute(alpha_n);
+        let psi_root = self.tooth_half_angle_at_radius(rf);
+        let psi_tip = self.tooth_half_angle_at_radius(ra);
+        let r_start = rf.max(rb);
+        let has_involute = ra > rb;
+        let a_start = if has_involute { (rb / r_start).clamp(-1.0, 1.0).acos() } else { 0.0 };
+        let a_tip = if has_involute { (rb / ra).clamp(-1.0, 1.0).acos() } else { 0.0 };
+
+        let mut pts = Vec::with_capacity(z * (2 * n_flank + n_tip + 2 * n_root + 4));
+        let pt = |r: f64, t: f64| [r * t.cos(), r * t.sin()];
+        for k in 0..z {
+            let c = k as f64 * pitch;
+            // Root arc from c - pitch/2 up to (excluding) c - psi_root.
+            for i in 0..n_root {
+                let t = c - 0.5 * pitch + (0.5 * pitch - psi_root) * (i as f64 / n_root as f64);
+                pts.push(pt(rf, t));
+            }
+            // Right flank: radial segment below base circle (if r_f < r_b) then involute to tip.
+            if rf < rb {
+                pts.push(pt(rf, c - base_half));
+            }
+            if has_involute {
+                for i in 0..=n_flank {
+                    let a = a_start + (a_tip - a_start) * (i as f64 / n_flank as f64);
+                    let r = rb / a.cos();
+                    let t = c - (base_half - involute(a));
+                    pts.push(pt(r, t));
+                }
+            } else {
+                pts.push(pt(ra, c - base_half));
+            }
+            // Tip arc (excluding endpoints already emitted).
+            for i in 1..n_tip {
+                let t = c - psi_tip + (2.0 * psi_tip) * (i as f64 / n_tip as f64);
+                pts.push(pt(ra, t));
+            }
+            // Left flank: involute from tip down to base/root, then radial segment to root if r_f < r_b.
+            if has_involute {
+                for i in (0..=n_flank).rev() {
+                    let a = a_start + (a_tip - a_start) * (i as f64 / n_flank as f64);
+                    let r = rb / a.cos();
+                    let t = c + (base_half - involute(a));
+                    pts.push(pt(r, t));
+                }
+            } else {
+                pts.push(pt(ra, c + base_half));
+            }
+            if rf < rb {
+                pts.push(pt(rf, c + base_half));
+            }
+            // Root arc from c + psi_root to (excluding) c + pitch/2.
+            for i in 1..n_root {
+                let t = c + psi_root + (0.5 * pitch - psi_root) * (i as f64 / n_root as f64);
+                pts.push(pt(rf, t));
+            }
+        }
+        pts
+    }
+}
+
+/// Involute gear surface distance helper: unsigned distance from p to the gear surface (rest pose).
+/// Exact (for the boundary polygon) below `cap`; outside the tip circle or deep inside the root
+/// disc by >= `cap`, returns a lower bound >= `cap` without scanning the polygon.
+pub struct InvoluteGearDistance<'a> {
+    pub gear: &'a InvoluteGear,
+    pub poly: Vec<[f64; 2]>,
+    pub cap: f64,
+}
+
+impl<'a> InvoluteGearDistance<'a> {
+    pub fn new(gear: &'a InvoluteGear, cap: f64) -> Self {
+        InvoluteGearDistance { gear, poly: gear.boundary_polygon(2048), cap }
+    }
+    /// Unsigned distance to the surface of the extruded involute profile.
+    pub fn distance(&self, p: [f64; 3]) -> f64 {
+        let g = self.gear;
+        let c = g.centre_m;
+        let (x, y) = (p[0] - c[0], p[1] - c[1]);
+        let dz_out = (p[2] - c[2]).abs() - 0.5 * g.face_width_m;
+        let r = x.hypot(y);
+        let inside2 = g.contains_2d(x, y);
+        let d2 = if inside2 && g.root_radius_m() - r >= self.cap { g.root_radius_m() - r }
+            else if !inside2 && r - g.tip_radius_m() >= self.cap { r - g.tip_radius_m() }
+            else { polygon_distance([x, y], &self.poly) };
+        if inside2 && dz_out <= 0.0 { d2.min(-dz_out) }
+        else if inside2 { dz_out }
+        else if dz_out <= 0.0 { d2 }
+        else { d2.hypot(dz_out) }
+    }
+}
+
 /// Closed box housing; interior [0, size_x] × [0, size_y] × [0, size_z]. Everything outside is solid.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -912,5 +1148,110 @@ mod tests {
                 assert_eq!((a.domain.min, a.domain.max), (b.domain.min, b.domain.max));
             }
         }
+    }
+
+    fn fzg_pinion() -> InvoluteGear {
+        InvoluteGear {
+            centre_m: [0.08425, 0.0855, 0.028],
+            module_m: 4.5e-3,
+            teeth: 16,
+            pressure_angle_deg: 20.0,
+            profile_shift: 0.182,
+            tip_diameter_m: 82.5e-3,
+            root_diameter_m: 62.39e-3,
+            face_width_m: 14.0e-3,
+        }
+    }
+
+    fn fzg_wheel() -> InvoluteGear {
+        InvoluteGear {
+            centre_m: [0.17575, 0.0855, 0.028],
+            module_m: 4.5e-3,
+            teeth: 24,
+            pressure_angle_deg: 20.0,
+            profile_shift: 0.171,
+            tip_diameter_m: 118.4e-3,
+            root_diameter_m: 98.29e-3,
+            face_width_m: 14.0e-3,
+        }
+    }
+
+    #[test]
+    fn fzg_cpt_involute_gear_geometry_and_distance() {
+        for (name, g, want_rp, want_ra, want_rf) in [
+            ("pinion", fzg_pinion(), 36.0e-3, 41.25e-3, 31.195e-3),
+            ("wheel", fzg_wheel(), 54.0e-3, 59.2e-3, 49.145e-3),
+        ] {
+            g.validate().unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert!((g.pitch_radius_m() - want_rp).abs() < 1e-12, "{name}");
+            assert!((g.tip_radius_m() - want_ra).abs() < 1e-12, "{name}");
+            assert!((g.root_radius_m() - want_rf).abs() < 1e-12, "{name}");
+            assert!((g.base_radius_m() - want_rp * 20.0_f64.to_radians().cos()).abs() < 1e-12, "{name}");
+            // Tooth thickness at reference pitch circle: s = m * (pi/2 + 2*x*tan(alpha_n)).
+            let s_expected = g.module_m * (0.5 * PI + 2.0 * g.profile_shift * 20.0_f64.to_radians().tan());
+            let s_actual = 2.0 * g.pitch_radius_m() * g.tooth_half_angle_pitch_rad();
+            assert!((s_actual - s_expected).abs() < 1e-12, "{name}: {s_actual} vs {s_expected}");
+
+            // Involute flank monotonicity: tooth half-angle strictly decreases from r_b to r_a,
+            // and is constant (radial) from r_f to r_b.
+            let rb = g.base_radius_m();
+            assert!(want_rf < rb, "{name} should have r_f < r_b");
+            let psi_b = g.tooth_half_angle_at_radius(rb);
+            assert!((g.tooth_half_angle_at_radius(want_rf) - psi_b).abs() < 1e-15);
+            let mut prev = psi_b;
+            for k in 1..=20 {
+                let r = rb + (want_ra - rb) * (k as f64 / 20.0);
+                let psi = g.tooth_half_angle_at_radius(r);
+                assert!(psi < prev && psi > 0.0, "{name} flank not strictly decreasing at k={k}: {psi} vs {prev}");
+                prev = psi;
+            }
+
+            // contains_2d agrees with boundary_polygon vertices (slightly inward -> inside, slightly outward -> outside).
+            let poly = g.boundary_polygon(1024);
+            assert!(poly.len() >= g.teeth as usize * 16, "{name}: {} pts", poly.len());
+            for &[x, y] in &poly {
+                let r = x.hypot(y);
+                assert!(r >= want_rf - 1e-12 && r <= want_ra + 1e-12, "{name} vertex r={r}");
+                // Check boundary_radius on involute flank and arcs.
+                let th = y.atan2(x);
+                let rb_ray = g.boundary_radius(th);
+                assert!(rb_ray >= want_rf - 1e-12 && rb_ray <= want_ra + 1e-12);
+            }
+            // Test containment along tooth 0 and tooth space 0.
+            let pitch = 2.0 * PI / g.teeth as f64;
+            assert!(g.contains_2d(want_ra - 1e-5, 0.0));
+            assert!(!g.contains_2d(want_ra + 1e-5, 0.0));
+            assert!(g.contains_2d((want_rf - 1e-5) * (0.5 * pitch).cos(), (want_rf - 1e-5) * (0.5 * pitch).sin()));
+            assert!(!g.contains_2d((want_rf + 1e-4) * (0.5 * pitch).cos(), (want_rf + 1e-4) * (0.5 * pitch).sin()));
+            // Pitch circle flank check.
+            let psi_p = g.tooth_half_angle_pitch_rad();
+            assert!(g.contains_2d(want_rp * (psi_p - 1e-4).cos(), want_rp * (psi_p - 1e-4).sin()));
+            assert!(!g.contains_2d(want_rp * (psi_p + 1e-4).cos(), want_rp * (psi_p + 1e-4).sin()));
+            // Rotated containment.
+            let c = g.centre_m;
+            let p_tip = [c[0] + want_ra - 1e-4, c[1], c[2]];
+            assert!(g.contains(p_tip));
+            assert!(!g.contains_rotated(p_tip, 0.5 * pitch));
+            let p_rot = [c[0] + (want_ra - 1e-4) * (0.5 * pitch).cos(), c[1] + (want_ra - 1e-4) * (0.5 * pitch).sin(), c[2]];
+            assert!(g.contains_rotated(p_rot, 0.5 * pitch));
+
+            // InvoluteGearDistance accuracy.
+            let dist = InvoluteGearDistance::new(&g, 0.01);
+            assert!((dist.distance([c[0] + want_ra + 0.002, c[1], c[2]]) - 0.002).abs() < 2e-6, "{name}");
+            assert!((dist.distance([c[0] + want_ra - 0.0005, c[1], c[2]]) - 0.0005).abs() < 2e-6, "{name}");
+            assert!((dist.distance([c[0], c[1], c[2] + 0.5 * g.face_width_m + 0.003]) - 0.003).abs() < 1e-9, "{name}");
+            assert!((dist.distance([c[0], c[1], c[2] + 0.5 * g.face_width_m - 0.001]) - 0.001).abs() < 1e-9, "{name}");
+        }
+
+        // Invalid parameter rejection.
+        let mut bad = fzg_pinion();
+        bad.tip_diameter_m = bad.root_diameter_m;
+        assert!(bad.validate().is_err());
+        let mut bad2 = fzg_pinion();
+        bad2.pressure_angle_deg = 0.0;
+        assert!(bad2.validate().is_err());
+        let mut bad3 = fzg_pinion();
+        bad3.tip_diameter_m = 0.20; // flanks cross before tip
+        assert!(bad3.validate().is_err());
     }
 }

@@ -5,12 +5,16 @@ LLM-built, stdlib only. Run: python3 -I validation/data/fzg_cpt/test_data.py
 from __future__ import annotations
 
 import csv
+import importlib.util
+import json
 import math
 import pathlib
 import subprocess
 import sys
+import tempfile
 
 DIR = pathlib.Path(__file__).resolve().parent
+REPO_ROOT = DIR.parents[2]
 
 
 def load_csv(name: str) -> list[dict[str, str]]:
@@ -90,11 +94,94 @@ def check_estimate() -> None:
     assert "EXCEEDS" in res.stdout and "OK" in res.stdout, "expected 1G/4G cap status in estimate.py output"
 
 
+def _load_module(name: str, path: pathlib.Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec is not None and spec.loader is not None, f"cannot load {path}"
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def check_build_case() -> None:
+    bc = _load_module("fzg_cpt_build_case", DIR / "build_case.py")
+    for op_id in ("OP-03", "OP-10", "OP-11"):
+        with tempfile.TemporaryDirectory() as td:
+            out_path = pathlib.Path(td) / f"{op_id.lower()}.json"
+            subprocess.run(
+                [sys.executable, "-I", str(DIR / "build_case.py"), "--op", op_id, "--dp-mm", "2.0", "--out", str(out_path)],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            data = json.loads(out_path.read_text(encoding="utf-8"))
+        assert "scene" in data, f"missing scene block for {op_id}"
+        sc = data["scene"]
+        assert sc["housing"]["size_m"] == [0.260, 0.171, 0.056]
+        assert abs(sc["fill_height_m"] - 0.0533) < 1e-9
+        assert abs(sc["spacing_m"] - 0.002) < 1e-12
+        assert abs(sc["density_kg_m3"] - 864.0) < 1e-9
+        assert len(sc["bodies"]) == 2
+        pin, whl = sc["bodies"]
+        assert pin["label"] == "pinion" and whl["label"] == "wheel"
+        pg = pin["shape"]["involute_gear"]
+        wg = whl["shape"]["involute_gear"]
+        assert pg["teeth"] == 16 and wg["teeth"] == 24
+        # Centre distance a = 91.5 mm
+        dx = wg["centre_m"][0] - pg["centre_m"][0]
+        assert abs(dx - 0.0915) < 1e-12
+        # Counter-rotating with exact gear ratio
+        w1, w2 = pin["omega_rad_s"], whl["omega_rad_s"]
+        assert w1 > 0.0 and w2 < 0.0
+        assert abs(16 * w1 + 24 * w2) / (16 * abs(w1) + 24 * abs(w2)) < 1e-12
+        assert abs(pin["start_angle_rad"] - 0.0) < 1e-12
+        assert abs(whl["start_angle_rad"] - math.pi / 24.0) < 1e-12
+        # Sound speed satisfies c0 >= 10 * speed_scale
+        u_scale = max(abs(w1) * 0.5 * pg["tip_diameter_m"], abs(w2) * 0.5 * wg["tip_diameter_m"], math.sqrt(2.0 * 9.81 * sc["fill_height_m"]))
+        assert sc["sound_speed_m_s"] >= 10.0 * u_scale
+    # Direct API check at 1.5 mm
+    c15 = bc.build_case("OP-03", dp_mm=1.5)
+    assert abs(c15["scene"]["spacing_m"] - 0.0015) < 1e-12
+
+
+def check_render_gear_outlines() -> None:
+    bc = _load_module("fzg_cpt_build_case", DIR / "build_case.py")
+    r2d = _load_module("render_2d_slices", REPO_ROOT / "scripts" / "render_2d_slices.py")
+    import matplotlib.pyplot as plt
+    from matplotlib.path import Path as MplPath
+
+    fzg = bc.build_case("OP-03", dp_mm=2.0)["scene"]
+    pin, whl = fzg["bodies"]
+    v1, _, _, _ = r2d.gear_polygon_xy_mm(pin["shape"], r2d.body_angle_rad(pin, 0.0))
+    v2, _, _, _ = r2d.gear_polygon_xy_mm(whl["shape"], r2d.body_angle_rad(whl, 0.0))
+    assert len(v1) > 100 and len(v2) > 100
+    # Verify meshing involute gear polygons do not overlap at t = 0 or after rotation
+    for t_s in (0.0, 0.01, 0.05, 0.123):
+        p1, _, _, _ = r2d.gear_polygon_xy_mm(pin["shape"], r2d.body_angle_rad(pin, t_s))
+        p2, _, _, _ = r2d.gear_polygon_xy_mm(whl["shape"], r2d.body_angle_rad(whl, t_s))
+        assert not MplPath(p1).contains_points(p2).any(), f"wheel vertices inside pinion at t={t_s}"
+        assert not MplPath(p2).contains_points(p1).any(), f"pinion vertices inside wheel at t={t_s}"
+
+    # Also verify straight-tooth "gear" shape works in draw_geometry_xy and draw_geometry_xz
+    straight_case = json.loads((REPO_ROOT / "cases" / "two_body" / "two_gears.json").read_text(encoding="utf-8"))["scene"]
+
+    with tempfile.TemporaryDirectory() as td:
+        out_png = pathlib.Path(td) / "fzg_cpt_slices.png"
+        fig, axes = plt.subplots(1, 3, figsize=(12.0, 4.0))
+        r2d.draw_geometry_xy(axes[0], fzg, t_s=0.05)
+        r2d.draw_geometry_xz(axes[1], fzg, y_slice_mm=53.3)
+        r2d.draw_geometry_xy(axes[2], straight_case, t_s=0.02)
+        fig.savefig(out_png, dpi=100)
+        plt.close(fig)
+        assert out_png.exists() and out_png.stat().st_size > 2000, "rendered gear slice PNG is empty"
+
+
 def main() -> None:
     check_rig()
     check_operating_points()
     check_estimate()
-    print("OK: validation/data/fzg_cpt/ self-checks passed (rig.csv, operating_points.csv, estimate.py)")
+    check_build_case()
+    check_render_gear_outlines()
+    print("OK: validation/data/fzg_cpt/ self-checks passed (rig.csv, operating_points.csv, estimate.py, build_case.py, render_2d_slices.py)")
 
 
 if __name__ == "__main__":

@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import pathlib
 import sys
 from typing import Any
@@ -36,7 +37,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.patches import Circle, FancyArrowPatch, Rectangle
+from matplotlib.patches import Circle, FancyArrowPatch, Polygon, Rectangle
 
 # Palette matching validation/runs/M1-086/pictures.py & M1-091/pictures91.py
 INK = "#52514e"
@@ -132,14 +133,154 @@ def _window_bounds_mm(case: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
+def body_angle_rad(body: dict[str, Any], t_s: float = 0.0) -> float:
+    """Instantaneous rotation angle [rad] of a scene body at time t_s (matches kinematics.rs)."""
+    start = float(body.get("start_angle_rad", 0.0))
+    omega = float(body.get("omega_rad_s") or 0.0)
+    ramp = float(body.get("ramp_s", 0.0))
+    if t_s <= 0.0 or omega == 0.0:
+        return start
+    if ramp > 0.0 and t_s < ramp:
+        return start + 0.5 * omega * t_s * t_s / ramp
+    return start + omega * (t_s - 0.5 * ramp)
+
+
+def gear_polygon_xy_mm(
+    shape: dict[str, Any],
+    angle_rad: float = 0.0,
+    *,
+    n_flank: int = 12,
+    n_tip: int = 4,
+    n_root: int = 2,
+) -> tuple[np.ndarray, tuple[float, float], float, float]:
+    """Return (vertices_mm[N, 2], (cx_mm, cy_mm), tip_radius_mm, root_radius_mm) for a gear shape."""
+    pts: list[tuple[float, float]] = []
+    if "gear" in shape:
+        g = shape["gear"]
+        cx, cy = float(g["centre_m"][0]) * 1e3, float(g["centre_m"][1]) * 1e3
+        r_tip = float(g["tip_radius_m"]) * 1e3
+        r_root = float(g["root_radius_m"]) * 1e3
+        z = int(g["teeth"])
+        w = float(g["tooth_width_m"]) * 1e3
+        pitch = 2.0 * math.pi / z
+        a_root = math.asin(min(1.0, 0.5 * w / r_root))
+        a_tip = math.asin(min(1.0, 0.5 * w / r_tip))
+        for k in range(z):
+            c = k * pitch
+            for i in range(n_root):
+                t = c - 0.5 * pitch + (0.5 * pitch - a_root) * (i / n_root)
+                pts.append((r_root * math.cos(t), r_root * math.sin(t)))
+            pts.append((r_root * math.cos(c - a_root), r_root * math.sin(c - a_root)))
+            pts.append((r_tip * math.cos(c - a_tip), r_tip * math.sin(c - a_tip)))
+            for i in range(1, n_tip):
+                t = c - a_tip + (2.0 * a_tip) * (i / n_tip)
+                pts.append((r_tip * math.cos(t), r_tip * math.sin(t)))
+            pts.append((r_tip * math.cos(c + a_tip), r_tip * math.sin(c + a_tip)))
+            pts.append((r_root * math.cos(c + a_root), r_root * math.sin(c + a_root)))
+            for i in range(1, n_root):
+                t = c + a_root + (0.5 * pitch - a_root) * (i / n_root)
+                pts.append((r_root * math.cos(t), r_root * math.sin(t)))
+    elif "involute_gear" in shape:
+        g = shape["involute_gear"]
+        cx, cy = float(g["centre_m"][0]) * 1e3, float(g["centre_m"][1]) * 1e3
+        m = float(g["module_m"]) * 1e3
+        z = int(g["teeth"])
+        alpha_n = math.radians(float(g["pressure_angle_deg"]))
+        x = float(g["profile_shift"])
+        r_tip = 0.5 * float(g["tip_diameter_m"]) * 1e3
+        r_root = 0.5 * float(g["root_diameter_m"]) * 1e3
+        r_p = 0.5 * m * z
+        r_b = r_p * math.cos(alpha_n)
+        inv = lambda a: math.tan(a) - a
+        psi_p = (0.5 * math.pi + 2.0 * x * math.tan(alpha_n)) / z
+        base_half = psi_p + inv(alpha_n)
+        psi_at = lambda r: base_half if r <= r_b else base_half - inv(math.acos(min(1.0, max(-1.0, r_b / r))))
+        psi_root = psi_at(r_root)
+        psi_tip = psi_at(r_tip)
+        pitch = 2.0 * math.pi / z
+        has_inv = r_tip > r_b
+        r_start = max(r_root, r_b)
+        a_start = math.acos(min(1.0, max(-1.0, r_b / r_start))) if has_inv else 0.0
+        a_tip = math.acos(min(1.0, max(-1.0, r_b / r_tip))) if has_inv else 0.0
+        for k in range(z):
+            c = k * pitch
+            for i in range(n_root):
+                t = c - 0.5 * pitch + (0.5 * pitch - psi_root) * (i / n_root)
+                pts.append((r_root * math.cos(t), r_root * math.sin(t)))
+            if r_root < r_b:
+                t = c - base_half
+                pts.append((r_root * math.cos(t), r_root * math.sin(t)))
+            if has_inv:
+                for i in range(n_flank + 1):
+                    a = a_start + (a_tip - a_start) * (i / n_flank)
+                    r = r_b / math.cos(a)
+                    t = c - (base_half - inv(a))
+                    pts.append((r * math.cos(t), r * math.sin(t)))
+            else:
+                pts.append((r_tip * math.cos(c - base_half), r_tip * math.sin(c - base_half)))
+            for i in range(1, n_tip):
+                t = c - psi_tip + (2.0 * psi_tip) * (i / n_tip)
+                pts.append((r_tip * math.cos(t), r_tip * math.sin(t)))
+            if has_inv:
+                for i in range(n_flank, -1, -1):
+                    a = a_start + (a_tip - a_start) * (i / n_flank)
+                    r = r_b / math.cos(a)
+                    t = c + (base_half - inv(a))
+                    pts.append((r * math.cos(t), r * math.sin(t)))
+            else:
+                pts.append((r_tip * math.cos(c + base_half), r_tip * math.sin(c + base_half)))
+            if r_root < r_b:
+                t = c + base_half
+                pts.append((r_root * math.cos(t), r_root * math.sin(t)))
+            for i in range(1, n_root):
+                t = c + psi_root + (0.5 * pitch - psi_root) * (i / n_root)
+                pts.append((r_root * math.cos(t), r_root * math.sin(t)))
+    else:
+        raise ValueError(f"Expected 'gear' or 'involute_gear' shape, got {list(shape.keys())}")
+
+    arr = np.asarray(pts, dtype=np.float64)
+    c_a, s_a = math.cos(angle_rad), math.sin(angle_rad)
+    rot = np.empty_like(arr)
+    rot[:, 0] = cx + c_a * arr[:, 0] - s_a * arr[:, 1]
+    rot[:, 1] = cy + s_a * arr[:, 0] + c_a * arr[:, 1]
+    return rot, (cx, cy), r_tip, r_root
+
+
+def _draw_rotation_arrow(ax: plt.Axes, cx: float, cy: float, r: float, omega: float) -> None:
+    """Draw a curved rotation direction arrow inside a rotating disc or gear."""
+    # Positive omega around +z rotates CCW: bottom moves +x (right), top moves -x (left).
+    r_arc = r * 0.62
+    if omega > 0:
+        p0 = (cx - r_arc * 0.72, cy - r_arc * 0.68)
+        p1 = (cx + r_arc * 0.72, cy - r_arc * 0.68)
+        rad = 0.45
+    else:
+        p0 = (cx + r_arc * 0.72, cy - r_arc * 0.68)
+        p1 = (cx - r_arc * 0.72, cy - r_arc * 0.68)
+        rad = -0.45
+    ax.add_patch(
+        FancyArrowPatch(
+            p0,
+            p1,
+            connectionstyle=f"arc3,rad={rad}",
+            arrowstyle="-|>,head_length=5,head_width=3",
+            color=INK,
+            lw=1.0,
+            alpha=0.75,
+            zorder=5,
+        )
+    )
+
+
 def draw_geometry_xy(
     ax: plt.Axes,
     case: dict[str, Any],
     *,
     show_bath_line: bool = True,
     show_rotation_arrow: bool = True,
+    t_s: float = 0.0,
 ) -> None:
-    """Draw housing walls, rotating disk, collector tank + open window, and rest bath line in xy [mm]."""
+    """Draw housing walls, rotating disks/gears, collector tank + open window, and rest bath line in xy [mm]."""
     hx, hy, _ = [float(v) * 1e3 for v in case["housing"]["size_m"]]
     ax.add_patch(
         Rectangle(
@@ -174,28 +315,54 @@ def draw_geometry_xy(
                     zorder=2,
                 )
             )
-            omega = float(body.get("omega_rad_s", 0.0))
+            omega = float(body.get("omega_rad_s") or 0.0)
             if show_rotation_arrow and abs(omega) > 1e-6:
-                # Positive omega around +z rotates CCW: bottom moves +x (right), top moves -x (left).
-                r_arc = r * 0.62
-                if omega > 0:
-                    p0 = (cx - r_arc * 0.72, cy - r_arc * 0.68)
-                    p1 = (cx + r_arc * 0.72, cy - r_arc * 0.68)
-                    rad = 0.45
-                else:
-                    p0 = (cx + r_arc * 0.72, cy - r_arc * 0.68)
-                    p1 = (cx - r_arc * 0.72, cy - r_arc * 0.68)
-                    rad = -0.45
+                _draw_rotation_arrow(ax, cx, cy, r, omega)
+        elif "gear" in shape or "involute_gear" in shape:
+            angle = body_angle_rad(body, t_s)
+            verts, (cx, cy), _, r_root = gear_polygon_xy_mm(shape, angle)
+            ax.add_patch(
+                Polygon(
+                    verts,
+                    closed=True,
+                    fc=SOLID_FILL,
+                    ec=INK,
+                    lw=1.1,
+                    zorder=2,
+                )
+            )
+            omega = float(body.get("omega_rad_s") or 0.0)
+            if show_rotation_arrow and abs(omega) > 1e-6:
+                _draw_rotation_arrow(ax, cx, cy, r_root, omega)
+        elif "gear" in shape or "involute_gear" in shape:
+            g = shape["gear"] if "gear" in shape else shape["involute_gear"]
+            cx, cy, cz = [float(v) * 1e3 for v in g["centre_m"]]
+            r = (float(g["tip_radius_m"]) if "gear" in shape else 0.5 * float(g["tip_diameter_m"])) * 1e3
+            face_w = float(g["face_width_m"]) * 1e3
+            if y_slice_mm is not None and abs(y_slice_mm - cy) < r:
+                dx = float(np.sqrt(r**2 - (y_slice_mm - cy) ** 2))
                 ax.add_patch(
-                    FancyArrowPatch(
-                        p0,
-                        p1,
-                        connectionstyle=f"arc3,rad={rad}",
-                        arrowstyle="-|>,head_length=5,head_width=3",
-                        color=INK,
-                        lw=1.0,
-                        alpha=0.75,
-                        zorder=5,
+                    Rectangle(
+                        (cx - dx, cz - face_w / 2.0),
+                        2.0 * dx,
+                        face_w,
+                        fc=SOLID_FILL,
+                        ec=INK,
+                        lw=1.1,
+                        zorder=3,
+                    )
+                )
+            else:
+                ax.add_patch(
+                    Rectangle(
+                        (cx - r, cz - face_w / 2.0),
+                        2.0 * r,
+                        face_w,
+                        fill=False,
+                        ec=MUTED,
+                        lw=0.85,
+                        ls=":",
+                        zorder=2,
                     )
                 )
         elif "box" in shape:
@@ -297,6 +464,37 @@ def draw_geometry_xz(
                         (cx - r, cz - length / 2.0),
                         2.0 * r,
                         length,
+                        fill=False,
+                        ec=MUTED,
+                        lw=0.85,
+                        ls=":",
+                        zorder=2,
+                    )
+                )
+        elif "gear" in shape or "involute_gear" in shape:
+            g = shape["gear"] if "gear" in shape else shape["involute_gear"]
+            cx, cy, cz = [float(v) * 1e3 for v in g["centre_m"]]
+            r = (float(g["tip_radius_m"]) if "gear" in shape else 0.5 * float(g["tip_diameter_m"])) * 1e3
+            face_w = float(g["face_width_m"]) * 1e3
+            if y_slice_mm is not None and abs(y_slice_mm - cy) < r:
+                dx = float(np.sqrt(r**2 - (y_slice_mm - cy) ** 2))
+                ax.add_patch(
+                    Rectangle(
+                        (cx - dx, cz - face_w / 2.0),
+                        2.0 * dx,
+                        face_w,
+                        fc=SOLID_FILL,
+                        ec=INK,
+                        lw=1.1,
+                        zorder=3,
+                    )
+                )
+            else:
+                ax.add_patch(
+                    Rectangle(
+                        (cx - r, cz - face_w / 2.0),
+                        2.0 * r,
+                        face_w,
                         fill=False,
                         ec=MUTED,
                         lw=0.85,
@@ -427,6 +625,7 @@ def render_slice_panel(
             case,
             show_bath_line=show_bath_line,
             show_rotation_arrow=show_rotation_arrow,
+            t_s=t_s,
         )
     else:
         draw_geometry_xz(
