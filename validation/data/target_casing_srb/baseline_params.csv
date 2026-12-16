@@ -1,0 +1,40 @@
+symbol,parameter,value,unit,category,status,source_basis,notes
+d_b,srb_bore_diameter,100.0,mm,srb_geometry,missing_from_drawing,ISO 15 series 22220 default (LLM-built),Reference-scale default bore matching CASING.png aspect ratio; not dimensioned on CASING.png
+D_b,srb_outer_diameter,180.0,mm,srb_geometry,missing_from_drawing,ISO 15 series 22220 default (LLM-built),Standard ISO 15 boundary OD for 22220 (D/d = 1.80)
+B_b,srb_width,46.0,mm,srb_geometry,missing_from_drawing,ISO 15 series 22220 default (LLM-built),Standard ISO 15 boundary width for 22220 (B/((D-d)/2) = 1.15 matches CASING.png bearing box)
+alpha_b,srb_contact_angle,10.0,deg,srb_geometry,missing_from_drawing,ISO 222xx textbook range 8-12 deg (LLM-built),Symmetrical double-row contact angle (+alpha left row / -alpha right row)
+Z_r,srb_rollers_per_row,18,-,srb_geometry,missing_from_drawing,Textbook SRB proportion (LLM-built),Two rows per bearing => 36 rollers/bearing and 72 rollers across both bearings
+D_w,srb_roller_max_diameter,19.0,mm,srb_geometry,missing_from_drawing,Textbook SRB proportion ~0.475*(D-d)/2 (LLM-built),Mid-plane maximum diameter of crowned barrel roller
+L_w,srb_roller_length,16.0,mm,srb_geometry,missing_from_drawing,Textbook SRB proportion (LLM-built),Leaves 8.92 mm central guide-ring/W33 gap and 2.78 mm outboard clearances inside B = 46 mm
+f_osc,srb_osculation_ratio,0.97,-,srb_geometry,missing_from_drawing,Textbook SRB range 0.95-0.98 (LLM-built),Roller crown radius R_roller = f_osc * R_s (spherical outer raceway radius)
+t_cage,srb_cage_bridge_thickness,3.0,mm,srb_geometry,missing_from_drawing,Textbook machined-cage estimate (LLM-built),Circumferential bridge width between adjacent roller pockets
+c_r_cn,srb_radial_internal_clearance,0.080,mm,srb_geometry,missing_from_drawing,ISO 5753 CN nominal midpoint for d=100 mm (LLM-built),Normal class range 0.050-0.110 mm; far below SPH dp = 0.5-2.0 mm
+h_ehl,srb_ehl_film_thickness,0.001,mm,srb_geometry,missing_from_drawing,Order-of-magnitude EHL textbook scale 0.2-2 um (LLM-built),Sub-particle by 2.5-3.5 orders of magnitude; cannot be resolved by SPH
+D_p,srb_pitch_diameter,140.0,mm,srb_derived,derived,(d_b + D_b)/2,Pitch circle diameter of roller centers
+r_i,srb_inner_raceway_radius,60.644,mm,srb_derived,derived,(D_p - D_w*cos(alpha_b))/2,Inner-ring raceway contact radius at roller mid-plane
+r_o,srb_outer_raceway_radius,79.356,mm,srb_derived,derived,(D_p + D_w*cos(alpha_b))/2,Outer-ring raceway contact radius at roller mid-plane
+R_s,srb_outer_sphere_radius,80.580,mm,srb_derived,derived,r_o / cos(alpha_b),Spherical outer raceway radius centered on bearing mid-plane
+z_c,srb_roller_row_axial_offset,12.343,mm,srb_derived,derived,(R_s - D_w/2)*sin(alpha_b),Axial distance from bearing mid-plane to each roller row center
+g_rr,srb_inter_roller_chord_gap,5.311,mm,srb_derived,derived,D_p*sin(pi/Z_r) - D_w,Circumferential chord gap between adjacent rollers at mid-plane (without cage)
+d_shaft_in,inner_shaft_diameter,74.0,mm,casing_geometry,missing_from_drawing,CASING.png visual proportion ~0.74*d_b (LLM-built),Solid inner shaft passing through hatched hollow quill sleeve
+d_gear_tip,central_gear_tip_diameter,330.0,mm,casing_geometry,missing_from_drawing,CASING.png visual proportion ~3.3*d_b (LLM-built),Central gear/wheel outside diameter; tooth module and count not shown on CASING.png
+b_gear,central_gear_face_width,65.0,mm,casing_geometry,missing_from_drawing,CASING.png visual proportion ~1.4*B_b (LLM-built),Axial face width of central gear/wheel
+L_z_int,casing_interior_axial_length,260.0,mm,casing_geometry,missing_from_drawing,CASING.png visual proportion (LLM-built),Total interior axial span between outboard bearing-housing walls
+H_y_int,casing_interior_height,440.0,mm,casing_geometry,missing_from_drawing,CASING.png visual proportion (LLM-built),Interior vertical span (shaft axis assumed at y = 220 mm; ~55 mm top and bottom gear clearance)
+W_x_int,casing_interior_transverse_width,420.0,mm,casing_geometry,missing_from_drawing,Not shown in 2D r-z section CASING.png (LLM-built),Assumed cylindrical/box transverse interior width (~45 mm radial clearance around 330 mm gear)
+L_span_b,bearing_center_span,200.0,mm,casing_geometry,missing_from_drawing,CASING.png visual proportion (LLM-built),Axial center-to-center distance between left and right SRBs
+d_in,inlet_passage_diameter,10.0,mm,ports_and_drains,missing_from_drawing,Standard drilled oilway default (LLM-built),Diameter of top-left (IN_L) and top-right (IN_R) L-shaped bearing feed bores
+w_bdrain,bearing_drain_channel_width,15.0,mm,ports_and_drains,missing_from_drawing,CASING.png visual proportion (LLM-built),Axial width of lower bearing drain passages feeding the main sump
+d_out,main_out_drain_diameter,25.0,mm,ports_and_drains,missing_from_drawing,DN25 gravity return default (LLM-built),Inner diameter of bottom-left flanged horizontal OUT drain pipe
+y_out_inv,main_out_invert_height,10.0,mm,ports_and_drains,missing_from_drawing,CASING.png visual proportion (LLM-built),Height of OUT pipe bottom invert above sump floor
+h_seal_gap,outboard_seal_radial_gap,0.30,mm,ports_and_drains,missing_from_drawing,Typical labyrinth/lip seal clearance (LLM-built),Sub-particle clearance; modelled as closed boundary or zero-leakage port in SPH
+n_shaft,shaft_speed,1000.0,rpm,operating,missing_from_drawing,Reference industrial speed default (LLM-built),omega_i = 104.72 rad/s; v_tip_gear = 17.28 m/s; v_pitch_srb = 7.33 m/s
+Q_in_L,left_bearing_inlet_flow,2.0,L/min,operating,missing_from_drawing,Reference forced-feed default (LLM-built),Fixed supply flow at top-left IN port (3.333e-5 m3/s)
+Q_in_R,right_bearing_inlet_flow,2.0,L/min,operating,missing_from_drawing,Reference forced-feed default (LLM-built),Fixed supply flow at top-right IN port (3.333e-5 m3/s); total supply = 4.0 L/min
+h_oil_init,initial_sump_oil_depth,90.0,mm,operating,missing_from_drawing,Reference shallow-immersion default (LLM-built),35 mm gear immersion below tip (55 mm floor clearance to gear tip)
+h_oil_max,max_holdup_flooding_level,180.0,mm,operating,missing_from_drawing,Decision 0006 flooding-guard default (LLM-built),Exceeding this level (below bearing lower drain invert) flags flooding per decision 0006
+rho_oil,oil_density,864.0,kg/m3,fluid,missing_from_drawing,ISO VG 100 FVA3-class default (M1-111/M1-036 continuity),Actual oil grade and operating temperature not specified on CASING.png
+nu_oil,oil_kinematic_viscosity,95.0,mm2/s,fluid,missing_from_drawing,ISO VG 100 at 40 C default (M1-111/M1-036 continuity),Dynamic viscosity mu = 0.0821 Pa*s; hotter oil (e.g. 60 C ~38 mm2/s) still acoustic-CFL bound
+rate_a2000_lo,measured_a2000_rate_conservative,2.75e6,particle_steps/s,compute_basis,repo_measured,validation/runs/M1-109/summary.json,RTX A2000 12 GB exact_wall_map 2 mm 1.0 s splash (344,068 fluid particles, 146,667 steps, 18,330.48 s)
+rate_a2000_hi,measured_a2000_rate_startup,3.59e6,particle_steps/s,compute_basis,repo_measured,validation/runs/M1-035/step1_summary.json,RTX A2000 12 GB exact_wall_map 2 mm 0.3 s start-up (344,068 fluid particles, 44,000 steps, 4,211.28 s)
+rtx3090_scale,estimated_3090_vs_a2000_speedup,2.5,-,compute_basis,estimated,Memory-bandwidth ratio estimate (936 vs 288 GB/s derated; LLM-built),Unmeasured in this repo; conservative bandwidth-limited scaling factor for 24 GB RTX 3090 estimates
