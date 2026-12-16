@@ -2,7 +2,7 @@
 """Generate the compact progress summary figure and metrics for review/index.html.
 
 Reads canonical 2 mm splash validation summaries (M1-081, M1-085, M1-097, M1-100,
-M1-101, M1-108) and numbered backlog items (backlog/items/M*.md + todo.md) to compute:
+M1-101, M1-108, M1-109) and numbered backlog items (backlog/items/M*.md + todo.md) to compute:
   1. Project North Star: 2 mm splash gate clearance toward M1-035.
   2. Backlog scope & burn-down: total added, burned down (done/closed/stopped),
      and remaining open items over project dates.
@@ -229,11 +229,14 @@ def load_north_star(repo_root: Path) -> dict[str, Any]:
     m100 = load_json(runs / "M1-100" / "summary.json")
     m101 = load_json(runs / "M1-101" / "summary.json")
     m108 = load_json(runs / "M1-108" / "summary.json")
+    m109 = load_json(runs / "M1-109" / "summary.json")
 
     s97 = m97["run_2mm"]
     s100 = m100["stage3"]["splash_2mm_sym"]
     s101 = m101["track_a"]["splash_2mm_sym_1s"]
     s108 = m108["stage2"]["splash_2mm_cure_1s"]
+    g109 = m109["m1_035_1s_gates"]
+    s109 = m109["stage2"]["splash_2mm_1s_cand1"]
 
     gates = [
         {
@@ -246,6 +249,7 @@ def load_north_star(repo_root: Path) -> dict[str, Any]:
             "m1_100_03s": round(s100["bath"]["spread_worst"] * 100.0, 3),
             "m1_101_1s": round(s101["bath"]["spread_worst"] * 100.0, 3),
             "m1_108_1s": round(s108["bath"]["spread_worst"] * 100.0, 3),
+            "m1_109_1s": round(g109["bath_spread_worst_pct"]["value"], 3),
         },
         {
             "key": "guard_growth_x",
@@ -256,6 +260,7 @@ def load_north_star(repo_root: Path) -> dict[str, Any]:
             "m1_100_03s": round(s100["guard"]["growth_vs_015_020"], 3),
             "m1_101_1s": round(s101["guard"]["growth_080_100_vs_040_060"], 3),
             "m1_108_1s": round(m108["m1_035_1s_gates"]["guard_growth_ratio"]["value"], 3),
+            "m1_109_1s": round(g109["guard_growth_ratio"]["value"], 4),
         },
         {
             "key": "ever_put_back_pct",
@@ -266,6 +271,7 @@ def load_north_star(repo_root: Path) -> dict[str, Any]:
             "m1_100_03s": round(s100["guard"]["ever_put_back_pct"], 3),
             "m1_101_1s": round(s101["guard"]["ever_put_back_pct"], 3),
             "m1_108_1s": round(s108["guard"]["ever_put_back_pct"], 3),
+            "m1_109_1s": round(g109["guard_ever_put_back_pct"]["value"], 4),
         },
         {
             "key": "uses_per_step_pct",
@@ -276,6 +282,7 @@ def load_north_star(repo_root: Path) -> dict[str, Any]:
             "m1_100_03s": round(s100["guard"]["uses_per_step_pct"], 5),
             "m1_101_1s": round(s101["guard"]["uses_per_step_pct"], 5),
             "m1_108_1s": round(s108["guard"]["uses_per_step_pct"], 5),
+            "m1_109_1s": round(g109["guard_uses_per_step_pct"]["value"], 6),
         },
         {
             "key": "guard_impulse_pct",
@@ -286,6 +293,7 @@ def load_north_star(repo_root: Path) -> dict[str, Any]:
             "m1_100_03s": round(s100["guard"]["impulse_pct"], 4),
             "m1_101_1s": round(s101["guard"]["impulse_pct"], 4),
             "m1_108_1s": round(s108["guard"]["impulse_pct"], 4),
+            "m1_109_1s": round(g109["guard_impulse_pct"]["value"], 5),
         },
         {
             "key": "solid_wall_dp",
@@ -296,6 +304,7 @@ def load_north_star(repo_root: Path) -> dict[str, Any]:
             "m1_100_03s": round(s100["solid_wall_max_dp"], 3),
             "m1_101_1s": round(s101["solid_wall_max_dp"], 3),
             "m1_108_1s": round(s108["solid_wall_max_dp"], 4),
+            "m1_109_1s": round(g109["solid_wall_max_dp"]["value"], 4),
         },
         {
             "key": "clumps_pct",
@@ -313,6 +322,7 @@ def load_north_star(repo_root: Path) -> dict[str, Any]:
             "m1_100_03s": round(max(s100["clumps_mean_pct"], s100["clumps_last_pct"]), 3),
             "m1_101_1s": round(max(s101["clumps_mean_pct"], s101["clumps_last_pct"]), 3),
             "m1_108_1s": round(max(s108["clumps_mean_pct"], s108["clumps_last_pct"]), 3),
+            "m1_109_1s": round(g109["clumps_near_disk_max_pct"]["value"], 3),
         },
         {
             "key": "runaways_pct",
@@ -325,10 +335,12 @@ def load_north_star(repo_root: Path) -> dict[str, Any]:
             "m1_100_03s": round(s100["excluded_pct"], 4),
             "m1_101_1s": round(s101["excluded_pct"], 4),
             "m1_108_1s": round(s108["excluded_pct"], 4),
+            "m1_109_1s": round(g109["excluded_runaways_pct"]["value"], 4),
             "m1_097_count": s97["removed_and_collected"]["removed_particles"],
             "m1_100_count": s100["excluded_particles"],
             "m1_101_count": s101["excluded_particles"],
             "m1_108_count": s108["excluded_particles"],
+            "m1_109_count": s109["excluded_particles"],
         },
     ]
 
@@ -336,12 +348,14 @@ def load_north_star(repo_root: Path) -> dict[str, Any]:
         g["m1_100_pass"] = g["m1_100_03s"] <= g["limit"]
         g["m1_101_pass"] = g["m1_101_1s"] <= g["limit"]
         g["m1_108_pass"] = g["m1_108_1s"] <= g["limit"]
+        g["m1_109_pass"] = g["m1_109_1s"] <= g["limit"]
 
     return {
         "metric": "Valid 2 mm splash gate clearance toward M1-035 (Leprince 2012 collector target)",
         "m1_100_03s_passed": sum(1 for g in gates if g["m1_100_pass"]),
         "m1_101_1s_passed": sum(1 for g in gates if g["m1_101_pass"]),
         "m1_108_1s_passed": sum(1 for g in gates if g["m1_108_pass"]),
+        "m1_109_1s_passed": sum(1 for g in gates if g["m1_109_pass"]),
         "total_gates": len(gates),
         "gates": gates,
         "context": {
@@ -353,6 +367,8 @@ def load_north_star(repo_root: Path) -> dict[str, Any]:
             "m1_108_window_mL": s108["at_window_mL"],
             "m1_108_bath_false_mean_pa": s108["bath"]["false_mean_pa"],
             "m1_108_bath_false_scatter_pa": s108["bath"]["false_scatter_pa"],
+            "m1_109_torque_nm": s109["torque_nm"],
+            "m1_109_window_mL": s109["at_window_mL"],
         },
     }
 
@@ -401,44 +417,44 @@ def render_figure(
     y = np.arange(len(plot_keys))
     h = 0.24
 
-    r100 = [by_key[k]["m1_100_03s"] / by_key[k]["limit"] for k in plot_keys]
     r101 = [by_key[k]["m1_101_1s"] / by_key[k]["limit"] for k in plot_keys]
     r108 = [by_key[k]["m1_108_1s"] / by_key[k]["limit"] for k in plot_keys]
+    r109 = [by_key[k]["m1_109_1s"] / by_key[k]["limit"] for k in plot_keys]
 
     # Subtle pass/miss background bands
     ax1.axvspan(0.0, 1.0, color="#ecfdf5", alpha=0.55, zorder=0)
     ax1.axvspan(1.0, 2.55, color="#fef2f2", alpha=0.55, zorder=0)
     ax1.axvline(1.0, color="#c62828", linestyle="--", linewidth=1.6, zorder=2)
 
-    # Bars (top-to-bottom within each metric: M1-100 0.3s, M1-101 1.0s, M1-108 1.0s)
+    # Bars (top-to-bottom within each metric: M1-101 1.0s, M1-108 1.0s, M1-109 1.0s)
     ax1.barh(
         y - h,
-        r100,
-        height=h,
-        color="#94a3b8",
-        edgecolor="none",
-        label="M1-100 (0.30 s, 8/8)",
-        zorder=3,
-    )
-    ax1.barh(
-        y,
         r101,
         height=h,
-        color="#3b82f6",
+        color="#94a3b8",
         edgecolor="none",
         label="M1-101 (1.0 s, 6/8)",
         zorder=3,
     )
+    ax1.barh(
+        y,
+        r108,
+        height=h,
+        color="#3b82f6",
+        edgecolor="none",
+        label="M1-108 (1.0 s, 7/8)",
+        zorder=3,
+    )
 
-    m108_colors = [
-        "#c62828" if not by_key[k]["m1_108_pass"] else "#15803d"
+    m109_colors = [
+        "#c62828" if not by_key[k]["m1_109_pass"] else "#15803d"
         for k in plot_keys
     ]
     ax1.barh(
         y + h,
-        r108,
+        r109,
         height=h,
-        color=m108_colors,
+        color=m109_colors,
         edgecolor="#1f2937",
         linewidth=0.5,
         zorder=4,
@@ -467,16 +483,16 @@ def render_figure(
         arrowprops={"arrowstyle": "->", "color": "#6b7280", "lw": 0.8},
     )
 
-    # Exact raw value annotations for M1-108 (1.00 s)
+    # Exact raw value annotations for M1-109 (1.00 s)
     raw_labels = [
-        f"{by_key['bath_spread_pct']['m1_108_1s']:.2f}% PASS",
-        f"{by_key['guard_growth_x']['m1_108_1s']:.2f}× PASS",
-        f"{by_key['ever_put_back_pct']['m1_108_1s']:.3f}% MISS",
-        f"{by_key['solid_wall_dp']['m1_108_1s']:.2f} dp PASS",
-        f"{by_key['runaways_pct']['m1_108_count']} PASS",
+        f"{by_key['bath_spread_pct']['m1_109_1s']:.2f}% PASS",
+        f"{by_key['guard_growth_x']['m1_109_1s']:.2f}× PASS",
+        f"{by_key['ever_put_back_pct']['m1_109_1s']:.3f}% PASS",
+        f"{by_key['solid_wall_dp']['m1_109_1s']:.2f} dp PASS",
+        f"{by_key['runaways_pct']['m1_109_count']} PASS",
     ]
-    for idx, (val, txt) in enumerate(zip(r108, raw_labels)):
-        color = "#991b1b" if not by_key[plot_keys[idx]]["m1_108_pass"] else "#166534"
+    for idx, (val, txt) in enumerate(zip(r109, raw_labels)):
+        color = "#991b1b" if not by_key[plot_keys[idx]]["m1_109_pass"] else "#166534"
         x_pos = max(val, 0.02) + 0.04
         ax1.text(
             x_pos,
@@ -496,7 +512,7 @@ def render_figure(
     ax1.set_xlim(0.0, 2.52)
     ax1.set_xlabel("Ratio to acceptance limit (value / limit; ≤ 1.0 passes)", fontsize=8.2, color="#1f2328")
     ax1.set_title(
-        f"(a) North Star: 2 mm Splash Gates ({north_star['m1_108_1s_passed']}/{north_star['total_gates']} pass at 1.0 s)",
+        f"(a) North Star: 2 mm Splash Gates ({north_star['m1_109_1s_passed']}/{north_star['total_gates']} pass at 1.0 s)",
         fontsize=9.1,
         fontweight="bold",
         color="#111827",
@@ -518,10 +534,9 @@ def render_figure(
 
     # Compact legend for panel (a)
     handles_a = [
-        mpatches.Patch(color="#94a3b8", label="M1-100 (0.3s, 8/8)"),
-        mpatches.Patch(color="#3b82f6", label="M1-101 (1.0s, 6/8)"),
-        mpatches.Patch(facecolor="#15803d", edgecolor="#1f2937", lw=0.5, label="M1-108 1s PASS"),
-        mpatches.Patch(facecolor="#c62828", edgecolor="#1f2937", lw=0.5, label="M1-108 1s MISS"),
+        mpatches.Patch(color="#94a3b8", label="M1-101 (1.0s, 6/8)"),
+        mpatches.Patch(color="#3b82f6", label="M1-108 (1.0s, 7/8)"),
+        mpatches.Patch(facecolor="#15803d", edgecolor="#1f2937", lw=0.5, label="M1-109 (1.0s, 8/8 PASS)"),
     ]
     ax1.legend(
         handles=handles_a,
@@ -695,9 +710,9 @@ def main() -> int:
         print(json.dumps(payload, indent=2))
     else:
         print(
-            f"North Star: {north_star['m1_108_1s_passed']}/{north_star['total_gates']} "
-            f"gates pass at 1.0 s (M1-108, up from {north_star['m1_101_1s_passed']}/{north_star['total_gates']} in M1-101); "
-            f"{north_star['m1_100_03s_passed']}/{north_star['total_gates']} at 0.30 s (M1-100)"
+            f"North Star: {north_star['m1_109_1s_passed']}/{north_star['total_gates']} "
+            f"gates pass at 1.0 s (M1-109, up from {north_star['m1_108_1s_passed']}/{north_star['total_gates']} in M1-108 "
+            f"and {north_star['m1_101_1s_passed']}/{north_star['total_gates']} in M1-101)"
         )
         print(
             f"Backlog: total={backlog['total']}, burned_down={backlog['burned_down']} "
