@@ -77,4 +77,5 @@ If Stage 1 fails all 4 candidates, stop before Stage 2 (saving ~7 h GPU), diagno
 
 ## Notes added later
 
-(None yet.)
+- **2026-12-16 (Stage 1 gate & device-time note):** Stage 1 took `0.138 h` (`497.57 s`) across RTX A2000 #2 & #4. Exactly one candidate — `splash_4mm_rel002_100` (`@100, beta = 0.02`) — passed all 5 Stage 1 criteria (`65.34 Pa < 124 Pa`, `0.0843 % < 0.161 %` ever put back, `0` runaways, `0.1447 N m` torque, `0.0049 %` late bath spread); the other three (`rel005_50`, `rel005_100`, `rel010_50`) cleared 4/5 criteria and missed only the `< 124 Pa` scatter gate (`129.83–180.25 Pa`). Per the pre-committed candidate ranking rule ("select the top 2 passing candidates, or top 1 if only 1 passes"), Stage 2 ran `splash_2mm_1s_cand1` (`@100, beta = 0.02`, `5.083 h` on RTX A2000 #2) and `ring_2mm_win` (`@100, beta = 0.02`, `30.48 s` on RTX A2000 #4) concurrently. Total active GPU time was **`5.230 h`** (well below the `8.0 h` hard cap).
+
