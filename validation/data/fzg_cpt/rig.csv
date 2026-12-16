@@ -1,0 +1,37 @@
+symbol,parameter,value,unit,source,location,basis,notes
+a,center_distance,91.5,mm,Liu et al. 2018 (doi:10.3390/lubricants6020047),Table 1,table,Cross-checked in Hildebrand et al. 2022 Table 1 and Yu et al. 2025 Table 1
+z_1,pinion_teeth,16,-,Liu et al. 2018 (doi:10.3390/lubricants6020047),Table 1,table,FZG type C-PT spur pinion (16MnCr5E steel)
+z_2,wheel_teeth,24,-,Liu et al. 2018 (doi:10.3390/lubricants6020047),Table 1,table,FZG type C-PT spur wheel (gear ratio u = z_2/z_1 = 1.5)
+m_n,normal_module,4.5,mm,Liu et al. 2018 (doi:10.3390/lubricants6020047),Table 1,table,Spur gear (beta = 0 deg)
+alpha_n,pressure_angle,20.0,deg,Liu et al. 2018 (doi:10.3390/lubricants6020047),Table 1,table,Standard reference pressure angle; working pressure angle alpha_w = 22.438 deg (derived from a = 91.5 mm)
+x_1,pinion_profile_shift_coeff,0.182,-,Liu et al. 2018 (doi:10.3390/lubricants6020047),Table 1,table,Dimensionless addendum modification coefficient (Liu 2018 and Hildebrand 2022 print unit 'in mm' by typo; x_1 + x_2 = 0.353 matches inv(alpha_w) - inv(alpha_n) for a = 91.5 mm)
+x_2,wheel_profile_shift_coeff,0.171,-,Liu et al. 2018 (doi:10.3390/lubricants6020047),Table 1,table,Dimensionless addendum modification coefficient (matches Yu et al. 2025 Table 1)
+b_1,pinion_face_width,14.0,mm,Liu et al. 2018 (doi:10.3390/lubricants6020047),Table 1,table,Equal face width for pinion and wheel
+b_2,wheel_face_width,14.0,mm,Liu et al. 2018 (doi:10.3390/lubricants6020047),Table 1,table,Equal face width for pinion and wheel
+d_a1,pinion_tip_diameter,82.5,mm,Liu et al. 2018 (doi:10.3390/lubricants6020047),Table 1,table,Yu et al. 2025 Table 1 gives 82.46 mm (unrounded)
+d_a2,wheel_tip_diameter,118.4,mm,Liu et al. 2018 (doi:10.3390/lubricants6020047),Table 1,table,Yu et al. 2025 Table 1 gives 118.36 mm (unrounded)
+d_w1,pinion_operating_pitch_diameter,73.2,mm,derived from Liu et al. 2018,Table 1 & Table 3,derived,2*a*z_1/(z_1+z_2); reproduces all six Table 3 v_t values from n_1 to <=0.03 m/s
+d_w2,wheel_operating_pitch_diameter,109.8,mm,derived from Liu et al. 2018,Table 1 & Table 3,derived,2*a*z_2/(z_1+z_2)
+d_f1,pinion_root_diameter_nominal,62.39,mm,derived (DIN 3960 / ISO 21771),Table 1,derived,Nominal d_1 - 2*(1.25 - x_1)*m_n = 72 - 2*1.068*4.5; exact FZG C-PT root fillet radius not printed in Liu 2018
+d_f2,wheel_root_diameter_nominal,98.29,mm,derived (DIN 3960 / ISO 21771),Table 1,derived,Nominal d_2 - 2*(1.25 - x_2)*m_n = 108 - 2*1.079*4.5; exact FZG C-PT root fillet radius not printed in Liu 2018
+L_h,housing_interior_width,260.0,mm,Hildebrand et al. 2022 (doi:10.1007/s10010-021-00523-5),Section 2.1,text,Not printed in Liu 2018; Hildebrand 2022 states same TUM FZG test gearbox as Liu 2018; Murthy et al. 2025 (arXiv:2511.00496 Sec. 3.1) uses simplified 210 mm
+H_h,housing_interior_height,171.0,mm,Hildebrand et al. 2022 (doi:10.1007/s10010-021-00523-5),Section 2.1,text,Not printed in Liu 2018; Murthy et al. 2025 (arXiv:2511.00496 Sec. 3.1) uses 175 mm
+W_h,housing_interior_depth,56.0,mm,Hildebrand et al. 2022 (doi:10.1007/s10010-021-00523-5),Section 2.1,text,Axial depth between back wall and acrylic front cover; agrees with Murthy et al. 2025 (56 mm)
+y_axis,shaft_axis_height_above_floor,85.5,mm,assumed (vertically centered H_h/2),Section 2.1 (Hildebrand 2022),assumed,Not printed in Liu 2018 or Hildebrand 2022; consistent with Murthy et al. 2025 (Y_c = 87.5 mm = H/2 in 175 mm box)
+z_oil_rel,oil_level_below_middle_axis,32.2,mm,Liu et al. 2018 (doi:10.3390/lubricants6020047),Table 3,table,Set so pinion tip dips e_1 = 9.0 mm (2*m_n) into sump (r_a1 - 9.0 = 32.25 mm)
+e_1,pinion_immersion_depth,9.0,mm,Liu et al. 2018 (doi:10.3390/lubricants6020047),Section 2.4 & Table 3,table,2*m_n (e_1/r_a1 = 0.218)
+e_2,wheel_immersion_depth,27.0,mm,derived from Liu et al. 2018,Table 1 & Table 3,derived,r_a2 - 32.2 = 59.2 - 32.2 = 27.0 mm (6*m_n; e_2/r_a2 = 0.456)
+h_oil,oil_depth_above_floor_assumed,53.3,mm,derived from assumed y_axis,Table 3 + Hildebrand 2022,assumed,y_axis - 32.2 = 85.5 - 32.2 mm; leaves 26.3 mm clearance under wheel tip
+rot_dir,rotation_direction,wheel CW / pinion CCW (front view),-,Liu et al. 2018 (doi:10.3390/lubricants6020047),Section 2.4,text,Teeth dip into sump on outer sides and exit upward into meshing zone (minimizes squeezing loss per Mauz)
+T_oil,oil_sump_temperature,40.0,degC,Liu et al. 2018 (doi:10.3390/lubricants6020047),Section 2.1 & Table 3,table,Controlled to +-2 K by sump sensor; ambient pressure p = 1 bar
+torque_acc,torque_meter_accuracy,0.01,N*m,Liu et al. 2018 (doi:10.3390/lubricants6020047),Section 2.1,text,+-0.1% of 10 N*m full scale on pinion shaft; churning loss obtained by wet minus drained-sump run
+rho_fva2_15,fva2_density_15C,855.0,kg/m3,Liu et al. 2018 (doi:10.3390/lubricants6020047),Table 2,table,ISO VG 32 mineral oil; Table 2 row label says 40 C while symbol says rho(15 C) (Hildebrand 2022 Table 2 confirms 15 C for FVA3)
+nu_fva2_40,fva2_kinematic_viscosity_40C,32.0,mm2/s,Liu et al. 2018 (doi:10.3390/lubricants6020047),Table 2,table,ISO VG 32 mineral oil; dynamic viscosity at 40 C approx 0.0274 Pa*s (using 855 kg/m3)
+nu_fva2_100,fva2_kinematic_viscosity_100C,5.4,mm2/s,Liu et al. 2018 (doi:10.3390/lubricants6020047),Table 2,table,ISO VG 32 mineral oil
+rho_fva3_15,fva3_density_15C,864.0,kg/m3,Liu et al. 2018 & Hildebrand et al. 2022,Table 2 (both),table,ISO VG 100 reference mineral oil; Hildebrand 2022 Table 2 confirms rho(15 C) = 864 kg/m3 (VI = 95)
+nu_fva3_40,fva3_kinematic_viscosity_40C,95.0,mm2/s,Liu et al. 2018 & Hildebrand et al. 2022,Table 2 (both),table,ISO VG 100 reference mineral oil; dynamic viscosity at 40 C approx 0.0821 Pa*s (using 864 kg/m3)
+nu_fva3_100,fva3_kinematic_viscosity_100C,10.7,mm2/s,Liu et al. 2018 & Hildebrand et al. 2022,Table 2 (both),table,ISO VG 100 reference mineral oil
+sigma_fva3,fva3_surface_tension,0.0305,N/m,Hildebrand et al. 2022 (doi:10.1007/s10010-021-00523-5),Section 2.2,text,Citing Bobzin et al.; not modeled in Liu 2018 CFD
+rho_fva4_15,fva4_density_15C,882.0,kg/m3,Liu et al. 2018 (doi:10.3390/lubricants6020047),Table 2,table,ISO VG 460 mineral oil; Table 2 symbol is rho(15 C)
+nu_fva4_40,fva4_kinematic_viscosity_40C,480.0,mm2/s,Liu et al. 2018 (doi:10.3390/lubricants6020047),Table 2,table,ISO VG 460 mineral oil; dynamic viscosity at 40 C approx 0.4234 Pa*s (using 882 kg/m3)
+nu_fva4_100,fva4_kinematic_viscosity_100C,31.5,mm2/s,Liu et al. 2018 (doi:10.3390/lubricants6020047),Table 2,table,ISO VG 460 mineral oil
