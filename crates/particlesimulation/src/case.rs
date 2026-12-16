@@ -14,7 +14,7 @@
 //! data-driven N-body block.
 use serde::{Deserialize, Serialize};
 
-use crate::gear_sump::{Gear, GearDistance, Housing};
+use crate::gear_sump::{Gear, GearDistance, Housing, InvoluteGear, InvoluteGearDistance};
 use crate::kinematics::RotatingBody;
 use crate::neighbours::Domain;
 
@@ -54,16 +54,27 @@ fn turn_back(p: [f64; 3], c: [f64; 3], angle: f64) -> [f64; 3] {
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Shape {
     Gear(Gear),
+    InvoluteGear(InvoluteGear),
     Cylinder { centre_m: [f64; 3], radius_m: f64, length_m: f64 },
     Box { centre_m: [f64; 3], size_m: [f64; 3] },
 }
 
 impl Shape {
-    pub fn centre(&self) -> [f64; 3] { match self { Shape::Gear(g) => g.centre_m, Shape::Cylinder { centre_m, .. } | Shape::Box { centre_m, .. } => *centre_m } }
+    pub fn centre(&self) -> [f64; 3] {
+        match self {
+            Shape::Gear(g) => g.centre_m,
+            Shape::InvoluteGear(g) => g.centre_m,
+            Shape::Cylinder { centre_m, .. } | Shape::Box { centre_m, .. } => *centre_m,
+        }
+    }
     /// Radius of the swept disc about the axis (box: of the circle around it) and the axial half length.
     pub fn extent(&self) -> (f64, f64) {
-        match self { Shape::Gear(g) => (g.tip_radius_m, 0.5 * g.face_width_m), Shape::Cylinder { radius_m, length_m, .. } => (*radius_m, 0.5 * length_m),
-            Shape::Box { size_m, .. } => (0.5 * size_m[0].hypot(size_m[1]), 0.5 * size_m[2]) }
+        match self {
+            Shape::Gear(g) => (g.tip_radius_m, 0.5 * g.face_width_m),
+            Shape::InvoluteGear(g) => (g.tip_radius_m(), 0.5 * g.face_width_m),
+            Shape::Cylinder { radius_m, length_m, .. } => (*radius_m, 0.5 * length_m),
+            Shape::Box { size_m, .. } => (0.5 * size_m[0].hypot(size_m[1]), 0.5 * size_m[2]),
+        }
     }
     /// Axis-aligned bounds (min, max) of the shape over a full turn.
     pub fn bounds(&self) -> ([f64; 3], [f64; 3]) {
@@ -74,6 +85,7 @@ impl Shape {
     pub fn validate(&self) -> Result<(), String> {
         match self {
             Shape::Gear(g) => g.validate(),
+            Shape::InvoluteGear(g) => g.validate(),
             Shape::Cylinder { centre_m, radius_m, length_m } => {
                 if !(radius_m.is_finite() && *radius_m > 0.0 && length_m.is_finite() && *length_m > 0.0 && centre_m.iter().all(|v| v.is_finite())) {
                     return Err("cylinder: radius_m, length_m must be finite and > 0, centre_m finite".into());
@@ -127,6 +139,7 @@ fn box_offsets(p: [f64; 3], c: [f64; 3], size: [f64; 3]) -> [f64; 3] { std::arra
 struct BodySolid<'a> {
     spec: &'a BodySpec,
     gear: Option<GearDistance<'a>>,
+    involute_gear: Option<InvoluteGearDistance<'a>>,
 }
 
 impl BodySolid<'_> {
@@ -143,6 +156,7 @@ impl Solid for BodySolid<'_> {
         let q = self.rest(p);
         match &self.spec.shape {
             Shape::Gear(g) => g.contains(q),
+            Shape::InvoluteGear(g) => g.contains(q),
             Shape::Cylinder { centre_m: c, radius_m, length_m } =>
                 ((q[0] - c[0]).powi(2) + (q[1] - c[1]).powi(2)).sqrt() <= *radius_m && (q[2] - c[2]).abs() <= 0.5 * length_m,
             Shape::Box { centre_m, size_m } => box_offsets(q, *centre_m, *size_m).iter().all(|d| *d <= 0.0),
@@ -150,14 +164,15 @@ impl Solid for BodySolid<'_> {
     }
     fn distance(&self, p: [f64; 3]) -> f64 {
         let q = self.rest(p);
-        match (&self.spec.shape, &self.gear) {
-            (Shape::Gear(_), Some(gd)) => gd.distance(q),
-            (Shape::Cylinder { centre_m: c, radius_m, length_m }, _) => {
+        match (&self.spec.shape, &self.gear, &self.involute_gear) {
+            (Shape::Gear(_), Some(gd), _) => gd.distance(q),
+            (Shape::InvoluteGear(_), _, Some(gd)) => gd.distance(q),
+            (Shape::Cylinder { centre_m: c, radius_m, length_m }, _, _) => {
                 let dr = ((q[0] - c[0]).powi(2) + (q[1] - c[1]).powi(2)).sqrt() - radius_m;
                 let dz = (q[2] - c[2]).abs() - 0.5 * length_m;
                 if dr <= 0.0 && dz <= 0.0 { (-dr).min(-dz) } else { (dr.max(0.0).powi(2) + dz.max(0.0).powi(2)).sqrt() }
             }
-            (Shape::Box { centre_m, size_m }, _) => {
+            (Shape::Box { centre_m, size_m }, _, _) => {
                 let d = box_offsets(q, *centre_m, *size_m);
                 if d.iter().all(|v| *v <= 0.0) { d.iter().fold(f64::INFINITY, |a, v| a.min(-v)) } else { d.iter().map(|v| v.max(0.0).powi(2)).sum::<f64>().sqrt() }
             }
@@ -173,10 +188,11 @@ impl Boundary for BodySpec {
     }
     fn solid(&self, cap: f64) -> Box<dyn Solid + '_> {
         let gear = match &self.shape { Shape::Gear(g) => Some(GearDistance::new(g, cap)), _ => None };
-        Box::new(BodySolid { spec: self, gear })
+        let involute_gear = match &self.shape { Shape::InvoluteGear(g) => Some(InvoluteGearDistance::new(g, cap)), _ => None };
+        Box::new(BodySolid { spec: self, gear, involute_gear })
     }
     fn contains_turned(&self, p: [f64; 3], angle: f64) -> bool {
-        let s = BodySolid { spec: self, gear: None };
+        let s = BodySolid { spec: self, gear: None, involute_gear: None };
         s.contains(turn_back(p, self.shape.centre(), angle))
     }
 }
@@ -358,5 +374,30 @@ mod tests {
     fn body_spans_reject_group_without_body() {
         assert!(crate::wcsph::body_spans(&[0, 1, 2], 1).is_err());
         assert_eq!(crate::wcsph::body_spans(&[0, 2, 2, 0], 2).unwrap(), vec![(0, 0), (1, 3)]);
+    }
+
+    #[test]
+    fn involute_gear_body_spec_serde_and_solid() {
+        let g = InvoluteGear {
+            centre_m: [0.08425, 0.0855, 0.028],
+            module_m: 4.5e-3,
+            teeth: 16,
+            pressure_angle_deg: 20.0,
+            profile_shift: 0.182,
+            tip_diameter_m: 82.5e-3,
+            root_diameter_m: 62.39e-3,
+            face_width_m: 14.0e-3,
+        };
+        let b = BodySpec { label: "pinion".into(), shape: Shape::InvoluteGear(g), start_angle_rad: 0.0, omega_rad_s: Some(56.5), ramp_s: 0.05 };
+        b.validate().unwrap();
+        let json = serde_json::to_string(&b).unwrap();
+        assert!(json.contains("\"involute_gear\""), "{json}");
+        let back: BodySpec = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, b);
+        let s = b.solid(0.01);
+        assert!(s.contains([0.08425 + 0.041, 0.0855, 0.028]));
+        assert!(!s.contains([0.08425 + 0.042, 0.0855, 0.028]));
+        assert!((s.distance([0.08425 + 0.04325, 0.0855, 0.028]) - 0.002).abs() < 2e-6);
+        assert!(!b.contains_turned([0.08425 + 0.041, 0.0855, 0.028], std::f64::consts::PI / 16.0));
     }
 }
