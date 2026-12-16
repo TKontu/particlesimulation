@@ -12,6 +12,7 @@
 //! Grids are dense, so their size is bounded ([`MAX_MAP_NODES`]); blocks around the surface only are a later step.
 //! Production callers: `scene::build_solver`, `couette::run`, `dam_break::build_solver` and `Solver::new` (plain tank), all through
 //! [`crate::wcsph::Solver::from_particles_with_maps`].
+use crate::gear_sump::{InvoluteGear, InvoluteGearDistance};
 use crate::wcsph::{wendland_alpha, WcsphParams};
 use std::collections::HashMap;
 use std::f64::consts::PI;
@@ -37,6 +38,8 @@ pub enum WallShape {
     Cylinder { centre: [f64; 3], radius: f64, half_length: f64 },
     /// Everything outside an endless cylinder along z (the concave outer wall of a ring).
     OutsideCylinder { centre: [f64; 3], radius: f64 },
+    /// Extruded involute spur gear along z (DIN 3960 / ISO 21771, M1-114).
+    InvoluteGear(InvoluteGear),
 }
 
 /// A convex piece of a solid, counted `sign` times: an axis-aligned box cut with a cylinder about z (centre x, y and radius).
@@ -60,6 +63,7 @@ impl WallShape {
             WallShape::Cylinder { centre: c, radius, half_length: l } =>
                 vec![part(1.0, [f64::NEG_INFINITY, f64::NEG_INFINITY, c[2] - l], [f64::INFINITY, f64::INFINITY, c[2] + l], Some(([c[0], c[1]], radius)))],
             WallShape::OutsideCylinder { centre: c, radius } => vec![part(1.0, NINF3, INF3, None), part(-1.0, NINF3, INF3, Some(([c[0], c[1]], radius)))],
+            WallShape::InvoluteGear(_) => Vec::new(),
         }
     }
 
@@ -87,21 +91,41 @@ impl WallShape {
                 q[0].max(0.0).hypot(q[1].max(0.0)) + q[0].max(q[1]).min(0.0)
             }
             WallShape::OutsideCylinder { centre: c, radius } => radius - (p[0] - c[0]).hypot(p[1] - c[1]),
+            WallShape::InvoluteGear(g) => involute_signed_distance(&InvoluteGearDistance::new(g, f64::INFINITY), p),
+        }
+    }
+
+    fn is_inside(&self, p: [f64; 3]) -> bool {
+        match self {
+            WallShape::InvoluteGear(g) => g.contains(p),
+            _ => self.signed_distance(p) < 0.0,
         }
     }
 
     fn validate(&self) -> Result<(), String> {
+        if let WallShape::InvoluteGear(g) = self { return g.validate(); }
         let ok = match self {
             WallShape::Outside { lo, hi } | WallShape::Box { lo, hi, hole: None } => (0..3).all(|k| lo[k] < hi[k]),
             WallShape::Box { lo, hi, hole: Some((a, b)) } => (0..3).all(|k| lo[k] <= a[k] && a[k] < b[k] && b[k] <= hi[k]),
             WallShape::Cylinder { centre, radius, half_length } => centre.iter().all(|v| v.is_finite()) && *radius > 0.0 && *half_length > 0.0,
             WallShape::OutsideCylinder { centre, radius } => centre.iter().all(|v| v.is_finite()) && *radius > 0.0 && radius.is_finite(),
+            WallShape::InvoluteGear(_) => unreachable!(),
         };
         if ok { Ok(()) } else { Err(format!("exact wall map: bad shape {self:?}")) }
     }
 
     /// Coordinates along axis `k` where the solid begins or ends (box faces, ends of a cylinder; not the round surface).
     fn breaks(&self, k: usize) -> Vec<f64> {
+        if let WallShape::InvoluteGear(g) = self {
+            let c = g.centre_m;
+            return if k == 2 {
+                let hl = 0.5 * g.face_width_m;
+                vec![c[2] - hl, c[2] + hl]
+            } else {
+                let r = g.tip_radius_m();
+                vec![c[k] - r, c[k] + r]
+            };
+        }
         let mut v: Vec<f64> = self.parts().iter().flat_map(|p| [p.lo[k], p.hi[k]]).filter(|v| v.is_finite()).collect();
         v.sort_by(f64::total_cmp);
         v
@@ -122,9 +146,14 @@ impl WallShape {
                 (1, centre[0], centre[1], centre[2], radius, hl)
             }
             WallShape::OutsideCylinder { centre, radius } => (2, centre[0], centre[1], centre[2], radius, -1.0),
-            WallShape::Outside { .. } | WallShape::Box { .. } => (0, 0.0, 0.0, 0.0, 0.0, -1.0),
+            WallShape::Outside { .. } | WallShape::Box { .. } | WallShape::InvoluteGear(_) => (0, 0.0, 0.0, 0.0, 0.0, -1.0),
         }
     }
+}
+
+fn involute_signed_distance(dist: &InvoluteGearDistance<'_>, p: [f64; 3]) -> f64 {
+    let d = dist.distance(p);
+    if dist.gear.contains(p) { -d } else { d }
 }
 
 /// What the wall contributes at one point, in SI units.
@@ -211,6 +240,146 @@ fn integrate(parts: &[Part], p: [f64; 3], h: f64, rays: &[([f64; 3], f64)]) -> W
     WallSample { s: cs * sum[0], g: [cg * sum[1], cg * sum[2], cg * sum[3]], l: cl * sum[4], m: cg * sum[5], d: 0.0, t: std::array::from_fn(|n| cs * sum[6 + n]), s_lat: 0.0 }
 }
 
+/// Ray integration over an extruded involute gear profile at `p`, using its prebuilt boundary polygon.
+fn integrate_gear(dist: &InvoluteGearDistance<'_>, p: [f64; 3], h: f64, rays: &[([f64; 3], f64)]) -> WallSample {
+    let g = dist.gear;
+    let c = g.centre_m;
+    let reach = 2.0 * h;
+    let hl = 0.5 * g.face_width_m;
+    let (z_lo, z_hi) = (c[2] - hl, c[2] + hl);
+    let (x0, y0) = (p[0] - c[0], p[1] - c[1]);
+    let (rf, ra) = (g.root_radius_m(), g.tip_radius_m());
+    let (rf2, ra2) = (rf * rf, ra * ra);
+    let inside2 = g.contains_2d(x0, y0);
+
+    let poly = &dist.poly;
+    let n_poly = poly.len();
+    let reach2 = reach * reach;
+    let mut local_edges: Vec<[f64; 4]> = Vec::new();
+    let r_p = x0.hypot(y0);
+    if r_p < ra + reach && !(inside2 && r_p + reach <= rf) {
+        for i in 0..n_poly {
+            let a = poly[i];
+            let b = poly[(i + 1) % n_poly];
+            let (ax, ay) = (a[0] - x0, a[1] - y0);
+            let (bx, by) = (b[0] - x0, b[1] - y0);
+            let (dx, dy) = (bx - ax, by - ay);
+            let len2 = dx * dx + dy * dy;
+            let u = if len2 > 0.0 { (-(ax * dx + ay * dy) / len2).clamp(0.0, 1.0) } else { 0.0 };
+            let (cx, cy) = (ax + u * dx, ay + u * dy);
+            if cx * cx + cy * cy <= reach2 {
+                local_edges.push([ax, ay, bx, by]);
+            }
+        }
+    }
+
+    if local_edges.is_empty() && !inside2 {
+        return WallSample::default();
+    }
+
+    let mut sum = [0.0f64; 12];
+    let mut ts: Vec<f64> = Vec::with_capacity(16);
+    let accum = |sum: &mut [f64; 12], a: f64, b: f64, e: &[f64; 3], w: f64| {
+        if b <= a { return; }
+        let (u, v) = (radial(a / h), radial(b / h));
+        sum[0] += w * (v[0] - u[0]);
+        let g_val = w * (v[1] - u[1]);
+        for k in 0..3 { sum[1 + k] += g_val * e[k]; }
+        sum[4] += w * (v[2] - u[2]);
+        sum[5] += g_val;
+        let t_val = w * (v[3] - u[3]);
+        for (n, (k, l)) in [(0, 0), (0, 1), (0, 2), (1, 1), (1, 2), (2, 2)].into_iter().enumerate() {
+            sum[6 + n] += t_val * e[k] * e[l];
+        }
+    };
+
+    for (e, w) in rays {
+        let (mut a, mut b) = (0.0f64, reach);
+        if e[2].abs() < 1e-14 {
+            if p[2] < z_lo || p[2] > z_hi { continue; }
+        } else {
+            let (s, t) = ((z_lo - p[2]) / e[2], (z_hi - p[2]) / e[2]);
+            a = a.max(s.min(t));
+            b = b.min(s.max(t));
+            if b <= a { continue; }
+        }
+
+        if local_edges.is_empty() {
+            accum(&mut sum, a, b, e, *w);
+            continue;
+        }
+
+        let (ex, ey) = (e[0], e[1]);
+        let aa = ex * ex + ey * ey;
+        let bb = ex * x0 + ey * y0;
+        let cc_a = x0 * x0 + y0 * y0 - ra2;
+        if aa < 1e-28 {
+            if inside2 { accum(&mut sum, a, b, e, *w); }
+            continue;
+        }
+        let disc = bb * bb - aa * cc_a;
+        if disc <= 0.0 { continue; }
+        let sq = disc.sqrt();
+        a = a.max((-bb - sq) / aa);
+        b = b.min((-bb + sq) / aa);
+        if b <= a { continue; }
+
+        let (x_a, y_a) = (x0 + a * ex, y0 + a * ey);
+        let (x_b, y_b) = (x0 + b * ex, y0 + b * ey);
+        if x_a * x_a + y_a * y_a <= rf2 && x_b * x_b + y_b * y_b <= rf2 {
+            accum(&mut sum, a, b, e, *w);
+            continue;
+        }
+
+        ts.clear();
+        let inv_aa = 1.0 / aa;
+        for &[ax, ay, bx, by] in &local_edges {
+            let sa = ay * ex - ax * ey;
+            let sb = by * ex - bx * ey;
+            if (sa > 0.0) != (sb > 0.0) {
+                let u = sa / (sa - sb);
+                let px = ax + u * (bx - ax);
+                let py = ay + u * (by - ay);
+                let t = (px * ex + py * ey) * inv_aa;
+                if t > a && t < b {
+                    ts.push(t);
+                }
+            }
+        }
+        if ts.len() > 1 {
+            ts.sort_by(f64::total_cmp);
+        }
+        let mut prev = a;
+        for &t in &ts {
+            if t - prev > 1e-12 {
+                let tm = 0.5 * (prev + t);
+                if g.contains_2d(x0 + tm * ex, y0 + tm * ey) {
+                    accum(&mut sum, prev, t, e, *w);
+                }
+            }
+            prev = t;
+        }
+        if b - prev > 1e-12 {
+            let tm = 0.5 * (prev + b);
+            if g.contains_2d(x0 + tm * ex, y0 + tm * ey) {
+                accum(&mut sum, prev, b, e, *w);
+            }
+        }
+    }
+
+    let alpha = wendland_alpha(h);
+    let (cs, cg, cl) = (alpha * h.powi(3), alpha * h * h, alpha * h);
+    WallSample {
+        s: cs * sum[0],
+        g: [cg * sum[1], cg * sum[2], cg * sum[3]],
+        l: cl * sum[4],
+        m: cg * sum[5],
+        d: 0.0,
+        t: std::array::from_fn(|n| cs * sum[6 + n]),
+        s_lat: 0.0,
+    }
+}
+
 /// Fixed half-integer lattice anchor in the body's rest frame (M1-107, shared by host [`wall_lattice_sum`] and GPU `ps_wall_map_sums`).
 /// Production callers: [`wall_lattice_sum`], [`WallMap::build`].
 pub fn wall_lattice_anchor(shape: &WallShape) -> [f64; 3] {
@@ -222,6 +391,7 @@ pub fn wall_lattice_anchor(shape: &WallShape) -> [f64; 3] {
             [centre[0], centre[1], if half_length.is_finite() { centre[2] - half_length } else { 0.0 }]
         }
         WallShape::OutsideCylinder { centre, .. } => [centre[0], centre[1], 0.0],
+        WallShape::InvoluteGear(g) => [g.centre_m[0], g.centre_m[1], g.centre_m[2] - 0.5 * g.face_width_m],
     }
 }
 
@@ -233,8 +403,11 @@ pub fn wall_lattice_anchor(shape: &WallShape) -> [f64; 3] {
 ///   `qz = anc_z + (iz + 0.5) * dp`, giving `0.0 Pa` azimuthal staircase error across all `theta` and exact curvature/rim solid angle.
 /// Production caller: [`WallMap::build`].
 pub fn wall_lattice_sum(shape: &WallShape, p: [f64; 3], spacing: f64, h: f64) -> f64 {
+    wall_lattice_sum_with_distance(shape, p, shape.signed_distance(p), spacing, h)
+}
+
+fn wall_lattice_sum_with_distance(shape: &WallShape, p: [f64; 3], d: f64, spacing: f64, h: f64) -> f64 {
     let reach = 2.0 * h;
-    let d = shape.signed_distance(p);
     let dp3 = spacing.powi(3);
     if d >= reach { return 0.0; }
     if d <= -(reach + spacing) { return dp3 * crate::wcsph::lattice_number_density(spacing, h); }
@@ -298,7 +471,7 @@ pub fn wall_lattice_sum(shape: &WallShape, p: [f64; 3], spacing: f64, h: f64) ->
                 let dz = p[2] - qz;
                 let r2 = dxy2 + dz * dz;
                 if r2 >= reach2 { continue; }
-                if shape.signed_distance([qx, qy, qz]) < 0.0 {
+                if shape.is_inside([qx, qy, qz]) {
                     sum += crate::wcsph::wendland(r2.sqrt(), h);
                 }
             }
@@ -309,7 +482,13 @@ pub fn wall_lattice_sum(shape: &WallShape, p: [f64; 3], spacing: f64, h: f64) ->
 
 /// The wall's integrals at `p` without a map (verification and node values); d is held within the support.
 pub fn exact_sample(shape: &WallShape, p: [f64; 3], h: f64) -> WallSample {
-    WallSample { d: shape.signed_distance(p).clamp(-2.0 * h, 2.0 * h), ..integrate(&shape.parts(), p, h, &directions(DIRECTIONS)) }
+    let rays = directions(DIRECTIONS);
+    if let WallShape::InvoluteGear(g) = shape {
+        let dist = InvoluteGearDistance::new(g, 2.0 * h);
+        let d = involute_signed_distance(&dist, p).clamp(-2.0 * h, 2.0 * h);
+        return WallSample { d, ..integrate_gear(&dist, p, h, &rays) };
+    }
+    WallSample { d: shape.signed_distance(p).clamp(-2.0 * h, 2.0 * h), ..integrate(&shape.parts(), p, h, &rays) }
 }
 
 /// The map of one body in its rest frame. Values are stored without units (lengths in spacings).
@@ -338,8 +517,12 @@ pub fn map_size(shape: &WallShape, spacing: f64, h: f64) -> Result<([f64; 3], [u
     for k in 0..3 {
         let b = match shape.round() { Some((c, r)) if k < 2 => vec![c[k] - r, c[k] + r], _ => shape.breaks(k) };
         let (Some(lo), Some(hi)) = (b.first(), b.last()) else { continue };
-        // Nodes on the lower face, or on the axis of a round wall.
-        let anchor = match shape.round() { Some((c, _)) => c[k], None => *lo };
+        // Nodes on the lower face, or on the axis of a round wall or gear.
+        let anchor = match shape {
+            WallShape::Cylinder { centre, .. } | WallShape::OutsideCylinder { centre, .. } => centre[k],
+            WallShape::InvoluteGear(g) => g.centre_m[k],
+            _ => *lo,
+        };
         let below = ((anchor - lo) / step - 1e-9).ceil() + pad;
         let n = below + ((hi - anchor) / step - 1e-9).ceil() + pad + 1.0;
         if !(n < u32::MAX as f64) { return Err("exact wall map: the body is too large for its spacing".into()); }
@@ -358,6 +541,10 @@ impl WallMap {
     pub fn build(group: u32, shape: WallShape, spacing: f64, h: f64) -> Result<Self, String> {
         let (origin, dims, step) = map_size(&shape, spacing, h)?;
         let (reach, round) = (2.0 * h, shape.round());
+        let gear_sym = match &shape {
+            WallShape::InvoluteGear(g) => Some((g.centre_m, g.root_radius_m(), g.tip_radius_m(), 2.0 * PI / g.teeth as f64)),
+            _ => None,
+        };
         let breaks: [Vec<f64>; 3] = std::array::from_fn(|k| shape.breaks(k));
         // Out of reach of every face along an axis the place does not matter up to its lattice phase (mod spacing).
         let snap = |x: f64, b: &[f64]| {
@@ -374,50 +561,80 @@ impl WallMap {
                 _ => 0.0,
             }
         };
+        let is_rotational = round.is_some() || gear_sym.is_some();
         let coords: [Vec<f64>; 3] = std::array::from_fn(|k| (0..dims[k]).map(|i| if dims[k] == 1 { 0.0 } else {
             let x = origin[k] + i as f64 * step;
-            if round.is_some() && k < 2 { x } else { snap(x, &breaks[k]) }
+            if is_rotational && k < 2 { x } else { snap(x, &breaks[k]) }
         }).collect());
         let unit = spacing * 1e-8;
         let mut index: HashMap<[i64; 3], u32> = HashMap::new();
         let mut points: Vec<[f64; 3]> = Vec::new();
         let total = dims.iter().map(|d| *d as usize).product::<usize>();
-        let mut which: Vec<(u32, [f32; 2])> = Vec::with_capacity(total); // place in `points`, direction of its x axis (round walls)
+        let mut which: Vec<(u32, [f32; 2], bool)> = Vec::with_capacity(total); // place in `points`, direction of its x axis (round walls / gear), y-reflection (gear)
         for &z in &coords[2] { for &y in &coords[1] { for &x in &coords[0] {
-            let (q, turn) = match round {
-                Some((c, rad)) => {
+            let (q, turn, flip_y) = match (round, gear_sym) {
+                (Some((c, rad)), _) => {
                     let (a, b) = (x - c[0], y - c[1]);
                     let r = a.hypot(b);
                     let t = if r > 0.0 { [(a / r) as f32, (b / r) as f32] } else { [1.0, 0.0] };
                     let far = if (r - rad).abs() < reach { r } else { (rad + reach * (r - rad).signum()).max(0.0) };
                     let z = if breaks[2].is_empty() { z } else { c[2] + (z - c[2]).abs() };
-                    ([c[0] + far, c[1], z], t)
+                    ([c[0] + far, c[1], z], t, false)
                 }
-                None => ([x, y, z], [1.0, 0.0]),
+                (None, Some((c, rf, ra, pitch))) => {
+                    let (dx, dy) = (x - c[0], y - c[1]);
+                    let r = dx.hypot(dy);
+                    let zf = c[2] + (z - c[2]).abs();
+                    if r >= ra + reach {
+                        ([c[0] + ra + reach + spacing, c[1], c[2]], [1.0, 0.0], false)
+                    } else if r <= rf - reach - spacing {
+                        ([c[0], c[1], zf], [1.0, 0.0], false)
+                    } else {
+                        let th = dy.atan2(dx);
+                        let k = (th / pitch).round();
+                        let angle = k * pitch;
+                        let (s, co) = angle.sin_cos();
+                        let qx = co * dx + s * dy;
+                        let qy = -s * dx + co * dy;
+                        let flip_y = qy < 0.0;
+                        ([c[0] + qx, c[1] + qy.abs(), zf], [co as f32, s as f32], flip_y)
+                    }
+                }
+                (None, None) => ([x, y, z], [1.0, 0.0], false),
             };
             let key = q.map(|v| (v / unit).round() as i64);
             let n = points.len() as u32;
             let i = *index.entry(key).or_insert_with(|| { points.push(q); n });
-            which.push((i, turn));
+            which.push((i, turn, flip_y));
         } } }
         let (parts, rays) = (shape.parts(), directions(DIRECTIONS));
+        let gear_dist = match &shape {
+            WallShape::InvoluteGear(g) => Some(InvoluteGearDistance::new(g, reach + spacing)),
+            _ => None,
+        };
         let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).min(8);
         let chunk = points.len().div_ceil(threads).max(1);
         let values: Vec<WallSample> = std::thread::scope(|s| {
-            let jobs: Vec<_> = points.chunks(chunk).map(|c| { let (parts, rays, shape) = (&parts, &rays, &shape);
+            let jobs: Vec<_> = points.chunks(chunk).map(|c| { let (parts, rays, shape, gear_dist) = (&parts, &rays, &shape, &gear_dist);
                 s.spawn(move || c.iter().map(|p| {
-                    let d = shape.signed_distance(*p);
+                    let d = match gear_dist {
+                        Some(gd) => involute_signed_distance(gd, *p),
+                        None => shape.signed_distance(*p),
+                    };
                     // Out of reach of the surface the integrals are those of no wall or of wall all around.
                     if d >= reach { return WallSample { d: reach, ..Default::default() }; }
-                    let mut v = integrate(parts, *p, h, rays);
+                    let mut v = match gear_dist {
+                        Some(gd) => integrate_gear(gd, *p, h, rays),
+                        None => integrate(parts, *p, h, rays),
+                    };
                     if d <= -reach { v.g = [0.0; 3]; }
-                    v.s_lat = wall_lattice_sum(shape, *p, spacing, h);
+                    v.s_lat = wall_lattice_sum_with_distance(shape, *p, d, spacing, h);
                     WallSample { d: d.max(-reach), ..v }
                 }).collect::<Vec<_>>()) }).collect();
             jobs.into_iter().flat_map(|j| j.join().expect("map worker")).collect()
         });
         let mut data = Vec::with_capacity(total * FIELDS);
-        for (n, (i, t)) in which.iter().enumerate() {
+        for (n, (i, t, flip_y)) in which.iter().enumerate() {
             let v = &values[*i as usize];
             let (mut g, mut q) = (v.g, v.t);
             if let Some((c, _)) = round {
@@ -426,6 +643,15 @@ impl WallMap {
                 // T of the stored place turned about the axis; below the middle it is mirrored in z.
                 let ([a, b], [xx, xy, xz, yy, yz, zz]) = (t.map(f64::from), v.t);
                 q = [a * a * xx - 2.0 * a * b * xy + b * b * yy, a * b * (xx - yy) + (a * a - b * b) * xy, a * xz - b * yz, b * b * xx + 2.0 * a * b * xy + a * a * yy, b * xz + a * yz, zz];
+                if dims[2] > 1 && z < c[2] { (g[2], q[2], q[4]) = (-g[2], -q[2], -q[4]); }
+            } else if let Some((c, _, _, _)) = gear_sym {
+                let (gx0, gy0, gz0) = (v.g[0], if *flip_y { -v.g[1] } else { v.g[1] }, v.g[2]);
+                let [xx, mut xy, xz, yy, mut yz, zz] = v.t;
+                if *flip_y { xy = -xy; yz = -yz; }
+                let [a, b] = t.map(f64::from);
+                g = [a * gx0 - b * gy0, b * gx0 + a * gy0, gz0];
+                q = [a * a * xx - 2.0 * a * b * xy + b * b * yy, a * b * (xx - yy) + (a * a - b * b) * xy, a * xz - b * yz, b * b * xx + 2.0 * a * b * xy + a * a * yy, b * xz + a * yz, zz];
+                let z = origin[2] + (n / (dims[0] as usize * dims[1] as usize)) as f64 * step;
                 if dims[2] > 1 && z < c[2] { (g[2], q[2], q[4]) = (-g[2], -q[2], -q[4]); }
             }
             data.extend([v.s, g[0] * spacing, g[1] * spacing, g[2] * spacing, v.l * spacing * spacing, v.m * spacing, v.d / spacing].into_iter().chain(q).chain(std::iter::once(v.s_lat)).map(|x| x as f32));
@@ -624,21 +850,27 @@ mod tests {
     /// Even but irregular points in [0, 1)^3.
     fn scatter(n: usize) -> impl Iterator<Item = [f64; 3]> { (1..=n).map(|i| [0.8191725134, 0.6710436067, 0.5497004779].map(|a: f64| (a * i as f64).fract())) }
 
-    fn inside(s: &WallShape, p: [f64; 3]) -> bool { s.signed_distance(p) < 0.0 }
-
     /// Very small wall particles around `x`: offset from x and volume.
     fn fine_walls(s: &WallShape, x: [f64; 3]) -> Vec<([f64; 3], f64)> {
         let c = DP / 10.0;
         let m = (2.0 * H / c).ceil() as i32;
+        let gear_dist = match s {
+            WallShape::InvoluteGear(g) => Some(InvoluteGearDistance::new(g, 2.0 * c)),
+            _ => None,
+        };
+        let sd_at = |y: [f64; 3]| match &gear_dist {
+            Some(gd) => involute_signed_distance(gd, y),
+            None => s.signed_distance(y),
+        };
         let mut v = Vec::new();
         for i in -m..m { for j in -m..m { for k in -m..m {
             let d = [i, j, k].map(|a| (a as f64 + 0.5) * c);
             if len(d) >= 2.0 * H { continue; }
             let y: [f64; 3] = std::array::from_fn(|q| x[q] + d[q]);
-            let sd = s.signed_distance(y);
+            let sd = sd_at(y);
             let share = if sd.abs() > c { (sd < 0.0) as u32 as f64 } else {
                 let mut n = 0;
-                for a in 0..10 { for b in 0..10 { for e in 0..10 { let o = [a, b, e].map(|t| ((t as f64 + 0.5) / 10.0 - 0.5) * c); n += inside(s, std::array::from_fn(|q| y[q] + o[q])) as u32; } } }
+                for a in 0..10 { for b in 0..10 { for e in 0..10 { let o = [a, b, e].map(|t| ((t as f64 + 0.5) / 10.0 - 0.5) * c); n += s.is_inside(std::array::from_fn(|q| y[q] + o[q])) as u32; } } }
                 n as f64 / 1000.0
             };
             if share > 0.0 { v.push((d, share * c * c * c)); }
@@ -870,5 +1102,113 @@ mod tests {
         let e = map_size(&housing, dp_fine, 1.3 * dp_fine).unwrap_err();
         let expected_gb = format!("{:.1} GB", MAX_MAP_NODES as f64 * FIELDS as f64 * 4e-9);
         assert!(e.contains("nodes") && e.contains(&expected_gb), "{e}");
+    }
+
+    fn fzg_cpt_pinion() -> InvoluteGear {
+        InvoluteGear {
+            centre_m: [0.08425, 0.0855, 0.028],
+            module_m: 4.5e-3,
+            teeth: 16,
+            pressure_angle_deg: 20.0,
+            profile_shift: 0.1817,
+            tip_diameter_m: 82.5e-3,
+            root_diameter_m: 62.39e-3,
+            face_width_m: 14.0e-3,
+        }
+    }
+
+    #[test]
+    fn involute_gear_exact_sample_matches_fine_walls() {
+        let g = fzg_cpt_pinion();
+        let shape = WallShape::InvoluteGear(g);
+        let c = g.centre_m;
+        let (ra, rf, rp, hl) = (g.tip_radius_m(), g.root_radius_m(), g.pitch_radius_m(), 0.5 * g.face_width_m);
+        let pitch = 2.0 * PI / g.teeth as f64;
+        let psi_p = g.tooth_half_angle_pitch_rad();
+        // Sites: tooth tip, tooth flank (just outside at pitch radius), root valley, and axial face edge.
+        let flank_th = psi_p + 0.03;
+        let valley_th = 0.5 * pitch;
+        let gear_sites = [
+            ("tooth tip", [c[0] + ra + 0.5 * DP, c[1], c[2]]),
+            ("tooth flank", [c[0] + rp * flank_th.cos(), c[1] + rp * flank_th.sin(), c[2]]),
+            ("root valley", [c[0] + (rf + 0.6 * DP) * valley_th.cos(), c[1] + (rf + 0.6 * DP) * valley_th.sin(), c[2]]),
+            ("axial face edge", [c[0] + (ra + 0.4 * DP), c[1], c[2] + hl + 0.4 * DP]),
+        ];
+        for (name, x) in gear_sites {
+            let w = exact_sample(&shape, x, H);
+            let mut t = WallSample::default();
+            for (d, v) in fine_walls(&shape, x) {
+                let (r, dw) = (len(d), -crate::wcsph::wendland_dw(len(d), H));
+                t.s += v * crate::wcsph::wendland(r, H);
+                for k in 0..3 { t.g[k] += v * dw * d[k] / r; }
+                t.l += v * dw / r;
+                t.m += v * dw;
+                for (n, (k, l)) in [(0, 0), (0, 1), (0, 2), (1, 1), (1, 2), (2, 2)].into_iter().enumerate() { t.t[n] += v * dw * d[k] * d[l] / r; }
+            }
+            let eg = len(std::array::from_fn(|k| w.g[k] - t.g[k])) / G0;
+            assert!((w.s - t.s).abs() < 2.5e-3 && eg < 5e-3, "{name} {x:?}: S {} {} G {:?} {:?}", w.s, t.s, w.g, t.g);
+            assert!((w.l - t.l).abs() * DP * DP < 5e-3 && (w.m - t.m).abs() * DP < 5e-3, "{name}: L {} {} M {} {}", w.l, t.l, w.m, t.m);
+            for n in 0..6 { assert!((w.t[n] - t.t[n]).abs() < 5e-3, "{name}: T {:?} {:?}", w.t, t.t); }
+            assert!((shape.signed_distance(x) - w.d).abs() < 1e-12, "{name}: d {} {}", shape.signed_distance(x), w.d);
+        }
+    }
+
+    #[test]
+    fn involute_gear_wall_map_symmetry_and_read_accuracy() {
+        let g = fzg_cpt_pinion();
+        let shape = WallShape::InvoluteGear(g);
+        let dp = 0.002;
+        let h = 1.3 * dp;
+        let t0 = std::time::Instant::now();
+        let map = WallMap::build(1, shape.clone(), dp, h).unwrap();
+        let elapsed = t0.elapsed();
+        println!("FZG C-PT pinion WallMap::build (dp=2mm, h=2.6mm): dims={:?}, bytes={}, elapsed={elapsed:.2?}", map.dims, map.bytes());
+        assert_eq!(map.data.len(), FIELDS * map.dims.iter().map(|d| *d as usize).product::<usize>());
+        assert_eq!(shape.cylindrical_params(), (0, 0.0, 0.0, 0.0, 0.0, -1.0));
+        assert_eq!(map.anchor, [g.centre_m[0], g.centre_m[1], g.centre_m[2] - 0.5 * g.face_width_m]);
+
+        let c = g.centre_m;
+        let (ra, rf, rp, hl) = (g.tip_radius_m(), g.root_radius_m(), g.pitch_radius_m(), 0.5 * g.face_width_m);
+        let pitch = 2.0 * PI / g.teeth as f64;
+        let psi_p = g.tooth_half_angle_pitch_rad();
+        let g0 = 0.5 / dp;
+
+        // Check across multiple teeth (k = 0, 1, 3, 7, 11, 15) and both z > cz and z < cz sides,
+        // including positive and negative local angles (testing both flip_y = false and flip_y = true).
+        let mut worst = [0.0f64; 6];
+        let mut n = 0usize;
+        for &k in &[0usize, 1, 3, 7, 11, 15] {
+            for &z_off in &[-hl - 0.6 * dp, -0.5 * hl, 0.0, 0.5 * hl, hl + 0.6 * dp] {
+                for &(r, dth) in &[
+                    (ra + 0.6 * dp, 0.0),
+                    (ra + 0.8 * dp, 0.25 * pitch),
+                    (rp, psi_p + 0.03),
+                    (rp, -(psi_p + 0.03)),
+                    (rf + 0.7 * dp, 0.5 * pitch),
+                    (rf + 0.7 * dp, -0.5 * pitch),
+                ] {
+                    let th = k as f64 * pitch + dth;
+                    let p = [c[0] + r * th.cos(), c[1] + r * th.sin(), c[2] + z_off];
+                    let (a, b) = (map.read(p), exact_sample(&shape, p, h));
+                    let e = [
+                        (a.s - b.s).abs(),
+                        len(std::array::from_fn(|j| a.g[j] - b.g[j])) / g0,
+                        (a.l - b.l).abs() * dp * dp,
+                        (a.m - b.m).abs() * dp,
+                        (a.d - b.d).abs() / dp,
+                        (0..6).map(|q| (a.t[q] - b.t[q]).abs()).fold(0.0, f64::max),
+                    ];
+                    for j in 0..6 { worst[j] = worst[j].max(e[j]); }
+                    // Verify G_z sign matches on both z > cz and z < cz sides whenever |G_z| is significant.
+                    if b.g[2].abs() > 0.05 * g0 {
+                        assert_eq!(a.g[2].signum(), b.g[2].signum(), "G_z sign mismatch at k={k} z_off={z_off}: map={:?} exact={:?}", a.g, b.g);
+                    }
+                    n += 1;
+                }
+            }
+        }
+        println!("FZG C-PT pinion read accuracy: {n} sites across 6 teeth & +/-z, worst S, G, L, M, d, T = {worst:.4?}");
+        assert!(worst[0] < 0.02 && worst[1] < 0.10 && worst[2] < 0.06 && worst[3] < 0.06 && worst[4] < 0.2 && worst[5] < 0.04,
+            "pinion map read accuracy exceeded M1-079 bounds: {worst:?}");
     }
 }

@@ -246,16 +246,17 @@ impl SceneCase {
     }
 
     /// The walls without wall particles (M1-080), per wall group: the housing from its last whole spacing on (as its wall particles), then every body, cut
-    /// at the housing so that no wall counts twice; the box with the window has the hole of [`Window`]. Gears are refused.
+    /// at the housing so that no wall counts twice; the box with the window has the hole of [`Window`]. Legacy `Shape::Gear` is refused; `Shape::InvoluteGear` uses `WallShape::InvoluteGear` (M1-114).
     pub fn wall_shapes(&self) -> Result<Vec<(u32, WallShape)>, String> {
         let dp = self.spacing_m;
         let space: [f64; 3] = std::array::from_fn(|d| (self.housing.size_m[d] / dp * (1.0 + 1e-9)).floor() * dp); // as lattice_state
         let mut v = vec![(0, WallShape::Outside { lo: [0.0; 3], hi: space })];
         for (k, b) in self.bodies.iter().enumerate() {
             let cut = |(lo, hi): ([f64; 3], [f64; 3])| -> ([f64; 3], [f64; 3]) { (lo.map(|x| x.max(0.0)), std::array::from_fn(|d| hi[d].min(space[d]))) };
-            v.push((k as u32 + 1, match b.shape {
-                Shape::Gear(_) | Shape::InvoluteGear(_) => return Err(format!("wcsph.exact_wall_map: no wall map for the gear {}; gears keep wall particles", b.label)),
-                Shape::Cylinder { centre_m, radius_m, length_m } => WallShape::Cylinder { centre: centre_m, radius: radius_m, half_length: 0.5 * length_m },
+            v.push((k as u32 + 1, match &b.shape {
+                Shape::Gear(_) => return Err(format!("wcsph.exact_wall_map: no wall map for the gear {}; gears keep wall particles", b.label)),
+                Shape::InvoluteGear(g) => WallShape::InvoluteGear(*g),
+                Shape::Cylinder { centre_m, radius_m, length_m } => WallShape::Cylinder { centre: *centre_m, radius: *radius_m, half_length: 0.5 * *length_m },
                 Shape::Box { .. } => {
                     let (lo, hi) = cut(b.shape.bounds());
                     let hole = match self.circulation.as_ref().map(|c| &c.window).filter(|w| w.body == b.label) {
@@ -1294,5 +1295,32 @@ mod tests {
         cyls.bodies[0].shape = Shape::Cylinder { centre_m: [0.08425, 0.0855, 0.028], radius_m: 0.04125, length_m: 0.014 };
         cyls.bodies[1].shape = Shape::Cylinder { centre_m: [0.17575, 0.0855, 0.028], radius_m: 0.0592, length_m: 0.014 };
         assert!(cyls.validate().unwrap_err().contains("overlap or are closer than one kernel support"));
+    }
+
+    #[test]
+    fn fzg_cpt_scene_wall_shapes_and_build_maps() {
+        let mut c = fzg_cpt_scene();
+        c.spacing_m = 0.002;
+        c.wcsph.h_ratio = 1.3;
+        c.wcsph.exact_wall_map = true;
+        c.validate().unwrap();
+        let shapes = c.wall_shapes().expect("FZG C-PT involute gears should produce wall shapes");
+        assert_eq!(shapes.len(), 3, "housing + pinion + wheel");
+        assert_eq!(shapes[0].0, 0);
+        assert_eq!(shapes[1].0, 1);
+        assert_eq!(shapes[2].0, 2);
+        let h = c.wcsph.h_ratio * c.spacing_m;
+        let t0 = std::time::Instant::now();
+        let maps = crate::wall_map::build_maps(&shapes, c.spacing_m, h)
+            .expect("build_maps should succeed within MAX_MAP_NODES");
+        println!("FZG C-PT build_maps (housing + pinion + wheel, dp=2mm, h=2.6mm): elapsed={:.2?}", t0.elapsed());
+        assert_eq!(maps.len(), 3);
+        for m in &maps {
+            let nodes: u64 = m.dims.iter().map(|&d| d as u64).product();
+            assert!(nodes <= crate::wall_map::MAX_MAP_NODES);
+        }
+        // Legacy Shape::Gear remains refused by wall_shapes().
+        let CaseFile::Scene(gears) = CaseFile::parse(include_str!("../../../cases/two_body/two_gears.json")).unwrap() else { panic!() };
+        assert!(gears.wall_shapes().unwrap_err().contains("no wall map for the gear"));
     }
 }
