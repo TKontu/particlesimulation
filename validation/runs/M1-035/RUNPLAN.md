@@ -2,7 +2,7 @@
 
 LLM-built (R25/A43 executor), not expert-reviewed. The [rules](../M1-050/RULES.md) decide; [NOTES.md](NOTES.md) lists what they leave open.
 
-**Still open, do not start without it.** Scheme settings, from M1-064 (the density reset; M1-065 did not settle them): `SCHEME.json = { ____________ }` (block `wcsph`, the same for every case). The planner fills this in.
+**Locked scheme (`2026-12-16`, R26/A40):** `validation/runs/M1-035/SCHEME.json` (M1-109 8/8 validated `@100, beta = 0.02` `wcsph` block, the same for every case, zero solver changes).
 
 **Cases**, written by `make_cases.py`. Hours are an **estimate** from M1-050 (opt-in scheme, FP32, shared RTX A2000, 3 s simulated). Another scheme changes them.
 
