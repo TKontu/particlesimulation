@@ -38,31 +38,31 @@
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
     <section id="progress-summary" aria-label="Project progress summary">
       <h2>Progress summary <small>&middot; <time datetime="2026-12-16">16 Dec 2026</time></small></h2>
-      <p><strong>North Star &mdash; Valid 2&nbsp;mm splash gate clearance toward M1-035 (Leprince 2012 collector target):</strong> <strong>7&nbsp;/&nbsp;8 gates pass at 1.0&nbsp;s</strong> (<a href="#r26-m1-108-cyl-slat-and-relaxation">M1-108</a>: bath spread cured 3.01&nbsp;% &rarr; <strong>0.622&nbsp;%</strong>, guard growth cured 1.294&times; &rarr; <strong>1.068&times;</strong>, 0 runaways, 0.1637&nbsp;dp solid walls; up from 6&nbsp;/&nbsp;8 in <a href="#r26-m1-101-long-sym-and-split">M1-101</a>; <strong>8&nbsp;/&nbsp;8 at 0.30&nbsp;s</strong> in <a href="#r26-m1-100-sym-shift-splash">M1-100</a> &amp; M1-108). <strong>1 marginal blocker remains at 1.0&nbsp;s:</strong> <code>guard_ever_put_back</code> at <strong>1.055&nbsp;%</strong> vs &le;&nbsp;1.0&nbsp;% (+189 particles of 344&nbsp;068), now addressed by <strong>M1-109</strong> (running; gentler <code>@50</code>/<code>@100</code>, &beta;&nbsp;=&nbsp;0.02&ndash;0.10, zero solver changes).</p>
+      <p><strong>North Star &mdash; Valid 2&nbsp;mm splash gate clearance toward M1-035 (Leprince 2012 collector target):</strong> <strong>8&nbsp;/&nbsp;8 gates pass at 1.0&nbsp;s</strong> (<a href="#r26-m1-109-gentle-reset-1s-clearance">M1-109</a>, <code>@100, &beta; = 0.02</code>, zero solver changes: <code>guard_ever_put_back</code> cured 1.055&nbsp;% &rarr; <strong>0.8426&nbsp;%</strong>, bath spread <strong>1.150&nbsp;%</strong>, guard growth <strong>0.9906&times;</strong>, 0 runaways, 0.1882&nbsp;dp solid walls, <code>ring_2mm_win</code> D<sub>14ms</sub>&nbsp;=&nbsp;0.9075; up from 7&nbsp;/&nbsp;8 in <a href="#r26-m1-108-cyl-slat-and-relaxation">M1-108</a> and 6&nbsp;/&nbsp;8 in <a href="#r26-m1-101-long-sym-and-split">M1-101</a>). <strong>0 blockers remain &mdash; GO for M1-035:</strong> <strong>M1-035 Step&nbsp;1</strong> (R26/A40: <code>base_3mm</code>, <code>base_2mm</code>, <code>base_1.5mm</code> to 0.30&nbsp;s + planner look) is now running.</p>
       <div class="stat-strip" aria-label="Backlog scope and burn-down">
         <div class="stat-card"><span class="k">Total backlog</span><span class="v">111</span><span class="s">M0-001&ndash;M1-109</span></div>
-        <div class="stat-card"><span class="k">Added (latest)</span><span class="v">+16</span><span class="s">111 cumulative</span></div>
-        <div class="stat-card"><span class="k">Burned down</span><span class="v">95</span><span class="s">92 done, 3 closed (+18)</span></div>
-        <div class="stat-card"><span class="k">Remaining open</span><span class="v">16</span><span class="s">1 run, 2 blk, 3 rdy, 10 part</span></div>
+        <div class="stat-card"><span class="k">Added (latest)</span><span class="v">+1</span><span class="s">111 cumulative</span></div>
+        <div class="stat-card"><span class="k">Burned down</span><span class="v">96</span><span class="s">93 done, 3 closed (+2)</span></div>
+        <div class="stat-card"><span class="k">Remaining open</span><span class="v">15</span><span class="s">1 run, 1 blk, 3 rdy, 10 part</span></div>
       </div>
       <table class="gate-table">
         <thead>
-          <tr><th>2&nbsp;mm splash gate</th><th>M1-108 (1.0&nbsp;s)</th><th>M1-101 (1.0&nbsp;s)</th><th>Limit</th><th>1.0&nbsp;s status</th></tr>
+          <tr><th>2&nbsp;mm splash gate</th><th>M1-109 (1.0&nbsp;s)</th><th>M1-108 (1.0&nbsp;s)</th><th>Limit</th><th>1.0&nbsp;s status</th></tr>
         </thead>
         <tbody>
-          <tr><td>Bath spread (worst)</td><td><strong>0.622&nbsp;%</strong></td><td>3.01&nbsp;%</td><td>&le;&nbsp;2.0&nbsp;%</td><td class="badge-pass">PASS</td></tr>
-          <tr><td>Guard growth (late/ref)</td><td><strong>1.068&times;</strong></td><td>1.294&times;</td><td>&le;&nbsp;1.20&times;</td><td class="badge-pass">PASS</td></tr>
-          <tr><td>Guard ever put back</td><td><strong>1.055&nbsp;%</strong></td><td>0.989&nbsp;%</td><td>&le;&nbsp;1.0&nbsp;%</td><td class="badge-miss">MISS (+0.055&nbsp;%)</td></tr>
-          <tr><td>Guard uses / step</td><td>0.003995&nbsp;%</td><td>0.00456&nbsp;%</td><td>&le;&nbsp;0.10&nbsp;%</td><td class="badge-pass">PASS</td></tr>
-          <tr><td>Guard impulse share</td><td>0.1344&nbsp;%</td><td>0.0842&nbsp;%</td><td>&le;&nbsp;1.0&nbsp;%</td><td class="badge-pass">PASS</td></tr>
-          <tr><td>Solid-wall depth (max)</td><td>0.1637&nbsp;dp</td><td>0.174&nbsp;dp</td><td>&le;&nbsp;0.50&nbsp;dp</td><td class="badge-pass">PASS</td></tr>
-          <tr><td>Clumps near disk (max)</td><td>1.098&nbsp;%</td><td>1.885&nbsp;%</td><td>&le;&nbsp;5.0&nbsp;%</td><td class="badge-pass">PASS</td></tr>
-          <tr><td>Excluded runaways</td><td>0 (0.0&nbsp;%)</td><td>0 (0.0&nbsp;%)</td><td>&le;&nbsp;1.0&nbsp;%</td><td class="badge-pass">PASS</td></tr>
+          <tr><td>Bath spread (worst)</td><td><strong>1.150&nbsp;%</strong></td><td>0.622&nbsp;%</td><td>&le;&nbsp;2.0&nbsp;%</td><td class="badge-pass">PASS</td></tr>
+          <tr><td>Guard growth (late/ref)</td><td><strong>0.9906&times;</strong></td><td>1.068&times;</td><td>&le;&nbsp;1.20&times;</td><td class="badge-pass">PASS</td></tr>
+          <tr><td>Guard ever put back</td><td><strong>0.8426&nbsp;%</strong></td><td>1.055&nbsp;%</td><td>&le;&nbsp;1.0&nbsp;%</td><td class="badge-pass">PASS</td></tr>
+          <tr><td>Guard uses / step</td><td><strong>0.003171&nbsp;%</strong></td><td>0.003995&nbsp;%</td><td>&le;&nbsp;0.10&nbsp;%</td><td class="badge-pass">PASS</td></tr>
+          <tr><td>Guard impulse share</td><td><strong>0.08139&nbsp;%</strong></td><td>0.1344&nbsp;%</td><td>&le;&nbsp;1.0&nbsp;%</td><td class="badge-pass">PASS</td></tr>
+          <tr><td>Solid-wall depth (max)</td><td><strong>0.1882&nbsp;dp</strong></td><td>0.1637&nbsp;dp</td><td>&le;&nbsp;0.50&nbsp;dp</td><td class="badge-pass">PASS</td></tr>
+          <tr><td>Clumps near disk (max)</td><td><strong>1.414&nbsp;%</strong></td><td>1.098&nbsp;%</td><td>&le;&nbsp;5.0&nbsp;%</td><td class="badge-pass">PASS</td></tr>
+          <tr><td>Excluded runaways</td><td><strong>0 (0.0&nbsp;%)</strong></td><td>0 (0.0&nbsp;%)</td><td>&le;&nbsp;1.0&nbsp;%</td><td class="badge-pass">PASS</td></tr>
         </tbody>
       </table>
-      <p><small>Basis: M1-108 <code>splash_2mm_cure_1s</code> (torque 0.1363&nbsp;N&thinsp;m, window oil 92.21&nbsp;mL, bath false pressure &minus;31.8/220.0&nbsp;Pa) and M1-101 <code>splash_2mm_sym_1s</code> (0.1162&nbsp;N&thinsp;m, 62.65&nbsp;mL); LLM-built, not expert-reviewed. Open backlog: running <code>M1-109</code>; blocked <code>M1-035</code>, <code>M1-036</code>; ready <code>M1-040</code>, <code>M1-048</code>, <code>M1-049</code>; 10 partial.</small></p>
+      <p><small>Basis: M1-109 <code>splash_2mm_1s_cand1</code> (<code>@100, &beta; = 0.02</code>; torque 0.1369&nbsp;N&thinsp;m, window oil 91.23&nbsp;mL, M1-084 <code>BETTER</code>) and M1-108 <code>splash_2mm_cure_1s</code> (0.1363&nbsp;N&thinsp;m, 92.21&nbsp;mL); LLM-built, not expert-reviewed. Open backlog: running <code>M1-035</code>; blocked <code>M1-036</code>; ready <code>M1-040</code>, <code>M1-048</code>, <code>M1-049</code>; 10 partial.</small></p>
       <figure>
-        <img src="progress_summary.png" alt="Two-panel progress summary: (a) North Star 2 mm splash gate ratios vs acceptance limits across M1-100 (0.30 s, 8/8 pass), M1-101 (1.0 s, 6/8 pass), and M1-108 (1.0 s, 7/8 pass with bath spread 0.62 percent and guard growth 1.07x cured and ever put back 1.055 percent as the sole marginal miss), plus M1-085 1.0 s bath spread 4.20 percent context; (b) Backlog scope and burn-down showing 111 total numbered items, 95 burned down (done/closed), and 16 remaining open." style="max-width:100%;width:920px">
+        <img src="progress_summary.png" alt="Two-panel progress summary: (a) North Star 2 mm splash gate ratios vs acceptance limits across M1-101 (1.0 s, 6/8 pass), M1-108 (1.0 s, 7/8 pass), and M1-109 (1.0 s, 8/8 pass: bath spread 1.15 percent, guard growth 0.99x, ever put back 0.843 percent, solid-wall depth 0.19 dp, 0 runaways), plus M1-085 1.0 s bath spread 4.20 percent context; (b) Backlog scope and burn-down showing 111 total numbered items, 96 burned down (done/closed), and 15 remaining open." style="max-width:100%;width:920px">
         <figcaption>Generated by <code>scripts/render_progress_summary.py</code> from canonical <code>validation/runs/M1-*/summary.json</code> and <code>backlog/items/</code>.</figcaption>
       </figure>
     </section>
