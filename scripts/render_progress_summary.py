@@ -63,6 +63,9 @@ def classify_backlog_items(repo_root: Path) -> dict[str, str]:
         low_t = t_str.lower()
 
         if low_t:
+            if low_t.startswith("running"):
+                statuses[item_id] = "running"
+                continue
             if low_t.startswith("done") or (
                 "merged" in low_t and not low_t.startswith("partial")
             ):
