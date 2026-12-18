@@ -183,6 +183,16 @@ class PolicyTests(unittest.TestCase):
         absurd = obs(600, activity=T0, limited=True, limit_until=far)
         self.assertEqual(rs.decide(CFG, tracker(), absurd).reason, "usage limit")
 
+    def test_a_stale_notice_on_a_silent_planner_is_probed_with_spacing(self):
+        t = tracker()
+        stale = {"activity": T0, "limited": True, "limit_until": T0 - 3600}
+        self.assertEqual(rs.decide(CFG, t, obs(600, **stale)).kind, "resume")
+        t.last_nudge = T0 + 600  # as step() does
+        self.assertEqual(rs.decide(CFG, t, obs(600 + CFG.poll_s, **stale)).kind, "wait")
+        self.assertEqual(t.limit_probes, 1)
+        again = obs(600 + CFG.limit_margin_s, **stale)
+        self.assertEqual(rs.decide(CFG, t, again).kind, "resume")
+
     def test_a_limit_without_a_reset_time_is_probed_a_bounded_number_of_times(self):
         t, at = tracker(), 600
         for _ in range(CFG.max_nudges):

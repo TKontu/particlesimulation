@@ -412,7 +412,10 @@ def decide(cfg: Config, t: Tracker, o: Observation) -> Action:
     # A usage limit is waited out, not nudged: until the reset time the notice names, else for
     # limit_max_s. Then the planner is asked to continue. Those prompts are bounded like nudges,
     # so a stale notice on a stuck session cannot hold the round forever.
-    if o.limited and t.limit_probes < cfg.max_nudges:
+    limited = o.limited and t.limit_probes < cfg.max_nudges
+    if limited and t.limited_since is None and o.now - t.last_nudge < cfg.limit_margin_s:
+        limited = False  # just prompted: the planner gets time to answer before the notice counts
+    if limited:
         if t.limited_since is None:  # the reset time is read once: "resets in 3h" ages on screen
             t.limited_since, t.had_limit = o.now, True
             if o.limit_until is not None and o.limit_until - o.now <= cfg.limit_reset_max_s:
