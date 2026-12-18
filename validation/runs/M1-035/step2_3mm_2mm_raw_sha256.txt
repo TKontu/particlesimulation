@@ -1,0 +1,21 @@
+# SHA-256 of the M1-035 Step 2 raw outputs (base_3mm and base_2mm, 0.30 -> 3.0 s), R26/A42
+# Folder, outside git: /work/particlesimulation/.agent-runs/R26/M1-035-out
+# The list is fixed in step2_3mm_2mm_analyse.py (STEP2_RAW_FILES); ext5/ (R26/A50) is not part of it
+# Program of Step 1 and Step 2, built at 601d43c: 4357995bbd3c6647ab625f5460bb495dbb5cf7472cfbab07005b0e979be849e2  program
+4811e00290cc7e3aed5d0351eef9067f075fa62a2d71ea46bb148cbf51d2bb93  base_2mm.json
+1045025430940fff7170913c59fd0ec67701932ccab95a6a9030e48bfb016b55  base_2mm.state_0000432706.bin
+d003dc9194e174e4f708683b40df479da46f65c2f9f020ffdba92bf3918b789a  base_2mm.state_0000439999.bin
+c1bec4757f91ee8ccf773557c7a2c8c973a930dba2f542dffc89fc4dd2570b10  base_3mm.json
+c22fa4311034338c672c2eda75c6580ef6901f6e4e5e197a5816e21c3c70733e  base_3mm.state_0000288451.bin
+866011d4714da515a58108e347b5b6dbebb754089b27bc67359cecf75d1fa38f  base_3mm.state_0000293339.bin
+99e1b77aaccdf2c074a010ea5536d8d711b3a116655768e573f4bdc9f16c2f3e  run_step2_base_2mm.log
+317c3a79a3f4704f48d434cef0c7acafbaf9dacb32e623d9420806827a734966  run_step2_base_3mm.log
+0483df39afa6dacdae049570750f13a3d64b76d18f5fb5af00f38559f93e534b  step2_base_2mm/frame_1.csv
+be69117f470759c02170d5072af8563fde4f7a048d14408a888fa0dac7a3943d  step2_base_2mm/frame_2.csv
+b1d351f34374f4c4c23bd681d00730aa863c790b6a0ced0d37d492404b08020e  step2_base_2mm/frame_3.csv
+30d7ac1271dcec2d2616facea2c07cafddd042c043eb716670176964ce34f336  step2_base_2mm/frame_4.csv
+dde440d61301ff76641459e815b9df620f05ecfd5c40687e5946e412fde8e8bb  step2_base_3mm/frame_1.csv
+c261ef97581fd3add4eabfdfd06034a5519d8b4e87ec8a74b40fdcadf55effd4  step2_base_3mm/frame_2.csv
+894f7ffa3a2ecc311802310e4ce077d63bf8032bda718bf2379a9ff7f4e9b8d5  step2_base_3mm/frame_3.csv
+0f2c483dde1eb99166d1328209802654d83ff2be1840afe803debdfa6fa0f6d2  step2_base_3mm/frame_4.csv
+5a212f88c327f99c5cc9d2275c149c6271d1504c0a0819773145b1c6c909970c  verdict_3mm_2mm.json

@@ -1,0 +1,413 @@
+{
+  "always_said": "Two or three spacings this close do not prove an order. The oil layer on the disk is about 1.3 mm by the paper's own formula, so it is at most one particle thick at both spacings.",
+  "assignment": "R26/A42",
+  "basis": "LLM-built, not expert-reviewed. Zero solver changes; scheme of validation/runs/M1-035/SCHEME.json (@100, beta = 0.02); program built at 601d43c. One run per spacing. Reference: Leprince F047, 177.5 mL/s measured (validation/runs/M1-050/RULES.md)",
+  "device_time_total": {
+    "active_gpu_hours_0_3s_both": 27.8446,
+    "active_gpu_hours_step2_legs": 26.4676,
+    "cap_of_the_packet_h": 16.0,
+    "over_the_cap_h": 10.4676
+  },
+  "extension_to_5s": "RULES.md: not steady over 1-3 s, so continue once to 5 s and use 3-5 s. The planner decided to go on; both runs continue from the 3.0 s states as R26/A50 (outputs in ext5/, not read here). Until then the 1-3 s figures are diagnostics.",
+  "item": "M1-035 Step 2: base_3mm and base_2mm from 0.30 s to 3.0 s",
+  "open": [
+    "base_3mm and base_2mm from 3.0 to 5.0 s, then verdict.py on 3-5 s (R26/A50)",
+    "base_1.5mm to 3.0 s (R26/A46)",
+    "the assumption tests of Steps 3 and 4 (RULES.md)"
+  ],
+  "runs": {
+    "base_2mm": {
+      "acceptance_pass": true,
+      "checkpoints_3s": [
+        "base_2mm.state_0000432706.bin",
+        "base_2mm.state_0000439999.bin"
+      ],
+      "churning_torque_nm": {
+        "basis": "minus the torque of the oil on the disk about its axis (body_loads), mean of the samples with lo <= t < hi",
+        "mean_1_2s": 0.1257,
+        "mean_1_3s": 0.1241,
+        "mean_2_3s": 0.1224
+      },
+      "code_revision": "601d43c581636d61d298b5ad02f2703b785f1e0a",
+      "device": {
+        "backend": "cuda",
+        "cuda_device_order": "PCI_BUS_ID",
+        "cuda_visible_devices": "4",
+        "name": "NVIDIA RTX A2000 12GB",
+        "ordinal": 0,
+        "pci_bus_id": "00000000:09:0d.0"
+      },
+      "device_time": {
+        "active_gpu_hours_0_3s": 24.6299,
+        "active_gpu_hours_step2_leg": 23.4601,
+        "basis": "scene.performance.elapsed_s of the run record (runs on across the resume) minus the same field of the Step 1 record look_<case>.json",
+        "elapsed_0_3s_s": 88667.53,
+        "elapsed_step1_leg_s": 4211.28,
+        "elapsed_step2_leg_s": 84456.25,
+        "estimate_step2_leg_h": 12.0,
+        "gq_log": {
+          "acceptance_line": "scene acceptance: {\"criteria\":\"each body's walls at its prescribed pose (max error <= 1e-12 m), housing walls unmoved, no fluid deeper than one spacing inside a body at the end pose, finite state, fluid count conserved\",\"finite\":true,\"fluid_deeper_than_spacing_inside_bodies\":0,\"pass\":true,\"pose_ok\":true}",
+          "granted_line": "gq: granted f3e76adc55 until 04:51, CUDA_VISIBLE_DEVICES=4",
+          "used_line": "gq: used 1.3 of 12 GB GPU memory; 100% card load; 0.9 threads, peak 4.5, none claimed; 23h28m of 12h00m estimated"
+        },
+        "steps_per_s_step1_leg": 10.448,
+        "steps_per_s_step2_leg": 4.689
+      },
+      "end_time_s": 3.0,
+      "flow_1_3s_provisional": {
+        "E_mL_s": -64.0867,
+        "Q_1_2s_mL_s": 112.1387,
+        "Q_2_3s_mL_s": 114.688,
+        "Q_mL_s": 113.4133,
+        "Q_over_measured_pct": 63.89,
+        "U_stat_mL_s": 4.6867,
+        "blocks_0_25s_mL_s": [
+          106.2507,
+          113.152,
+          108.4373,
+          120.7147,
+          113.088,
+          122.592,
+          111.4773,
+          111.5947
+        ],
+        "counted_mass_0_3s_kg": 0.286131,
+        "counted_particles_1_3s": 28353.33,
+        "counted_volume_0_3s_mL": 323.312,
+        "flow_drift_limit_mL_s": 14.0,
+        "flow_drift_mL_s": 2.5493,
+        "flow_within_limit": true,
+        "note": "Diagnostic over 1-3 s only. The run is not steady over 1-3 s by RULES.md, so the rules give it no flow here."
+      },
+      "initial_particles": 344068,
+      "inside_at_3_0s": {
+        "basis": "particles at the end of the run; limit 1 % of all counted at the window since t = 0 (a run without a flow is held against all it counted)",
+        "bodies": {
+          "collector_tank": {
+            "deeper_than_spacing": 0,
+            "inside": 1,
+            "pct_of_all_counted": 0.00247
+          },
+          "disk": {
+            "deeper_than_spacing": 0,
+            "inside": 6,
+            "pct_of_all_counted": 0.01485
+          }
+        },
+        "housing_walls": {
+          "deeper_than_spacing": 0,
+          "inside": 0,
+          "max_depth_m": 0.0,
+          "pct_of_all_counted": 0.0
+        },
+        "housing_walls_within_limit": true,
+        "limit_particles": 404.14,
+        "tank_within_limit": true
+      },
+      "ledger": {
+        "active_end": 342965,
+        "closes_every_step": true,
+        "counted_0_3s": 40414,
+        "emit_deficit": 0,
+        "excluded": 1,
+        "ids_unique": true,
+        "max_abs_residual": 0,
+        "max_escaped": 0,
+        "returned_0_3s": 39312,
+        "steps_checked": 440000,
+        "steps_not_closing": 0
+      },
+      "levels": {
+        "basis": "gauge levels of the record in mm above the floor; means are plain means of the rows with lo <= t < hi, as in verdict.py",
+        "behind_tank_drift_mm": 0.0002,
+        "behind_tank_mean_1_2s_mm": 76.857,
+        "behind_tank_mean_2_3s_mm": 76.8568,
+        "behind_tank_t0_mm": 78.0,
+        "level_drift_limit_mm": 0.5,
+        "level_drift_mm": 0.7346,
+        "level_within_limit": false,
+        "near_wall_drop_1_3s_mm_provisional": 7.4713,
+        "near_wall_mean_1_2s_mm": 70.1613,
+        "near_wall_mean_1_3s_mm": 70.5287,
+        "near_wall_mean_2_3s_mm": 70.896,
+        "near_wall_t0_mm": 78.0
+      },
+      "peak_device_memory_mib": 1218.0,
+      "resumes": [
+        {
+          "end_time_before_s": 0.3,
+          "end_time_s": 3.0,
+          "resumed": {
+            "code_revision": "601d43c581636d61d298b5ad02f2703b785f1e0a",
+            "device": "NVIDIA RTX A2000 12GB",
+            "pci_bus_id": "00000000:09:0d.0",
+            "unix_time_s": 1797439907
+          },
+          "state": "base_2mm.state_0000043999.bin",
+          "step": 43999,
+          "stopped": {
+            "code_revision": "601d43c581636d61d298b5ad02f2703b785f1e0a",
+            "device": "NVIDIA RTX A2000 12GB",
+            "pci_bus_id": "00000000:06:1b.0",
+            "unix_time_s": 1797420969
+          },
+          "time_s": 0.2999931818181818
+        }
+      ],
+      "spacing_mm": 2.0,
+      "speed_and_removed_oil": {
+        "fastest_oil_m_s": 10.0101,
+        "removed_each": [
+          {
+            "distance_from_disk_axis_mm": 79.52,
+            "id": 328432,
+            "speed_m_s": 10.0101,
+            "t_s": 2.594311,
+            "x_mm": 55.195,
+            "y_mm": 149.036,
+            "z_mm": 64.781
+          }
+        ],
+        "removed_over_collected_0_3s": 2.4743900628495078e-05,
+        "removed_particles": 1,
+        "removed_pct_of_initial": 0.000291,
+        "solver_stops_above_pct_of_initial": 1.0,
+        "speed_limit_m_s": 10.0
+      },
+      "steady_1_3s": false,
+      "steps_done": 440000,
+      "steps_target": 440000,
+      "stopped": null,
+      "verdict_py_reasons": [
+        "not steady over 1-3 s: go on once to 5 s"
+      ],
+      "verdict_py_status": "not steady",
+      "wall_map_bytes": 955916920,
+      "wall_map_guard": {
+        "ever_put_back_particles": 9050,
+        "ever_put_back_pct_of_initial": 2.6303,
+        "impulse_n_s_by_group": {
+          "collector_tank": 0.00405,
+          "disk": 0.055376,
+          "housing": 0.001276
+        },
+        "impulse_n_s_sum_of_groups": 0.060702,
+        "impulse_pct_of_bath_weight_times_3s": 0.08467,
+        "most_uses_of_one_particle": 15043,
+        "uses_by_group": {
+          "collector_tank": 539680,
+          "disk": 4447125,
+          "housing": 994895
+        },
+        "uses_per_step": 13.5948,
+        "uses_per_step_pct_of_liquid": 0.003951,
+        "uses_total": 5981700
+      }
+    },
+    "base_3mm": {
+      "acceptance_pass": true,
+      "checkpoints_3s": [
+        "base_3mm.state_0000288451.bin",
+        "base_3mm.state_0000293339.bin"
+      ],
+      "churning_torque_nm": {
+        "basis": "minus the torque of the oil on the disk about its axis (body_loads), mean of the samples with lo <= t < hi",
+        "mean_1_2s": 0.1302,
+        "mean_1_3s": 0.1257,
+        "mean_2_3s": 0.1213
+      },
+      "code_revision": "601d43c581636d61d298b5ad02f2703b785f1e0a",
+      "device": {
+        "backend": "cuda",
+        "cuda_device_order": "PCI_BUS_ID",
+        "cuda_visible_devices": "2",
+        "name": "NVIDIA RTX A2000 12GB",
+        "ordinal": 0,
+        "pci_bus_id": "00000000:06:1b.0"
+      },
+      "device_time": {
+        "active_gpu_hours_0_3s": 3.2147,
+        "active_gpu_hours_step2_leg": 3.0075,
+        "basis": "scene.performance.elapsed_s of the run record (runs on across the resume) minus the same field of the Step 1 record look_<case>.json",
+        "elapsed_0_3s_s": 11572.89,
+        "elapsed_step1_leg_s": 745.78,
+        "elapsed_step2_leg_s": 10827.11,
+        "estimate_step2_leg_h": 2.5,
+        "gq_log": {
+          "acceptance_line": "scene acceptance: {\"criteria\":\"each body's walls at its prescribed pose (max error <= 1e-12 m), housing walls unmoved, no fluid deeper than one spacing inside a body at the end pose, finite state, fluid count conserved\",\"finite\":true,\"fluid_deeper_than_spacing_inside_bodies\":0,\"pass\":true,\"pose_ok\":true}",
+          "granted_line": "gq: granted c7555e0bb5 until 14:26, CUDA_VISIBLE_DEVICES=2",
+          "used_line": "gq: used 0.5 of 12 GB GPU memory; 100% card load; 0.9 threads, peak 1.3, none claimed; 3h01m of 2h30m estimated"
+        },
+        "steps_per_s_step1_leg": 39.333,
+        "steps_per_s_step2_leg": 24.384
+      },
+      "end_time_s": 3.0,
+      "flow_1_3s_provisional": {
+        "E_mL_s": -126.7427,
+        "Q_1_2s_mL_s": 54.9504,
+        "Q_2_3s_mL_s": 46.5642,
+        "Q_mL_s": 50.7573,
+        "Q_over_measured_pct": 28.6,
+        "U_stat_mL_s": 7.5973,
+        "blocks_0_25s_mL_s": [
+          49.2804,
+          69.2172,
+          51.0732,
+          50.2308,
+          48.6648,
+          35.64,
+          49.5612,
+          52.3908
+        ],
+        "counted_mass_0_3s_kg": 0.118734,
+        "counted_particles_1_3s": 3759.8,
+        "counted_volume_0_3s_mL": 134.163,
+        "flow_drift_limit_mL_s": 14.0,
+        "flow_drift_mL_s": 8.3862,
+        "flow_within_limit": true,
+        "note": "Diagnostic over 1-3 s only. The run is not steady over 1-3 s by RULES.md, so the rules give it no flow here."
+      },
+      "initial_particles": 98731,
+      "inside_at_3_0s": {
+        "basis": "particles at the end of the run; limit 1 % of all counted at the window since t = 0 (a run without a flow is held against all it counted)",
+        "bodies": {
+          "collector_tank": {
+            "deeper_than_spacing": 0,
+            "inside": 3,
+            "pct_of_all_counted": 0.06037
+          },
+          "disk": {
+            "deeper_than_spacing": 0,
+            "inside": 0,
+            "pct_of_all_counted": 0.0
+          }
+        },
+        "housing_walls": {
+          "deeper_than_spacing": 0,
+          "inside": 0,
+          "max_depth_m": 0.0,
+          "pct_of_all_counted": 0.0
+        },
+        "housing_walls_within_limit": true,
+        "limit_particles": 49.69,
+        "tank_within_limit": true
+      },
+      "ledger": {
+        "active_end": 98562,
+        "closes_every_step": true,
+        "counted_0_3s": 4969,
+        "emit_deficit": 0,
+        "excluded": 0,
+        "ids_unique": true,
+        "max_abs_residual": 0,
+        "max_escaped": 0,
+        "returned_0_3s": 4800,
+        "steps_checked": 293340,
+        "steps_not_closing": 0
+      },
+      "levels": {
+        "basis": "gauge levels of the record in mm above the floor; means are plain means of the rows with lo <= t < hi, as in verdict.py",
+        "behind_tank_drift_mm": 2.2504,
+        "behind_tank_mean_1_2s_mm": 76.766,
+        "behind_tank_mean_2_3s_mm": 74.5156,
+        "behind_tank_t0_mm": 76.5,
+        "level_drift_limit_mm": 0.5,
+        "level_drift_mm": 2.4283,
+        "level_within_limit": false,
+        "near_wall_drop_1_3s_mm_provisional": 11.6714,
+        "near_wall_mean_1_2s_mm": 61.7023,
+        "near_wall_mean_1_3s_mm": 62.9161,
+        "near_wall_mean_2_3s_mm": 64.1305,
+        "near_wall_t0_mm": 74.5875
+      },
+      "peak_device_memory_mib": 418.0,
+      "resumes": [
+        {
+          "end_time_before_s": 0.3,
+          "end_time_s": 3.0,
+          "resumed": {
+            "code_revision": "601d43c581636d61d298b5ad02f2703b785f1e0a",
+            "device": "NVIDIA RTX A2000 12GB",
+            "pci_bus_id": "00000000:06:1b.0",
+            "unix_time_s": 1797422183
+          },
+          "state": "base_3mm.state_0000029333.bin",
+          "step": 29333,
+          "stopped": {
+            "code_revision": "601d43c581636d61d298b5ad02f2703b785f1e0a",
+            "device": "NVIDIA RTX A2000 12GB",
+            "pci_bus_id": "00000000:06:1b.0",
+            "unix_time_s": 1797416748
+          },
+          "time_s": 0.29998977295970547
+        }
+      ],
+      "spacing_mm": 3.0,
+      "speed_and_removed_oil": {
+        "fastest_oil_m_s": 9.375,
+        "removed_each": [],
+        "removed_over_collected_0_3s": 0.0,
+        "removed_particles": 0,
+        "removed_pct_of_initial": 0.0,
+        "solver_stops_above_pct_of_initial": 1.0,
+        "speed_limit_m_s": 10.0
+      },
+      "steady_1_3s": false,
+      "steps_done": 293340,
+      "steps_target": 293340,
+      "stopped": null,
+      "verdict_py_reasons": [
+        "not steady over 1-3 s: go on once to 5 s"
+      ],
+      "verdict_py_status": "not steady",
+      "wall_map_bytes": 332978800,
+      "wall_map_guard": {
+        "ever_put_back_particles": 3528,
+        "ever_put_back_pct_of_initial": 3.5733,
+        "impulse_n_s_by_group": {
+          "collector_tank": 0.01544,
+          "disk": 0.057522,
+          "housing": 0.005345
+        },
+        "impulse_n_s_sum_of_groups": 0.078307,
+        "impulse_pct_of_bath_weight_times_3s": 0.11279,
+        "most_uses_of_one_particle": 20841,
+        "uses_by_group": {
+          "collector_tank": 397968,
+          "disk": 108237,
+          "housing": 363107
+        },
+        "uses_per_step": 2.9635,
+        "uses_per_step_pct_of_liquid": 0.003002,
+        "uses_total": 869312
+      }
+    }
+  },
+  "spacing_comparison_1_3s_provisional": {
+    "Q_2mm_mL_s": 113.4133,
+    "Q_3mm_mL_s": 50.7573,
+    "abs_diff_mL_s": 62.656,
+    "exceeds_30_pct": true,
+    "if_it_holds": "the assumption tests of Step 3 run at 2 mm instead of 3 mm",
+    "note": "Diagnostic only: neither run is steady over 1-3 s. The rule of 30 % is applied to the flows the rules accept (here: 3-5 s, if steady).",
+    "rel_diff_definition": "|Q(3) - Q(2)| / Q(2)",
+    "rel_diff_pct": 55.25,
+    "threshold_pct": 30.0
+  },
+  "speed_limit": "In a case with circulation the speed limit (speed_guard_fraction x c0 = 10 m/s) does not stop the run: a particle above it is taken out in that step and counted (ledger 'excluded'). The run stops only when more than 1 % of the initial oil has been taken out. fastest_oil_m_s contains the last speed of such a particle. verdict.py reports both figures and judges neither.",
+  "verdict_py": {
+    "U_exp_mL_s": 14.2,
+    "file": "verdict_3mm_2mm.json",
+    "measured_mL_s": 177.5,
+    "per_run_status": {
+      "base_2mm": "not steady",
+      "base_3mm": "not steady"
+    },
+    "reasons": [
+      "the 2 mm run not steady: not steady over 1-3 s: go on once to 5 s",
+      "the 1.5 mm run is missing"
+    ],
+    "reported_beside_mL_s": 9.9,
+    "verdict": "cannot be told"
+  }
+}
