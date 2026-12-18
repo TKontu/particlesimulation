@@ -108,9 +108,10 @@ python3 $L cleanup           # dry run; --go acts
 | Transcript silent (subagents included) | 45 min | Nudge |
 | No change in default branch, PR heads or round ledgers | 3 h | Nudge |
 | Approval dialog unanswered | 30 min | Notify, refuse with Esc, tell the agent. Never approves |
-| Usage limit on screen | up to 6 h | Wait, no nudge spent |
+| Usage-limit notice on screen (Claude Code or agy wording) | until the reset time it names plus 5 min; 6 h when it names none | Wait, then close the notice and ask the planner to continue. No nudge spent; at most 3 such prompts without outward progress |
 | 3 nudges with no outward progress | | Recycle: new session; takeoff rebuilds from Git |
-| Round older than | 12 h | Recycle |
+| 3 nudges in a row that Herdr could not deliver | | Recycle, named as such; an undelivered nudge does not count as silence |
+| Round older than, not counting time waited on a usage limit | 12 h | Recycle |
 | 2 consecutive recycles, or the default branch unchanged over 3 rounds | | Diagnosing round (below) |
 | A planner's `complete --outcome halt` | | Diagnosing round (below) |
 | A planner's `complete --outcome wait --cause C [--until T]` | up to 12 h | Wait until T, then diagnose again |
@@ -131,6 +132,14 @@ is still in the future is pending, not unresolved, so a multi-day limit waits in
 steps without halting; once its time has passed the same cause escalates. Only an advance of the
 default branch resets the cause count; a round ending `continue` without moving it does not. The diagnosing state is held in memory, so a supervisor
 restarted mid-diagnosis forgets the previous cause.
+
+**Usage limits.** A limit on the planner's own session is not a stalled planner. The supervisor
+reads the notice on the planner's screen ("You've hit your weekly limit · resets Dec 18, 2pm
+(UTC)", "Quota limit reached … Resets Dec 24 at 3:59 PM", "Third-party quota reached … Resets in
+162h32m13s") and waits until that time, however far away, up to `limit_reset_max_s` (8 days). The
+reset time is read once, when the notice is first seen. A round that met a limit and did not move
+the default branch is counted neither as recycled nor as a round without an advance, so a limit
+cannot trip the breaker or cause a HALT. A time without a zone is read as local time.
 
 Only outward progress refunds nudges, so a session that merely keeps its transcript busy cannot
 extend a round forever. `run --set KEY=SECONDS` shortens any timer for a trial.
