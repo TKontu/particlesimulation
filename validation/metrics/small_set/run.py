@@ -1,0 +1,862 @@
+#!/usr/bin/env python3
+"""The small set of test cases (M1-118): accuracy and speed of one program, or two programs compared. LLM-built (R26/A57), not expert-reviewed.
+
+  run.py quick --binary BIN --out OUT [--state FILE] [--wall-read LOG] [--judge-later]      the quick subset, judged against cases.json
+  run.py speed --against OLD_BIN --binary BIN --out OUT [--state FILE] [--judge-later]      old and new in turn, A-B-A-B, per case; speed and parity
+  run.py drift --quick QUICK_OUT --binary BIN --out OUT [--state FILE] [--judge-later]      how far two runs drift apart that differ only in rounding
+  run.py judge OUT [--wall-read LOG]          judge a folder that was run with --judge-later (needs no card)
+  run.py repeat OUT1 OUT2                     are two quick folders of one program the same, apart from times? (needs no card)
+  run.py check --binary BIN [--state FILE]    everything that can be checked before a lease: program, cases, particle counts, state
+  run.py wall-read --out LOG                  the host test of case wall_read (no card, about 6 GB of memory)
+  run.py full                                 refused: its cases are not built yet
+--dry-run with quick, speed or drift prints every command and writes nothing.
+
+quick, speed and drift run inside one gq lease of one RTX A2000; README.md has the commands. Cases, limits and known failures: cases.json.
+Exit: 0 done and nothing new is wrong; 1 done, but a figure fails new or worse, or a run is stopped, missing, refused or cannot be told;
+2 wrong call or OUT exists; 4 wrong program, scheme, case or state; 7 no lease, wrong card or another process on it."""
+import argparse, contextlib, datetime, hashlib, io, json, math, os, pathlib, shutil, signal, subprocess, sys, tempfile, threading, time
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import judges
+
+ROOT = judges.ROOT
+SET_FILE, ACCEPTED = HERE / "cases.json", HERE / "accepted.json"
+SMI = "timestamp,index,clocks.sm,clocks.mem,power.draw,temperature.gpu,utilization.gpu"       # as in the order test, whose reader is used
+NOTE = "LLM-built, not expert-reviewed"
+WORDS = ["refused", "missing", "stopped", "fails, new", "fails, known and worse", "cannot be told", "fails, known", "passes, was failing", "passes"]
+BAD = WORDS[:6]
+POLL_S = 0.1                                                                                 # the program keeps only its last two saved states
+
+
+class Refused(Exception):
+    def __init__(self, code, why):
+        super().__init__(why)
+        self.code = code
+
+
+def need(ok, code, why):
+    if not ok:
+        raise Refused(code, why)
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        while block := f.read(1 << 20):
+            h.update(block)
+    return h.hexdigest()
+
+
+# ---- limits and words
+
+def inside(limit, value, accepted=None):
+    """True, False, or None when it cannot be told."""
+    (kind, v), = limit.items()
+    if value is None or (isinstance(value, float) and not math.isfinite(value)):
+        return None
+    if kind == "of_accepted":
+        return None if accepted is None else abs(value - accepted) <= v * abs(accepted)
+    return {"below": lambda: value < v, "at_most": lambda: value <= v, "equals": lambda: value == v, "range": lambda: v[0] <= value <= v[1]}[kind]()
+
+
+def beyond(limit, value):
+    """How far a value lies outside its limit."""
+    (kind, v), = limit.items()
+    if kind == "range":
+        return max(v[0] - value, value - v[1], 0.0)
+    return max(value - v, 0.0)
+
+
+def word(limit, value, accepted=None, known=None):
+    ok = inside(limit, value, accepted)
+    if ok is None:
+        return "cannot be told"
+    if ok:
+        failed_before = known is not None or (accepted is not None and "of_accepted" not in limit and inside(limit, accepted) is False)
+        return "passes, was failing" if failed_before else "passes"
+    if known is None:
+        return "fails, new"
+    return "fails, known and worse" if beyond(limit, value) > beyond(limit, known["last"]) + known["scatter"] else "fails, known"
+
+
+def worst(words):
+    return min(words, key=WORDS.index)
+
+
+def limit_text(limit):
+    (kind, v), = limit.items()
+    return {"below": lambda: f"below {v:g}", "at_most": lambda: f"at most {v:g}", "equals": lambda: "yes" if v is True else str(v),
+            "range": lambda: f"{v[0]:g} to {v[1]:g}", "of_accepted": lambda: f"within {100 * v:g} % of accepted",
+            "relative": lambda: f"within {100 * v:g} %", "points": lambda: f"within {v:g} points"}[kind]()
+
+
+# ---- the set
+
+def load_set():
+    s = json.loads(SET_FILE.read_text())
+    for k in s["known_failures"]:
+        c = s["cases"].get(k["case"], {}).get("checks", {}).get(k["check"])
+        need(c is not None, 4, f"known failure {k['case']} {k['check']}: no such check")
+        need(c["limit"] == k["limit"], 4, f"known failure {k['case']} {k['check']}: its limit {k['limit']} is not the limit of the case {c['limit']}")
+        need(inside(k["limit"], k["last"]) is False, 4, f"known failure {k['case']} {k['check']}: its last value {k['last']} does not fail")
+    return s
+
+
+def known_failure(s, case, check):
+    return next((k for k in s["known_failures"] if (k["case"], k["check"]) == (case, check)), None)
+
+
+def names(s, mode):
+    return [n for n, c in s["cases"].items() if mode in c["sets"] and "host_test" not in c]
+
+
+def accepted_record():
+    return json.loads(ACCEPTED.read_text()) if ACCEPTED.exists() else None
+
+
+def scheme_of(s):
+    p = ROOT / s["scheme"]["path"]
+    need(p.exists() and sha256(p) == s["scheme"]["sha256"], 4, f"{p} is not the locked scheme {s['scheme']['sha256'][:8]}")
+    return json.loads(p.read_text())
+
+
+def write_cases(s, wanted, out):
+    """Case files from the committed scripts, with every option of the locked scheme written in. A case says which options are its own."""
+    scheme, paths, made = scheme_of(s), {}, {}
+    out.mkdir(parents=True)
+    with tempfile.TemporaryDirectory() as t:
+        for name in wanted:
+            c = s["cases"][name]
+            script, *args = c["make"]
+            if (script, *args) not in made:
+                d = made[(script, *args)] = pathlib.Path(t) / str(len(made))
+                full = [a.format(root=ROOT, scheme=ROOT / s["scheme"]["path"], out=d) for a in args]
+                subprocess.run([sys.executable, str(ROOT / script), *full], check=True, stdout=subprocess.DEVNULL)
+            case = json.loads((made[(script, *args)] / f"{c['file']}.json").read_text())
+            case[c["block"]]["wcsph"].update({**scheme, **c.get("own_options", {})})
+            paths[name] = out / f"{name}.json"
+            paths[name].write_text(json.dumps(case, indent=1) + "\n")
+    return paths
+
+
+def check_state(s, state):
+    need(state.is_file(), 4, f"no state at {state}. Copy it once:\n  {copy_command(s)}")
+    got = sha256(state)
+    need(got == s["state"]["sha256"], 4, f"{state} has SHA-256 {got}, the set takes only {s['state']['sha256']}")
+
+
+def copy_command(s):
+    q = s["state"]
+    return f"install -D -m 444 {q['origin']} {q['path']} && echo '{q['sha256']}  {q['path']}' | sha256sum -c"
+
+
+def identify(program, paths, s):
+    """Revision of a program and its own count of the liquid, without a card. The Couette cases have no such check."""
+    env, revision = {**os.environ, "CUDA_VISIBLE_DEVICES": ""}, None
+    for name, case in paths.items():
+        c = s["cases"][name]
+        if c["block"] != "scene":
+            continue
+        r = subprocess.run([str(program), "run", str(case), "--init-only"], env=env, capture_output=True, text=True, timeout=300)
+        need(r.returncode == 0, 4, f"{program} refuses case {name}: {r.stderr.strip()[-400:]}")
+        rec = json.loads(r.stdout)
+        n = rec["scene"]["fluid_particles"]
+        need(n == c["particles"], 4, f"{program} fills case {name} with {n} particles, the set says {c['particles']}")
+        revision = rec["code_revision"]
+        need(revision != "unknown" and not revision.endswith("-dirty"), 4, f"{program} was built from {revision}: uncommitted changes or no revision")
+    need(revision is not None, 4, "no scene case to read the program's revision from")
+    return revision
+
+
+def check_card(s):
+    """One leased RTX A2000 with nothing else on it."""
+    need(os.environ.get("GQ_LEASE"), 7, "no gq lease: start this with gq run (README.md)")
+    card = os.environ.get("CUDA_VISIBLE_DEVICES", "")
+    need(card.isdigit(), 7, f"CUDA_VISIBLE_DEVICES is '{card}': the set needs exactly one card")
+    ask = lambda *q: subprocess.run(["nvidia-smi", "-i", card, *q], capture_output=True, text=True, timeout=60)
+    name = ask("--query-gpu=name", "--format=csv,noheader")
+    need(name.returncode == 0 and name.stdout.strip() == s["device"], 7, f"card {card} is '{name.stdout.strip()}', not an {s['device']}")
+    apps = ask("--query-compute-apps=pid", "--format=csv,noheader")
+    need(apps.returncode == 0 and not apps.stdout.strip(), 7, f"another process is on card {card}: {apps.stdout.split()}")
+    return card
+
+
+# ---- running
+
+def command(s, name, program, case, d, state=None, save=None):
+    c = s["cases"][name]
+    cmd = [str(program), "run", str(case), "--out", str(d / "record.json")]
+    if save:
+        cmd += ["--save-every", str(save)]
+    if c.get("frames"):
+        cmd += ["--frames", str(d / "frames")]
+    if state:
+        cmd += ["--resume", str(state), "--allow-other-revision"]
+    if c.get("end_time_s"):
+        cmd += ["--end-time", str(c["end_time_s"])]
+    return cmd
+
+
+def loggers(card, d):
+    """Clock once a second, and who is on the card every five seconds."""
+    ask = ["nvidia-smi", "-i", card]
+    return [([*ask, f"--query-gpu={SMI}", "--format=csv,noheader,nounits", "-l", "1"], d / "smi.csv"),
+            ([*ask, "--query-compute-apps=timestamp,pid", "--format=csv,noheader", "-l", "5"], d / "apps.csv")]
+
+
+class Keeper(threading.Thread):
+    """Hard links of the saved states, since the program deletes all but the last two."""
+
+    def __init__(self, d):
+        super().__init__(daemon=True)
+        self.d, self.done = d, threading.Event()
+        (d / "states").mkdir()
+
+    def sweep(self):
+        for p in self.d.glob("record.state_*.bin"):
+            with contextlib.suppress(FileExistsError, FileNotFoundError):
+                os.link(p, self.d / "states" / p.name)
+
+    def run(self):
+        while not self.done.wait(POLL_S):
+            self.sweep()
+
+    def finish(self):
+        self.done.set()
+        self.join()
+        self.sweep()
+
+
+def run_leg(s, name, program, case, d, card, state=None, save=None):
+    """One run of the program with its logs. What went wrong stands in leg.json; nothing is raised for a bad run."""
+    d.mkdir(parents=True)
+    cmd = command(s, name, program, case, d, state, save)
+    env = {**os.environ, "CUDA_DEVICE_ORDER": "PCI_BUS_ID"}
+    keeper, children, files = Keeper(d), [], []
+    leg = {"case": name, "command": cmd, "card": card, "state": str(state) if state else None, "timed_out": False}
+    try:
+        for q, p in loggers(card, d):
+            files.append(open(p, "w"))
+            children.append(subprocess.Popen(q, stdout=files[-1], stderr=subprocess.DEVNULL, env={**env, "TZ": "UTC"}))
+        files.append(open(d / "run.log", "w"))
+        leg["started"] = time.time()
+        main = subprocess.Popen(cmd, stdout=files[-1], stderr=subprocess.STDOUT, env=env)
+        children.append(main)
+        keeper.start()
+        try:
+            leg["exit"] = main.wait(s["cases"][name]["time_limit_s"])
+        except subprocess.TimeoutExpired:
+            leg["timed_out"] = True
+            main.terminate()
+            try:
+                leg["exit"] = main.wait(30)
+            except subprocess.TimeoutExpired:
+                main.kill()
+                leg["exit"] = main.wait()
+        leg["ended"] = time.time()
+        rec = d / "record.json"
+        leg["record_written"] = rec.stat().st_mtime if rec.exists() else None
+        leg["loggers_ran"] = all(q.poll() is None for q in children[:2])
+    finally:
+        for q in children:
+            if q.poll() is None:
+                q.terminate()
+                with contextlib.suppress(subprocess.TimeoutExpired):
+                    q.wait(10)
+                if q.poll() is None:
+                    q.kill()
+        if keeper.ident:
+            keeper.finish()
+        for f in files:
+            f.close()
+    (d / "leg.json").write_text(json.dumps(leg, indent=1) + "\n")
+    print(f"{datetime.datetime.now(datetime.timezone.utc):%FT%TZ} {d.relative_to(d.parents[1])}: "
+          f"{'time limit' if leg['timed_out'] else 'exit ' + str(leg['exit'])}, {leg['ended'] - leg['started']:.0f} s", flush=True)
+
+
+# ---- reading one run
+
+def read_leg(s, name, d):
+    """Status (done, missing, refused, stopped) with its reason, the record, speed and clock."""
+    c, leg_file = s["cases"][name], d / "leg.json"
+    if not leg_file.exists():
+        return {"status": "missing", "why": "not run"}
+    leg = json.loads(leg_file.read_text())
+    log = (d / "run.log").read_text(errors="replace")
+    last = next((x for x in reversed(log.splitlines()) if x.strip()), "no output")[-300:]
+    out = {"exit": leg["exit"], "card": leg["card"]}
+    if leg["timed_out"]:
+        return {**out, "status": "stopped", "why": f"over the time limit of {c['time_limit_s']} s"}
+    if leg["record_written"] is None:
+        begun = " steps to t = " in log
+        return {**out, "status": "stopped" if begun else "refused", "why": last}
+    try:
+        rec = json.loads((d / "record.json").read_text())
+        body = rec[c["block"]]
+        stopped = (body.get("circulation") or {}).get("stopped")
+        if stopped:
+            return {**out, "status": "stopped", "why": stopped}
+        before = judges.order_test().state_head(pathlib.Path(leg["state"]))[1] if leg["state"] else 0.0
+        v = judges.speed(rec, before)
+    except (OSError, ValueError, KeyError, TypeError, IndexError) as e:
+        return {**out, "status": "stopped", "why": f"the record cannot be read: {type(e).__name__} {e}"}
+    if v["steps"] != c["steps"] and not (leg["state"] and not c.get("resume")):              # a drift leg starts later than its case
+        return {**out, "status": "stopped", "why": f"{v['steps']} steps, the set says {c['steps']}"}
+    if v["particles"] != c["particles"]:
+        return {**out, "status": "refused", "why": f"another case: {v['particles']} particles, the set says {c['particles']}"}
+    if leg["exit"] != 0 and not (leg["exit"] == 1 and ("exit_1_is_normal" in c or c["block"] == "scene")):
+        return {**out, "status": "stopped", "why": f"exit {leg['exit']}: {last}"}
+    pids = {x.split(",")[-1].strip() for x in (d / "apps.csv").read_text().splitlines() if "," in x} if (d / "apps.csv").exists() else set()
+    out["alone"] = None if not pids or not leg["loggers_ran"] else len(pids) == 1
+    out["clock"] = None
+    end, seconds = leg["record_written"], v["loop_s"] + v["saving_s"]
+    with contextlib.suppress(ValueError, OSError):
+        k = judges.order_test().clocks(d / "smi.csv", end - seconds, end)
+        out["clock"] = {"mhz": k["clock_mhz"], "samples": k["samples"], "power_w": k["power_w"], "temperature_c": k["temperature_c"],
+                        "enough": k["samples"] >= s["clock_coverage"] * (seconds - 2)}
+    return {**out, "status": "done", "why": "", "record": rec, "speed": v, "revision": rec["code_revision"],
+            "device": rec["device"].get("name"), "pci": rec["device"].get("pci_bus_id")}
+
+
+def speed_problem(s, leg):
+    """Why the time of a run cannot be used; None if it can."""
+    if leg["status"] != "done":
+        return f"{leg['status']}: {leg['why']}"
+    if leg["device"] != s["device"]:
+        return f"ran on {leg['device']}"
+    if leg["alone"] is False:
+        return "another process was on the card"
+    if leg["alone"] is None:
+        return "not known whether the card was shared"
+    if not leg["clock"] or not leg["clock"]["enough"]:
+        return "the clock log is missing for more than a fifth of the time"
+    return None
+
+
+def figures(s, name, d, leg):
+    """Values of the checks of a finished run. The saved states are put into the form of the judges once; then only the first is kept."""
+    c = s["cases"][name]
+    if c["block"] == "couette":
+        return judges.ring(d / "record.json", c)
+    watch, states = d / "watch", sorted((d / "states").glob("*.bin"))
+    if not watch.exists():
+        part = d / "watch.part"
+        shutil.rmtree(part, ignore_errors=True)
+        judges.bridge(leg["record"], states, part)
+        part.rename(watch)
+        for p in {*states[1:], *d.glob("record.state_*.bin")}:
+            p.unlink()
+    judge = {"rest": judges.rest, "splash": judges.splash}.get(c.get("judge"))
+    v = judge(leg["record"], watch, c) if judge else judges.mixed(leg["record"], c)
+    return {**v, "program_checks": leg["record"]["scene"]["acceptance"]["pass"] is True}
+
+
+def judge_case(s, name, d, accepted):
+    """Every check of one case with its word."""
+    c, leg = s["cases"][name], read_leg(s, name, d)
+    old = ((accepted or {}).get("cases") or {}).get(name, {})
+    out = {"case": name, "condition": c["condition"], "reference": c["reference"], "status": leg["status"], "why": leg["why"], "checks": {}}
+    if leg["status"] != "done":
+        return {**out, "word": leg["status"], "speed": None, "speed_unusable": speed_problem(s, leg)}
+    try:
+        values = figures(s, name, d, leg)
+    except (OSError, ValueError, KeyError, TypeError, IndexError) as e:
+        values, out["why"] = {}, f"the judge failed: {type(e).__name__} {e}"
+    # A run beside another process, or on another card, never passes.
+    unfit = "another process was on the card, or that is not known" if leg["alone"] is not True else f"ran on {leg['device']}" if leg["device"] != s["device"] else None
+    for check, q in c["checks"].items():
+        before, value = (old.get("values") or {}).get(check), values.get(check)
+        w = word(q["limit"], value, before, known_failure(s, name, check))
+        why = "no accepted record yet" if w == "cannot be told" and value is not None and before is None else "no value" if value is None else ""
+        if unfit and w.startswith("passes"):
+            w, why = "cannot be told", unfit
+        out["checks"][check] = {"value": value, "unit": q["unit"], "limit": q["limit"], "source": q["source"], "accepted": before, "word": w, "why": why}
+    out["more"] = {k: v for k, v in values.items() if k not in c["checks"]}
+    if c.get("own_options"):
+        out["own_options"] = {"options": c["own_options"], "why": c["own_options_why"]}
+    out["word"] = worst([q["word"] for q in out["checks"].values()]) if out["checks"] else "passes"
+    out["speed"], out["clock"], out["speed_unusable"] = leg["speed"], leg["clock"], speed_problem(s, leg)
+    out["speed_against_accepted"] = leg["speed"]["psps"] / old["psps"] if old.get("psps") and not out["speed_unusable"] else None
+    return out
+
+
+# ---- wall_read
+
+def git(*a):
+    return subprocess.run(["git", "-C", str(ROOT), *a], capture_output=True, text=True)
+
+
+def wall_read(log):
+    """The host test, with the revision of this checkout in the first line."""
+    need(not log.exists(), 2, f"{log} exists")
+    test = load_set()["cases"]["wall_read"]["host_test"]
+    cmd = ["cargo", "test", "--release", "-p", "particlesimulation", "--lib", test, "--", "--ignored", "--nocapture"]
+    dirty = git("status", "--porcelain", "--untracked-files=no", "--", "crates", "kernels", "Cargo.lock").stdout.strip()
+    with open(log, "w") as f:
+        f.write(f"# revision {git('rev-parse', 'HEAD').stdout.strip()}{'-dirty' if dirty else ''}\n")
+        f.flush()
+        code = subprocess.run(cmd, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, env={**os.environ, "CUDA_VISIBLE_DEVICES": ""}).returncode
+        f.write(f"# exit {code}\n")
+    return code
+
+
+def same_code(a, b):
+    """Whether two revisions have the same solver sources."""
+    return a == b or git("diff", "--quiet", a, b, "--", "crates", "kernels", "Cargo.lock").returncode == 0
+
+
+def judge_wall_read(s, log, revision, accepted):
+    c = s["cases"]["wall_read"]
+    old = ((accepted or {}).get("cases") or {}).get("wall_read", {}).get("values") or {}
+    out = {"case": "wall_read", "condition": c["condition"], "reference": c["reference"], "why": "", "checks": {}, "speed": None, "speed_unusable": "host test"}
+    if not log or not log.exists():
+        return {**out, "status": "missing", "word": "missing", "why": "not run: run.py wall-read --out LOG"}
+    text = log.read_text()
+    tested = text.split("\n", 1)[0].removeprefix("# revision ")
+    if not text.rstrip().endswith("# exit 0"):
+        return {**out, "status": "stopped", "word": "stopped", "why": "the host test failed: " + str(log)}
+    if tested.endswith("-dirty") or not same_code(tested, revision):
+        return {**out, "status": "refused", "word": "refused", "why": f"the host test ran at {tested}, the program is {revision}"}
+    values = judges.wall_read(log)
+    for check, q in c["checks"].items():
+        out["checks"][check] = {"value": values[check], "unit": q["unit"], "limit": q["limit"], "source": q["source"], "accepted": old.get(check),
+                                "word": word(q["limit"], values[check], old.get(check), known_failure(s, "wall_read", check)), "why": ""}
+    return {**out, "status": "done", "more": {"walls": values["walls"]}, "word": worst([q["word"] for q in out["checks"].values()])}
+
+
+# ---- comparing two records
+
+TIME_OR_PLACE = {"case_path", "code_revision", "unix_time_s", "device", "pci_bus_id", "elapsed_s", "wall_time_s", "particle_steps_per_s",
+                 "device_memory", "seconds_per_save_mean", "seconds_per_save_max", "bytes_per_file", "bytes", "bytes_per_liquid_particle_for_sums", "memory"}
+
+
+def comparable(v, key=""):
+    """A record without times, memory, paths and revision. Of the performance block only what the neighbour search counted stays."""
+    if key == "performance":
+        pool = (v.get("neighbour_pool") or {}) if isinstance(v, dict) else {}
+        return {k: pool.get(k) for k in ("max_demand_all_builds", "longest_list")}
+    if isinstance(v, dict):
+        return {k: comparable(x, k) for k, x in v.items() if k not in TIME_OR_PLACE}
+    return [comparable(x) for x in v] if isinstance(v, list) else v
+
+
+def differences(a, b, at="", out=None):
+    """Paths at which two records differ. Numbers must be the same number, not close."""
+    out = [] if out is None else out
+    if isinstance(a, dict) and isinstance(b, dict):
+        for k in sorted({*a, *b}):
+            if k in a and k in b:
+                differences(a[k], b[k], f"{at}/{k}", out)
+            else:
+                out.append(f"{at}/{k}")
+    elif isinstance(a, list) and isinstance(b, list) and len(a) == len(b):
+        for k, (x, y) in enumerate(zip(a, b)):
+            differences(x, y, f"{at}/{k}", out)
+    elif type(a) is not type(b) or a != b:
+        out.append(at)
+    return out
+
+
+def same_run(da, db):
+    """Where two runs differ: records apart from times, memory, paths and revision, and every CSV byte for byte."""
+    out = differences(*(comparable(json.loads((d / "record.json").read_text())) for d in (da, db)))
+    fa, fb = ({p.name: sha256(p) for p in (d / "frames").glob("*.csv")} for d in (da, db))
+    return out + [f"frames/{n}" for n in sorted({*fa, *fb}) if fa.get(n) != fb.get(n)]
+
+
+def same_text(diff):
+    return "identical" if not diff else f"differs in {len(diff)} places, first {diff[0]}"
+
+
+def tolerance(rule, a, b):
+    """Change of a figure, and whether it lies inside the tolerance."""
+    (kind, v), = rule.items()
+    if a is None or b is None or (kind == "relative" and a == 0):
+        return {"old": a, "new": b, "rule": rule, "inside": None}
+    change = abs(b - a) / abs(a) if kind == "relative" else abs(b - a)
+    return {"old": a, "new": b, "change": change, "rule": rule, "inside": change <= v}
+
+
+def judge_speed_case(s, name, d):
+    """Two pairs B/A of one case."""
+    legs = {n: read_leg(s, name, d / n) for n in ("A1", "B1", "A2", "B2")}
+    why = [f"{n}: {p}" for n, q in legs.items() if (p := speed_problem(s, q))]
+    out = {"case": name, "legs": {n: {k: q.get(k) for k in ("status", "why", "speed", "clock", "revision", "pci")} for n, q in legs.items()}}
+    done = all(q["status"] == "done" for q in legs.values())
+    if done:
+        # Both programs on one basis: an older one may lack the time of the step loop alone.
+        basis = "wall_time_s" if all("wall_time_s" in q["speed"]["psps_by_basis"] for q in legs.values()) else "elapsed_s"
+        v = {n: q["speed"]["psps_by_basis"][basis] for n, q in legs.items()}
+        out["basis"] = basis
+        if len({q["pci"] for q in legs.values()}) != 1:
+            why.append("the runs used different cards")
+        repeat = {q: abs(v[q + "2"] / v[q + "1"] - 1) for q in "AB"}
+        out["repeats_differ_by"] = repeat
+        for q, r in repeat.items():
+            if r > s["noise_limit"]:
+                why.append(f"the two runs of {q} differ by {100 * r:.1f} %, the limit is {100 * s['noise_limit']:g} %")
+        pairs = []
+        for k in "12":
+            a, b = legs["A" + k], legs["B" + k]
+            r = v["B" + k] / v["A" + k]
+            c = b["clock"]["mhz"] / a["clock"]["mhz"] if a["clock"] and b["clock"] else None
+            pairs.append({"pair": f"B{k}/A{k}", "ratio": r, "clock_ratio": c, "ratio_over_clock": r / c if c else None})
+        out["pairs"] = pairs
+        out["ratio"] = sum(p["ratio"] for p in pairs) / 2
+        out["psps"] = {q: (v[q + "1"] + v[q + "2"]) / 2 for q in "AB"}
+        out["memory_mib"] = {q: legs[q + "1"]["speed"]["peak_memory_mib"] for q in "AB"}
+        out["same"] = {p: same_run(d / p[:2], d / p[3:]) for p in ("A1-A2", "B1-B2", "A1-B1")}
+    out["word"], out["why"] = ("cannot be told", why) if why else ("told", [])
+    if done and s["cases"][name]["checks"]:
+        c, accepted = s["cases"][name], None
+        values = {}
+        for q in ("A1", "B1"):
+            try:
+                values[q] = figures(s, name, d / q, legs[q])
+            except (OSError, ValueError, KeyError, TypeError, IndexError) as e:
+                values[q] = {}
+                out["why"] = [*out["why"], f"{q}: the judge failed: {type(e).__name__} {e}"]
+        out["checks"] = {k: {"old": values["A1"].get(k), "new": values["B1"].get(k), "limit": q["limit"], "word": word(q["limit"], values["B1"].get(k), values["A1"].get(k), known_failure(s, name, k))}
+                         for k, q in c["checks"].items()}
+        out["tolerance"] = {k: tolerance(rule, values["A1"].get(k), values["B1"].get(k)) for k, rule in s["parity"]["tolerance"].get(name, {}).items()}
+    return out
+
+
+def speed_verdict(s, cases, same_program):
+    """The speed rule of M1-115, or for one program against itself the test of the measurement."""
+    told = [c for c in cases if c["word"] == "told"]
+    if len(told) < len(cases) or not cases:
+        return "cannot be told", [f"{c['case']}: {'; '.join(c['why'])}" for c in cases if c["word"] != "told"]
+    if same_program:
+        off = [f"{c['case']}: ratio {c['ratio']:.3f}" for c in told if abs(c["ratio"] - 1) > s["noise_limit"]]
+        return ("the measurement fails its own test" if off else "the measurement passes its own test"), off
+    slow = [f"{c['case']}: ratio {c['ratio']:.3f}" for c in told if c["ratio"] < s["speed_rule"]["loss_on_any_case"]]
+    fast = [f"{c['case']}: ratio {c['ratio']:.3f}" for c in told if min(p["ratio"] for p in c["pairs"]) >= s["speed_rule"]["gain_on_one_case"]]
+    if slow:
+        return "not kept: a case lost more than 2 %", slow
+    return ("kept: a case gained 5 % or more and none lost more than 2 %", fast) if fast else ("not kept: no case gained 5 %", [])
+
+
+# ---- tables
+
+def show(v):
+    if v is None:
+        return "-"
+    return ("yes" if v else "no") if isinstance(v, bool) else f"{v:.5g}" if isinstance(v, float) else str(v)
+
+
+def million(v):
+    return "-" if v is None else f"{v / 1e6:.3f}"
+
+
+def table(head, rows, left=1):
+    return "\n".join(["| " + " | ".join(head) + " |", "| " + " | ".join(["---"] * left + ["---:"] * (len(head) - left)) + " |",
+                      *("| " + " | ".join(str(x) for x in r) + " |" for r in rows)]) + "\n"
+
+
+def stage_table(named):
+    rows = []
+    for name, v in named:
+        if not v:
+            continue
+        if not v["stages"]:
+            rows.append([name, "no stages in the record of this program", "-", "-"])
+        for k, q in sorted(v["stages"].items(), key=lambda x: -(x[1]["seconds"] or 0.0)):
+            if q["seconds"] is None or q["seconds"] > 0:
+                rows.append([name, k + ("" if q["gpu"] else " (host)"), show(q["seconds"]), "-" if q["seconds"] is None else f"{100 * q['seconds'] / (v['loop_s'] + v['saving_s']):.1f} %"])
+        if v["not_covered_s"] is not None:
+            rows.append([name, "not covered by a GPU stage or io", show(v["not_covered_s"]), f"{100 * v['not_covered_s'] / (v['loop_s'] + v['saving_s']):.1f} %"])
+    return table(["case", "stage", "seconds", "of the step loop"], rows, 2)
+
+
+def judge_quick(s, out, meta, log):
+    accepted = accepted_record()
+    cases = [judge_case(s, n, out / n, accepted) for n in names(s, "quick")] + [judge_wall_read(s, log, meta["revision"]["binary"], accepted)]
+    for c in cases:
+        c["slices"] = slices(out / c["case"])
+    counts = {w: sum(q["word"] == w for c in cases for q in c["checks"].values()) for w in WORDS}
+    counts |= {c["case"]: c["word"] for c in cases if c["status"] != "done"}
+    good = all(c["word"] not in BAD for c in cases)
+    result = {"note": NOTE, "set": "quick", **meta, "accepted": accepted["revision"] if accepted else None, "nothing_new_is_wrong": good,
+              "words": {k: v for k, v in counts.items() if v}, "cases": cases}
+    if all(c["word"] not in BAD or all(q["why"] == "no accepted record yet" for q in c["checks"].values() if q["word"] in BAD) and c["checks"] for c in cases):
+        # For the reviewer of a merge, who alone moves the accepted record.
+        (out / "accepted_candidate.json").write_text(json.dumps({"note": NOTE, "set": "quick", "revision": meta["revision"]["binary"], "program_sha256": meta["sha256"]["binary"],
+            "scheme_sha256": s["scheme"]["sha256"], "card": s["device"], "cases": {c["case"]: {"values": {k: q["value"] for k, q in c["checks"].items()},
+            "psps": c["speed"]["psps"] if c["speed"] and not c["speed_unusable"] else None, "clock_mhz": (c.get("clock") or {}).get("mhz")} for c in cases}}, indent=1) + "\n")
+    rows = []
+    for c in cases:
+        speed = million(c["speed"]["psps"]) if c["speed"] and not c["speed_unusable"] else "-" if c["case"] == "wall_read" else "cannot be told"
+        ratio = show(c.get("speed_against_accepted"))
+        if not c["checks"]:
+            rows.append([f"`{c['case']}`", "-", "-", "-", "-", f"**{c['word']}**: {c['why']}", speed, ratio])
+        for k, (check, q) in enumerate(c["checks"].items()):
+            w = f"**{q['word']}**" if q["word"] in BAD else q["word"]
+            rows.append([f"`{c['case']}`" if k == 0 else "", check, f"{show(q['value'])} {q['unit']}".strip(), limit_text(q["limit"]), show(q["accepted"]),
+                         w + (f": {q['why']}" if q["why"] else ""), speed if k == 0 else "", ratio if k == 0 else ""])
+    run = [[f"`{c['case']}`", c["speed"]["steps"], c["speed"]["particles"], show(c["speed"]["loop_s"]), show(c["speed"]["saving_s"]), show(c["speed"]["peak_memory_mib"]),
+            show((c["clock"] or {}).get("mhz")), c["speed_unusable"] or "yes"] for c in cases if c["speed"]]
+    text = [f"# Small set, quick subset\n\n{NOTE}. Program `{meta['revision']['binary']}`, SHA-256 `{meta['sha256']['binary'][:16]}`.\n",
+            (f"Last accepted: `{accepted['revision']}`.\n" if accepted else "**There is no accepted record yet**, so nothing is compared with an accepted revision.\n"),
+            table(["case", "figure", "value", "limit", "last accepted", "word", "speed, million", "against accepted"], rows, 2),
+            "Speed: fluid-particle-steps per second over the step loop, time for saving states taken out. A ratio against the accepted record is an indication only: "
+            "it comes from another lease. `run.py speed` measures it.\n",
+            "## Runs\n", table(["case", "steps", "particles", "step loop [s]", "saving states [s]", "peak memory [MiB]", "mean clock [MHz]", "time usable"], run),
+            "## Stages\n", stage_table([(f"`{c['case']}`", c["speed"]) for c in cases])]
+    known = s["known_failures"]
+    text += ["## Known failures\n", table(["case", "figure", "limit", "last value", "item", "why"], [[f"`{k['case']}`", k["check"], limit_text(k["limit"]), k["last"], k["item"], k["why"]] for k in known], 6)]
+    text += [f"- `{c['case']}` runs with options of its own: {json.dumps(c['own_options']['options'])} ({c['own_options']['why']}).\n" for c in cases if c.get("own_options")]
+    return result, "\n".join(text), good
+
+
+def slices(d):
+    """2D pictures of the oil from the last state, by scripts/render_2d_slices.py. The ring has no saved state."""
+    states = sorted((d / "watch").glob("state_*.bin"))
+    if not states:
+        return None
+    t, _ = judges.m109().read_state(states[-1])
+    png = d / "slices.png"
+    r = subprocess.run([sys.executable, str(ROOT / "scripts/render_2d_slices.py"), "slice", "--run", str(d / "watch"), "--times", f"{t:.6f}", "--out", str(png)],
+                       capture_output=True, text=True)
+    return str(png) if r.returncode == 0 and png.exists() else f"failed: {r.stderr.strip()[-300:]}"
+
+
+def judge_speed(s, out, meta, log):
+    cases = [judge_speed_case(s, n, out / n) for n in names(s, "speed")]
+    same_program = meta["sha256"]["binary"] == meta["sha256"]["against"]
+    verdict, why = speed_verdict(s, cases, same_program)
+    by = {c["case"]: c for c in cases}
+    exact = {n: same_text(by[n]["same"]["A1-B1"]) if "same" in by[n] else "cannot be told" for n in s["parity"]["exact"]}
+    inside_all = [q["inside"] for c in cases for q in c.get("tolerance", {}).values()]
+    limits = [q["word"] for c in cases for q in c.get("checks", {}).values() if not (q["word"] == "cannot be told" and q["new"] is None)]
+    have_all = all("tolerance" in by[n] for n in s["parity"]["tolerance"])
+    tol = "cannot be told" if not have_all or None in inside_all else "inside" if all(inside_all) and not any(w in BAD for w in limits) else "outside"
+    result = {"note": NOTE, "set": "speed", **meta, "same_program": same_program, "speed": verdict, "why": why, "parity_exact": exact, "parity_within_tolerance": tol, "cases": cases}
+    good = verdict.startswith("the measurement passes" if same_program else "kept") and (not same_program or all(v == "identical" for v in exact.values()))
+    rows = [[f"`{c['case']}`", million((c.get("psps") or {}).get("A")), million((c.get("psps") or {}).get("B")), *([f"{p['ratio']:.3f}" for p in c["pairs"]] if "pairs" in c else ["-", "-"]),
+             *(["-"] if "pairs" not in c else [" / ".join("-" if p["ratio_over_clock"] is None else f"{p['ratio_over_clock']:.3f}" for p in c["pairs"])]),
+             *([f"{show(c['memory_mib']['A'])} / {show(c['memory_mib']['B'])}"] if "memory_mib" in c else ["-"]), f"{c['ratio']:.3f}" if c["word"] == "told" else "**cannot be told**: " + "; ".join(c["why"])] for c in cases]
+    parity = [[f"`{c['case']}`", *([same_text(c["same"][p]) for p in ("A1-A2", "B1-B2", "A1-B1")] if "same" in c else ["-"] * 3)] for c in cases]
+    tols = [[f"`{c['case']}`", k, show(q["old"]), show(q["new"]), show(q.get("change")), limit_text(q["rule"]), {True: "inside", False: "**outside**", None: "cannot be told"}[q["inside"]]] for c in cases for k, q in c.get("tolerance", {}).items()]
+    tols += [[f"`{c['case']}`", k, show(q["old"]), show(q["new"]), "-", limit_text(q["limit"]), "only in the quick subset" if q["new"] is None else q["word"]] for c in cases for k, q in c.get("checks", {}).items()]
+    text = [f"# Small set, speed\n\n{NOTE}. Old (A) `{meta['revision']['against']}`, new (B) `{meta['revision']['binary']}`" + (", **the same program**: this tests the measurement" if same_program else "") + ".\n",
+            f"**Speed: {verdict}.** {'; '.join(why)}\n", table(["case", "A, million", "B, million", "B1/A1", "B2/A2", "over clock ratio", "peak memory A / B [MiB]", "ratio"], rows),
+            f"Million fluid-particle-steps per second. Told only if the two runs of each program agree within {100 * s['noise_limit']:g} %.\n",
+            "## Parity\n", f"Byte for byte (records without times, memory, paths and revision; CSVs whole): {', '.join(f'`{k}` {v}' for k, v in exact.items())}. Within tolerance: **{tol}**.\n",
+            table(["case", "A1 and A2", "B1 and B2", "A1 and B1"], parity, 4), table(["case", "figure", "old", "new", "change", "rule", "word"], tols, 2),
+            "## Stages of B1\n", stage_table([(f"`{c['case']}`", c["legs"]["B1"]["speed"]) for c in cases])]
+    return result, "\n".join(text), good
+
+
+def judge_drift(s, out, meta, log):
+    """Same program, same liquid, particles in another order in memory: the sums run in another order, so only the rounding differs."""
+    rows, cases, good, quick = [], [], True, pathlib.Path(meta["quick"])
+    for n in s["parity"]["tolerance"]:
+        a, b = read_leg(s, n, quick / n), read_leg(s, n, out / n)
+        c = {"case": n, "status": {"quick": a["status"], "reordered": b["status"]}, "why": [q["why"] for q in (a, b) if q["why"]], "tolerance": {}, "figures": {}}
+        cases.append(c)
+        if a["status"] == b["status"] == "done":
+            va, vb = figures(s, n, quick / n, a), figures(s, n, out / n, b)
+            c["figures"] = {k: {"saved_order": va[k], "cell_order": vb.get(k)} for k in va}
+            c["tolerance"] = {k: tolerance(r, va.get(k), vb.get(k)) for k, r in s["parity"]["tolerance"][n].items()}
+        else:
+            rows.append([f"`{n}`", "-", "-", "-", "-", "-", "**cannot be told**: " + "; ".join(c["why"])])
+        ok = bool(c["tolerance"]) and all(q["inside"] for q in c["tolerance"].values())
+        good &= ok
+        for k, q in c["figures"].items():
+            t = c["tolerance"].get(k)
+            rows.append([f"`{n}`", k, show(q["saved_order"]), show(q["cell_order"]), show(t.get("change")) if t else "-", limit_text(t["rule"]) if t else "-",
+                         "-" if not t else {True: "inside", False: "**outside**", None: "cannot be told"}[t["inside"]]])
+    verdict = "every drift lies inside its tolerance" if good else "a tolerance must be set again, with the reason, before the first comparison" if all(c["tolerance"] for c in cases) else "cannot be told"
+    text = [f"# Small set, rounding drift\n\n{NOTE}. Program `{meta['revision']['binary']}`. One run per case, so this is one draw and no spread.\n", f"**{verdict}.**\n",
+            table(["case", "figure", "saved order", "cell order", "change", "tolerance", "word"], rows, 2)]
+    return {"note": NOTE, "set": "drift", **meta, "verdict": verdict, "cases": cases}, "\n".join(text), good
+
+
+def judge(out, log=None):
+    need((out / "run.json").is_file(), 2, f"{out} holds no run of this command")
+    s, meta = load_set(), json.loads((out / "run.json").read_text())
+    if meta["mode"] == "quick" and log is None:
+        log = out / "wall_read.log"
+        if not log.exists():
+            print("wall_read: host test, no card", flush=True)
+            wall_read(log)
+    with contextlib.redirect_stderr(io.StringIO()):
+        result, text, good = {"quick": judge_quick, "speed": judge_speed, "drift": judge_drift}[meta["mode"]](s, out, meta, log)
+    (out / "result.json").write_text(json.dumps(result, indent=1) + "\n")
+    (out / "table.md").write_text(text + "\n")
+    print(text)
+    return 0 if good else 1
+
+
+def repeat(a, b):
+    """Two quick folders of one program."""
+    s, bad, rows = load_set(), 0, []
+    meta = [json.loads((d / "run.json").read_text()) for d in (a, b)]
+    need(meta[0]["sha256"]["binary"] == meta[1]["sha256"]["binary"], 4, "the two folders come from different programs")
+    for n in names(s, "quick"):
+        legs = [read_leg(s, n, d / n) for d in (a, b)]
+        if any(q["status"] != "done" for q in legs):
+            rows.append([f"`{n}`", "cannot be told: " + "; ".join(f"{q['status']} {q['why']}" for q in legs), "-"])
+            bad += 1
+            continue
+        diff = same_run(a / n, b / n)
+        bad += bool(diff)
+        rows.append([f"`{n}`", same_text(diff), f"{legs[1]['speed']['psps'] / legs[0]['speed']['psps']:.3f}"])
+    print(table(["case", "apart from times", "speed, second over first"], rows, 2))
+    return 1 if bad else 0
+
+
+# ---- modes that use the card
+
+def plan(s, mode, programs, out, state):
+    """Every run of a mode in order: case, folder, program, start state, interval of the saved states."""
+    for n in names(s, mode):
+        c = s["cases"][n]
+        start = state if c.get("resume") else None
+        if mode == "quick":
+            yield n, out / n, programs["binary"], start, c.get("save_every_s")
+        else:                                                                                # speed: only the save before the last step, for the hash of the end
+            for leg in ("A1", "B1", "A2", "B2"):
+                yield n, out / n / leg, programs["against" if leg[0] == "A" else "binary"], start, 10 if c["block"] == "scene" else None
+
+
+def print_plan(s, o, out, state):
+    wanted = list(s["parity"]["tolerance"]) if o.mode == "drift" else names(s, o.mode)
+    print(f"# case files in {out / 'cases'}, every option of {s['scheme']['path']} written in")
+    for n in wanted:
+        print(f"#   {n}: {s['cases'][n]['file']}.json of {' '.join(s['cases'][n]['make'])}")
+    programs = {k: out / f"program_{k}" for k in (("against", "binary") if o.mode == "speed" else ("binary",))}
+    for k, p in programs.items():
+        print("cp", getattr(o, k), p)
+    legs = drift_legs(s, o.quick, programs["binary"], out, state) if o.mode == "drift" else plan(s, o.mode, programs, out, state)
+    total = 0
+    for n, d, program, start, save in legs:
+        if o.mode == "drift":
+            print(f"# cell order of {start['from']}")
+            print(*["python3", ROOT / REORDER, start["from"], start["to"]])
+            start = start["to"]
+        print(*[f"{' '.join(q)} > {p} &" for q, p in loggers("<card>", d)], sep="\n")
+        print(*command(s, n, program, out / "cases" / f"{n}.json", d, start, save), ">", d / "run.log", "2>&1")
+        total += s["cases"][n]["estimate_s"]
+    if o.mode == "quick":
+        print("# wall_read, no card\n" + f"python3 {HERE / 'run.py'} wall-read --out {out / 'wall_read.log'}")
+    print(f"# about {total / 60:.1f} min on the card (estimate: cases.json)")
+    return 0
+
+
+REORDER = "validation/runs/M1-115/order_test/reorder_state.py"
+
+
+def drift_legs(s, quick, program, out, state):
+    """The cases with a tolerance, from the same liquid in cell order: the 4 mm splash from its first saved state (5 ms), the mixed case from its start."""
+    for n in s["parity"]["tolerance"]:
+        c = s["cases"][n]
+        first = state if c.get("resume") else next(iter(sorted((quick / n / "states").glob("*.bin"))), quick / n / "states" / "<first saved state>")
+        yield n, out / n, program, {"from": first, "to": out / f"{n}_cell_order.bin"}, c.get("save_every_s")
+
+
+def run_mode(o):
+    s, out, state = load_set(), o.out.absolute(), (o.state or pathlib.Path(load_set()["state"]["path"])).absolute()
+    if o.dry_run:
+        return print_plan(s, o, out, state)
+    need(not os.path.lexists(out), 2, f"{out} exists; nothing is written over")
+    need(ROOT not in out.resolve().parents, 2, f"{out} lies in the repository; raw output stays outside git")
+    if o.mode == "drift":
+        need((o.quick / "run.json").is_file(), 2, f"{o.quick} is no folder of the quick subset")
+    check_state(s, state)
+    programs = {"binary": o.binary, **({"against": o.against} if o.mode == "speed" else {})}
+    for p in programs.values():
+        need(p.is_file() and os.access(p, os.X_OK), 4, f"{p} is no program")
+    card = check_card(s)
+    out.mkdir(parents=True)
+    wanted = list(s["parity"]["tolerance"]) if o.mode == "drift" else names(s, o.mode)
+    paths, meta = write_cases(s, wanted, out / "cases"), {"mode": o.mode, "card": card, "lease": os.environ["GQ_LEASE"], "sha256": {}, "revision": {}}
+    for k, p in programs.items():                                                            # a build during the runs must not change the program
+        shutil.copy(p, out / f"program_{k}")
+        programs[k] = out / f"program_{k}"
+        meta["sha256"][k], meta["revision"][k] = sha256(programs[k]), identify(programs[k], paths, s)
+    if o.mode == "drift":
+        meta["quick"] = str(o.quick.absolute())
+        was = json.loads((o.quick / "run.json").read_text())
+        need(was["sha256"]["binary"] == meta["sha256"]["binary"], 4, "the quick folder comes from another program")
+    meta["scheme_sha256"], meta["state_sha256"] = s["scheme"]["sha256"], s["state"]["sha256"]
+    (out / "run.json").write_text(json.dumps(meta, indent=1) + "\n")
+    if o.mode == "drift":
+        for n, d, program, start, save in drift_legs(s, o.quick.absolute(), programs["binary"], out, state):
+            if not start["from"].is_file():
+                print(f"{n}: not run, the quick subset left no state to start from", flush=True)
+                continue
+            subprocess.run([sys.executable, "-I", str(ROOT / REORDER), str(start["from"]), str(start["to"])], check=True)
+            run_leg(s, n, program, paths[n], d, card, start["to"], save)
+    else:
+        for n, d, program, start, save in plan(s, o.mode, programs, out, state):
+            run_leg(s, n, program, paths[n], d, card, start, save)
+    return 0 if o.judge_later else judge(out, getattr(o, "wall_read", None))
+
+
+def check(o):
+    """Before a lease: the state, the program, its case files and particle counts."""
+    s = load_set()
+    check_state(s, o.state or pathlib.Path(s["state"]["path"]))
+    with tempfile.TemporaryDirectory() as t:
+        paths = write_cases(s, [n for n, c in s["cases"].items() if "make" in c], pathlib.Path(t) / "cases")
+        revision = identify(o.binary, paths, s)
+    scenes = ", ".join(f"{n} {s['cases'][n]['particles']}" for n in paths if s["cases"][n]["block"] == "scene")
+    print(f"program {revision}; particles as in the set: {scenes}; ring_2mm has no host check; state {s['state']['sha256'][:8]} is the right one")
+    return 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="mode", required=True)
+    path = lambda p: pathlib.Path(p)
+    for m in ("quick", "speed", "drift", "full"):
+        q = sub.add_parser(m)
+        if m == "full":
+            q.add_argument("rest", nargs=argparse.REMAINDER)
+            continue
+        q.add_argument("--binary", type=path, required=True)
+        q.add_argument("--out", type=path, required=True)
+        q.add_argument("--state", type=path)
+        q.add_argument("--judge-later", action="store_true")
+        q.add_argument("--dry-run", action="store_true")
+        if m == "speed":
+            q.add_argument("--against", type=path, required=True)
+        if m == "drift":
+            q.add_argument("--quick", type=path, required=True)
+        if m == "quick":
+            q.add_argument("--wall-read", type=path)
+    q = sub.add_parser("judge")
+    q.add_argument("folder", type=path)
+    q.add_argument("--wall-read", type=path)
+    q = sub.add_parser("repeat")
+    q.add_argument("first", type=path)
+    q.add_argument("second", type=path)
+    q = sub.add_parser("check")
+    q.add_argument("--binary", type=path, required=True)
+    q.add_argument("--state", type=path)
+    q = sub.add_parser("wall-read")
+    q.add_argument("--out", type=path, required=True)
+    o = ap.parse_args(argv)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))                                  # so that run_leg ends what it started
+    try:
+        if o.mode == "full":
+            raise Refused(2, f"the full set is not built yet; missing cases: {', '.join(load_set()['later'])} (PROPOSAL.md, build plan)")
+        if o.mode == "judge":
+            return judge(o.folder.absolute(), o.wall_read)
+        if o.mode == "repeat":
+            return repeat(o.first, o.second)
+        if o.mode == "check":
+            return check(o)
+        if o.mode == "wall-read":
+            return wall_read(o.out)
+        return run_mode(o)
+    except Refused as e:
+        print(f"REFUSED: {e}", file=sys.stderr)
+        return e.code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
