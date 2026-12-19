@@ -315,7 +315,8 @@ fn run_scene(case_path: &std::path::Path, text: &str, case: scene::SceneCase, ou
     }
     let gpu = Gpu::new(device)?;
     let mem_free_at_start = gpu.ctx.mem_get_info()?.0;
-    let (result, pass) = scene::run_with(&gpu, &case, mem_free_at_start, frames.as_deref(), cont)?;
+    let (mut result, pass, times) = scene::run_timed(&gpu, &case, mem_free_at_start, frames.as_deref(), cont)?;
+    result["performance"].as_object_mut().ok_or("scene record without a performance block")?.extend(times);
     record["stage"] = json!("scene");
     record["particle_count"] = json!(result["initial_state"]["fluid_particles"].as_u64().unwrap_or(0) + result["initial_state"]["wall_particles"].as_u64().unwrap_or(0));
     record["device"] = json!({
