@@ -92,8 +92,9 @@ unset GQ_LEASE CUDA_VISIBLE_DEVICES                          # only gq may set t
 HOST=("$GQ" run -c cpu:8 -e 20m -n "M1-115 stage marks: build parent and head" -- bash "$SELF" --build "$OUT")
 LEASE=("$GQ" run -c gpu.a2000 -e 60m -n "M1-115 stage marks: GPU tests, parity with 1c380eb, stage profile" -- bash "$SELF" --inside "$OUT")
 ANALYSE=(python3 -I "$HERE/compare_stage_check.py" "$OUT")
-clone() {  # a clone has its own .git, so cargo does not build again in the lease (a worktree has none where build.rs looks)
-  do_ git clone -q --no-checkout "$REPO" "$OUT/build/$1" && do_ git -C "$OUT/build/$1" checkout -q --detach "$2" && do_ git -C "$OUT/build/$1" status --short || exit 1
+clone() {  # a clone has its own .git, so cargo does not build again in the lease (a worktree has none where build.rs looks). --no-local: copying
+  # the object files one by one fails when another worktree changes them meanwhile
+  do_ git clone -q --no-local --no-checkout "$REPO" "$OUT/build/$1" && do_ git -C "$OUT/build/$1" checkout -q --detach "$2" && do_ git -C "$OUT/build/$1" status --short || exit 1
 }
 [ $DRY = 0 ] || echo "# on the host, before the card is leased"
 do_ mkdir -p "$(dirname "$OUT")" && do_ mkdir "$OUT" "$OUT/build" || exit 2
