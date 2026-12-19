@@ -6,7 +6,7 @@ LLM-built (R26/A52 executor), not expert-reviewed. No GPU was used, and the solv
 
 **Yes. Storing the 14 numbers per node as IEEE half floats does not cost a read-accuracy limit.** The existing checks pass on the rounded maps with their limits unchanged (`0.02` in S, `0.10` of a full push in G). On the walls of the M1-035 and FZG C-PT cases the worst errors of the two formats agree to `0.00003` in S and `0.00018` in G. On this criterion the GPU part of step 4 is worth building.
 
-**A separate finding, not caused by half floats:** the `f32` map itself misses the S limit beside edges and corners, by up to `0.0236` against `0.02` (bold below). The existing checks do not show it, probably because they spread their places evenly and few lie near a corner. The half-precision map misses the limit at the same walls by the same amount. No limit was changed.
+**A separate finding, not caused by half floats:** the `f32` map itself misses the S limit beside edges and corners, by up to `0.0236` against `0.02`, and on the gears the limit in d of the existing test, by up to `0.231` against `0.2` (bold below). The existing checks do not show it, probably because they spread their places evenly and few lie near a corner. The half-precision map misses the same limits at the same walls, by the same amount to within the rounding. No limit was changed.
 
 ## Read accuracy
 
