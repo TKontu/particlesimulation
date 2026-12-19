@@ -337,6 +337,26 @@
    "splash_4mm": {"torque_nm": {"relative": 0.02}, "put_back_pct": {"points": 0.1}},
    "mixed_2mm": {"torque_nm": {"relative": 0.02}}
   },
+  "sums_in_any_order": {
+   "relative": 1e-12,
+   "figures": {
+    "*/wall_map_guard/totals/#/impulse_n_s/#": "vector",
+    "*/wall_map_guard/totals/#/moment_origin_nm_s/#": "vector",
+    "*/wall_map_guard/totals/#/energy_j": "itself",
+    "*/wall_map_guard/totals/#/moved_m": "itself",
+    "scene/body_loads/bodies/#/series/#/1/#": "vector",
+    "scene/body_loads/bodies/#/series/#/2": 3,
+    "scene/body_loads/bodies/#/series/#/3/#": "vector",
+    "scene/body_loads/moving_bodies_moment_about_global_origin_nm/#/#": "vector",
+    "scene/history/#/2/#": "vector",
+    "scene/history/#/3/#": "vector"
+   },
+   "key": "figures: path in the record (*: any block, #: any list position) and what the 1e-12 is relative to. vector: the largest component of that vector in that sample, over both runs. itself: the number. 3: the same as vector, for entry 3 of the same row",
+   "names": ["wall_map_guard.totals[]: impulse_n_s, moment_origin_nm_s, energy_j, moved_m", "scene.body_loads.bodies[].series[]: force_n, torque_about_axis_nm, moment_about_global_origin_nm",
+    "scene.body_loads.moving_bodies_moment_about_global_origin_nm[]", "scene.history[]: moving_bodies_force_n, housing_force_n"],
+   "why": "the card adds what the wall guard does with atomicAdd in no fixed order (kernels/wall_map.cu), in these sums and in the wall loads that contain the guard's force; one program run twice from one state, with the same last state bit for bit, differed in them by at most 3.9e-15 relative (order test of M1-115). The largest component sets the scale, because one that nearly cancels carries the rounding of the large terms",
+   "decided": "planner, 2026-12-19, before any run of the cell-order check"
+  },
   "source": "PROPOSAL.md, Parity for an M1-115 step"
  },
  "known_failures": [
