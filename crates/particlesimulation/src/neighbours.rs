@@ -15,6 +15,7 @@ use std::ffi::c_void;
 use cudarc::driver::{CudaFunction, CudaSlice, DevicePtr, DevicePtrMut, LaunchConfig, PushKernelArg};
 use cudarc::nvrtc::Ptx;
 
+use crate::timing::Stage;
 use crate::{DeviceParticles, Gpu, BLOCK_SIZE};
 
 pub const NEIGHBOURS_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/neighbours.ptx"));
@@ -325,7 +326,7 @@ impl NeighbourSearch {
         Ok(())
     }
 
-    /// [`NeighbourSearch::update`] with stage marks 1 (hash), 2 (sort), 3 (list) on `timers` (M1-007).
+    /// [`NeighbourSearch::update`] with the stage marks of the hash, the sort and the list on `timers` (M1-007).
     pub fn update_timed(&mut self, gpu: &Gpu, p: &DeviceParticles, mut timers: Option<&mut crate::timing::StepTimers>) -> Result<(), NeighbourError> {
         if p.count > self.capacity {
             return Err(NeighbourError::CapacityExceeded { count: p.count, capacity: self.capacity });
@@ -351,7 +352,7 @@ impl NeighbourSearch {
             b.arg(&mut self.cell_start).arg(&cells).arg(&empty);
             b.launch(cfg(cells))?;
         }
-        if let Some(t) = timers.as_deref_mut() { t.mark(&s, 1)?; }
+        if let Some(t) = timers.as_deref_mut() { t.mark(&s, Stage::NeighbourHash)?; }
         {
             let (kin, _a) = self.keys.device_ptr(&s);
             let (vin, _b) = self.vals.device_ptr(&s);
@@ -366,7 +367,7 @@ impl NeighbourSearch {
                     vin as *const u32, vout as *mut u32, n, self.end_bit, s.cu_stream() as *mut c_void)
             })?;
         }
-        if let Some(t) = timers.as_deref_mut() { t.mark(&s, 2)?; }
+        if let Some(t) = timers.as_deref_mut() { t.mark(&s, Stage::NeighbourSort)?; }
         if !self.defer_overflow_check { s.memset_zeros(&mut self.max_count)?; s.memset_zeros(&mut self.pool_state)?; }
         // The claim cursor restarts with every build; the demand of a failed build stays until check_overflow.
         if self.pool_entries.is_some() { s.memset_zeros(&mut self.pool_state.slice_mut(0..1))?; }
@@ -389,7 +390,7 @@ impl NeighbourSearch {
                 b.launch(LaunchConfig { grid_dim: (1, 1, 1), block_dim: (1, 1, 1), shared_mem_bytes: 0 })?;
             }
         }
-        if let Some(t) = timers.as_deref_mut() { t.mark(&s, 3)?; }
+        if let Some(t) = timers.as_deref_mut() { t.mark(&s, Stage::NeighbourList)?; }
         if self.defer_overflow_check { return Ok(()); }
         self.check_overflow(gpu)
     }
