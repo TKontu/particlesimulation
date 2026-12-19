@@ -3,7 +3,9 @@
 
 Reads canonical 2 mm splash validation summaries (M1-081, M1-085, M1-097, M1-100,
 M1-101, M1-108, M1-109) and numbered backlog items (backlog/items/M*.md + todo.md) to compute:
-  1. Project North Star: 2 mm splash gate clearance toward M1-035.
+  1. 2 mm splash gate clearance (M1-109), kept as the last accepted state of the scheme. It was the
+     North Star until the operator rulings small-cases-first and performance-first (2026-12-19); the new
+     measure (small cases passing, speed against the accepted revision) replaces it once M1-118 has a run.
   2. Backlog scope & burn-down: total added, burned down (done/closed/stopped),
      and remaining open items over project dates.
 
@@ -400,7 +402,7 @@ def render_figure(
     for ax in (ax1, ax2):
         ax.set_facecolor("#ffffff")
 
-    # --- Panel (a): North Star 2 mm Splash Gate Ratios (Value / Limit) ---
+    # --- Panel (a): 2 mm Splash Gate Ratios (Value / Limit), last accepted state ---
     by_key = {g["key"]: g for g in north_star["gates"]}
     plot_keys = [
         "bath_spread_pct",
@@ -515,7 +517,7 @@ def render_figure(
     ax1.set_xlim(0.0, 2.52)
     ax1.set_xlabel("Ratio to acceptance limit (value / limit; ≤ 1.0 passes)", fontsize=8.2, color="#1f2328")
     ax1.set_title(
-        f"(a) North Star: 2 mm Splash Gates ({north_star['m1_109_1s_passed']}/{north_star['total_gates']} pass at 1.0 s)",
+        f"(a) Last accepted: 2 mm Splash Gates ({north_star['m1_109_1s_passed']}/{north_star['total_gates']} pass at 1.0 s)",
         fontsize=9.1,
         fontweight="bold",
         color="#111827",
@@ -672,7 +674,7 @@ def render_figure(
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=(
-            "Compute North Star 2 mm splash gate clearance and backlog burn-down "
+            "Compute the last accepted 2 mm splash gate clearance and backlog burn-down "
             "metrics, and render review/progress_summary.png."
         )
     )
@@ -713,7 +715,7 @@ def main() -> int:
         print(json.dumps(payload, indent=2))
     else:
         print(
-            f"North Star: {north_star['m1_109_1s_passed']}/{north_star['total_gates']} "
+            f"2 mm splash gates: {north_star['m1_109_1s_passed']}/{north_star['total_gates']} "
             f"gates pass at 1.0 s (M1-109, up from {north_star['m1_108_1s_passed']}/{north_star['total_gates']} in M1-108 "
             f"and {north_star['m1_101_1s_passed']}/{north_star['total_gates']} in M1-101)"
         )
