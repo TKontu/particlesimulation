@@ -1,0 +1,1129 @@
+{
+ "note": "LLM-built (R26/A56), not expert-reviewed. Counted from states of one run (base_2mm) and from committed records; no GPU was used. A bound is not a gain",
+ "inputs": {
+  "base_2mm.state_0000432706.bin": "1045025430940fff7170913c59fd0ec67701932ccab95a6a9030e48bfb016b55",
+  "base_2mm.state_0000439999.bin": "d003dc9194e174e4f708683b40df479da46f65c2f9f020ffdba92bf3918b789a",
+  "base_2mm.json": "4811e00290cc7e3aed5d0351eef9067f075fa62a2d71ea46bb148cbf51d2bb93",
+  "look_base_2mm/frame_0.csv": "c4ddd12f600bb1ff6e8d3f30dd40c1524cdfd1d951d24d5aa37fe68fb93543d5",
+  "look_base_2mm/frame_1.csv": "58bff7a4f91811ee18b32834efb210238b732d4039d6c0eafbaf7247c44bf799",
+  "look_base_2mm/frame_2.csv": "ceff612e8bb2f27c685cf3a36cf2c64f70caefc6418ccd5ea2d4619fc71ef4f5",
+  "look_base_2mm/frame_3.csv": "88d45f32b75adf165d7b0d0e6e9e82b5d381f399f2a48091e5828bc559391caa",
+  "look_base_2mm/frame_4.csv": "860040d87bf3c59a3df0cfb03bf584fad4e4af95cf3c9f1a0764afdadf64e816",
+  "step2_base_2mm/frame_1.csv": "0483df39afa6dacdae049570750f13a3d64b76d18f5fb5af00f38559f93e534b",
+  "step2_base_2mm/frame_2.csv": "be69117f470759c02170d5072af8563fde4f7a048d14408a888fa0dac7a3943d",
+  "step2_base_2mm/frame_3.csv": "b1d351f34374f4c4c23bd681d00730aa863c790b6a0ced0d37d492404b08020e",
+  "step2_base_2mm/frame_4.csv": "30d7ac1271dcec2d2616facea2c07cafddd042c043eb716670176964ce34f336"
+ },
+ "dt_s": 6.818181818181818e-06,
+ "steps": {
+  "before": 432706,
+  "late": 439999
+ },
+ "pairs": {
+  "first_build_counted": 33750564,
+  "first_build_recorded": 33750564,
+  "at_3s_counted_f64": 31935800,
+  "at_3s_counted_f32": 31935810,
+  "largest_of_all_steps_recorded": 34489396,
+  "longest_at_3s": 122,
+  "longest_of_all_steps_recorded": 126,
+  "mean_at_3s": 93.117,
+  "pool_entries": 44040704
+ },
+ "speed_at_3s": {
+  "particles": 342965,
+  "quantile_0.5": 0.03,
+  "quantile_0.9": 0.213,
+  "quantile_0.99": 1.575,
+  "quantile_0.999": 5.764,
+  "quantile_0.9999": 7.513,
+  "largest": 8.411,
+  "largest_move_per_step_in_spacings": 0.02868,
+  "share_faster_than_half_the_largest": 0.0029186651699152975
+ },
+ "largest_speed": {
+  "3.0 s": 8.411,
+  "0.075 s": 5.165,
+  "0.15 s": 8.353,
+  "0.225 s": 8.652,
+  "0.3 s": 8.419,
+  "0.75 s": 8.802,
+  "1.5 s": 8.541,
+  "2.25 s": 9.017
+ },
+ "shift": {
+  "population": "the fastest 1 % at 3.0 s out of reach of every wall; liquid part of the shift only",
+  "particles": 1061,
+  "shift_over_drift_median": 0.01,
+  "shift_over_drift_99": 0.178,
+  "shift_over_drift_largest": 0.285
+ },
+ "list_reuse": {
+  "0.05": {
+   "steps_per_build": {
+    "3.0 s": 1,
+    "0.075 s": 2,
+    "0.15 s": 1,
+    "0.225 s": 1,
+    "0.3 s": 1,
+    "0.75 s": 1,
+    "1.5 s": 1,
+    "2.25 s": 1
+   },
+   "steps_per_build_at_3s_leaving_out_the_fastest": {
+    "0.01 %": 1,
+    "0.1 %": 2,
+    "1 %": 5
+   },
+   "steps_until_a_pair_is_missed_at_3s": {
+    "steps": 4.461,
+    "at_least": false
+   },
+   "pairs_missed_if_a_build_serves": {
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "6": 1,
+    "9": 10,
+    "12": 29,
+    "18": 131,
+    "24": 335,
+    "35": 894
+   },
+   "list": {
+    "mean": 97.8,
+    "longest": 129,
+    "times_longer": 1.051,
+    "above_256": 0,
+    "entries": 33556080,
+    "fits_the_pool_of_128_per_slot": true
+   },
+   "by_stage_share": {
+    "M1-096": {
+     "saved_at_most": 0.0,
+     "gain_at_most": 1.0,
+     "saved_with_dearer_build": 0.0,
+     "pair_share_break_even": 0.0
+    },
+    "M1-095": {
+     "saved_at_most": 0.0,
+     "gain_at_most": 1.0,
+     "saved_with_dearer_build": 0.0,
+     "pair_share_break_even": 0.0
+    }
+   },
+   "by_stage_share_leaving_out_1_percent": {
+    "M1-096": {
+     "saved_at_most": 0.1056,
+     "gain_at_most": 1.118,
+     "saved_with_dearer_build": 0.1043,
+     "pair_share_break_even": 2.055
+    },
+    "M1-095": {
+     "saved_at_most": 0.0434,
+     "gain_at_most": 1.045,
+     "saved_with_dearer_build": 0.0428,
+     "pair_share_break_even": 0.844
+    }
+   }
+  },
+  "0.1": {
+   "steps_per_build": {
+    "3.0 s": 2,
+    "0.075 s": 3,
+    "0.15 s": 2,
+    "0.225 s": 2,
+    "0.3 s": 2,
+    "0.75 s": 2,
+    "1.5 s": 2,
+    "2.25 s": 2
+   },
+   "steps_per_build_at_3s_leaving_out_the_fastest": {
+    "0.01 %": 2,
+    "0.1 %": 3,
+    "1 %": 10
+   },
+   "steps_until_a_pair_is_missed_at_3s": {
+    "steps": 4.461,
+    "at_least": false
+   },
+   "pairs_missed_if_a_build_serves": {
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "6": 1,
+    "9": 2,
+    "12": 5,
+    "18": 13,
+    "24": 66,
+    "35": 273
+   },
+   "list": {
+    "mean": 102.9,
+    "longest": 135,
+    "times_longer": 1.105,
+    "above_256": 0,
+    "entries": 35294366,
+    "fits_the_pool_of_128_per_slot": true
+   },
+   "by_stage_share": {
+    "M1-096": {
+     "saved_at_most": 0.066,
+     "gain_at_most": 1.071,
+     "saved_with_dearer_build": 0.0592,
+     "pair_share_break_even": 0.563
+    },
+    "M1-095": {
+     "saved_at_most": 0.0271,
+     "gain_at_most": 1.028,
+     "saved_with_dearer_build": 0.0243,
+     "pair_share_break_even": 0.231
+    }
+   },
+   "by_stage_share_leaving_out_1_percent": {
+    "M1-096": {
+     "saved_at_most": 0.1188,
+     "gain_at_most": 1.135,
+     "saved_with_dearer_build": 0.1174,
+     "pair_share_break_even": 1.117
+    },
+    "M1-095": {
+     "saved_at_most": 0.0488,
+     "gain_at_most": 1.051,
+     "saved_with_dearer_build": 0.0482,
+     "pair_share_break_even": 0.459
+    }
+   }
+  },
+  "0.2": {
+   "steps_per_build": {
+    "3.0 s": 4,
+    "0.075 s": 6,
+    "0.15 s": 4,
+    "0.225 s": 4,
+    "0.3 s": 4,
+    "0.75 s": 4,
+    "1.5 s": 4,
+    "2.25 s": 4
+   },
+   "steps_per_build_at_3s_leaving_out_the_fastest": {
+    "0.01 %": 4,
+    "0.1 %": 6,
+    "1 %": 19
+   },
+   "steps_until_a_pair_is_missed_at_3s": {
+    "steps": 18.175,
+    "at_least": false
+   },
+   "pairs_missed_if_a_build_serves": {
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "6": 0,
+    "9": 0,
+    "12": 0,
+    "18": 0,
+    "24": 11,
+    "35": 47
+   },
+   "list": {
+    "mean": 113.9,
+    "longest": 148,
+    "times_longer": 1.224,
+    "above_256": 0,
+    "entries": 39077934,
+    "fits_the_pool_of_128_per_slot": true
+   },
+   "by_stage_share": {
+    "M1-096": {
+     "saved_at_most": 0.099,
+     "gain_at_most": 1.11,
+     "saved_with_dearer_build": 0.092,
+     "pair_share_break_even": 0.411
+    },
+    "M1-095": {
+     "saved_at_most": 0.0406,
+     "gain_at_most": 1.042,
+     "saved_with_dearer_build": 0.0378,
+     "pair_share_break_even": 0.169
+    }
+   },
+   "by_stage_share_leaving_out_1_percent": {
+    "M1-096": {
+     "saved_at_most": 0.1251,
+     "gain_at_most": 1.143,
+     "saved_with_dearer_build": 0.1236,
+     "pair_share_break_even": 0.553
+    },
+    "M1-095": {
+     "saved_at_most": 0.0513,
+     "gain_at_most": 1.054,
+     "saved_with_dearer_build": 0.0507,
+     "pair_share_break_even": 0.227
+    }
+   }
+  },
+  "0.3": {
+   "steps_per_build": {
+    "3.0 s": 6,
+    "0.075 s": 9,
+    "0.15 s": 6,
+    "0.225 s": 6,
+    "0.3 s": 6,
+    "0.75 s": 5,
+    "1.5 s": 6,
+    "2.25 s": 5
+   },
+   "steps_per_build_at_3s_leaving_out_the_fastest": {
+    "0.01 %": 6,
+    "0.1 %": 8,
+    "1 %": 28
+   },
+   "steps_until_a_pair_is_missed_at_3s": {
+    "steps": 18.971,
+    "at_least": false
+   },
+   "pairs_missed_if_a_build_serves": {
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "6": 0,
+    "9": 0,
+    "12": 0,
+    "18": 0,
+    "24": 3,
+    "35": 16
+   },
+   "list": {
+    "mean": 125.8,
+    "longest": 163,
+    "times_longer": 1.351,
+    "above_256": 0,
+    "entries": 43133440,
+    "fits_the_pool_of_128_per_slot": true
+   },
+   "by_stage_share": {
+    "M1-096": {
+     "saved_at_most": 0.11,
+     "gain_at_most": 1.124,
+     "saved_with_dearer_build": 0.1027,
+     "pair_share_break_even": 0.293
+    },
+    "M1-095": {
+     "saved_at_most": 0.0452,
+     "gain_at_most": 1.047,
+     "saved_with_dearer_build": 0.0422,
+     "pair_share_break_even": 0.12
+    }
+   },
+   "by_stage_share_leaving_out_1_percent": {
+    "M1-096": {
+     "saved_at_most": 0.1273,
+     "gain_at_most": 1.146,
+     "saved_with_dearer_build": 0.1257,
+     "pair_share_break_even": 0.359
+    },
+    "M1-095": {
+     "saved_at_most": 0.0523,
+     "gain_at_most": 1.055,
+     "saved_with_dearer_build": 0.0516,
+     "pair_share_break_even": 0.147
+    }
+   }
+  },
+  "0.4": {
+   "steps_per_build": {
+    "3.0 s": 7,
+    "0.075 s": 12,
+    "0.15 s": 8,
+    "0.225 s": 7,
+    "0.3 s": 7,
+    "0.75 s": 7,
+    "1.5 s": 7,
+    "2.25 s": 7
+   },
+   "steps_per_build_at_3s_leaving_out_the_fastest": {
+    "0.01 %": 8,
+    "0.1 %": 11,
+    "1 %": 38
+   },
+   "steps_until_a_pair_is_missed_at_3s": {
+    "steps": 25.064,
+    "at_least": false
+   },
+   "pairs_missed_if_a_build_serves": {
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "6": 0,
+    "9": 0,
+    "12": 0,
+    "18": 0,
+    "24": 0,
+    "35": 5
+   },
+   "list": {
+    "mean": 138.0,
+    "longest": 178,
+    "times_longer": 1.482,
+    "above_256": 0,
+    "entries": 47318424,
+    "fits_the_pool_of_128_per_slot": false
+   },
+   "by_stage_share": {
+    "M1-096": {
+     "saved_at_most": 0.1131,
+     "gain_at_most": 1.128,
+     "saved_with_dearer_build": 0.1045,
+     "pair_share_break_even": 0.217
+    },
+    "M1-095": {
+     "saved_at_most": 0.0465,
+     "gain_at_most": 1.049,
+     "saved_with_dearer_build": 0.0429,
+     "pair_share_break_even": 0.089
+    }
+   },
+   "by_stage_share_leaving_out_1_percent": {
+    "M1-096": {
+     "saved_at_most": 0.1285,
+     "gain_at_most": 1.147,
+     "saved_with_dearer_build": 0.1269,
+     "pair_share_break_even": 0.264
+    },
+    "M1-095": {
+     "saved_at_most": 0.0528,
+     "gain_at_most": 1.056,
+     "saved_with_dearer_build": 0.0521,
+     "pair_share_break_even": 0.108
+    }
+   }
+  },
+  "0.5": {
+   "steps_per_build": {
+    "3.0 s": 9,
+    "0.075 s": 15,
+    "0.15 s": 9,
+    "0.225 s": 9,
+    "0.3 s": 9,
+    "0.75 s": 9,
+    "1.5 s": 9,
+    "2.25 s": 9
+   },
+   "steps_per_build_at_3s_leaving_out_the_fastest": {
+    "0.01 %": 10,
+    "0.1 %": 13,
+    "1 %": 47
+   },
+   "steps_until_a_pair_is_missed_at_3s": {
+    "steps": 25.064,
+    "at_least": false
+   },
+   "pairs_missed_if_a_build_serves": {
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "6": 0,
+    "9": 0,
+    "12": 0,
+    "18": 0,
+    "24": 0,
+    "35": 5
+   },
+   "list": {
+    "mean": 150.3,
+    "longest": 196,
+    "times_longer": 1.614,
+    "above_256": 0,
+    "entries": 51554290,
+    "fits_the_pool_of_128_per_slot": false
+   },
+   "by_stage_share": {
+    "M1-096": {
+     "saved_at_most": 0.1173,
+     "gain_at_most": 1.133,
+     "saved_with_dearer_build": 0.1087,
+     "pair_share_break_even": 0.177
+    },
+    "M1-095": {
+     "saved_at_most": 0.0482,
+     "gain_at_most": 1.051,
+     "saved_with_dearer_build": 0.0446,
+     "pair_share_break_even": 0.073
+    }
+   },
+   "by_stage_share_leaving_out_1_percent": {
+    "M1-096": {
+     "saved_at_most": 0.1292,
+     "gain_at_most": 1.148,
+     "saved_with_dearer_build": 0.1275,
+     "pair_share_break_even": 0.208
+    },
+    "M1-095": {
+     "saved_at_most": 0.053,
+     "gain_at_most": 1.056,
+     "saved_with_dearer_build": 0.0524,
+     "pair_share_break_even": 0.085
+    }
+   }
+  }
+ },
+ "pair_search_sees_until_steps": 34.874,
+ "walls": {
+  "0.0 s": {
+   "particles": 344068,
+   "bodies": {
+    "housing": {
+     "within_reach": 0.23071020844716741,
+     "within_reach_plus_one_map_cell": 0.30033598009695756,
+     "within_bounding_box": 1.0
+    },
+    "disk": {
+     "within_reach": 0.01246265273143681,
+     "within_reach_plus_one_map_cell": 0.018786983968285337,
+     "within_bounding_box": 0.055547159282467416
+    },
+    "collector_tank": {
+     "within_reach": 0.052594254624085936,
+     "within_reach_plus_one_map_cell": 0.07118360324121976,
+     "within_bounding_box": 0.058261738958577954
+    }
+   },
+   "reads_skipped_by_reach_test": 0.8698978108978458,
+   "reads_skipped_by_reach_test_at_most": 0.9014109613991033,
+   "reads_skipped_by_bounding_boxes": 0.6287303672529849,
+   "out_of_reach_of_every_wall": 0.7082785960914703
+  },
+  "0.075 s": {
+   "particles": 344068,
+   "bodies": {
+    "housing": {
+     "within_reach": 0.23029168652708185,
+     "within_reach_plus_one_map_cell": 0.299917458176872,
+     "within_bounding_box": 1.0
+    },
+    "disk": {
+     "within_reach": 0.014035016333980492,
+     "within_reach_plus_one_map_cell": 0.020463978050850415,
+     "within_bounding_box": 0.05354755455316972
+    },
+    "collector_tank": {
+     "within_reach": 0.05266982108187916,
+     "within_reach_plus_one_map_cell": 0.07117197763232849,
+     "within_bounding_box": 0.057157306113907715
+    }
+   },
+   "reads_skipped_by_reach_test": 0.8694821953799831,
+   "reads_skipped_by_reach_test_at_most": 0.9010011586856862,
+   "reads_skipped_by_bounding_boxes": 0.6297650464443076,
+   "out_of_reach_of_every_wall": 0.7067062324889266
+  },
+  "0.3 s": {
+   "particles": 343280,
+   "bodies": {
+    "housing": {
+     "within_reach": 0.23834187835003495,
+     "within_reach_plus_one_map_cell": 0.30468130971801444,
+     "within_bounding_box": 1.0
+    },
+    "disk": {
+     "within_reach": 0.013566185038452576,
+     "within_reach_plus_one_map_cell": 0.018859240270333255,
+     "within_bounding_box": 0.050069913773013286
+    },
+    "collector_tank": {
+     "within_reach": 0.0592431834071312,
+     "within_reach_plus_one_map_cell": 0.07732171987881613,
+     "within_bounding_box": 0.06792123048240503
+    }
+   },
+   "reads_skipped_by_reach_test": 0.8663792433776121,
+   "reads_skipped_by_reach_test_at_most": 0.8962829177347937,
+   "reads_skipped_by_bounding_boxes": 0.6273362852481938,
+   "out_of_reach_of_every_wall": 0.6928687951526451
+  },
+  "3.0 s": {
+   "particles": 342965,
+   "bodies": {
+    "housing": {
+     "within_reach": 0.23961920312568338,
+     "within_reach_plus_one_map_cell": 0.30143309084017317,
+     "within_bounding_box": 1.0
+    },
+    "disk": {
+     "within_reach": 0.013094630647442158,
+     "within_reach_plus_one_map_cell": 0.018733690026679108,
+     "within_bounding_box": 0.04698438616185325
+    },
+    "collector_tank": {
+     "within_reach": 0.057909699240447275,
+     "within_reach_plus_one_map_cell": 0.07522633504876591,
+     "within_bounding_box": 0.06900995728427099
+    }
+   },
+   "reads_skipped_by_reach_test": 0.8682022946947939,
+   "reads_skipped_by_reach_test_at_most": 0.896458822328809,
+   "reads_skipped_by_bounding_boxes": 0.6280018855179585,
+   "out_of_reach_of_every_wall": 0.6934760106716429
+  }
+ },
+ "map_work": {
+  "0.0 s": {
+   "today": {
+    "launches_per_step": 15,
+    "map_reads_per_particle_step": 15,
+    "state_bytes_read_before_any_test": 420
+   },
+   "one_launch_for_all_bodies_with_reach_test": {
+    "launches_per_step": 5,
+    "map_reads_per_particle_step": 1.952,
+    "state_bytes_read_before_any_test": 140
+   },
+   "also_one_read_per_position": {
+    "launches_per_step": 3,
+    "map_reads_per_particle_step": 1.171,
+    "state_bytes_read_before_any_test": 84
+   },
+   "map_bytes_per_particle_step_today": 3360,
+   "map_bytes_per_particle_step_with_reach_test": 437,
+   "note": "5 passes at 3 places of the particle: rates and density rate (start of the step), sums and shift projection (after the drift), guard (after the shift). Resets every 100 steps add 2 passes. Bytes are those used, not those moved"
+  },
+  "0.075 s": {
+   "today": {
+    "launches_per_step": 15,
+    "map_reads_per_particle_step": 15,
+    "state_bytes_read_before_any_test": 420
+   },
+   "one_launch_for_all_bodies_with_reach_test": {
+    "launches_per_step": 5,
+    "map_reads_per_particle_step": 1.958,
+    "state_bytes_read_before_any_test": 140
+   },
+   "also_one_read_per_position": {
+    "launches_per_step": 3,
+    "map_reads_per_particle_step": 1.175,
+    "state_bytes_read_before_any_test": 84
+   },
+   "map_bytes_per_particle_step_today": 3360,
+   "map_bytes_per_particle_step_with_reach_test": 439,
+   "note": "5 passes at 3 places of the particle: rates and density rate (start of the step), sums and shift projection (after the drift), guard (after the shift). Resets every 100 steps add 2 passes. Bytes are those used, not those moved"
+  },
+  "0.3 s": {
+   "today": {
+    "launches_per_step": 15,
+    "map_reads_per_particle_step": 15,
+    "state_bytes_read_before_any_test": 420
+   },
+   "one_launch_for_all_bodies_with_reach_test": {
+    "launches_per_step": 5,
+    "map_reads_per_particle_step": 2.004,
+    "state_bytes_read_before_any_test": 140
+   },
+   "also_one_read_per_position": {
+    "launches_per_step": 3,
+    "map_reads_per_particle_step": 1.203,
+    "state_bytes_read_before_any_test": 84
+   },
+   "map_bytes_per_particle_step_today": 3360,
+   "map_bytes_per_particle_step_with_reach_test": 449,
+   "note": "5 passes at 3 places of the particle: rates and density rate (start of the step), sums and shift projection (after the drift), guard (after the shift). Resets every 100 steps add 2 passes. Bytes are those used, not those moved"
+  },
+  "3.0 s": {
+   "today": {
+    "launches_per_step": 15,
+    "map_reads_per_particle_step": 15,
+    "state_bytes_read_before_any_test": 420
+   },
+   "one_launch_for_all_bodies_with_reach_test": {
+    "launches_per_step": 5,
+    "map_reads_per_particle_step": 1.977,
+    "state_bytes_read_before_any_test": 140
+   },
+   "also_one_read_per_position": {
+    "launches_per_step": 3,
+    "map_reads_per_particle_step": 1.186,
+    "state_bytes_read_before_any_test": 84
+   },
+   "map_bytes_per_particle_step_today": 3360,
+   "map_bytes_per_particle_step_with_reach_test": 443,
+   "note": "5 passes at 3 places of the particle: rates and density rate (start of the step), sums and shift projection (after the drift), guard (after the shift). Resets every 100 steps add 2 passes. Bytes are those used, not those moved"
+  }
+ },
+ "memory_order": {
+  "after_a_sort": {
+   "7293 steps before 3.0 s (saved states)": {
+    "steps": 7293,
+    "lines_at_sort": 1.673,
+    "lines_after": 2.074,
+    "lines_after_without_sort": 39.34,
+    "share_in_another_cell": 0.4317
+   },
+   "0.225 to 0.3 s (frames)": {
+    "steps": 11000,
+    "lines_at_sort": 1.591,
+    "lines_after": 2.019,
+    "lines_after_without_sort": 4.313,
+    "share_in_another_cell": 0.4233
+   },
+   "0.3 to 0.75 s (frames)": {
+    "steps": 66000,
+    "lines_at_sort": 1.579,
+    "lines_after": 6.355,
+    "lines_after_without_sort": 11.096,
+    "share_in_another_cell": 0.8588
+   },
+   "0.75 to 1.5 s (frames)": {
+    "steps": 110000,
+    "lines_at_sort": 1.59,
+    "lines_after": 11.65,
+    "lines_after_without_sort": 22.993,
+    "share_in_another_cell": 0.9438
+   },
+   "1.5 to 2.25 s (frames)": {
+    "steps": 110000,
+    "lines_at_sort": 1.609,
+    "lines_after": 11.152,
+    "lines_after_without_sort": 32.451,
+    "share_in_another_cell": 0.9275
+   },
+   "2.25 to 3.0 s (frames)": {
+    "steps": 110000,
+    "lines_at_sort": 1.642,
+    "lines_after": 12.11,
+    "lines_after_without_sort": 39.339,
+    "share_in_another_cell": 0.9172
+   }
+  },
+  "slots_reused_between_the_states": 864,
+  "steps_until_a_share_has_left_its_cell_straight_lines": {
+   "0.01": 56,
+   "0.1": 771,
+   "0.5": 9532
+  },
+  "us_per_step_per_1000_particles": {
+   "fresh": 263.9,
+   "mixed": 782.6,
+   "in_cell_order_by_the_line": 265.8
+  },
+  "line": {
+   "intervals": 8,
+   "slope": 15.72,
+   "intercept": 239.5,
+   "r_squared": 0.992,
+   "largest_residual_percent": 6.6
+  },
+  "sort": {
+   "100": {
+    "mean_loss_us_per_1000_particles": 0.043,
+    "sort_pays_below_steps": 194,
+    "sort_for_1_percent_of_the_step": 1.0
+   },
+   "1000": {
+    "mean_loss_us_per_1000_particles": 0.432,
+    "sort_pays_below_steps": 1943,
+    "sort_for_1_percent_of_the_step": 10.0
+   },
+   "7293": {
+    "mean_loss_us_per_1000_particles": 3.152,
+    "sort_pays_below_steps": 14093,
+    "sort_for_1_percent_of_the_step": 72.93
+   }
+  },
+  "gain_at_most": {
+   "mixed_back_to_fresh": 2.966,
+   "mixed_to_cell_order_by_the_line": 2.944,
+   "fresh_to_cell_order_by_the_line": 0.993
+  },
+  "median_distance_to_neighbours_at_3s_slots": {
+   "quantile_0.1": 5895,
+   "quantile_0.5": 22856,
+   "quantile_0.9": 116081
+  }
+ },
+ "stage_shares": {
+  "M1-096": {
+   "list_stages": 0.132,
+   "rates": 0.1593,
+   "integration": 0.6935,
+   "record": "validation/runs/M1-096/records/cli_ring_2mm_map_first_term_two_sided.json"
+  },
+  "M1-095": {
+   "list_stages": 0.0542,
+   "rates": 0.1248,
+   "integration": 0.5322,
+   "record": "validation/runs/M1-095/records/cli_ring_2mm_map_first_term.json"
+  }
+ },
+ "map_share_bounds": {
+  "reads_skipped": 0.868,
+  "gain_if_map_reading_is": {
+   "5 % of the step": {
+    "reach_test": 1.045,
+    "half_precision": 1.026,
+    "both": 1.049
+   },
+   "10 % of the step": {
+    "reach_test": 1.095,
+    "half_precision": 1.053,
+    "both": 1.103
+   },
+   "20 % of the step": {
+    "reach_test": 1.21,
+    "half_precision": 1.111,
+    "both": 1.23
+   },
+   "30 % of the step": {
+    "reach_test": 1.352,
+    "half_precision": 1.176,
+    "both": 1.389
+   },
+   "40 % of the step": {
+    "reach_test": 1.532,
+    "half_precision": 1.25,
+    "both": 1.597
+   }
+  },
+  "cap_if_all_of_rates_and_integration_were_map_reading": {
+   "M1-096": {
+    "reach_test": 3.852,
+    "half_precision": 1.743
+   },
+   "M1-095": {
+    "reach_test": 2.328,
+    "half_precision": 1.489
+   }
+  },
+  "map_share_needed_to_be_kept": {
+   "reach_test": 0.055,
+   "half_precision": 0.095
+  }
+ },
+ "half_precision": {
+  "map_bytes_today": 955916920,
+  "map_bytes_then": 477958460
+ },
+ "adaptive_step": {
+  "gain_at_most": 1.1,
+  "gain_at_most_with_the_speed_at_3s": 1.015
+ },
+ "if_order_is_not_the_cause": {
+  "share_of_the_mixed_step_to_save_for_the_proposed_target": 0.544,
+  "map_share_needed_with_reach_test": 0.626,
+  "map_share_needed_with_half_precision_too": 0.582
+ },
+ "rates": {
+  "fresh_0_to_0_3s": 3594867,
+  "fresh_0_to_0_075s": 3789314,
+  "mixed_2_25_to_3s": 1277792,
+  "mixed_base_1_5mm_2_25_to_2_3s": 1176747,
+  "size_penalty_1_5mm_against_2mm_fresh": 1.202,
+  "size_penalty_mixed": 1.086
+ },
+ "fzg_work": {
+  "OP-03 at 2.0 mm": {
+   "particles": 94351,
+   "steps_per_s": 34212,
+   "particle_steps": 3227949338,
+   "limit": "acoustic",
+   "adaptive_step_gain_at_most": 1.0
+  },
+  "OP-03 at 1.5 mm": {
+   "particles": 223648,
+   "steps_per_s": 45616,
+   "particle_steps": 10201913956,
+   "limit": "acoustic",
+   "adaptive_step_gain_at_most": 1.0
+  },
+  "OP-03 at 1.0 mm": {
+   "particles": 754811,
+   "steps_per_s": 68424,
+   "particle_steps": 51647189405,
+   "limit": "acoustic",
+   "adaptive_step_gain_at_most": 1.0
+  },
+  "OP-10 at 2.0 mm": {
+   "particles": 94351,
+   "steps_per_s": 173214,
+   "particle_steps": 16342979557,
+   "limit": "acoustic",
+   "adaptive_step_gain_at_most": 1.0
+  },
+  "OP-10 at 1.5 mm": {
+   "particles": 223648,
+   "steps_per_s": 230952,
+   "particle_steps": 51651886007,
+   "limit": "acoustic",
+   "adaptive_step_gain_at_most": 1.0
+  },
+  "OP-10 at 1.0 mm": {
+   "particles": 754811,
+   "steps_per_s": 346428,
+   "particle_steps": 261487672909,
+   "limit": "acoustic",
+   "adaptive_step_gain_at_most": 1.0
+  },
+  "OP-11 at 2.0 mm": {
+   "particles": 94351,
+   "steps_per_s": 259821,
+   "particle_steps": 24514469335,
+   "limit": "acoustic",
+   "adaptive_step_gain_at_most": 1.0
+  },
+  "OP-11 at 1.5 mm": {
+   "particles": 223648,
+   "steps_per_s": 346428,
+   "particle_steps": 77477829010,
+   "limit": "acoustic",
+   "adaptive_step_gain_at_most": 1.0
+  },
+  "OP-11 at 1.0 mm": {
+   "particles": 754811,
+   "steps_per_s": 519642,
+   "particle_steps": 392231509363,
+   "limit": "acoustic",
+   "adaptive_step_gain_at_most": 1.0
+  }
+ },
+ "targets": {
+  "looser": {
+   "rate": 2000000,
+   "us_per_step_per_1000_particles": 500.0,
+   "times_todays_mixed_rate": 1.57,
+   "share_of_the_slow_down_to_recover": 0.545,
+   "rate_taken_for_1_0_mm": 1663934,
+   "hours": {
+    "OP-03 at 2.0 mm": {
+     "for_1_s": 0.4,
+     "for_0_5_s": 0.2
+    },
+    "OP-03 at 1.5 mm": {
+     "for_1_s": 1.4,
+     "for_0_5_s": 0.7
+    },
+    "OP-03 at 1.0 mm": {
+     "for_1_s": 8.6,
+     "for_0_5_s": 4.3
+    },
+    "OP-10 at 2.0 mm": {
+     "for_1_s": 2.3,
+     "for_0_5_s": 1.1
+    },
+    "OP-10 at 1.5 mm": {
+     "for_1_s": 7.2,
+     "for_0_5_s": 3.6
+    },
+    "OP-10 at 1.0 mm": {
+     "for_1_s": 43.7,
+     "for_0_5_s": 21.8
+    },
+    "OP-11 at 2.0 mm": {
+     "for_1_s": 3.4,
+     "for_0_5_s": 1.7
+    },
+    "OP-11 at 1.5 mm": {
+     "for_1_s": 10.8,
+     "for_0_5_s": 5.4
+    },
+    "OP-11 at 1.0 mm": {
+     "for_1_s": 65.5,
+     "for_0_5_s": 32.7
+    }
+   },
+   "hours_op03_three_spacings_1s_and_op11_three_spacings_0_5s": 50.3,
+   "hours_the_same_without_1_0_mm": 8.9,
+   "minutes_for_2000_steps_of_the_measuring_case": 5.7
+  },
+  "proposed": {
+   "rate": 2800000,
+   "us_per_step_per_1000_particles": 357.1,
+   "times_todays_mixed_rate": 2.19,
+   "share_of_the_slow_down_to_recover": 0.82,
+   "rate_taken_for_1_0_mm": 2329508,
+   "hours": {
+    "OP-03 at 2.0 mm": {
+     "for_1_s": 0.3,
+     "for_0_5_s": 0.2
+    },
+    "OP-03 at 1.5 mm": {
+     "for_1_s": 1.0,
+     "for_0_5_s": 0.5
+    },
+    "OP-03 at 1.0 mm": {
+     "for_1_s": 6.2,
+     "for_0_5_s": 3.1
+    },
+    "OP-10 at 2.0 mm": {
+     "for_1_s": 1.6,
+     "for_0_5_s": 0.8
+    },
+    "OP-10 at 1.5 mm": {
+     "for_1_s": 5.1,
+     "for_0_5_s": 2.6
+    },
+    "OP-10 at 1.0 mm": {
+     "for_1_s": 31.2,
+     "for_0_5_s": 15.6
+    },
+    "OP-11 at 2.0 mm": {
+     "for_1_s": 2.4,
+     "for_0_5_s": 1.2
+    },
+    "OP-11 at 1.5 mm": {
+     "for_1_s": 7.7,
+     "for_0_5_s": 3.8
+    },
+    "OP-11 at 1.0 mm": {
+     "for_1_s": 46.8,
+     "for_0_5_s": 23.4
+    }
+   },
+   "hours_op03_three_spacings_1s_and_op11_three_spacings_0_5s": 35.9,
+   "hours_the_same_without_1_0_mm": 6.4,
+   "minutes_for_2000_steps_of_the_measuring_case": 4.1
+  },
+  "stricter": {
+   "rate": 3600000,
+   "us_per_step_per_1000_particles": 277.8,
+   "times_todays_mixed_rate": 2.82,
+   "share_of_the_slow_down_to_recover": 0.973,
+   "rate_taken_for_1_0_mm": 2995082,
+   "hours": {
+    "OP-03 at 2.0 mm": {
+     "for_1_s": 0.2,
+     "for_0_5_s": 0.1
+    },
+    "OP-03 at 1.5 mm": {
+     "for_1_s": 0.8,
+     "for_0_5_s": 0.4
+    },
+    "OP-03 at 1.0 mm": {
+     "for_1_s": 4.8,
+     "for_0_5_s": 2.4
+    },
+    "OP-10 at 2.0 mm": {
+     "for_1_s": 1.3,
+     "for_0_5_s": 0.6
+    },
+    "OP-10 at 1.5 mm": {
+     "for_1_s": 4.0,
+     "for_0_5_s": 2.0
+    },
+    "OP-10 at 1.0 mm": {
+     "for_1_s": 24.3,
+     "for_0_5_s": 12.1
+    },
+    "OP-11 at 2.0 mm": {
+     "for_1_s": 1.9,
+     "for_0_5_s": 0.9
+    },
+    "OP-11 at 1.5 mm": {
+     "for_1_s": 6.0,
+     "for_0_5_s": 3.0
+    },
+    "OP-11 at 1.0 mm": {
+     "for_1_s": 36.4,
+     "for_0_5_s": 18.2
+    }
+   },
+   "hours_op03_three_spacings_1s_and_op11_three_spacings_0_5s": 27.9,
+   "hours_the_same_without_1_0_mm": 5.0,
+   "minutes_for_2000_steps_of_the_measuring_case": 3.2
+  },
+  "today_mixed": {
+   "rate": 1277792,
+   "us_per_step_per_1000_particles": 782.6,
+   "times_todays_mixed_rate": 1.0,
+   "share_of_the_slow_down_to_recover": 0.0,
+   "rate_taken_for_1_0_mm": 1063081,
+   "hours": {
+    "OP-03 at 2.0 mm": {
+     "for_1_s": 0.7,
+     "for_0_5_s": 0.4
+    },
+    "OP-03 at 1.5 mm": {
+     "for_1_s": 2.2,
+     "for_0_5_s": 1.1
+    },
+    "OP-03 at 1.0 mm": {
+     "for_1_s": 13.5,
+     "for_0_5_s": 6.7
+    },
+    "OP-10 at 2.0 mm": {
+     "for_1_s": 3.6,
+     "for_0_5_s": 1.8
+    },
+    "OP-10 at 1.5 mm": {
+     "for_1_s": 11.2,
+     "for_0_5_s": 5.6
+    },
+    "OP-10 at 1.0 mm": {
+     "for_1_s": 68.3,
+     "for_0_5_s": 34.2
+    },
+    "OP-11 at 2.0 mm": {
+     "for_1_s": 5.3,
+     "for_0_5_s": 2.7
+    },
+    "OP-11 at 1.5 mm": {
+     "for_1_s": 16.8,
+     "for_0_5_s": 8.4
+    },
+    "OP-11 at 1.0 mm": {
+     "for_1_s": 102.5,
+     "for_0_5_s": 51.2
+    }
+   },
+   "hours_op03_three_spacings_1s_and_op11_three_spacings_0_5s": 78.7,
+   "hours_the_same_without_1_0_mm": 14.0,
+   "minutes_for_2000_steps_of_the_measuring_case": 8.9
+  },
+  "today_fresh": {
+   "rate": 3594867,
+   "us_per_step_per_1000_particles": 278.2,
+   "times_todays_mixed_rate": 2.81,
+   "share_of_the_slow_down_to_recover": 0.972,
+   "rate_taken_for_1_0_mm": 2990812,
+   "hours": {
+    "OP-03 at 2.0 mm": {
+     "for_1_s": 0.2,
+     "for_0_5_s": 0.1
+    },
+    "OP-03 at 1.5 mm": {
+     "for_1_s": 0.8,
+     "for_0_5_s": 0.4
+    },
+    "OP-03 at 1.0 mm": {
+     "for_1_s": 4.8,
+     "for_0_5_s": 2.4
+    },
+    "OP-10 at 2.0 mm": {
+     "for_1_s": 1.3,
+     "for_0_5_s": 0.6
+    },
+    "OP-10 at 1.5 mm": {
+     "for_1_s": 4.0,
+     "for_0_5_s": 2.0
+    },
+    "OP-10 at 1.0 mm": {
+     "for_1_s": 24.3,
+     "for_0_5_s": 12.1
+    },
+    "OP-11 at 2.0 mm": {
+     "for_1_s": 1.9,
+     "for_0_5_s": 0.9
+    },
+    "OP-11 at 1.5 mm": {
+     "for_1_s": 6.0,
+     "for_0_5_s": 3.0
+    },
+    "OP-11 at 1.0 mm": {
+     "for_1_s": 36.4,
+     "for_0_5_s": 18.2
+    }
+   },
+   "hours_op03_three_spacings_1s_and_op11_three_spacings_0_5s": 28.0,
+   "hours_the_same_without_1_0_mm": 5.0,
+   "minutes_for_2000_steps_of_the_measuring_case": 3.2
+  }
+ }
+}
