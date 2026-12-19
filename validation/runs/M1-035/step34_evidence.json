@@ -1,0 +1,741 @@
+{
+ "note": "LLM-built snapshot by step34_evidence.py; run time = scene.performance.elapsed_s, which goes on across a resume",
+ "taken_utc": "2026-12-19T06:24:45+00:00",
+ "legs": [
+  {
+   "run": "base_3mm",
+   "gpu": "00000000:06:1b.0",
+   "steps": 29334,
+   "still_running": false,
+   "points": [
+    {
+     "step": 0,
+     "elapsed_s": 0.0,
+     "source": "start"
+    },
+    {
+     "step": 7333,
+     "elapsed_s": 174.65963778253365,
+     "source": "file time of look_base_3mm/frame_1.csv"
+    },
+    {
+     "step": 14667,
+     "elapsed_s": 356.62149390931893,
+     "source": "file time of look_base_3mm/frame_2.csv"
+    },
+    {
+     "step": 22000,
+     "elapsed_s": 547.031436536272,
+     "source": "file time of look_base_3mm/frame_3.csv"
+    },
+    {
+     "step": 29334,
+     "elapsed_s": 745.777465198,
+     "source": "file time of look_base_3mm/frame_4.csv"
+    }
+   ]
+  },
+  {
+   "run": "base_3mm",
+   "gpu": "00000000:06:1b.0",
+   "steps": 293340,
+   "still_running": false,
+   "points": [
+    {
+     "step": 29334,
+     "elapsed_s": 745.777465198,
+     "source": "end of the leg before"
+    },
+    {
+     "step": 73335,
+     "elapsed_s": 2105.0570605972007,
+     "source": "file time of step2_base_3mm/frame_1.csv"
+    },
+    {
+     "step": 146670,
+     "elapsed_s": 4906.985505936404,
+     "source": "file time of step2_base_3mm/frame_2.csv"
+    },
+    {
+     "step": 220005,
+     "elapsed_s": 8092.013931153078,
+     "source": "file time of step2_base_3mm/frame_3.csv"
+    },
+    {
+     "step": 293340,
+     "elapsed_s": 11572.889243242998,
+     "source": "file time of step2_base_3mm/frame_4.csv"
+    }
+   ]
+  },
+  {
+   "run": "base_3mm",
+   "gpu": "00000000:09:0d.0",
+   "steps": 488900,
+   "still_running": false,
+   "points": [
+    {
+     "step": 293340,
+     "elapsed_s": 11572.889243242998,
+     "source": "end of the leg before"
+    },
+    {
+     "step": 366675,
+     "elapsed_s": 15414.482207645691,
+     "source": "file time of frames_base_3mm/frame_3.csv"
+    },
+    {
+     "step": 488900,
+     "elapsed_s": 22230.221296181,
+     "source": "file time of frames_base_3mm/frame_4.csv"
+    }
+   ]
+  },
+  {
+   "run": "base_2mm",
+   "gpu": "00000000:06:1b.0",
+   "steps": 44000,
+   "still_running": false,
+   "points": [
+    {
+     "step": 0,
+     "elapsed_s": 0.0,
+     "source": "start"
+    },
+    {
+     "step": 11000,
+     "elapsed_s": 998.6389705104784,
+     "source": "file time of look_base_2mm/frame_1.csv"
+    },
+    {
+     "step": 22000,
+     "elapsed_s": 2017.4053064746813,
+     "source": "file time of look_base_2mm/frame_2.csv"
+    },
+    {
+     "step": 33000,
+     "elapsed_s": 3081.0600904388384,
+     "source": "file time of look_base_2mm/frame_3.csv"
+    },
+    {
+     "step": 44000,
+     "elapsed_s": 4211.279504673,
+     "source": "file time of look_base_2mm/frame_4.csv"
+    }
+   ]
+  },
+  {
+   "run": "base_2mm",
+   "gpu": "00000000:09:0d.0",
+   "steps": 440000,
+   "still_running": false,
+   "points": [
+    {
+     "step": 44000,
+     "elapsed_s": 4211.279504673,
+     "source": "end of the leg before"
+    },
+    {
+     "step": 110000,
+     "elapsed_s": 12976.138092408728,
+     "source": "file time of step2_base_2mm/frame_1.csv"
+    },
+    {
+     "step": 220000,
+     "elapsed_s": 33205.8844295841,
+     "source": "file time of step2_base_2mm/frame_2.csv"
+    },
+    {
+     "step": 330000,
+     "elapsed_s": 59046.23262108381,
+     "source": "file time of step2_base_2mm/frame_3.csv"
+    },
+    {
+     "step": 440000,
+     "elapsed_s": 88667.528315435,
+     "source": "file time of step2_base_2mm/frame_4.csv"
+    }
+   ]
+  },
+  {
+   "run": "base_2mm",
+   "gpu": "00000000:09:0d.0",
+   "steps": 733334,
+   "still_running": true,
+   "points": [
+    {
+     "step": 440000,
+     "elapsed_s": 88667.528315435,
+     "source": "end of the leg before"
+    },
+    {
+     "step": 454708,
+     "elapsed_s": 92824.077929328,
+     "source": "run time in base_2mm.state_0000454708.bin"
+    },
+    {
+     "step": 462042,
+     "elapsed_s": 94914.048805244,
+     "source": "run time in base_2mm.state_0000462042.bin"
+    }
+   ]
+  },
+  {
+   "run": "base_1.5mm",
+   "gpu": "00000000:09:0d.0",
+   "steps": 58667,
+   "still_running": false,
+   "points": [
+    {
+     "step": 0,
+     "elapsed_s": 0.0,
+     "source": "start"
+    },
+    {
+     "step": 14666,
+     "elapsed_s": 3756.902324202074,
+     "source": "file time of look_base_1.5mm/frame_1.csv"
+    },
+    {
+     "step": 29333,
+     "elapsed_s": 7619.437673094286,
+     "source": "file time of look_base_1.5mm/frame_2.csv"
+    },
+    {
+     "step": 44000,
+     "elapsed_s": 11742.171365740312,
+     "source": "file time of look_base_1.5mm/frame_3.csv"
+    },
+    {
+     "step": 58667,
+     "elapsed_s": 16177.928619864,
+     "source": "file time of look_base_1.5mm/frame_4.csv"
+    }
+   ]
+  },
+  {
+   "run": "base_1.5mm",
+   "gpu": "00000000:06:1b.0",
+   "steps": 586670,
+   "still_running": true,
+   "points": [
+    {
+     "step": 58667,
+     "elapsed_s": 16177.928619864,
+     "source": "end of the leg before"
+    },
+    {
+     "step": 146667,
+     "elapsed_s": 48693.58412154013,
+     "source": "file time of step2_base_1.5mm/frame_1.csv"
+    },
+    {
+     "step": 293335,
+     "elapsed_s": 125314.6038590222,
+     "source": "file time of step2_base_1.5mm/frame_2.csv"
+    },
+    {
+     "step": 440002,
+     "elapsed_s": 218805.76821739966,
+     "source": "file time of step2_base_1.5mm/frame_3.csv"
+    },
+    {
+     "step": 440010,
+     "elapsed_s": 218812.1121155,
+     "source": "run time in base_1.5mm.state_0000440010.bin"
+    },
+    {
+     "step": 449788,
+     "elapsed_s": 225521.737934187,
+     "source": "run time in base_1.5mm.state_0000449788.bin"
+    }
+   ]
+  }
+ ],
+ "records": {
+  "3mm to 0.3 s": {
+   "run": "base_3mm",
+   "steps_done": 29334,
+   "particles": 98731,
+   "dt_s": 1.022704029453876e-05,
+   "peak_device_memory_mib": 418.0,
+   "neighbour_pool": {
+    "entries": 12637568,
+    "initial_build_demand": 9607234,
+    "longest_list": 124,
+    "max_demand_all_builds": 9607234,
+    "max_demand_per_particle": 97.30716796143055,
+    "max_demand_step_builds": 9607234,
+    "max_demand_step_builds_time_s": 0.0,
+    "max_used_at_guard_readbacks": 9607234
+   },
+   "wall_map_bytes": 332978800,
+   "wall_map_nodes": [
+    [
+     279,
+     193,
+     85
+    ],
+    [
+     125,
+     125,
+     35
+    ],
+    [
+     71,
+     193,
+     60
+    ]
+   ],
+   "guard_uses_per_step": 0.49362514488307085,
+   "saved_states": {
+    "bytes_per_file": 7971040,
+    "errors": [],
+    "every_s": 0.05,
+    "every_steps": 4889,
+    "kept": [
+     "base_3mm.state_0000024445.bin",
+     "base_3mm.state_0000029333.bin"
+    ],
+    "liquid_slots": 98731,
+    "seconds_per_save_max": 0.47225112,
+    "seconds_per_save_mean": 0.3469259241666667,
+    "written": 6
+   },
+   "collected": 55.0
+  },
+  "3mm to 3 s": {
+   "run": "base_3mm",
+   "steps_done": 293340,
+   "particles": 98731,
+   "dt_s": 1.022704029453876e-05,
+   "peak_device_memory_mib": 418.0,
+   "neighbour_pool": {
+    "entries": 12637568,
+    "initial_build_demand": 9607234,
+    "longest_list": 125,
+    "max_demand_all_builds": 9607234,
+    "max_demand_per_particle": 97.30716796143055,
+    "max_demand_step_builds": 9607234,
+    "max_demand_step_builds_time_s": 0.0,
+    "max_used_at_guard_readbacks": 9607234
+   },
+   "wall_map_bytes": 332978800,
+   "wall_map_nodes": [
+    [
+     279,
+     193,
+     85
+    ],
+    [
+     125,
+     125,
+     35
+    ],
+    [
+     71,
+     193,
+     60
+    ]
+   ],
+   "guard_uses_per_step": 2.96349628417536,
+   "saved_states": {
+    "bytes_per_file": 8594527,
+    "errors": [],
+    "every_s": 0.05,
+    "every_steps": 4889,
+    "kept": [
+     "base_3mm.state_0000288451.bin",
+     "base_3mm.state_0000293339.bin"
+    ],
+    "liquid_slots": 98731,
+    "seconds_per_save_max": 1.332948778,
+    "seconds_per_save_mean": 0.3568317511454546,
+    "written": 55
+   },
+   "collected": 4969.0
+  },
+  "3mm to 5 s": {
+   "run": "base_3mm",
+   "steps_done": 488900,
+   "particles": 98731,
+   "dt_s": 1.022704029453876e-05,
+   "peak_device_memory_mib": 418.0,
+   "neighbour_pool": {
+    "entries": 12637568,
+    "initial_build_demand": 9607234,
+    "longest_list": 127,
+    "max_demand_all_builds": 9607234,
+    "max_demand_per_particle": 97.30716796143055,
+    "max_demand_step_builds": 9607234,
+    "max_demand_step_builds_time_s": 0.0,
+    "max_used_at_guard_readbacks": 9607234
+   },
+   "wall_map_bytes": 332978800,
+   "wall_map_nodes": [
+    [
+     279,
+     193,
+     85
+    ],
+    [
+     125,
+     125,
+     35
+    ],
+    [
+     71,
+     193,
+     60
+    ]
+   ],
+   "guard_uses_per_step": 3.6930640212722436,
+   "saved_states": {
+    "bytes_per_file": 9056532,
+    "errors": [],
+    "every_s": 0.05,
+    "every_steps": 4889,
+    "kept": [
+     "base_3mm.state_0000484011.bin",
+     "base_3mm.state_0000488899.bin"
+    ],
+    "liquid_slots": 98731,
+    "seconds_per_save_max": 2.3995571350000002,
+    "seconds_per_save_mean": 0.4253269366585366,
+    "written": 41
+   },
+   "collected": 8032.0
+  },
+  "2mm to 0.3 s": {
+   "run": "base_2mm",
+   "steps_done": 44000,
+   "particles": 344068,
+   "dt_s": 6.818181818181818e-06,
+   "peak_device_memory_mib": 1218.0,
+   "neighbour_pool": {
+    "entries": 44040704,
+    "initial_build_demand": 33750564,
+    "longest_list": 124,
+    "max_demand_all_builds": 34489396,
+    "max_demand_per_particle": 100.24005719799574,
+    "max_demand_step_builds": 34489396,
+    "max_demand_step_builds_time_s": 0.005590909090909091,
+    "max_used_at_guard_readbacks": 34484378
+   },
+   "wall_map_bytes": 955916920,
+   "wall_map_nodes": [
+    [
+     409,
+     281,
+     119
+    ],
+    [
+     177,
+     177,
+     41
+    ],
+    [
+     95,
+     281,
+     79
+    ]
+   ],
+   "guard_uses_per_step": 7.63925,
+   "saved_states": {
+    "bytes_per_file": 27632511,
+    "errors": [],
+    "every_s": 0.05,
+    "every_steps": 7334,
+    "kept": [
+     "base_2mm.state_0000036670.bin",
+     "base_2mm.state_0000043999.bin"
+    ],
+    "liquid_slots": 344068,
+    "seconds_per_save_max": 0.593095496,
+    "seconds_per_save_mean": 0.5175910736666666,
+    "written": 6
+   },
+   "collected": 2516.0
+  },
+  "2mm to 3 s": {
+   "run": "base_2mm",
+   "steps_done": 440000,
+   "particles": 344068,
+   "dt_s": 6.818181818181818e-06,
+   "peak_device_memory_mib": 1218.0,
+   "neighbour_pool": {
+    "entries": 44040704,
+    "initial_build_demand": 33750564,
+    "longest_list": 126,
+    "max_demand_all_builds": 34489396,
+    "max_demand_per_particle": 100.24005719799574,
+    "max_demand_step_builds": 34489396,
+    "max_demand_step_builds_time_s": 0.005590909090909091,
+    "max_used_at_guard_readbacks": 34484378
+   },
+   "wall_map_bytes": 955916920,
+   "wall_map_nodes": [
+    [
+     409,
+     281,
+     119
+    ],
+    [
+     177,
+     177,
+     41
+    ],
+    [
+     95,
+     281,
+     79
+    ]
+   ],
+   "guard_uses_per_step": 13.594772727272728,
+   "saved_states": {
+    "bytes_per_file": 28567582,
+    "errors": [],
+    "every_s": 0.05,
+    "every_steps": 7334,
+    "kept": [
+     "base_2mm.state_0000432706.bin",
+     "base_2mm.state_0000439999.bin"
+    ],
+    "liquid_slots": 344068,
+    "seconds_per_save_max": 2.690254269,
+    "seconds_per_save_mean": 0.6674487089636364,
+    "written": 55
+   },
+   "collected": 40414.0
+  },
+  "1.5mm to 0.3 s": {
+   "run": "base_1.5mm",
+   "steps_done": 58667,
+   "particles": 807514,
+   "dt_s": 5.11360730904938e-06,
+   "peak_device_memory_mib": 2754.0,
+   "neighbour_pool": {
+    "entries": 103361792,
+    "initial_build_demand": 82064374,
+    "longest_list": 125,
+    "max_demand_all_builds": 82386394,
+    "max_demand_per_particle": 102.02472526792106,
+    "max_demand_step_builds": 82386394,
+    "max_demand_step_builds_time_s": 0.0030221419196481835,
+    "max_used_at_guard_readbacks": 82383918
+   },
+   "wall_map_bytes": 2162571936,
+   "wall_map_nodes": [
+    [
+     541,
+     371,
+     155
+    ],
+    [
+     233,
+     233,
+     51
+    ],
+    [
+     124,
+     371,
+     103
+    ]
+   ],
+   "guard_uses_per_step": 19.509434605485197,
+   "saved_states": {
+    "bytes_per_file": 64743137,
+    "errors": [],
+    "every_s": 0.05,
+    "every_steps": 9778,
+    "kept": [
+     "base_1.5mm.state_0000048890.bin",
+     "base_1.5mm.state_0000058666.bin"
+    ],
+    "liquid_slots": 807514,
+    "seconds_per_save_max": 1.6915916050000002,
+    "seconds_per_save_mean": 1.2561599096666667,
+    "written": 6
+   },
+   "collected": 2977.0
+  }
+ },
+ "nvidia_smi": [
+  {
+   "index": "2",
+   "clocks.sm": "1117 MHz",
+   "clocks.max.sm": "2100 MHz",
+   "clocks.mem": "5701 MHz",
+   "power.draw": "60.05 W",
+   "power.limit": "60.00 W",
+   "temperature.gpu": "72",
+   "clocks_event_reasons.active": "0x0000000000000004",
+   "clocks_event_reasons_counters.sw_power_cap": "206428740772 us",
+   "clocks_event_reasons_counters.sw_thermal_slowdown": "44466846 us",
+   "clocks_event_reasons_counters.hw_thermal_slowdown": "0 us"
+  },
+  {
+   "index": "4",
+   "clocks.sm": "1042 MHz",
+   "clocks.max.sm": "2100 MHz",
+   "clocks.mem": "5701 MHz",
+   "power.draw": "59.77 W",
+   "power.limit": "60.00 W",
+   "temperature.gpu": "77",
+   "clocks_event_reasons.active": "0x0000000000000004",
+   "clocks_event_reasons_counters.sw_power_cap": "114308089170 us",
+   "clocks_event_reasons_counters.sw_thermal_slowdown": "45085763 us",
+   "clocks_event_reasons_counters.hw_thermal_slowdown": "0 us"
+  }
+ ],
+ "usage_csv": {
+  "file": "gq_usage_72h_5min.csv",
+  "sha256": "2ea730d090411a289af1a3c577dc9cf38471dba17f5b5e853e5a426dc6cfc61a"
+ },
+ "cards": [
+  {
+   "run": "base_3mm",
+   "leg": 1,
+   "card": "gpu2",
+   "rows_5min": 2,
+   "load_percent_min": 96.63,
+   "memory_gb": [
+    0.51,
+    0.51
+   ],
+   "power_w": [
+    59.72,
+    59.78
+   ],
+   "core_c_max": 74.0,
+   "hotspot_c_max": 79.0,
+   "memory_c_max": 80.0
+  },
+  {
+   "run": "base_3mm",
+   "leg": 2,
+   "card": "gpu2",
+   "rows_5min": 35,
+   "load_percent_min": 96.97,
+   "memory_gb": [
+    0.51,
+    0.51
+   ],
+   "power_w": [
+    58.77,
+    59.76
+   ],
+   "core_c_max": 79.0,
+   "hotspot_c_max": 84.0,
+   "memory_c_max": 90.0
+  },
+  {
+   "run": "base_3mm",
+   "leg": 3,
+   "card": "gpu4",
+   "rows_5min": 34,
+   "load_percent_min": 96.67,
+   "memory_gb": [
+    0.51,
+    0.51
+   ],
+   "power_w": [
+    58.88,
+    59.71
+   ],
+   "core_c_max": 80.0,
+   "hotspot_c_max": 85.0,
+   "memory_c_max": 94.0
+  },
+  {
+   "run": "base_2mm",
+   "leg": 1,
+   "card": "gpu2",
+   "rows_5min": 13,
+   "load_percent_min": 99.87,
+   "memory_gb": [
+    1.29,
+    1.29
+   ],
+   "power_w": [
+    58.62,
+    58.99
+   ],
+   "core_c_max": 77.0,
+   "hotspot_c_max": 82.0,
+   "memory_c_max": 86.0
+  },
+  {
+   "run": "base_2mm",
+   "leg": 2,
+   "card": "gpu4",
+   "rows_5min": 280,
+   "load_percent_min": 96.5,
+   "memory_gb": [
+    1.29,
+    1.29
+   ],
+   "power_w": [
+    58.43,
+    59.9
+   ],
+   "core_c_max": 87.0,
+   "hotspot_c_max": 92.0,
+   "memory_c_max": 100.0
+  },
+  {
+   "run": "base_2mm",
+   "leg": 3,
+   "card": "gpu4",
+   "rows_5min": 24,
+   "load_percent_min": 99.83,
+   "memory_gb": [
+    1.29,
+    1.29
+   ],
+   "power_w": [
+    59.84,
+    59.92
+   ],
+   "core_c_max": 79.0,
+   "hotspot_c_max": 84.0,
+   "memory_c_max": 96.0
+  },
+  {
+   "run": "base_1.5mm",
+   "leg": 1,
+   "card": "gpu4",
+   "rows_5min": 53,
+   "load_percent_min": 96.67,
+   "memory_gb": [
+    2.79,
+    2.79
+   ],
+   "power_w": [
+    58.51,
+    59.76
+   ],
+   "core_c_max": 85.0,
+   "hotspot_c_max": 90.0,
+   "memory_c_max": 94.0
+  },
+  {
+   "run": "base_1.5mm",
+   "leg": 2,
+   "card": "gpu2",
+   "rows_5min": 718,
+   "load_percent_min": 96.13,
+   "memory_gb": [
+    2.79,
+    2.79
+   ],
+   "power_w": [
+    58.96,
+    60.02
+   ],
+   "core_c_max": 80.0,
+   "hotspot_c_max": 85.0,
+   "memory_c_max": 92.0
+  }
+ ]
+}
