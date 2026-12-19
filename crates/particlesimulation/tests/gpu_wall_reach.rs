@@ -119,7 +119,7 @@ fn gpu_reach_test_changes_nothing_at_tilted_bodies() {
     let bodies = [RotatingBody { origin_m: [0.04, 0.04, 0.04], axis: [0.1, 0.2, 1.0], omega_rad_s: 160.0, ramp_s: 0.001 },
                   RotatingBody { origin_m: [0.08, 0.04, 0.04], axis: [0.2, -0.3, 0.9], omega_rad_s: -56.0, ramp_s: 0.001 }];
     let u = |i: usize, k: usize| ([0.8191725134, 0.6710436067, 0.5497004779][k] * i as f64).fract();
-    // One place in four of a lattice, moved a little; not deeper in a body than half a spacing.
+    // One place in three of a lattice, moved a little; not deeper in a body than half a spacing.
     let mut x: Vec<[f64; 3]> = Vec::new();
     for (n, i) in (0..60 * 50 * 40).step_by(3).enumerate() {
         let p = [(i % 60) as f64, (i / 60 % 50) as f64, (i / 3000) as f64];

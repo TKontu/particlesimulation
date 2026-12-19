@@ -104,8 +104,9 @@ __device__ __forceinline__ void tensor_times(const R *t, R bx, R by, R bz, doubl
 }
 
 // The reach test (M1-115, opt-in wcsph.wall_map_reach_test; rule and proof: crates/particlesimulation/src/wall_map/reach.rs). One byte per block of 2^bshift
-// cells along each axis, the first and the last cell apart, says what the nodes of these cells hold. A kernel asks for its own bit at the place it would read; without the bit its result is the
-// same as if it had not run, so it ends before it reads the map. The kernels with _reach differ from those without by this test alone.
+// cells along each axis, the first and the last cell apart, says what the nodes of these cells hold. A kernel asks for its own bit at the place it would
+// read; without the bit its result is the same as if it had not run, so it ends before it reads the map. The kernels with _reach differ from those without
+// by this test alone.
 // The place is computed with the expressions of map_read and of the kernels that call map_distance, so both find the same cell.
 #define PS_REACH_FIELDS 1u  // some node has L > 0, or S or G other than 0
 #define PS_REACH_SLOPE 2u   // the distance is not the same at all nodes
