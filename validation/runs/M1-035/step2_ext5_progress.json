@@ -1,0 +1,113 @@
+{
+  "basis": "LLM-built (R26 planner), not expert-reviewed. One run, base_3mm, program built at 601d43c, zero solver changes. The word and every figure under verdict_py come from validation/runs/M1-035/verdict.py run on the one record.",
+  "frames": [
+    {
+      "file": "step2_base_3mm/frame_4.csv",
+      "particles": 98562,
+      "sha256": "0f2c483dde1eb99166d1328209802654d83ff2be1840afe803debdfa6fa0f6d2",
+      "shown_in_slab": 4693,
+      "time_s": 3.0
+    },
+    {
+      "file": "ext5/frames_base_3mm/frame_3.csv",
+      "particles": 98535,
+      "sha256": "57279e8e98a9afff7e1f4028dbbc3c746011df88010f2e622488a3f5109f5e1a",
+      "shown_in_slab": 4773,
+      "time_s": 3.75
+    },
+    {
+      "file": "ext5/frames_base_3mm/frame_4.csv",
+      "particles": 98571,
+      "sha256": "b00db1dbe8a1d312e1391b9cd080d18e73fc8cb2a01951012a4fcd09f901de85",
+      "shown_in_slab": 4635,
+      "time_s": 5.0
+    }
+  ],
+  "record": {
+    "file": "ext5/base_3mm.json",
+    "sha256": "828a6f6987b437b45b2065be7103550658395695218d8bafd3766009082b8cbf"
+  },
+  "verdict_py": {
+    "U_exp_mL_s": 14.2,
+    "always_said": "Two or three spacings this close do not prove an order. The oil layer on the disk is about 1.3 mm by the paper's own formula, so it is at most one particle thick at both spacings.",
+    "measured_mL_s": 177.5,
+    "reasons": [
+      "the 2 mm run is missing",
+      "the 1.5 mm run is missing"
+    ],
+    "run": {
+      "notes": [],
+      "reasons": [
+        "not steady over 3-5 s either"
+      ],
+      "record": "base_3mm.json",
+      "removed_and_collected": {
+        "steady_window": null,
+        "steady_window_note": "no steady window: see the reasons",
+        "whole_run": {
+          "collected_kg": 0.19192464,
+          "collected_kg_s": 0.038384928,
+          "from_s": 0.0,
+          "removed_kg": 0.0,
+          "removed_kg_s": 0.0,
+          "removed_over_collected": 0.0,
+          "to_s": 5.0
+        }
+      },
+      "role": "base",
+      "seen": {
+        "code_revision": "601d43c581636d61d298b5ad02f2703b785f1e0a",
+        "crossed_the_window_particles": 8032.0,
+        "end_s": 5.0,
+        "fastest_oil_m_s": 9.375044099952452,
+        "inside_at_end_particles": {
+          "collector_tank": 0,
+          "disk": 2
+        },
+        "inside_housing_walls_at_end": {
+          "deeper_than_spacing": 0,
+          "inside": 0,
+          "max_depth_m": 0.0
+        },
+        "precision": "f32",
+        "resumes": [
+          {
+            "at_s": 0.29998977295970547,
+            "end_before_s": 0.3,
+            "end_s": 3.0
+          },
+          {
+            "at_s": 2.999989772959706,
+            "end_before_s": 3.0,
+            "end_s": 5.0
+          }
+        ],
+        "speed_limit_m_s": 10.0
+      },
+      "spacing_mm": 3.0,
+      "status": "not steady",
+      "steadiness": [
+        {
+          "flow_drift_mL_s": 8.391599999999976,
+          "level_drift_mm": 2.4282793635618063,
+          "steady": false,
+          "window_s": [
+            1.0,
+            3.0
+          ]
+        },
+        {
+          "flow_drift_mL_s": 0.03239999999996712,
+          "level_drift_mm": 1.378382676745467,
+          "steady": false,
+          "window_s": [
+            3.0,
+            5.0
+          ]
+        }
+      ]
+    },
+    "verdict": "cannot be told"
+  },
+  "what": "Progress note for the review page: the 3 mm run of the M1-035 Step 2 extension at 5.0 s. Not the record of R26/A50."
+}
