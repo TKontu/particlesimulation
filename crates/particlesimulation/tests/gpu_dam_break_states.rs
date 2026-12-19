@@ -1,17 +1,32 @@
-//! Saved states and falling cubes of the dam-break driver (M1-118): need a CUDA device; built only with `--features gpu`.
-#![cfg(feature = "gpu")]
+//! Saved states and falling cubes of the dam-break driver (M1-118). The tests named gpu_* need a CUDA device and are built only with `--features gpu`;
+//! the one on the host checks that the program accepts their case, which compiling them does not show.
 use particlesimulation::dam_break::*;
+#[cfg(feature = "gpu")]
 use particlesimulation::*;
 
 /// A small bath with two cubes above it, 60 steps or so.
 fn small_fall(state_times_s: Vec<f64>) -> DamBreakCase {
     serde_json::from_value(serde_json::json!({
-        "tank_size_m": [0.1, 0.1], "column_m": [0.1, 0.02], "spacing_m": 0.004, "slab_layers": 8, "density_kg_m3": 885.0, "sound_speed_m_s": 50.0,
+        "tank_size_m": [0.1, 0.1], "column_m": [0.1, 0.02], "spacing_m": 0.004, "slab_layers": 10, "density_kg_m3": 885.0, "sound_speed_m_s": 50.0,
         "falling_cubes": {"origin_m": [0.02, 0.032], "count": [2, 1, 1], "edge_spacings": 4, "gap_spacings": 2, "velocity_m_s": [0.5, -1.0], "start_jitter_spacings": 0.02},
         "probes": [{"name": "floor", "x_m": 0.05, "y_m": 0.0}], "front_band_m": 0.01, "probe_interval_steps": 10, "state_times_s": state_times_s, "max_particles": 10000,
         "wcsph": {"end_time_s": 0.0016, "viscosity_pa_s": 0.1, "damping_time_s": 0.0, "hydrostatic_init": false, "exact_wall_map": true, "wall_velocity": "mirror"}})).unwrap()
 }
 
+#[test]
+fn case_of_the_gpu_tests_is_accepted() {
+    for times in [vec![], vec![0.0], TIMES.to_vec()] {
+        let case = small_fall(times);
+        let (d, st) = (case.derive().unwrap(), case.initial_state().unwrap());
+        assert_eq!((st.fluid.len(), st.velocities.len(), st.walls.len()), (25 * 5 * 10 + 2 * 64, 25 * 5 * 10 + 2 * 64, 0));
+        assert!(d.steps > 40 && d.steps < 100, "{} steps", d.steps);
+    }
+}
+
+/// The last one lies after the end of the run.
+const TIMES: [f64; 5] = [0.0, 0.0005, 0.00101, 0.0016, 0.5];
+
+#[cfg(feature = "gpu")]
 fn run_in(gpu: &Gpu, case: &DamBreakCase, name: &str) -> (serde_json::Value, std::path::PathBuf) {
     let dir = std::env::temp_dir().join(format!("particlesimulation_states_{}_{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -21,11 +36,11 @@ fn run_in(gpu: &Gpu, case: &DamBreakCase, name: &str) -> (serde_json::Value, std
 }
 
 /// The start on the device is the start of the case, and the states change nothing else of the run: same probe history, same record apart from times and memory.
+#[cfg(feature = "gpu")]
 #[test]
 fn gpu_states_are_written_and_change_nothing_else() {
     let gpu = Gpu::new(0).unwrap();
-    let times = vec![0.0, 0.0005, 0.00101, 0.0016, 0.5];
-    let case = small_fall(times.clone());
+    let (times, case) = (TIMES, small_fall(TIMES.to_vec()));
     let (d, st) = (case.derive().unwrap(), case.initial_state().unwrap());
     let (with, a) = run_in(&gpu, &case, "with");
     let (without, b) = run_in(&gpu, &small_fall(vec![]), "without");
@@ -56,6 +71,7 @@ fn gpu_states_are_written_and_change_nothing_else() {
 }
 
 /// States of two runs never mix: the folder of an earlier run is refused before the first step.
+#[cfg(feature = "gpu")]
 #[test]
 fn gpu_an_existing_folder_is_refused() {
     let gpu = Gpu::new(0).unwrap();
