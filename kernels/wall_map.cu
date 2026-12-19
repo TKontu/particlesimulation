@@ -103,6 +103,33 @@ __device__ __forceinline__ void tensor_times(const R *t, R bx, R by, R bz, doubl
     *cx = (R)r00 * p + (R)r01 * q + (R)r02 * s; *cy = (R)r10 * p + (R)r11 * q + (R)r12 * s; *cz = (R)r20 * p + (R)r21 * q + (R)r22 * s;
 }
 
+// The reach test (M1-115, opt-in wcsph.wall_map_reach_test; rule and proof: crates/particlesimulation/src/wall_map/reach.rs). One byte per block of 2^bshift
+// cells along each axis, the first and the last cell apart, says what the nodes of these cells hold. A kernel asks for its own bit at the place it would read; without the bit its result is the
+// same as if it had not run, so it ends before it reads the map. The kernels with _reach differ from those without by this test alone.
+// The place is computed with the expressions of map_read and of the kernels that call map_distance, so both find the same cell.
+#define PS_REACH_FIELDS 1u  // some node has L > 0, or S or G other than 0
+#define PS_REACH_SLOPE 2u   // the distance is not the same at all nodes
+#define PS_REACH_BEHIND 4u  // some node has a distance below 0
+#define PS_REACH_PARAMS const unsigned char *reach_bits, unsigned int bnx, unsigned int bny, unsigned int bnz, unsigned int bshift
+#define PS_REACH_ARGS reach_bits, bnx, bny, bnz, bshift
+
+// Block of cell i along an axis of n nodes and bn blocks (`block` in reach.rs).
+__device__ __forceinline__ size_t reach_block(unsigned int i, unsigned int n, unsigned int bn, unsigned int bshift) {
+    return i == 0u ? 0u : i + 2u >= n ? bn - 1u : 1u + ((i - 1u) >> bshift);
+}
+
+__device__ __forceinline__ bool nothing_to_read(const double *x, const double *y, const double *z, const unsigned int *removed, unsigned int n_fluid, PS_MAP_PARAMS, PS_REACH_PARAMS, unsigned int bit) {
+    const unsigned int p = blockIdx.x * blockDim.x + threadIdx.x;
+    if (p >= n_fluid || removed[p]) return true;
+    const double a = x[p] - ox, b = y[p] - oy, c = z[p] - oz;
+    unsigned int i, j, k;
+    double fx, fy, fz;
+    grid_place(ox + r00 * a + r10 * b + r20 * c, mx, step, nx, &i, &fx);
+    grid_place(oy + r01 * a + r11 * b + r21 * c, my, step, ny, &j, &fy);
+    grid_place(oz + r02 * a + r12 * b + r22 * c, mz, step, nz, &k, &fz);
+    return !(reach_bits[reach_block(i, nx, bnx, bshift) + (size_t)bnx * (reach_block(j, ny, bny, bshift) + (size_t)bny * reach_block(k, nz, bnz, bshift))] & bit);
+}
+
 __device__ __forceinline__ void body_record(unsigned int i, unsigned int group, const double *f, unsigned int cap, unsigned int *count, unsigned int *key, double *load) {
     unsigned int s = atomicAdd(count, 1u);
     if (s >= cap) return;  // the host grows the list and repeats the rates (Solver::launch_rates)
@@ -206,13 +233,23 @@ __device__ __forceinline__ void wall_map_rates_impl(PS_WALL_RATES_PARAMS) {
 
 extern "C" __global__ void ps_wall_map_rates(PS_WALL_RATES_PARAMS) { wall_map_rates_impl<double>(PS_WALL_RATES_ARGS); }
 extern "C" __global__ void ps_wall_map_rates_f32(PS_WALL_RATES_PARAMS) { wall_map_rates_impl<float>(PS_WALL_RATES_ARGS); }
+extern "C" __global__ void ps_wall_map_rates_reach(PS_WALL_RATES_PARAMS, PS_REACH_PARAMS) {
+    if (nothing_to_read(x, y, z, removed, n_fluid, PS_MAP_ARGS, PS_REACH_ARGS, PS_REACH_FIELDS)) return;
+    wall_map_rates_impl<double>(PS_WALL_RATES_ARGS);
+}
+extern "C" __global__ void ps_wall_map_rates_f32_reach(PS_WALL_RATES_PARAMS, PS_REACH_PARAMS) {
+    if (nothing_to_read(x, y, z, removed, n_fluid, PS_MAP_ARGS, PS_REACH_ARGS, PS_REACH_FIELDS)) return;
+    wall_map_rates_impl<float>(PS_WALL_RATES_ARGS);
+}
 
 // S (or direct GPU wall-fixed S_lat when use_lat != 0, M1-103/M1-107/M1-108) and G of all bodies at every particle, 4 rows of n_fluid, added body by body (the host clears them first):
 // for the kernel sum, the density reset and the shifting.
 // shape_kind: 0 = Box/Outside (3D wall-fixed Cartesian lattice, M1-107), 1 = Cylinder, 2 = OutsideCylinder (rotationally invariant local cylindrical lattice, M1-108).
-extern "C" __global__ void ps_wall_map_sums(const double *x, const double *y, const double *z, const unsigned int *removed, unsigned int n_fluid, PS_MAP_PARAMS, int use_lat,
-                                            double anc_x, double anc_y, double anc_z, double h, double alpha,
-                                            int shape_kind, double cyl_cx, double cyl_cy, double cyl_cz, double cyl_r, double cyl_hl, double *out) {
+#define PS_WALL_SUMS_PARAMS const double *x, const double *y, const double *z, const unsigned int *removed, unsigned int n_fluid, PS_MAP_PARAMS, int use_lat, \
+    double anc_x, double anc_y, double anc_z, double h, double alpha, \
+    int shape_kind, double cyl_cx, double cyl_cy, double cyl_cz, double cyl_r, double cyl_hl, double *out
+#define PS_WALL_SUMS_ARGS x, y, z, removed, n_fluid, PS_MAP_ARGS, use_lat, anc_x, anc_y, anc_z, h, alpha, shape_kind, cyl_cx, cyl_cy, cyl_cz, cyl_r, cyl_hl, out
+__device__ __forceinline__ void wall_map_sums_impl(PS_WALL_SUMS_PARAMS) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid || removed[i]) return;
     const WallAt<double> w = map_read<double, 7>(x[i], y[i], z[i], PS_MAP_ARGS);
@@ -319,10 +356,17 @@ extern "C" __global__ void ps_wall_map_sums(const double *x, const double *y, co
     const double v[4] = {s_lat, w.gx, w.gy, w.gz};
     for (int q = 0; q < 4; ++q) out[(size_t)q * n_fluid + i] += v[q];
 }
+extern "C" __global__ void ps_wall_map_sums(PS_WALL_SUMS_PARAMS) { wall_map_sums_impl(PS_WALL_SUMS_ARGS); }
+extern "C" __global__ void ps_wall_map_sums_reach(PS_WALL_SUMS_PARAMS, PS_REACH_PARAMS) {
+    if (nothing_to_read(x, y, z, removed, n_fluid, PS_MAP_ARGS, PS_REACH_ARGS, PS_REACH_FIELDS)) return;
+    wall_map_sums_impl(PS_WALL_SUMS_ARGS);
+}
 
 // G (3) and global-frame R T R^T (6: xx, xy, xz, yy, yz, zz) of all bodies at every particle, 9 rows of n_fluid,
 // added body by body (the host clears them first): wall part of Marrone free-surface detection with exact_wall_map (M1-096).
-extern "C" __global__ void ps_wall_map_surface_sums(const double *x, const double *y, const double *z, const unsigned int *removed, unsigned int n_fluid, PS_MAP_PARAMS, double *out) {
+#define PS_WALL_SURFACE_PARAMS const double *x, const double *y, const double *z, const unsigned int *removed, unsigned int n_fluid, PS_MAP_PARAMS, double *out
+#define PS_WALL_SURFACE_ARGS x, y, z, removed, n_fluid, PS_MAP_ARGS, out
+__device__ __forceinline__ void wall_map_surface_sums_impl(PS_WALL_SURFACE_PARAMS) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid || removed[i]) return;
     const WallAt<double> w = map_read<double, 13>(x[i], y[i], z[i], PS_MAP_ARGS);
@@ -341,6 +385,11 @@ extern "C" __global__ void ps_wall_map_surface_sums(const double *x, const doubl
         const int a = idx[q][0], b = idx[q][1];
         out[(size_t)(3 + q) * n_fluid + i] += RT[a][0] * R[b][0] + RT[a][1] * R[b][1] + RT[a][2] * R[b][2];
     }
+}
+extern "C" __global__ void ps_wall_map_surface_sums(PS_WALL_SURFACE_PARAMS) { wall_map_surface_sums_impl(PS_WALL_SURFACE_ARGS); }
+extern "C" __global__ void ps_wall_map_surface_sums_reach(PS_WALL_SURFACE_PARAMS, PS_REACH_PARAMS) {
+    if (nothing_to_read(x, y, z, removed, n_fluid, PS_MAP_ARGS, PS_REACH_ARGS, PS_REACH_FIELDS)) return;
+    wall_map_surface_sums_impl(PS_WALL_SURFACE_ARGS);
 }
 
 // The wall's share of the kernel sum over rest, S rho0/m / sigma0, added to the liquid's own (ps_kernel_sum without wall particles). reset = 1: also the
@@ -361,8 +410,10 @@ extern "C" __global__ void ps_wall_map_kernel_sum(const double *wall_sums, const
 // totals: 9 per wall group since the start: uses, impulse on the body (3), its moment about the global origin (3), energy given to the liquid, way moved.
 // now (6 per group): force and moment of this step, for the body's load. touched: uses per particle.
 #define PS_GUARD_MARGIN 1e-5
-extern "C" __global__ void ps_wall_map_guard(double *x, double *y, double *z, double *vx, double *vy, double *vz, const unsigned int *removed, unsigned int n_fluid, PS_MAP_PARAMS,
-                                             double wx, double wy, double wz, unsigned int group, double mass, double dt, double *totals, double *now, unsigned int *touched) {
+#define PS_WALL_GUARD_PARAMS double *x, double *y, double *z, double *vx, double *vy, double *vz, const unsigned int *removed, unsigned int n_fluid, PS_MAP_PARAMS, \
+    double wx, double wy, double wz, unsigned int group, double mass, double dt, double *totals, double *now, unsigned int *touched
+#define PS_WALL_GUARD_ARGS x, y, z, vx, vy, vz, removed, n_fluid, PS_MAP_ARGS, wx, wy, wz, group, mass, dt, totals, now, touched
+__device__ __forceinline__ void wall_map_guard_impl(PS_WALL_GUARD_PARAMS) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid || removed[i]) return;
     const double px = x[i] - ox, py = y[i] - oy, pz = z[i] - oz;
@@ -391,12 +442,18 @@ extern "C" __global__ void ps_wall_map_guard(double *x, double *y, double *z, do
     for (int q = 0; q < 6; ++q) atomicAdd(now + 6 * (size_t)group + q, f[1 + q] / dt);
     touched[i] += 1u;
 }
+extern "C" __global__ void ps_wall_map_guard(PS_WALL_GUARD_PARAMS) { wall_map_guard_impl(PS_WALL_GUARD_ARGS); }
+extern "C" __global__ void ps_wall_map_guard_reach(PS_WALL_GUARD_PARAMS, PS_REACH_PARAMS) {
+    if (nothing_to_read(x, y, z, removed, n_fluid, PS_MAP_ARGS, PS_REACH_ARGS, PS_REACH_BEHIND)) return;
+    wall_map_guard_impl(PS_WALL_GUARD_ARGS);
+}
 
 // Exact-normal wall-tangent shift projection (M1-103, opt-in wcsph.shift_wall_tangent_exact_normal):
 // per-body projection after ps_particle_shift_map (wall_mode = 0) and before ps_density_follows_shift / ps_apply_shift.
 // Wherever d_map < reach_dp (2h / dp) and |grad d_map| > 1e-12, remove the shift component along n = R * grad d_map / |grad d_map|.
-extern "C" __global__ void ps_wall_map_project_shift(const double *x, const double *y, const double *z, const unsigned int *removed, unsigned int n_fluid,
-                                                     PS_MAP_PARAMS, double reach_dp, double *sx, double *sy, double *sz) {
+#define PS_WALL_SHIFT_PARAMS const double *x, const double *y, const double *z, const unsigned int *removed, unsigned int n_fluid, PS_MAP_PARAMS, double reach_dp, double *sx, double *sy, double *sz
+#define PS_WALL_SHIFT_ARGS x, y, z, removed, n_fluid, PS_MAP_ARGS, reach_dp, sx, sy, sz
+__device__ __forceinline__ void wall_map_project_shift_impl(PS_WALL_SHIFT_PARAMS) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid || removed[i]) return;
     const double px = x[i] - ox, py = y[i] - oy, pz = z[i] - oz;
@@ -414,4 +471,9 @@ extern "C" __global__ void ps_wall_map_project_shift(const double *x, const doub
     sx[i] -= dn * nx_g;
     sy[i] -= dn * ny_g;
     sz[i] -= dn * nz_g;
+}
+extern "C" __global__ void ps_wall_map_project_shift(PS_WALL_SHIFT_PARAMS) { wall_map_project_shift_impl(PS_WALL_SHIFT_ARGS); }
+extern "C" __global__ void ps_wall_map_project_shift_reach(PS_WALL_SHIFT_PARAMS, PS_REACH_PARAMS) {
+    if (nothing_to_read(x, y, z, removed, n_fluid, PS_MAP_ARGS, PS_REACH_ARGS, PS_REACH_SLOPE)) return;
+    wall_map_project_shift_impl(PS_WALL_SHIFT_ARGS);
 }
