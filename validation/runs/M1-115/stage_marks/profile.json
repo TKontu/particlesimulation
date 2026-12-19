@@ -1,0 +1,523 @@
+{
+ "note": "time per stage from the solver's own CUDA events; LLM-built",
+ "runs": {
+  "ring_2mm/head": {
+   "revision": "f35e427877d8e3f56557cf25763f6c689e49c08f",
+   "card": "00000000:09:0d.0",
+   "fluid_particles": 26688,
+   "steps": 4049,
+   "wall_time_s": 31.62977049,
+   "fluid_particle_steps_per_second": 3416392.5417721234,
+   "ms_per_step": 7.811748700913806,
+   "uncovered_fraction_of_wall": 0.07786431877709321,
+   "timed_gpu_steps": 4049,
+   "stages": {
+    "collector": {
+     "ms_per_step": 0.0017049622078336246,
+     "fraction_of_wall": 0.0002182561514855414,
+     "runs": 4049,
+     "timed_runs": 4049,
+     "ms_per_run": 0.0017049622078336246
+    },
+    "density_reset": {
+     "ms_per_step": 0.034725856062629304,
+     "fraction_of_wall": 0.004445337067559167,
+     "runs": 41,
+     "timed_runs": 41,
+     "ms_per_run": 3.429390029209416
+    },
+    "fluid_rates": {
+     "ms_per_step": 1.3781353315326073,
+     "fraction_of_wall": 0.1764182879271827,
+     "runs": 4049,
+     "timed_runs": 4049,
+     "ms_per_run": 1.3781353315326073
+    },
+    "integrate": {
+     "ms_per_step": 0.02812126664563031,
+     "fraction_of_wall": 0.0035998683165960944,
+     "runs": 4049,
+     "timed_runs": 4049,
+     "ms_per_run": 0.02812126664563031
+    },
+    "map_guard": {
+     "ms_per_step": 0.11061979570258368,
+     "fraction_of_wall": 0.014160695631394741,
+     "runs": 4049,
+     "timed_runs": 4049,
+     "ms_per_run": 0.11061979570258368
+    },
+    "map_rates": {
+     "ms_per_step": 0.16844028682179085,
+     "fraction_of_wall": 0.02156243029196356,
+     "runs": 4049,
+     "timed_runs": 4049,
+     "ms_per_run": 0.16844028682179085
+    },
+    "map_sums": {
+     "ms_per_step": 0.10329475732431438,
+     "fraction_of_wall": 0.01322300054432513,
+     "runs": 4049,
+     "timed_runs": 4049,
+     "ms_per_run": 0.10329475732431438
+    },
+    "neighbour_hash": {
+     "ms_per_step": 0.04571950364748426,
+     "fraction_of_wall": 0.005852659295368278,
+     "runs": 4049,
+     "timed_runs": 4049,
+     "ms_per_run": 0.04571950364748426
+    },
+    "neighbour_list": {
+     "ms_per_step": 1.311874774127102,
+     "fraction_of_wall": 0.16793612088080112,
+     "runs": 4049,
+     "timed_runs": 4049,
+     "ms_per_run": 1.311874774127102
+    },
+    "neighbour_sort": {
+     "ms_per_step": 0.06696182977482695,
+     "fraction_of_wall": 0.00857193854264588,
+     "runs": 4049,
+     "timed_runs": 4049,
+     "ms_per_run": 0.06696182977482695
+    },
+    "rate_inputs": {
+     "ms_per_step": 0.0026564109678812384,
+     "fraction_of_wall": 0.00034005330555122646,
+     "runs": 4049,
+     "timed_runs": 4049,
+     "ms_per_run": 0.0026564109678812384
+    },
+    "shift": {
+     "ms_per_step": 3.8469321205183884,
+     "fraction_of_wall": 0.4924546689614299,
+     "runs": 4049,
+     "timed_runs": 4049,
+     "ms_per_run": 3.8469321205183884
+    },
+    "shift_projection": {
+     "ms_per_step": 0.09990153280628496,
+     "fraction_of_wall": 0.012788626033835246,
+     "runs": 4049,
+     "timed_runs": 4049,
+     "ms_per_run": 0.09990153280628496
+    },
+    "wall_kinematics": {
+     "ms_per_step": 0.004403781719952242,
+     "fraction_of_wall": 0.0005637382727681825,
+     "runs": 4049,
+     "timed_runs": 4049,
+     "ms_per_run": 0.004403781719952242
+    }
+   },
+   "former_stages_ms_per_step": {
+    "integration": 4.188869472997202,
+    "rates": 1.5839578853849086
+   },
+   "host_s": {
+    "guard_readback": 29.885071677,
+    "io": 0.4926178840000011
+   }
+  },
+  "splash_4mm/head": {
+   "revision": "f35e427877d8e3f56557cf25763f6c689e49c08f",
+   "card": "00000000:09:0d.0",
+   "fluid_particles": 41510,
+   "steps": 11000,
+   "wall_time_s": 122.900568538,
+   "fluid_particle_steps_per_second": 3715279.80245933,
+   "ms_per_step": 11.172778958,
+   "uncovered_fraction_of_wall": -0.03324521802747471,
+   "timed_gpu_steps": 330,
+   "stages": {
+    "collector": {
+     "ms_per_step": 0.05224572073555354,
+     "fraction_of_wall": 0.00467616167221712,
+     "runs": 11000,
+     "timed_runs": 330,
+     "ms_per_run": 0.05224572073555354
+    },
+    "density_reset": {
+     "ms_per_step": 0.14989509218389338,
+     "fraction_of_wall": 0.013416097530199915,
+     "runs": 110,
+     "timed_runs": 110,
+     "ms_per_run": 14.989509218389339
+    },
+    "fluid_rates": {
+     "ms_per_step": 2.0186529994010924,
+     "fraction_of_wall": 0.18067599896046313,
+     "runs": 11000,
+     "timed_runs": 330,
+     "ms_per_run": 2.0186529994010924
+    },
+    "integrate": {
+     "ms_per_step": 0.05809415765106678,
+     "fraction_of_wall": 0.005199615768776115,
+     "runs": 11000,
+     "timed_runs": 330,
+     "ms_per_run": 0.05809415765106678
+    },
+    "kick": {
+     "ms_per_step": 0.04301488493766749,
+     "fraction_of_wall": 0.0038499718914485202,
+     "runs": 11000,
+     "timed_runs": 330,
+     "ms_per_run": 0.04301488493766749
+    },
+    "map_guard": {
+     "ms_per_step": 0.3940198769172032,
+     "fraction_of_wall": 0.035266058551626026,
+     "runs": 11000,
+     "timed_runs": 330,
+     "ms_per_run": 0.39401987691720325
+    },
+    "map_rates": {
+     "ms_per_step": 0.7028582791487376,
+     "fraction_of_wall": 0.06290809849464289,
+     "runs": 11000,
+     "timed_runs": 330,
+     "ms_per_run": 0.7028582791487376
+    },
+    "map_sums": {
+     "ms_per_step": 0.3836504239024538,
+     "fraction_of_wall": 0.034337958832323455,
+     "runs": 11000,
+     "timed_runs": 330,
+     "ms_per_run": 0.3836504239024538
+    },
+    "neighbour_hash": {
+     "ms_per_step": 0.03592814572832801,
+     "fraction_of_wall": 0.0032156857182431345,
+     "runs": 11000,
+     "timed_runs": 330,
+     "ms_per_run": 0.03592814572832801
+    },
+    "neighbour_list": {
+     "ms_per_step": 1.3424295761368492,
+     "fraction_of_wall": 0.12015180656336485,
+     "runs": 11000,
+     "timed_runs": 330,
+     "ms_per_run": 1.3424295761368492
+    },
+    "neighbour_sort": {
+     "ms_per_step": 0.06612101730072137,
+     "fraction_of_wall": 0.0059180457744021685,
+     "runs": 11000,
+     "timed_runs": 330,
+     "ms_per_run": 0.06612101730072137
+    },
+    "rate_inputs": {
+     "ms_per_step": 0.014702351306649772,
+     "fraction_of_wall": 0.0013159081873827375,
+     "runs": 11000,
+     "timed_runs": 330,
+     "ms_per_run": 0.014702351306649772
+    },
+    "second_density_rate": {
+     "ms_per_step": 1.1041406071547306,
+     "fraction_of_wall": 0.09882417000330407,
+     "runs": 11000,
+     "timed_runs": 330,
+     "ms_per_run": 1.1041406071547306
+    },
+    "shift": {
+     "ms_per_step": 4.820918692369014,
+     "fraction_of_wall": 0.431487878753487,
+     "runs": 11000,
+     "timed_runs": 330,
+     "ms_per_run": 4.820918692369014
+    },
+    "shift_projection": {
+     "ms_per_step": 0.3546910055659034,
+     "fraction_of_wall": 0.03174599684637414,
+     "runs": 11000,
+     "timed_runs": 330,
+     "ms_per_run": 0.3546910055659034
+    },
+    "wall_kinematics": {
+     "ms_per_step": 0.002857599991627715,
+     "fraction_of_wall": 0.00025576447921952296,
+     "runs": 11000,
+     "timed_runs": 330,
+     "ms_per_run": 0.002857599991627715
+    }
+   },
+   "former_stages_ms_per_step": {
+    "integration": 6.011374156405641,
+    "rates": 4.033264214132771
+   },
+   "host_s": {
+    "guard_readback": 1.789199749000001,
+    "io": 1.7693310380000145
+   }
+  },
+  "base_2mm_start": {
+   "revision": "f35e427877d8e3f56557cf25763f6c689e49c08f",
+   "card": "00000000:09:0d.0",
+   "fluid_particles": 344068,
+   "steps": 2000,
+   "wall_time_s": 186.659753369,
+   "fluid_particle_steps_per_second": 3686579.391539494,
+   "ms_per_step": 93.3298766845,
+   "uncovered_fraction_of_wall": -0.0012527663528876243,
+   "timed_gpu_steps": 60,
+   "stages": {
+    "collector": {
+     "ms_per_step": 0.31957119752963387,
+     "fraction_of_wall": 0.0034241039298695173,
+     "runs": 2000,
+     "timed_runs": 60,
+     "ms_per_run": 0.31957119752963387
+    },
+    "density_reset": {
+     "ms_per_step": 0.6678563804626465,
+     "fraction_of_wall": 0.007155869097741587,
+     "runs": 20,
+     "timed_runs": 20,
+     "ms_per_run": 66.78563804626465
+    },
+    "fluid_rates": {
+     "ms_per_step": 12.329476783052087,
+     "fraction_of_wall": 0.13210642959201227,
+     "runs": 2000,
+     "timed_runs": 60,
+     "ms_per_run": 12.329476783052087
+    },
+    "integrate": {
+     "ms_per_step": 0.3797866677244504,
+     "fraction_of_wall": 0.004069293576892987,
+     "runs": 2000,
+     "timed_runs": 60,
+     "ms_per_run": 0.3797866677244504
+    },
+    "kick": {
+     "ms_per_step": 0.12543253091474374,
+     "fraction_of_wall": 0.0013439697487093677,
+     "runs": 2000,
+     "timed_runs": 60,
+     "ms_per_run": 0.12543253091474374
+    },
+    "map_guard": {
+     "ms_per_step": 3.028107233842214,
+     "fraction_of_wall": 0.03244520770212391,
+     "runs": 2000,
+     "timed_runs": 60,
+     "ms_per_run": 3.028107233842214
+    },
+    "map_rates": {
+     "ms_per_step": 3.9563909232616425,
+     "fraction_of_wall": 0.04239147273960462,
+     "runs": 2000,
+     "timed_runs": 60,
+     "ms_per_run": 3.9563909232616425
+    },
+    "map_sums": {
+     "ms_per_step": 3.322333339850108,
+     "fraction_of_wall": 0.035597747022437384,
+     "runs": 2000,
+     "timed_runs": 60,
+     "ms_per_run": 3.322333339850108
+    },
+    "neighbour_hash": {
+     "ms_per_step": 0.22455039918422698,
+     "fraction_of_wall": 0.0024059862410760026,
+     "runs": 2000,
+     "timed_runs": 60,
+     "ms_per_run": 0.22455039918422698
+    },
+    "neighbour_list": {
+     "ms_per_step": 10.034957885742188,
+     "fraction_of_wall": 0.10752138802952871,
+     "runs": 2000,
+     "timed_runs": 60,
+     "ms_per_run": 10.034957885742188
+    },
+    "neighbour_sort": {
+     "ms_per_step": 0.10501173175871373,
+     "fraction_of_wall": 0.0011251673685769889,
+     "runs": 2000,
+     "timed_runs": 60,
+     "ms_per_run": 0.10501173175871373
+    },
+    "rate_inputs": {
+     "ms_per_step": 0.07695519886910915,
+     "fraction_of_wall": 0.0008245505255434425,
+     "runs": 2000,
+     "timed_runs": 60,
+     "ms_per_run": 0.07695519886910915
+    },
+    "second_density_rate": {
+     "ms_per_step": 8.447761019070944,
+     "fraction_of_wall": 0.09051507747758471,
+     "runs": 2000,
+     "timed_runs": 60,
+     "ms_per_run": 8.447761019070944
+    },
+    "shift": {
+     "ms_per_step": 47.81496644951403,
+     "fraction_of_wall": 0.5123221860792947,
+     "runs": 2000,
+     "timed_runs": 60,
+     "ms_per_run": 47.81496644951403
+    },
+    "shift_projection": {
+     "ms_per_step": 2.6108549396197,
+     "fraction_of_wall": 0.02797448183121091,
+     "runs": 2000,
+     "timed_runs": 60,
+     "ms_per_run": 2.6108549396197
+    },
+    "wall_kinematics": {
+     "ms_per_step": 0.002784533333033323,
+     "fraction_of_wall": 2.9835390680375473e-05,
+     "runs": 2000,
+     "timed_runs": 60,
+     "ms_per_run": 0.002784533333033323
+    }
+   },
+   "former_stages_ms_per_step": {
+    "integration": 57.1560486305505,
+    "rates": 25.603872835631172
+   },
+   "host_s": {
+    "guard_readback": 55.096303768999995,
+    "io": 0.16515165500000004
+   }
+  },
+  "base_2mm_late": {
+   "revision": "f35e427877d8e3f56557cf25763f6c689e49c08f",
+   "card": "00000000:09:0d.0",
+   "fluid_particles": 344068,
+   "steps": 2000,
+   "wall_time_s": 566.27303054,
+   "fluid_particle_steps_per_second": 1215201.7893979358,
+   "ms_per_step": 283.13651527,
+   "uncovered_fraction_of_wall": 0.009357886229826695,
+   "timed_gpu_steps": 61,
+   "stages": {
+    "collector": {
+     "ms_per_step": 0.3814819665228734,
+     "fraction_of_wall": 0.0013473428750759712,
+     "runs": 2000,
+     "timed_runs": 61,
+     "ms_per_run": 0.3814819665228734
+    },
+    "density_reset": {
+     "ms_per_step": 1.7529052276611328,
+     "fraction_of_wall": 0.00619102494070592,
+     "runs": 20,
+     "timed_runs": 20,
+     "ms_per_run": 175.29052276611327
+    },
+    "fluid_rates": {
+     "ms_per_step": 48.919623308983006,
+     "fraction_of_wall": 0.17277751427551855,
+     "runs": 2000,
+     "timed_runs": 61,
+     "ms_per_run": 48.919623308983006
+    },
+    "integrate": {
+     "ms_per_step": 0.45482386917364404,
+     "fraction_of_wall": 0.0016063765874208148,
+     "runs": 2000,
+     "timed_runs": 61,
+     "ms_per_run": 0.45482386917364404
+    },
+    "kick": {
+     "ms_per_step": 0.10780117856185945,
+     "fraction_of_wall": 0.0003807392291278991,
+     "runs": 2000,
+     "timed_runs": 61,
+     "ms_per_run": 0.10780117856185945
+    },
+    "map_guard": {
+     "ms_per_step": 3.674078429331545,
+     "fraction_of_wall": 0.01297634968004014,
+     "runs": 2000,
+     "timed_runs": 61,
+     "ms_per_run": 3.674078429331545
+    },
+    "map_rates": {
+     "ms_per_step": 8.02226782235943,
+     "fraction_of_wall": 0.0283335684014807,
+     "runs": 2000,
+     "timed_runs": 61,
+     "ms_per_run": 8.02226782235943
+    },
+    "map_sums": {
+     "ms_per_step": 4.030195408180112,
+     "fraction_of_wall": 0.014234106838310497,
+     "runs": 2000,
+     "timed_runs": 61,
+     "ms_per_run": 4.030195408180112
+    },
+    "neighbour_hash": {
+     "ms_per_step": 0.2677450480519748,
+     "fraction_of_wall": 0.0009456394128346608,
+     "runs": 2000,
+     "timed_runs": 61,
+     "ms_per_run": 0.2677450480519748
+    },
+    "neighbour_list": {
+     "ms_per_step": 103.21604244044569,
+     "fraction_of_wall": 0.36454514650651293,
+     "runs": 2000,
+     "timed_runs": 61,
+     "ms_per_run": 103.21604244044569
+    },
+    "neighbour_sort": {
+     "ms_per_step": 0.11631633011532612,
+     "fraction_of_wall": 0.00041081359641799095,
+     "runs": 2000,
+     "timed_runs": 61,
+     "ms_per_run": 0.11631633011532612
+    },
+    "rate_inputs": {
+     "ms_per_step": 0.0775218351942594,
+     "fraction_of_wall": 0.0002737966705577848,
+     "runs": 2000,
+     "timed_runs": 61,
+     "ms_per_run": 0.0775218351942594
+    },
+    "second_density_rate": {
+     "ms_per_step": 48.46607114447922,
+     "fraction_of_wall": 0.17117562917754287,
+     "runs": 2000,
+     "timed_runs": 61,
+     "ms_per_run": 48.46607114447922
+    },
+    "shift": {
+     "ms_per_step": 57.65699211483607,
+     "fraction_of_wall": 0.20363672294212617,
+     "runs": 2000,
+     "timed_runs": 61,
+     "ms_per_run": 57.65699211483607
+    },
+    "shift_projection": {
+     "ms_per_step": 3.34003568477318,
+     "fraction_of_wall": 0.011796555741275933,
+     "runs": 2000,
+     "timed_runs": 61,
+     "ms_per_run": 3.3400356847731794
+    },
+    "wall_kinematics": {
+     "ms_per_step": 0.003054163924448925,
+     "fraction_of_wall": 1.078689522450491e-05,
+     "runs": 2000,
+     "timed_runs": 61,
+     "ms_per_run": 0.003054163924448925
+    }
+   },
+   "former_stages_ms_per_step": {
+    "integration": 69.15612550629456,
+    "rates": 107.34619051723891
+   },
+   "host_s": {
+    "guard_readback": 163.69591127799998,
+    "io": 0.2861284749999998
+   }
+  }
+ }
+}

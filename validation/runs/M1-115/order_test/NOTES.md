@@ -1,6 +1,25 @@
 # Does lost memory order slow the M1-035 runs? A paired test (M1-115)
 
-LLM-built (R26/A53 executor), not expert-reviewed. **Nothing has run on a GPU yet**: this is the tool, its host tests and the rules, written before any run.
+LLM-built (R26/A53 executor; result by the R26 planner), not expert-reviewed. The tool, its tests and the rules were written before the run.
+
+## Result (2026-12-19): memory order
+
+**The same oil runs 2.87 times as fast when neighbours lie near each other in memory.** Both pairs meet the rule; no check failed. Figures: [result.json](result.json).
+
+| pair | r, steps per second | c, clock | r/c |
+| --- | ---: | ---: | ---: |
+| B1/A1 | 2.866 | 1.206 | 2.376 |
+| B2/A2 | 2.869 | 1.219 | 2.353 |
+
+- **Speed:** 3.54 steps/s in the saved order, 10.14 in cell order. With 342 839 active particles that is 1.21 and 3.48 million particle-steps per second. The exit target of [decision 0032](../../../../docs/decisions/0032-small-cases-and-speed-first.md) is 2.8 million **with sorting included**; here the sort was done once, on the host, outside the time.
+- **Clock:** the card ran at 1 074 MHz (A) and about 1 300 MHz (B) at the same power, about 58 to 60 W. So r/c, 2.35 to 2.38, is the least the order gives.
+- **Repeats** agree within 0.1 %, and the two runs of each order end bit for bit alike. A and B end in different states, as expected from rounding.
+- **Conditions:** one RTX A2000 (GPU 4), one lease, 2026-12-19 20:22Z to 20:49Z, program `601d43c`. Other projects used the machine's processors meanwhile; nothing else was on the card.
+- **Bound:** the [bounds study](../step_bounds/NOTES.md) allowed 2.97 times.
+
+![The same oil at 3.0 s, coloured by place in memory](slices_memory_order.png)
+
+Raw output: data folder, `validation/runs/M1-115/order_test/run`. SHA-256 of the records: A1 `c23f0f7d...`, B1 `62a2cb32...`, A2 `9d004ad7...`, B2 `dd6cd6df...`. The copied start states of the legs were left out: their SHA-256 stand in `result.json`.
 
 ## What it tests
 
@@ -97,4 +116,4 @@ python3 validation/runs/M1-115/order_test/test_order_test.py
 
 ## Not exercised
 
-The real program has not taken a step from the reordered state, and the launcher has run only with stand-ins for the program, `nvidia-smi` and `gq`. The analysis has read the fields of one real record (`base_3mm`, 3 to 5 s), with a made-up clock log.
+Sorting during a run. The test covers one case, one spacing, one moment and one card.

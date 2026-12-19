@@ -1,0 +1,135 @@
+{
+ "note": "LLM-built, not expert-reviewed; rules: NOTES.md",
+ "word": "memory order",
+ "reasons": [],
+ "pairs": [
+  {
+   "pair": "B1/A1",
+   "r": 2.8660394485265703,
+   "c": 1.2060543333359819,
+   "r_over_c": 2.3763767264108413
+  },
+  {
+   "pair": "B2/A2",
+   "r": 2.868525913397101,
+   "c": 1.2192755251803973,
+   "r_over_c": 2.3526478258248393
+  }
+ ],
+ "r_mean": 2.8672826809618357,
+ "r_spread": 0.0024864648705307246,
+ "repeats_end_bit_for_bit_alike": {
+  "A": true,
+  "B": true
+ },
+ "legs": {
+  "A1": {
+   "steps": 2000,
+   "seconds": 565.341369583999,
+   "steps_per_s": 3.537685560622745,
+   "samples": 564,
+   "clock_mhz": 1074.77304964539,
+   "clock_min_mhz": 982.0,
+   "clock_max_mhz": 1500.0,
+   "memory_clock_mhz": 5701.0,
+   "power_w": 59.866117021276594,
+   "temperature_c": 77.52659574468085,
+   "temperature_max_c": 78.0,
+   "load_percent": 100.0,
+   "cards": [
+    4
+   ],
+   "pci": "00000000:09:0d.0",
+   "state_sha256": "d003dc9194e174e4f708683b40df479da46f65c2f9f020ffdba92bf3918b789a",
+   "final_state_fnv1a64": "ce7de9e52520edd8",
+   "ledger": {
+    "active": 342839,
+    "emitted": 39312,
+    "drained": 40540,
+    "excluded": 1
+   },
+   "failed": []
+  },
+  "B1": {
+   "steps": 2000,
+   "seconds": 197.2552645340038,
+   "steps_per_s": 10.139146373227623,
+   "samples": 196,
+   "clock_mhz": 1296.234693877551,
+   "clock_min_mhz": 1042.0,
+   "clock_max_mhz": 1522.0,
+   "memory_clock_mhz": 5701.0,
+   "power_w": 58.134336734693875,
+   "temperature_c": 77.41326530612245,
+   "temperature_max_c": 78.0,
+   "load_percent": 99.97448979591837,
+   "cards": [
+    4
+   ],
+   "pci": "00000000:09:0d.0",
+   "state_sha256": "f917953c64ed6eeae6067063e773e25e39e978abc292128b8544e8c80715df96",
+   "final_state_fnv1a64": "3fe3203c9f5374c9",
+   "ledger": {
+    "active": 342839,
+    "emitted": 39312,
+    "drained": 40540,
+    "excluded": 1
+   },
+   "failed": []
+  },
+  "A2": {
+   "steps": 2000,
+   "seconds": 565.8332151380018,
+   "steps_per_s": 3.534610458511555,
+   "samples": 565,
+   "clock_mhz": 1074.4796460176992,
+   "clock_min_mhz": 967.0,
+   "clock_max_mhz": 1620.0,
+   "memory_clock_mhz": 5701.0,
+   "power_w": 59.80028318584071,
+   "temperature_c": 77.60176991150442,
+   "temperature_max_c": 78.0,
+   "load_percent": 99.89734513274337,
+   "cards": [
+    4
+   ],
+   "pci": "00000000:09:0d.0",
+   "state_sha256": "d003dc9194e174e4f708683b40df479da46f65c2f9f020ffdba92bf3918b789a",
+   "final_state_fnv1a64": "ce7de9e52520edd8",
+   "ledger": {
+    "active": 342839,
+    "emitted": 39312,
+    "drained": 40540,
+    "excluded": 1
+   },
+   "failed": []
+  },
+  "B2": {
+   "steps": 2000,
+   "seconds": 197.25574466500257,
+   "steps_per_s": 10.139121694004805,
+   "samples": 196,
+   "clock_mhz": 1310.0867346938776,
+   "clock_min_mhz": 1042.0,
+   "clock_max_mhz": 1522.0,
+   "memory_clock_mhz": 5701.0,
+   "power_w": 58.19760204081632,
+   "temperature_c": 77.45408163265306,
+   "temperature_max_c": 78.0,
+   "load_percent": 100.0,
+   "cards": [
+    4
+   ],
+   "pci": "00000000:09:0d.0",
+   "state_sha256": "f917953c64ed6eeae6067063e773e25e39e978abc292128b8544e8c80715df96",
+   "final_state_fnv1a64": "3fe3203c9f5374c9",
+   "ledger": {
+    "active": 342839,
+    "emitted": 39312,
+    "drained": 40540,
+    "excluded": 1
+   },
+   "failed": []
+  }
+ }
+}
