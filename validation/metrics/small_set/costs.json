@@ -1,0 +1,535 @@
+{
+ "note": "LLM-built (R26/A54), not expert-reviewed. Every recorded figure quoted in PROPOSAL.md and CASES.md, read again by check_costs.py. path: JSON pointer, or re: and a pattern with one group. scale: factor from the source's unit to the quoted one.",
+ "recorded": {
+  "startup_s": {
+   "quote": "10 s",
+   "source": "validation/runs/M1-115/order_test/NOTES.md",
+   "path": "re:and (\\d+) s of start-up per leg"
+  },
+  "still_time": {
+   "quote": "43.0 s",
+   "source": "validation/runs/M1-108/summary.json",
+   "path": "/stage1/still_4mm_rel010_20/wall_time_s"
+  },
+  "still_scatter": {
+   "quote": "47.05 Pa",
+   "source": "validation/runs/M1-108/summary.json",
+   "path": "/stage1/still_4mm_rel010_20/sump_10_50ms_std_pa"
+  },
+  "still_mem": {
+   "quote": "162 MiB",
+   "source": "validation/runs/M1-108/summary.json",
+   "path": "/stage1/still_4mm_rel010_20/device_memory_mib"
+  },
+  "still_guard": {
+   "quote": "0 uses",
+   "source": "validation/runs/M1-108/summary.json",
+   "path": "/stage1/still_4mm_rel010_20/guard_uses_total"
+  },
+  "still99_speed": {
+   "quote": "22.68 mm/s",
+   "source": "validation/runs/M1-099/summary.json",
+   "path": "/stage1/still_both_initial/residual_speed_mm_s"
+  },
+  "still99_speed_new": {
+   "quote": "23.01 mm/s",
+   "source": "validation/runs/M1-099/summary.json",
+   "path": "/stage1/still_both_neworder/residual_speed_mm_s"
+  },
+  "still99_error": {
+   "quote": "0.65 %",
+   "source": "validation/runs/M1-099/summary.json",
+   "path": "/stage1/still_both_initial/max_pressure_rel_error_pct"
+  },
+  "ring_slots": {
+   "quote": "26 688",
+   "source": "validation/runs/M1-109/summary.json",
+   "path": "/ring_2mm_win/fluid_particles"
+  },
+  "ring_time": {
+   "quote": "30.5 s",
+   "source": "validation/runs/M1-109/summary.json",
+   "path": "/ring_2mm_win/wall_time_s"
+  },
+  "ring_drag": {
+   "quote": "0.9075",
+   "source": "validation/runs/M1-109/summary.json",
+   "path": "/ring_2mm_win/D_14ms"
+  },
+  "ring_guard": {
+   "quote": "0 uses",
+   "source": "validation/runs/M1-109/summary.json",
+   "path": "/ring_2mm_win/guard_uses"
+  },
+  "ring_steps": {
+   "quote": "4 049",
+   "source": "validation/runs/M1-096/records/cli_ring_2mm_map_first_term_two_sided.json",
+   "path": "/couette/steps"
+  },
+  "ring_integration": {
+   "quote": "69.4 %",
+   "source": "validation/runs/M1-096/records/cli_ring_2mm_map_first_term_two_sided.json",
+   "path": "/couette/performance/stages/integration/fraction_of_wall",
+   "scale": 100
+  },
+  "splash_slots": {
+   "quote": "41 510",
+   "source": "validation/runs/M1-099/summary.json",
+   "path": "/stage1/splash_4mm_both/initial_particles"
+  },
+  "splash_steps": {
+   "quote": "11 000",
+   "source": "validation/runs/M1-099/summary.json",
+   "path": "/stage1/splash_4mm_both/steps_done"
+  },
+  "splash_time": {
+   "quote": "126.9 s",
+   "source": "validation/runs/M1-109/summary.json",
+   "path": "/stage1/splash_4mm_rel002_100/wall_time_s"
+  },
+  "splash_mem": {
+   "quote": "194 MiB",
+   "source": "validation/runs/M1-109/summary.json",
+   "path": "/stage1/splash_4mm_rel002_100/device_memory_mib"
+  },
+  "splash_torque": {
+   "quote": "0.1447 N m",
+   "source": "validation/runs/M1-109/summary.json",
+   "path": "/stage1/splash_4mm_rel002_100/torque_nm"
+  },
+  "splash_scatter": {
+   "quote": "65.34 Pa",
+   "source": "validation/runs/M1-109/summary.json",
+   "path": "/stage1/splash_4mm_rel002_100/sump_10_50ms_std_pa"
+  },
+  "splash_guard": {
+   "quote": "0.0843 %",
+   "source": "validation/runs/M1-109/summary.json",
+   "path": "/stage1/splash_4mm_rel002_100/guard_ever_put_back_pct"
+  },
+  "splash_spread": {
+   "quote": "0.0049 %",
+   "source": "validation/runs/M1-109/summary.json",
+   "path": "/stage1/splash_4mm_rel002_100/bath_spread_last_pct"
+  },
+  "base2_slots": {
+   "quote": "344 068",
+   "source": "validation/runs/M1-035/step1_summary.json",
+   "path": "/runs/base_2mm/initial_particles"
+  },
+  "base2_mem": {
+   "quote": "1 218 MiB",
+   "source": "validation/runs/M1-035/step1_summary.json",
+   "path": "/runs/base_2mm/peak_device_memory_mib"
+  },
+  "base2_map": {
+   "quote": "956 MB",
+   "source": "validation/runs/M1-035/step1_summary.json",
+   "path": "/runs/base_2mm/wall_map_bytes",
+   "scale": 0.000001
+  },
+  "base2_short_time": {
+   "quote": "4 211 s",
+   "source": "validation/runs/M1-110/summary.json",
+   "path": "/runs/base_2mm/wall_time_s"
+  },
+  "base2_torque": {
+   "quote": "0.1371 N m",
+   "source": "validation/runs/M1-035/step1_summary.json",
+   "path": "/runs/base_2mm/churning_torque_nm/mean_015_030s"
+  },
+  "base2_window": {
+   "quote": "20.13 mL",
+   "source": "validation/runs/M1-035/step1_summary.json",
+   "path": "/runs/base_2mm/window_oil_030s/volume_ml"
+  },
+  "base2_hours": {
+   "quote": "24.6 h",
+   "source": "validation/runs/M1-035/step2_3mm_2mm_summary.json",
+   "path": "/runs/base_2mm/device_time/active_gpu_hours_0_3s"
+  },
+  "base3_hours": {
+   "quote": "3.2 h",
+   "source": "validation/runs/M1-035/step2_3mm_2mm_summary.json",
+   "path": "/runs/base_3mm/device_time/active_gpu_hours_0_3s"
+  },
+  "base2_flow": {
+   "quote": "113.4 mL/s",
+   "source": "validation/runs/M1-035/step2_3mm_2mm_summary.json",
+   "path": "/runs/base_2mm/flow_1_3s_provisional/Q_mL_s"
+  },
+  "base3_flow": {
+   "quote": "50.8 mL/s",
+   "source": "validation/runs/M1-035/step2_3mm_2mm_summary.json",
+   "path": "/runs/base_3mm/flow_1_3s_provisional/Q_mL_s"
+  },
+  "fresh_rate": {
+   "quote": "11.0 steps/s",
+   "source": "validation/runs/M1-035/step34_summary.json",
+   "path": "/time_per_step/10/steps_per_s"
+  },
+  "mixed_rate": {
+   "quote": "3.54 steps/s",
+   "source": "validation/runs/M1-035/step34_summary.json",
+   "path": "/time_per_step/18/steps_per_s"
+  },
+  "fresh_us": {
+   "quote": "264 us",
+   "source": "validation/runs/M1-035/step34_summary.json",
+   "path": "/time_per_step/10/us_per_step_per_1000_particles"
+  },
+  "mixed_us": {
+   "quote": "783 us",
+   "source": "validation/runs/M1-035/step34_summary.json",
+   "path": "/time_per_step/17/us_per_step_per_1000_particles"
+  },
+  "fresh3_us": {
+   "quote": "241 us",
+   "source": "validation/runs/M1-035/step34_summary.json",
+   "path": "/time_per_step/0/us_per_step_per_1000_particles"
+  },
+  "mixed3_us": {
+   "quote": "481 us",
+   "source": "validation/runs/M1-035/step34_summary.json",
+   "path": "/time_per_step/7/us_per_step_per_1000_particles"
+  },
+  "tank_slots": {
+   "quote": "16 000",
+   "source": "validation/runs/M1-087/records/run_tank_guard.json",
+   "path": "/particle_count"
+  },
+  "tank_steps": {
+   "quote": "24 653",
+   "source": "validation/runs/M1-096/summary.json",
+   "path": "/tank/steps"
+  },
+  "tank_ms": {
+   "quote": "7.377 ms",
+   "source": "validation/runs/M1-096/summary.json",
+   "path": "/tank/ms_per_step"
+  },
+  "tank_error": {
+   "quote": "1.247 %",
+   "source": "validation/runs/M1-096/summary.json",
+   "path": "/tank/worst_pressure_error_pct"
+  },
+  "tank_speed": {
+   "quote": "0.32 mm/s",
+   "source": "validation/runs/M1-096/summary.json",
+   "path": "/tank/residual_velocity_m_s",
+   "scale": 1000
+  },
+  "couette_slots": {
+   "quote": "37 700",
+   "source": "validation/runs/M1-061/summary.json",
+   "path": "/couette/couette_050/fluid_particles"
+  },
+  "couette_steps": {
+   "quote": "10 667",
+   "source": "validation/runs/M1-061/summary.json",
+   "path": "/couette/couette_050/steps"
+  },
+  "couette_time": {
+   "quote": "257.7 s",
+   "source": "validation/runs/M1-061/summary.json",
+   "path": "/couette/couette_050/wall_time_s"
+  },
+  "couette_error": {
+   "quote": "4.6 %",
+   "source": "validation/runs/M1-061/summary.json",
+   "path": "/couette/couette_050/error_E",
+   "scale": 100
+  },
+  "couette_error_fine": {
+   "quote": "4.5 %",
+   "source": "validation/runs/M1-061/summary.json",
+   "path": "/couette/couette_025/error_E",
+   "scale": 100
+  },
+  "couette_morris": {
+   "quote": "35.5 %",
+   "source": "validation/runs/M1-002/NOTES.md",
+   "path": "re:\\*\\*fails torque\\*\\* \\| [^|]*\\| −([\\d.]+) %"
+  },
+  "layer_mm": {
+   "quote": "1.3 mm",
+   "source": "validation/runs/M1-035/STEP2_3MM_2MM_NOTES.md",
+   "path": "re:oil layer on the disk is about ([\\d.]+) mm"
+  },
+  "jet_slots": {
+   "quote": "116 000",
+   "source": "validation/runs/M1-080/summary.json",
+   "path": "/jet/jet_on_map/fluid"
+  },
+  "jet_steps": {
+   "quote": "28 161",
+   "source": "validation/runs/M1-080/summary.json",
+   "path": "/jet/jet_on_map/steps"
+  },
+  "jet_time": {
+   "quote": "2 521 s",
+   "source": "validation/runs/M1-106/summary.json",
+   "path": "/stage1/jet_guard_corner/wall_time_s"
+  },
+  "jet_force": {
+   "quote": "1.0151",
+   "source": "validation/runs/M1-106/summary.json",
+   "path": "/stage1/jet_guard_corner/wall_force_over_momentum_flux/mean"
+  },
+  "jet_force_hr": {
+   "quote": "0.0013",
+   "source": "validation/runs/M1-106/summary.json",
+   "path": "/stage1/jet_guard_corner/wall_force_over_momentum_flux/half_range"
+  },
+  "jet32_slots": {
+   "quote": "48 000",
+   "source": "validation/runs/M1-047/summary.json",
+   "path": "/jet/base/run/fluid"
+  },
+  "jet32_steps": {
+   "quote": "9 387",
+   "source": "validation/runs/M1-047/summary.json",
+   "path": "/jet/base/run/steps"
+  },
+  "jet32_time": {
+   "quote": "886 s",
+   "source": "validation/runs/M1-047/summary.json",
+   "path": "/jet/base/run/wall_time_s"
+  },
+  "jet32_force": {
+   "quote": "1.0254",
+   "source": "validation/runs/M1-047/summary.json",
+   "path": "/jet/base/force_clamped/mean"
+  },
+  "dam_slots": {
+   "quote": "72 000",
+   "source": "validation/runs/M1-047/summary.json",
+   "path": "/dam_break/p1e-6/run/fluid"
+  },
+  "dam_steps": {
+   "quote": "26 284",
+   "source": "validation/metrics/scheme_change/README.md",
+   "path": "re:dam break, 80 m/s, per draw \\| ([\\d ]+) \\|"
+  },
+  "dam_front": {
+   "quote": "1.613",
+   "source": "validation/runs/M1-031/summary.json",
+   "path": "/sets/9/front_speed/median"
+  },
+  "dam_peak_low": {
+   "quote": "1472 mb",
+   "source": "validation/runs/M1-031/NOTES.md",
+   "path": "re:M1-021, 5 mm, c0 80 .*?cancellation \\| \\d+ \\((\\d+)-\\d+\\)"
+  },
+  "dam_peak_high": {
+   "quote": "2491 mb",
+   "source": "validation/runs/M1-031/NOTES.md",
+   "path": "re:M1-021, 5 mm, c0 80 .*?cancellation \\| \\d+ \\(\\d+-(\\d+)\\)"
+  },
+  "dam_later": {
+   "quote": "1.78",
+   "source": "validation/runs/M1-031/NOTES.md",
+   "path": "re:M1-021, 5 mm, c0 80 .*?0/7 \\*\\*fail\\*\\* \\| ([\\d.]+) \\("
+  },
+  "drain_cd": {
+   "quote": "0.719",
+   "source": "validation/runs/M1-033/summary.json",
+   "path": "/drain/drain_n10/cd"
+  },
+  "drain_cd5": {
+   "quote": "0.754",
+   "source": "validation/runs/M1-033/summary.json",
+   "path": "/drain/drain_n05/cd"
+  },
+  "drain_cd20": {
+   "quote": "0.690",
+   "source": "validation/runs/M1-033/summary.json",
+   "path": "/drain/drain_n20/cd"
+  },
+  "drain_time": {
+   "quote": "685 s",
+   "source": "validation/runs/M1-033/summary.json",
+   "path": "/drain/drain_n10/wall_time_s"
+  },
+  "drain_slots": {
+   "quote": "60 000",
+   "source": "validation/runs/M1-033/summary.json",
+   "path": "/drain/drain_n10/slots"
+  },
+  "drain_mem": {
+   "quote": "103 MB",
+   "source": "validation/runs/M1-033/summary.json",
+   "path": "/drain/drain_n10/peak_memory_mb"
+  },
+  "emitter_error": {
+   "quote": "0.029 %",
+   "source": "validation/runs/M1-033/summary.json",
+   "path": "/emitter/emitter_n10/relative_error/plane_floor",
+   "scale": 100
+  },
+  "emitter_time": {
+   "quote": "158 s",
+   "source": "validation/runs/M1-033/summary.json",
+   "path": "/emitter/emitter_n10/wall_time_s"
+  },
+  "fall_slots": {
+   "quote": "18 496",
+   "source": "validation/runs/M1-093/summary.json",
+   "path": "/runs/shift/oil"
+  },
+  "fall_steps": {
+   "quote": "146 667",
+   "source": "validation/runs/M1-096/summary.json",
+   "path": "/fall/runs/fall_shift_first_term_two_sided/meta/steps"
+  },
+  "fall_time": {
+   "quote": "1 654 s",
+   "source": "validation/runs/M1-096/summary.json",
+   "path": "/fall/runs/fall_shift_first_term_two_sided/meta/elapsed_s"
+  },
+  "fall_gap": {
+   "quote": "-0.0002 pp",
+   "source": "validation/runs/M1-096/summary.json",
+   "path": "/fall/runs/fall_shift_first_term_two_sided/windows/late/delta_fold"
+  },
+  "fall_gap_before": {
+   "quote": "5.70 pp",
+   "source": "validation/runs/M1-093/summary.json",
+   "path": "/comparison/late/delta_fold_shift"
+  },
+  "read_s": {
+   "quote": "0.0236",
+   "source": "validation/runs/M1-115/f16_read_accuracy/summary.json",
+   "path": "/rows/12/worst_f32/0"
+  },
+  "read_d": {
+   "quote": "0.231",
+   "source": "validation/runs/M1-115/f16_read_accuracy/summary.json",
+   "path": "/rows/8/worst_f32/4"
+  },
+  "pair_time": {
+   "quote": "49 s",
+   "source": "validation/runs/M1-013/NOTES.md",
+   "path": "re:steps to 0\\.12 s, (\\d+) s\\."
+  },
+  "lines_fresh": {
+   "quote": "2.5",
+   "source": "validation/runs/M1-035/step34_summary.json",
+   "path": "/memory_order/base_2mm/0/lines_per_particle"
+  },
+  "lines_mixed": {
+   "quote": "39.3",
+   "source": "validation/runs/M1-035/step34_summary.json",
+   "path": "/memory_order/base_2mm/8/lines_per_particle"
+  },
+  "drain20_time": {
+   "quote": "6 276 s",
+   "source": "validation/runs/M1-033/summary.json",
+   "path": "/drain/drain_n20/wall_time_s"
+  }
+ },
+ "derived": {
+  "rate_fresh": {
+   "quote": "3.60 million",
+   "formula": "splash_slots*splash_steps/splash_time/1e6",
+   "basis": "fluid-particle-steps per second, 4 mm splash"
+  },
+  "rate_mixed": {
+   "quote": "1.22 million",
+   "formula": "base2_slots*mixed_rate/1e6",
+   "basis": "fluid-particle-steps per second, base_2mm just after 3.0 s"
+  },
+  "rate_jet": {
+   "quote": "1.30 million",
+   "formula": "jet_slots*jet_steps/jet_time/1e6",
+   "basis": "fluid-particle-steps per second, long jet"
+  },
+  "mixed_time": {
+   "quote": "113 s",
+   "formula": "400/mixed_rate",
+   "basis": "400 steps at the recorded rate"
+  },
+  "fresh_time": {
+   "quote": "91 s",
+   "formula": "1000/fresh_rate",
+   "basis": "1000 steps at the recorded rate"
+  },
+  "tank_time": {
+   "quote": "182 s",
+   "formula": "tank_steps*tank_ms/1000",
+   "basis": "recorded steps times recorded time per step"
+  },
+  "edges_time": {
+   "quote": "43 s",
+   "formula": "still_time",
+   "basis": "same size and steps as rest_4mm"
+  },
+  "film_time": {
+   "quote": "935 s",
+   "formula": "50000*67300/(rate_fresh*1e6)",
+   "basis": "50 000 particles, 67 300 steps, fresh rate",
+   "digits": 0
+  },
+  "jet32_est": {
+   "quote": "348 s",
+   "formula": "jet32_slots*jet32_steps/(rate_jet*1e6)",
+   "basis": "short jet at the rate of the long jet"
+  },
+  "dam_low": {
+   "quote": "526 s",
+   "formula": "dam_slots*dam_steps/(rate_fresh*1e6)",
+   "basis": "one draw at the fresh rate"
+  },
+  "dam_high": {
+   "quote": "1 460 s",
+   "formula": "dam_slots*dam_steps/(rate_jet*1e6)",
+   "basis": "one draw at the jet rate",
+   "digits": -1
+  },
+  "roller_time": {
+   "quote": "101 s",
+   "formula": "54200*6720/(rate_fresh*1e6)",
+   "basis": "54 200 particles, 6 720 steps, fresh rate"
+  },
+  "blob_time": {
+   "quote": "74 s",
+   "formula": "8000*12000/(rate_jet*1e6)",
+   "basis": "8 000 particles, 12 000 steps, jet rate"
+  },
+  "quick_total": {
+   "quote": "5.9 min",
+   "formula": "(still_time+ring_time+splash_time+mixed_time+4*startup_s)/60",
+   "basis": "four runs and their start-up"
+  },
+  "speed_total": {
+   "quote": "20.0 min",
+   "formula": "4*(ring_time+splash_time+mixed_time+3*startup_s)/60",
+   "basis": "three speed cases, two programs, two repeats"
+  },
+  "full_total": {
+   "quote": "1.8 h",
+   "formula": "(still_time+ring_time+splash_time+mixed_time+tank_time+edges_time+couette_time+film_time+jet32_est+dam_high+drain_time+emitter_time+fall_time+roller_time+blob_time+fresh_time+17*startup_s)/3600",
+   "basis": "all 17 device runs, dam break at the jet rate"
+  },
+  "longest": {
+   "quote": "27.6 min",
+   "formula": "fall_time/60",
+   "basis": "longest case"
+  },
+  "slow_2mm": {
+   "quote": "3.0",
+   "formula": "mixed_us/fresh_us",
+   "basis": "time per step, last 0.75 s over first 0.075 s"
+  },
+  "slow_3mm": {
+   "quote": "2.0",
+   "formula": "mixed3_us/fresh3_us",
+   "basis": "the same at 3 mm"
+  },
+  "long_check": {
+   "quote": "70 min",
+   "formula": "base2_short_time/60",
+   "basis": "base_2mm to 0.30 s"
+  }
+ }
+}
