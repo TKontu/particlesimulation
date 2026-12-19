@@ -30,13 +30,13 @@ Reference: **A** analytic or exact property, **P** published, **O** our own run 
 | `couette_050` | steady viscous torque | A | 3 % | 4.6 % low in another form; **expected to fail** | 257.7 s r |
 | `film_roll` new | thin film on a turning wall | P | 10 % | never run | 935 s e |
 | `film_thin` new | film thinner than one spacing | P | 10 % | never run, likely to fail | seconds e |
-| `blob_flight` new | oil that has come off | A | 0.1 spacing | never run | 74 s e |
+| `blob_flight` new | oil that has come off | A | 0.1 spacing | never run | 54 s e |
 | `jet_032` | steady pressure on a wall | A | 1 within 0.05 | 1.0151, long jet, no reset | 348 s e |
 | `dam_5mm` | first impact | P | front 1.40-1.72, peak 75-131 mb | front 1.613 passes; peak 1472 mb or more, **fails, known** | up to 1 460 s e |
 | `drain_n10` | drain | A | 0.60-0.63 | 0.719, **fails, known** | 685 s r |
 | `emitter_n10` | inflow | A | 1 % | 0.029 %, passes | 158 s r |
 | `fall_4mm` | density drift, folded surface | A | 3.0 points | -0.0002 pp with a stronger reset | 1 654 s r |
-| `two_rollers` new | several bodies | A | 2 % | never run | 101 s e |
+| `two_rollers` new | several bodies | A | 2 % | never run | 105 s e |
 | `fresh_2mm` | speed at the start | none | none, speed only | 11.0 steps/s | 91 s e |
 
 The locked scheme is refused by `drain_n10` and `emitter_n10`: they have no wall map. They run with wall particles and say so.

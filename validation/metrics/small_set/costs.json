@@ -487,14 +487,14 @@
    "digits": -1
   },
   "roller_time": {
-   "quote": "101 s",
-   "formula": "54200*6720/(rate_fresh*1e6)",
-   "basis": "54 200 particles, 6 720 steps, fresh rate"
+   "quote": "105 s",
+   "formula": "53664*7040/(rate_fresh*1e6)",
+   "basis": "53 664 particles, 7 040 steps, fresh rate"
   },
   "blob_time": {
-   "quote": "74 s",
-   "formula": "8000*12000/(rate_jet*1e6)",
-   "basis": "8 000 particles, 12 000 steps, jet rate"
+   "quote": "54 s",
+   "formula": "8000*8800/(rate_jet*1e6)",
+   "basis": "8 000 particles, 8 800 steps, jet rate"
   },
   "quick_total": {
    "quote": "5.9 min",

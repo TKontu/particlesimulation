@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Tests of the small set without a card: MADE-UP records and saved states, and stand-ins for the program, nvidia-smi, gq and cargo.
-LLM-built (R26/A57). usage: python3 test_small_set.py
+LLM-built (R26/A57, R26/A58). usage: python3 test_small_set.py
 
-The tests named Recorded read raw files of M1-108 and M1-109 in the data folder and are skipped, and say so, where it is absent."""
+The tests named Recorded read raw files of M1-108 and M1-109 in the data folder and are skipped, and say so, where it is absent.
+Those named RecordedInGit read records of older runs in this repository."""
 import contextlib, copy, datetime, io, json, math, os, pathlib, shutil, signal, struct, subprocess, sys, tempfile, time, unittest
+
+import numpy as np
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -42,20 +45,39 @@ def saved_state(case, step, t, pressure, elapsed=100.0):
 
 
 GOOD = {"rest_4mm": {"scatter": 47.0, "psps": 4.0e6}, "ring_2mm": {"D": 0.91, "psps": 3.6e6}, "splash_4mm": {"scatter": 65.0, "torque": 0.145, "spread": 0.005, "put_back": 35, "psps": 3.6e6},
-        "mixed_2mm": {"torque": 0.12, "runaways": 1, "psps": 1.2e6}, "fresh_2mm": {"torque": 0.1, "psps": 3.8e6}}
+        "mixed_2mm": {"torque": 0.12, "runaways": 1, "psps": 1.2e6}, "fresh_2mm": {"torque": 0.1, "psps": 3.8e6},
+        "tank_h40": {"psps": 2.2e6}, "rest_edges_4mm": {"scatter": 47.0, "psps": 4.0e6}, "couette_050": {"psps": 1.5e6}, "blob_flight": {"psps": 1.3e6}, "two_rollers": {"torque": 0.01, "psps": 3.6e6}}
+
+
+def thrown_block(case, t, q):
+    """The rows of a frame of a block in flight: exact, apart from what `q` asks for at the last frame."""
+    (nx, ny), (ox, oy), (vx, vy), dp = [round(v / case["spacing_m"]) for v in case["column_m"]], case["column_origin_m"], case["initial_velocity_m_s"], case["spacing_m"]
+    late = t >= case["wcsph"]["end_time_s"] - 1e-9
+    off = q.get("centre_off", 0.0) * dp if late else 0.0
+    rows = [[ox + (i + 0.5) * dp + vx * t, oy + (j + 0.5) * dp + vy * t - 0.5 * G * t * t + off, math.hypot(vx, vy - G * t), 0.0] for j in range(ny) for i in range(nx)]
+    if late:
+        rows[0][0] -= q.get("stray", 0.0) * dp
+        rows = rows[q.get("gone", 0):]
+        if q.get("other_order"):
+            rows.reverse()
+    return f"# t_s={t}; fluid of the first z layer (z < spacing)\nx,y,speed,p\n" + "".join("{:.5e},{:.5e},{:.4e},{:.4e}\n".format(*r) for r in rows)
 
 
 def program(argv, cfg):
     """What the release program does with these cases, as far as run.py can see it."""
     case_path = pathlib.Path(argv[1])
     opt = {a: argv[k + 1] for k, a in enumerate(argv) if a.startswith("--") and a not in ("--init-only", "--allow-other-revision") and k + 1 < len(argv)}
-    name, (block, case) = case_path.stem, next(iter(json.loads(case_path.read_text()).items()))
+    name, raw = case_path.stem, json.loads(case_path.read_text())
+    block, case = ("wcsph", raw) if "wcsph" in raw else next(iter(raw.items()))
     q = {**GOOD[name], **cfg.get(name, {})}
     c = run.load_set()["cases"][name]
     n, steps, revision = q.get("particles", c["particles"]), q.get("steps", c["steps"]), cfg.get("revision", REV)
     if "--init-only" in argv:
         print(json.dumps({"code_revision": revision, "scene": {"fluid_particles": n}}))
         return 0
+    if block != "scene" and os.environ.get("CUDA_VISIBLE_DEVICES") == "":
+        print("error: " + q.get("without_card", 'DriverError(CUDA_ERROR_NO_DEVICE, "no CUDA-capable device is detected")'), file=sys.stderr)
+        return 1
     if q.get("mode") == "refuse":
         print("error: scene: this option is refused")
         return 1
@@ -78,6 +100,22 @@ def program(argv, cfg):
     device = {"name": q.get("device", "NVIDIA RTX A2000 12GB"), "pci_bus_id": "card 2", "ordinal": 0}
     rec = {"case_path": str(case_path), "case": case, "code_revision": revision, "unix_time_s": int(time.time()), "device": device}
     loop = n * steps / q["psps"]
+    if block != "scene" and name != "ring_2mm":
+        perf |= {"wall_time_s": loop, "particle_steps_per_second": q["psps"], "stages": {}}
+        body = rec[block] = {"steps": steps, "fluid_particles": n, "wall_time_s": loop, "performance": perf, "device_memory": {"peak_used_bytes": 34 << 20}}
+        if block == "wcsph":
+            body |= {"pressure_samples": [{"relative_error": e} for e in q.get("errors", [-0.012, 0.005, None if q.get("dry") else 0.003])],
+                     "acceptance": {"residual_velocity_m_s": q.get("fastest", 0.0003), "mass_conserved": not q.get("lost")}}
+        elif block == "couette":
+            body["acceptance"] = {"profile_max_abs_error_over_omega_r1": q.get("profile", 0.002), "torque_relative_error": q.get("torque", -0.01), "fluid_conserved_inside_gap": True}
+        else:
+            pathlib.Path(opt["--frames"]).mkdir()
+            for t in case["frame_times_s"][q.get("frames_missing", 0):]:
+                (pathlib.Path(opt["--frames"]) / f"frame_t{t:.3f}.csv").write_text(thrown_block(case, t, q))
+        for key in q.get("without", ()):
+            del body["acceptance"][key]
+        out.write_text(json.dumps(rec))
+        return q.get("exit", 0)
     if block == "couette":
         exact = judges.m109().exact_ring_startup(case["r_inner_m"], case["r_outer_m"], 0.014)
         push = -q["D"] * exact / 0.014
@@ -126,7 +164,13 @@ def program(argv, cfg):
     rec["scene"] = {"steps": steps, "end_time_s": end, "initial_state": {"fluid_particles": n}, "performance": perf, "acceptance": {"pass": q.get("accept", True)}, "resumes": resumes,
                     "saved_states": {"written": len(written), "seconds_per_save_mean": saving, "kept": []}, "final_state_fnv1a64": q.get("hash", "same"), "wall_map": {"bytes": 956000000},
                     "wall_map_guard": {"uses": 7, "share_of_liquid_per_step": 1e-6, "liquid_particles_ever_put_back": q.get("put_back", 0), "totals": [{"uses": q.get("housing_uses", 0)}, {"uses": 7}]},
-                    "body_loads": {"bodies": [{"label": case["bodies"][0]["label"], "series": [[k * dt, [0, 0, 0], -q.get("torque", 0.0), [0, 0, 0]] for k in range(first, steps, max((steps - first) // 60, 1))]}]}}
+                    "body_loads": {"bodies": [{"label": b["label"], "series": [[k * dt, [0, 0, 0], v if k * dt >= q.get("from", 0.0) else 9.9, [0, 0, 0]] for k in range(first, steps, max((steps - first) // 60, 1))]}
+                                              for b, v in zip(case["bodies"], (-q.get("torque", 0.0), q.get("torque", 0.0) * q.get("second", 1.0)))], "sum_check": {"within_tolerance": q.get("adds_up", True)}}}
+    if name == "rest_edges_4mm":
+        rec["scene"]["wall_map_guard"] |= {"wall_groups": ["housing", "dummy_high_disk", "edge_box"], "totals": [{"uses": q.get("housing_uses", 0)}, {"uses": 7}, {"uses": q.get("box_uses", 0)}]}
+    if name in ("two_rollers", "rest_edges_4mm"):
+        for key in q.get("without", ()):
+            del rec["scene"][key]
     if "circulation" in case:
         rec["scene"] |= {"steps_done": steps, "circulation": {"stopped": q.get("stopped"), "ledger": ledger, "ledger_closes_every_step": q.get("ledger_ok", True), "excluded_oil": {"each": []}}}
     out.write_text(json.dumps(rec))
@@ -138,7 +182,7 @@ def smi_lines(t0, t1, clock=1100, card=2):
     return "".join(f"{stamp(t)}, {card}, {clock}, 5701, 60.0, 72, 100\n" for t in range(int(t0), int(t1)))
 
 
-class Set(unittest.TestCase):
+class Folders(unittest.TestCase):
     """In-process: folders as run_leg leaves them, then the judges."""
 
     @classmethod
@@ -178,6 +222,8 @@ class Set(unittest.TestCase):
     def case(self, name, accepted=None, **q):
         return run.judge_case(self.s, name, self.leg(name, **q), accepted)
 
+
+class Set(Folders):
     def test_every_word(self):
         below, last = {"below": 1.0}, {"last": 1.2, "scatter": 0.1}
         for args, want in (((below, 0.9), "passes"), ((below, 1.0), "fails, new"), ((below, 1.1, 0.9), "fails, new"), ((below, 1.1, 1.2), "fails, new"),
@@ -326,12 +372,165 @@ class Set(unittest.TestCase):
         scheme = run.scheme_of(self.s)
         for n, p in self.paths.items():
             c = self.s["cases"][n]
-            w = json.loads(p.read_text())[c["block"]]["wcsph"]
+            w = run.solver_options(json.loads(p.read_text()), c["block"])
             self.assertEqual({k: w[k] for k in scheme if w[k] != scheme[k]}, {k: v for k, v in c.get("own_options", {}).items() if k in scheme}, n)
             for k, v in c.get("own_options", {}).items():
                 self.assertEqual(w[k], v)
-        self.assertEqual([n for n, c in self.s["cases"].items() if c.get("own_options")], ["ring_2mm"])
+        self.assertEqual([n for n, c in self.s["cases"].items() if c.get("own_options")], ["ring_2mm", "couette_050"])
         self.assertEqual(len(self.s["cases"]["ring_2mm"]["own_options"]), 3)
+        self.assertEqual(self.s["cases"]["couette_050"]["own_options"], {"wall_velocity": "mirror", "viscosity_form": "morris"})
+
+
+def liquid_of(scene):
+    """The particles the program starts a scene with: the rule of case.rs, lattice_state, for a box with cylinders and boxes in it."""
+    dp, size, gap = scene["spacing_m"], scene["housing"]["size_m"], scene["clearance_spacings"] * scene["spacing_m"]
+    n = [int(v / dp * (1 + 1e-9)) for v in (size[0], scene["fill_height_m"], size[2])]
+    x = np.stack(np.meshgrid(*[(np.arange(k) + 0.5) * dp for k in n], indexing="ij"), -1).reshape(-1, 3)
+    for b in scene["bodies"]:
+        (kind, q), = b["shape"].items()
+        d = x - q["centre_m"]
+        if kind == "cylinder":
+            d = np.stack([np.hypot(d[:, 0], d[:, 1]) - q["radius_m"], abs(d[:, 2]) - q["length_m"] / 2], 1)
+        else:
+            d = abs(d) - np.array(q["size_m"]) / 2
+        x = x[(d > 0).any(1) & (np.linalg.norm(np.maximum(d, 0), axis=1) >= gap)]
+    return x
+
+
+class FileCases(Folders):
+    """The cases of group `files`: their case files, and each judge on made-up runs."""
+
+    def scene(self, name):
+        return json.loads(self.paths[name].read_text())["scene"]
+
+    def test_liquid_at_the_start(self):
+        for name in ("rest_4mm", "rest_edges_4mm", "two_rollers"):
+            self.assertEqual(len(liquid_of(self.scene(name))), self.s["cases"][name]["particles"], name)
+        t = json.loads(self.paths["tank_h40"].read_text())
+        self.assertEqual(math.prod(round(t[k] / t["spacing_m"]) for k in ("tank_length_x_m", "tank_width_y_m", "fill_height_m")), self.s["cases"]["tank_h40"]["particles"])
+        c = json.loads(self.paths["couette_050"].read_text())["couette"]                      # couette.rs, ring_points
+        rings = [c["r_inner_m"] + (k + 0.5) * c["spacing_m"] for k in range(round((c["r_outer_m"] - c["r_inner_m"]) / c["spacing_m"]))]
+        self.assertEqual(round(c["length_z_m"] / c["spacing_m"]) * sum(round(2 * math.pi * r / c["spacing_m"]) for r in rings), self.s["cases"]["couette_050"]["particles"])
+        b = json.loads(self.paths["blob_flight"].read_text())["dam_break"]
+        self.assertEqual(b["slab_layers"] * math.prod(round(v / b["spacing_m"]) for v in b["column_m"]), self.s["cases"]["blob_flight"]["particles"])
+
+    def test_box_under_the_oil(self):
+        c = self.scene("rest_edges_4mm")
+        box = c["bodies"][1]["shape"]["box"]
+        lo, hi = ([m + s * v / 2 for m, v in zip(box["centre_m"], box["size_m"])] for s in (-1, 1))
+        x, reach = liquid_of(c), 3 * c["spacing_m"]
+        self.assertFalse(((x > lo) & (x < hi)).all(1).any())
+        for k, top in enumerate((c["housing"]["size_m"][0], c["fill_height_m"], c["housing"]["size_m"][2])):
+            self.assertGreaterEqual(min(lo[k], top - hi[k]), reach - 1e-12)                   # oil on every side, deeper than the sums reach
+            for face in (lo[k], hi[k]):
+                self.assertAlmostEqual(face / c["spacing_m"], round(face / c["spacing_m"]), 9)
+        self.assertGreater(lo[0] - reach, 0.012)                                              # inside the region of the scatter (M1-108)
+        self.assertLess(hi[0] + reach, 0.250)
+        near = (x[:, 1] > 0.008) & (x[:, 1] < 0.052) & (np.maximum(np.maximum(lo - x, x - hi), 0).max(1) < c["spacing_m"])
+        self.assertGreater(near.sum(), 1000)                                                  # so the layer at the box counts in the scatter
+        still = self.scene("rest_4mm")
+        self.assertEqual({**c, "bodies": c["bodies"][:1]}, still)                             # nothing else differs from case 1
+
+    def test_block_touches_no_wall(self):
+        c = json.loads(self.paths["blob_flight"].read_text())["dam_break"]
+        t, reach = np.linspace(0, c["wcsph"]["end_time_s"], 301), 3 * c["spacing_m"]
+        x = c["column_origin_m"][0] + c["initial_velocity_m_s"][0] * t
+        y = c["column_origin_m"][1] + c["initial_velocity_m_s"][1] * t - c["wcsph"]["gravity_m_s2"] * t**2 / 2
+        gaps = [x.min(), (c["tank_size_m"][0] - x - c["column_m"][0]).min(), y.min(), (c["tank_size_m"][1] - y - c["column_m"][1]).min()]
+        for got, want in zip(gaps, (0.1, 0.1, 0.6 - 0.44145, 0.1)):
+            self.assertAlmostEqual(got, want, 9)
+        self.assertGreater(min(gaps), 6 * reach)
+        self.assertEqual((c["wcsph"]["hydrostatic_init"], c["wcsph"]["damping_time_s"]), (False, 0.0))     # nothing else acts on the block
+
+    def test_rollers_are_their_own_mirror_image(self):
+        c = self.scene("two_rollers")
+        middle, x = c["housing"]["size_m"][0], liquid_of(c)
+        order = lambda a: a[np.lexsort(np.round(a / c["spacing_m"], 3).T)]
+        self.assertLess(abs(order(x) - order(np.stack([middle - x[:, 0], x[:, 1], x[:, 2]], 1))).max(), 1e-15 * 1e3)
+        a, b = c["bodies"]
+        (sa,), (sb,) = a["shape"].values(), b["shape"].values()
+        self.assertAlmostEqual(sa["centre_m"][0] + sb["centre_m"][0], middle, 12)
+        self.assertEqual((sa["centre_m"][1:], sa["radius_m"], sa["length_m"], a["ramp_s"], a["omega_rad_s"]), (sb["centre_m"][1:], sb["radius_m"], sb["length_m"], b["ramp_s"], -b["omega_rad_s"]))
+        self.assertLessEqual(a["ramp_s"], self.s["cases"]["two_rollers"]["window_s"][0])
+
+    def test_each_figure_inside_and_outside_its_limit(self):
+        for name, check, good, bad in (
+                ("tank_h40", "worst_pressure_error_pct", {"errors": [0.0199, 0.01, 0.0]}, {"errors": [0.0, 0.01, 0.0201], "exit": 1}), ("tank_h40", "worst_pressure_error_pct", {"errors": [-0.0199, 0.01, 0.0]}, {"errors": [0.0, -0.0201, 0.01]}),
+                ("tank_h40", "fastest_mm_s", {"fastest": 0.00989}, {"fastest": 0.00991}), ("tank_h40", "none_lost", {}, {"lost": 1}),
+                ("rest_edges_4mm", "sump_scatter_pa", {"scatter": 99.0}, {"scatter": 101.0}), ("rest_edges_4mm", "housing_guard_uses", {}, {"housing_uses": 1}), ("rest_edges_4mm", "box_guard_uses", {}, {"box_uses": 1}),
+                ("rest_edges_4mm", "program_checks", {}, {"accept": False}),
+                ("couette_050", "profile_error_pct", {"profile": 0.0299}, {"profile": 0.0301}), ("couette_050", "torque_error_pct", {"torque": -0.0299}, {"torque": -0.0301, "exit": 1}), ("couette_050", "torque_error_pct", {"torque": 0.0299}, {"torque": 0.0301}),
+                ("blob_flight", "centre_off_parabola_spacings", {"centre_off": 0.09}, {"centre_off": -0.11}), ("blob_flight", "worst_place_off_spacings", {"stray": 0.99}, {"stray": 1.01}),
+                ("two_rollers", "torque_difference_pct", {"second": 1.019}, {"second": 1.021}), ("two_rollers", "torque_difference_pct", {"second": 0.981}, {"second": -1.0}), ("two_rollers", "bodies_add_up", {}, {"adds_up": False}),
+                ("two_rollers", "program_checks", {}, {"accept": False})):
+            for q, want in ((good, "passes"), (bad, "fails, new")):
+                r = self.case(name, **q)
+                self.assertEqual({k: v["word"] for k, v in r["checks"].items()}, {k: want if k == check else "passes" for k in r["checks"]}, (name, q, r["why"]))
+
+    def test_figures_are_the_ones_put_in(self):
+        v = lambda name, **q: {k: round(c["value"], 4) for k, c in self.case(name, **q)["checks"].items()}
+        self.assertEqual(v("tank_h40"), {"worst_pressure_error_pct": 1.2, "fastest_mm_s": 0.3, "none_lost": True})
+        self.assertEqual(v("couette_050", torque=-0.355), {"profile_error_pct": 0.2, "torque_error_pct": 35.5})
+        self.assertEqual(v("two_rollers", second=1.1, **{"from": 0.1})["torque_difference_pct"], round(100 * 0.1 / 1.05, 4))        # the start-up before 0.1 s does not count
+        b = v("blob_flight", centre_off=0.05, stray=0.5)
+        self.assertEqual((round(b["centre_off_parabola_spacings"], 2), round(b["worst_place_off_spacings"], 2)), (0.05, 0.5))
+
+    def test_a_missing_field_never_passes(self):
+        for name, q, why in (("tank_h40", {"dry": True}, "three depths"), ("tank_h40", {"errors": [0.0, 0.0]}, "three depths"), ("tank_h40", {"without": ["mass_conserved"]}, "mass_conserved"), ("couette_050", {"without": ["torque_relative_error"]}, "torque_relative_error"),
+                             ("couette_050", {"torque": math.nan}, ""), ("blob_flight", {"frames_missing": 1}, "20 frames"), ("blob_flight", {"gone": 1}, "799 good particles"), ("blob_flight", {"other_order": True}, "another order"),
+                             ("two_rollers", {"torque": 0.0}, "under load"), ("two_rollers", {"without": ["body_loads"]}, "body_loads"), ("rest_edges_4mm", {"without": ["wall_map_guard"]}, "wall_map_guard")):
+            r = self.case(name, **q)
+            self.assertEqual(r["word"], "cannot be told", (name, q, r))
+            self.assertIn(why, r["why"])
+
+    def test_stopped_early(self):
+        for name in run.names(self.s, "files"):
+            for q, word in (({"mode": "stop"}, "stopped"), ({"mode": "late"}, "stopped"), ({"steps": self.s["cases"][name]["steps"] - 1}, "stopped"), ({"particles": 5}, "refused")):
+                r = self.case(name, **q)
+                self.assertEqual((r["word"], r["checks"]), (word, {}), (name, q))
+            self.assertEqual(run.judge_case(self.s, name, self.tmp / "nothing", None)["word"], "missing")
+            r = self.case(name, pids=("77", "78"))
+            self.assertEqual({v["word"] for v in r["checks"].values()}, {"cannot be told"}, name)
+
+    def test_speed_of_every_kind_of_record(self):
+        for name in run.names(self.s, "files"):
+            v = run.read_leg(self.s, name, self.leg(name))["speed"]
+            self.assertAlmostEqual(v["psps"] / GOOD[name]["psps"], 1.0, 6, name)
+
+    def test_pictures(self):
+        d = self.leg("blob_flight")
+        run.judge_case(self.s, "blob_flight", d, None)
+        self.assertEqual(run.slices(d), str(d / "slices.png"))
+
+    def test_group_and_limits(self):
+        files = run.names(self.s, "files")
+        self.assertEqual(files, ["tank_h40", "rest_edges_4mm", "couette_050", "blob_flight", "two_rollers"])
+        self.assertFalse({k["case"] for k in self.s["known_failures"]} & {*files})             # the first run decides, not this list
+        self.assertFalse({*files} & {*self.s["later"]})
+        self.assertLess(sum(self.s["cases"][n]["time_limit_s"] + 10 for n in files), 45 * 60)  # they end a hanging run before the launcher does
+        self.assertEqual(run.names(self.s, "quick"), ["rest_4mm", "ring_2mm", "splash_4mm", "mixed_2mm"])
+        self.assertEqual(run.names(self.s, "speed"), ["ring_2mm", "splash_4mm", "mixed_2mm", "fresh_2mm"])
+
+
+class RecordedInGit(unittest.TestCase):
+    """Judges on records the release program wrote for older schemes."""
+    runs = judges.ROOT / "validation/runs"
+
+    def test_tank_of_m1_096(self):
+        v = judges.tank(self.runs / "M1-096/records/cli_tank_two_sided.json", {})
+        self.assertEqual((round(v["worst_pressure_error_pct"], 3), round(v["fastest_mm_s"], 2), v["none_lost"]), (1.247, 0.32, True))
+
+    def test_couette_of_m1_002(self):
+        v = judges.couette(self.runs / "M1-002/diagnostic_morris_run_record.json", {})
+        self.assertEqual((round(v["torque_error_with_sign_pct"], 1), round(v["profile_error_pct"], 1)), (-35.5, 2.3))
+
+    def test_two_bodies_of_m1_018(self):
+        """Gear and cylinder of different size: only that the fields are found and read right."""
+        rec = json.loads((self.runs / "M1-018/records/head_two_gears.json").read_text())
+        v = judges.rollers(rec, None, {"window_s": [0.119, 0.12]})
+        last = [b["series"][-1][2] for b in rec["scene"]["body_loads"]["bodies"]]
+        self.assertEqual((v["torques_nm"], v["bodies_add_up"]), (last, True))
+        self.assertAlmostEqual(v["torque_difference_pct"], 200 * (0.003936808983957775 - 0.0022950274173613805) / (0.003936808983957775 + 0.0022950274173613805), 9)
 
 
 class Commands(unittest.TestCase):
@@ -361,7 +560,7 @@ class Commands(unittest.TestCase):
         git("init", "-q")
         git("add", "-A")
         git("commit", "-q", "-m", "x")
-        cls.rev, cls.script, cls.queue = git("rev-parse", "HEAD"), here / "run.py", here / "queue_first_run.sh"
+        cls.rev, cls.script, cls.queue, cls.queue_files = git("rev-parse", "HEAD"), here / "run.py", here / "queue_first_run.sh", here / "queue_file_cases.sh"
         cls.bin.mkdir()
         cls.tool("nvidia-smi", f"""
 import os, sys, time
@@ -430,7 +629,9 @@ for v in ([0.02364, 0.04, 0, 0, 0.1, 0], [0.02, 0.04, 0, 0, 0.2311, 0]): print(j
         r = quick(self.repo / "out")
         self.assertEqual((r.returncode, "outside git" in r.stderr), (2, True))
         r = self.call("full")
-        self.assertEqual((r.returncode, "not built yet" in r.stderr and "couette_050" in r.stderr), (2, True))
+        self.assertEqual((r.returncode, "not built yet" in r.stderr and "film_roll" in r.stderr), (2, True))
+        self.assertIn("jet_032: the program writes only", r.stderr)
+        self.assertNotIn("couette_050", r.stderr)
 
     def test_another_scheme_is_refused(self):
         p = self.script.parent / "cases.json"
@@ -455,6 +656,9 @@ for v in ([0.02364, 0.04, 0, 0, 0.1, 0], [0.02, 0.04, 0, 0, 0.2311, 0]): print(j
         self.assertEqual((r.returncode, out.exists()), (0, False), r.stderr)
         self.assertEqual(r.stdout.count("gpu.a2000"), 1)
         self.assertEqual(r.stdout.count("record.json"), 4 + 4 + 2 + 16)
+        r = self.call("--dry-run", out, self.good, tool=["bash", str(self.queue_files)], lease=False)
+        self.assertEqual((r.returncode, out.exists()), (0, False), r.stderr)
+        self.assertEqual((r.stdout.count("gpu.a2000"), r.stdout.count("record.json"), r.stdout.count("gq run -c gpu.a2000 -e 30m"), r.stdout.count("timeout -k 60 45m")), (1, 5, 1, 1))
 
     def test_stopped_run_does_not_stop_the_others(self):
         out = self.out()
@@ -477,6 +681,38 @@ for v in ([0.02364, 0.04, 0, 0, 0.1, 0], [0.02, 0.04, 0, 0, 0.2311, 0]): print(j
         self.assertEqual(q.wait(30), 143)
         with self.assertRaises(ProcessLookupError):
             os.kill(int(mark.read_text()), 0)
+
+    def test_group_refusals(self):
+        cases = lambda *a, binary=self.good, **q: self.call("cases", "--group", "files", "--binary", binary, "--out", self.out(), *a, **q)
+        for code, why, r in ((7, "no gq lease", cases(lease=False)), (2, "not in group files: rest_4mm", cases("--only", "rest_4mm")), (2, "required: --group", self.call("cases", "--binary", self.good, "--out", self.out())),
+                             (4, "refuses case tank_h40", cases(binary=self.program("strict", tank_h40={"without_card": "unknown field"}))), (4, "the set says 53664", cases(binary=self.program("fewer", two_rollers={"particles": 5})))):
+            self.assertEqual((r.returncode, why in r.stderr), (code, True), r.stderr)
+        r = self.call("check", "--group", "files", "--binary", self.good, lease=False)         # needs neither card nor state
+        self.assertEqual((r.returncode, "two_rollers 53664" in r.stdout and "tank_h40, couette_050, blob_flight" in r.stdout), (0, True), r.stderr)
+
+    def test_one_case_of_a_group(self):
+        out = self.out()
+        r = self.call("cases", "--group", "files", "--only", "couette_050", "--binary", self.program("thick", couette_050={"torque": -0.2, "exit": 1}), "--out", out)
+        self.assertEqual(r.returncode, 1, r.stderr)
+        q = json.loads((out / "result.json").read_text())
+        self.assertEqual(([c["case"] for c in q["cases"]], q["cases"][0]["checks"]["torque_error_pct"]["word"], q["set"]), (["couette_050"], "fails, new", "files"))
+        self.assertIn('`couette_050` runs with options of its own: {"wall_velocity": "mirror", "viscosity_form": "morris"}', r.stdout)
+
+    def test_launcher_of_the_file_cases(self):
+        out = self.out()
+        before = (self.tmp / "gq.log").read_text() if (self.tmp / "gq.log").exists() else ""
+        r = self.call(out, self.good, tool=["bash", str(self.queue_files)], lease=False)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual((self.tmp / "gq.log").read_text()[len(before):].count("gpu.a2000"), 1)
+        q = json.loads((out / "files/result.json").read_text())
+        self.assertEqual({c["case"]: c["word"] for c in q["cases"]}, dict.fromkeys(["tank_h40", "rest_edges_4mm", "couette_050", "blob_flight", "two_rollers"], "passes"))
+        self.assertEqual({c["case"] for c in q["cases"] if c["slices"] and c["slices"].endswith(".png")}, {"rest_edges_4mm", "blob_flight", "two_rollers"})
+        self.assertFalse((out / "files/accepted_candidate.json").exists())                      # only the quick subset proposes one
+        self.assertNotIn("wall_read", (out / "files/table.md").read_text())
+        r = self.call(out, self.good, tool=["bash", str(self.queue_files)], lease=False)
+        self.assertEqual((r.returncode, "nothing is written over" in r.stdout), (2, True))
+        r = self.call(self.out(), self.good, tool=["bash", str(self.queue_files)], lease=False, NO_LEASE="1")
+        self.assertEqual(r.returncode, 7, r.stdout)
 
     def test_launcher(self):
         """Everything the coordinator starts, with stand-ins: one lease on a card, all tables, the program against itself."""

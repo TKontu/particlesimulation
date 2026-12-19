@@ -1,6 +1,6 @@
 # Small test cases: details per case
 
-LLM-built (R26/A54, item M1-118), not expert-reviewed. **Nothing here is built and no case of this set has run.** The summary is [PROPOSAL.md](PROPOSAL.md).
+LLM-built (R26/A54, item M1-118), not expert-reviewed. **No case of this set has run.** The summary is [PROPOSAL.md](PROPOSAL.md); what is built, and the commands: [README.md](README.md).
 
 ## How to read it
 
@@ -85,7 +85,7 @@ The ring case differs from the locked scheme in three options, kept from its ear
 ### 7. `rest_edges_4mm`: rest around a box
 
 - **Isolates:** false pushes at edges and corners in a flow.
-- **Setup (new case file):** `rest_4mm` with the collector tank as a box under the oil level.
+- **Setup (new case file):** `rest_4mm` with a box held under the oil, 80 x 24 x 64 mm: length and width of the collector tank. All corners and edges are wet, and it stands where the scatter is read (x 92-172, y 16-40, z 20-84 mm); at the tank's own place the scatter would not see it. 46 492 particles, 3 667 steps.
 - **Reference:** analytic, as for case 1. Any motion that starts at an edge is an error.
 - **Limits:** those of case 1, and no guard use at the box (proposed).
 - **Today:** never run. A restart of the 2 mm splash showed that guard events gathered at the tank's edges ([M1-106](../../runs/M1-106/NOTES.md)).
@@ -121,11 +121,12 @@ The ring case differs from the locked scheme in three options, kept from its ear
 ### 11. `blob_flight`: oil after it has come off
 
 - **Isolates:** detached oil in free flight.
-- **Setup (new case file, no code):** block 200 x 100 mm, 5 mm spacing, 10 layers, thrown at 2 m/s in an empty tank, 0.3 s before it touches a wall. Uses `column_origin_m` and `initial_velocity_m_s` of `dam_break`, with `hydrostatic_init` off.
+- **Setup (new case file, no code):** block 200 x 100 mm, 5 mm spacing, 10 layers, thrown level at 2 m/s in an empty tank of 1.0 x 0.8 m for 0.3 s; it never comes nearer than 100 mm to a wall. 8 000 particles, 8 800 steps. Uses `column_origin_m` and `initial_velocity_m_s` of `dam_break`, with `hydrostatic_init` off.
 - **Reference:** analytic, a parabola; the block keeps its shape.
 - **Limits (proposed):** centre of mass within 0.1 spacing of the parabola, no particle more than one spacing from its place in the block.
+- **Judged on the first of the ten layers:** the program writes the places of that one only. All layers start alike.
 - **Today:** never run.
-- **Cost:** estimated 74 s [blob_time].
+- **Cost:** estimated 54 s [blob_time].
 
 ### 12. `jet_032`: steady pressure on a wall
 
@@ -176,12 +177,12 @@ The ring case differs from the locked scheme in three options, kept from its ear
 ### 17. `two_rollers`: several bodies
 
 - **Isolates:** loads and wall motion of more than one turning body.
-- **Setup (new case file):** two equal cylinders, radius 20 mm, length 45 mm, turning against each other at 50 rad/s in a full box 160 x 100 x 60 mm, 2.5 mm spacing, about 54 200 particles, 0.3 s.
+- **Setup (new case file):** two equal cylinders, radius 20 mm, length 45 mm, turning against each other at 50 rad/s in a full box 160 x 100 x 60 mm, 2.5 mm spacing, 53 664 particles, 7 040 steps, 0.3 s. Full speed from 0.05 s on.
 - **Reference:** exact property: the case is its own mirror image, so the torques are equal and opposite. The size of the torque has no reference.
 - **Limits (proposed):** torques equal within 2 % over 0.1-0.3 s; sum over bodies equals the total (existing check in the record).
 - **Today:** never run. The older two-body case checked the file format, not physics (49 s [pair_time] on an RTX 3090, [M1-013](../../runs/M1-013/NOTES.md)).
 - **Not covered:** meshing gears. No small case with a defensible reference is known; that is what FZG is for.
-- **Cost:** estimated 101 s [roller_time].
+- **Cost:** estimated 105 s [roller_time].
 
 ### 18. `fresh_2mm`: speed at the start
 

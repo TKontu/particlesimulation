@@ -1,12 +1,13 @@
-"""Figures of the small set (M1-118), read from what the release program writes. LLM-built (R26/A57), not expert-reviewed.
+"""Figures of the small set (M1-118), read from what the release program writes. LLM-built (R26/A57, R26/A58), not expert-reviewed.
 
 No figure is defined here a second time: scatter, bath spread, torque, put-back share and D come from validation/runs/M1-109/analyse.py (the
 first is the function of M1-108), clocks and the run time inside a saved state from validation/runs/M1-115/order_test/analyse_order_test.py.
 Those functions read what the watch programs of M1-108 and M1-109 wrote. The release program writes saved states and another record, so
 `bridge` puts them into that form: the same numbers (position, velocity, pressure from the stored density), in f32 as there."""
-import importlib.util, json, pathlib, struct
+import importlib.util, json, math, pathlib, struct
 
 import numpy as np
+from scipy.spatial import cKDTree
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 _loaded = {}
@@ -111,6 +112,93 @@ def mixed(record, spec):
             "torque_nm": round(sum(tq) / len(tq), 5) if tq else None, "torque_samples": len(tq)}
 
 
+def edges(record, watch, spec):
+    """The figures of rest, and the uses of the guard at the box under the oil. The record names the body of each wall group."""
+    g = record["scene"]["wall_map_guard"]
+    return {**rest(record, watch, spec), "box_guard_uses": int(g["totals"][g["wall_groups"].index("edge_box")]["uses"])}
+
+
+def rollers(record, watch, spec):
+    """Mean torque of each of the two bodies about its own axis over the window; mirror images add up to zero. The difference is their sum over
+    their mean size, so two torques of the same sign differ by 200 %. The sum over the bodies is the program's own check."""
+    loads, (lo, hi) = record["scene"]["body_loads"], spec["window_s"]
+    means = []
+    for b in loads["bodies"]:
+        t = [float(r[2]) for r in b["series"] if lo - 1e-9 <= r[0] <= hi + 1e-9]
+        means.append(sum(t) / len(t) if t else math.nan)
+    if len(means) != 2 or not sum(map(abs, means)) > 0:
+        raise ValueError(f"torques {means}: the case needs two bodies under load in {lo}-{hi} s")
+    a, b = means
+    return {"torque_difference_pct": 200 * abs(a + b) / (abs(a) + abs(b)), "bodies_add_up": loads["sum_check"]["within_tolerance"] is True, "torques_nm": means}
+
+
+# ---- cases whose figures stand in the record: no saved states
+
+def tank(record_path, spec):
+    """The program's own acceptance (cases/hydrostatic/README.md): pressure at three depths of the centre column, fastest particle, liquid lost."""
+    w = json.loads(record_path.read_text())["wcsph"]
+    a, errors = w["acceptance"], [q["relative_error"] for q in w["pressure_samples"]]
+    if len(errors) != 3 or None in errors:
+        raise ValueError(f"pressure at three depths expected, the record has {errors}")
+    return {"worst_pressure_error_pct": 100 * max(map(abs, errors)), "fastest_mm_s": 1000 * a["residual_velocity_m_s"], "none_lost": a["mass_conserved"] is True}
+
+
+def couette(record_path, spec):
+    """The program's own acceptance (cases/couette/README.md): means over 0.2-0.3 s at seven radii, and the torque on the inner cylinder."""
+    a = json.loads(record_path.read_text())["couette"]["acceptance"]
+    torque = 100 * a["torque_relative_error"]
+    return {"profile_error_pct": 100 * a["profile_max_abs_error_over_omega_r1"], "torque_error_pct": abs(torque), "torque_error_with_sign_pct": torque,
+            "oil_inside_gap": a["fluid_conserved_inside_gap"] is True}
+
+
+def read_frame(path):
+    """Time, and x, y, speed, p of the first layer along the slab (dam_break.rs, write_frame)."""
+    with path.open() as f:
+        head = f.readline()
+    return float(head.split("t_s=")[1].split(";")[0]), np.loadtxt(path, delimiter=",", skiprows=2, ndmin=2)
+
+
+def flight(record_path, spec):
+    """A block in free flight: worst distance of its centre from the parabola, and of a particle from its place in the block, over all frames.
+    The program writes x and y of the first of the layers along the slab, so that layer is judged: all layers start alike. A place is the
+    particle's start position moved along with the centre of the block; a row of the frames is the same particle in each of them."""
+    case = json.loads(record_path.read_text())["case"]
+    dp, g, v = case["spacing_m"], case["wcsph"]["gravity_m_s2"], np.array(case["initial_velocity_m_s"])
+    n = round(case["column_m"][0] / dp) * round(case["column_m"][1] / dp)
+    frames = sorted((read_frame(p) for p in (record_path.parent / "frames").glob("frame_t*.csv")), key=lambda q: q[0])
+    if [round(t, 6) for t, _ in frames] != [round(t, 6) for t in sorted(case["frame_times_s"])] or frames[0][0] != 0:
+        raise ValueError(f"{len(frames)} frames, the case asks for {len(case['frame_times_s'])} from 0 s on")
+    off = [(len(a), t) for t, a in frames if len(a) != n or not np.isfinite(a).all()]
+    if off:
+        raise ValueError(f"{off[0][0]} good particles in the first layer at {off[0][1]} s, the block has {n}: one left the layer")
+    start = frames[0][1][:, :2]
+    centre_off = place_off = 0.0
+    for t, a in frames:
+        c = a[:, :2].mean(0)
+        way = np.linalg.norm(a[:, :2] - c - (start - start.mean(0)), axis=1)
+        order = cKDTree(a[:, :2] - c).query(start - start.mean(0))[0]
+        if way.max() > dp and order.max() < 0.5 * dp:                                        # the block is whole, only the rows are not
+            raise ValueError(f"the rows at {t} s stand in another order than at the start")
+        centre_off = max(centre_off, float(np.linalg.norm(c - (start.mean(0) + v * t - [0.0, g * t * t / 2]))))
+        place_off = max(place_off, float(way.max()))
+    return {"centre_off_parabola_spacings": centre_off / dp, "worst_place_off_spacings": place_off / dp, "frames": len(frames), "particles_judged": n}
+
+
+def flight_pictures(record_path, out):
+    """First, middle and last frame in the form scripts/render_2d_slices.py reads; the speed stands in the first velocity column."""
+    case = json.loads(record_path.read_text())["case"]
+    out.mkdir()
+    layer = case["spacing_m"]
+    box = {"housing": {"size_m": [*case["tank_size_m"], layer]}, "bodies": [], "spacing_m": layer}
+    (out / "record.json").write_text(json.dumps({"note": "made from the frames of the release program", "case": box}) + "\n")
+    frames = sorted(map(read_frame, (record_path.parent / "frames").glob("frame_t*.csv")), key=lambda q: q[0])
+    for k in sorted({0, len(frames) // 2, len(frames) - 1}):
+        t, a = frames[k]
+        f = np.zeros((len(a), 7))
+        f[:, :2], f[:, 2], f[:, 3], f[:, 6] = a[:, :2], 0.5 * layer, a[:, 2], a[:, 3]
+        (out / f"state_{k:03d}.bin").write_bytes(struct.pack("<dd", len(f), t) + f.astype("<f4").tobytes())
+
+
 def wall_read(log):
     """Worst error of the f32 map over every wall of the host test of M1-115 step 4: S, G and d."""
     rows = [json.loads(line) for line in log.read_text().splitlines() if line.startswith("{")]
@@ -123,7 +211,7 @@ def wall_read(log):
 def speed(record, state_elapsed_s=0.0):
     """Fluid-particle-steps per second over the step loop, the stages the record has, peak memory.
     Saving states is taken out of the loop time: it happens for the judges, and its cost is that of the disk."""
-    c = record.get("couette")
+    c = next((record[k] for k in ("couette", "wcsph", "dam_break") if k in record), None)
     s = c or record["scene"]
     p = s["performance"]
     n = s["fluid_particles"] if c else s["initial_state"]["fluid_particles"]
