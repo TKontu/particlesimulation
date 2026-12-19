@@ -1,0 +1,9 @@
+{
+  "model": "claude-opus-5-5",
+  "permissions": {
+    "deny": [
+      "Agent(model:fable)",
+      "Agent(model:claude-fable*)"
+    ]
+  }
+}
