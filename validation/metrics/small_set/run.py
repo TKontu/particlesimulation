@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""The small set of test cases (M1-118): accuracy and speed of one program, or two programs compared. LLM-built (R26/A57, R26/A58, R26/A59), not expert-reviewed.
+"""The small set of test cases (M1-118): accuracy and speed of one program, or two programs compared. LLM-built (R26/A57 to R26/A60), not expert-reviewed.
 
   run.py quick --binary BIN --out OUT [--state FILE] [--wall-read LOG] [--judge-later]      the quick subset, judged against cases.json
   run.py speed --against OLD_BIN --binary BIN --out OUT [--state FILE] [--judge-later]      old and new in turn, A-B-A-B, per case; speed and parity
   run.py drift --quick QUICK_OUT --binary BIN --out OUT [--state FILE] [--judge-later]      how far two runs drift apart that differ only in rounding
   run.py cases --group files --binary BIN --out OUT [--only CASE ...] [--judge-later]       cases outside the quick subset, judged the same way
   run.py cases --group film  ...                                                            the same for the thin film on a turning wall
+  run.py cases --group known ...                                                            the same for the known failures: first impact, drain, inflow
   run.py judge OUT [--wall-read LOG]          judge a folder that was run with --judge-later (needs no card)
   run.py repeat OUT1 OUT2                     are two quick folders of one program the same, apart from times? (needs no card)
   run.py check --binary BIN [--state FILE]    everything that can be checked before a lease: program, cases, particle counts, state
@@ -29,7 +30,7 @@ SMI = "timestamp,index,clocks.sm,clocks.mem,power.draw,temperature.gpu,utilizati
 NOTE = "LLM-built, not expert-reviewed"
 WORDS = ["refused", "missing", "stopped", "fails, new", "fails, known and worse", "cannot be told", "fails, known", "passes, was failing", "passes"]
 BAD = WORDS[:6]
-GROUPS = ("files", "film")                                                                    # what `cases` can run: a word in "sets" of cases.json
+GROUPS = ("files", "film", "known")                                                           # what `cases` can run: a word in "sets" of cases.json
 NO_CARD = "no CUDA-capable device"                                                           # what the program says when a case is fine and no card is there
 REVISION_CASE = "rest_4mm"                                                                   # read, never run, when no case of a group is a scene: only scenes tell the revision without a card
 POLL_S = 0.1                                                                                 # the program keeps only its last two saved states
@@ -106,6 +107,10 @@ def load_set():
         need(c is not None, 4, f"known failure {k['case']} {k['check']}: no such check")
         need(c["limit"] == k["limit"], 4, f"known failure {k['case']} {k['check']}: its limit {k['limit']} is not the limit of the case {c['limit']}")
         need(inside(k["limit"], k["last"]) is False, 4, f"known failure {k['case']} {k['check']}: its last value {k['last']} does not fail")
+    for n, c in s["cases"].items():                                                          # the tank is the only kind of case without a wall map (tank_drain.rs)
+        kept = c.get("scheme_not_tested")
+        need((c.get("block") == "tank_drain") == (kept is not None), 4, f"case {n}: scheme_not_tested is for tank_drain cases, and each of them needs it")
+        need(kept is None or (kept.get("why") and kept.get("case_file") and "own_options" not in c), 4, f"case {n}: scheme_not_tested needs why and case_file, and no own_options")
     return s
 
 
@@ -138,7 +143,8 @@ def scheme_of(s):
 
 
 def write_cases(s, wanted, out):
-    """Case files from the committed scripts, with every option of the locked scheme written in. A case says which options are its own."""
+    """Case files from the committed scripts, with every option of the locked scheme written in. A case says which options are its own.
+    A case marked scheme_not_tested is written as its committed file stands: the program refuses the locked scheme there."""
     scheme, paths, made = scheme_of(s), {}, {}
     out.mkdir(parents=True)
     with tempfile.TemporaryDirectory() as t:
@@ -150,7 +156,10 @@ def write_cases(s, wanted, out):
                 full = [a.format(root=ROOT, scheme=ROOT / s["scheme"]["path"], out=d) for a in args]
                 subprocess.run([sys.executable, str(ROOT / script), *full], check=True, stdout=subprocess.DEVNULL)
             case = json.loads((made[(script, *args)] / f"{c['file']}.json").read_text())
-            solver_options(case, c["block"]).update({**scheme, **c.get("own_options", {})})
+            if "scheme_not_tested" in c:
+                need(case == json.loads((ROOT / c["scheme_not_tested"]["case_file"]).read_text()), 4, f"case {name} is not {c['scheme_not_tested']['case_file']}")
+            else:
+                solver_options(case, c["block"]).update({**scheme, **c.get("own_options", {})})
             paths[name] = out / f"{name}.json"
             paths[name].write_text(json.dumps(case, indent=1) + "\n")
     return paths
@@ -358,10 +367,11 @@ def figures(s, name, d, leg):
     """Values of the checks of a finished run. The saved states are put into the form of the judges once; then only the first is kept."""
     c, watch = s["cases"][name], d / "watch"
     if c["block"] != "scene":
-        pictures = {"flight": judges.flight_pictures, "film": judges.film_pictures}.get(c["judge"])
+        pictures = {"flight": judges.flight_pictures, "film": judges.film_pictures, "dam": judges.flight_pictures, "drain": judges.tank_pictures, "emitter": judges.tank_pictures}.get(c["judge"])
         if pictures and not watch.exists():
             pictures(d / "record.json", watch)
-        return {"ring": judges.ring, "tank": judges.tank, "couette": judges.couette, "flight": judges.flight, "film": judges.film}[c["judge"]](d / "record.json", c)
+        return {"ring": judges.ring, "tank": judges.tank, "couette": judges.couette, "flight": judges.flight, "film": judges.film,
+                "dam": judges.dam, "drain": judges.drain, "emitter": judges.emitter}[c["judge"]](d / "record.json", c)
     states = sorted((d / "states").glob("*.bin"))
     if not watch.exists():
         part = d / "watch.part"
@@ -392,12 +402,16 @@ def judge_case(s, name, d, accepted):
         before, value = (old.get("values") or {}).get(check), values.get(check)
         w = word(q["limit"], value, before, known_failure(s, name, check))
         why = "no accepted record yet" if w == "cannot be told" and value is not None and before is None else "no value" if value is None else ""
+        if q.get("draws_to_pass", 1) > 1 and w.startswith("passes"):                          # one run is one draw
+            w, why = "cannot be told", f"inside the limit, but one draw never passes it: run {q['draws_to_pass'] - 1} more"
         if unfit and w.startswith("passes"):
             w, why = "cannot be told", unfit
         out["checks"][check] = {"value": value, "unit": q["unit"], "limit": q["limit"], "source": q["source"], "accepted": before, "word": w, "why": why}
     out["more"] = {k: v for k, v in values.items() if k not in c["checks"]}
     if c.get("own_options"):
         out["own_options"] = {"options": c["own_options"], "why": c["own_options_why"]}
+    if "scheme_not_tested" in c:
+        out["scheme_not_tested"] = c["scheme_not_tested"]["why"]
     out["word"] = worst([q["word"] for q in out["checks"].values()]) if out["checks"] else "passes"
     out["speed"], out["clock"], out["speed_unusable"] = leg["speed"], leg["clock"], speed_problem(s, leg)
     out["speed_against_accepted"] = leg["speed"]["psps"] / old["psps"] if old.get("psps") and not out["speed_unusable"] else None
@@ -612,20 +626,24 @@ def judge_quick(s, out, meta, log):
             "scheme_sha256": s["scheme"]["sha256"], "card": s["device"], "cases": {c["case"]: {"values": {k: q["value"] for k, q in c["checks"].items()},
             "psps": c["speed"]["psps"] if c["speed"] and not c["speed_unusable"] else None, "clock_mhz": (c.get("clock") or {}).get("mhz")} for c in cases}}, indent=1) + "\n")
     rows = []
+    old_scheme = [c["case"] for c in cases if "scheme_not_tested" in s["cases"][c["case"]]]
     for c in cases:
+        label = f"`{c['case']}`" + (" (locked scheme not tested)" if c["case"] in old_scheme else "")
         speed = million(c["speed"]["psps"]) if c["speed"] and not c["speed_unusable"] else "-" if c["case"] == "wall_read" else "cannot be told"
         ratio = show(c.get("speed_against_accepted"))
         if not c["checks"]:
-            rows.append([f"`{c['case']}`", "-", "-", "-", "-", f"**{c['word']}**: {c['why']}", speed, ratio])
+            rows.append([label, "-", "-", "-", "-", f"**{c['word']}**: {c['why']}", speed, ratio])
         for k, (check, q) in enumerate(c["checks"].items()):
             w = f"**{q['word']}**" if q["word"] in BAD else q["word"]
-            rows.append([f"`{c['case']}`" if k == 0 else "", check, f"{show(q['value'])} {q['unit']}".strip(), limit_text(q["limit"]), show(q["accepted"]),
+            rows.append([label if k == 0 else "", check, f"{show(q['value'])} {q['unit']}".strip(), limit_text(q["limit"]), show(q["accepted"]),
                          w + (f": {q['why']}" if q["why"] else ""), speed if k == 0 else "", ratio if k == 0 else ""])
-    run = [[f"`{c['case']}`", c["speed"]["steps"], c["speed"]["particles"], show(c["speed"]["loop_s"]), show(c["speed"]["saving_s"]), show(c["speed"]["peak_memory_mib"]),
+    count = lambda v: f"{v['particles']} at the start, {v['mean_particles']:.0f} on average" if "mean_particles" in v else v["particles"]
+    run = [[f"`{c['case']}`", c["speed"]["steps"], count(c["speed"]), show(c["speed"]["loop_s"]), show(c["speed"]["saving_s"]), show(c["speed"]["peak_memory_mib"]),
             show((c["clock"] or {}).get("mhz")), c["speed_unusable"] or "yes"] for c in cases if c["speed"]]
     text = [f"# Small set, {'quick subset' if quick else 'group ' + meta['group']}\n\n{NOTE}. Program `{meta['revision']['binary']}`, SHA-256 `{meta['sha256']['binary'][:16]}`.\n",
             (f"Last accepted: `{accepted['revision']}`.\n" if accepted else "**There is no accepted record yet**, so nothing is compared with an accepted revision.\n"),
             table(["case", "figure", "value", "limit", "last accepted", "word", "speed, million", "against accepted"], rows, 2),
+            *[f"**`{n}`: wall particles, older scheme, locked scheme not tested.** {s['cases'][n]['scheme_not_tested']['why']}.\n" for n in old_scheme],
             "Speed: fluid-particle-steps per second over the step loop, time for saving states taken out. A ratio against the accepted record is an indication only: "
             "it comes from another lease. `run.py speed` measures it.\n",
             "## Runs\n", table(["case", "steps", "particles", "step loop [s]", "saving states [s]", "peak memory [MiB]", "mean clock [MHz]", "time usable"], run),
@@ -764,7 +782,7 @@ def print_plan(s, o, out, state):
     wanted = wanted_cases(s, o)
     print(f"# case files in {out / 'cases'}, every option of {s['scheme']['path']} written in")
     for n in wanted:
-        print(f"#   {n}: {s['cases'][n]['file']}.json of {' '.join(s['cases'][n]['make'])}")
+        print(f"#   {n}: {s['cases'][n]['file']}.json of {' '.join(s['cases'][n]['make'])}" + ("; unchanged, wall particles and older scheme, locked scheme not tested" if "scheme_not_tested" in s["cases"][n] else ""))
     programs = {k: out / f"program_{k}" for k in (("against", "binary") if o.mode == "speed" else ("binary",))}
     for k, p in programs.items():
         print("cp", getattr(o, k), p)
@@ -845,6 +863,12 @@ def check(o):
     if not o.group:
         check_state(s, o.state or pathlib.Path(s["state"]["path"]))
     wanted = names(s, o.group) if o.group else [n for n in s["cases"] if n in names(s, "quick") + names(s, "speed")]
+    for n in wanted:
+        if s["cases"][n].get("judge") == "dam":                                              # it needs curves that are not in git: say so before the card is used
+            try:
+                judges.dam_rules(s["cases"][n])
+            except (OSError, ValueError) as e:
+                raise Refused(4, f"case {n} cannot be judged here: {e}") from None
     with tempfile.TemporaryDirectory() as t:
         paths = write_cases(s, with_revision_case(s, wanted), pathlib.Path(t) / "cases")
         revision = identify(o.binary, paths, s)

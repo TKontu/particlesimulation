@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Tests of the small set without a card: MADE-UP records and saved states, and stand-ins for the program, nvidia-smi, gq and cargo.
-LLM-built (R26/A57, R26/A58, R26/A59). usage: python3 test_small_set.py
+LLM-built (R26/A57 to R26/A60). usage: python3 test_small_set.py
 
-The tests named Recorded read raw files of M1-108 and M1-109 in the data folder and are skipped, and say so, where it is absent.
-Those named RecordedInGit read records of older runs in this repository."""
-import contextlib, copy, datetime, io, json, math, os, pathlib, shutil, signal, struct, subprocess, sys, tempfile, time, unittest
+The tests named Recorded read raw files of M1-108 and M1-109 in the data folder, those named RecordedRaw the raw records of M1-021 and M1-033 in the
+run folder; both are skipped, and say so, where the files are absent. Those named RecordedInGit read records of older runs in this repository. The
+dam-break scores need curves that are not in git (M1-075, made by the steps in validation/runs/M1-027/NOTES.md): without them their tests are skipped."""
+import contextlib, copy, datetime, gzip, io, json, math, os, pathlib, shutil, signal, struct, subprocess, sys, tempfile, time, types, unittest
 
 import numpy as np
 
@@ -13,6 +14,9 @@ sys.path.insert(0, str(HERE))
 import judges, run
 
 DATA = pathlib.Path("/work/particlesimulation-data/validation/runs")
+RAW = pathlib.Path("/work/particlesimulation/.agent-runs/R25")
+CURVES = judges.ROOT / "validation/runs/M1-027/fig20_curves.csv"
+needs_curves = unittest.skipUnless(CURVES.exists(), f"{CURVES} is absent: the dam-break scores cannot be loaded")
 G, RHO, C0, LEVEL = 9.81, 885.0, 100.0, 0.080
 REV = "a" * 40
 
@@ -47,7 +51,45 @@ def saved_state(case, step, t, pressure, elapsed=100.0):
 GOOD = {"rest_4mm": {"scatter": 47.0, "psps": 4.0e6}, "ring_2mm": {"D": 0.91, "psps": 3.6e6}, "splash_4mm": {"scatter": 65.0, "torque": 0.145, "spread": 0.005, "put_back": 35, "psps": 3.6e6},
         "mixed_2mm": {"torque": 0.12, "runaways": 1, "psps": 1.2e6}, "fresh_2mm": {"torque": 0.1, "psps": 3.8e6},
         "tank_h40": {"psps": 2.2e6}, "rest_edges_4mm": {"scatter": 47.0, "psps": 4.0e6}, "couette_050": {"psps": 1.5e6}, "blob_flight": {"psps": 1.3e6}, "two_rollers": {"torque": 0.01, "psps": 3.6e6},
-        "film_roll": {"psps": 3.6e6}, "film_thin": {"psps": 0.5e6}}
+        "film_roll": {"psps": 3.6e6}, "film_thin": {"psps": 0.5e6}, "dam_5mm": {"psps": 2.0e6}, "drain_n10": {"cd": 0.719, "psps": 1.5e6}, "emitter_n10": {"psps": 0.8e6}}
+
+
+def probe_history(q):
+    """A probe history of the dam break, from release: a front of constant speed, and from the arrival on a short crest, then a constant pressure.
+    46.0 mb is the mean of the measured median curve from 10 to 88 ms (dam_break/DEFINITIONS.md, score 4)."""
+    t = np.linspace(0, 0.56, 14001)
+    ms, start, scale = 1e3 * (t - q.get("arrival", 0.43)), math.sqrt(0.3 / G), math.sqrt(0.3 * G)
+    x = np.where(t < start, 0.6, 0.6 + q.get("front", 1.6) * scale * (t - start))
+    x = np.where(ms >= 0, np.maximum(x, 1.61), np.minimum(x, 1.59))
+    level = 46.0 * q.get("later", 1.0)
+    p = 100 * np.where(ms < 0, 0, np.interp(ms, [0, 3, 6], [5.1, q.get("peak", 91.0), level])) + 100 * q.get("bump", 0.0) * ((ms > 6.5) & (ms < 9.5))
+    return np.stack([t, x, p, p], 1)[: -q["rows_gone"] if "rows_gone" in q else None]
+
+
+def tank_samples(name, case, steps, q):
+    """The samples of a tank run: a draining head with the discharge coefficient asked for, or a steady flow with a loss at each plane."""
+    vp, every, end = case["spacing_m"]**3, case["ledger_interval_steps"], case["wcsph"]["end_time_s"]
+    t = np.array([*range(0, steps, every), steps]) * end / steps
+    if name == "drain_n10":
+        h, rows, cd = 0.24, [], lambda h: q["cd"] + q.get("drift", 0.0) * (h - 0.16)
+        for a, b in zip(t, [*t[1:], end]):
+            rows.append([a, round(h / vp * 0.1 * 0.02), 0, 0, round(h / vp * 0.1 * 0.02)])
+            for _ in range(20):                                                               # M1-033, analyse.py: cd_from_slope turned round
+                k = cd(h) * 0.2 / math.sqrt(1 - 2 * (cd(h) * 0.2)**2)
+                h = max(h - k * math.sqrt(2 * G * h) * (b - a) / 20, 1e-6)
+        return rows
+    flow = case["emitters"][0]["flow_m3_s"]
+    gone = lambda late, loss: np.floor(np.maximum(0, flow * (t - late) / vp) * (1 - loss / 100))
+    made = np.floor(flow * t / vp)
+    return np.stack([t, made - gone(0.09, q.get("sink", 0)), made, gone(0.09, q.get("sink", 0)), made - gone(0.06, q.get("above", 0)), made - gone(0.07, q.get("floor", 0))], 1).tolist()
+
+
+def tank_body(case, steps, samples, q):
+    """The block tank_drain of a record, as far as the judges read it."""
+    whole = not (q.get("lost") or q.get("open_ledger"))
+    return {"steps": steps, "derived": {"steps": q.get("steps_wanted", steps)}, "initial_liquid_particles": int(samples[0][1]), "pool_capacity": case["pool_capacity"], "wall_particles": q.get("walls", 10260),
+            "particle_volume_m3": case["spacing_m"]**3, "supply_m3_s": sum(e["flow_m3_s"] for e in case["emitters"]), "samples": samples, "flooding": {"flagged": q.get("flooded", False)},
+            "ledger": {"closes_every_step": not q.get("open_ledger")}, "acceptance": {"ledger_closes_every_step": not q.get("open_ledger"), "no_escaped": not q.get("lost"), "pass": whole, "note": "x"}}
 
 
 def thrown_block(case, t, q):
@@ -104,7 +146,26 @@ def program(argv, cfg):
     if block != "scene" and name != "ring_2mm":
         perf |= {"wall_time_s": loop, "particle_steps_per_second": q["psps"], "stages": {}}
         body = rec[block] = {"steps": steps, "fluid_particles": n, "wall_time_s": loop, "performance": perf, "device_memory": {"peak_used_bytes": 34 << 20}}
-        if block == "wcsph":
+        if block == "tank_drain":
+            samples = tank_samples(name, case, c["steps"], q)
+            mean = float(np.trapezoid([r[1] for r in samples], [r[0] for r in samples]) / samples[-1][0])
+            perf |= {"wall_time_s": mean * steps / q["psps"], "particle_steps_per_second": 9.9e9}      # the program counts the pool: not to be used
+            del body["fluid_particles"]
+            body |= tank_body(case, steps, samples, q)
+            if "particles" in q:
+                body["initial_liquid_particles"] = n
+            rec["case"] = {**case, **q.get("other_case", {})}
+            pathlib.Path(opt["--frames"]).mkdir()
+            (pathlib.Path(opt["--frames"]) / "frame_4_end.csv").write_text("# t_s=0.6\nid,x,y,z,speed\n" + "".join(f"{k},{0.001 + 0.002 * (k % 50):.4f},{0.001 + 0.002 * (k // 50):.4f},0.011,0.5\n" for k in range(500)))
+        elif name == "dam_5mm":
+            h = probe_history(q)
+            body |= {"derived": {"steps": steps}, "simulated_time_s": 0.56, "stability": {"max_speed_over_run_m_s": 5.0}, "wall_map_guard": {"uses": 3}}
+            rec |= {"stage": "dam_break", "case": {**case, **q.get("other_case", {})}}
+            np.savetxt(out.with_name("record_probes.csv"), h, fmt="%.7e", delimiter=",", header="t_s,front_x_m,p_s1_pa," + ("pa_s1_pa" if not q.get("no_area") else "pa_x_pa"), comments="")
+            pathlib.Path(opt["--frames"]).mkdir()
+            for t in case["frame_times_s"]:
+                (pathlib.Path(opt["--frames"]) / f"frame_t{t:.3f}.csv").write_text(f"# t_s={t}; made up\nx,y,speed,p\n" + "".join(f"{0.0025 + 0.005 * k},0.0025,1.0,0.0\n" for k in range(100)))
+        elif block == "wcsph":
             body |= {"pressure_samples": [{"relative_error": e} for e in q.get("errors", [-0.012, 0.005, None if q.get("dry") else 0.003])],
                      "acceptance": {"residual_velocity_m_s": q.get("fastest", 0.0003), "mass_conserved": not q.get("lost")}}
         elif "film" in case:
@@ -376,9 +437,14 @@ class Set(Folders):
         self.assertEqual(run.judge_wall_read(self.s, None, REV, None)["word"], "missing")
 
     def test_cases_carry_the_locked_scheme(self):
-        scheme = run.scheme_of(self.s)
+        scheme, not_tested = run.scheme_of(self.s), [n for n, c in self.s["cases"].items() if "scheme_not_tested" in c]
+        self.assertEqual(not_tested, ["drain_n10", "emitter_n10"])                             # no other case may leave the locked scheme out
+        for n in not_tested:
+            self.assertEqual(json.loads(self.paths[n].read_text()), json.loads((judges.ROOT / f"validation/runs/M1-033/cases/{n}.json").read_text()))
         for n, p in self.paths.items():
             c = self.s["cases"][n]
+            if n in not_tested:
+                continue
             w = run.solver_options(json.loads(p.read_text()), c["block"])
             self.assertEqual({k: w[k] for k in scheme if w[k] != scheme[k]}, {k: v for k, v in c.get("own_options", {}).items() if k in scheme}, n)
             for k, v in c.get("own_options", {}).items():
@@ -622,9 +688,251 @@ class FilmCases(Folders):
         self.assertEqual(run.with_revision_case(self.s, files), files)
 
 
+class KnownCases(Folders):
+    """The cases of group `known`: their case files, the exception from the locked scheme, and each judge on made-up runs."""
+
+    def words(self, name, **q):
+        r = self.case(name, **q)
+        return {k: v["word"] for k, v in r["checks"].items()}, r
+
+    def test_dam_case_is_the_draw_of_m1_021_with_the_locked_scheme(self):
+        new, old = (json.loads(p.read_text())["dam_break"] for p in (self.paths["dam_5mm"], judges.ROOT / "validation/runs/M1-021/cases/dp5_c80_nom.json"))
+        self.assertEqual({k for k in new if new[k] != old[k]}, {"frame_times_s", "wcsph"})
+        scheme = run.scheme_of(self.s)
+        self.assertEqual({k: v for k, v in old["wcsph"].items() if new["wcsph"].get(k) != v and k not in scheme}, {"wall_pressure_non_negative": True})
+        blob = json.loads(self.paths["blob_flight"].read_text())["dam_break"]["wcsph"]        # every other difference to a case of the locked scheme is liquid, run control or a default
+        defaults = {"h_ratio": 1.5, "wall_layers": 3, "cfl": 0.25, "damping_end_s": 0.0}
+        self.assertEqual({k for k in {*blob, *new["wcsph"]} if blob.get(k, defaults.get(k)) != new["wcsph"].get(k)}, {"viscosity_pa_s", "end_time_s", "max_neighbours", "guard_interval_steps", "hydrostatic_init"})
+
+    def test_start_and_steps(self):
+        """The rules of derive in dam_break.rs and tank_drain.rs, written a second time."""
+        for name in ("dam_5mm", "drain_n10", "emitter_n10"):
+            (_, c), = json.loads(self.paths[name].read_text()).items()
+            w, want, dp, h = c["wcsph"], self.s["cases"][name], c["spacing_m"], 1.5 * c["spacing_m"]
+            dt = min(0.25 * h / (c["sound_speed_m_s"] + 0.1 * c["sound_speed_m_s"]), 0.125 * h * h * c["density_kg_m3"] / w["viscosity_pa_s"], 0.25 * math.sqrt(h / w["gravity_m_s2"]))
+            self.assertEqual(math.ceil(w["end_time_s"] / dt), want["steps"], name)
+            n = c["slab_layers"] * round(c["column_m"][0] / dp) * round(c["column_m"][1] / dp) if name == "dam_5mm" else round(c["tank_size_m"][0] / dp) * round(c["initial_fill_m"] / dp) * round(c["tank_size_m"][2] / dp)
+            self.assertEqual(n, want["particles"], name)
+        self.assertEqual((c["pool_capacity"], json.loads(self.paths["drain_n10"].read_text())["tank_drain"]["pool_capacity"]), (10000, 60000))
+
+    def test_the_exception_must_be_declared(self):
+        s = json.loads(run.SET_FILE.read_text())
+        why = {"case_file": "x", "why": "y"}
+        for change, text in ((lambda c: c["drain_n10"].pop("scheme_not_tested"), "each of them needs it"), (lambda c: c["dam_5mm"].update(scheme_not_tested=why), "is for tank_drain cases"), (lambda c: c["rest_4mm"].update(scheme_not_tested=why), "is for tank_drain cases"),
+                             (lambda c: c["drain_n10"]["scheme_not_tested"].update(why=""), "needs why"), (lambda c: c["drain_n10"].update(own_options={"cfl": 0.2}), "no own_options")):
+            t = copy.deepcopy(s)
+            change(t["cases"])
+            keep, run.SET_FILE = run.SET_FILE, self.tmp / "other.json"
+            run.SET_FILE.write_text(json.dumps(t))
+            try:
+                with self.assertRaisesRegex(run.Refused, text):
+                    run.load_set()
+            finally:
+                run.SET_FILE = keep
+        t = copy.deepcopy(s)                                                                  # and the file written must be the committed one
+        t["cases"]["drain_n10"]["scheme_not_tested"]["case_file"] = "validation/runs/M1-033/cases/drain_n05.json"
+        with self.assertRaisesRegex(run.Refused, "is not validation/runs/M1-033/cases/drain_n05.json"):
+            run.write_cases(t, ["drain_n10"], self.tmp / "wrong_file")
+
+    def test_drain(self):
+        """The word for each side of both limits. The value of M1-033 is known, with the scatter between single and double precision."""
+        for cd, want in ((0.599, "fails, new"), (0.601, "passes"), (0.629, "passes"), (0.631, "fails, new")):
+            v = judges.drain(self.leg("drain_n10", cd=cd) / "record.json", self.s["cases"]["drain_n10"])
+            self.assertAlmostEqual(v["cd"], cd, 3)
+            self.assertEqual(run.word({"range": [0.6, 0.63]}, v["cd"]), want, cd)
+        for cd, want in ((0.719, "fails, known"), (0.7208, "fails, known"), (0.7222, "fails, known and worse"), (0.61, "passes, was failing"), (0.58, "fails, known")):
+            self.assertEqual(self.words("drain_n10", cd=cd)[0], {"cd": want, "cd_spread_pct": "passes"}, cd)
+        for drift, want in ((0.48, "passes"), (-0.48, "passes"), (0.55, "fails, new"), (-0.55, "fails, new")):
+            self.assertEqual(self.words("drain_n10", cd=0.615, drift=drift)[0], {"cd": "passes, was failing", "cd_spread_pct": want}, drift)
+
+    def test_emitter(self):
+        for flow, check in (("above", "plane_20mm_error_pct"), ("floor", "plane_floor_error_pct"), ("sink", "sink_error_pct")):
+            for loss, want in ((0.98, "passes"), (-0.98, "passes"), (1.02, "fails, new"), (-1.02, "fails, new")):
+                got, r = self.words("emitter_n10", **{flow: loss})
+                self.assertEqual(got, {k: want if k == check else "passes" for k in got}, (flow, loss))
+                self.assertAlmostEqual(r["checks"][check]["value"], abs(loss), 2)
+                self.assertAlmostEqual(r["more"]["errors_with_sign_pct"][check.removesuffix("_error_pct")], -loss, 2)
+
+    @needs_curves
+    def test_dam_each_limit_and_one_draw(self):
+        self.assertEqual([q.get("draws_to_pass") for q in self.s["cases"]["dam_5mm"]["checks"].values()], [None, 3, 3, 3])
+        one, new = "cannot be told", "fails, new"
+        for check, q, want in (("front_speed", {"front": 1.41}, "passes"), ("front_speed", {"front": 1.39}, new), ("front_speed", {"front": 1.71}, "passes"), ("front_speed", {"front": 1.73}, new),
+                               ("area_peak_mb", {"peak": 76.0}, one), ("area_peak_mb", {"peak": 74.0}, new), ("area_peak_mb", {"peak": 130.0}, one), ("area_peak_mb", {"peak": 132.0}, new),
+                               ("later_over_measured", {"later": 0.93}, one), ("later_over_measured", {"later": 0.90}, new), ("later_over_measured", {"later": 1.12}, one), ("later_over_measured", {"later": 1.15}, new),
+                               ("impulse_88ms_mb_s", {"bump": -600.0}, one), ("impulse_88ms_mb_s", {"bump": -800.0}, new), ("impulse_88ms_mb_s", {"bump": 1000.0}, one), ("impulse_88ms_mb_s", {"bump": 1500.0}, new)):
+            got, r = self.words("dam_5mm", **q)
+            self.assertEqual(got[check], want, (check, q, r))
+            if want == one:
+                self.assertIn("one draw never passes it: run 2 more", r["checks"][check]["why"])
+            if q.get("bump", 0.0) <= 0:                                                       # a bump upwards also is the peak
+                self.assertEqual({k: v for k, v in got.items() if k != check}, {k: "passes" if k == "front_speed" else one for k in got if k != check}, (check, q))
+        r = self.case("dam_5mm")
+        self.assertEqual(r["word"], one)                                                      # everything inside, and still no pass
+        self.assertAlmostEqual(r["checks"]["front_speed"]["value"], 1.6, 3)
+        self.assertAlmostEqual(r["checks"]["area_peak_mb"]["value"], 91.0, 0)
+        self.assertAlmostEqual(r["checks"]["later_over_measured"]["value"], 1.0, 2)
+        self.assertEqual((r["more"]["guard_uses"], r["more"]["max_speed_m_s"]), (3, 5.0))
+
+    @needs_curves
+    def test_dam_without_88_ms_or_impact(self):
+        for q in ({"arrival": 0.48}, {"arrival": 0.48, "peak": 2000.0}, {"arrival": 0.60}):
+            r = self.case("dam_5mm", **q)
+            self.assertEqual({k: (v["value"] is None, v["word"]) for k, v in r["checks"].items() if k != "front_speed"}, dict.fromkeys(("area_peak_mb", "later_over_measured", "impulse_88ms_mb_s"), (True, "cannot be told")), q)
+            self.assertEqual(r["word"], "cannot be told")
+
+    @needs_curves
+    def test_dam_refuses_another_case_or_a_cut_history(self):
+        for q, why in (({"other_case": {"column_m": [0.6, 0.6]}}, "not the Lobovsky"), ({"other_case": {"density_kg_m3": 885.0}}, "not the Lobovsky"), ({"other_case": {"spacing_m": 0.0025}}, "differ from the run set"),
+                       ({"rows_gone": 200}, "the probe history ends at"), ({"no_area": True}, "no column"), ({"without": ["simulated_time_s"]}, "simulated_time_s"), ({"without": ["derived"]}, "no step counts")):
+            got, r = self.words("dam_5mm", **q)
+            self.assertEqual({*got.values()}, {"cannot be told"}, (q, r))
+            self.assertIn(why, r["why"])
+
+    @needs_curves
+    def test_limits_are_the_bands_of_the_scripts(self):
+        c = copy.deepcopy(self.s["cases"]["dam_5mm"])
+        m = judges.dam_rules(c)
+        self.assertEqual(m.SPAN, 88.0)
+        c["checks"]["later_over_measured"]["limit"]["range"][0] = 0.917                        # the rounded figure of CASES.md is not the band
+        with self.assertRaisesRegex(ValueError, "the scores script has"):
+            judges.dam_rules(c)
+
+    def test_limits_are_those_of_m1_033(self):
+        a, limit = judges.tool("validation/runs/M1-033/analyse.py"), lambda n, k: self.s["cases"][n]["checks"][k]["limit"]
+        self.assertEqual((limit("drain_n10", "cd"), limit("drain_n10", "cd_spread_pct")), ({"range": [*a.PASS]}, {"at_most": 100 * a.CONST_TOL}))
+        self.assertEqual({str(q["limit"]) for q in self.s["cases"]["emitter_n10"]["checks"].values()}, {str({"at_most": 1})})
+        self.assertEqual(100 * a.EMIT_TOL, 1)
+
+    def test_without_the_curves_the_dam_break_is_not_judged(self):
+        path, root = "validation/metrics/dam_break/dam_break_scores.py", self.tmp / "no_curves"
+        for p in (path, "validation/runs/M1-012/compare.py", "validation/runs/M1-026/score.py", "validation/runs/M1-026/reference.json", "validation/runs/M1-027/compare.py", "validation/runs/M1-027/reference.json"):
+            (root / p).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(judges.ROOT / p, root / p)
+        d, keep, loaded = self.leg("dam_5mm"), judges.ROOT, judges._loaded.pop(path, None)
+        judges.ROOT = root
+        try:
+            r = run.judge_case(self.s, "dam_5mm", d, None)
+            with self.assertRaisesRegex(run.Refused, "dam_5mm cannot be judged here: .*fig20_curves.csv is not tracked"):
+                run.check(types.SimpleNamespace(group="known", binary=None))                   # before the lease
+        finally:
+            judges.ROOT = keep
+            judges._loaded.pop(path, None)
+            if loaded:
+                judges._loaded[path] = loaded
+        self.assertEqual({v["word"] for v in r["checks"].values()}, {"cannot be told"})
+        self.assertIn("fig20_curves.csv", r["why"])
+
+    def test_tank_runs_that_are_not_whole(self):
+        for name in ("drain_n10", "emitter_n10"):
+            for q, why in (({"open_ledger": True}, "ledger_closes_every_step"), ({"lost": True}, "no_escaped"), ({"steps_wanted": 99999}, "of 99999 steps"), ({"flooded": True}, "not a whole run"), ({"walls": 0}, "no wall particles"),
+                           ({"other_case": {"spacing_m": 0.001}}, "not the case"), ({"other_case": {"wcsph": {**json.loads(self.paths[name].read_text())["tank_drain"]["wcsph"], "particle_shifting": 0.0}}}, "particle_shifting"),
+                           ({"without": ["supply_m3_s", "particle_volume_m3"]}, "particle_volume_m3"), ({"without": ["ledger"]}, "ledger"), ({"without": ["acceptance"]}, "acceptance")):
+                r = self.case(name, **q)
+                self.assertEqual({v["word"] for v in r["checks"].values()}, {"cannot be told"}, (name, q, r))
+                self.assertIn(why, r["why"])
+            self.assertEqual(self.case(name, lost=True, exit=1)["word"], "stopped")           # the program itself ends with 1 then
+            self.assertEqual(self.case(name, without=["samples"])["word"], "stopped")
+        for q, why in (({"cd": 0.42}, "the band ends at 6"), ({"cd": 0.1}, "the band ends at 6")):
+            r = self.case("drain_n10", **q)
+            self.assertEqual((r["word"], {v["word"] for v in r["checks"].values()}), ("cannot be told", {"cannot be told"}), q)
+            self.assertIn(why, r["why"])
+
+    def test_stopped_early(self):
+        for name in run.names(self.s, "known"):
+            for q, word in (({"mode": "stop"}, "stopped"), ({"mode": "late"}, "stopped"), ({"steps": 400}, "stopped"), ({"particles": 5}, "refused")):
+                r = self.case(name, **q)
+                self.assertEqual((r["word"], r["checks"]), (word, {}), (name, q))
+            self.assertEqual(run.judge_case(self.s, name, self.tmp / "nothing", None)["word"], "missing")
+            self.assertFalse({w for w in self.words(name, pids=("77", "78"))[0].values() if w.startswith("passes")}, name)
+
+    def test_speed_counts_the_liquid_that_was_there(self):
+        for name, low, high in (("drain_n10", 30000, 50000), ("emitter_n10", 1500, 2500)):
+            v = run.read_leg(self.s, name, self.leg(name))["speed"]
+            self.assertAlmostEqual(v["psps"] / GOOD[name]["psps"], 1.0, 6)
+            self.assertTrue(low < v["mean_particles"] < high, v)
+        v = run.read_leg(self.s, "dam_5mm", self.leg("dam_5mm"))["speed"]
+        self.assertAlmostEqual(v["psps"] / GOOD["dam_5mm"]["psps"], 1.0, 6)
+        self.assertNotIn("mean_particles", v)
+
+    def test_pictures(self):
+        for name in ("drain_n10", "emitter_n10", "dam_5mm"):
+            d = self.leg(name)
+            run.judge_case(self.s, name, d, None)
+            self.assertEqual(run.slices(d), str(d / "slices.png"))
+        floor = json.loads((self.tmp / d.parent / d.name / "watch/record.json").read_text())["case"]["bodies"]
+        self.assertEqual(floor, [])
+
+    def test_floor_in_the_picture(self):
+        """The edge layer of the floor leaves the slot of 20 mm open, the lowest layer 10 mm more on each side."""
+        d = self.leg("drain_n10")
+        judges.tank_pictures(d / "record.json", self.tmp / "floor")
+        c = json.loads((self.tmp / "floor/record.json").read_text())["case"]
+        side = lambda b: [b["shape"]["box"]["centre_m"][0] + s * b["shape"]["box"]["size_m"][0] / 2 for s in (-1, 1)]
+        np.testing.assert_allclose([side(b) for b in (*c["bodies"][:2], *c["bodies"][-2:])], [[0, 0.04], [0.06, 0.1], [0, 0.03], [0.07, 0.1]], atol=1e-12)
+        np.testing.assert_allclose(c["housing"]["size_m"], [0.1, 0.3, 0.02])
+
+    def test_group_and_limits(self):
+        known = run.names(self.s, "known")
+        self.assertEqual(known, ["dam_5mm", "drain_n10", "emitter_n10"])
+        self.assertEqual([(k["case"], k["check"]) for k in self.s["known_failures"] if k["case"] in known], [("drain_n10", "cd")])     # the dam break never ran with the locked scheme
+        self.assertEqual(self.s["later"], ["jet_032", "fall_4mm"])
+        self.assertLess(sum(self.s["cases"][n]["time_limit_s"] + 10 for n in known), 80 * 60)  # they end a hanging run before the launcher does
+        self.assertEqual(run.with_revision_case(self.s, known), [*known, "rest_4mm"])
+
+    def test_scripts_are_left_alone(self):
+        """Loading the scripts of other items writes nothing beside them."""
+        folders = [judges.ROOT / f"validation/{p}" for p in ("metrics/dam_break", "runs/M1-012", "runs/M1-026", "runs/M1-027", "runs/M1-033")]
+        seen = lambda: {str(p): p.stat().st_mtime_ns for d in folders for p in d.rglob("*")}
+        before = seen()
+        code = f"import sys; sys.path.insert(0, {str(HERE)!r}); import judges; judges.tool('validation/runs/M1-033/analyse.py')\ntry: judges.tool('validation/metrics/dam_break/dam_break_scores.py')\nexcept ValueError: pass"
+        subprocess.run([sys.executable, "-c", code], check=True, env={k: v for k, v in os.environ.items() if k != "PYTHONDONTWRITEBYTECODE"})
+        self.assertEqual(seen(), before)
+
+
+def history_record(folder, name, samples):
+    """A record with the samples of a committed history of M1-033 and the committed case."""
+    case = json.loads((judges.ROOT / f"validation/runs/M1-033/cases/{name}.json").read_text())["tank_drain"]
+    p = folder / f"{name}.json"
+    p.write_text(json.dumps({"case": case, "tank_drain": tank_body(case, 1, samples, {})}))
+    return p
+
+
 class RecordedInGit(unittest.TestCase):
     """Judges on records the release program wrote for older schemes."""
     runs = judges.ROOT / "validation/runs"
+
+    def tank_history(self, judge, name):
+        rows = np.loadtxt(self.runs / f"M1-033/histories/{name}.csv", delimiter=",", skiprows=1).tolist()
+        with tempfile.TemporaryDirectory() as t:
+            return judge(history_record(pathlib.Path(t), name, rows), {"scheme_not_tested": {"case_file": f"validation/runs/M1-033/cases/{name}.json"}})
+
+    def test_drain_of_m1_033(self):
+        single, double = (self.tank_history(judges.drain, n)["cd"] for n in ("drain_n10", "drain_n10_f64"))
+        self.assertEqual(round(single, 5), 0.71879)
+        k = run.known_failure(run.load_set(), "drain_n10", "cd")
+        self.assertEqual((k["last"], k["scatter"]), (round(single, 5), round(single - double, 5)))
+
+    def test_emitter_of_m1_033(self):
+        """The history in git holds every fifth sample, so its window starts 1.5 ms later than that of the record (0.029 %, 0.029 %, 0.009 %): see RecordedRaw."""
+        v = self.tank_history(judges.emitter, "emitter_n10")
+        self.assertEqual({k: round(q, 4) for k, q in v["errors_with_sign_pct"].items()}, {"plane_20mm": -0.0254, "plane_floor": 0.0146, "sink": 0.0066})
+
+    @needs_curves
+    def test_dam_break_of_m1_021(self):
+        """The nominal 5 mm, 80 m/s draw. Its history in git starts 20 ms before the arrival, so it holds no front speed."""
+        want = next(r for r in json.loads((self.runs / "M1-031/summary.json").read_text())["sets"][9]["per_run"] if r["run"] == "a2000_4/dp5_c80_nom")
+        case = json.loads((self.runs / "M1-021/cases/dp5_c80_nom.json").read_text())["dam_break"]
+        with tempfile.TemporaryDirectory() as t:
+            t = pathlib.Path(t)
+            text = gzip.decompress((self.runs / "M1-021/histories/a2000_4__dp5_c80_nom_s1.csv.gz").read_bytes()).decode()
+            (t / "record_probes.csv").write_text(text)
+            (t / "record.json").write_text(json.dumps({"stage": "dam_break", "case": case, "dam_break": {"steps": 26284, "derived": {"steps": 26284}, "simulated_time_s": float(text.splitlines()[-1].split(",")[0]), "stability": {"max_speed_over_run_m_s": 5.36}}}))
+            v = judges.dam(t / "record.json", run.load_set()["cases"]["dam_5mm"])
+        self.assertIsNone(v["front_speed"])
+        for got, recorded in ((v["area_peak_mb"], want["area_peak"]["mb"]), (v["later_over_measured"], want["later"]["mean_over_measured_median"]), (v["impulse_88ms_mb_s"], want["impulse"]["b_mb_s"])):
+            self.assertAlmostEqual(got / recorded, 1.0, 4)
+        self.assertEqual((round(v["area_peak_mb"], 1), round(v["later_over_measured"], 4), round(v["impulse_88ms_mb_s"], 4)), (2490.6, 1.8098, 6.0847))
 
     def test_tank_of_m1_096(self):
         v = judges.tank(self.runs / "M1-096/records/cli_tank_two_sided.json", {})
@@ -656,7 +964,7 @@ class Commands(unittest.TestCase):
         for p in HERE.glob("*.*"):
             if p.is_file():
                 shutil.copy(p, here)
-        for q in ("validation/runs", "cases", "scripts"):
+        for q in ("validation/runs", "validation/metrics/dam_break", "cases", "scripts"):
             (cls.repo / q).symlink_to(judges.ROOT / q)
         s = json.loads((here / "cases.json").read_text())
         cls.state = t / "state.bin"
@@ -670,7 +978,7 @@ class Commands(unittest.TestCase):
         git("init", "-q")
         git("add", "-A")
         git("commit", "-q", "-m", "x")
-        cls.rev, cls.script, cls.queue, cls.queue_files, cls.queue_film = git("rev-parse", "HEAD"), here / "run.py", here / "queue_first_run.sh", here / "queue_file_cases.sh", here / "queue_film_cases.sh"
+        cls.rev, cls.script, cls.queue, cls.queue_files, cls.queue_film, cls.queue_known = git("rev-parse", "HEAD"), here / "run.py", here / "queue_first_run.sh", here / "queue_file_cases.sh", here / "queue_film_cases.sh", here / "queue_known_cases.sh"
         cls.bin.mkdir()
         cls.tool("nvidia-smi", f"""
 import os, sys, time
@@ -739,10 +1047,11 @@ for v in ([0.02364, 0.04, 0, 0, 0.1, 0], [0.02, 0.04, 0, 0, 0.2311, 0]): print(j
         r = quick(self.repo / "out")
         self.assertEqual((r.returncode, "outside git" in r.stderr), (2, True))
         r = self.call("full")
-        self.assertEqual((r.returncode, "not built yet" in r.stderr and "dam_5mm" in r.stderr), (2, True))
+        self.assertEqual((r.returncode, "not built yet; missing cases: jet_032, fall_4mm (" in r.stderr), (2, True))
         self.assertIn("jet_032: the program writes only", r.stderr)
         self.assertNotIn("couette_050", r.stderr)
-        self.assertNotIn("film", r.stderr)
+        for built in ("film", "dam_5mm", "drain_n10", "emitter_n10"):
+            self.assertNotIn(built, r.stderr)
 
     def test_another_scheme_is_refused(self):
         p = self.script.parent / "cases.json"
@@ -773,6 +1082,10 @@ for v in ([0.02364, 0.04, 0, 0, 0.1, 0], [0.02, 0.04, 0, 0, 0.2311, 0]): print(j
         r = self.call("--dry-run", out, self.good, tool=["bash", str(self.queue_film)], lease=False)
         self.assertEqual((r.returncode, out.exists()), (0, False), r.stderr)
         self.assertEqual((r.stdout.count("gpu.a2000"), r.stdout.count("record.json"), r.stdout.count("gq run -c gpu.a2000 -e 20m"), r.stdout.count("timeout -k 60 45m")), (1, 2, 1, 1))
+
+        r = self.call("--dry-run", out, self.good, tool=["bash", str(self.queue_known)], lease=False)
+        self.assertEqual((r.returncode, out.exists()), (0, False), r.stderr)
+        self.assertEqual((r.stdout.count("gpu.a2000"), r.stdout.count("record.json"), r.stdout.count("gq run -c gpu.a2000 -e 45m"), r.stdout.count("timeout -k 60 80m"), r.stdout.count("locked scheme not tested")), (1, 3, 1, 1, 2))
 
     def test_stopped_run_does_not_stop_the_others(self):
         out = self.out()
@@ -849,6 +1162,32 @@ for v in ([0.02364, 0.04, 0, 0, 0.1, 0], [0.02, 0.04, 0, 0, 0.2311, 0]): print(j
         r = self.call("cases", "--group", "film", "--binary", self.program("strict_film", film_thin={"without_card": "unknown field"}), "--out", self.out())
         self.assertEqual((r.returncode, "refuses case film_thin" in r.stderr), (4, True), r.stderr)
 
+    @needs_curves
+    def test_launcher_of_the_known_cases(self):
+        out = self.out()
+        before = (self.tmp / "gq.log").read_text() if (self.tmp / "gq.log").exists() else ""
+        r = self.call(out, self.good, tool=["bash", str(self.queue_known)], lease=False)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)                               # 1: one draw of the dam break is never a pass
+        self.assertEqual((self.tmp / "gq.log").read_text()[len(before):].count("gpu.a2000"), 1)
+        q = json.loads((out / "known/result.json").read_text())
+        self.assertEqual(({c["case"]: c["word"] for c in q["cases"]}, q["set"]), ({"dam_5mm": "cannot be told", "drain_n10": "fails, known", "emitter_n10": "passes"}, "known"))
+        self.assertEqual([c["case"] for c in q["cases"] if "scheme_not_tested" in c], ["drain_n10", "emitter_n10"])
+        self.assertTrue(all(c["slices"].endswith("slices.png") for c in q["cases"]))
+        table = (out / "known/table.md").read_text()
+        for n in ("drain_n10", "emitter_n10"):
+            self.assertIn(f"| `{n}` (locked scheme not tested) |", table)
+            self.assertIn(f"**`{n}`: wall particles, older scheme, locked scheme not tested.**", table)
+        self.assertNotIn("`dam_5mm` (locked", table)
+        self.assertIn("60000 at the start", table)
+        r = self.call("cases", "--group", "known", "--only", "drain_n10", "emitter_n10", "--binary", self.good, "--out", self.out())
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)                               # a known failure alone is nothing new
+        r = self.call(out, self.good, tool=["bash", str(self.queue_known)], lease=False)
+        self.assertEqual((r.returncode, "nothing is written over" in r.stdout), (2, True))
+        r = self.call(self.out(), self.good, tool=["bash", str(self.queue_known)], lease=False, NO_LEASE="1")
+        self.assertEqual(r.returncode, 7, r.stdout)
+        r = self.call("check", "--group", "known", "--binary", self.good, lease=False)
+        self.assertEqual((r.returncode, "dam_5mm, drain_n10, emitter_n10" in r.stdout), (0, True), r.stderr)
+
     def test_launcher(self):
         """Everything the coordinator starts, with stand-ins: one lease on a card, all tables, the program against itself."""
         out = self.out()
@@ -898,6 +1237,27 @@ class Recorded(unittest.TestCase):
         self.assertLess(abs(a[:, :3] - b[:, :3]).max(), abs(a[:, 3:6]).max() * 0.15 / 11000 * 1.1)
         m = (a[:, 1] > 0.008) & (a[:, 1] < 0.052) & (a[:, 0] > 0.012) & (a[:, 0] < 0.250)
         self.assertLess(abs(a[m, 6].mean() - b[m, 6].mean()), 5.0)
+
+
+@unittest.skipUnless((RAW / "M1-033-out").is_dir() and (RAW / "M1-021-runs").is_dir(), f"the raw records of M1-021 and M1-033 under {RAW} are absent")
+class RecordedRaw(unittest.TestCase):
+    """The new judges on whole records of the release program, without a detour through the histories in git."""
+
+    def test_tank_of_m1_033(self):
+        s, want = run.load_set(), json.loads((judges.ROOT / "validation/runs/M1-033/summary.json").read_text())
+        self.assertEqual(judges.drain(RAW / "M1-033-out/drain_n10.json", s["cases"]["drain_n10"])["cd"], want["drain"]["drain_n10"]["cd"])
+        v = judges.emitter(RAW / "M1-033-out/emitter_n10.json", s["cases"]["emitter_n10"])
+        self.assertEqual({k: q / 100 for k, q in v["errors_with_sign_pct"].items()}, want["emitter"]["emitter_n10"]["relative_error"])
+        self.assertEqual((round(v["plane_20mm_error_pct"], 3), round(v["plane_floor_error_pct"], 3)), (0.029, 0.029))
+
+    @needs_curves
+    def test_dam_break_of_m1_021(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = pathlib.Path(t)
+            for a, b in (("json", "record.json"), ("csv", "record_probes.csv")):
+                (t / b).symlink_to(RAW / f"M1-021-runs/a2000_4/dp5_c80_nom.{a}")
+            v = judges.dam(t / "record.json", run.load_set()["cases"]["dam_5mm"])
+        self.assertEqual([round(v[k], 4) for k in ("front_speed", "area_peak_mb", "later_over_measured", "impulse_88ms_mb_s")], [1.6052, 2490.594, 1.8098, 6.0847])
 
 
 if __name__ == "__main__":

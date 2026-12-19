@@ -356,6 +356,16 @@
    "source": "validation/runs/M1-033/summary.json",
    "path": "/drain/drain_n10/slots"
   },
+  "drain_steps": {
+   "quote": "24 640",
+   "source": "validation/runs/M1-033/summary.json",
+   "path": "/drain/drain_n10/steps"
+  },
+  "drain_cd_f64": {
+   "quote": "0.7163",
+   "source": "validation/runs/M1-033/summary.json",
+   "path": "/drain/drain_n10_f64/cd"
+  },
   "drain_mem": {
    "quote": "103 MB",
    "source": "validation/runs/M1-033/summary.json",
@@ -366,6 +376,16 @@
    "source": "validation/runs/M1-033/summary.json",
    "path": "/emitter/emitter_n10/relative_error/plane_floor",
    "scale": 100
+  },
+  "emitter_steps": {
+   "quote": "53 387",
+   "source": "validation/runs/M1-033/summary.json",
+   "path": "/emitter/emitter_n10/steps"
+  },
+  "emitter_slots": {
+   "quote": "10 000",
+   "source": "validation/runs/M1-033/summary.json",
+   "path": "/emitter/emitter_n10/slots"
   },
   "emitter_time": {
    "quote": "158 s",
@@ -485,6 +505,11 @@
    "formula": "dam_slots*dam_steps/(rate_jet*1e6)",
    "basis": "one draw at the jet rate",
    "digits": -1
+  },
+  "drain_scatter": {
+   "quote": "0.0025",
+   "formula": "drain_cd-drain_cd_f64",
+   "basis": "10 across, single minus double precision, one run each"
   },
   "roller_time": {
    "quote": "105 s",

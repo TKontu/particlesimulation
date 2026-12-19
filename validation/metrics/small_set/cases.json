@@ -257,6 +257,67 @@
     "lost": {"unit": "particles", "limit": {"at_most": 0}, "source": "CASES.md, proposed"}
    }
   },
+  "dam_5mm": {
+   "sets": ["known"],
+   "condition": "first impact",
+   "reference": "published: Lobovsky et al. 2014",
+   "block": "dam_break",
+   "make": ["validation/metrics/small_set/make_file_cases.py", "{out}"],
+   "file": "dam_5mm",
+   "spacing_m": 0.005,
+   "c0_m_s": 80.0,
+   "particles": 72000,
+   "steps": 26284,
+   "frames": true,
+   "time_limit_s": 2400,
+   "estimate_s": 1470,
+   "judge": "dam",
+   "checks": {
+    "front_speed": {"unit": "of sqrt(g H)", "limit": {"range": [1.4, 1.72]}, "source": "dam_break/DEFINITIONS.md, score 1"},
+    "area_peak_mb": {"unit": "mb", "limit": {"range": [75.06, 130.98]}, "draws_to_pass": 3, "source": "dam_break/DEFINITIONS.md, score 3"},
+    "later_over_measured": {"unit": "of measured", "limit": {"range": [0.9165793929682616, 1.1347756070164015]}, "draws_to_pass": 3, "source": "dam_break/DEFINITIONS.md, score 4, unconfirmed proposal"},
+    "impulse_88ms_mb_s": {"unit": "mb s", "limit": {"range": [2.124, 7.672]}, "draws_to_pass": 3, "source": "dam_break/DEFINITIONS.md, score 2 (b), unconfirmed proposal"}
+   }
+  },
+  "drain_n10": {
+   "sets": ["known"],
+   "condition": "outflow through a slot",
+   "reference": "analytic",
+   "block": "tank_drain",
+   "make": ["validation/metrics/small_set/make_file_cases.py", "{out}"],
+   "file": "drain_n10",
+   "scheme_not_tested": {"case_file": "validation/runs/M1-033/cases/drain_n10.json", "why": "The program builds no wall map for this tank, so it refuses the locked scheme; the case runs with the options of M1-033"},
+   "particles": 60000,
+   "steps": 24640,
+   "frames": true,
+   "time_limit_s": 1500,
+   "estimate_s": 695,
+   "judge": "drain",
+   "checks": {
+    "cd": {"unit": "", "limit": {"range": [0.6, 0.63]}, "source": "M1-033 rules"},
+    "cd_spread_pct": {"unit": "% of Cd", "limit": {"at_most": 5}, "source": "M1-033 rules: constant as the head falls"}
+   }
+  },
+  "emitter_n10": {
+   "sets": ["known"],
+   "condition": "inflow",
+   "reference": "analytic: what goes in comes out",
+   "block": "tank_drain",
+   "make": ["validation/metrics/small_set/make_file_cases.py", "{out}"],
+   "file": "emitter_n10",
+   "scheme_not_tested": {"case_file": "validation/runs/M1-033/cases/emitter_n10.json", "why": "The program builds no wall map for this tank, so it refuses the locked scheme; the case runs with the options of M1-033"},
+   "particles": 0,
+   "steps": 53387,
+   "frames": true,
+   "time_limit_s": 480,
+   "estimate_s": 168,
+   "judge": "emitter",
+   "checks": {
+    "plane_20mm_error_pct": {"unit": "%", "limit": {"at_most": 1}, "source": "M1-033 rules"},
+    "plane_floor_error_pct": {"unit": "%", "limit": {"at_most": 1}, "source": "M1-033 rules"},
+    "sink_error_pct": {"unit": "%", "limit": {"at_most": 1}, "source": "M1-033 rules"}
+   }
+  },
   "wall_read": {
    "sets": ["quick"],
    "condition": "wall map at edges and corners",
@@ -280,8 +341,9 @@
  },
  "known_failures": [
   {"case": "wall_read", "check": "S_error", "limit": {"below": 0.02}, "last": 0.02364, "scatter": 0, "item": "M1-117", "why": "the map is read by linear interpolation beside edges; tank box at 2 mm (M1-115 step 4, f16_read_accuracy). No effect on a flow is known"},
-  {"case": "wall_read", "check": "distance_error_spacings", "limit": {"below": 0.2}, "last": 0.2311, "scatter": 0, "item": "M1-117", "why": "FZG pinion at 3 mm (M1-115 step 4, f16_read_accuracy). No effect on a flow is known"}
+  {"case": "wall_read", "check": "distance_error_spacings", "limit": {"below": 0.2}, "last": 0.2311, "scatter": 0, "item": "M1-117", "why": "FZG pinion at 3 mm (M1-115 step 4, f16_read_accuracy). No effect on a flow is known"},
+  {"case": "drain_n10", "check": "cd", "limit": {"range": [0.6, 0.63]}, "last": 0.71879, "scatter": 0.00252, "item": "M1-033", "why": "too much flows out at every spacing tried; the edge of the slot is not sharp for the liquid, or numerical viscosity (M1-033, not separated). Same case and options as the record. Scatter: the difference to the same case in double precision (0.71627), one run each"}
  ],
- "later": ["jet_032", "dam_5mm", "drain_n10", "emitter_n10", "fall_4mm"],
+ "later": ["jet_032", "fall_4mm"],
  "waits_for": {"jet_032": "the program writes only x and y of the first of ten layers (write_frame, dam_break.rs), so particles behind the plate and clumps cannot be judged"}
 }
