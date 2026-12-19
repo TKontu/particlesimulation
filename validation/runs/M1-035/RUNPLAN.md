@@ -13,6 +13,16 @@ LLM-built (R25/A43 executor), not expert-reviewed. The [rules](../M1-050/RULES.m
 | 3 | `width60`, `width84`, `length60`, `length90`, `noreturn`, `level` at 3 mm, or at 2 mm if Q(3) and Q(2) differ by more than 30 % | 23-39 at 3 mm |
 | 4 | `housing_2mm`, always at 2 mm: the solver refuses it at 3 mm | 16-26 |
 
+**Hours corrected on 2026-12-19** (R26/A51, LLM-built; the table keeps the old figures). The runs get slower as time goes on, so M1-050 was too low. From measured rates, RTX A2000:
+
+| order | old hours | now |
+| --- | --- | --- |
+| 2, to 3 s | 4-6, 16-26, 43-72 | 3 mm 3.2 and 2 mm 24.6 measured; 1.5 mm about 89 (62.6 measured at 2.30 s) |
+| 3, six tests at 2 mm | 23-39, at 3 mm | 148 to 3 s, 300 to 5 s |
+| 4, `housing_2mm` | 16-26 | 22 to 3 s, 44 to 5 s |
+
+Steps 3 and 4 together: 170 h (153-187) to 3 s, 345 h (298-400) to 5 s. Basis, cause, order and the launcher for both steps: [STEP34_PREP.md](STEP34_PREP.md). Going on from 3 to 5 s doubles the hours at 2 mm (old text below: two thirds more).
+
 A run that is not steady goes on once to 5 s: two thirds of its hours more. `verdict.py` says so, and gives the spacing and the level drop for step 3.
 
 ```bash
