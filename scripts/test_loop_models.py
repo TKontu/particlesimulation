@@ -4,6 +4,7 @@ import importlib.util
 import json
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -156,6 +157,17 @@ class LauncherScriptTests(unittest.TestCase):
             "python3 scripts/loop_models.py run claude --role increment -- -p task",
             'claude -p --model "$MODEL" task',  # not knowable here; the audit sees what ran
             "claude --version",
+            "claude -p --model claude-opus-5-5>out.log",
+            "codex exec -m gpt-a>out.log x 2>err.log",
+            'CMD=(claude -p "$(cat p.md)")\nCMD+=(--model opus)\n"${CMD[@]}"',
+            "A=(\n  codex  # main (default), don't drop\n  'claude (x)'\n)",
+            "cat > p.md <<'---'\ncodex reviews this\n---",
+            "cat > p.md <<'END OF'\ncodex reviews this\nEND OF",
+            "codex exec --help",
+            "claude -p --help",
+            "claude agents",
+            "claude setup-token",
+            "uv add codex",
             'case "$1" in\n  codex) echo a;;\n  claude|agy) echo b;;\nesac',
             'claude() { scripts/loop_models.py run claude -- "$@"; }',
             "AGENTS=(claude codex)\necho ok",
@@ -208,6 +220,9 @@ class LauncherScriptTests(unittest.TestCase):
             'out="$(claude -p task)"',
             "echo it's\nclaude -p task",
             "exec claude",
+            'A=("$(claude -p task)")',
+            "time -p claude -p task",
+            "eval eval eval claude -p task",
             "exec -a lane claude -p task",
             "npx -y @openai/codex exec task",
             "sudo -u dev env -u X A=1 claude -p task",
@@ -293,6 +308,26 @@ class AuditTests(unittest.TestCase):
         with mock.patch.object(lm, "_recent", return_value=True):
             found = lm.audit(TABLE, 0.0, lanes=[Path("/w/lane")])
         self.assertEqual(found, [("gpt-b", "lane", 1)])
+
+
+class OddInputTests(unittest.TestCase):
+    def test_odd_input_neither_crashes_nor_stalls(self):
+        started = time.monotonic()
+        for text in (
+            "",
+            "eval " * 10000,
+            "eval " * 200 + "word " * 9000,
+            "sh -c '" * 3000,
+            "$(" * 20000,
+            "<<A " * 6000 + "\n" + "A\n" * 6000,
+            ">" * 40000 + " x <<A\nb\nA",
+            "tee " * 10000 + "<<A\nb\nA",
+            "A=(" * 10000 + "# a\n" * 5000,
+            "1" * 40000,
+        ):
+            with self.subTest(text=text[:20]):
+                lm.script_problems(text, TABLE)
+        self.assertLess(time.monotonic() - started, 20)
 
 
 class LaneMemoryTests(unittest.TestCase):

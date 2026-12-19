@@ -237,17 +237,18 @@ def prompt_rules(table: Table, python: str = "python3") -> list[str]:
 
 _PIECE = re.compile(
     r"(?P<one>'[^'\n]*'|'[^']*')|(?P<two>\"(?:\\.|[^\"\\])*\")|(?P<sub>\$\([^()]*\))|(?P<esc>\\.)"
-    r"|(?P<array>(?<==)\([^()]*\))|(?P<gap>[ \t\r]+|(?:(?<!\d)\d{1,3})?[<>]+&\d*-?)"
-    r"|(?P<file>(?:(?<!\d)\d{1,3})?(?:>>?|<{1,3})(?!\()|&>>?)"
+    r"|(?P<array>(?<==)\((?:'[^']*'|\"(?:\\.|[^\"\\])*\"|\$\([^()]*\)|(?<!\S)\#[^\n]*|[^()'\"])*+\))"
+    r"|(?P<gap>[ \t\r]+|(?:(?<![^\s;&|()])\d{1,3})?[<>]{1,2}&\d*-?)"
+    r"|(?P<file>(?:(?<![^\s;&|()])\d{1,3})?(?:>>?|<{1,3})(?!\()|&>>?)"
     r"|(?P<end>[;&|()`\n]+|(?<!\S)\#[^\n]*)|(?P<raw>[^\s;&|()`'\"\\$<>\d]+|.)",
     re.S,
 )
-_HEREDOC = re.compile(r"(?<!<)<<-?[ \t]*\\?(['\"]?)([A-Za-z_][\w.-]*)\1")
+_HEREDOC = re.compile(r"(?<!<)<<-?[ \t]*(?:(['\"])([^'\"\n]+)\1|\\?([A-Za-z_][\w.-]*))")
 _TO_SHELL = re.compile(  # written to a .sh file, or fed to a shell that is given no script
-    r">[ \t]*[^\s;|&]*\.sh\b|\btee\b[^;|&]*\.sh\b"
+    r">[ \t]*[^\s;|&<>]{0,500}\.sh\b|\btee\b[^;|&]{0,500}\.sh\b"
     r"|(?:^|[\s;|&(/])(?:ba|z|da)?sh(?:\s+-\w+)*\s*(?:$|[<|;&)])"
 )
-_KEYWORDS = {"if", "then", "elif", "else", "while", "until", "do", "!", "{", "time", "command"}
+_KEYWORDS = {"if", "then", "elif", "else", "while", "until", "do", "!", "{", "command"}
 _WRAPPERS = {  # their options that take a value, and how many words stand before the command
     "env": ("-u -C --unset --chdir", 0),
     "exec": ("-a", 0),
@@ -260,6 +261,7 @@ _WRAPPERS = {  # their options that take a value, and how many words stand befor
     "setsid": ("", 0),
     "stdbuf": ("-i -o -e --input --output --error", 0),
     "sudo": ("-u -g -h -C -D --user --group --host --chdir", 0),
+    "time": ("-f -o", 0),
     "timeout": ("-k -s --kill-after --signal", 1),
     "uv": ("-p -w --python --with --extra --group --package --project --directory --env-file", 1),
     "xargs": ("-a -d -E -I -L -n -P -s", 0),
@@ -267,7 +269,7 @@ _WRAPPERS = {  # their options that take a value, and how many words stand befor
 _SHELLS = {"bash", "sh", "zsh", "dash"}
 _NO_SESSION = {"--version", "-V", "-v", "--help", "-h", "help", "mcp", "login", "logout", "auth"}
 _NO_SESSION |= {"update", "upgrade", "doctor", "config", "plugin", "models", "completion"}
-_NO_SESSION |= {"features"}
+_NO_SESSION |= {"features", "agents", "install", "setup-token"}
 _MANY = re.compile(r"\$[@*]|\$\{[^}]*\[[@*]\]|^\$(?!\()")  # may hold flags, unlike "$TASK"
 
 
@@ -280,14 +282,16 @@ def _heredocs(text: str) -> tuple[str, list[str]]:
         opening = lines[at]
         kept.append(opening)
         at += 1
-        for match in _HEREDOC.finditer(opening):
-            if last.get(match[2], -1) < at:
+        ends = [match[2] or match[3] for match in _HEREDOC.finditer(opening)]
+        to_shell = bool(ends and _TO_SHELL.search(opening))
+        for end in ends:
+            if last.get(end, -1) < at:
                 continue  # no such end: not a here-document
             start = at
-            while lines[at].lstrip("\t") != match[2]:
+            while lines[at].lstrip("\t") != end:
                 at += 1
             body = "\n".join(lines[start:at])
-            if _TO_SHELL.search(opening) or re.match(r"#!.*sh\b", body):
+            if to_shell or re.match(r"#!.*sh\b", body):
                 scripts.append(body)
             at += 1
     return "\n".join(kept), scripts
@@ -313,7 +317,7 @@ def _commands(text: str) -> tuple[list[list[tuple[str, str]]], list[str]]:
                     commands[-1] = []  # a `case` pattern or a function's name
                 commands.append([])
             continue
-        if kind in ("two", "sub"):
+        if kind in ("two", "sub", "array"):
             inner += re.findall(r"\$\(([^()]*)\)", raw)
         written += raw
         if kind in ("one", "two"):
@@ -329,6 +333,8 @@ def _started(words: list[tuple[str, str]]) -> list[tuple[str, str]]:
         if name in _KEYWORDS or re.match(r"\w+=", words[0][1]):
             words = words[1:]
         elif name in _WRAPPERS:
+            if name in ("uv", "gq") and "run" not in [plain for plain, _ in words]:
+                return []
             valued, before = _WRAPPERS[name]
             words = words[1:]
             while words and (before or words[0][0].startswith("-")):
@@ -340,7 +346,7 @@ def _started(words: list[tuple[str, str]]) -> list[tuple[str, str]]:
     return words
 
 
-def script_problems(text: str, table: Table) -> list[str]:
+def script_problems(text: str, table: Table, depth: int = 0) -> list[str]:
     """Commands of a lane's launcher that start an agent on no model, or on one the loop may not
     use. Flags held in a shell variable, and programs or other scripts that start an agent
     themselves, pass here; ``audit`` sees what ran."""
@@ -354,11 +360,13 @@ def script_problems(text: str, table: Table) -> list[str]:
             at = next((i for i, n in enumerate(names) if re.fullmatch(r"-[a-z]*c[a-z]*", n)), None)
             inner += [plain for plain, _ in words[at + 1 : at + 2]] if at is not None else []
         elif names[0] == "eval":
-            inner.append(" ".join(plain for plain, _ in words[1:]))
-        if names[0] not in HARNESSES or (len(words) > 1 and words[1][0] in _NO_SESSION):
+            at = next((i for i, name in enumerate(names) if name != "eval"), len(names))
+            inner.append(" ".join(plain for plain, _ in words[at:]))
+        args = [plain for plain, _ in words[1:]]
+        if names[0] not in HARNESSES or args[:1] and args[0] in _NO_SESSION or "--help" in args:
             continue
         harness, shown = names[0], " ".join(written for _, written in words)[:100]
-        named = _named(harness, [plain for plain, _ in words[1:]])
+        named = _named(harness, args)
         if not any(flag != "--fallback-model" for flag, _ in named):
             if not any(_MANY.search(written) for _, written in words[1:]):
                 problems.append(f"names no model: {shown}")
@@ -367,7 +375,9 @@ def script_problems(text: str, table: Table) -> list[str]:
         wrong = [m for _, m in named if "$" not in m and not _match(harness, m, allowed)]
         if table and wrong:
             problems.append(f"{wrong[0]} is not a loop model for {harness}: {shown}")
-    return problems + [problem for part in inner for problem in script_problems(part, table)]
+    if depth < 8:  # deeper than any real launcher
+        problems += [p for part in inner for p in script_problems(part, table, depth + 1)]
+    return problems
 
 
 def claude_logs(cwd: Path) -> Path:
@@ -514,7 +524,7 @@ def track_lanes(state: Path, root: Path) -> None:
             fresh = state.with_name(state.name + ".tmp")
             fresh.write_text(json.dumps({**old, "lanes": lanes}), encoding="utf-8")
             fresh.replace(state)
-    except (OSError, ValueError, TypeError, subprocess.SubprocessError):
+    except (OSError, ValueError, TypeError, RecursionError, subprocess.SubprocessError):
         return
 
 
