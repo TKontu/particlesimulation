@@ -20,6 +20,7 @@ use crate::pool::{DevicePool, PoolLayout};
 use crate::kinematics::RotatingBody;
 use crate::wall_map::{GuardTotals, WallMap, WALL_MAP_PTX};
 use crate::neighbours::{Domain, NeighbourSearch, WallLists};
+use crate::timing::Stage;
 use crate::{DeviceParticles, FillPlan, Gpu, TankCase, BLOCK_SIZE};
 
 pub const WCSPH_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/wcsph.ptx"));
@@ -1660,7 +1661,8 @@ impl Solver {
         let nw = self.n_wall();
         let guard = self.guard_due();
         self.force_guard = false;
-        self.timers.begin(&s, guard)?;
+        let reset = density_reset_due(self.prm.density_reset_interval_steps, self.steps_done);
+        self.timers.begin(&s, guard, reset)?;
         for (bi, b) in self.bodies.iter().enumerate() {
             let (k0, k1) = self.body_spans[bi];
             if k1 <= k0 { continue; }
@@ -1689,7 +1691,7 @@ impl Solver {
             let p = &mut self.particles;
             pool.emit(gpu, self.time_s, self.d.dt_s, &mut p.x, &mut p.y, &mut p.z, &mut self.vx, &mut self.vy, &mut self.vz, &mut self.rho, &mut self.removed)?;
         }
-        self.timers.mark(&s, 0)?;
+        self.timers.mark(&s, Stage::WallKinematics)?;
         // M1-014: wall lists only when a wall kernel (Shepard ghost velocity, Adami pressure) reads them this step.
         let wall_kernels = nw > 0 && (self.prm.wall_velocity == WallVelocity::Shepard || self.prm.wall_pressure == WallPressure::Adami);
         self.search.wall_lists = if wall_kernels { WallLists::FluidOnly(n) } else { WallLists::Skip(n) };
@@ -1698,7 +1700,10 @@ impl Solver {
         let c0 = self.d.c0_m_s;
         let (dt, damp) = (self.d.dt_s, self.damping_factor());
         // M1-064: on the new lists and before anything reads the density, so forces, loads and both rates of this step see the reset.
-        if density_reset_due(self.prm.density_reset_interval_steps, self.steps_done) { self.launch_density_reset(gpu)?; }
+        if reset {
+            self.launch_density_reset(gpu)?;
+            self.timers.mark(&s, Stage::DensityReset)?;
+        }
         self.launch_kernel_sum(gpu)?; // M1-068: once per step, so both rate passes see the same sums
         self.launch_tension_switch(gpu)?;
         self.launch_ghost_velocity(gpu)?;
@@ -1716,8 +1721,10 @@ impl Solver {
         if self.prm.particle_shifting > 0.0 {
             if let Some(pool) = self.pool.as_mut() { pool.save_step_start(gpu, &self.particles.x, &self.particles.y, &self.particles.z)?; }
         }
+        self.timers.mark(&s, Stage::RateInputs)?;
         self.launch_rates(gpu)?;
         self.launch_no_penetration(gpu)?;
+        if self.no_pen.is_some() { self.timers.mark(&s, Stage::FluidRates)?; }
         // M1-060: kick first, then the density rate from the new velocity (and the ghost velocities that follow from it).
         let new_order = self.prm.density_rate_from_new_velocity;
         if new_order {
@@ -1727,12 +1734,13 @@ impl Solver {
                 b.arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz).arg(&self.ax).arg(&self.ay).arg(&self.az).arg(&n).arg(&dt).arg(&damp).arg(&self.removed);
                 b.launch(cfg(n))?;
             }
+            self.timers.mark(&s, Stage::Kick)?;
             self.launch_ghost_velocity(gpu)?;
             self.launch_rates_once(gpu, RatesPass::DensityRate)?;
+            self.timers.mark(&s, Stage::SecondDensityRate)?;
             self.launch_map_rates(gpu, RatesPass::DensityRate)?;
         }
         let kicked: i32 = new_order.into();
-        self.timers.mark(&s, 4)?;
         let p = &mut self.particles;
         let u2_limit = (self.prm.speed_guard_fraction * c0).powi(2);
         let step_no = (self.steps_done + 1).min(u32::MAX as u64 - 1) as u32;
@@ -1750,6 +1758,7 @@ impl Solver {
         if let Some(pool) = self.pool.as_mut() {
             pool.exclude(gpu, self.steps_done + 1, u2_limit, &mut p.x, &mut p.y, &mut p.z, &mut self.vx, &mut self.vy, &mut self.vz, &mut self.removed)?;
         }
+        self.timers.mark(&s, Stage::Integrate)?;
         if self.prm.particle_shifting > 0.0 {
             self.launch_shift(gpu)?;
             self.launch_density_follows_shift(gpu)?;
@@ -1760,9 +1769,9 @@ impl Solver {
                 b.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&self.ax).arg(&self.ay).arg(&self.az).arg(&n).arg(&self.period_z);
                 b.launch(cfg(n))?;
             }
+            self.timers.mark(&s, Stage::Shift)?;
         }
         self.launch_map_guard(gpu)?;
-        self.timers.mark(&s, 5)?;
         let p = &mut self.particles;
         if collect {
             let c = self.collector.as_mut().expect("collector");
@@ -1772,7 +1781,8 @@ impl Solver {
             let cap = self.collector.as_ref().map(|c| &c.captured);
             pool.drain_and_ledger(gpu, dt, &mut p.x, &mut p.y, &mut p.z, &mut self.vx, &mut self.vy, &mut self.vz, &mut self.removed, cap)?;
         }
-        self.timers.mark(&s, 6)?;
+        self.timers.mark(&s, Stage::Collector)?;
+        self.timers.end();
         self.steps_done += 1;
         self.time_s = self.steps_done as f64 * dt;
         if !guard { return Ok(self.last_umax); }
@@ -1822,15 +1832,18 @@ impl Solver {
     fn launch_rates(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
         if !self.record_loads || self.body_split.is_none() {
             self.launch_rates_once(gpu, RatesPass::All)?;
+            self.timers.mark(&gpu.stream, Stage::FluidRates)?;
             return self.launch_map_rates(gpu, RatesPass::All);
         }
         let s = &gpu.stream;
         loop {
             s.memset_zeros(&mut self.body_split.as_mut().expect("body split").count)?;
             self.launch_rates_once(gpu, RatesPass::ByBody)?;
+            self.timers.mark(s, Stage::FluidRates)?;
             self.launch_map_rates(gpu, RatesPass::ByBody)?;
             let b = self.body_split.as_mut().expect("body split");
             b.used = s.clone_dtoh(&b.count)?[0] as usize;
+            self.timers.mark(s, Stage::FluidRates)?;
             if b.used <= b.cap { return Ok(()); }
             let cap = b.used + b.used / 4;
             (b.key, b.load, b.cap) = (s.alloc_zeros(2 * cap)?, s.alloc_zeros(6 * cap)?, cap);
@@ -1878,6 +1891,7 @@ impl Solver {
                 b.launch(cfg(n))?;
             }
         }
+        self.timers.mark(&gpu.stream, Stage::MapRates)?;
         Ok(())
     }
 
@@ -1902,6 +1916,7 @@ impl Solver {
                     b.launch(cfg(n))?;
                 }
             }
+            self.timers.mark(&gpu.stream, Stage::MapGuard)?;
         }
         self.wall_maps = Some(m);
         Ok(())
@@ -2292,6 +2307,7 @@ impl Solver {
     fn launch_shift(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
         self.launch_map_sums(gpu, false)?;
         let s = &gpu.stream;
+        if self.wall_maps.is_some() { self.timers.mark(s, Stage::MapSums)?; }
         let n = self.n_fluid;
         let (h, m, vw) = (self.d.h_m, self.d.particle_mass_kg, self.d.wall_volume_m3);
         let alpha = wendland_alpha(h);
@@ -2313,6 +2329,7 @@ impl Solver {
             if let Some(m) = &self.wall_maps { b.arg(&m.sums); } // ps_particle_shift_map
             b.launch(cfg(n))?;
         }
+        self.timers.mark(s, Stage::Shift)?;
         if self.prm.shift_wall_tangent_exact_normal {
             if let Some(wm) = self.wall_maps.take() {
                 let reach_dp = 2.0 * h / dp;
@@ -2330,6 +2347,7 @@ impl Solver {
                     }
                 }
                 self.wall_maps = Some(wm);
+                self.timers.mark(s, Stage::ShiftProjection)?;
             }
         }
         Ok(())

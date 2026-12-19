@@ -755,8 +755,15 @@ pub fn run(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: Option
 /// Run a scene case on the device; returns the result block and whether its checks passed.
 /// `frames`: directory for five CSV frames of the liquid (only with `circulation`).
 /// `cont`: save the state at an interval, or go on from a saved one. The record then also names the saved states, every resume and
-/// a hash of the final state.
+/// a hash of the final state. The step times of [`run_timed`] are left out: they differ between two equal runs, and the callers (the GPU tests) compare records.
 pub fn run_with(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: Option<&std::path::Path>, cont: Continuation) -> Result<(serde_json::Value, bool), DynErr> {
+    run_timed(gpu, case, mem_free_at_start, frames, cont).map(|(result, pass, _)| (result, pass))
+}
+
+/// [`run_with`] and where the time of its steps went ([`crate::timing::StepTimers::step_times`]), for the `performance` block of the record. After a
+/// resume they cover the steps since then, while `elapsed_s` goes on from the parts before. Production caller: `main.rs`.
+pub fn run_timed(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: Option<&std::path::Path>, cont: Continuation)
+    -> Result<(serde_json::Value, bool, serde_json::Map<String, serde_json::Value>), DynErr> {
     let Continuation { save: mut saver, resume } = cont;
     let (mut solver, st, mut d) = build_solver(gpu, case)?;
     let mut resumes: Vec<serde_json::Value> = Vec::new();
@@ -795,6 +802,7 @@ pub fn run_with(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: O
         if let Some(c) = &case.circulation { log.flow.extend(circulate(gpu, c, &mut solver)?); }
     }
     let mut stopped: Option<String> = None;
+    let (first_step, loop_start) = (solver.steps_done, std::time::Instant::now());
     while solver.steps_done < d.steps {
         let k = solver.steps_done + 1;
         let sample = k % case.sample_every_steps == 0 || k == d.steps;
@@ -806,6 +814,7 @@ pub fn run_with(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: O
             Err(e) if case.circulation.is_some() => { stopped = Some(e.to_string()); break; }
             Err(e) => return Err(e),
         };
+        let t_io = std::time::Instant::now();
         log.umax_all = log.umax_all.max(umax);
         if sample {
             let l = solver.wall_loads_by_body(gpu)?;
@@ -840,7 +849,9 @@ pub fn run_with(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: O
             let rows = log.to_arrays(gpu, &solver, log.elapsed + t0.elapsed().as_secs_f64())?;
             s.save(gpu, case, &mut solver, &rows, &resumes);
         }
+        solver.timers.io_s += t_io.elapsed().as_secs_f64();
     }
+    let times = solver.timers.step_times(solver.steps_done - first_step, nf as u64, loop_start.elapsed().as_secs_f64());
     frame(if stopped.is_some() { "frame_stopped" } else { "frame_4" }, &solver)?;
     let elapsed = log.elapsed + t0.elapsed().as_secs_f64();
     let t_end = solver.time_s;
@@ -955,7 +966,7 @@ pub fn run_with(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: O
     if let Some(s) = &saver { result["saved_states"] = s.report(d.dt_s, nf as u64); }
     if !resumes.is_empty() { result["resumes"] = json!(resumes); }
     if saver.is_some() || resume.is_some() { result["final_state_fnv1a64"] = json!(saved_state::state_hash(gpu, &mut solver)?); }
-    Ok((result, pass))
+    Ok((result, pass, times))
 }
 
 /// Removed (over the speed limit) beside collected oil (counted at the window), from 0 to `t` (validation/runs/M1-084/RULES.md).
