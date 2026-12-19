@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""The small set of test cases (M1-118): accuracy and speed of one program, or two programs compared. LLM-built (R26/A57, R26/A58), not expert-reviewed.
+"""The small set of test cases (M1-118): accuracy and speed of one program, or two programs compared. LLM-built (R26/A57, R26/A58, R26/A59), not expert-reviewed.
 
   run.py quick --binary BIN --out OUT [--state FILE] [--wall-read LOG] [--judge-later]      the quick subset, judged against cases.json
   run.py speed --against OLD_BIN --binary BIN --out OUT [--state FILE] [--judge-later]      old and new in turn, A-B-A-B, per case; speed and parity
   run.py drift --quick QUICK_OUT --binary BIN --out OUT [--state FILE] [--judge-later]      how far two runs drift apart that differ only in rounding
   run.py cases --group files --binary BIN --out OUT [--only CASE ...] [--judge-later]       cases outside the quick subset, judged the same way
+  run.py cases --group film  ...                                                            the same for the thin film on a turning wall
   run.py judge OUT [--wall-read LOG]          judge a folder that was run with --judge-later (needs no card)
   run.py repeat OUT1 OUT2                     are two quick folders of one program the same, apart from times? (needs no card)
   run.py check --binary BIN [--state FILE]    everything that can be checked before a lease: program, cases, particle counts, state
@@ -28,8 +29,9 @@ SMI = "timestamp,index,clocks.sm,clocks.mem,power.draw,temperature.gpu,utilizati
 NOTE = "LLM-built, not expert-reviewed"
 WORDS = ["refused", "missing", "stopped", "fails, new", "fails, known and worse", "cannot be told", "fails, known", "passes, was failing", "passes"]
 BAD = WORDS[:6]
-GROUPS = ("files",)                                                                          # what `cases` can run: a word in "sets" of cases.json
+GROUPS = ("files", "film")                                                                    # what `cases` can run: a word in "sets" of cases.json
 NO_CARD = "no CUDA-capable device"                                                           # what the program says when a case is fine and no card is there
+REVISION_CASE = "rest_4mm"                                                                   # read, never run, when no case of a group is a scene: only scenes tell the revision without a card
 POLL_S = 0.1                                                                                 # the program keeps only its last two saved states
 
 
@@ -113,6 +115,11 @@ def known_failure(s, case, check):
 
 def names(s, mode):
     return [n for n, c in s["cases"].items() if mode in c["sets"] and "host_test" not in c]
+
+
+def with_revision_case(s, wanted):
+    """The cases whose files are written: those wanted, and one scene if there is none, to read the program's revision from."""
+    return wanted if any(s["cases"][n]["block"] == "scene" for n in wanted) else [*wanted, REVISION_CASE]
 
 
 def solver_options(case, block):
@@ -307,7 +314,7 @@ def read_leg(s, name, d):
     try:
         rec = json.loads((d / "record.json").read_text())
         body = rec[c["block"]]
-        stopped = (body.get("circulation") or {}).get("stopped")
+        stopped = (body.get("circulation") or body.get("film") or {}).get("stopped")
         if stopped:
             return {**out, "status": "stopped", "why": stopped}
         before = judges.order_test().state_head(pathlib.Path(leg["state"]))[1] if leg["state"] else 0.0
@@ -351,9 +358,10 @@ def figures(s, name, d, leg):
     """Values of the checks of a finished run. The saved states are put into the form of the judges once; then only the first is kept."""
     c, watch = s["cases"][name], d / "watch"
     if c["block"] != "scene":
-        if c["judge"] == "flight" and not watch.exists():
-            judges.flight_pictures(d / "record.json", watch)
-        return {"ring": judges.ring, "tank": judges.tank, "couette": judges.couette, "flight": judges.flight}[c["judge"]](d / "record.json", c)
+        pictures = {"flight": judges.flight_pictures, "film": judges.film_pictures}.get(c["judge"])
+        if pictures and not watch.exists():
+            pictures(d / "record.json", watch)
+        return {"ring": judges.ring, "tank": judges.tank, "couette": judges.couette, "flight": judges.flight, "film": judges.film}[c["judge"]](d / "record.json", c)
     states = sorted((d / "states").glob("*.bin"))
     if not watch.exists():
         part = d / "watch.part"
@@ -629,7 +637,7 @@ def judge_quick(s, out, meta, log):
 
 
 def slices(d):
-    """2D pictures of the oil from the last state, by scripts/render_2d_slices.py. Ring, tank and Couette save no state."""
+    """2D pictures of the oil from the last state, by scripts/render_2d_slices.py. Ring, tank and Couette keep no places of the oil."""
     states = sorted((d / "watch").glob("state_*.bin"))
     if not states:
         return None
@@ -804,8 +812,8 @@ def run_mode(o):
         need(p.is_file() and os.access(p, os.X_OK), 4, f"{p} is no program")
     card = check_card(s)
     out.mkdir(parents=True)
-    # A group is written whole: the revision of the program is read with one of its scene cases.
-    paths, meta = write_cases(s, names(s, o.group) if o.mode == "cases" else wanted, out / "cases"), {"mode": o.mode, "card": card, "lease": os.environ["GQ_LEASE"], "sha256": {}, "revision": {}}
+    # A group is written whole: the revision of the program is read with one of its scene cases, or with one added for that.
+    paths, meta = write_cases(s, with_revision_case(s, names(s, o.group)) if o.mode == "cases" else wanted, out / "cases"), {"mode": o.mode, "card": card, "lease": os.environ["GQ_LEASE"], "sha256": {}, "revision": {}}
     for k, p in programs.items():                                                            # a build during the runs must not change the program
         shutil.copy(p, out / f"program_{k}")
         programs[k] = out / f"program_{k}"
@@ -838,12 +846,13 @@ def check(o):
         check_state(s, o.state or pathlib.Path(s["state"]["path"]))
     wanted = names(s, o.group) if o.group else [n for n in s["cases"] if n in names(s, "quick") + names(s, "speed")]
     with tempfile.TemporaryDirectory() as t:
-        paths = write_cases(s, wanted, pathlib.Path(t) / "cases")
+        paths = write_cases(s, with_revision_case(s, wanted), pathlib.Path(t) / "cases")
         revision = identify(o.binary, paths, s)
-    scenes = ", ".join(f"{n} {s['cases'][n]['particles']}" for n in paths if s["cases"][n]["block"] == "scene")
+    scenes = ", ".join(f"{n} {s['cases'][n]['particles']}" for n in wanted if s["cases"][n]["block"] == "scene")
     if o.group:
-        others = ", ".join(n for n in paths if s["cases"][n]["block"] != "scene")
-        print(f"program {revision}; particles as in the set: {scenes}; case file accepted, particles counted only after the run: {others}")
+        others = ", ".join(n for n in wanted if s["cases"][n]["block"] != "scene")
+        counted = f"particles as in the set: {scenes}" if scenes else f"revision read with {REVISION_CASE}, which is not run"
+        print(f"program {revision}; {counted}; case file accepted, particles counted only after the run: {others}")
     else:
         print(f"program {revision}; particles as in the set: {scenes}; ring_2mm has no host check; state {s['state']['sha256'][:8]} is the right one")
     return 0

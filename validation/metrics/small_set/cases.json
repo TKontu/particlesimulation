@@ -215,6 +215,48 @@
     "program_checks": {"unit": "", "limit": {"equals": true}, "source": "checks of the program"}
    }
   },
+  "film_roll": {
+   "sets": ["film"],
+   "condition": "thin film on a turning wall",
+   "reference": "published and analytic",
+   "block": "couette",
+   "make": ["validation/metrics/small_set/make_file_cases.py", "{out}"],
+   "file": "film_roll",
+   "own_options": {"speed_guard_fraction": 0.3},
+   "own_options_why": "the film moves at 0.1 m/s, but a drop that falls off passes the usual guard of 1 m/s after 0.1 s; at 3 m/s the run goes on and the drop is counted",
+   "particles": 49169,
+   "steps": 67334,
+   "time_limit_s": 2100,
+   "estimate_s": 930,
+   "judge": "film",
+   "exit_1_is_normal": "the program checks torque and lost oil itself and ends with 1 when one is missed",
+   "checks": {
+    "torque_error_pct": {"unit": "%", "limit": {"at_most": 10}, "source": "CASES.md, proposed"},
+    "rising_over_falling": {"unit": "", "limit": {"range": [1.107, 1.353]}, "source": "CASES.md, proposed: 1.23 within 10 %"},
+    "thrown_off": {"unit": "particles", "limit": {"at_most": 0}, "source": "CASES.md, proposed"},
+    "lost": {"unit": "particles", "limit": {"at_most": 0}, "source": "CASES.md, proposed"}
+   }
+  },
+  "film_thin": {
+   "sets": ["film"],
+   "condition": "film thinner than one spacing",
+   "reference": "published and analytic",
+   "block": "couette",
+   "make": ["validation/metrics/small_set/make_file_cases.py", "{out}"],
+   "file": "film_thin",
+   "own_options": {"speed_guard_fraction": 0.3},
+   "own_options_why": "as film_roll",
+   "particles": 768,
+   "steps": 8417,
+   "time_limit_s": 300,
+   "estimate_s": 30,
+   "judge": "film",
+   "exit_1_is_normal": "the program checks torque and lost oil itself and ends with 1 when one is missed",
+   "checks": {
+    "torque_error_pct": {"unit": "%", "limit": {"at_most": 10}, "source": "CASES.md, proposed"},
+    "lost": {"unit": "particles", "limit": {"at_most": 0}, "source": "CASES.md, proposed"}
+   }
+  },
   "wall_read": {
    "sets": ["quick"],
    "condition": "wall map at edges and corners",
@@ -240,6 +282,6 @@
   {"case": "wall_read", "check": "S_error", "limit": {"below": 0.02}, "last": 0.02364, "scatter": 0, "item": "M1-117", "why": "the map is read by linear interpolation beside edges; tank box at 2 mm (M1-115 step 4, f16_read_accuracy). No effect on a flow is known"},
   {"case": "wall_read", "check": "distance_error_spacings", "limit": {"below": 0.2}, "last": 0.2311, "scatter": 0, "item": "M1-117", "why": "FZG pinion at 3 mm (M1-115 step 4, f16_read_accuracy). No effect on a flow is known"}
  ],
- "later": ["film_roll", "film_thin", "jet_032", "dam_5mm", "drain_n10", "emitter_n10", "fall_4mm"],
+ "later": ["jet_032", "dam_5mm", "drain_n10", "emitter_n10", "fall_4mm"],
  "waits_for": {"jet_032": "the program writes only x and y of the first of ten layers (write_frame, dam_break.rs), so particles behind the plate and clumps cannot be judged"}
 }

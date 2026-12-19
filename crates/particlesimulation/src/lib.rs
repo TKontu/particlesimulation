@@ -4,6 +4,7 @@ pub mod case;
 pub mod collector;
 pub mod couette;
 pub mod dam_break;
+pub mod film;
 pub mod gear_sump;
 pub mod kinematics;
 pub mod neighbours;

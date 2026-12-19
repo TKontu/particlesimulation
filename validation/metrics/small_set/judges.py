@@ -1,4 +1,4 @@
-"""Figures of the small set (M1-118), read from what the release program writes. LLM-built (R26/A57, R26/A58), not expert-reviewed.
+"""Figures of the small set (M1-118), read from what the release program writes. LLM-built (R26/A57, R26/A58, R26/A59), not expert-reviewed.
 
 No figure is defined here a second time: scatter, bath spread, torque, put-back share and D come from validation/runs/M1-109/analyse.py (the
 first is the function of M1-108), clocks and the run time inside a saved state from validation/runs/M1-115/order_test/analyse_order_test.py.
@@ -149,6 +149,32 @@ def couette(record_path, spec):
     torque = 100 * a["torque_relative_error"]
     return {"profile_error_pct": 100 * a["profile_max_abs_error_over_omega_r1"], "torque_error_pct": abs(torque), "torque_error_with_sign_pct": torque,
             "oil_inside_gap": a["fluid_conserved_inside_gap"] is True}
+
+
+def film(record_path, spec):
+    """A thin film on a turning wall: torque against the thin-film solution, thickness on the rising over that on the falling side, and particles that
+    left the film. The program takes the means over the window and follows every particle (film.rs); its definitions stand in the record."""
+    c = json.loads(record_path.read_text())["couette"]
+    f, t = c["film"], c["torque"]
+    torque = 100 * t["relative_error"]
+    return {"torque_error_pct": abs(torque), "rising_over_falling": f["thickness"]["rising_over_falling"], "thrown_off": int(f["thrown_off"]["particles_ever"]), "lost": int(f["lost"]["particles_ever"]),
+            "torque_error_with_sign_pct": torque, "torque_over_weight_moment": t["mean_per_length_n"] / t["weight_moment_mean_per_length_n"], "first_thrown_off_s": f["thrown_off"]["first_time_s"],
+            "first_outside_the_domain_s": f["lost"]["first_time_outside_the_domain_s"], "guard_uses": c["wall_map_guard"]["uses"],
+            "thickness_mm": {k: 1000 * f["thickness"][k + "_m"] for k in ("rising", "top", "falling")}, "steady_film_mm": {k: 1000 * f["analytic"][k + "_m"] for k in ("rising", "top", "falling")}}
+
+
+def film_pictures(record_path, out):
+    """The first layer along the axis at the end, in the form scripts/render_2d_slices.py reads: the axis moved to the middle of a box that is the domain."""
+    r = json.loads(record_path.read_text())
+    case, (_, t) = r["case"], r["couette"]["averaging_window_s"]
+    edge, layer = case["r_inner_m"] + case["film"]["room_m"], case["spacing_m"]
+    a = np.array(r["couette"]["film"]["last_layer"], float)
+    out.mkdir()
+    roller = {"label": "roller", "shape": {"cylinder": {"centre_m": [edge, edge, layer / 2], "radius_m": case["r_inner_m"], "length_m": layer}}, "omega_rad_s": case["omega_rad_s"]}
+    (out / "record.json").write_text(json.dumps({"note": "made from the last layer in the record of the release program", "case": {"housing": {"size_m": [2 * edge, 2 * edge, layer]}, "bodies": [roller], "spacing_m": layer}}) + "\n")
+    f = np.zeros((len(a), 7))
+    f[:, :2], f[:, 2], f[:, 3] = a[:, :2] + edge, 0.5 * layer, a[:, 2]
+    (out / "state_000.bin").write_bytes(struct.pack("<dd", len(f), t) + f.astype("<f4").tobytes())
 
 
 def read_frame(path):

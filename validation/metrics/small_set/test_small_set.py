@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests of the small set without a card: MADE-UP records and saved states, and stand-ins for the program, nvidia-smi, gq and cargo.
-LLM-built (R26/A57, R26/A58). usage: python3 test_small_set.py
+LLM-built (R26/A57, R26/A58, R26/A59). usage: python3 test_small_set.py
 
 The tests named Recorded read raw files of M1-108 and M1-109 in the data folder and are skipped, and say so, where it is absent.
 Those named RecordedInGit read records of older runs in this repository."""
@@ -46,7 +46,8 @@ def saved_state(case, step, t, pressure, elapsed=100.0):
 
 GOOD = {"rest_4mm": {"scatter": 47.0, "psps": 4.0e6}, "ring_2mm": {"D": 0.91, "psps": 3.6e6}, "splash_4mm": {"scatter": 65.0, "torque": 0.145, "spread": 0.005, "put_back": 35, "psps": 3.6e6},
         "mixed_2mm": {"torque": 0.12, "runaways": 1, "psps": 1.2e6}, "fresh_2mm": {"torque": 0.1, "psps": 3.8e6},
-        "tank_h40": {"psps": 2.2e6}, "rest_edges_4mm": {"scatter": 47.0, "psps": 4.0e6}, "couette_050": {"psps": 1.5e6}, "blob_flight": {"psps": 1.3e6}, "two_rollers": {"torque": 0.01, "psps": 3.6e6}}
+        "tank_h40": {"psps": 2.2e6}, "rest_edges_4mm": {"scatter": 47.0, "psps": 4.0e6}, "couette_050": {"psps": 1.5e6}, "blob_flight": {"psps": 1.3e6}, "two_rollers": {"torque": 0.01, "psps": 3.6e6},
+        "film_roll": {"psps": 3.6e6}, "film_thin": {"psps": 0.5e6}}
 
 
 def thrown_block(case, t, q):
@@ -106,6 +107,12 @@ def program(argv, cfg):
         if block == "wcsph":
             body |= {"pressure_samples": [{"relative_error": e} for e in q.get("errors", [-0.012, 0.005, None if q.get("dry") else 0.003])],
                      "acceptance": {"residual_velocity_m_s": q.get("fastest", 0.0003), "mass_conserved": not q.get("lost")}}
+        elif "film" in case:
+            torque, up = q.get("torque", 0.01), q.get("ratio", 1.2333) * 2.2274e-3
+            body |= {"torque": {"relative_error": torque, "mean_per_length_n": 0.0438 * (1 + torque), "weight_moment_mean_per_length_n": 0.0438 * (1 + torque)}, "averaging_window_s": [1.0, 1.25], "wall_map_guard": {"uses": 3},
+                     "film": {"stopped": q.get("film_stopped"), "thickness": {"rising_m": up, "top_m": 2.4081e-3, "falling_m": 2.2274e-3, "rising_over_falling": q.get("ratio", 1.2333)}, "analytic": {"rising_m": 2.7471e-3, "top_m": 2.4081e-3, "falling_m": 2.2274e-3},
+                              "thrown_off": {"particles_ever": q.get("thrown_off", 0), "first_time_s": None}, "lost": {"particles_ever": q.get("lost", 0), "first_time_outside_the_domain_s": None},
+                              "last_layer": [[0.081 * math.cos(k / 20), 0.081 * math.sin(k / 20), 0.1] for k in range(125)]}}
         elif block == "couette":
             body["acceptance"] = {"profile_max_abs_error_over_omega_r1": q.get("profile", 0.002), "torque_relative_error": q.get("torque", -0.01), "fluid_conserved_inside_gap": True}
         else:
@@ -113,7 +120,7 @@ def program(argv, cfg):
             for t in case["frame_times_s"][q.get("frames_missing", 0):]:
                 (pathlib.Path(opt["--frames"]) / f"frame_t{t:.3f}.csv").write_text(thrown_block(case, t, q))
         for key in q.get("without", ()):
-            del body["acceptance"][key]
+            del (body["acceptance"] if key in body.get("acceptance", {}) else body)[key]
         out.write_text(json.dumps(rec))
         return q.get("exit", 0)
     if block == "couette":
@@ -376,7 +383,7 @@ class Set(Folders):
             self.assertEqual({k: w[k] for k in scheme if w[k] != scheme[k]}, {k: v for k, v in c.get("own_options", {}).items() if k in scheme}, n)
             for k, v in c.get("own_options", {}).items():
                 self.assertEqual(w[k], v)
-        self.assertEqual([n for n, c in self.s["cases"].items() if c.get("own_options")], ["ring_2mm", "couette_050"])
+        self.assertEqual([n for n, c in self.s["cases"].items() if c.get("own_options")], ["ring_2mm", "couette_050", "film_roll", "film_thin"])
         self.assertEqual(len(self.s["cases"]["ring_2mm"]["own_options"]), 3)
         self.assertEqual(self.s["cases"]["couette_050"]["own_options"], {"wall_velocity": "mirror", "viscosity_form": "morris"})
 
@@ -512,6 +519,109 @@ class FileCases(Folders):
         self.assertEqual(run.names(self.s, "speed"), ["ring_2mm", "splash_4mm", "mixed_2mm", "fresh_2mm"])
 
 
+def film_start(c):
+    """The places a film case starts with: the rule of film.rs (start), written a second time."""
+    R, dp, U, nu, g = c["r_inner_m"], c["spacing_m"], c["omega_rad_s"] * c["r_inner_m"], c["wcsph"]["viscosity_pa_s"] / c["density_kg_m3"], c["wcsph"]["gravity_m_s2"]
+    q, nz = c["film"]["flow_over_largest"] * 2 / 3 * U * math.sqrt(U * nu / g), round(c["length_z_m"] / dp)
+
+    def surface(a):
+        h = np.full(a.shape, q / U)
+        for _ in range(200):
+            h = (q + g * h**3 * np.cos(a) / (3 * nu)) / U
+        return np.sqrt(R * R + 2 * R * h) - R
+
+    m = next(k for k in range(round(0.3 * nz), 99) if math.gcd(k, nz) == 1)
+    out = []
+    for kz in range(nz):
+        for k in range(math.ceil(surface(np.zeros(1))[0] / dp)):
+            r = R + (k + 0.5) * dp
+            n = round(2 * math.pi * r / dp)
+            a = 2 * math.pi * (np.arange(n) + 0.5 * ((k + kz) % 2)) / n
+            s = surface(a)
+            full = s >= (k + 1) * dp
+            share = np.where(full, 0, ((R + np.maximum(s, k * dp))**2 - (R + k * dp)**2) * math.pi / n / dp**2)
+            total = np.cumsum(share) + ((m * kz) % nz + 0.5) / nz
+            put = full | (np.floor(total) > np.floor(total - share))
+            out.append(np.stack([r * np.cos(a[put]), r * np.sin(a[put]), np.full(put.sum(), (kz + 0.5) * dp)], 1))
+    return np.concatenate(out)
+
+
+class FilmCases(Folders):
+    """The cases of group `film`: their case files, the start state, and the judge on made-up runs."""
+
+    def film(self, name):
+        return json.loads(self.paths[name].read_text())["couette"]
+
+    def test_case_files(self):
+        roll, thin = self.film("film_roll"), self.film("film_thin")
+        for name in ("film_roll", "film_thin"):                                               # the Rust tests read the committed files, the card gets these
+            self.assertEqual(json.loads((judges.ROOT / f"cases/couette/{name}.json").read_text())["couette"], self.film(name))
+        different = {"spacing_m", "length_z_m", "sample_every_steps"}
+        self.assertEqual({k for k in roll if roll[k] != thin[k]}, different | {"film"})
+        self.assertEqual({k for k in roll["film"] if roll["film"][k] != thin["film"][k]}, {"sectors"})
+        self.assertEqual((roll["average_from_s"], roll["wcsph"]["end_time_s"], roll["film"]["off_film_spacings"]), (1.0, 1.25, 3.0))     # fixed in CASES.md before any run
+
+    def test_start_state_and_steps(self):
+        for name, arm in (("film_roll", 1.0304), ("film_thin", 1.0304)):
+            c, want = self.film(name), self.s["cases"][name]
+            x, dp, h, w = film_start(c), c["spacing_m"], 1.5 * c["spacing_m"], c["wcsph"]
+            self.assertEqual(len(x), want["particles"], name)
+            dt = min(0.25 * h / (c["sound_speed_m_s"] + 0.1), 0.125 * h * h * c["density_kg_m3"] / w["viscosity_pa_s"], 0.25 * math.sqrt(h / w["gravity_m_s2"]))
+            self.assertEqual(math.ceil(w["end_time_s"] / dt), want["steps"], name)
+            self.assertLess(abs(len(x) * dp**3 / c["length_z_m"] / 1.229318e-3 - 1), 0.01)    # volume and torque of CASES.md section 9
+            self.assertLess(abs(c["density_kg_m3"] * w["gravity_m_s2"] * dp**3 * x[:, 0].sum() / c["length_z_m"] / 0.043798 / arm - 1), 0.02)
+
+    def test_each_figure_inside_and_outside_its_limit(self):
+        for name, check, good, bad in (
+                ("film_roll", "torque_error_pct", {"torque": 0.0999}, {"torque": 0.1001, "exit": 1}), ("film_roll", "torque_error_pct", {"torque": -0.0999}, {"torque": -0.1001, "exit": 1}),
+                ("film_roll", "rising_over_falling", {"ratio": 1.108}, {"ratio": 1.106}), ("film_roll", "rising_over_falling", {"ratio": 1.352}, {"ratio": 1.354}),
+                ("film_roll", "thrown_off", {}, {"thrown_off": 1}), ("film_roll", "lost", {}, {"lost": 1, "exit": 1}),
+                ("film_thin", "torque_error_pct", {"torque": 0.0999}, {"torque": 0.1001, "exit": 1}), ("film_thin", "torque_error_pct", {"torque": -0.0999}, {"torque": -0.1001, "exit": 1}), ("film_thin", "lost", {}, {"lost": 1, "exit": 1})):
+            for q, want in ((good, "passes"), (bad, "fails, new")):
+                r = self.case(name, **q)
+                self.assertEqual({k: v["word"] for k, v in r["checks"].items()}, {k: want if k == check else "passes" for k in r["checks"]}, (name, q, r["why"]))
+
+    def test_thickness_of_the_thin_film_is_reported_without_a_limit(self):
+        r = self.case("film_thin", ratio=2.0, thrown_off=3)
+        self.assertEqual((r["word"], set(r["checks"])), ("passes", {"torque_error_pct", "lost"}))
+        self.assertEqual((r["more"]["rising_over_falling"], r["more"]["thrown_off"], r["more"]["guard_uses"]), (2.0, 3, 3))
+        self.assertAlmostEqual(r["more"]["thickness_mm"]["rising"], 2 * 2.2274, 6)
+
+    def test_a_missing_field_never_passes(self):
+        for name in ("film_roll", "film_thin"):
+            for q in ({"without": ["torque"]}, {"without": ["film"]}, {"without": ["wall_map_guard"]}, {"torque": math.nan}):
+                r = self.case(name, **q)
+                self.assertEqual(r["word"], "cannot be told", (name, q, r))
+        self.assertEqual(self.case("film_roll", ratio=math.nan)["checks"]["rising_over_falling"]["word"], "cannot be told")
+
+    def test_stopped_early(self):
+        for name in ("film_roll", "film_thin"):
+            for q, word, why in (({"mode": "stop"}, "stopped", "not finite"), ({"mode": "late"}, "stopped", "time limit"), ({"steps": 400}, "stopped", "400 steps"), ({"particles": 5}, "refused", "5 particles"),
+                                 ({"film_stopped": "step 400, t = 0.1 s: max speed", "steps": 400, "exit": 1}, "stopped", "step 400, t = 0.1 s")):
+                r = self.case(name, **q)
+                self.assertEqual((r["word"], r["checks"]), (word, {}), (name, q))
+                self.assertIn(why, r["why"])
+            self.assertEqual(run.judge_case(self.s, name, self.tmp / "nothing", None)["word"], "missing")
+            self.assertEqual({v["word"] for v in self.case(name, pids=("77", "78"))["checks"].values()}, {"cannot be told"}, name)
+
+    def test_speed_and_pictures(self):
+        for name in ("film_roll", "film_thin"):
+            d = self.leg(name)
+            self.assertAlmostEqual(run.read_leg(self.s, name, d)["speed"]["psps"] / GOOD[name]["psps"], 1.0, 6)
+            run.judge_case(self.s, name, d, None)
+            self.assertEqual(run.slices(d), str(d / "slices.png"))
+
+    def test_group_and_limits(self):
+        film = run.names(self.s, "film")
+        self.assertEqual(film, ["film_roll", "film_thin"])
+        self.assertFalse({k["case"] for k in self.s["known_failures"]} & {*film})              # the first run decides, not this list
+        self.assertFalse({*film} & {*self.s["later"]})
+        self.assertLess(sum(self.s["cases"][n]["time_limit_s"] + 10 for n in film), 45 * 60)   # they end a hanging run before the launcher does
+        self.assertEqual(run.with_revision_case(self.s, film), [*film, "rest_4mm"])            # only a scene tells the revision without a card
+        files = run.names(self.s, "files")
+        self.assertEqual(run.with_revision_case(self.s, files), files)
+
+
 class RecordedInGit(unittest.TestCase):
     """Judges on records the release program wrote for older schemes."""
     runs = judges.ROOT / "validation/runs"
@@ -560,7 +670,7 @@ class Commands(unittest.TestCase):
         git("init", "-q")
         git("add", "-A")
         git("commit", "-q", "-m", "x")
-        cls.rev, cls.script, cls.queue, cls.queue_files = git("rev-parse", "HEAD"), here / "run.py", here / "queue_first_run.sh", here / "queue_file_cases.sh"
+        cls.rev, cls.script, cls.queue, cls.queue_files, cls.queue_film = git("rev-parse", "HEAD"), here / "run.py", here / "queue_first_run.sh", here / "queue_file_cases.sh", here / "queue_film_cases.sh"
         cls.bin.mkdir()
         cls.tool("nvidia-smi", f"""
 import os, sys, time
@@ -629,9 +739,10 @@ for v in ([0.02364, 0.04, 0, 0, 0.1, 0], [0.02, 0.04, 0, 0, 0.2311, 0]): print(j
         r = quick(self.repo / "out")
         self.assertEqual((r.returncode, "outside git" in r.stderr), (2, True))
         r = self.call("full")
-        self.assertEqual((r.returncode, "not built yet" in r.stderr and "film_roll" in r.stderr), (2, True))
+        self.assertEqual((r.returncode, "not built yet" in r.stderr and "dam_5mm" in r.stderr), (2, True))
         self.assertIn("jet_032: the program writes only", r.stderr)
         self.assertNotIn("couette_050", r.stderr)
+        self.assertNotIn("film", r.stderr)
 
     def test_another_scheme_is_refused(self):
         p = self.script.parent / "cases.json"
@@ -659,6 +770,9 @@ for v in ([0.02364, 0.04, 0, 0, 0.1, 0], [0.02, 0.04, 0, 0, 0.2311, 0]): print(j
         r = self.call("--dry-run", out, self.good, tool=["bash", str(self.queue_files)], lease=False)
         self.assertEqual((r.returncode, out.exists()), (0, False), r.stderr)
         self.assertEqual((r.stdout.count("gpu.a2000"), r.stdout.count("record.json"), r.stdout.count("gq run -c gpu.a2000 -e 30m"), r.stdout.count("timeout -k 60 45m")), (1, 5, 1, 1))
+        r = self.call("--dry-run", out, self.good, tool=["bash", str(self.queue_film)], lease=False)
+        self.assertEqual((r.returncode, out.exists()), (0, False), r.stderr)
+        self.assertEqual((r.stdout.count("gpu.a2000"), r.stdout.count("record.json"), r.stdout.count("gq run -c gpu.a2000 -e 20m"), r.stdout.count("timeout -k 60 45m")), (1, 2, 1, 1))
 
     def test_stopped_run_does_not_stop_the_others(self):
         out = self.out()
@@ -713,6 +827,27 @@ for v in ([0.02364, 0.04, 0, 0, 0.1, 0], [0.02, 0.04, 0, 0, 0.2311, 0]): print(j
         self.assertEqual((r.returncode, "nothing is written over" in r.stdout), (2, True))
         r = self.call(self.out(), self.good, tool=["bash", str(self.queue_files)], lease=False, NO_LEASE="1")
         self.assertEqual(r.returncode, 7, r.stdout)
+
+    def test_launcher_of_the_film_cases(self):
+        out = self.out()
+        before = (self.tmp / "gq.log").read_text() if (self.tmp / "gq.log").exists() else ""
+        r = self.call(out, self.program("thin", film_thin={"torque": -0.4, "exit": 1}), tool=["bash", str(self.queue_film)], lease=False)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)                               # 1: the thin film misses its torque, and that is new
+        self.assertEqual((self.tmp / "gq.log").read_text()[len(before):].count("gpu.a2000"), 1)
+        q = json.loads((out / "film/result.json").read_text())
+        self.assertEqual(({c["case"]: c["word"] for c in q["cases"]}, q["set"]), ({"film_roll": "passes", "film_thin": "fails, new"}, "film"))
+        self.assertTrue(all(c["slices"].endswith("slices.png") for c in q["cases"]))
+        self.assertFalse((out / "film/rest_4mm").exists())                                     # read for the revision, not run
+        self.assertIn('`film_roll` runs with options of its own: {"speed_guard_fraction": 0.3}', r.stdout)
+        r = self.call(out, self.good, tool=["bash", str(self.queue_film)], lease=False)
+        self.assertEqual((r.returncode, "nothing is written over" in r.stdout), (2, True))
+        r = self.call(self.out(), self.good, tool=["bash", str(self.queue_film)], lease=False, NO_LEASE="1")
+        self.assertEqual(r.returncode, 7, r.stdout)
+        r = self.call("check", "--group", "film", "--binary", self.good, lease=False)
+        self.assertEqual((r.returncode, "film_roll, film_thin" in r.stdout), (0, True), r.stderr)
+        self.assertIn("revision read with rest_4mm, which is not run", r.stdout)
+        r = self.call("cases", "--group", "film", "--binary", self.program("strict_film", film_thin={"without_card": "unknown field"}), "--out", self.out())
+        self.assertEqual((r.returncode, "refuses case film_thin" in r.stderr), (4, True), r.stderr)
 
     def test_launcher(self):
         """Everything the coordinator starts, with stand-ins: one lease on a card, all tables, the program against itself."""

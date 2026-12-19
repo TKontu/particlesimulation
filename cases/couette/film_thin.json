@@ -1,0 +1,52 @@
+{
+ "couette": {
+  "r_inner_m": 0.08,
+  "length_z_m": 0.04,
+  "spacing_m": 0.004,
+  "density_kg_m3": 885.0,
+  "omega_rad_s": 1.25,
+  "ramp_s": 0.0,
+  "sound_speed_m_s": 10.0,
+  "average_from_s": 1.0,
+  "sample_every_steps": 5,
+  "torque_tolerance": 0.1,
+  "max_particles": 100000,
+  "film": {
+   "flow_over_largest": 0.8,
+   "room_m": 0.04,
+   "sectors": 12,
+   "off_film_spacings": 3.0
+  },
+  "wcsph": {
+   "viscosity_pa_s": 1.77,
+   "gravity_m_s2": 9.81,
+   "damping_time_s": 0.0,
+   "hydrostatic_init": false,
+   "end_time_s": 1.25,
+   "max_neighbours": 256,
+   "guard_interval_steps": 50,
+   "speed_guard_fraction": 0.3,
+   "density_diffusion_delta": 0.1,
+   "density_follows_shift": "none",
+   "density_rate_from_new_velocity": true,
+   "density_reset_interval_steps": 100,
+   "density_reset_relaxation": 0.02,
+   "density_reset_two_sided": true,
+   "exact_wall_map": true,
+   "no_shift_at_walls": false,
+   "particle_shifting": 2.0,
+   "precision": "f32",
+   "riemann_dissipation_limiter": true,
+   "shift_tangent_at_walls": false,
+   "shift_wall_tangent_exact_normal": true,
+   "shift_wall_tangent_symmetric": false,
+   "tensile_pressure_floor_pa": -100000.0,
+   "wall_dissipation_normal_only": true,
+   "wall_map_corner_exact_normal": true,
+   "wall_map_guard": true,
+   "wall_map_inward_damping": false,
+   "wall_map_ksum_lattice": true,
+   "wall_pressure": "pair"
+  }
+ }
+}

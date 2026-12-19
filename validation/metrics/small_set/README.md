@@ -1,6 +1,6 @@
 # The small set: commands
 
-LLM-built (R26/A57, R26/A58, item M1-118), not expert-reviewed. **Nothing here has run on a GPU yet.** Built so far: of [PROPOSAL.md](PROPOSAL.md) build step 1 (quick subset, speed comparison, rounding drift) and five of the six [cases of step 2](#cases-from-files). What each case is and where its limit comes from: [CASES.md](CASES.md). Cases, limits and known failures as data: [cases.json](cases.json).
+LLM-built (R26/A57, R26/A58, R26/A59, item M1-118), not expert-reviewed. **Nothing here has run on a GPU yet.** Built so far: of [PROPOSAL.md](PROPOSAL.md) build step 1 (quick subset, speed comparison, rounding drift), five of the six [cases of step 2](#cases-from-files), and the two [film cases of step 3](#thin-film-on-a-turning-wall). What each case is and where its limit comes from: [CASES.md](CASES.md). Cases, limits and known failures as data: [cases.json](cases.json).
 
 ## Commands
 
@@ -17,7 +17,7 @@ python3 validation/metrics/small_set/run.py judge OUT2
 
 - `--judge-later` frees the card before the judging. Without it the same command also judges and prints, but the host test `wall_read` then holds the lease for about 2.5 min more.
 - `--dry-run` prints every command and writes nothing. `run.py check --binary BIN` tests program, case files, particle counts and state without a card.
-- Answers are in `OUT/table.md` and `OUT/result.json`, pictures of the oil in `OUT/CASE/slices.png` (not for ring, tank and Couette, which save no state).
+- Answers are in `OUT/table.md` and `OUT/result.json`, pictures of the oil in `OUT/CASE/slices.png` (not for ring, tank and Couette, which keep no places of the oil).
 - `run.py full` is refused until the later build steps add its cases; it names them.
 
 **For an M1-115 step run both:** `quick` on the new program for the limits, `speed` for the gain and the parity. The speed mode saves no states during a run, so it cannot judge the pressure scatter.
@@ -50,6 +50,30 @@ python3 validation/metrics/small_set/run.py judge OUT3
 
 - `couette_050` is **expected to fail** its torque limit, and `tank_h40` may miss its speed limit (CASES.md). Both have no value with the locked scheme yet, so the first run says "fails, new" and ends with 1.
 - The planner then adds an entry to `known_failures` in `cases.json`: case, check, the unchanged limit, `last` = the measured value, `scatter` (0 after one run), the item that is to cure it, and the reason. From then on the word is "fails, known", or "fails, known and worse".
+
+## Thin film on a turning wall
+
+Two cases with a published steady solution, about 16 min on the card (estimate). Case files: `film_roll.json` and `film_thin.json` in [cases/couette](../../../cases/couette). Why they look as they do, and every definition: [CASES.md](CASES.md), sections 9 and 10.
+
+```sh
+# everything: build, host check, one lease of 20 min (ended by force after 45), judging after the card is free
+bash validation/metrics/small_set/queue_film_cases.sh OUT4
+# the same by hand, or only one of them with --only CASE
+gq run -c gpu.a2000 -e 20m -n "small set film" -- python3 validation/metrics/small_set/run.py cases --group film --binary BIN --out OUT4 --judge-later
+python3 validation/metrics/small_set/run.py judge OUT4
+```
+
+| case | particles, steps | start: oil volume, weight moment | time |
+| --- | --- | --- | ---: |
+| `film_roll` | 49 169, 67 334 | 0.9999 and 1.0002 of the steady film | 15.5 min |
+| `film_thin` | 768, 8 417 | 0.9996 and 0.990 of the steady film | below 1 min |
+
+- **A correct program should read about +3 % in the torque,** not 0: the oil lies on a round wall, which the reference neglects.
+- **Too little viscosity gives too much torque here,** because the oil sinks on the rising side. A viscosity 10 % too low already gives about +9 %.
+- **Both may fail, and neither is entered as known.** `film_thin` is likely to. The planner enters a miss after the first run, as described [above](#cases-from-files).
+- **`record.json`, block `couette`:** `torque` (mean, reference, weight moment of the oil), `history` (both over time, particles off the film and lost), `film` (`sectors`, `thickness`, `analytic`, `neglected`, `start`, `thrown_off`, `lost`), `wall_map_guard`. `result.json` holds the same figures under `more`.
+- **A run that a guard ends early** still writes its record up to there. The table says "stopped" with step and reason, and no figure is judged.
+- `run.py check --group film` reads both case files with the program but counts no particles: the program has no such check for ring cases. The host tests count them (`film.rs` and, written a second time, `test_small_set.py`). The revision is read with `rest_4mm`, which is not run.
 
 ## First run
 
@@ -87,10 +111,12 @@ Times are estimates: the recorded times of CASES.md plus 10 s start-up per run. 
 | `rest_edges_4mm` | as `rest_4mm`, and guard at the box | which edge a disturbance starts from |
 | `blob_flight` | flight of the first layer | the other nine layers, motion along the slab |
 | `two_rollers` | equal and opposite torques | the size of the torque: no reference |
+| `film_roll` | torque, rising over falling thickness, oil thrown off or lost | the film of a fast disk, which is thrown off |
+| `film_thin` | torque, oil lost | thickness and oil thrown off: reported only |
 | `fresh_2mm` | speed only, in speed mode | accuracy |
 
 - **No second definition.** The figures come from the scripts of M1-108, M1-109 and the order test. [judges.py](judges.py) only puts the output of the release program into the form they read.
-- **Own options.** `ring_2mm` differs from the locked scheme in three options. `couette_050` sets two the scheme file does not name, because its committed case asks for values the wall map refuses. The table names both.
+- **Own options.** `ring_2mm` differs from the locked scheme in three options. `couette_050` sets two the scheme file does not name, because its committed case asks for values the wall map refuses. The two film cases set the speed guard to 3 m/s, which the scheme file does not name either: a drop that falls off would end the run at the usual 1 m/s. The table names all of these.
 - **Words** are those of the proposal: passes; passes, was failing; fails, known; fails, known and worse; fails, new; cannot be told; stopped; missing; refused. A run beside another process on the card, or on another card type, never passes.
 - **Accepted record:** `accepted.json` in this folder. **It does not exist yet**, so the torque of `mixed_2mm` "cannot be told" in the first run, and the command says so and ends with 1. After a run without a new failure `OUT/accepted_candidate.json` holds what it would contain. Only the reviewer of a merge puts it in place.
 - **A limit or a known failure changes** in `cases.json`, with a written reason. The command refuses a known failure whose limit is not the limit of its case.
@@ -119,4 +145,4 @@ Times are estimates: the recorded times of CASES.md plus 10 s start-up per run. 
 python3 validation/metrics/small_set/test_small_set.py
 ```
 
-The tests that repeat recorded figures (65.34 Pa, 0.0843 %, 0.1447 N m, 0.0049 %, D = 0.9075 of M1-109 and 47.05 Pa of M1-108) read the data folder and are skipped where it is absent. Tank (1.247 %, 0.32 mm/s, M1-096) and Couette (-35.5 %, M1-002) are checked on records in git. **Tested on made-up data only:** the limits of `blob_flight` and `two_rollers`, and the guard at the box; no such run exists.
+The tests that repeat recorded figures (65.34 Pa, 0.0843 %, 0.1447 N m, 0.0049 %, D = 0.9075 of M1-109 and 47.05 Pa of M1-108) read the data folder and are skipped where it is absent. Tank (1.247 %, 0.32 mm/s, M1-096) and Couette (-35.5 %, M1-002) are checked on records in git. **Tested on made-up data only:** the limits of `blob_flight`, `two_rollers`, `film_roll` and `film_thin`, and the guard at the box; no such run exists.
