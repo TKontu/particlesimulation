@@ -1,0 +1,460 @@
+{
+ "note": "LLM-built (R26/A63), not expert-reviewed. base_2mm, liquid of two saved states; mean over the three bodies and both states",
+ "passes": {
+  "rates": "fields",
+  "density rate after the kick": "fields",
+  "sums": "fields",
+  "shift projection": "slope",
+  "guard": "behind"
+ },
+ "states": {
+  "base_2mm.state_0000432706.bin": "1045025430940fff7170913c59fd0ec67701932ccab95a6a9030e48bfb016b55",
+  "base_2mm.state_0000439999.bin": "d003dc9194e174e4f708683b40df479da46f65c2f9f020ffdba92bf3918b789a"
+ },
+ "step_bounds_says": [
+  0.8698978108978458,
+  0.8694821953799831,
+  0.8663792433776121,
+  0.8682022946947939
+ ],
+ "blocks": {
+  "1": {
+   "built_in_s": 0.476256407,
+   "bytes": 16772320,
+   "reads": [
+    {
+     "group": 0,
+     "particles": 342890,
+     "skipped": {
+      "behind": 1.0,
+      "fields": 0.7605704453323223,
+      "slope": 0.7605704453323223
+     },
+     "time_s": 2.9502681818181817,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.7605704453323223,
+      "slope": 0.7605704453323223
+     }
+    },
+    {
+     "group": 1,
+     "particles": 342890,
+     "skipped": {
+      "behind": 0.9997025285076847,
+      "fields": 0.9851468400944909,
+      "slope": 0.985079763189361
+     },
+     "time_s": 2.9502681818181817,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.9851468400944909,
+      "slope": 0.985079763189361
+     }
+    },
+    {
+     "group": 2,
+     "particles": 342890,
+     "skipped": {
+      "behind": 1.0,
+      "fields": 0.9414389454343959,
+      "slope": 0.9414389454343959
+     },
+     "time_s": 2.9502681818181817,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.9414389454343959,
+      "slope": 0.9414389454343959
+     }
+    },
+    {
+     "group": 0,
+     "particles": 342965,
+     "skipped": {
+      "behind": 1.0,
+      "fields": 0.7603807968743166,
+      "slope": 0.7603807968743166
+     },
+     "time_s": 2.9999931818181818,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.7603807968743166,
+      "slope": 0.7603807968743166
+     }
+    },
+    {
+     "group": 1,
+     "particles": 342965,
+     "skipped": {
+      "behind": 0.9996617730672226,
+      "fields": 0.9849139124983599,
+      "slope": 0.984861429008791
+     },
+     "time_s": 2.9999931818181818,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.9849139124983599,
+      "slope": 0.984861429008791
+     }
+    },
+    {
+     "group": 2,
+     "particles": 342965,
+     "skipped": {
+      "behind": 1.0,
+      "fields": 0.9415538028661817,
+      "slope": 0.9415538028661817
+     },
+     "time_s": 2.9999931818181818,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.9415538028661817,
+      "slope": 0.9415538028661817
+     }
+    }
+   ],
+   "skipped": {
+    "fields": 0.8957,
+    "slope": 0.8956,
+    "behind": 0.9999,
+    "all_passes_of_a_step": 0.9165
+   },
+   "without_effect": {
+    "fields": 0.8957,
+    "slope": 0.8956,
+    "behind": 1.0,
+    "all_passes_of_a_step": 0.9165
+   },
+   "share_of_the_maps": 0.01754579257787382
+  },
+  "2": {
+   "built_in_s": 0.180563392,
+   "bytes": 2171361,
+   "reads": [
+    {
+     "group": 0,
+     "particles": 342890,
+     "skipped": {
+      "behind": 1.0,
+      "fields": 0.7605704453323223,
+      "slope": 0.7605704453323223
+     },
+     "time_s": 2.9502681818181817,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.7605704453323223,
+      "slope": 0.7605704453323223
+     }
+    },
+    {
+     "group": 1,
+     "particles": 342890,
+     "skipped": {
+      "behind": 0.9990200939076672,
+      "fields": 0.9838169675406107,
+      "slope": 0.983781970894456
+     },
+     "time_s": 2.9502681818181817,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.9851468400944909,
+      "slope": 0.985079763189361
+     }
+    },
+    {
+     "group": 2,
+     "particles": 342890,
+     "skipped": {
+      "behind": 0.9999970836128205,
+      "fields": 0.9411268920061827,
+      "slope": 0.9411268920061827
+     },
+     "time_s": 2.9502681818181817,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.9414389454343959,
+      "slope": 0.9414389454343959
+     }
+    },
+    {
+     "group": 0,
+     "particles": 342965,
+     "skipped": {
+      "behind": 1.0,
+      "fields": 0.7603807968743166,
+      "slope": 0.7603807968743166
+     },
+     "time_s": 2.9999931818181818,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.7603807968743166,
+      "slope": 0.7603807968743166
+     }
+    },
+    {
+     "group": 1,
+     "particles": 342965,
+     "skipped": {
+      "behind": 0.9989969821993497,
+      "fields": 0.9836105725073987,
+      "slope": 0.9835726677649322
+     },
+     "time_s": 2.9999931818181818,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.9849139124983599,
+      "slope": 0.984861429008791
+     }
+    },
+    {
+     "group": 2,
+     "particles": 342965,
+     "skipped": {
+      "behind": 1.0,
+      "fields": 0.9412039129357223,
+      "slope": 0.9412039129357223
+     },
+     "time_s": 2.9999931818181818,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.9415538028661817,
+      "slope": 0.9415538028661817
+     }
+    }
+   ],
+   "skipped": {
+    "fields": 0.8951,
+    "slope": 0.8951,
+    "behind": 0.9997,
+    "all_passes_of_a_step": 0.916
+   },
+   "without_effect": {
+    "fields": 0.8957,
+    "slope": 0.8956,
+    "behind": 1.0,
+    "all_passes_of_a_step": 0.9165
+   },
+   "share_of_the_maps": 0.002271495518669133
+  },
+  "4": {
+   "built_in_s": 0.257946607,
+   "bytes": 295320,
+   "reads": [
+    {
+     "group": 0,
+     "particles": 342890,
+     "skipped": {
+      "behind": 0.9247513779929424,
+      "fields": 0.7554871824783458,
+      "slope": 0.7554871824783458
+     },
+     "time_s": 2.9502681818181817,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.7605704453323223,
+      "slope": 0.7605704453323223
+     }
+    },
+    {
+     "group": 1,
+     "particles": 342890,
+     "skipped": {
+      "behind": 0.9965674122896556,
+      "fields": 0.981571349412348,
+      "slope": 0.9815538510892706
+     },
+     "time_s": 2.9502681818181817,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.9851468400944909,
+      "slope": 0.985079763189361
+     }
+    },
+    {
+     "group": 2,
+     "particles": 342890,
+     "skipped": {
+      "behind": 0.9829391349995625,
+      "fields": 0.9411268920061827,
+      "slope": 0.9411268920061827
+     },
+     "time_s": 2.9502681818181817,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.9414389454343959,
+      "slope": 0.9414389454343959
+     }
+    },
+    {
+     "group": 0,
+     "particles": 342965,
+     "skipped": {
+      "behind": 0.9247066027145627,
+      "fields": 0.7552461621448253,
+      "slope": 0.7552461621448253
+     },
+     "time_s": 2.9999931818181818,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.7603807968743166,
+      "slope": 0.7603807968743166
+     }
+    },
+    {
+     "group": 1,
+     "particles": 342965,
+     "skipped": {
+      "behind": 0.9968480748764451,
+      "fields": 0.9813771084512997,
+      "slope": 0.9812983832169463
+     },
+     "time_s": 2.9999931818181818,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.9849139124983599,
+      "slope": 0.984861429008791
+     }
+    },
+    {
+     "group": 2,
+     "particles": 342965,
+     "skipped": {
+      "behind": 0.9828466461592291,
+      "fields": 0.9412039129357223,
+      "slope": 0.9412039129357223
+     },
+     "time_s": 2.9999931818181818,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.9415538028661817,
+      "slope": 0.9415538028661817
+     }
+    }
+   ],
+   "skipped": {
+    "fields": 0.8927,
+    "slope": 0.8927,
+    "behind": 0.9681,
+    "all_passes_of_a_step": 0.9078
+   },
+   "without_effect": {
+    "fields": 0.8957,
+    "slope": 0.8956,
+    "behind": 1.0,
+    "all_passes_of_a_step": 0.9165
+   },
+   "share_of_the_maps": 0.0003089389818521049
+  },
+  "8": {
+   "built_in_s": 0.197973692,
+   "bytes": 43585,
+   "reads": [
+    {
+     "group": 0,
+     "particles": 342890,
+     "skipped": {
+      "behind": 0.8790865875353612,
+      "fields": 0.6671177345504389,
+      "slope": 0.6671177345504389
+     },
+     "time_s": 2.9502681818181817,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.7605704453323223,
+      "slope": 0.7605704453323223
+     }
+    },
+    {
+     "group": 1,
+     "particles": 342890,
+     "skipped": {
+      "behind": 0.9899063839715361,
+      "fields": 0.9770276181865905,
+      "slope": 0.9770276181865905
+     },
+     "time_s": 2.9502681818181817,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.9851468400944909,
+      "slope": 0.985079763189361
+     }
+    },
+    {
+     "group": 2,
+     "particles": 342890,
+     "skipped": {
+      "behind": 0.9611303916707982,
+      "fields": 0.9410627314882324,
+      "slope": 0.9410627314882324
+     },
+     "time_s": 2.9502681818181817,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.9414389454343959,
+      "slope": 0.9414389454343959
+     }
+    },
+    {
+     "group": 0,
+     "particles": 342965,
+     "skipped": {
+      "behind": 0.8791596810170134,
+      "fields": 0.666435350545974,
+      "slope": 0.666435350545974
+     },
+     "time_s": 2.9999931818181818,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.7603807968743166,
+      "slope": 0.7603807968743166
+     }
+    },
+    {
+     "group": 1,
+     "particles": 342965,
+     "skipped": {
+      "behind": 0.9905617191258583,
+      "fields": 0.9774466782324727,
+      "slope": 0.9774466782324727
+     },
+     "time_s": 2.9999931818181818,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.9849139124983599,
+      "slope": 0.984861429008791
+     }
+    },
+    {
+     "group": 2,
+     "particles": 342965,
+     "skipped": {
+      "behind": 0.9611972067120552,
+      "fields": 0.9411893341886198,
+      "slope": 0.9411893341886198
+     },
+     "time_s": 2.9999931818181818,
+     "without_effect": {
+      "behind": 1.0,
+      "fields": 0.9415538028661817,
+      "slope": 0.9415538028661817
+     }
+    }
+   ],
+   "skipped": {
+    "fields": 0.8617,
+    "slope": 0.8617,
+    "behind": 0.9435,
+    "all_passes_of_a_step": 0.8781
+   },
+   "without_effect": {
+    "fields": 0.8957,
+    "slope": 0.8956,
+    "behind": 1.0,
+    "all_passes_of_a_step": 0.9165
+   },
+   "share_of_the_maps": 4.559496655839087e-05
+  }
+ },
+ "map_bytes": 955916920,
+ "maps_built_in_s": 9.459595313
+}
