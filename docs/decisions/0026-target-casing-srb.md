@@ -1,7 +1,7 @@
 # Decision 0026: Post-M1-036 target casing with bearing IN/drains, main OUT drain, and real spherical roller bearing geometry
 
 - **Date:** 2026-12-16
-- **Status:** Accepted by operator/loop-manager ruling `target-casing-srb` (supervised round 38)
+- **Status:** Accepted by operator/loop-manager ruling `target-casing-srb` (supervised round 38). The order was changed on 2026-12-19 by [decision 0032](0032-small-cases-and-speed-first.md)
 - **Reference schematic:** [docs/reference/CASING.png](../reference/CASING.png) (tracked in PR #256, `d44d676`)
 - **Offline readiness spec:** [M1-113](../../backlog/items/M1-113.md) (`validation/data/target_casing_srb/README.md`, R26/A45, PR #256)
 

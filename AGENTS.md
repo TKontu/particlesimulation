@@ -62,8 +62,8 @@ text (`<img>`/`<video>`, sensible max-width); link JSON, CSV and run records (op
 (spatial slices of oil + geometry, e.g. via `scripts/render_2d_slices.py`), not only charts
 (operator ruling `review-2d-particle-figures`). Keep the compact `#progress-summary` section and
 `review/progress_summary.png` at the top of `review/index.html` current via
-`scripts/render_progress_summary.py`, tracking the project North Star metric (2 mm splash gate
-clearance toward M1-035) alongside numbered backlog scope and burn-down (total, added, burned down,
+`scripts/render_progress_summary.py`, tracking the project North Star metric (checks passed in the
+small-case set and solver speed on mixed oil, [decision 0032](docs/decisions/0032-small-cases-and-speed-first.md)) alongside numbered backlog scope and burn-down (total, added, burned down,
 remaining open), with no CI, PR, or commit metrics (operator rulings `review-progress-summary` and
 `review-progress-metrics`). Keep earlier entries and their artifacts accessible.
 Verify the served entry and its links, then share its URL in the project conversation.

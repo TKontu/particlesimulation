@@ -1,7 +1,7 @@
 # Decision 0025: Next main gate after M1-035 (FZG C-PT, then 3D housing hold-up)
 
 - **Date:** 2026-12-16
-- **Status:** Accepted by operator/loop-manager ruling `next-main-gate` (supervised round 36)
+- **Status:** Accepted by operator/loop-manager ruling `next-main-gate` (supervised round 36). The order was changed on 2026-12-19 by [decision 0032](0032-small-cases-and-speed-first.md)
 - **Context:** [M1-035](../../backlog/items/M1-035.md) (Leprince 2012 splash-collector 3.0 s flow verdict) is actively running on both usable RTX A2000 GPUs (R26/A41 [M1-110](../../backlog/items/M1-110.md) and R26/A42 M1-035 Step 2). Clarifying the ordered main-path succession lets offline preparation start immediately without disturbing the M1-035 runs.
 
 ## Decision
