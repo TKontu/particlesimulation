@@ -1,0 +1,147 @@
+{
+ "note": "Cases, limits and known failures of the small set (M1-118). LLM-built, not expert-reviewed. Limits are those of CASES.md, written before any run of the set; they change only with a written reason, never after seeing a result. A failing figure may stand under known_failures only when the planner puts it there, with a reason.",
+ "scheme": {
+  "path": "validation/runs/M1-035/SCHEME.json",
+  "sha256": "26bae4734f1002fc17e307d7bfd98619f2a03cce476225d4a52210eda7ceaf34"
+ },
+ "state": {
+  "sha256": "d003dc9194e174e4f708683b40df479da46f65c2f9f020ffdba92bf3918b789a",
+  "bytes": 28567582,
+  "step": 439999,
+  "path": "/work/particlesimulation-data/validation/metrics/small_set/states/base_2mm_3s.bin",
+  "origin": "/work/particlesimulation/.agent-runs/R26/M1-035-out/base_2mm.state_0000439999.bin",
+  "about": "base_2mm at 3.0 s, written by 601d43c"
+ },
+ "device": "NVIDIA RTX A2000 12GB",
+ "noise_limit": 0.02,
+ "clock_coverage": 0.8,
+ "speed_rule": {"gain_on_one_case": 1.05, "loss_on_any_case": 0.98, "source": "M1-115, PROPOSAL.md (parity table)"},
+ "cases": {
+  "rest_4mm": {
+   "sets": ["quick"],
+   "condition": "liquid at rest",
+   "reference": "analytic",
+   "block": "scene",
+   "make": ["validation/runs/M1-108/make_cases.py", "{out}"],
+   "file": "still_4mm_rel010_20",
+   "particles": 48412,
+   "steps": 3667,
+   "save_every_s": 0.003333333,
+   "time_limit_s": 300,
+   "estimate_s": 53,
+   "judge": "rest",
+   "checks": {
+    "sump_scatter_pa": {"unit": "Pa", "limit": {"below": 100}, "source": "M1-108 rules"},
+    "housing_guard_uses": {"unit": "", "limit": {"at_most": 0}, "source": "M1-108 rules"},
+    "program_checks": {"unit": "", "limit": {"equals": true}, "source": "checks of the program"}
+   }
+  },
+  "ring_2mm": {
+   "sets": ["quick", "speed"],
+   "condition": "drag at a turning wall",
+   "reference": "analytic",
+   "block": "couette",
+   "make": ["validation/runs/M1-109/make_cases.py", "{out}"],
+   "file": "ring_2mm_rel002_100",
+   "own_options": {"tensile_pressure_floor_pa": 0, "wall_pressure_non_negative": true, "density_rate_from_new_velocity": false},
+   "own_options_why": "no suction, and the density rate from the old velocity: kept from the earlier ring runs (CASES.md)",
+   "particles": 26688,
+   "steps": 4049,
+   "time_limit_s": 300,
+   "estimate_s": 41,
+   "judge": "ring",
+   "exit_1_is_normal": "the program compares this short start-up with the steady state of its Couette check and reports a miss",
+   "checks": {
+    "drag_D_14ms": {"unit": "of exact", "limit": {"range": [0.75, 1.25]}, "source": "M1-056 rules"},
+    "deepest_oil_in_wall_spacings": {"unit": "spacings", "limit": {"at_most": 0.5}, "source": "CASES.md"},
+    "oil_inside_gap": {"unit": "", "limit": {"equals": true}, "source": "checks of the program"}
+   }
+  },
+  "splash_4mm": {
+   "sets": ["quick", "speed"],
+   "condition": "splash, bath, pump return",
+   "reference": "our own run: shows change, not truth",
+   "block": "scene",
+   "make": ["validation/runs/M1-109/make_cases.py", "{out}"],
+   "file": "splash_4mm_rel002_100",
+   "particles": 41510,
+   "steps": 11000,
+   "save_every_s": 0.005,
+   "frames": true,
+   "time_limit_s": 600,
+   "estimate_s": 137,
+   "judge": "splash",
+   "checks": {
+    "sump_scatter_pa": {"unit": "Pa", "limit": {"below": 124}, "source": "M1-109 rules"},
+    "runaways": {"unit": "particles", "limit": {"at_most": 0}, "source": "M1-109 rules"},
+    "torque_nm": {"unit": "N m", "limit": {"range": [0.1, 0.2]}, "source": "M1-109 rules"},
+    "late_bath_spread_pct": {"unit": "%", "limit": {"below": 0.5}, "source": "M1-109 rules"},
+    "put_back_pct": {"unit": "% of liquid", "limit": {"below": 0.161}, "source": "M1-109 rules"},
+    "ledger_closes": {"unit": "", "limit": {"equals": true}, "source": "CASES.md"},
+    "program_checks": {"unit": "", "limit": {"equals": true}, "source": "checks of the program"}
+   }
+  },
+  "mixed_2mm": {
+   "sets": ["quick", "speed"],
+   "condition": "oil mixed for long: speed",
+   "reference": "our own run, not converged: speed and change only",
+   "block": "scene",
+   "make": ["validation/runs/M1-035/make_cases.py", "{root}", "{scheme}", "{out}"],
+   "file": "base_2mm",
+   "resume": true,
+   "end_time_s": 3.00272,
+   "particles": 344068,
+   "steps": 400,
+   "save_every_s": 1,
+   "time_limit_s": 600,
+   "estimate_s": 123,
+   "judge": "mixed",
+   "checks": {
+    "ledger_closes": {"unit": "", "limit": {"equals": true}, "source": "CASES.md"},
+    "runaways": {"unit": "particles", "limit": {"at_most": 1}, "source": "CASES.md; one is already in the start state"},
+    "torque_nm": {"unit": "N m", "limit": {"of_accepted": 0.02}, "source": "M1-115, proposed"},
+    "program_checks": {"unit": "", "limit": {"equals": true}, "source": "checks of the program"}
+   }
+  },
+  "fresh_2mm": {
+   "sets": ["speed"],
+   "condition": "speed at the start",
+   "reference": "none, speed only",
+   "block": "scene",
+   "make": ["validation/runs/M1-035/make_cases.py", "{root}", "{scheme}", "{out}"],
+   "file": "base_2mm",
+   "end_time_s": 0.006818,
+   "particles": 344068,
+   "steps": 1000,
+   "save_every_s": 1,
+   "time_limit_s": 480,
+   "estimate_s": 101,
+   "checks": {}
+  },
+  "wall_read": {
+   "sets": ["quick"],
+   "condition": "wall map at edges and corners",
+   "reference": "exact integral over the wall",
+   "host_test": "half_float_maps_for_the_record",
+   "estimate_s": 0,
+   "checks": {
+    "S_error": {"unit": "", "limit": {"below": 0.02}, "source": "M1-079"},
+    "G_error_of_full_push": {"unit": "of a full push", "limit": {"below": 0.1}, "source": "M1-079"},
+    "distance_error_spacings": {"unit": "spacings", "limit": {"below": 0.2}, "source": "existing test map_reads_the_true_wall"}
+   }
+  }
+ },
+ "parity": {
+  "exact": ["ring_2mm", "splash_4mm"],
+  "tolerance": {
+   "splash_4mm": {"torque_nm": {"relative": 0.02}, "put_back_pct": {"points": 0.1}},
+   "mixed_2mm": {"torque_nm": {"relative": 0.02}}
+  },
+  "source": "PROPOSAL.md, Parity for an M1-115 step"
+ },
+ "known_failures": [
+  {"case": "wall_read", "check": "S_error", "limit": {"below": 0.02}, "last": 0.02364, "scatter": 0, "item": "M1-117", "why": "the map is read by linear interpolation beside edges; tank box at 2 mm (M1-115 step 4, f16_read_accuracy). No effect on a flow is known"},
+  {"case": "wall_read", "check": "distance_error_spacings", "limit": {"below": 0.2}, "last": 0.2311, "scatter": 0, "item": "M1-117", "why": "FZG pinion at 3 mm (M1-115 step 4, f16_read_accuracy). No effect on a flow is known"}
+ ],
+ "later": ["tank_h40", "rest_edges_4mm", "couette_050", "film_roll", "film_thin", "blob_flight", "jet_032", "dam_5mm", "drain_n10", "emitter_n10", "fall_4mm", "two_rollers"]
+}
