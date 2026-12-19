@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Case files of the small set that need no change of the program (M1-118, build step 2). LLM-built (R26/A58), not expert-reviewed.
+"""Case files of the small set: the groups `files` (M1-118, build step 2) and `film` (step 3). LLM-built (R26/A58, R26/A59), not expert-reviewed.
 
 usage: make_file_cases.py OUT_DIR
 
@@ -64,7 +64,17 @@ def two_rollers():
             "wcsph": {"end_time_s": 0.3, "viscosity_pa_s": OIL["viscosity_pa_s"], "damping_time_s": 0.0, "guard_interval_steps": 50, "max_neighbours": 256}}}
 
 
-CASES = (tank_h40, rest_edges_4mm, couette_050, blob_flight, two_rollers)
+def film_roll():
+    """The committed film case, unchanged (cases/couette)."""
+    return json.loads((ROOT / "cases/couette/film_roll.json").read_text())
+
+
+def film_thin():
+    """The same film at 4 mm spacing, unchanged (cases/couette)."""
+    return json.loads((ROOT / "cases/couette/film_thin.json").read_text())
+
+
+CASES = (tank_h40, rest_edges_4mm, couette_050, blob_flight, two_rollers, film_roll, film_thin)
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:

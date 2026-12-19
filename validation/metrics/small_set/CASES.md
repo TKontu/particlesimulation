@@ -102,21 +102,60 @@ The ring case differs from the locked scheme in three options, kept from its ear
 
 ### 9. `film_roll`: thin film on a turning wall
 
-- **Isolates:** a film carried round by a wall against gravity. No case covers this today.
-- **Setup (new; needs code):** film on the outside of a horizontal cylinder, radius 80 mm, wall speed 0.1 m/s, density 885 kg/m3, kinematic viscosity 0.002 m2/s. Periodic slab of 10 layers, spacing 0.5 mm, start from the exact steady film, run a quarter turn (1.25 s).
+- **Isolates:** a film carried round by a wall against gravity. No other case covers this.
+- **Setup** ([case file](../../../cases/couette/film_roll.json), [program](../../../crates/particlesimulation/src/film.rs)): film on the outside of a horizontal cylinder, radius 80 mm, wall speed 0.1 m/s, density 885 kg/m3, kinematic viscosity 0.002 m2/s, sound speed 10 m/s. Periodic slab of 10 layers, spacing 0.5 mm, start from the exact steady film with its velocity profile, run a quarter turn (1.25 s). 49 169 particles, 67 334 steps. No outer cylinder; 40 mm of open space on all sides.
 - **Reference:** published and analytic, inertia and surface tension neglected: U h - g h^3 cos(a) / (3 nu) = q, with a steady film up to q = 2/3 U sqrt(U nu / g). Moffatt, J. Mecanique 16 (1977) 651-673; the equation and the 2/3 were read in [arXiv:2508.21525](https://arxiv.org/abs/2508.21525), not in Moffatt's paper. At 0.8 of the largest q (calculated here): 2.75 mm thick on the rising side, 2.41 mm at the top, 2.23 mm on the falling side, and a torque of 0.0438 N per metre of length. Centrifugal over gravity is 0.013.
-- **Limits (proposed):** torque within 10 %, rising over falling thickness 1.23 within 10 %, no particle thrown off or lost.
-- **To build:** a start state without outer cylinder, gravity in the ring case (refused today at `couette.rs:99`), thickness against angle in the record.
+- **Limits (proposed):** torque within 10 %, rising over falling thickness 1.23 within 10 % (1.107 to 1.353), no particle thrown off or lost.
 - **Not covered:** the real disk turns so fast that the film is thrown off. No steady reference exists there.
-- **Cost:** estimated 935 s [film_time] (about 50 000 particles, 67 300 steps).
+- **Cost:** estimated 920 s [film_time], at the rate of the 4 mm splash.
+
+**Fixed before any run** (R26/A59):
+
+- **Averaging window:** 1.00 to 1.25 s, every 50 steps (270 samples). The last fifth, because the start state is the answer: the longer the film runs, the more a wrong scheme shows.
+- **Thickness:** oil volume per wall area in sectors of 10 degrees, centred on the rising side (0), the top (90) and the falling side (180); mean over the window, without oil thrown off or lost.
+- **Thrown off:** a particle whose centre was, at any look, more than 3 spacings (1.5 mm) beyond the surface of the steady film at its angle. That is the reach of the sums, so it no longer touches a film that stands where it should. The program looks 200 times over the run and at every sample.
+- **Lost:** outside the 40 mm of open space, more than half a spacing behind the wall, or not finite, at any look.
+
+**The start state** (changed by R26/A59 before any run; a change of the start, not of a limit):
+
+- **On a round wall, h is oil volume per wall area.** The equation leaves this open, because the difference is of the order h / R (3.0 %) that it neglects. The steady film worked out to the next order in h / R, with the same oil volume, has the same 1.233 in this measure, and a weight moment 2.9 % above 0.0438 N per metre.
+- **So the film at the start carries 3.1 % more than 0.0438**, since the oil lies on the wall and not at radius R. The reference and the 10 % stay as they are: of the 10 % above the reference about 3 are used up by this, and a correct program should read near +3 %. With h as the height of the surface instead it would be 6.3 %.
+- **Even spreading instead of a whole number of rings.** Rings at 0.25, 0.75, ... mm; the ring that the surface cuts carries the fraction of its places that lies in the film, spread evenly round the wall and over the layers, without random numbers. It reaches 0.9999 of the volume and 1.0002 of the weight moment of the film.
+
+**What the reference leaves out**, at the top of the cylinder:
+
+| left out | size | meaning here |
+| --- | ---: | --- |
+| inertia | 0.4 % | h^2 U / (nu R) |
+| centrifugal force | 1.3 % | U^2 / (g R) |
+| curvature | 3.0 % | h / R; +3 % in the torque, see above |
+| surface tension | 0.002 % | on the thickness, with 0.03 N/m (assumed); the program has none either |
+
+**What the figures tell:**
+
+- **The torque equals the weight moment of the oil**, so it shows where the oil stands. With too little viscosity the oil sinks and gathers on the rising side: the torque gets **too high**, not too low. By the film equation in time, over the window:
+
+| viscosity in the film | torque over the reference | rising over falling |
+| ---: | ---: | ---: |
+| 0.65 | 1.41 | 1.335 |
+| 0.80 | 1.20 | 1.285 |
+| 0.90 | 1.09 | 1.256 |
+| 1.00 | 1.00 | 1.233 |
+| 1.20 | 0.86 | 1.196 |
+
+- **The torque is the sharp check, the thickness ratio a weak one:** it would still pass with 35 % too little viscosity, the shortfall of the same viscosity form in M1-002.
+- **Waves under the cylinder:** there the film hangs. Without surface tension small waves grow up to 8.7 times over the 1.25 s, fastest at a length of 7 mm. For a real oil, waves shorter than 12 mm would be held back. A few drops falling off would therefore not by themselves prove the wall or the viscosity wrong; the record gives the time and the number.
+
+Calculated figures of this section: [film_theory.py](film_theory.py).
 
 ### 10. `film_thin`: film thinner than one spacing
 
 - **Isolates:** what the scheme does when a film is less than one particle thick. In the M1-035 rig the film is about 1.3 mm [layer_mm] by the paper's formula, so this is our normal state at 2 mm.
-- **Setup (new):** case 9 at 4 mm spacing: the film is 0.6 spacings thick, as about 0.65 in the rig at 2 mm. Each wall place carries a particle with probability h / spacing (fixed seed), so the oil volume is right.
-- **Reference and limits:** those of case 9 for torque, and no oil lost. Thickness against angle is reported without a limit.
+- **Setup** ([case file](../../../cases/couette/film_thin.json)): case 9 at 4 mm spacing, 768 particles, 8 417 steps: the film is 0.6 spacings thick, as about 0.65 in the rig at 2 mm. One ring of places at the wall; each should carry the fraction of its volume that lies in the film, about h / spacing.
+- **Even spreading, not a draw** (changed by R26/A59 before any run). An independent draw per place was proposed first. The torque is the small difference between two sides: the integral of h cos(a) is 5.1 % of that of h. Over 20 000 draws the weight moment of that start scattered by 30 % (one standard deviation), so the limit of 10 % would have judged the draw. Spread evenly, the start reaches 0.9996 of the volume and 0.990 of the weight moment of the film (1.020 of 0.0438 N per metre). Of the missing 1 %, half comes from the only ring, which lies 2 mm above the wall whatever the thickness, and half from the whole number of particles.
+- **Reference and limits:** those of case 9 for torque, and no oil lost. Thickness against angle is reported without a limit, as is oil thrown off. Window and definitions as in case 9, with these in numbers: a sample every 5 steps (337), sectors of 30 degrees, thrown off beyond 12 mm, behind the wall from 2 mm.
 - **Today:** never run. A failure is likely. It gives the first number for this error.
-- **Cost:** seconds (about 800 particles).
+- **Cost:** seconds.
 
 ### 11. `blob_flight`: oil after it has come off
 

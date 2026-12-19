@@ -3,21 +3,29 @@
 //! z, gravity off. Fluid and dummy wall particles are placed on concentric rings (spacing ≈ dp);
 //! wall rings sit at R1 − (k + ½)dp and R2 + (k + ½)dp, so the effective walls are at R1 and R2.
 //!
+//! With a `"film"` block (M1-118) there is no outer cylinder: gravity acts across the axis and the liquid is a thin film on the
+//! inner one ([`crate::film`]).
+//!
 //! Production caller: the CLI `run` path (`main.rs`) for a case file with a `"couette"` block.
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::f64::consts::PI;
 
+use crate::film::{self, FilmCase};
 use crate::kinematics::RotatingBody;
 use crate::neighbours::Domain;
 use crate::wall_map::WallShape;
 use crate::wcsph::{Derived, Solver, WallGeometry, WcsphParams};
 use crate::Gpu;
 
+fn is_zero(v: &f64) -> bool { *v == 0.0 }
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CouetteCase {
     pub r_inner_m: f64,
+    /// Left out with `film`, as `sample_radii_m` and `profile_tolerance`; needed without it.
+    #[serde(default, skip_serializing_if = "is_zero")]
     pub r_outer_m: f64,
     /// Periodic axial length; rounded to a whole number of spacings.
     pub length_z_m: f64,
@@ -33,11 +41,16 @@ pub struct CouetteCase {
     /// Snapshot interval (steps) inside the averaging window.
     pub sample_every_steps: u64,
     /// Radii where u_θ is compared, each at least one kernel support (2h) from both walls.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sample_radii_m: Vec<f64>,
+    #[serde(default, skip_serializing_if = "is_zero")]
     pub profile_tolerance: f64,
     pub torque_tolerance: f64,
     pub max_particles: u64,
-    /// Solver controls; gravity_m_s2 must be 0, end_time_s is the run end.
+    /// A thin film on the inner cylinder instead of a gap full of liquid (M1-118). Absent (default): the ring case as it always was.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub film: Option<FilmCase>,
+    /// Solver controls; gravity_m_s2 must be 0 (with `film`: above 0, along -y), end_time_s is the run end.
     pub wcsph: WcsphParams,
 }
 
@@ -79,6 +92,8 @@ pub fn ring_points(radii: &[f64], dp: f64, nz: u32) -> Vec<[f64; 3]> {
 
 pub struct Geometry {
     pub fluid: Vec<[f64; 3]>,
+    /// Start velocities of the film; empty for the ring, which starts at rest.
+    pub velocity: Vec<[f64; 3]>,
     pub walls: Vec<[f64; 3]>,
     /// Groups (1 = inner rotating wall, 0 = outer stationary), normals into the fluid, depths.
     pub wall: WallGeometry,
@@ -90,13 +105,16 @@ pub struct Geometry {
 impl CouetteCase {
     pub fn validate(&self) -> Result<(), String> {
         for (n, v) in [("r_inner_m", self.r_inner_m), ("spacing_m", self.spacing_m), ("density_kg_m3", self.density_kg_m3),
-                       ("length_z_m", self.length_z_m), ("sound_speed_m_s", self.sound_speed_m_s), ("profile_tolerance", self.profile_tolerance),
+                       ("length_z_m", self.length_z_m), ("sound_speed_m_s", self.sound_speed_m_s),
                        ("torque_tolerance", self.torque_tolerance), ("wcsph.viscosity_pa_s", self.wcsph.viscosity_pa_s),
                        ("wcsph.end_time_s", self.wcsph.end_time_s), ("wcsph.cfl", self.wcsph.cfl), ("wcsph.viscous_cfl", self.wcsph.viscous_cfl), ("wcsph.h_ratio", self.wcsph.h_ratio)] {
             if !(v.is_finite() && v > 0.0) { return Err(format!("couette.{n} must be finite and > 0 (got {v})")); }
         }
-        if !(self.r_outer_m > self.r_inner_m) { return Err("couette.r_outer_m must exceed r_inner_m".into()); }
-        if self.wcsph.gravity_m_s2 != 0.0 { return Err("couette: wcsph.gravity_m_s2 must be 0 (gravity off)".into()); }
+        if self.film.is_none() {
+            if !(self.profile_tolerance.is_finite() && self.profile_tolerance > 0.0) { return Err(format!("couette.profile_tolerance must be finite and > 0 (got {})", self.profile_tolerance)); }
+            if !(self.r_outer_m > self.r_inner_m) { return Err("couette.r_outer_m must exceed r_inner_m".into()); }
+            if self.wcsph.gravity_m_s2 != 0.0 { return Err("couette: wcsph.gravity_m_s2 must be 0 (gravity off)".into()); }
+        }
         if !(self.omega_rad_s.is_finite() && self.omega_rad_s != 0.0) { return Err("couette.omega_rad_s must be finite and nonzero".into()); }
         if !(self.ramp_s >= 0.0 && self.average_from_s >= self.ramp_s && self.average_from_s < self.wcsph.end_time_s) {
             return Err("couette: need 0 <= ramp_s <= average_from_s < wcsph.end_time_s".into());
@@ -106,6 +124,7 @@ impl CouetteCase {
         let support = 2.0 * self.wcsph.h_ratio * dp;
         if (self.wcsph.wall_layers as f64) * dp < support - 1e-12 { return Err("couette: wall_layers do not cover the support 2h".into()); }
         if self.r_inner_m - self.wcsph.wall_layers as f64 * dp <= 0.0 { return Err("couette: inner wall layers reach the axis; enlarge r_inner_m".into()); }
+        if let Some(f) = &self.film { return film::validate(self, f); }
         if self.sample_radii_m.len() < 5 { return Err("couette: at least 5 sample_radii_m".into()); }
         for &r in &self.sample_radii_m {
             if !(r >= self.r_inner_m + support - 1e-12 && r <= self.r_outer_m - support + 1e-12) {
@@ -122,6 +141,12 @@ impl CouetteCase {
         let dp = self.spacing_m;
         let nz = (self.length_z_m / dp).round().max(1.0) as u32;
         let lz = nz as f64 * dp;
+        if let Some(f) = &self.film {
+            let s = film::start(self, f, nz);
+            if s.pos.len() as u64 > self.max_particles.min(u32::MAX as u64) { return Err(format!("couette needs {} particles, above max_particles = {}", s.pos.len(), self.max_particles)); }
+            let ext = self.r_inner_m + f.room_m;
+            return Ok(Geometry { fluid: s.pos, velocity: s.vel, walls: vec![], wall: WallGeometry::default(), nz, length_z_m: lz, domain: Domain { min: [-ext, -ext, 0.0], max: [ext, ext, lz] } });
+        }
         let ng = self.gap_particles();
         let gap_dp = (self.r_outer_m - self.r_inner_m) / ng as f64; // radial spacing tiling the gap exactly
         let fr: Vec<f64> = (0..ng).map(|k| self.r_inner_m + (k as f64 + 0.5) * gap_dp).collect();
@@ -148,12 +173,14 @@ impl CouetteCase {
         let mut walls = wi;
         walls.extend(wo);
         let ext = self.r_outer_m + l as f64 * dp;
-        Ok(Geometry { fluid, walls, wall: WallGeometry { groups, normals, depths }, nz, length_z_m: lz, domain: Domain { min: [-ext, -ext, 0.0], max: [ext, ext, lz] } })
+        Ok(Geometry { fluid, velocity: vec![], walls, wall: WallGeometry { groups, normals, depths }, nz, length_z_m: lz, domain: Domain { min: [-ext, -ext, 0.0], max: [ext, ext, lz] } })
     }
 
-    /// The walls without wall particles (M1-080): the solid inner cylinder (group 1) and everything outside the outer one, both endless along z.
+    /// The walls without wall particles (M1-080): the solid inner cylinder (group 1) and, without a film, everything outside the outer one, both endless along z.
     pub fn wall_shapes(&self) -> Vec<(u32, WallShape)> {
-        vec![(1, WallShape::Cylinder { centre: [0.0; 3], radius: self.r_inner_m, half_length: f64::INFINITY }), (0, WallShape::OutsideCylinder { centre: [0.0; 3], radius: self.r_outer_m })]
+        let mut walls = vec![(1, WallShape::Cylinder { centre: [0.0; 3], radius: self.r_inner_m, half_length: f64::INFINITY })];
+        if self.film.is_none() { walls.push((0, WallShape::OutsideCylinder { centre: [0.0; 3], radius: self.r_outer_m })); }
+        walls
     }
 
     pub fn body(&self) -> RotatingBody {
@@ -166,7 +193,7 @@ impl CouetteCase {
         self.omega_rad_s.abs() * self.r_inner_m * (self.r_outer_m - self.r_inner_m) * self.density_kg_m3 / self.wcsph.viscosity_pa_s
     }
 
-    /// Time step from the acoustic (u_max = ω R1), viscous and (absent) body-force criteria.
+    /// Time step from the acoustic (u_max = ω R1), viscous and body-force criteria (the last only with a film: without it there is no gravity).
     pub fn derive(&self) -> Result<Derived, String> {
         self.validate()?;
         let prm = &self.wcsph;
@@ -177,11 +204,16 @@ impl CouetteCase {
         if u_max > 0.1 * c0 { return Err(format!("couette: wall speed {u_max} m/s exceeds 0.1 c0; raise sound_speed_m_s")); }
         let dt_acoustic = prm.cfl * h / (c0 + u_max);
         let dt_viscous = prm.viscous_cfl * h * h * self.density_kg_m3 / prm.viscosity_pa_s;
-        let dt = dt_acoustic.min(dt_viscous);
+        let dt_body = if self.film.is_some() { 0.25 * (h / prm.gravity_m_s2).sqrt() } else { f64::INFINITY };
+        let dt = dt_acoustic.min(dt_viscous).min(dt_body);
         let steps = (prm.end_time_s / dt).ceil() as u64;
+        if self.film.is_some() {
+            let samples = ((1.0 - self.average_from_s / prm.end_time_s) * steps as f64 / self.sample_every_steps as f64) as u64;
+            if samples > film::MAX_WINDOW_SAMPLES { return Err(format!("couette.film: {samples} samples in the averaging window, each read to the host; the bound is {}: raise sample_every_steps", film::MAX_WINDOW_SAMPLES)); }
+        }
         Ok(Derived {
             h_m: h, support_m: 2.0 * h, c0_m_s: c0, particle_mass_kg: self.density_kg_m3 * dp.powi(3), wall_volume_m3: dp.powi(3),
-            dt_s: prm.end_time_s / steps as f64, dt_acoustic_s: dt_acoustic, dt_viscous_s: dt_viscous, dt_body_force_s: f64::INFINITY,
+            dt_s: prm.end_time_s / steps as f64, dt_acoustic_s: dt_acoustic, dt_viscous_s: dt_viscous, dt_body_force_s: dt_body,
             steps, depth_m: 0.0, pressure_scale_pa: 0.0, residual_velocity_threshold_m_s: 0.0,
         })
     }
@@ -192,6 +224,7 @@ type DynErr = Box<dyn std::error::Error>;
 /// Run the case on the device and measure the V-COU acceptance quantities. `mem_free_at_start` is the
 /// cuMemGetInfo free value at context start (peak memory = it minus the minimum free observed).
 pub fn run(gpu: &Gpu, case: &CouetteCase, mem_free_at_start: usize) -> Result<serde_json::Value, DynErr> {
+    if let Some(f) = &case.film { return film::run(gpu, case, f, mem_free_at_start); }
     let geo = case.geometry()?;
     let d = case.derive()?;
     let rho0 = case.density_kg_m3;
@@ -371,6 +404,23 @@ mod tests {
         let d = c.derive().unwrap();
         assert!(d.dt_s <= d.dt_viscous_s && d.dt_s <= d.dt_acoustic_s);
         assert!(c.reynolds() < 10.0);
+    }
+
+    /// M1-118: the film block is absent from a ring case, and nothing else of the case moved: the record of M1-002, made before it, has the same keys and numbers.
+    #[test]
+    fn a_ring_case_without_a_film_is_as_before() {
+        let (c, old): (_, serde_json::Value) = (case(), serde_json::from_str(include_str!("../../../validation/runs/M1-002/run_record.json")).unwrap());
+        let keys = |v: &serde_json::Value| v.as_object().unwrap().keys().filter(|k| *k != "wcsph").cloned().collect::<Vec<_>>();
+        assert_eq!(keys(&serde_json::to_value(&c).unwrap()), keys(&old["case"]));
+        let (g, d) = (c.geometry().unwrap(), c.derive().unwrap());
+        assert_eq!((g.fluid.len() as u64, g.walls.len() as u64, d.steps), (old["couette"]["fluid_particles"].as_u64().unwrap(), old["couette"]["wall_particles"].as_u64().unwrap(), old["couette"]["steps"].as_u64().unwrap()));
+        assert_eq!((g.fluid.clone(), g.velocity.len(), d.dt_body_force_s), (ring_points(&(0..20).map(|k| 0.01 + (k as f64 + 0.5) * ((0.02 - 0.01) / 20.0)).collect::<Vec<_>>(), 0.0005, 12), 0, f64::INFINITY));
+        assert_eq!(c.wall_shapes().len(), 2);
+        for (change, why) in [(("gravity", 9.81), "gravity off"), (("r_outer", 0.0), "r_outer_m must exceed"), (("profile", 0.0), "profile_tolerance must be finite and > 0")] {
+            let mut c = case();
+            match change { ("gravity", v) => c.wcsph.gravity_m_s2 = v, ("r_outer", v) => c.r_outer_m = v, (_, v) => c.profile_tolerance = v }
+            assert!(c.validate().unwrap_err().contains(why));
+        }
     }
 
     #[test]

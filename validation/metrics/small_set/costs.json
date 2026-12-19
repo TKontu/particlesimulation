@@ -465,9 +465,9 @@
    "basis": "same size and steps as rest_4mm"
   },
   "film_time": {
-   "quote": "935 s",
-   "formula": "50000*67300/(rate_fresh*1e6)",
-   "basis": "50 000 particles, 67 300 steps, fresh rate",
+   "quote": "920 s",
+   "formula": "49169*67334/(rate_fresh*1e6)",
+   "basis": "49 169 particles, 67 334 steps, fresh rate",
    "digits": 0
   },
   "jet32_est": {

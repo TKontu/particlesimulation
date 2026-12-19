@@ -24,3 +24,9 @@ CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=2 target/release/particlesimul
 
 `--end-time`, `--average-from` and `--spacing` override `wcsph.end_time_s`, `average_from_s` and `spacing_m`.
 The command exits non-zero, after writing the record, when an acceptance check fails.
+
+## `film_roll.json`, `film_thin.json` (M1-118)
+
+A thin film of oil on the outside of a turning cylinder, 0.5 mm and 4 mm spacing: the block `film` takes the place of the outer cylinder,
+and gravity acts across the axis. LLM-built, not expert-reviewed. Reference, limits and definitions: [CASES.md](../../validation/metrics/small_set/CASES.md),
+sections 9 and 10. How to run them: [README.md](../../validation/metrics/small_set/README.md#thin-film-on-a-turning-wall).

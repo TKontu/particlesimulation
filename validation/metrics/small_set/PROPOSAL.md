@@ -28,7 +28,7 @@ Reference: **A** analytic or exact property, **P** published, **O** our own run 
 | `tank_h40` | still water to rest | A | 2 %, 9.90 mm/s | passes without limiter; may miss the speed with it | 182 s e |
 | `rest_edges_4mm` new | edges and corners in a flow | A | as `rest_4mm` | never run | 43 s e |
 | `couette_050` | steady viscous torque | A | 3 % | 4.6 % low in another form; **expected to fail** | 257.7 s r |
-| `film_roll` new | thin film on a turning wall | P | 10 % | never run | 935 s e |
+| `film_roll` new | thin film on a turning wall | P | 10 % | never run | 920 s e |
 | `film_thin` new | film thinner than one spacing | P | 10 % | never run, likely to fail | seconds e |
 | `blob_flight` new | oil that has come off | A | 0.1 spacing | never run | 54 s e |
 | `jet_032` | steady pressure on a wall | A | 1 within 0.05 | 1.0151, long jet, no reset | 348 s e |
