@@ -118,6 +118,103 @@
    "estimate_s": 101,
    "checks": {}
   },
+  "tank_h40": {
+   "sets": ["files"],
+   "condition": "still water to rest",
+   "reference": "analytic",
+   "block": "wcsph",
+   "make": ["validation/metrics/small_set/make_file_cases.py", "{out}"],
+   "file": "tank_h40",
+   "particles": 16000,
+   "steps": 24653,
+   "time_limit_s": 600,
+   "estimate_s": 192,
+   "judge": "tank",
+   "exit_1_is_normal": "the program checks the same limits and ends with 1 when one is missed",
+   "checks": {
+    "worst_pressure_error_pct": {"unit": "%", "limit": {"at_most": 2}, "source": "cases/hydrostatic/README.md"},
+    "fastest_mm_s": {"unit": "mm/s", "limit": {"at_most": 9.9}, "source": "cases/hydrostatic/README.md"},
+    "none_lost": {"unit": "", "limit": {"equals": true}, "source": "cases/hydrostatic/README.md"}
+   }
+  },
+  "rest_edges_4mm": {
+   "sets": ["files"],
+   "condition": "rest around a box: edges and corners",
+   "reference": "analytic",
+   "block": "scene",
+   "make": ["validation/metrics/small_set/make_file_cases.py", "{out}"],
+   "file": "rest_edges_4mm",
+   "particles": 46492,
+   "steps": 3667,
+   "save_every_s": 0.003333333,
+   "time_limit_s": 300,
+   "estimate_s": 53,
+   "judge": "edges",
+   "checks": {
+    "sump_scatter_pa": {"unit": "Pa", "limit": {"below": 100}, "source": "M1-108 rules"},
+    "housing_guard_uses": {"unit": "", "limit": {"at_most": 0}, "source": "M1-108 rules"},
+    "box_guard_uses": {"unit": "", "limit": {"at_most": 0}, "source": "CASES.md, proposed"},
+    "program_checks": {"unit": "", "limit": {"equals": true}, "source": "checks of the program"}
+   }
+  },
+  "couette_050": {
+   "sets": ["files"],
+   "condition": "steady viscous torque",
+   "reference": "analytic",
+   "block": "couette",
+   "make": ["validation/metrics/small_set/make_file_cases.py", "{out}"],
+   "file": "couette_050",
+   "own_options": {"wall_velocity": "mirror", "viscosity_form": "morris"},
+   "own_options_why": "the case of M1-061 asks for extrapolated and monaghan_central, which the wall map refuses; these two are the program's defaults, as in the splash",
+   "particles": 37700,
+   "steps": 10667,
+   "time_limit_s": 780,
+   "estimate_s": 268,
+   "judge": "couette",
+   "exit_1_is_normal": "the program checks the same limits and ends with 1 when one is missed",
+   "checks": {
+    "profile_error_pct": {"unit": "% of wall speed", "limit": {"at_most": 3}, "source": "cases/couette/README.md"},
+    "torque_error_pct": {"unit": "%", "limit": {"at_most": 3}, "source": "cases/couette/README.md"}
+   }
+  },
+  "blob_flight": {
+   "sets": ["files"],
+   "condition": "oil that has come off, in free flight",
+   "reference": "analytic",
+   "block": "dam_break",
+   "make": ["validation/metrics/small_set/make_file_cases.py", "{out}"],
+   "file": "blob_flight",
+   "particles": 8000,
+   "steps": 8800,
+   "frames": true,
+   "time_limit_s": 300,
+   "estimate_s": 64,
+   "judge": "flight",
+   "checks": {
+    "centre_off_parabola_spacings": {"unit": "spacings", "limit": {"at_most": 0.1}, "source": "CASES.md, proposed"},
+    "worst_place_off_spacings": {"unit": "spacings", "limit": {"at_most": 1}, "source": "CASES.md, proposed"}
+   }
+  },
+  "two_rollers": {
+   "sets": ["files"],
+   "condition": "several turning bodies",
+   "reference": "exact property: its own mirror image",
+   "block": "scene",
+   "make": ["validation/metrics/small_set/make_file_cases.py", "{out}"],
+   "file": "two_rollers",
+   "particles": 53664,
+   "steps": 7040,
+   "save_every_s": 0.1,
+   "time_limit_s": 420,
+   "estimate_s": 115,
+   "judge": "rollers",
+   "window_s": [0.1, 0.3],
+   "checks": {
+    "torque_difference_pct": {"unit": "%", "limit": {"at_most": 2}, "source": "CASES.md, proposed"},
+    "bodies_add_up": {"unit": "", "limit": {"equals": true}, "source": "sum_check of the program"},
+    "program_checks": {"unit": "", "limit": {"equals": true}, "source": "checks of the program"}
+   }
+  },
   "wall_read": {
    "sets": ["quick"],
    "condition": "wall map at edges and corners",
@@ -143,5 +240,6 @@
   {"case": "wall_read", "check": "S_error", "limit": {"below": 0.02}, "last": 0.02364, "scatter": 0, "item": "M1-117", "why": "the map is read by linear interpolation beside edges; tank box at 2 mm (M1-115 step 4, f16_read_accuracy). No effect on a flow is known"},
   {"case": "wall_read", "check": "distance_error_spacings", "limit": {"below": 0.2}, "last": 0.2311, "scatter": 0, "item": "M1-117", "why": "FZG pinion at 3 mm (M1-115 step 4, f16_read_accuracy). No effect on a flow is known"}
  ],
- "later": ["tank_h40", "rest_edges_4mm", "couette_050", "film_roll", "film_thin", "blob_flight", "jet_032", "dam_5mm", "drain_n10", "emitter_n10", "fall_4mm", "two_rollers"]
+ "later": ["film_roll", "film_thin", "jet_032", "dam_5mm", "drain_n10", "emitter_n10", "fall_4mm"],
+ "waits_for": {"jet_032": "the program writes only x and y of the first of ten layers (write_frame, dam_break.rs), so particles behind the plate and clumps cannot be judged"}
 }
