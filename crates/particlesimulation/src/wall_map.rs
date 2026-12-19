@@ -839,6 +839,8 @@ mod tests {
     use super::*;
     use crate::wcsph::{validate_run_controls, SchemeProfile, WallPressure, WallVelocity};
 
+    mod half_floats;
+
     const DP: f64 = 0.002;
     const H: f64 = 1.5 * DP;
     const G0: f64 = 0.5 / DP; // push of a flat wall at its surface is 0.49 / spacing
