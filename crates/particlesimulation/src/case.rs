@@ -291,13 +291,24 @@ impl CaseFile {
         fn block<T: serde::de::DeserializeOwned>(v: &serde_json::Value, name: &str) -> Result<T, String> {
             serde_json::from_value(v.clone()).map_err(|e| format!("invalid {name} case: {e}"))
         }
-        Ok(if let Some(c) = value.get("couette") { CaseFile::Couette(block(c, "couette")?) }
+        let case = if let Some(c) = value.get("couette") { CaseFile::Couette(block(c, "couette")?) }
         else if let Some(c) = value.get("dam_break") { CaseFile::DamBreak(block(c, "dam_break")?) }
         else if let Some(c) = value.get("tank_drain") { CaseFile::TankDrain(block(c, "tank_drain")?) }
         else if let Some(c) = value.get("gear_sump") { CaseFile::GearSump(block(c, "gear_sump")?) }
         else if let Some(c) = value.get("scene") { CaseFile::Scene(block(c, "scene")?) }
         else if profile { CaseFile::Tank(block(&value, "tank")?) }
-        else { CaseFile::Tank(serde_json::from_str(text).map_err(|e| format!("invalid case: {e}"))?) })
+        else { CaseFile::Tank(serde_json::from_str(text).map_err(|e| format!("invalid case: {e}"))?) };
+        // M1-115: refused where particles have no ids.
+        let (reorder_every, has_ids) = match &case {
+            CaseFile::Scene(c) => (c.wcsph.reorder_every, c.circulation.is_some()),
+            CaseFile::TankDrain(c) => (c.wcsph.reorder_every, true),
+            CaseFile::Couette(c) => (c.wcsph.reorder_every, false),
+            CaseFile::DamBreak(c) => (c.wcsph.reorder_every, false),
+            CaseFile::GearSump(c) => (c.wcsph.reorder_every, false),
+            CaseFile::Tank(c) => (c.wcsph.as_ref().map_or(0, |w| w.reorder_every), false),
+        };
+        crate::cell_order::check(reorder_every, has_ids)?;
+        Ok(case)
     }
     pub fn kind(&self) -> &'static str {
         match self {
@@ -399,5 +410,25 @@ mod tests {
         assert!(!s.contains([0.08425 + 0.042, 0.0855, 0.028]));
         assert!((s.distance([0.08425 + 0.04325, 0.0855, 0.028]) - 0.002).abs() < 2e-6);
         assert!(!b.contains_turned([0.08425 + 0.041, 0.0855, 0.028], std::f64::consts::PI / 16.0));
+    }
+
+    /// M1-115: only a case whose particles have ids may ask for the cell order, and a case file that does not ask says nothing about it.
+    #[test]
+    fn the_cell_order_is_for_cases_with_particle_ids() {
+        let with = |path: &str, block: &str| {
+            let mut v: serde_json::Value = serde_json::from_str(&read(path)).unwrap();
+            v[block]["wcsph"]["reorder_every"] = 1000.into();
+            CaseFile::parse(&v.to_string())
+        };
+        let CaseFile::Scene(c) = with("cases/splash_collector/splash_collector.json", "scene").unwrap() else { panic!("scene") };
+        c.validate().unwrap();
+        assert_eq!(serde_json::to_value(&c).unwrap()["wcsph"]["reorder_every"], 1000);
+        with("cases/tank_drain/tank_drain_q70.json", "tank_drain").unwrap();
+        let CaseFile::Scene(plain) = CaseFile::parse(&read("cases/splash_collector/splash_collector.json")).unwrap() else { panic!("scene") };
+        assert!(serde_json::to_value(&plain).unwrap()["wcsph"].get("reorder_every").is_none(), "off: the record is as before");
+        for (path, block) in [("cases/two_body/two_gears.json", "scene"), ("cases/gear_sump/gear_sump.json", "gear_sump"), ("cases/couette/couette.json", "couette"), ("cases/dam_break/lobovsky_h300.json", "dam_break")] {
+            let e = with(path, block).unwrap_err();
+            assert!(e.contains("wcsph.reorder_every") && e.contains("particle pool"), "{path}: {e}");
+        }
     }
 }

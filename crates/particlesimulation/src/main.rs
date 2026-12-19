@@ -31,6 +31,8 @@ const USAGE: &str = "usage: particlesimulation run <case.json> [--out <record.js
   Tank drain (M1-011): a case with a \"tank_drain\" block (emitters, outlets, gauges, ledger); --end-time, --frames <dir>
   Scene (M1-063): --save-every <s> saves the state every <s> simulated seconds beside the --out record (the last two are kept);
   --resume <state file> goes on from one: same case and code revision, --end-time may be later; --allow-other-revision
+  --reorder-every <N> sets wcsph.reorder_every (M1-115, with circulation): particles put in cell order in memory every N steps,
+  first in the first step; 0 = off (default); a resumed run may have another N than the run before
   Performance (M1-007, every solver case): --precision f64|f32 overrides wcsph.precision, --guard-interval <N>
   wcsph.guard_interval_steps (guard readback every N steps); records carry a \"performance\" block
   --neighbour-pool <K> sets wcsph.neighbour_pool_entries: K pool entries per particle, 0 for the stored list
@@ -49,7 +51,7 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     let (mut init_only, mut fill_height, mut frames) = (false, None, None);
     let (mut csv, mut fill_pair, mut out_dir) = (None, None, None);
     let (mut precision, mut guard_interval) = (None, None);
-    let mut nb_pool = None;
+    let (mut nb_pool, mut reorder_every) = (None, None);
     let (mut save_every, mut resume, mut other_revision) = (None, None, false);
     while let Some(a) = it.next() {
         match a.as_str() {
@@ -75,6 +77,7 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
                 .map_err(|_| "--precision takes f64 or f32")?),
             "--guard-interval" => guard_interval = Some(it.next().ok_or(USAGE)?.parse::<u32>()?),
             "--neighbour-pool" => nb_pool = Some(it.next().ok_or(USAGE)?.parse::<u32>()?),
+            "--reorder-every" => reorder_every = Some(it.next().ok_or(USAGE)?.parse::<u32>()?),
             "--save-every" => save_every = Some(it.next().ok_or(USAGE)?.parse::<f64>()?),
             "--resume" => resume = Some(PathBuf::from(it.next().ok_or(USAGE)?)),
             "--allow-other-revision" => other_revision = true,
@@ -85,17 +88,18 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     let text = std::fs::read_to_string(&case_path).map_err(|e| format!("cannot read {}: {e}", case_path.display()))?;
     // M1-013: one loader for every case block (crate::case::CaseFile).
     let parsed = case::CaseFile::parse(&text).map_err(|e| format!("{}: {e}", case_path.display()))?;
-    if !matches!(parsed, case::CaseFile::Scene(_)) && (save_every.is_some() || resume.is_some() || other_revision) {
-        return Err("--save-every, --resume and --allow-other-revision apply to scene cases".into());
+    if !matches!(parsed, case::CaseFile::Scene(_)) && (save_every.is_some() || resume.is_some() || other_revision || reorder_every.is_some()) {
+        return Err("--save-every, --resume, --allow-other-revision and --reorder-every apply to scene cases".into());
     }
     if let case::CaseFile::Scene(mut case) = parsed.clone() {
         if let Some(t) = end_time { case.wcsph.end_time_s = t; }
         if let Some(p) = precision { case.wcsph.precision = p; }
         if let Some(g) = guard_interval { case.wcsph.guard_interval_steps = g; }
         if nb_pool.is_some() { case.wcsph.neighbour_pool_entries = nb_pool; }
+        if let Some(n) = reorder_every { case.wcsph.reorder_every = n; }
         if frames.is_some() && case.circulation.is_none() { return Err("--frames needs a scene case with a \"circulation\" block".into()); }
         if fill_height.is_some() || csv.is_some() || fill_pair.is_some() || out_dir.is_some() || spacing.is_some() {
-            return Err("scene cases take --out, --device, --end-time, --init-only, --frames (with circulation), --precision, --guard-interval, --neighbour-pool, --save-every and --resume".into());
+            return Err("scene cases take --out, --device, --end-time, --init-only, --frames (with circulation), --precision, --guard-interval, --neighbour-pool, --reorder-every (with circulation), --save-every and --resume".into());
         }
         if init_only && (save_every.is_some() || resume.is_some()) { return Err("--init-only runs no step: it takes no --save-every or --resume".into()); }
         if other_revision && resume.is_none() { return Err("--allow-other-revision needs --resume".into()); }

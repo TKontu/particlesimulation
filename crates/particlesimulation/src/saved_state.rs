@@ -111,12 +111,15 @@ pub fn whoami(gpu: &Gpu) -> Value {
 
 fn unix_s() -> u64 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()) }
 
-/// Hash of a case as it runs (command-line changes included), without its end time.
+/// Hash of a case as it runs (command-line changes included), without its end time and the interval of the cell order.
 pub fn case_hash(case: &SceneCase) -> Result<String, DynErr> { Ok(fnv1a64(without_end(case)?.to_string().as_bytes())) }
 
 fn without_end(case: &SceneCase) -> Result<Value, DynErr> {
     let mut v = serde_json::to_value(case)?;
-    v["wcsph"].as_object_mut().ok_or("case without wcsph")?.remove("end_time_s");
+    let w = v["wcsph"].as_object_mut().ok_or("case without wcsph")?;
+    w.remove("end_time_s");
+    // M1-115: where the particles lie in memory is no part of the case; a run may go on with another interval, or with none.
+    w.remove("reorder_every");
     Ok(v)
 }
 
@@ -136,7 +139,7 @@ fn differing(a: &Value, b: &Value, at: &str, out: &mut Vec<String>) {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Header {
-    /// The case without its end time, and its hash ([`case_hash`]).
+    /// The case without its end time and the interval of the cell order, and its hash ([`case_hash`]).
     pub case: Value,
     pub case_fnv1a64: String,
     /// Who saved it ([`whoami`]).
@@ -152,6 +155,9 @@ pub struct Header {
     pub host_arrays: usize,
     /// Earlier resumes of this run, oldest first.
     pub resumes: Vec<Value>,
+    /// Intervals of the cell order so far (M1-115); absent if it has never been on, and in older files. No step depends on it, so the format stays.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cell_order: Vec<crate::cell_order::Part>,
 }
 
 /// A saved state whose checksum is right. The particle arrays stay in the file until [`SavedState::restore`].
@@ -351,9 +357,10 @@ impl Saver {
     fn every_steps(&self, dt: f64) -> u64 { ((self.every_s / dt - 1e-6).ceil() as u64).max(1) }
 
     /// Save; a failure is reported and kept for the record, and the run goes on.
-    pub fn save(&mut self, gpu: &Gpu, case: &SceneCase, solver: &mut Solver, host: &[Vec<f64>], resumes: &[Value]) {
+    #[allow(clippy::too_many_arguments)]
+    pub fn save(&mut self, gpu: &Gpu, case: &SceneCase, solver: &mut Solver, host: &[Vec<f64>], resumes: &[Value], cell_order: &[crate::cell_order::Part]) {
         let t = std::time::Instant::now();
-        match self.write(gpu, case, solver, host, resumes) {
+        match self.write(gpu, case, solver, host, resumes, cell_order) {
             Ok(b) => { self.written += 1; self.bytes = b; self.seconds.push(t.elapsed().as_secs_f64()); }
             Err(e) => {
                 eprintln!("warning: state not saved at step {}: {e}", solver.steps_done);
@@ -362,11 +369,12 @@ impl Saver {
         }
     }
 
-    fn write(&mut self, gpu: &Gpu, case: &SceneCase, solver: &mut Solver, host: &[Vec<f64>], resumes: &[Value]) -> Result<u64, DynErr> {
+    #[allow(clippy::too_many_arguments)]
+    fn write(&mut self, gpu: &Gpu, case: &SceneCase, solver: &mut Solver, host: &[Vec<f64>], resumes: &[Value], cell_order: &[crate::cell_order::Part]) -> Result<u64, DynErr> {
         let header = Header {
             case: without_end(case)?, case_fnv1a64: case_hash(case)?, saved_by: whoami(gpu), step: solver.steps_done, time_s: solver.time_s,
             steps: solver.d.steps, end_time_bits: case.wcsph.end_time_s.to_bits(), dt_bits: solver.d.dt_s.to_bits(),
-            host_arrays: host.len(), resumes: resumes.to_vec(),
+            host_arrays: host.len(), resumes: resumes.to_vec(), cell_order: cell_order.to_vec(),
         };
         let path = self.dir.join(format!("{}.state_{:010}.bin", self.stem, solver.steps_done));
         let tmp = path.with_extension("bin.tmp");
@@ -425,7 +433,7 @@ mod tests {
     }
     fn header(c: &SceneCase, revision: &str) -> Header {
         Header { case: without_end(c).unwrap(), case_fnv1a64: case_hash(c).unwrap(), saved_by: json!({"code_revision": revision}), step: 10, time_s: 1e-4,
-            steps: 100, end_time_bits: c.wcsph.end_time_s.to_bits(), dt_bits: (c.wcsph.end_time_s / 100.0).to_bits(), host_arrays: 2, resumes: vec![] }
+            steps: 100, end_time_bits: c.wcsph.end_time_s.to_bits(), dt_bits: (c.wcsph.end_time_s / 100.0).to_bits(), host_arrays: 2, resumes: vec![], cell_order: vec![] }
     }
     fn text<T>(r: Result<T, DynErr>) -> String { r.err().expect("must be refused").to_string() }
 
@@ -474,6 +482,23 @@ mod tests {
         assert!(e.contains("0123abc") && e.contains("--allow-other-revision"), "{e}");
         state("0123abc").check(&c, true).unwrap();
         assert!(same_revision("a", "a") && !same_revision("a", "b") && !same_revision("a-dirty", "a-dirty") && !same_revision("unknown", "unknown"));
+    }
+
+    /// M1-115: the interval of the cell order is not part of the case, in both directions, and a state without it reads as before.
+    #[test]
+    fn a_run_may_go_on_with_another_cell_order() {
+        let (off, mut on) = (case(), case());
+        on.wcsph.reorder_every = 1000;
+        assert_eq!(case_hash(&off).unwrap(), case_hash(&on).unwrap());
+        for (saved, resumed) in [(&off, &on), (&on, &off)] {
+            SavedState { path: "s.bin".into(), header: header(saved, "r"), host: vec![], arrays_at: 0 }.check(resumed, true).unwrap();
+        }
+        let old = serde_json::to_value(header(&off, "r")).unwrap();
+        assert!(old.get("cell_order").is_none() && old["case"]["wcsph"].get("reorder_every").is_none(), "off: the header is as before");
+        let mut h: Header = serde_json::from_value(old).unwrap();
+        crate::cell_order::note_part(&mut h.cell_order, 440_000, 1000);
+        let back: Header = serde_json::from_slice(&serde_json::to_vec(&h).unwrap()).unwrap();
+        assert_eq!(back.cell_order, [crate::cell_order::Part { from_step: 440_000, every: 1000 }]);
     }
 
     #[test]
