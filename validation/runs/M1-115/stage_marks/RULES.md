@@ -60,7 +60,7 @@ Rules above unchanged. One RTX A2000 (GPU 4), 20:49Z to 21:48Z, head `f35e427`, 
 - GPU tests: 260 passed, 0 failed, 1 ignored. All four profiles complete. `ring_2mm`: identical.
 - `splash_4mm`: "different" in one of 9 835 fields, `wall_map_guard.totals[1].moment_origin_nm_s[0]`, by 2 units in the last digit (3 parts in 10^16). The five CSV files are identical.
 - **Why it was merged:** the card adds that sum in no fixed order. The two parent runs agreed by chance. In the [order test](../order_test/NOTES.md) one program, run twice from one state, differed in the same block of sums by 1 to 10 units in the last digit, with final states alike bit for bit. The pull request changes no kernel, launch or argument.
-- **Next parity checks** compare the real-valued sums of `wall_map_guard.totals` within a relative 1e-12, fixed before they run; everything else stays exact.
+- **Next parity checks** use a tolerance of 1e-12, fixed before they run, for the real-valued sums of `wall_map_guard.totals` and for the wall loads that contain the guard's force (`body_loads`, and the force and moment in `history`). It is relative to the largest component of the same vector, because components that nearly cancel carry the rounding of the large terms. In the order test these loads differed by at most 4e-15 between runs of one program. Final states, CSV files, counts and times stay exact.
 
 | share of a step, `base_2mm` | fresh oil, 93.3 ms | mixed oil at 3.0 s, 283.1 ms |
 | --- | ---: | ---: |
