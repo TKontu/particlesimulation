@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Case files of the small set: the groups `files` (M1-118, build step 2) and `film` (step 3). LLM-built (R26/A58, R26/A59), not expert-reviewed.
+"""Case files of the small set: the groups `files` (M1-118, build step 2), `film` (step 3) and `known` (step 4). LLM-built (R26/A58 to R26/A60), not
+expert-reviewed.
 
 usage: make_file_cases.py OUT_DIR
 
 Only geometry, liquid and run controls stand here. run.py writes every option of the locked scheme into each file afterwards, and then the
-options a case has of its own (cases.json). Why each case is in the set: CASES.md."""
+options a case has of its own (cases.json). The two tank cases, drain_n10 and emitter_n10, stay as they are: the program refuses the locked scheme
+there. Why each case is in the set: CASES.md."""
 import json, pathlib, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -74,7 +76,28 @@ def film_thin():
     return json.loads((ROOT / "cases/couette/film_thin.json").read_text())
 
 
-CASES = (tank_h40, rest_edges_4mm, couette_050, blob_flight, two_rollers, film_roll, film_thin)
+def dam_5mm():
+    """The nominal 5 mm, 80 m/s draw of M1-021, with two changes:
+    - without `wall_pressure_non_negative`. The older scheme switched suction at the walls off with it. SCHEME.json does not name it, so it would stay
+      on beside the locked options, and the case would test neither scheme;
+    - three pictures: start, first impact (0.45 s) and end."""
+    case = json.loads((ROOT / "validation/runs/M1-021/cases/dp5_c80_nom.json").read_text())
+    del case["dam_break"]["wcsph"]["wall_pressure_non_negative"]
+    case["dam_break"]["frame_times_s"] = [0.0, 0.45, 0.56]
+    return case
+
+
+def drain_n10():
+    """The committed case of M1-033, unchanged, with its older scheme and wall particles."""
+    return json.loads((ROOT / "validation/runs/M1-033/cases/drain_n10.json").read_text())
+
+
+def emitter_n10():
+    """The same for the emitter check of M1-033."""
+    return json.loads((ROOT / "validation/runs/M1-033/cases/emitter_n10.json").read_text())
+
+
+CASES = (tank_h40, rest_edges_4mm, couette_050, blob_flight, two_rollers, film_roll, film_thin, dam_5mm, drain_n10, emitter_n10)
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:

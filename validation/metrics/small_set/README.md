@@ -1,6 +1,6 @@
 # The small set: commands
 
-LLM-built (R26/A57, R26/A58, R26/A59, item M1-118), not expert-reviewed. **Nothing here has run on a GPU yet.** Built so far: of [PROPOSAL.md](PROPOSAL.md) build step 1 (quick subset, speed comparison, rounding drift), five of the six [cases of step 2](#cases-from-files), and the two [film cases of step 3](#thin-film-on-a-turning-wall). What each case is and where its limit comes from: [CASES.md](CASES.md). Cases, limits and known failures as data: [cases.json](cases.json).
+LLM-built (R26/A57 to R26/A60, item M1-118), not expert-reviewed. **Nothing here has run on a GPU yet.** Built so far: of [PROPOSAL.md](PROPOSAL.md) build step 1 (quick subset, speed comparison, rounding drift), five of the six [cases of step 2](#cases-from-files), the two [film cases of step 3](#thin-film-on-a-turning-wall), and the three [cases of step 4](#known-failures-first-impact-drain-inflow). What each case is and where its limit comes from: [CASES.md](CASES.md). Cases, limits and known failures as data: [cases.json](cases.json).
 
 ## Commands
 
@@ -17,8 +17,8 @@ python3 validation/metrics/small_set/run.py judge OUT2
 
 - `--judge-later` frees the card before the judging. Without it the same command also judges and prints, but the host test `wall_read` then holds the lease for about 2.5 min more.
 - `--dry-run` prints every command and writes nothing. `run.py check --binary BIN` tests program, case files, particle counts and state without a card.
-- Answers are in `OUT/table.md` and `OUT/result.json`, pictures of the oil in `OUT/CASE/slices.png` (not for ring, tank and Couette, which keep no places of the oil).
-- `run.py full` is refused until the later build steps add its cases; it names them.
+- Answers are in `OUT/table.md` and `OUT/result.json`, pictures of the oil in `OUT/CASE/slices.png` (not for ring, still tank and Couette, which keep no places of the oil).
+- `run.py full` is refused until the later build steps add its cases (`jet_032`, `fall_4mm`); it names them.
 
 **For an M1-115 step run both:** `quick` on the new program for the limits, `speed` for the gain and the parity. The speed mode saves no states during a run, so it cannot judge the pressure scatter.
 
@@ -75,6 +75,31 @@ python3 validation/metrics/small_set/run.py judge OUT4
 - **A run that a guard ends early** still writes its record up to there. The table says "stopped" with step and reason, and no figure is judged.
 - `run.py check --group film` reads both case files with the program but counts no particles: the program has no such check for ring cases. The host tests count them (`film.rs` and, written a second time, `test_small_set.py`). The revision is read with `rest_4mm`, which is not run.
 
+## Known failures: first impact, drain, inflow
+
+Three cases, about 39 min on the card (estimate, upper end). Their figures come from the scripts of [M1-031](../dam_break/dam_break_scores.py) and [M1-033](../../runs/M1-033/analyse.py).
+
+```sh
+# everything: build, host check, one lease of 45 min (ended by force after 80), judging after the card is free
+bash validation/metrics/small_set/queue_known_cases.sh OUT5
+# the same by hand, or only some of them with --only CASE ...
+gq run -c gpu.a2000 -e 45m -n "small set known" -- python3 validation/metrics/small_set/run.py cases --group known --binary BIN --out OUT5 --judge-later
+python3 validation/metrics/small_set/run.py judge OUT5
+```
+
+| case | scheme | particles, steps | figure | time |
+| --- | --- | --- | --- | ---: |
+| `dam_5mm` | locked | 72 000, 26 284 | front speed, sensor-area peak, later pressure, 88 ms impulse | 9 to 24.5 min |
+| `drain_n10` | **older, wall particles** | 60 000 at the start, 24 640 | discharge coefficient, and its spread over four parts of the head band | 11.6 min |
+| `emitter_n10` | **older, wall particles** | about 2 300 on average, 53 387 | flow through two planes and the sink | 2.8 min |
+
+- **The two tank cases do not test the locked scheme.** The program builds no wall map for that tank, so it refuses the scheme. They run the committed case files of M1-033 unchanged, and the table says so beside their names. In `cases.json` this is `scheme_not_tested`, with file and reason; the command refuses it for any other kind of case, and a tank case without it.
+- **One draw of `dam_5mm` never passes a pressure limit.** Inside the limit the word is "cannot be told", and two more draws are needed ([CASES.md](CASES.md), section 13). One draw may fail a limit, and the front speed may pass. So the launcher ends with 1 even if every figure is good.
+- **`dam_5mm` is judged only where `validation/runs/M1-027/fig20_curves.csv` exists.** It is not in git (M1-075); [M1-027](../../runs/M1-027/NOTES.md) says how to make it. The host check refuses the group without it, before the lease.
+- **Only `drain_n10` `cd` is entered as known** (0.71879, scatter 0.00252 from one run in double precision). The locked scheme has never run in `dam_5mm`: the planner enters its misses after the first run. An error on the other side of the limit of `drain_n10` also reads "fails, known", as long as it is not larger.
+- **Integrity first:** a run with an open ledger, a lost particle, a head that does not reach the end of the band, or less than 88 ms after the arrival is "stopped" or "cannot be told". The program ends `dam_5mm` by itself when a particle passes 8 m/s; the older scheme reached 5.4 m/s in the nominal draw.
+- **Speed of the tank cases:** counted with the mean number of particles in the tank, from the samples, not with the pool. Empty places still cost time, so compare it only with the same case.
+
 ## First run
 
 Once, by the coordinator. First copy the 3.0 s state to its place:
@@ -113,9 +138,11 @@ Times are estimates: the recorded times of CASES.md plus 10 s start-up per run. 
 | `two_rollers` | equal and opposite torques | the size of the torque: no reference |
 | `film_roll` | torque, rising over falling thickness, oil thrown off or lost | the film of a fast disk, which is thrown off |
 | `film_thin` | torque, oil lost | thickness and oil thrown off: reported only |
+| `dam_5mm` | front speed; pressure limits, which one draw can only fail | the impulse by the paper's own definition: reported only |
+| `drain_n10`, `emitter_n10` | the rules of M1-033 | **the locked scheme** |
 | `fresh_2mm` | speed only, in speed mode | accuracy |
 
-- **No second definition.** The figures come from the scripts of M1-108, M1-109 and the order test. [judges.py](judges.py) only puts the output of the release program into the form they read.
+- **No second definition.** The figures come from the scripts of M1-108, M1-109, M1-031, M1-033 and the order test. [judges.py](judges.py) only puts the output of the release program into the form they read.
 - **Own options.** `ring_2mm` differs from the locked scheme in three options. `couette_050` sets two the scheme file does not name, because its committed case asks for values the wall map refuses. The two film cases set the speed guard to 3 m/s, which the scheme file does not name either: a drop that falls off would end the run at the usual 1 m/s. The table names all of these.
 - **Words** are those of the proposal: passes; passes, was failing; fails, known; fails, known and worse; fails, new; cannot be told; stopped; missing; refused. A run beside another process on the card, or on another card type, never passes.
 - **Accepted record:** `accepted.json` in this folder. **It does not exist yet**, so the torque of `mixed_2mm` "cannot be told" in the first run, and the command says so and ends with 1. After a run without a new failure `OUT/accepted_candidate.json` holds what it would contain. Only the reviewer of a merge puts it in place.
@@ -145,4 +172,4 @@ Times are estimates: the recorded times of CASES.md plus 10 s start-up per run. 
 python3 validation/metrics/small_set/test_small_set.py
 ```
 
-The tests that repeat recorded figures (65.34 Pa, 0.0843 %, 0.1447 N m, 0.0049 %, D = 0.9075 of M1-109 and 47.05 Pa of M1-108) read the data folder and are skipped where it is absent. Tank (1.247 %, 0.32 mm/s, M1-096) and Couette (-35.5 %, M1-002) are checked on records in git. **Tested on made-up data only:** the limits of `blob_flight`, `two_rollers`, `film_roll` and `film_thin`, and the guard at the box; no such run exists.
+The tests that repeat recorded figures (65.34 Pa, 0.0843 %, 0.1447 N m, 0.0049 %, D = 0.9075 of M1-109 and 47.05 Pa of M1-108) read the data folder and are skipped where it is absent. Tank (1.247 %, 0.32 mm/s, M1-096) and Couette (-35.5 %, M1-002) are checked on records in git. So are the drain (0.71879) and one draw of the dam break (peak 2490.6 mb, later pressure 1.8098, impulse 6.0847 mb s), on their histories. The emitter history in git holds every fifth sample and gives 0.025 % and 0.015 % at the planes; the recorded 0.029 % comes out of the whole record, which lies only in the run folder. **Tested on made-up data only:** the limits of `blob_flight`, `two_rollers`, `film_roll` and `film_thin`, and the guard at the box; no such run exists.

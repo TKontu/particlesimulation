@@ -184,23 +184,25 @@ Calculated figures of this section: [film_theory.py](film_theory.py).
 - **Reference:** published. Lobovsky et al. 2014, 100 tests ([DEFINITIONS.md](../dam_break/DEFINITIONS.md)).
 - **Limits:** front speed 1.40-1.72, area peak 75.06-130.98 mb; later pressure 0.917-1.135 of the measured one and the 88 ms impulse 2.12-7.67 mb s (both unconfirmed proposals of that file).
 - **Today:** older scheme, seven draws: front speed 1.613 [dam_front] passes. Area peak 1472 mb [dam_peak_low] to 2491 mb [dam_peak_high] and later pressure 1.78 [dam_later]: **known failures** ([M1-031](../../runs/M1-031/NOTES.md)). DualSPHysics missed the impulse and later-pressure limits too. Locked scheme: never run.
+- **As built** (R26/A60): the nominal draw of M1-021 with the locked options. The older option `wall_pressure_non_negative` is taken out: the locked scheme file does not name it, so it would have stayed on and switched suction at the walls off. The limits in `cases.json` are the exact bands of the [scores script](../dam_break/dam_break_scores.py); the figures above are rounded (later pressure 0.91658 to 1.13478, impulse 2.124 to 7.672 mb s). A test and the judge compare them.
 - **One draw:** the rules ask for three. One is enough to say "still fails" when the lowest of seven peaks is eleven times the limit, and for the front speed, which hardly scatters. It never counts as a pass of the pressure limits: then two more draws run.
 - **Cost:** estimated 526 s [dam_low] to 1 460 s [dam_high]: single precision at the fresh rate, or the rate of the long jet.
 
 ### 14. `drain_n10`: outflow through a slot
 
-- **Setup:** sharp slot in a tank floor, 10 spacings wide, 2 mm, 60 000 [drain_slots] places ([M1-033](../../runs/M1-033/RULES.md)).
+- **Setup:** sharp slot in a tank floor, 10 spacings wide, 2 mm, 60 000 [drain_slots] places, all filled at the start, 24 640 [drain_steps] steps, 0.6 s ([M1-033](../../runs/M1-033/RULES.md), which estimated one step more).
 - **Reference:** analytic, 0.616 from free-streamline theory (quoted from memory in M1-033).
-- **Limit:** discharge coefficient 0.60 to 0.63.
+- **Limit:** discharge coefficient 0.60 to 0.63, and constant within 5 % over the head band (M1-033).
 - **Today:** 0.719 [drain_cd] (0.754 [drain_cd5] at 5 across, 0.690 [drain_cd20] at 20): **known failure**, error falls slowly with the spacing. Older scheme with wall particles. The locked scheme is refused.
+- **As built** (R26/A60): the committed case, unchanged; the table says that the locked scheme is not tested. Scatter of the known failure: 0.0025 [drain_scatter], the difference to the same case in double precision (0.7163 [drain_cd_f64]), one run each.
 - **Cost:** recorded 685 s [drain_time], 103 MB [drain_mem]; M1-033 calls its speeds "not clean measurements".
 
 ### 15. `emitter_n10`: inflow
 
-- **Setup:** the same tank fed at a fixed flow.
+- **Setup:** the same tank, empty at the start, fed at 200 mL/s for 1.3 s: 53 387 [emitter_steps] steps. The pool has 10 000 [emitter_slots] places; on average about 2 300 hold liquid (mean over the samples of the M1-033 record).
 - **Reference:** analytic: what goes in comes out.
-- **Limit:** 1 % (M1-033).
-- **Today:** 0.029 % [emitter_error]: passes, older scheme with wall particles. The locked scheme is refused here, but its pump return is exercised in case 3.
+- **Limit:** 1 % (M1-033), for each of the three flows: 20 mm above the floor, at the floor, at the sink.
+- **Today:** 0.029 % [emitter_error] at both planes: passes, older scheme with wall particles. The locked scheme is refused here, but its pump return is exercised in case 3.
 - **Cost:** recorded 158 s [emitter_time].
 
 ### 16. `fall_4mm`: density drift and folded surface

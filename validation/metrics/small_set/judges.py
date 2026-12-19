@@ -1,10 +1,12 @@
-"""Figures of the small set (M1-118), read from what the release program writes. LLM-built (R26/A57, R26/A58, R26/A59), not expert-reviewed.
+"""Figures of the small set (M1-118), read from what the release program writes. LLM-built (R26/A57 to R26/A60), not expert-reviewed.
 
 No figure is defined here a second time: scatter, bath spread, torque, put-back share and D come from validation/runs/M1-109/analyse.py (the
-first is the function of M1-108), clocks and the run time inside a saved state from validation/runs/M1-115/order_test/analyse_order_test.py.
+first is the function of M1-108), clocks and the run time inside a saved state from validation/runs/M1-115/order_test/analyse_order_test.py,
+the discharge coefficient and the three flows of the tank from validation/runs/M1-033/analyse.py, the dam-break scores from
+validation/metrics/dam_break/dam_break_scores.py.
 Those functions read what the watch programs of M1-108 and M1-109 wrote. The release program writes saved states and another record, so
 `bridge` puts them into that form: the same numbers (position, velocity, pressure from the stored density), in f32 as there."""
-import importlib.util, json, math, pathlib, struct
+import importlib.util, json, math, pathlib, struct, sys
 
 import numpy as np
 from scipy.spatial import cKDTree
@@ -14,11 +16,17 @@ _loaded = {}
 
 
 def tool(path):
-    """A script of the repository as a module."""
+    """A script of the repository as a module. Nothing is written beside it, and a script that ends itself on import is a ValueError here."""
     if path not in _loaded:
         spec = importlib.util.spec_from_file_location("small_set_" + path.replace("/", "_").removesuffix(".py").replace("-", "_"), ROOT / path)
         mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
+        keep, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+        try:
+            spec.loader.exec_module(mod)
+        except SystemExit as e:
+            raise ValueError(f"{path} cannot be used here: {e}") from None
+        finally:
+            sys.dont_write_bytecode = keep
         _loaded[path] = mod
     return _loaded[path]
 
@@ -225,6 +233,93 @@ def flight_pictures(record_path, out):
         (out / f"state_{k:03d}.bin").write_bytes(struct.pack("<dd", len(f), t) + f.astype("<f4").tobytes())
 
 
+# ---- known failures: tank with a slot, dam break
+
+def tank_run(record_path, spec):
+    """Record, its block and its samples of a whole run of the tank with a slot. ValueError when it is not the committed case of M1-033, stopped
+    early, lost a particle or has an open ledger: the conditions of M1-033, analyse.py, main."""
+    rec = json.loads(record_path.read_text())
+    d, case, want = rec["tank_drain"], rec["case"], json.loads((ROOT / spec["scheme_not_tested"]["case_file"]).read_text())["tank_drain"]
+    other = [k for k in want if k != "wcsph" and case.get(k) != want[k]] + [k for k in want["wcsph"] if case["wcsph"].get(k) != want["wcsph"][k]]
+    if other or not d["wall_particles"] > 0:
+        raise ValueError(f"not the case {spec['scheme_not_tested']['case_file']}: {other or 'no wall particles'}")
+    wrong = [k for k, v in d["acceptance"].items() if v is False]
+    if d["ledger"]["closes_every_step"] is not True or d["acceptance"]["pass"] is not True or d["steps"] != d["derived"]["steps"] or d["flooding"]["flagged"]:
+        raise ValueError(f"not a whole run: {d['steps']} of {d['derived']['steps']} steps, failed checks of the program: {wrong}")
+    return case, d, np.array(d["samples"], dtype=float)
+
+
+def drain(record_path, spec):
+    """Discharge coefficient over the head band, and its spread over four parts of the band, by the rules of M1-033. The head is the liquid above the floor."""
+    a = tool("validation/runs/M1-033/analyse.py")
+    case, d, s = tank_run(record_path, spec)
+    head = s[:, 4] * d["particle_volume_m3"] / (a.W * case["tank_size_m"][2])
+    v = a.drain(s[:, 0], head)
+    if v["cd"] is None or not v["full_band"]:
+        raise ValueError(f"the head fell to {head[-1] / a.A:.2f} slot widths only, the band ends at {a.LO / a.A:g}")
+    return {"cd": v["cd"], "cd_spread_pct": 100 * v["spread_over_cd"], "cd_per_head_band": [q["cd"] for q in v["sub_bands"]], "rms_head_mm": v["rms_head_mm"], "window_s": v["window_s"]}
+
+
+def emitter(record_path, spec):
+    """Error of the flow through two planes and the sink against the prescribed one, over 0.3-1.3 s, by the rules of M1-033."""
+    a = tool("validation/runs/M1-033/analyse.py")
+    _, d, s = tank_run(record_path, spec)
+    (lo, hi), apart = a.EMIT_WINDOW, float(np.diff(s[:, 0]).max())
+    v = a.emitter(s, d["particle_volume_m3"], d["supply_m3_s"])
+    if v["window_s"][0] > lo + apart or v["window_s"][1] < hi - 1e-9:
+        raise ValueError(f"the samples cover {v['window_s']} s, not {lo}-{hi} s")
+    e = {k: 100 * q for k, q in v["relative_error"].items()}
+    return {**{f"{k}_error_pct": abs(q) for k, q in e.items()}, "errors_with_sign_pct": e, "window_s": v["window_s"]}
+
+
+def tank_pictures(record_path, out):
+    """The last frame in the form scripts/render_2d_slices.py reads, moved so that the sink lies at y = 0; the floor as one box per layer and side."""
+    case = json.loads(record_path.read_text())["case"]
+    with (record_path.parent / "frames/frame_4_end.csv").open() as f:
+        t = float(f.readline().split("t_s=")[1])
+        a = np.loadtxt(f, delimiter=",", skiprows=1, ndmin=2)
+    dp, (wide, high, deep), o = case["spacing_m"], case["tank_size_m"], case["outlets"][0]
+    up, middle, half = -o["centre_m"][1], o["centre_m"][0], o["half_extents_m"][0]
+    floor = []
+    for k in range(round(case["slot"]["floor_thickness_m"] / dp)):                           # cut back at 45 degrees (tank_drain.rs)
+        for lo, hi in ((0.0, middle - half - k * dp), (middle + half + k * dp, wide)):
+            floor.append({"label": "floor", "shape": {"box": {"centre_m": [(lo + hi) / 2, up - (k + 0.5) * dp, deep / 2], "size_m": [hi - lo, dp, deep]}}})
+    out.mkdir()
+    (out / "record.json").write_text(json.dumps({"note": "made from the last frame of the release program", "case": {"housing": {"size_m": [wide, high + up, deep]}, "bodies": floor, "spacing_m": dp}}) + "\n")
+    f = np.zeros((len(a), 7))
+    f[:, :3], f[:, 3] = a[:, 1:4] + [0.0, up, 0.0], a[:, 4]
+    (out / "state_000.bin").write_bytes(struct.pack("<dd", len(f), t) + f.astype("<f4").tobytes())
+
+
+def dam_rules(spec):
+    """The scores script of M1-031, with the limits of the set compared with its bands. It reads curves that are not in git (M1-075)."""
+    m = tool("validation/metrics/dam_break/dam_break_scores.py")
+    for check, band in (("front_speed", m.FRONT_BAND), ("area_peak_mb", m.PEAK_BAND), ("later_over_measured", m.LATER_BAND), ("impulse_88ms_mb_s", m.IMPULSE_BAND)):
+        limit = spec["checks"][check]["limit"]["range"]
+        if max(abs(a - b) for a, b in zip(limit, band)) > 1e-9:
+            raise ValueError(f"the limit of {check} is {limit}, the scores script has {list(band)}")
+    return m
+
+
+def dam(record_path, spec):
+    """Front speed, sensor-area peak, later pressure and 88 ms impulse of one draw, by the rules of M1-031 (validation/metrics/dam_break/DEFINITIONS.md).
+    The script refuses any other case. Without 88 ms after the arrival no pressure figure is given, not even a peak that is already too high."""
+    m, r = dam_rules(spec), json.loads(record_path.read_text())["dam_break"]
+    run = {"run": "small set", "history": record_path.with_name("record_probes.csv"), "record": record_path}
+    try:
+        v = m.load_run(run, {"spacing_m": spec["spacing_m"], "c0_m_s": spec["c0_m_s"], "probes": {"line": "p_s1_pa", "area": "pa_s1_pa"}}, ROOT)
+    except SystemExit as e:
+        raise ValueError(str(e)) from None
+    if v["stopped"] or abs(v["last_sample_s"] - r["simulated_time_s"]) > 1e-6:
+        raise ValueError(f"the probe history ends at {v['last_sample_s']} s, the run at {r['simulated_time_s']} s")
+    out = {"front_speed": v["front"].get("speed"), "arrival_s": v["arrival_s"], "recorded_after_arrival_ms": v.get("recorded_after_arrival_ms"),
+           "impulse_a_mb_s": v["impulse"].get("a_mb_s"), "impulse_a_right_by_cancellation": v["impulse"].get("cancellation"), "verdicts_of_the_scores_script": {k: v[k]["verdict"] for k in m.SCORES},
+           "max_speed_m_s": r["stability"]["max_speed_over_run_m_s"], "guard_uses": (r.get("wall_map_guard") or {}).get("uses")}
+    if (out["recorded_after_arrival_ms"] or 0.0) >= m.SPAN:
+        out |= {"area_peak_mb": v["area_peak"]["mb"], "later_over_measured": v["later"]["mean_over_measured_median"], "impulse_88ms_mb_s": v["impulse"]["b_mb_s"]}
+    return out
+
+
 def wall_read(log):
     """Worst error of the f32 map over every wall of the host test of M1-115 step 4: S, G and d."""
     rows = [json.loads(line) for line in log.read_text().splitlines() if line.startswith("{")]
@@ -237,10 +332,17 @@ def wall_read(log):
 def speed(record, state_elapsed_s=0.0):
     """Fluid-particle-steps per second over the step loop, the stages the record has, peak memory.
     Saving states is taken out of the loop time: it happens for the judges, and its cost is that of the disk."""
-    c = next((record[k] for k in ("couette", "wcsph", "dam_break") if k in record), None)
+    c = next((record[k] for k in ("couette", "wcsph", "dam_break", "tank_drain") if k in record), None)
     s = c or record["scene"]
     p = s["performance"]
-    n = s["fluid_particles"] if c else s["initial_state"]["fluid_particles"]
+    tank = "tank_drain" in record
+    n = s["initial_liquid_particles"] if tank else s["fluid_particles"] if c else s["initial_state"]["fluid_particles"]
+    at_work = n
+    if tank:                                                                                 # liquid comes and goes: the mean over the samples, not the pool
+        t, active = np.array([r[:2] for r in s["samples"]], dtype=float).T
+        at_work = float(np.trapezoid(active, t) / (t[-1] - t[0]))
+        if not at_work > 0:
+            raise ValueError("the samples show no liquid")
     first = 0 if c or not s.get("resumes") else s["resumes"][-1]["step"]
     steps = (s["steps"] if c else s.get("steps_done", s["steps"])) - first
     saved = s.get("saved_states") or {}
@@ -261,6 +363,6 @@ def speed(record, state_elapsed_s=0.0):
     if gpu and None not in gpu:                                                              # the guard readback waits for the card: not added
         uncovered = loops[basis] + saving - sum(gpu) - ((stages.get("io") or {}).get("seconds") or 0.0)
     memory = p.get("peak_device_memory_mib") if not c else s["device_memory"]["peak_used_bytes"] / 1048576
-    return {"particles": n, "steps": steps, "loop_s": loops[basis], "loop_basis": basis, "saving_s": saving, "psps": n * steps / loops[basis],
-            "psps_by_basis": {k: n * steps / v for k, v in loops.items()}, "stages": stages, "not_covered_s": uncovered, "peak_memory_mib": memory,
+    return {"particles": n, **({"mean_particles": at_work} if tank else {}), "steps": steps, "loop_s": loops[basis], "loop_basis": basis, "saving_s": saving, "psps": at_work * steps / loops[basis],
+            "psps_by_basis": {k: at_work * steps / v for k, v in loops.items()}, "stages": stages, "not_covered_s": uncovered, "peak_memory_mib": memory,
             "wall_map_bytes": (s.get("wall_map") or {}).get("bytes")}
