@@ -13,18 +13,23 @@ Four legs in turn, A1 B1 A2 B2, 2000 steps each (0.0136 s of simulated time), on
 
 ## Rules, fixed before any run
 
-Speed is steps per second of the steps alone. The pairs are B1/A1 and B2/A2.
+The pairs are B1/A1 and B2/A2. For each pair:
+
+- **r** = B/A in steps per second, of the steps alone
+- **c** = mean clock of B / mean clock of A, over the samples between the first and the last step
 
 | word | rule |
 | --- | --- |
-| memory order | B/A at least 1.5 in both pairs, and in each pair the mean clocks within 5 % |
-| not memory order | B/A at most 1.1 in both pairs |
-| cannot be told | anything else, also when a leg is missing or fails a check |
+| memory order | r at least 1.5 and r/c at least 1.5, in both pairs |
+| not memory order | r at most 1.1 and r/c at most 1.1, in both pairs |
+| cannot be told | anything else, also when a leg is missing, fails a check or has no usable clock samples |
+
+**2026-12-19: the planner changed the clock rule, before any run.** The old rule asked for mean clocks within 5 % in each pair for "memory order", and nothing about the clock for "not memory order". Reason: both cards run at their power limit, so a better order may move the clock itself, and the old rule would then have hidden a real effect. A higher clock explains a speed-up of at most c, so dividing by c takes away the most the clock could explain.
 
 - **Checks of every leg:** 2000 steps from the state; not stopped by the solver; scene and circulation checks passed; ledger closed on every step; particle ids unique; program `601d43c`; one card; clock logged in at least 80 % of the seconds. All four legs must run on the same card, A1 and A2 from one state and B1 and B2 from one other state.
 - **Time of the steps:** `scene.performance.elapsed_s` of the record, less the run time stored in the state the leg started from. The program starts this clock after it has built the wall maps and put the state on the card, and stops it before the final checks and the record (`scene.rs:779`, `845`). Restoring the rows of the record falls inside it and is the same work in every leg.
-- **Clock:** `nvidia-smi` once a second; only samples between the first and the last step count.
-- A clock difference above 5 % with both ratios at most 1.1 prints a caution but does not change the word.
+- **Clock:** `nvidia-smi` once a second. A sample without a positive clock is not used.
+- `result.json` gives r, c and r/c of each pair. When r alone meets a limit and r/c does not, the reason says so.
 
 ## How to run it
 
@@ -88,7 +93,7 @@ python3 validation/runs/M1-115/order_test/test_order_test.py
 - **Whether reordering during a run pays.** B is sorted once, on the host, before the clock starts. A reorder in the solver costs time, and the order is lost again as the oil mixes.
 - **That a flow stays the same.** Once particles change cells, sums run in another order in B, and the runs drift apart by rounding. Different counts at the end of A and B are expected; parity is a separate check in M1-115 step 3.
 - **The speed-up of the seven runs.** It covers one case, one spacing, one moment and one card.
-- **How much is order and how much is clock.** Both cards run at their power limit, so a better order may itself change the clock. If that moves it by more than 5 %, the word is "cannot be told" even when B is much faster; the ratios and clocks in `result.json` then show why.
+- **How much of the speed-up is clock.** When B has the higher clock, r/c is a lower bound for what the order gives, not a measurement of it. When B has the lower clock, r/c is above r and may overstate the gain; r itself must then reach 1.5 as well.
 
 ## Not exercised
 

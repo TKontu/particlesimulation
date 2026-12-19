@@ -29,7 +29,7 @@ def made_up(d, rate, clock=1100.0, *, kind="A", start=T0, steps=2000, card=2, ro
     # Ten seconds of start-up at another clock on either side: they must not count.
     rows = range(-10, math.ceil(seconds) + 10) if rows is None else rows
     stamp = lambda t: datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y/%m/%d %H:%M:%S.500")
-    (d / "smi.csv").write_text("".join(f"{stamp(start + i)}, {card}, {clock if 1 <= i < seconds - 1 else 210}, 5701, 59.8, 72, 100\n" for i in rows) + "2026/12/19 06")
+    (d / "smi.csv").write_text("".join(f"{stamp(start + i)}, {card}, {clock if 1 <= i + 0.5 <= seconds else 210}, 5701, 59.8, 72, 100\n" for i in rows) + "2026/12/19 06")
 
 
 class Word(unittest.TestCase):
@@ -48,8 +48,9 @@ class Word(unittest.TestCase):
     def test_memory_order(self):
         r = self.result()
         self.assertEqual((r["word"], r["reasons"]), ("memory order", []))
-        for q in r["ratio_b_over_a"]:
-            self.assertAlmostEqual(q, 3.0, 6)
+        for p in r["pairs"]:
+            self.assertAlmostEqual(p["r"], 3.0, 6)
+            self.assertEqual((p["c"], p["r_over_c"]), (1.0, p["r"]))
         self.assertAlmostEqual(r["legs"]["A1"]["seconds"], 2000 / 3.5, 6)                    # not the 88667.4 s before, not the start-up
         self.assertEqual(r["legs"]["A1"]["clock_mhz"], 1100)
         self.assertEqual(r["repeats_end_bit_for_bit_alike"], {"A": True, "B": True})
@@ -57,8 +58,8 @@ class Word(unittest.TestCase):
     def test_not_memory_order(self):
         r = self.result((3.5, 3.6, 3.5, 3.4))
         self.assertEqual((r["word"], r["reasons"]), ("not memory order", []))
-        self.assertAlmostEqual(r["ratio_mean"], 1.0, 6)
-        self.assertAlmostEqual(r["ratio_spread"], 0.2 / 3.5, 6)
+        self.assertAlmostEqual(r["r_mean"], 1.0, 6)
+        self.assertAlmostEqual(r["r_spread"], 0.2 / 3.5, 6)
 
     def test_between_is_cannot_be_told(self):
         self.assertEqual(self.result((3.5, 4.5, 3.5, 4.5))["word"], "cannot be told")
@@ -71,12 +72,42 @@ class Word(unittest.TestCase):
         legs = lambda q: {n: dict(leg, state_sha256=n[0], steps_per_s=q if n[0] == "B" else 1.0) for n in a.LEGS}
         self.assertEqual([a.judge(legs(q))["word"] for q in (1.5, 1.1)], ["memory order", "not memory order"])          # the limits belong to the words
 
-    def test_clocks(self):
-        for c, want in (((1000, 1049, 1000, 951), "memory order"), ((1000, 1051, 1000, 1000), "cannot be told"), ((1000, 1000, 1000, 949), "cannot be told")):
-            self.assertEqual(self.result(clock=c)["word"], want, c)
-        r = self.result((3.5,) * 4, (1000, 900, 1000, 1000))
-        self.assertEqual(r["word"], "not memory order")
-        self.assertIn("caution", r["reasons"][0])
+    def test_fast_b_with_a_lower_clock_is_memory_order(self):
+        r = self.result((4, 8, 4, 8), (1000, 900, 1000, 900))
+        self.assertEqual((r["word"], r["reasons"]), ("memory order", []))
+        for p, name in zip(r["pairs"], ("B1/A1", "B2/A2")):
+            self.assertEqual(p["pair"], name)
+            for q, want in (("r", 2.0), ("c", 0.9), ("r_over_c", 2.0 / 0.9)):
+                self.assertAlmostEqual(p[q], want, 6)
+
+    def test_fast_b_with_a_higher_clock_is_memory_order(self):
+        r = self.result((4, 8, 4, 8), (1000, 1100, 1000, 1100))
+        self.assertEqual((r["word"], r["reasons"]), ("memory order", []))
+        self.assertAlmostEqual(r["pairs"][0]["r_over_c"], 2.0 / 1.1, 6)
+
+    def test_speed_up_that_the_clock_explains_is_not_memory_order(self):
+        for rates, clock in (((4, 6.4, 4, 6.4), (1000, 1600, 1000, 1600)),                     # r/c = 1.0 in both pairs
+                             ((4, 6.4, 4, 6.4), (1000, 1000, 1000, 1100)),                     # r/c = 1.6 and 1.45: one pair is enough
+                             ((4, 4.8, 4, 4.8), (1000, 1200, 1000, 1200))):                    # r = 1.2, r/c = 1.0
+            r = self.result(rates, clock)
+            self.assertEqual(r["word"], "cannot be told", (rates, clock))
+            self.assertIn("neither" if rates[1] < 6 else "the clock may explain", r["reasons"][0])
+
+    def test_no_speed_up_at_a_lower_clock_is_cannot_be_told(self):
+        for clock in ((1000, 900, 1000, 900), (1000, 1000, 1000, 900)):                        # r = 1.05, r/c = 1.17: at the same clock B might be faster
+            self.assertEqual(self.result((4, 4.2, 4, 4.2), clock)["word"], "cannot be told", clock)
+        self.assertEqual(self.result((4, 4.2, 4, 4.2), (1000, 960, 1000, 1050))["word"], "not memory order")               # r/c = 1.094 and 1.0
+
+    def test_missing_clock_samples_are_cannot_be_told(self):
+        for rates in ((3.5, 10.5, 3.5, 10.5), (4,) * 4):
+            for what, text in ((dict(rows=()), "no clock"), (dict(rows=range(0, 60)), "clock logged")):
+                r = self.result(rates, A1=what)
+                self.assertEqual(r["word"], "cannot be told", text)
+                self.assertIn(text, r["reasons"][0])
+            for clock in ("[N/A]", 0, "nan"):
+                r = self.result(rates, (1000, clock, 1000, 1000))
+                self.assertEqual(r["word"], "cannot be told", clock)
+                self.assertIn("no clock", r["reasons"][0])
 
     def test_a_bad_leg_is_cannot_be_told(self):
         def put(path, value):

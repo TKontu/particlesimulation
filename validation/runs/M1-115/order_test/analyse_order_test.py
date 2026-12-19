@@ -3,15 +3,18 @@
 
 usage: python3 -I analyse_order_test.py OUT       reads OUT/{A1,B1,A2,B2}/{record.json,state.bin,smi.csv}, writes OUT/result.json
 
-The rules were written down before any run (NOTES.md):
-  memory order       B/A at least 1.5 in both pairs (B1/A1 and B2/A2), and in each pair the mean clocks within 5 %
-  not memory order   B/A at most 1.1 in both pairs
-  cannot be told     anything else, also when a leg is missing or fails a check
+The rules were written down before any run (NOTES.md). For each pair, B1/A1 and B2/A2: r = B/A in steps per second, c = mean clock of B / mean
+clock of A over the samples between the first and the last step.
+  memory order       r at least 1.5 and r/c at least 1.5, in both pairs
+  not memory order   r at most 1.1 and r/c at most 1.1, in both pairs
+  cannot be told     anything else, also when a leg is missing, fails a check or has no usable clock samples
+Why r/c: both cards run at their power limit, so a better order may move the clock itself. A higher clock explains a speed-up of at most c, so
+dividing by c takes away the most the clock could explain.
 Time of the steps alone: scene.performance.elapsed_s of the record less the run time the state file came with. The program starts that clock
 after the maps are built and the state is on the card, and stops it before it checks and writes the record."""
 import datetime, hashlib, json, math, pathlib, struct, sys
 
-LEGS, STEPS, FASTER, ALIKE, CLOCK = ("A1", "B1", "A2", "B2"), 2000, 1.5, 1.1, 0.05
+LEGS, STEPS, FASTER, ALIKE = ("A1", "B1", "A2", "B2"), 2000, 1.5, 1.1
 REVISION = "601d43c581636d61d298b5ad02f2703b785f1e0a"
 
 
@@ -32,8 +35,9 @@ def clocks(p, start, end):
         f = [x.strip() for x in line.split(",")]
         try:
             t = datetime.datetime.strptime(f[0], "%Y/%m/%d %H:%M:%S.%f").replace(tzinfo=datetime.timezone.utc).timestamp()
-            if start <= t <= end:
-                rows.append([float(x) for x in f[1:7]])
+            row = [float(x) for x in f[1:7]]
+            if start <= t <= end and all(map(math.isfinite, row)) and row[1] > 0:
+                rows.append(row)
         except (ValueError, IndexError):
             continue                                                                         # a line cut off at the end, or a value not given
     if not rows:
@@ -74,18 +78,22 @@ def judge(legs):
             why.append("the legs did not start from one state A and one other state B")
     if why:
         return dict(word="cannot be told", reasons=why)
-    pairs = [(legs["A1"], legs["B1"]), (legs["A2"], legs["B2"])]
-    ratio = [b["steps_per_s"] / a["steps_per_s"] for a, b in pairs]
-    clock = [b["clock_mhz"] / a["clock_mhz"] for a, b in pairs]
-    even = all(abs(q - 1) <= CLOCK for q in clock)
-    out = dict(ratio_b_over_a=ratio, ratio_mean=sum(ratio) / 2, ratio_spread=abs(ratio[0] - ratio[1]), clock_ratio_b_over_a=clock, clocks_within_5_percent=even)
-    if min(ratio) >= FASTER and even:
+    pairs = []
+    for a, b in (("A1", "B1"), ("A2", "B2")):
+        r, c = legs[b]["steps_per_s"] / legs[a]["steps_per_s"], legs[b]["clock_mhz"] / legs[a]["clock_mhz"]
+        pairs.append(dict(pair=f"{b}/{a}", r=r, c=c, r_over_c=r / c))
+    speed, corrected = ([p[q] for p in pairs] for q in ("r", "r_over_c"))
+    out = dict(pairs=pairs, r_mean=sum(speed) / 2, r_spread=abs(speed[0] - speed[1]))
+    if min(speed + corrected) >= FASTER:
         return dict(word="memory order", reasons=[], **out)
-    if max(ratio) <= ALIKE:
-        return dict(word="not memory order", reasons=[] if even else ["caution: the clocks of a pair differ by more than 5 %; the rule does not ask for this"], **out)
-    if min(ratio) >= FASTER:
-        return dict(word="cannot be told", reasons=["B is at least 1.5 times as fast in both pairs, but the clocks of a pair differ by more than 5 %"], **out)
-    return dict(word="cannot be told", reasons=["the ratios are neither both at least 1.5 nor both at most 1.1"], **out)
+    if max(speed + corrected) <= ALIKE:
+        return dict(word="not memory order", reasons=[], **out)
+    why = "r and r/c are neither all at least 1.5 nor all at most 1.1"
+    if min(speed) >= FASTER:
+        why = "r is at least 1.5 in both pairs, but r/c is not: the clock may explain part of the speed-up"
+    elif max(speed) <= ALIKE:
+        why = "r is at most 1.1 in both pairs, but r/c is not: at the same clock B might be faster"
+    return dict(word="cannot be told", reasons=[why], **out)
 
 
 def main(out):
@@ -105,9 +113,10 @@ def main(out):
     for n, q in good.items():
         print(f"{n:3} {q['steps']:6d} {q['seconds']:11.1f} {q['steps_per_s']:8.3f}  {q['clock_mhz']:8.0f} ({q['clock_min_mhz']:.0f}-{q['clock_max_mhz']:.0f})"
               f" {q['power_w']:14.1f} {q['temperature_c']:9.1f}  {'ok' if not q['failed'] else 'FAILED ' + ', '.join(q['failed'])}")
-    if "ratio_mean" in v:
-        print(f"B/A: {v['ratio_b_over_a'][0]:.3f} and {v['ratio_b_over_a'][1]:.3f}, mean {v['ratio_mean']:.3f}, spread {v['ratio_spread']:.3f}; "
-              f"clock B/A: {v['clock_ratio_b_over_a'][0]:.3f} and {v['clock_ratio_b_over_a'][1]:.3f}")
+    for p in v.get("pairs", []):
+        print(f"{p['pair']}: r {p['r']:.3f}, c {p['c']:.3f}, r/c {p['r_over_c']:.3f}")
+    if "pairs" in v:
+        print(f"r: mean {v['r_mean']:.3f}, spread of the two pairs {v['r_spread']:.3f}")
     print("repeats end bit for bit alike:", v["repeats_end_bit_for_bit_alike"])
     return 0
 
