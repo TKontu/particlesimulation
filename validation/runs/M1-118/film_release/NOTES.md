@@ -4,8 +4,8 @@ LLM-built (R26/A74 executor), not expert-reviewed. Desk study: no card, no solve
 
 ## Answer
 
-1. **Only a slight suction in the outermost row holds it, and the scheme evens that suction out.** The row needs 11 Pa (1 mm) to 18 Pa (2 mm) of suction of its own. The pressure jump in the density rate and the density diffusion pull it back to the true value, zero, within 0.1 to 0.3 ms. The row then creeps outwards until the pull is too weak, and falls.
-2. **The host model gives the recorded times back** (2 and 1 mm: 17 % early to 14 % late, margin 20 %), so it counts by the rules. Without both terms the row stays in five of six cases and leaves 1.9 times later in the sixth.
+1. **Only a slight suction in the outermost row holds it, and the scheme evens that suction out.** The row needs 11 Pa (1 mm) to 18 Pa (2 mm) of suction of its own. The pressure jump in the density rate and the density diffusion pull it towards the true value, zero, within 0.1 to 0.3 ms. What is left of it comes from the creep itself: a row that moves outwards makes new suction all the time. So the row does not stand still, it creeps outwards until the pull is too weak, and falls.
+2. **The host model gives the recorded times back** (2 and 1 mm: 17 % early to 14 % late, margin 20 %), so it counts by the rules. Without both terms the row has not fallen by 0.6 s in five of six cases (it still creeps, 2 to 8 times more slowly) and leaves 1.9 times later in the sixth.
 3. **No change is ready to build.** The one tried that comes closest holds six of nine cases. **Recommended instead: one card run of about 5 minutes** with the sound speed at 5 and 20 m/s.
 
 ![Oil hanging under a wall, calculated: with the scheme in use the third row creeps down and has fallen at 0.32 s; without the evening-out of density it still hangs](slices.png)
@@ -44,7 +44,7 @@ Plus = away from the wall. Weight alone is 9.81 m/s2. "True pressure" is minus d
 | 1 mm | 2, 1.5 mm | 100 % | 8.3 | -1.8 | -7.9 | -7.4 | 0.008 % |
 | 1 mm | **3, 2.5 mm** | 41 % | 9.8 | **5.3** | 0.0 | **-11.2** | 0.013 % |
 
-- **At the true pressure the rows below are nearly in balance, the outermost is not.** More than half of its weight is left over. It can hang only with more suction than a real film has there.
+- **At the true pressure the rows below are nearly in balance, the outermost is not.** More than half of its weight is left over at 2 and 1 mm, 44 % at 4 mm. It can hang only with more suction than a real film has there.
 - **Who can give it:** only the motion term, and it is strong. Who takes it away, and how fast (calculated):
 
 | spacing | jump + diffusion, outermost row | density reset |
@@ -75,14 +75,14 @@ Reported, not judged:
 
 | switched off | later by | word by the rules (1.5 in all six) |
 | --- | --- | --- |
-| pressure jump in the density rate | 1.48 to 1.86 times, one never | not named: one case misses by 0.02 |
+| pressure jump in the density rate | 1.48 to 1.86 times, one not by 0.6 s | not named: one case misses by 0.02 |
 | density diffusion | 1.04 to 1.09 | not named |
-| **both** | **1.87 times, five never** | **named** |
+| **both** | **1.87 times, five not by 0.6 s** | **named** |
 | density reset | 0.99 to 1.01 | not named |
 | particle shift | 0.92 to 1.04 | not named |
 | dissipation in the pair pressure | 1.00 | not named |
 
-This fits the recorded series: its switches covered the diffusion, but the pressure jump has no switch, and it does most of the work.
+The recorded series does not contradict this: its switches covered the diffusion, but the pressure jump has no switch, and in the model it does most of the work. That series ran at 4 mm, these rows are 2 and 1 mm.
 
 **Changes tried** (the rules ask for all nine cases: 4, 2 and 1 mm, three starts):
 
@@ -91,18 +91,29 @@ This fits the recorded series: its switches covered the diffusion, but the press
 | neither jump nor diffusion between two particles whose pressures add up to suction | 6 of 9. Off at 2 mm (0.81) at 0.51 s, at 4 mm at 0.86 and 0.89 s |
 | the same for the jump alone | 1 of 9 |
 
-**A second cause is therefore open at 4 mm,** where the film is one broken row: there the change moves the release hardly at all (0.864 instead of 0.870 s).
+**A second cause is therefore open at 4 mm,** where the film is one broken row: there the change leaves two of three starts as they were (0.79: 0.864 instead of 0.870 s; 0.81: 0.891 instead of 0.885 s). Start 0.80 holds to 1.25 s instead of leaving at 1.04 s. The card run below says nothing about this cause.
 
 ## 4. Recommendation: one card run
 
-**`film_roll` at 1 mm with a sound speed of 5 and of 20 m/s, three starts, six runs.** No new code: the cases are `roll_1mm_079`, `_080` and `_081` of film_causes with `sound_speed_m_s` changed and the end at 0.6 s. The runs at 10 m/s exist. About 5 minutes on one RTX A2000 (estimate, from 35 s recorded for 15 288 steps).
+**`film_roll` at 1 mm with a sound speed of 5 and of 20 m/s, three starts, six runs.** No new code: the cases are `roll_1mm_079`, `_080` and `_081` of film_causes with three values changed: `sound_speed_m_s`, `end_time_s` 0.6 and `average_from_s` below that (the program refuses an average that starts after the end). The runs at 10 m/s exist. About 5 minutes on one RTX A2000 (estimate, from 35 s recorded for 15 288 steps).
 
 | cause | time at 20 m/s over time at 5 m/s |
 | --- | --- |
-| evening-out of density (its rate goes with the sound speed) | **1.57 to 1.68** (calculated: 0.26 to 0.28 s against 0.41 to 0.48 s) |
-| true growth of waves, clumping under suction, viscous creep | about 1 (by argument: no sound speed in them) |
+| evening-out of density | **1.57 to 1.68** (calculated: 0.26 to 0.28 s against 0.41 to 0.48 s) |
+| true growth of waves, clumping under suction, viscous creep | about 1 (by argument: no sound speed in them; not calculated) |
+| density reset, 2 % every 100 steps | below 1: the steps are shorter at 20 m/s, so it removes suction about 4 times faster. It can hide the effect, not fake it (not calculated) |
+| rounding in single precision | unknown: about 4 times more steps at 20 m/s |
 
-**Proposed reading, to be fixed before the run:** 1.35 or more in all three starts speaks for the evening-out, 1.12 or less against it, anything else is "cannot be told". Three starts differ by 6 % in the record.
+**Why later at 20 m/s, although the evening-out is faster there:** the motion makes suction in proportion to the square of the sound speed, the evening-out removes it in proportion to the sound speed. So the same creep carries more suction at 20 m/s, and the row creeps more slowly: calculated 0.09 to 0.11 mm from 0.1 to 0.2 s, against 0.31 to 0.45 mm at 5 m/s.
+
+**Proposed reading, to be fixed before the run:** 1.35 or more in all three starts speaks for the evening-out, 1.12 or less against it, anything else is "cannot be told". Three starts differ by 6 % in the record. The rules of that run should also say:
+
+- the times at 10 m/s must lie between the two, start by start;
+- no release by 0.6 s counts as later; a stop by the speed guard after the first release is valid (the limit is 1.5 m/s at 5 m/s, the first oil 12 mm off moves at about 0.5 m/s);
+- the time between two looks is the same for both speeds (6.2 ms in the record, 2 % of the release time);
+- 1.35 or more speaks for a creep limited by the evening-out. It does not separate the jump from the diffusion and says nothing about 4 mm.
+
+Also:
 
 - **Why 1 mm only:** at 2 mm one start gives 1.42, below the 1.5 the rules ask for.
 - **If it speaks for it,** the next thing to build is the first change of the table as an opt-in at `wcsph.cu` 311-318. It costs one comparison per pair. It is not a cure by itself. Cases that could get worse are those with suction inside the liquid, where the evening-out also damps pressure noise: `splash_4mm`, `mixed_2mm`, `jet_032`, `tank_h40`. Liquid under pressure alone is not touched.
