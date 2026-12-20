@@ -56,7 +56,7 @@ class Rules(unittest.TestCase):
 
     def test_the_limits_from_both_sides(self):
         yes, no, open_ = "for the evening-out", "against the evening-out", "cannot be told"
-        for ratio, word in ((1.65, yes), (1.351, yes), (1.349, open_), (1.2, open_), (1.121, open_), (1.119, no), (1.01, no), (0.6, no)):
+        for ratio, word in ((1.65, yes), (1.351, yes), (1.349, open_), (1.2, open_), (1.121, open_), (1.119, no), (1.01, no), (0.9, no), (0.89, open_), (0.6, open_)):
             self.assertEqual(self.word(0.28, 0.28 * ratio, ten=0.28 * (1 + ratio) / 2), word, ratio)
         self.assertEqual((self.word(1.0, 1.35, ten=1.0), self.word(1.0, 1.12, ten=1.12)), (yes, no))      # the limits themselves count, and so does an equal time at 10 m/s
 
@@ -68,7 +68,7 @@ class Rules(unittest.TestCase):
     def test_ten_lies_between(self):
         for ten, word in ((0.269, "cannot be told"), (0.271, "for the evening-out"), (0.429, "for the evening-out"), (0.431, "cannot be told")):
             self.assertEqual(self.word(0.27, 0.43, ten=ten), word, ten)
-        for ten, word in ((0.289, "cannot be told"), (0.291, "against the evening-out"), (0.309, "against the evening-out"), (0.311, "cannot be told")):
+        for ten, word in ((0.276, "cannot be told"), (0.278, "against the evening-out"), (0.3, "against the evening-out"), (0.324, "against the evening-out"), (0.326, "cannot be told")):      # alike, in any order
             self.assertEqual((self.word(0.29, 0.31, ten=ten), self.word(0.31, 0.29, ten=ten)), (word, word), ten)
         for f in FLOWS:                                                                       # start by start
             rows = {s.name_of(c, g): row(t) for g in FLOWS for c, t in ((5, 0.27), (20, 0.43))}
@@ -78,7 +78,7 @@ class Rules(unittest.TestCase):
         self.assertEqual(self.word(0.27, None), "for the evening-out")
         self.assertEqual(self.word(0.44, None, ten=0.5), "for the evening-out")               # 0.6 / 0.44 = 1.36
         self.assertEqual(self.word(0.45, None, ten=0.5), "cannot be told")                    # 1.33 from below: it may be more
-        self.assertEqual(self.word(None, 0.3, ten=0.4), "against the evening-out")            # at most 0.5
+        self.assertEqual(self.word(None, 0.3, ten=0.4), "cannot be told")                     # at most 0.5: too low for "against"
         self.assertEqual(self.word(None, None, ten=0.7), "cannot be told")
         self.assertEqual(self.word(0.31, None), "cannot be told")                             # 10 m/s lets go before both
 
@@ -185,7 +185,7 @@ sys.exit(rc)
 
     def test_the_three_answers(self):
         for k, (first_oil, code, word, shown) in enumerate((({"5": 0.27, "20": 0.43}, 0, "for the evening-out", "1.59"), ({"5": 0.30, "20": 0.33}, 0, "against the evening-out", "1.10"),
-                                                            ({"5": 0.29, "20": None}, 0, "for the evening-out", "above 2.07"), ({"5": None, "20": 0.29}, 0, "against the evening-out", "below 0.48"))):
+                                                            ({"5": 0.29, "20": None}, 0, "for the evening-out", "above 2.07"), ({"5": None, "20": 0.29}, 1, "cannot be told", "below 0.48"))):
             self.out = self.tmp / f"out{k}"
             r = self.start(self.out, self.program, FIRST=json.dumps(first_oil))
             self.assertEqual((r.returncode, self.word(), shown in (self.out / "table.md").read_text()), (code, word, True), r.stdout + r.stderr)
@@ -193,7 +193,7 @@ sys.exit(rc)
         layer = json.loads((self.out / "sound_05_080/record.json").read_text())["couette"]["film"]["last_layer"]
         self.assertEqual(layer, [[0.0, -0.09, 1.0]])                                          # kept for the slices
         r = self.start("--go-on", self.out)                                                   # nothing is left: no lease, the same answer
-        self.assertEqual((r.returncode, self.leases()), (0, (4, 4)), r.stdout + r.stderr)
+        self.assertEqual((r.returncode, self.leases()), (1, (4, 4)), r.stdout + r.stderr)
         self.assertEqual(self.start(self.out, self.program).returncode, 2)                    # never over an earlier result
 
     def test_stops_by_the_guard(self):

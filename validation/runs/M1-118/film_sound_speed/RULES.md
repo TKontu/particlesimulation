@@ -46,17 +46,18 @@ Time of the first oil 12 mm beyond the film, at 20 m/s over that at 5 m/s:
 | time at 20 over time at 5 m/s | word |
 | --- | --- |
 | 1.35 or more in all three starts | **for the evening-out** |
-| 1.12 or less in all three starts | **against the evening-out** |
+| from 0.89 (1 / 1.12) to 1.12 in all three starts, and the time at 10 m/s within the factor 1.12 of both others | **against the evening-out** |
 | anything else | **cannot be told** |
 
-- **The time at 10 m/s must lie between the other two, start by start** (equal counts as between). Otherwise "cannot be told", whatever the ratios are.
+- **For a "for", the time at 10 m/s must lie between the other two, start by start** (equal counts as between). Otherwise "cannot be told".
+- **A ratio below 0.89 is no "against".** Then something else that depends on the sound speed acts, and it may hide the effect.
 - **No release by 0.6 s counts as later than 0.6 s.** The ratio is then only known from one side, and that side must meet the limit by itself. If neither speed lets go, that start tells nothing.
 - **A stop by the speed guard after the first release is valid,** one before it is not. The limit is 1.5 m/s at 5 m/s and 6 m/s at 20 m/s; the first oil 12 mm off moves at about 0.5 m/s. Oil that is
   seen off the film only in the look after the stop does not count as a release before it.
 - A run that is missing, refused, over its time limit, or that lost oil without any being thrown off gives no time. One such run makes the answer "cannot be told".
 
-**These rules are hard on "against".** If the sound speed truly changes nothing, the times at 5 and 20 m/s differ by little more than one look, and the one at 10 m/s easily falls just outside them. The word is then
-"cannot be told" with ratios near 1 in the table. No wrong word comes out, but a clear "against" may be missed.
+**Changed by the planner on 2026-12-20, before any run,** on two points. First, the time at 10 m/s had to lie between the others for every word. If the sound speed changes nothing, the order of three nearly equal times is
+chance, so a clear "against" could hardly be given. Second, every ratio of 1.12 or less counted as "against", also one far below 1.
 
 ## What else changes with the sound speed
 

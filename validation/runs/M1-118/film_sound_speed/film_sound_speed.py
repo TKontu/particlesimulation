@@ -95,7 +95,7 @@ def span(q):
 
 
 def answer(rows, ten):
-    why, ratios = [], {}
+    why, ratios, between, alike = [], {}, True, True
     for f in film_causes.FLOWS:
         pair = {c: rows[name_of(c, f)] for c in SPEEDS}
         if lost := [f"start {f}, {c:.0f} m/s: {q['status']}: {q['why']}" for c, q in pair.items() if q["status"] != "done"]:
@@ -103,14 +103,14 @@ def answer(rows, ten):
             continue
         (slow_from, slow_to), (fast_from, fast_to) = map(span, pair.values())
         ratios[f] = (fast_from / slow_to, fast_to / slow_from)                               # lowest and highest it can be
-        if not min(slow_to, fast_to) <= ten[f] <= max(slow_to, fast_to):
-            why.append(f"start {f}: the time at 10 m/s, {ten[f]:.3f} s, does not lie between the other two")
+        between &= min(slow_to, fast_to) <= ten[f] <= max(slow_to, fast_to)
+        alike &= max(slow_to, fast_to, ten[f]) <= AGAINST * min(slow_from, fast_from, ten[f])
     if not why:
-        if all(low >= FOR for low, _ in ratios.values()):
+        if between and all(low >= FOR for low, _ in ratios.values()):
             return {"word": WORDS[FOR], "why": [], "ratios": ratios}
-        if all(high <= AGAINST for _, high in ratios.values()):
+        if alike:
             return {"word": WORDS[AGAINST], "why": [], "ratios": ratios}
-        why = [f"the ratios are neither all {FOR} or more nor all {AGAINST} or less"]
+        why = [f"neither: all ratios {FOR} or more with the time at 10 m/s between the other two; nor: the three times of every start within the factor {AGAINST}"]
     return {"word": "cannot be told", "why": why, "ratios": ratios}
 
 
