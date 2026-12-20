@@ -11,15 +11,16 @@ use std::sync::Arc;
 /// A group of launches of `Solver::step`. A mark ends the interval since the mark before it and gives it to its stage.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Stage {
-    WallKinematics, NeighbourHash, NeighbourSort, NeighbourList, DensityReset, RateInputs, FluidRates, MapRates, Kick, SecondDensityRate,
+    WallKinematics, NeighbourHash, NeighbourSort, CellOrder, NeighbourList, DensityReset, RateInputs, FluidRates, MapRates, Kick, SecondDensityRate,
     Integrate, MapSums, Shift, ShiftProjection, MapGuard, Collector,
 }
 
 /// Names of the GPU stages in a run record, in the order of [`Stage`].
-pub const GPU_STAGES: [&str; 16] = [
+pub const GPU_STAGES: [&str; 17] = [
     "wall_kinematics",     // and the emitters of the pool
     "neighbour_hash",      // cell hash + cell-table clear
     "neighbour_sort",      // CUB radix sort of (cell, id)
+    "cell_order",          // look at the order in memory and, where it is lost, the move into cell order; in a record only when it ran (M1-115)
     "neighbour_list",      // cell bounds + fixed-radius traversal
     "density_reset",       // only on the steps with a reset; with its own kernel sums, map sums and surface flags
     "rate_inputs",         // kernel sums, tension switch, ghost velocity, wall pressure, mirror points, copies of the step start: what the case uses
@@ -42,7 +43,7 @@ pub const FORMER_STAGES: [(&str, &[Stage]); 2] = [
     ("integration", &[Stage::Integrate, Stage::MapSums, Stage::Shift, Stage::ShiftProjection, Stage::MapGuard]),
 ];
 
-/// Most marks of one timed step. A step of the locked M1-035 scheme has 17; only a per-body split that outgrows its list launches again.
+/// Most marks of one timed step. A step of the locked M1-035 scheme has 17, one more with a look at the order in memory; only a per-body split that outgrows its list launches again.
 pub const MAX_MARKS: usize = 32;
 
 /// Stages marked in one timed step, until its event times are read.
@@ -237,6 +238,8 @@ fn stage_report(book: &StageBook, steps: u64, wall_s: f64) -> serde_json::Map<St
     let of_wall = |s: f64| if wall_s > 0.0 { s / wall_s } else { 0.0 };
     let (mut stages, mut sum) = (serde_json::Map::new(), 0.0);
     for (k, name) in GPU_STAGES.iter().enumerate() {
+        // Opt-in: without it a record is as before.
+        if k == Stage::CellOrder as usize && book.runs[k] == 0 { continue; }
         let total = book.total_ms(k).map(|ms| ms / 1000.0);
         sum += total.unwrap_or(0.0);
         stages.insert((*name).into(), json!({ "kind": "gpu (CUDA events, sampled)", "runs": book.runs[k], "timed_runs": book.timed_runs[k],
@@ -325,6 +328,23 @@ mod tests {
         let p = stage_report(&r.book, 1, 1.0);
         assert!(p["stages"]["density_reset"]["total_s_estimate"].is_null() && p["stages"]["density_reset"]["mean_ms_per_step"].is_null(), "{p:?}");
         assert_eq!(total(&p, "shift"), 0.0);
+    }
+
+    /// M1-115: a look at the order in memory every 1000 steps from the first step on, beside the resets; a run without the option says nothing about it.
+    #[test]
+    fn the_cell_order_is_a_stage_only_where_it_ran() {
+        let mut r = Run::new();
+        for done in 0..2000u64 {
+            let (reset, reorder) = (done % 100 == 0, crate::cell_order::look_due(1000, (done > 0).then_some(if done > 1000 { 1000 } else { 0 }), done));
+            let marks = [(Stage::NeighbourSort, 1.0), (Stage::CellOrder, 12.0), (Stage::NeighbourList, 2.0)];
+            r.step((done + 1) % 50 == 0, reset || reorder, if reorder { &marks } else { &[(Stage::NeighbourSort, 1.0), (Stage::NeighbourList, 2.0)] });
+        }
+        let p = stage_report(&r.book, 2000, 10.0);
+        assert_eq!((&p["stages"]["cell_order"]["runs"], &p["stages"]["cell_order"]["timed_runs"]), (&json!(2), &json!(2)));
+        assert!(near(total(&p, "cell_order"), 0.024) && near(p["gpu_stage_sum_s_estimate"].as_f64().unwrap(), 6.024), "{p:?}");
+        let plain = stage_report(&StageBook::default(), 0, 0.0);
+        assert_eq!(plain["stages"].as_object().unwrap().len(), 16);
+        assert!(plain["stages"].get("cell_order").is_none());
     }
 
     #[test]

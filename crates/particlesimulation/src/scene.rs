@@ -132,6 +132,7 @@ impl SceneCase {
                 }
             }
         }
+        crate::cell_order::check(self.wcsph.reorder_every, self.circulation.is_some())?;
         if let Some(c) = &self.circulation { self.validate_circulation(c, support)?; }
         Ok(())
     }
@@ -767,6 +768,7 @@ pub fn run_timed(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: 
     let Continuation { save: mut saver, resume } = cont;
     let (mut solver, st, mut d) = build_solver(gpu, case)?;
     let mut resumes: Vec<serde_json::Value> = Vec::new();
+    let mut intervals = resume.as_ref().map_or(Vec::new(), |s| s.header.cell_order.clone());
     if let Some(s) = &resume {
         // The end time decides the step size of a new run; a run that goes on keeps the one it has.
         (d.dt_s, d.steps) = (s.dt_s(), s.steps_to(case.wcsph.end_time_s));
@@ -776,6 +778,7 @@ pub fn run_timed(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: 
         resumes.push(json!({"step": s.header.step, "time_s": s.header.time_s, "state": s.path.file_name().and_then(|n| n.to_str()),
             "stopped": s.header.saved_by, "resumed": saved_state::whoami(gpu), "end_time_before_s": s.end_time_s(), "end_time_s": case.wcsph.end_time_s}));
     }
+    crate::cell_order::note_part(&mut intervals, solver.steps_done, case.wcsph.reorder_every);
     let init = case.init_report(&st);
     if init["fluid_inside_bodies"].as_u64() != Some(0) { return Err(format!("initial state has fluid inside a body: {init}").into()); }
     if init.get("rest_check").is_some_and(|r| r["ok"] != true) { return Err(format!("the state at rest is wrong: {init}").into()); }
@@ -847,7 +850,7 @@ pub fn run_timed(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: 
                 r => r?,
             }
             let rows = log.to_arrays(gpu, &solver, log.elapsed + t0.elapsed().as_secs_f64())?;
-            s.save(gpu, case, &mut solver, &rows, &resumes);
+            s.save(gpu, case, &mut solver, &rows, &resumes, &intervals);
         }
         solver.timers.io_s += t_io.elapsed().as_secs_f64();
     }
@@ -962,6 +965,13 @@ pub fn run_timed(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: 
     if let Some(c) = circulation {
         result["steps_done"] = json!(solver.steps_done);
         result["circulation"] = c;
+    }
+    if !intervals.is_empty() {
+        let c = solver.cell_order.as_ref();
+        result["cell_order"] = json!({
+            "definition": "particles moved in memory into the order of the grid cells where their order is lost (M1-115): looked at in the first step after a start or a resume, then `every` steps after the last look; every 0: off from that step on",
+            "intervals": intervals, "reorders_since_start_or_resume": c.map_or(0, |c| c.done), "extra_device_bytes": c.map_or(0, |c| c.extra_bytes())});
+        if let Some(c) = c { result["cell_order"]["looks"] = c.looks.report(); }
     }
     if let Some(s) = &saver { result["saved_states"] = s.report(d.dt_s, nf as u64); }
     if !resumes.is_empty() { result["resumes"] = json!(resumes); }

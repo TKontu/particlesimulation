@@ -3,9 +3,9 @@
 
 Reads canonical 2 mm splash validation summaries (M1-081, M1-085, M1-097, M1-100,
 M1-101, M1-108, M1-109) and numbered backlog items (backlog/items/M*.md + todo.md) to compute:
-  1. 2 mm splash gate clearance (M1-109), kept as the last accepted state of the scheme. It was the
-     North Star until the operator rulings small-cases-first and performance-first (2026-12-19); the new
-     measure (small cases passing, speed against the accepted revision) replaces it once M1-118 has a run.
+  1. The North Star of decision 0032: checks passed in the small case set and speed on mixed oil,
+     from the newest accepted run of that set (M1-118). The 2 mm splash gates (M1-109), the last
+     accepted state of the scheme before it, are still printed and shown as a table on the page.
   2. Backlog scope & burn-down: total added, burned down (done/closed/stopped),
      and remaining open items over project dates.
 
@@ -32,6 +32,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 import numpy as np
+
+
+# The runs the summary shows, each of other cases of the set; the planner moves them when a newer one is accepted. The first has the speed on mixed oil.
+SMALL_SET_RUNS = ["validation/runs/M1-118/first_run/summary.json", "validation/runs/M1-118/file_cases_first_run/summary.json",
+                  "validation/runs/M1-118/film_cases_first_run/summary.json", "validation/runs/M1-118/known_cases_first_run/summary.json",
+                  "validation/runs/M1-118/jet_fall_cases_first_run/summary.json"]
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -225,6 +231,20 @@ def compute_backlog_timeline(
     }
 
 
+def load_small_set(repo_root: Path) -> dict[str, Any]:
+    """The North Star of decision 0032 from the newest runs of the small set: checks and speed on mixed oil."""
+    runs = [load_json(repo_root / p) for p in SMALL_SET_RUNS]
+    names = [c for r in runs for c in r["cases"]]
+    if len(names) != len(set(names)):
+        raise ValueError(f"a case stands in two runs: {names}")
+    words: dict[str, int] = {}
+    for r in runs:
+        for word, n in r["checks"]["by_word"].items():
+            words[word] = words.get(word, 0) + n
+    checks = {"in_the_set": runs[0]["checks"]["in_the_set"], "run": sum(r["checks"]["run"] for r in runs), "by_word": words}
+    return {"runs": [{k: r[k] for k in ("run", "date", "program")} for r in runs], "checks": checks, "mixed_oil_million_per_s": runs[0]["mixed_oil_million_per_s"]}
+
+
 def load_north_star(repo_root: Path) -> dict[str, Any]:
     """Read canonical 2 mm splash validation metrics from summary.json files."""
     runs = repo_root / "validation" / "runs"
@@ -379,7 +399,7 @@ def load_north_star(repo_root: Path) -> dict[str, Any]:
 
 
 def render_figure(
-    north_star: dict[str, Any], backlog: dict[str, Any], out_path: Path
+    small: dict[str, Any], backlog: dict[str, Any], out_path: Path
 ) -> None:
     """Render compact 2-panel horizontal progress summary PNG."""
     plt.rcParams.update(
@@ -391,169 +411,57 @@ def render_figure(
         }
     )
 
-    fig, (ax1, ax2) = plt.subplots(
-        1,
-        2,
-        figsize=(9.2, 4.35),
-        dpi=150,
-        gridspec_kw={"width_ratios": [1.18, 1.0], "wspace": 0.24},
-    )
+    fig = plt.figure(figsize=(9.2, 4.35), dpi=150)
+    grid = fig.add_gridspec(1, 2, width_ratios=[1.0, 1.1], wspace=0.24)
+    cells = grid[0, 0].subgridspec(2, 1, height_ratios=[1.0, 0.8], hspace=0.75)
+    ax1, ax3, ax2 = fig.add_subplot(cells[0]), fig.add_subplot(cells[1]), fig.add_subplot(grid[0, 1])
     fig.patch.set_facecolor("#fbfbfc")
-    for ax in (ax1, ax2):
+    for ax in (ax1, ax2, ax3):
         ax.set_facecolor("#ffffff")
 
-    # --- Panel (a): 2 mm Splash Gate Ratios (Value / Limit), last accepted state ---
-    by_key = {g["key"]: g for g in north_star["gates"]}
-    plot_keys = [
-        "bath_spread_pct",
-        "guard_growth_x",
-        "ever_put_back_pct",
-        "solid_wall_dp",
-        "runaways_pct",
+    # --- Panel (a): the North Star of decision 0032: checks of the small set, and speed on mixed oil ---
+    ink, muted = "#1f2328", "#4b5563"
+    words = small["checks"]["by_word"]
+    total = small["checks"]["in_the_set"]
+    parts = [
+        ("pass", words.get("passes", 0), "#0aac23", "#ffffff"),
+        ("fail, known", words.get("fails, known", 0), "#fbb315", "#0b0b0b"),
+        ("fail, new", words.get("fails, new", 0), "#dc3c3d", "#ffffff"),
+        ("stopped early", words.get("stopped", 0), "#8a3ffc", "#ffffff"),
+        ("no answer", words.get("cannot be told", 0), "#6b7280", "#ffffff"),
+        ("not run yet", total - small["checks"]["run"], "#e5e7eb", "#0b0b0b"),
     ]
-    labels = [
-        "Bath spread\n(≤ 2.0%)",
-        "Guard growth\n(≤ 1.20×)",
-        "Ever put back\n(≤ 1.0%)",
-        "Solid-wall depth\n(≤ 0.50 dp)",
-        "Runaways\n(≤ 1.0%)",
-    ]
+    left, gap = 0.0, total * 0.006
+    handles = []
+    for name, n, fill, text in parts:
+        if not n:
+            continue
+        ax1.barh([0], [n - gap], left=left, height=0.5, color=fill, zorder=3)
+        if n > total * 0.03:  # a narrower part has its number in the legend alone
+            ax1.text(left + (n - gap) / 2, 0, str(n), ha="center", va="center", fontsize=8.2, fontweight="bold", color=text, zorder=4)
+        handles.append(mpatches.Patch(color=fill, label=f"{name} ({n})"))
+        left += n
+    ax1.set_xlim(0, total)
+    ax1.set_ylim(-0.45, 0.45)
+    ax1.axis("off")
+    ax1.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.0, 0.1), ncol=2, fontsize=7.4, frameon=False, borderpad=0, handlelength=1.1, columnspacing=1.2)
+    ax1.set_title(f"(a) Small set: {words.get('passes', 0)} of {total} checks pass", fontsize=9.1, fontweight="bold", color="#111827", pad=6)
 
-    y = np.arange(len(plot_keys))
-    h = 0.24
-
-    r101 = [by_key[k]["m1_101_1s"] / by_key[k]["limit"] for k in plot_keys]
-    r108 = [by_key[k]["m1_108_1s"] / by_key[k]["limit"] for k in plot_keys]
-    r109 = [by_key[k]["m1_109_1s"] / by_key[k]["limit"] for k in plot_keys]
-
-    # Subtle pass/miss background bands
-    ax1.axvspan(0.0, 1.0, color="#ecfdf5", alpha=0.55, zorder=0)
-    ax1.axvspan(1.0, 2.55, color="#fef2f2", alpha=0.55, zorder=0)
-    ax1.axvline(1.0, color="#c62828", linestyle="--", linewidth=1.6, zorder=2)
-
-    # Bars (top-to-bottom within each metric: M1-101 1.0s, M1-108 1.0s, M1-109 1.0s)
-    ax1.barh(
-        y - h,
-        r101,
-        height=h,
-        color="#94a3b8",
-        edgecolor="none",
-        label="M1-101 (1.0 s, 6/8)",
-        zorder=3,
-    )
-    ax1.barh(
-        y,
-        r108,
-        height=h,
-        color="#3b82f6",
-        edgecolor="none",
-        label="M1-108 (1.0 s, 7/8)",
-        zorder=3,
-    )
-
-    m109_colors = [
-        "#c62828" if not by_key[k]["m1_109_pass"] else "#15803d"
-        for k in plot_keys
-    ]
-    ax1.barh(
-        y + h,
-        r109,
-        height=h,
-        color=m109_colors,
-        edgecolor="#1f2937",
-        linewidth=0.5,
-        zorder=4,
-    )
-
-    # Context marker for M1-085 1.0 s bath spread (4.20% = 2.10x limit)
-    m85_ratio = by_key["bath_spread_pct"]["m1_085_1s"] / by_key["bath_spread_pct"]["limit"]
-    ax1.scatter(
-        [m85_ratio],
-        [0],
-        marker="D",
-        s=34,
-        color="#6b7280",
-        edgecolor="#111827",
-        linewidth=0.6,
-        zorder=5,
-    )
-    ax1.annotate(
-        "M1-085 1s\n(4.20%)",
-        xy=(m85_ratio, 0),
-        xytext=(m85_ratio - 0.14, 0.72),
-        fontsize=7.2,
-        color="#4b5563",
-        ha="center",
-        va="top",
-        arrowprops={"arrowstyle": "->", "color": "#6b7280", "lw": 0.8},
-    )
-
-    # Exact raw value annotations for M1-109 (1.00 s)
-    raw_labels = [
-        f"{by_key['bath_spread_pct']['m1_109_1s']:.2f}% PASS",
-        f"{by_key['guard_growth_x']['m1_109_1s']:.2f}× PASS",
-        f"{by_key['ever_put_back_pct']['m1_109_1s']:.3f}% PASS",
-        f"{by_key['solid_wall_dp']['m1_109_1s']:.2f} dp PASS",
-        f"{by_key['runaways_pct']['m1_109_count']} PASS",
-    ]
-    for idx, (val, txt) in enumerate(zip(r109, raw_labels)):
-        color = "#991b1b" if not by_key[plot_keys[idx]]["m1_109_pass"] else "#166534"
-        x_pos = max(val, 0.02) + 0.04
-        ax1.text(
-            x_pos,
-            idx + h,
-            txt,
-            va="center",
-            ha="left",
-            fontsize=7.6,
-            fontweight="bold",
-            color=color,
-            zorder=6,
-        )
-
-    ax1.set_yticks(y)
-    ax1.set_yticklabels(labels, fontsize=8.2, color="#1f2328")
-    ax1.invert_yaxis()
-    ax1.set_xlim(0.0, 2.52)
-    ax1.set_xlabel("Ratio to acceptance limit (value / limit; ≤ 1.0 passes)", fontsize=8.2, color="#1f2328")
-    ax1.set_title(
-        f"(a) Last accepted: 2 mm Splash Gates ({north_star['m1_109_1s_passed']}/{north_star['total_gates']} pass at 1.0 s)",
-        fontsize=9.1,
-        fontweight="bold",
-        color="#111827",
-        pad=8,
-    )
-    ax1.text(
-        1.03,
-        4.48,
-        "1.0× limit",
-        color="#c62828",
-        fontsize=7.6,
-        fontweight="bold",
-        va="bottom",
-        ha="left",
-    )
-    ax1.grid(axis="x", linestyle=":", alpha=0.45, color="#94a3b8", zorder=1)
-    ax1.spines["top"].set_visible(False)
-    ax1.spines["right"].set_visible(False)
-
-    # Compact legend for panel (a)
-    handles_a = [
-        mpatches.Patch(color="#94a3b8", label="M1-101 (1.0s, 6/8)"),
-        mpatches.Patch(color="#3b82f6", label="M1-108 (1.0s, 7/8)"),
-        mpatches.Patch(facecolor="#15803d", edgecolor="#1f2937", lw=0.5, label="M1-109 (1.0s, 8/8 PASS)"),
-    ]
-    ax1.legend(
-        handles=handles_a,
-        loc="lower right",
-        fontsize=7.1,
-        frameon=True,
-        facecolor="#ffffff",
-        edgecolor="#e2e8f0",
-        ncol=1,
-        borderpad=0.35,
-        handlelength=1.1,
-    )
+    rates = small["mixed_oil_million_per_s"]
+    now = float(np.mean(rates["runs"]))
+    ax3.barh([0], [now], height=0.42, color="#257de0", zorder=3)
+    ax3.text(now + 0.05, 0, f"{now:.2f} today", va="center", ha="left", fontsize=8.2, fontweight="bold", color=ink)
+    ax3.axvline(rates["target"], color=ink, linestyle="--", linewidth=1.3, zorder=2)
+    ax3.text(rates["target"] - 0.05, 0.52, f"target {rates['target']:g}", va="center", ha="right", fontsize=7.8, color=ink)
+    ax3.set_xlim(0, rates["target"] * 1.1)
+    ax3.set_ylim(-0.45, 0.7)
+    ax3.set_yticks([])
+    ax3.set_xlabel("Million particle-steps per second, one RTX A2000", fontsize=8.0, color=ink)
+    ax3.tick_params(axis="x", labelsize=7.4, colors=muted)
+    ax3.set_title("Speed on mixed oil", fontsize=8.8, fontweight="bold", color="#111827", pad=5)
+    ax3.grid(axis="x", linewidth=0.6, color="#e7e7e7", zorder=0)
+    for side in ("top", "right", "left"):
+        ax3.spines[side].set_visible(False)
 
     # --- Panel (b): Backlog Scope & Burn-Down ---
     tl = backlog["timeline"]
@@ -635,7 +543,8 @@ def render_figure(
     ax2.set_xlim(-0.2, last_x + 1.6)
     ax2.set_ylim(0, max(cum_added) * 1.14)
     ax2.set_ylabel("Numbered backlog items (M0 / M1)", fontsize=8.3, color="#1f2328")
-    ax2.set_xlabel("Date (2026)", fontsize=8.3, color="#1f2328")
+    ax2.set_xlabel("Date (2026)", fontsize=8.3, color="#1f2328", labelpad=1)
+    ax2.tick_params(axis="x", labelsize=7, labelrotation=28, pad=1)
     ax2.set_title(
         f"(b) Backlog Burn-Down ({backlog['burned_down']}/{backlog['total']} closed, {backlog['remaining_open']} open)",
         fontsize=9.1,
@@ -658,14 +567,14 @@ def render_figure(
     fig.text(
         0.5,
         0.015,
-        "2 mm Leprince splash runs (LLM-built, not expert-reviewed) · Dashed line = acceptance limit · Backlog = numbered M0/M1 items",
+        "First runs of the small set, 20 Dec 2026 (LLM-built, not expert-reviewed) · Dashed line = target of decision 0032 · Backlog = numbered M0/M1 items",
         ha="center",
         va="bottom",
         fontsize=7.6,
         color="#4b5563",
     )
 
-    fig.subplots_adjust(left=0.145, right=0.965, top=0.89, bottom=0.17, wspace=0.25)
+    fig.subplots_adjust(left=0.03, right=0.965, top=0.89, bottom=0.17, wspace=0.25)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=150, facecolor=fig.get_facecolor())
     plt.close(fig)
@@ -674,7 +583,7 @@ def render_figure(
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=(
-            "Compute the last accepted 2 mm splash gate clearance and backlog burn-down "
+            "Compute the small-set checks and speed, the 2 mm splash gates and backlog burn-down "
             "metrics, and render review/progress_summary.png."
         )
     )
@@ -703,10 +612,12 @@ def main() -> int:
     north_star = load_north_star(repo_root)
     statuses = classify_backlog_items(repo_root)
     backlog = compute_backlog_timeline(repo_root, statuses)
-    render_figure(north_star, backlog, out_path)
+    small = load_small_set(repo_root)
+    render_figure(small, backlog, out_path)
 
     payload = {
-        "north_star": north_star,
+        "north_star": small,
+        "last_accepted_2mm_splash": north_star,
         "backlog": backlog,
         "output_png": str(out_path),
     }

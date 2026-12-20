@@ -37,13 +37,13 @@
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
     <section id="progress-summary" aria-label="Project progress summary">
-      <h2>Progress summary <small>&middot; <time datetime="2026-12-19">19 Dec 2026</time></small></h2>
-      <p><strong>North Star since 19&nbsp;Dec&nbsp;2026 &mdash; a faster solver, shown on small test cases</strong> (operator rulings <code>small-cases-first</code> and <code>performance-first</code>; <a href="#r26-small-cases-and-speed-first">what changed</a>). The measure will be the number of small cases inside their limits and the speed against the last accepted revision. <strong>Neither has a value yet:</strong> the set is proposed, and the commands for its quick part and for ten more cases are ready but have not run on a card yet (M1-118). The speed work (M1-115) has <a href="#r26-memory-order-is-the-cause">found why long runs slow down</a>: sorted in memory, the same mixed oil runs 2.9&nbsp;times as fast. The sort is now being built into the solver. Target: 2.8&nbsp;million particle-steps per second on mixed oil, against about 1.2&nbsp;million today. <strong>Last accepted state of the scheme:</strong> 8&nbsp;/&nbsp;8 gates of the 2&nbsp;mm splash case pass at 1.0&nbsp;s (<a href="#r26-m1-109-gentle-reset-1s-clearance">M1-109</a>, table below). <strong>On hold:</strong> the comparison with the measured collector flow (M1-035), after the 1.5&nbsp;mm run on the card; the 2&nbsp;mm run was stopped at about 4.3&nbsp;s by the operator. The case gives no flow yet: <a href="#r26-m1-035-step2-3mm-2mm">neither 3&nbsp;mm nor 2&nbsp;mm is steady over 1&ndash;3&nbsp;s</a>, and <a href="#r26-m1-035-step2-ext5-progress">3&nbsp;mm is not steady over 3&ndash;5&nbsp;s either</a>. The FZG gearbox (M1-036), the 3D housing and the target casing wait until the speed work has reported.</p>
+      <h2>Progress summary <small>&middot; <time datetime="2026-12-20">20 Dec 2026</time></small></h2>
+      <p><strong>North Star since 19&nbsp;Dec&nbsp;2026 &mdash; a faster solver, shown on small test cases</strong> (operator rulings <code>small-cases-first</code> and <code>performance-first</code>; <a href="#r26-small-cases-and-speed-first">what changed</a>). The measure is how many checks of the small cases pass, and the speed on mixed oil. <strong>Now:</strong> 35 of 55 checks pass, 11 fail (3 of them known before), 6 belong to runs that stopped early and 3 have no answer; mixed oil runs at 1.23&nbsp;million particle-steps per second, target 2.8. <strong>Sorting the particles in memory</strong> takes mixed oil to <a href="#r26-sorting-first-check">3.5&nbsp;million</a>, but slows fresh oil by 5&nbsp;%, so it is being reworked before it counts (M1-115). <strong>Faults found by the small cases</strong> (M1-118): a thin film <a href="#r26-film-comes-off">falls off the underside of a turning wall</a>, still water keeps moving, and the <a href="#r26-jet-wall-pressure">pressure read at a wall</a> is a third too high. Their causes are being looked for, one option at a time. <strong>Last accepted state of the scheme:</strong> 8&nbsp;/&nbsp;8 gates of the 2&nbsp;mm splash case pass at 1.0&nbsp;s (<a href="#r26-m1-109-gentle-reset-1s-clearance">M1-109</a>, table below). <strong>On hold:</strong> the comparison with the measured collector flow (M1-035), after the 1.5&nbsp;mm run on the card; the 2&nbsp;mm run was stopped at about 4.3&nbsp;s by the operator. The case gives no flow yet: <a href="#r26-m1-035-step2-3mm-2mm">neither 3&nbsp;mm nor 2&nbsp;mm is steady over 1&ndash;3&nbsp;s</a>, and <a href="#r26-m1-035-step2-ext5-progress">3&nbsp;mm is not steady over 3&ndash;5&nbsp;s either</a>. The FZG gearbox (M1-036), the 3D housing and the target casing wait until the speed work has reported.</p>
       <div class="stat-strip" aria-label="Backlog scope and burn-down">
-        <div class="stat-card"><span class="k">Total backlog</span><span class="v">120</span><span class="s">M0-001&ndash;M1-118</span></div>
-        <div class="stat-card"><span class="k">Added (latest)</span><span class="v">+4</span><span class="s">120 cumulative</span></div>
+        <div class="stat-card"><span class="k">Total backlog</span><span class="v">121</span><span class="s">M0-001&ndash;M1-119</span></div>
+        <div class="stat-card"><span class="k">Added (latest)</span><span class="v">+1</span><span class="s">121 cumulative</span></div>
         <div class="stat-card"><span class="k">Burned down</span><span class="v">101</span><span class="s">98 done, 3 closed (+0)</span></div>
-        <div class="stat-card"><span class="k">Remaining open</span><span class="v">19</span><span class="s">3 run, 2 blk, 4 rdy, 10 part</span></div>
+        <div class="stat-card"><span class="k">Remaining open</span><span class="v">20</span><span class="s">3 run, 3 blk, 4 rdy, 10 part</span></div>
       </div>
       <table class="gate-table">
         <thead>
@@ -60,12 +60,105 @@
           <tr><td>Excluded runaways</td><td><strong>0 (0.0&nbsp;%)</strong></td><td>0 (0.0&nbsp;%)</td><td>&le;&nbsp;1.0&nbsp;%</td><td class="badge-pass">PASS</td></tr>
         </tbody>
       </table>
-      <p><small>Basis: M1-109 <code>splash_2mm_1s_cand1</code> (<code>@100, &beta; = 0.02</code>; torque 0.1369&nbsp;N&thinsp;m, window oil 91.23&nbsp;mL, M1-084 <code>BETTER</code>) and M1-108 <code>splash_2mm_cure_1s</code> (0.1363&nbsp;N&thinsp;m, 92.21&nbsp;mL); LLM-built, not expert-reviewed. Open backlog: running <code>M1-035</code>, <code>M1-115</code>, <code>M1-118</code>; blocked (on hold) <code>M1-036</code>, <code>M1-116</code>; ready <code>M1-040</code>, <code>M1-048</code>, <code>M1-049</code>, <code>M1-117</code>; 10 partial.</small></p>
+      <p><small>Basis: M1-109 <code>splash_2mm_1s_cand1</code> (<code>@100, &beta; = 0.02</code>; torque 0.1369&nbsp;N&thinsp;m, window oil 91.23&nbsp;mL, M1-084 <code>BETTER</code>) and M1-108 <code>splash_2mm_cure_1s</code> (0.1363&nbsp;N&thinsp;m, 92.21&nbsp;mL); LLM-built, not expert-reviewed. Open backlog: running <code>M1-035</code>, <code>M1-115</code>, <code>M1-118</code>; blocked (on hold) <code>M1-036</code>, <code>M1-116</code>, <code>M1-119</code> (parked idea); ready <code>M1-040</code>, <code>M1-048</code>, <code>M1-049</code>, <code>M1-117</code>; 10 partial.</small></p>
       <figure>
-        <img src="progress_summary.png" alt="Two-panel progress summary: (a) last accepted 2 mm splash gate ratios vs acceptance limits across M1-101 (1.0 s, 6/8 pass), M1-108 (1.0 s, 7/8 pass), and M1-109 (1.0 s, 8/8 pass: bath spread 1.15 percent, guard growth 0.99x, ever put back 0.843 percent, solid-wall depth 0.19 dp, 0 runaways), plus M1-085 1.0 s bath spread 4.20 percent context; (b) Backlog scope and burn-down showing 120 total numbered items, 101 burned down (done/closed), and 19 remaining open." style="max-width:100%;width:920px">
+        <img src="progress_summary.png" alt="Progress summary. (a) Small set: 35 of 55 checks pass, 3 fail as known, 8 fail new, 6 stopped early, 3 have no answer. Speed on mixed oil: 1.23 million particle-steps per second today, target 2.8. (b) Backlog burn-down: 121 numbered items in total, 101 closed, 20 open." style="max-width:100%;width:920px">
         <figcaption>Generated by <code>scripts/render_progress_summary.py</code> from canonical <code>validation/runs/M1-*/summary.json</code> and <code>backlog/items/</code>.</figcaption>
       </figure>
     </section>
+    <article id="r26-sorting-first-check">
+      <small><time datetime="2026-12-20">20 Dec 2026</time> · Check of the sort inside the solver (M1-115, R26/A61), program <code>4317e9a</code> against <code>95b726e</code>, one RTX A2000, 96&nbsp;minutes · <a href="#r26-sorting-first-check">Entry link</a></small>
+      <h2>The solver now sorts its own particles: <strong>mixed oil runs 2.9 times as fast and passes the speed target, but fresh oil gets 5&nbsp;% slower</strong></h2>
+      <p>What changed since <a href="#r26-memory-order-is-the-cause">the cause of the slow-down was found</a>: the solver puts its particles in order itself, every 1000 steps, and the time for it is in the figures.</p>
+      <table class="gate-table">
+        <thead>
+          <tr><th>Million particle-steps per second</th><th>Before</th><th>With sorting</th><th>Change</th><th>Rule</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Oil mixed for 3&nbsp;s</td><td>1.22</td><td><strong>3.54</strong></td><td>2.90&times;</td><td class="badge-pass">met</td></tr>
+          <tr><td>Short splash, 4&nbsp;mm</td><td>3.72</td><td>3.60</td><td>0.97&times;</td><td class="badge-miss">broken, at least 0.98</td></tr>
+          <tr><td>Fresh oil, first 1000 steps</td><td>3.71</td><td>3.50</td><td>0.95&times;</td><td class="badge-miss">broken, at least 0.98</td></tr>
+        </tbody>
+      </table>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/29c331ed270c6bc55bd43626041f2d93c5c99fa3/validation/runs/M1-115/cell_order_first_result/slices_place_in_memory.png" alt="Four 2D slices of the 2 mm splash case with housing, turning disk and collector tank, coloured by place in memory. Top: fresh oil at rest, one even colour both without and with sorting. Bottom: oil mixed for 3 s; without sorting the splash, the film on the disk and the upper baths show mixed colours, with sorting one even colour everywhere" style="max-width:100%;width:920px">
+      <p><small>One even colour means that neighbours lie together in memory. Fresh oil has that from the start; mixed oil has lost it.</small></p>
+      <p><strong>Not merged.</strong> The rule, set before the run, allows no case to lose more than 2&nbsp;%, and we keep it. The results themselves did not change beyond their limits, and all 289 GPU tests pass.</p>
+      <p><strong>Why fresh oil loses (likely, not proven):</strong> it starts on a regular grid, and that order is even better for the card than the sorted one.</p>
+      <p><strong>Next check:</strong> the solver looks every so many steps whether the order is lost, and sorts only then. The same rules decide.</p>
+      <p>LLM-built, not expert-reviewed. One case at two ages plus a short splash, one card type. Records: <a href="https://github.com/TKontu/particlesimulation/blob/29c331ed270c6bc55bd43626041f2d93c5c99fa3/validation/runs/M1-115/cell_order_first_result/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/29c331ed270c6bc55bd43626041f2d93c5c99fa3/validation/runs/M1-115/cell_order_first_result/summary.json">figures</a>.</p>
+    </article>
+    <article id="r26-jet-wall-pressure">
+      <small><time datetime="2026-12-20">20 Dec 2026</time> · First run of the last two small cases (R26/A62), program <code>9a6c8d4</code>, one RTX A2000, 24&nbsp;minutes · <a href="#r26-jet-wall-pressure">Entry link</a></small>
+      <h2>All small cases have now run, 35 of 55 checks pass: <strong>a jet pushes on a plate with the right force, but the pressure we read there is a third too high</strong></h2>
+      <p>What changed since <a href="#r26-film-comes-off">the ten cases before</a>: the steady jet and the falling cubes ran for the first time, which completes the set.</p>
+      <div class="row"><img src="https://raw.githubusercontent.com/TKontu/particlesimulation/ab1a316f1e3c64e9b50414c166b84a636a576656/validation/runs/M1-118/jet_fall_cases_first_run/slices_jet.png" alt="2D slice of a flat water jet at 0.32 s: it comes from the left, meets the plate on the right and spreads evenly up and down along it" style="max-width:calc(50% - .4rem)"><img src="https://raw.githubusercontent.com/TKontu/particlesimulation/ab1a316f1e3c64e9b50414c166b84a636a576656/validation/runs/M1-118/jet_fall_cases_first_run/slices_fall.png" alt="2D slice of an oil bath at 2 s, after 64 cubes of oil fell into it: the oil lies together without gaps, its surface still sloshing between 60 and 95 mm" style="max-width:calc(50% - .4rem)"></div>
+      <p><strong>Found: the pressure reading at the wall is wrong, not the force.</strong> The force of a steady jet on a plate is known exactly. The momentum the water loses gives 0.9995 of it. The pressure at the plate, added up, gives 1.32, and 1.60 the way our check counts it, because it sets negative readings to zero. An earlier version of the method read 1.015. Which of the options added since does it is not known.</p>
+      <table class="gate-table">
+        <thead>
+          <tr><th>Case</th><th>Checks passed</th><th>Main figure</th><th>Limit</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Steady jet on a plate, 5&nbsp;mm</td><td>2 of 3</td><td>force read from pressure 1.60 of the exact value</td><td>0.95 to 1.05</td></tr>
+          <tr><td>Cubes of oil falling into a bath, 4&nbsp;mm</td><td>3 of 3</td><td>density error of folded oil 1.6 points</td><td>below 3</td></tr>
+        </tbody>
+      </table>
+      <p><strong>Also new:</strong> two runs of the same splash can differ by 2.4&nbsp;% in torque from rounding alone. Ten runs show it, so two programs may now differ by 5&nbsp;% there instead of 2&nbsp;% (<a href="https://github.com/TKontu/particlesimulation/blob/ab1a316f1e3c64e9b50414c166b84a636a576656/validation/runs/M1-118/drift_draws/NOTES.md">notes</a>).</p>
+      <p><strong>Next check:</strong> the speed of the new memory order is being measured again. Its first check stopped at a faulty test of ours before any speed was measured. After it: still water with one option changed at a time, then the same for this jet. The pressure peak of the dam break may carry the same reading error; that has not been checked.</p>
+      <p>LLM-built, not expert-reviewed. Records: <a href="https://github.com/TKontu/particlesimulation/blob/ab1a316f1e3c64e9b50414c166b84a636a576656/validation/runs/M1-118/jet_fall_cases_first_run/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/ab1a316f1e3c64e9b50414c166b84a636a576656/validation/runs/M1-118/jet_fall_cases_first_run/summary.json">figures</a>.</p>
+    </article>
+    <article id="r26-film-comes-off">
+      <small><time datetime="2026-12-20">20 Dec 2026</time> · First run of ten more small cases (R26/A58, A59 and A60), programs <code>2604e59</code>, <code>03f73db</code> and <code>12f9dad</code>, one RTX A2000, about 40&nbsp;minutes · <a href="#r26-film-comes-off">Entry link</a></small>
+      <h2>Ten more small cases have run: <strong>a thin oil film falls off the underside of a turning wall</strong>, and still water does not come to rest</h2>
+      <p>What changed since <a href="#r26-first-run-small-set">the first small cases ran</a>: 49 of the 55 checks have now run and 30 pass. The new cases show two faults of the present method that the splash case had not shown. Both have an exact answer to compare with.</p>
+      <p><img src="https://raw.githubusercontent.com/TKontu/particlesimulation/facece9f40f64cd9b5e095e25440d81d114dcea1/validation/runs/M1-118/film_cases_first_run/film.png" alt="Left: turning cylinder with an oil film at 0.77 s. The top and both sides carry the film, the underside is bare, and oil falls in a sheet at the lower left. Middle: the same with a film thinner than one particle at 1.11 s, two clumps falling. Right: the fastest particle follows the wall at 0.1 m/s, then speeds up as in free fall" style="max-width:100%"></p>
+      <p><strong>Found: the film lets go where it hangs.</strong> A slow roller should carry this film all the way round. After 0.43&nbsp;s it breaks on the underside, and a quarter of the oil is gone by 0.77&nbsp;s. Until then the torque is within 6&nbsp;% of the exact value. The cause is not known. This matters because the splash disk carries its oil in such a film.</p>
+      <div class="row"><img src="https://raw.githubusercontent.com/TKontu/particlesimulation/facece9f40f64cd9b5e095e25440d81d114dcea1/validation/runs/M1-118/file_cases_first_run/still_water_speed.png" alt="Fastest particle in still water over 1.5 s: between 160 and 700 mm/s all the time, against a limit of 9.9 mm/s and 23 mm/s with an earlier scheme" style="max-width:calc(50% - .4rem)"><img src="https://raw.githubusercontent.com/TKontu/particlesimulation/facece9f40f64cd9b5e095e25440d81d114dcea1/validation/runs/M1-118/file_cases_first_run/slices_rest_edges.png" alt="2D slice of oil at rest around a box in the housing, 4 mm spacing, at 0.05 s: an even layout of particles, slightly disturbed beside the box" style="max-width:calc(50% - .4rem)"></div>
+      <p><strong>Found: still water keeps moving.</strong> Somewhere in the tank a particle always moves at about 0.4&nbsp;m/s; the limit is 0.01&nbsp;m/s. An earlier version of the method was about 15&nbsp;times calmer, so one of the options added since is the likely cause. The pressure is still right within 2&nbsp;%.</p>
+      <p><img src="https://raw.githubusercontent.com/TKontu/particlesimulation/c0f13947a8fe142a9c0b71de68380ab3e209249d/validation/runs/M1-118/known_cases_first_run/slices_dam.png" alt="2D slice of the dam break at 0.56 s: the liquid has run along the floor and climbs the right wall as a thin sheet" style="max-width:calc(50% - .4rem)"></p>
+      <p><strong>First impact on a wall, better but not good enough.</strong> The pressure peak is at least four times smaller than with the older method and still 2.8&nbsp;times the limit. The front now runs too fast, which it did not before.</p>
+      <table class="gate-table">
+        <thead>
+          <tr><th>Case</th><th>Checks passed</th><th>Main figure</th><th>Limit</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Dam break, first impact</td><td>0 of 4</td><td>pressure peak 360&nbsp;mb; front speed 1.79</td><td>75 to 131&nbsp;mb; 1.40 to 1.72</td></tr>
+          <tr><td>Outflow through a slot (older method)</td><td>1 of 2, 1 known miss</td><td>flow coefficient 0.72</td><td>0.60 to 0.63</td></tr>
+          <tr><td>Inflow (older method)</td><td>3 of 3</td><td>in equals out within 0.03&nbsp;%</td><td>1&nbsp;%</td></tr>
+          <tr><td>Still water</td><td>2 of 3</td><td>fastest particle 295&nbsp;mm/s at the end</td><td>9.9&nbsp;mm/s</td></tr>
+          <tr><td>Rest around a box</td><td>3 of 4</td><td>pressure scatter 101&nbsp;Pa</td><td>below 100&nbsp;Pa</td></tr>
+          <tr><td>Steady shear</td><td>1 of 2</td><td>torque 38&nbsp;% too low, as expected</td><td>within 3&nbsp;%</td></tr>
+          <tr><td>Pair of rollers</td><td>3 of 3</td><td>torques equal within 0.01&nbsp;%</td><td>2&nbsp;%</td></tr>
+          <tr><td>Block in free flight</td><td>no answer</td><td>our check follows one layer, and particles change layers</td><td>&ndash;</td></tr>
+          <tr><td>Film, 5 particles thick</td><td>stopped early</td><td>26&nbsp;% of the oil thrown off</td><td>none</td></tr>
+          <tr><td>Film, below 1 particle</td><td>stopped early</td><td>13&nbsp;% of the oil thrown off</td><td>reported only</td></tr>
+        </tbody>
+      </table>
+      <p><strong>Next check:</strong> still water with one option changed at a time, to name the cause. The film comes after it. No limit has been changed.</p>
+      <p>LLM-built, not expert-reviewed. Records: <a href="https://github.com/TKontu/particlesimulation/blob/facece9f40f64cd9b5e095e25440d81d114dcea1/validation/runs/M1-118/film_cases_first_run/NOTES.md">film notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/c0f13947a8fe142a9c0b71de68380ab3e209249d/validation/runs/M1-118/known_cases_first_run/NOTES.md">dam break and tank notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/facece9f40f64cd9b5e095e25440d81d114dcea1/validation/runs/M1-118/file_cases_first_run/NOTES.md">notes of the other cases</a>, figures <a href="https://github.com/TKontu/particlesimulation/blob/facece9f40f64cd9b5e095e25440d81d114dcea1/validation/runs/M1-118/film_cases_first_run/summary.json">film</a> and <a href="https://github.com/TKontu/particlesimulation/blob/facece9f40f64cd9b5e095e25440d81d114dcea1/validation/runs/M1-118/file_cases_first_run/summary.json">others</a>.</p>
+    </article>
+    <article id="r26-first-run-small-set">
+      <small><time datetime="2026-12-20">20 Dec 2026</time> · First run of the small case set (R26/A57), program <code>152f13d</code>, one RTX A2000, 43&nbsp;minutes planned · <a href="#r26-first-run-small-set">Entry link</a></small>
+      <h2>The small cases have run for the first time: <strong>17 of 20 checks pass</strong>, and the run shows that two of our own comparison rules were too strict or too noisy</h2>
+      <p>What changed since <a href="#r26-memory-order-is-the-cause">the cause of the slow-down was found</a>: the quick part of the set ran twice on a card. Two checks fail as we knew they would (reading the wall map beside edges), and one had nothing to compare with yet. This run becomes the accepted record for later changes.</p>
+      <table class="gate-table">
+        <thead>
+          <tr><th>Case</th><th>Checks passed</th><th>Main figure</th><th>Limit</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Oil at rest, 4&nbsp;mm</td><td>3 of 3</td><td>pressure scatter 69&nbsp;Pa</td><td>below 100&nbsp;Pa</td></tr>
+          <tr><td>Turning ring, 2&nbsp;mm</td><td>3 of 3</td><td>drag 0.91 of the exact value</td><td>0.75 to 1.25</td></tr>
+          <tr><td>Splash, 4&nbsp;mm</td><td>7 of 7</td><td>torque 0.145&nbsp;N&thinsp;m</td><td>0.1 to 0.2&nbsp;N&thinsp;m</td></tr>
+          <tr><td>Mixed oil, 2&nbsp;mm</td><td>3 of 4, 1 without a reference</td><td>1.23 million particle-steps/s</td><td>target 2.8</td></tr>
+          <tr><td>Wall map read</td><td>1 of 3, 2 known misses</td><td>error 0.024 beside edges</td><td>0.02</td></tr>
+        </tbody>
+      </table>
+      <div class="row"><img src="https://raw.githubusercontent.com/TKontu/particlesimulation/3b505803f44e7df62346619b554ee41ce21ef989/validation/runs/M1-118/first_run/slices_splash_4mm.png" alt="2D slice of the 4 mm splash case at 0.15 s: housing, turning disk and collector tank. The disk has dug a hollow into the bath and carries a thin, broken layer of oil around its rim" style="max-width:calc(50% - .4rem)"><img src="https://raw.githubusercontent.com/TKontu/particlesimulation/3b505803f44e7df62346619b554ee41ce21ef989/validation/runs/M1-118/first_run/slices_mixed_2mm.png" alt="2D slice of the 2 mm case at 3.003 s: mixed oil, a disturbed bath, oil piled against the tank wall on the right and drops above the disk" style="max-width:calc(50% - .4rem)"></div>
+      <p><small>Left: the 4&nbsp;mm splash after 0.15&nbsp;s. Right: the long-mixed oil of the 2&nbsp;mm case, on which speed is measured. Colour is speed.</small></p>
+      <p><strong>Found: the splash torque depends on rounding more than we allow.</strong> The same oil, only stored in another order in memory, gives 0.141 instead of 0.145&nbsp;N&thinsp;m, 2.35&nbsp;% apart. We allow 2&nbsp;% between two programs, so a good change could be rejected by chance. Ten runs that differ only in order will now set the allowance, by a formula fixed before they run. A wider allowance also means that a real change of that size can no longer be seen in this case.</p>
+      <p><strong>Found: the ring cannot measure speed.</strong> The same program differs from itself by up to 8&nbsp;%, because this small case waits for the host on every step. Its speed is now reported but not judged. In the other three cases the same program agrees with itself within 1&nbsp;%.</p>
+      <p><strong>Next check:</strong> the solver that sorts its own particles, judged with both corrected rules. The other 12 cases are queued for 20&nbsp;Dec; some are expected to miss their limits, and each miss will be listed with its value and reason.</p>
+      <p>LLM-built, not expert-reviewed. Records: <a href="https://github.com/TKontu/particlesimulation/blob/3b505803f44e7df62346619b554ee41ce21ef989/validation/runs/M1-118/first_run/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/3b505803f44e7df62346619b554ee41ce21ef989/validation/runs/M1-118/first_run/summary.json">figures</a>.</p>
+    </article>
     <article id="r26-memory-order-is-the-cause">
       <small><time datetime="2026-12-19">19 Dec 2026</time> · Order test of M1-115 (R26/A53), program <code>601d43c</code>, one RTX A2000, 27&nbsp;minutes · <a href="#r26-memory-order-is-the-cause">Entry link</a></small>
       <h2>Sorted in memory, the same mixed oil runs <strong>2.9 times as fast</strong>: the cause of the slow-down is found</h2>

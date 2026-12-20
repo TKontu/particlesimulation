@@ -1,12 +1,13 @@
-"""Figures of the small set (M1-118), read from what the release program writes. LLM-built (R26/A57 to R26/A60), not expert-reviewed.
+"""Figures of the small set (M1-118), read from what the release program writes. LLM-built (R26/A57 to R26/A62), not expert-reviewed.
 
 No figure is defined here a second time: scatter, bath spread, torque, put-back share and D come from validation/runs/M1-109/analyse.py (the
 first is the function of M1-108), clocks and the run time inside a saved state from validation/runs/M1-115/order_test/analyse_order_test.py,
 the discharge coefficient and the three flows of the tank from validation/runs/M1-033/analyse.py, the dam-break scores from
-validation/metrics/dam_break/dam_break_scores.py.
+validation/metrics/dam_break/dam_break_scores.py, the force and the clumps of the jet from validation/runs/M1-055/reading.py and
+validation/runs/M1-092/analyse.py, the density comparison of the falling cubes from validation/runs/M1-096/analyse.py.
 Those functions read what the watch programs of M1-108 and M1-109 wrote. The release program writes saved states and another record, so
 `bridge` puts them into that form: the same numbers (position, velocity, pressure from the stored density), in f32 as there."""
-import importlib.util, json, math, pathlib, struct, sys
+import contextlib, importlib.util, json, math, os, pathlib, struct, sys, tempfile
 
 import numpy as np
 from scipy.spatial import cKDTree
@@ -15,18 +16,25 @@ ROOT = pathlib.Path(__file__).resolve().parents[3]
 _loaded = {}
 
 
-def tool(path):
-    """A script of the repository as a module. Nothing is written beside it, and a script that ends itself on import is a ValueError here."""
+def tool(path, args=None, upto=None):
+    """A script of the repository as a module. Nothing is written beside it, and a script that ends itself on import is a ValueError here.
+    args: what a script that reads its command line on import finds there. upto: only the source before this text, for a script without a main guard."""
     if path not in _loaded:
         spec = importlib.util.spec_from_file_location("small_set_" + path.replace("/", "_").removesuffix(".py").replace("-", "_"), ROOT / path)
         mod = importlib.util.module_from_spec(spec)
-        keep, sys.dont_write_bytecode = sys.dont_write_bytecode, True
+        keep, sys.dont_write_bytecode = (sys.dont_write_bytecode, sys.argv), True
+        if args is not None:
+            sys.argv = [path, *args]
         try:
-            spec.loader.exec_module(mod)
+            if upto is None:
+                spec.loader.exec_module(mod)
+            else:
+                source = (ROOT / path).read_text()
+                exec(compile(source[:source.index(upto)], str(ROOT / path), "exec"), mod.__dict__)
         except SystemExit as e:
             raise ValueError(f"{path} cannot be used here: {e}") from None
         finally:
-            sys.dont_write_bytecode = keep
+            sys.dont_write_bytecode, sys.argv = keep
         _loaded[path] = mod
     return _loaded[path]
 
@@ -193,29 +201,48 @@ def read_frame(path):
 
 
 def flight(record_path, spec):
-    """A block in free flight: worst distance of its centre from the parabola, and of a particle from its place in the block, over all frames.
-    The program writes x and y of the first of the layers along the slab, so that layer is judged: all layers start alike. A place is the
-    particle's start position moved along with the centre of the block; a row of the frames is the same particle in each of them."""
-    case = json.loads(record_path.read_text())["case"]
-    dp, g, v = case["spacing_m"], case["wcsph"]["gravity_m_s2"], np.array(case["initial_velocity_m_s"])
-    n = round(case["column_m"][0] / dp) * round(case["column_m"][1] / dp)
-    frames = sorted((read_frame(p) for p in (record_path.parent / "frames").glob("frame_t*.csv")), key=lambda q: q[0])
-    if [round(t, 6) for t, _ in frames] != [round(t, 6) for t in sorted(case["frame_times_s"])] or frames[0][0] != 0:
-        raise ValueError(f"{len(frames)} frames, the case asks for {len(case['frame_times_s'])} from 0 s on")
-    off = [(len(a), t) for t, a in frames if len(a) != n or not np.isfinite(a).all()]
-    if off:
-        raise ValueError(f"{off[0][0]} good particles in the first layer at {off[0][1]} s, the block has {n}: one left the layer")
-    start = frames[0][1][:, :2]
-    centre_off = place_off = 0.0
-    for t, a in frames:
-        c = a[:, :2].mean(0)
-        way = np.linalg.norm(a[:, :2] - c - (start - start.mean(0)), axis=1)
-        order = cKDTree(a[:, :2] - c).query(start - start.mean(0))[0]
-        if way.max() > dp and order.max() < 0.5 * dp:                                        # the block is whole, only the rows are not
-            raise ValueError(f"the rows at {t} s stand in another order than at the start")
-        centre_off = max(centre_off, float(np.linalg.norm(c - (start.mean(0) + v * t - [0.0, g * t * t / 2]))))
-        place_off = max(place_off, float(way.max()))
-    return {"centre_off_parabola_spacings": centre_off / dp, "worst_place_off_spacings": place_off / dp, "frames": len(frames), "particles_judged": n}
+    """A block in free flight: worst distance of its centre from the parabola, and of a particle from its place in the block, over all saved times and all
+    layers. A place is the particle's start position moved along with the centre of the block. The slab has no end: a particle that leaves it on one side
+    comes back on the other, so its way along the slab is added up from one saved time to the next.
+
+    This needs a row of the states to be the same particle every time. The program never moves particles in memory and writes them in that order
+    (neighbours.rs, dam_break.rs: write_state); here the first state must be the block as dam_break.rs fills it, row by row. A later change of the order
+    would show as rows that jump while the block as a whole stays where it was: then nothing is judged. Particles that creep away from their places over
+    several states are no such change: they fail the limit."""
+    case, _, files = dam_states(record_path)
+    dp, deep, g, v = case["spacing_m"], case["slab_layers"] * case["spacing_m"], case["wcsph"]["gravity_m_s2"], case["initial_velocity_m_s"]
+    nx, ny = (round(q / dp) for q in case["column_m"])
+    k, j, i = (q.ravel() for q in np.meshgrid(np.arange(case["slab_layers"]), np.arange(ny), np.arange(nx), indexing="ij"))
+    filled = np.stack([case["column_origin_m"][0] + (i + 0.5) * dp, case["column_origin_m"][1] + (j + 0.5) * dp, (k + 0.5) * dp], 1)
+    t0, first = m109().read_state(files[0])
+    if t0 != 0 or len(first) != len(filled) or np.abs(first[:, :3] - filled).max() > 1e-3 * dp:
+        raise ValueError("the first state is not the block as the program fills it, row by row at 0 s")
+    in_slab = lambda z: np.where(z % deep >= deep, 0.0, z % deep)
+    last, moved, largest_step = first[:, :3], np.zeros_like(filled), 0.0
+    centre, place, size, pressure = [], [], [], []
+    for p in files:
+        t, a = m109().read_state(p)
+        x = a[:, :3]
+        step = x - last
+        step[:, 2] -= deep * np.round(step[:, 2] / deep)
+        jump = float(np.linalg.norm(step - step.mean(0), axis=1).max())
+        if jump > dp:
+            now, before = (np.column_stack([q[:, :2] - q[:, :2].mean(0) + 10.0, in_slab(q[:, 2])]) for q in (x, last))
+            if cKDTree(now, boxsize=[100.0, 100.0, deep]).query(before)[0].max() < 0.5 * dp:
+                raise ValueError(f"the rows at {t:.4g} s stand in another order than before")
+        moved, last, largest_step = moved + step, x, max(largest_step, jump)
+        c = moved.mean(0)
+        off = np.linalg.norm(moved - c, axis=1)
+        centre.append((float(np.linalg.norm(c - [v[0] * t, v[1] * t - g * t * t / 2, 0.0])) / dp, t))
+        place.append((float(off.max()) / dp, t, int((off > dp).sum()), float(np.sqrt((off**2).mean())) / dp))
+        size.append([t, *(float(np.ptp(x[:, q])) / dp for q in (0, 1))])
+        pressure.append([t, float(a[:, 6].min()), float(a[:, 6].mean()), float(a[:, 6].max())])
+    worst = max(place)
+    return {"centre_off_parabola_spacings": max(centre)[0], "worst_place_off_spacings": worst[0], "centre_worst_at_s": round(max(centre)[1], 4), "worst_place_off_at_s": round(worst[1], 4),
+            "particles_beyond_one_spacing_at_the_end": place[-1][2], "rms_place_off_at_the_end_spacings": place[-1][3], "place_off_over_time": [[t, w, n] for w, t, n, _ in place],
+            "largest_step_of_a_row_between_two_times_spacings": largest_step / dp, "particles_judged": len(filled), "times": len(files),
+            "block_spacings": {"columns": ["t_s", "length", "height"], "start": size[0][1:], "end": size[-1][1:], "over_time": size},
+            "pressure_pa": {"lowest": min(q[1] for q in pressure), "highest": max(q[3] for q in pressure), "columns": ["t_s", "lowest", "mean", "highest"], "over_time": pressure}}
 
 
 def flight_pictures(record_path, out):
@@ -318,6 +345,139 @@ def dam(record_path, spec):
     if (out["recorded_after_arrival_ms"] or 0.0) >= m.SPAN:
         out |= {"area_peak_mb": v["area_peak"]["mb"], "later_over_measured": v["later"]["mean_over_measured_median"], "impulse_88ms_mb_s": v["impulse"]["b_mb_s"]}
     return out
+
+
+# ---- jet on a plate, falling cubes: all particles at the times of `state_times_s`
+
+def dam_states(record_path):
+    """Case, record block and state files of a whole dam_break run that saved states: each of the times the case asks for has its file, with every
+    particle, at the first step at or after the time. ValueError otherwise, and when a figure in a file is not finite. One state is in memory at a time."""
+    rec = json.loads(record_path.read_text())
+    case, r = rec["case"], rec["dam_break"]
+    n, dt = r["fluid_particles"], r["derived"]["dt_s"]
+    if r["steps"] != r["derived"]["steps"]:
+        raise ValueError(f"stopped after {r['steps']} of {r['derived']['steps']} steps")
+    files = [record_path.with_name("record_states") / f"state_{k:04d}.bin" for k in range(len(case["state_times_s"]))]
+    gone = [t for t, p in zip(case["state_times_s"], files) if not p.is_file()]
+    if gone or not files:
+        raise ValueError(f"{len(gone)} of {len(files)} states are missing, the first at {gone[0] if gone else '-'} s")
+    for want, p in zip(case["state_times_s"], files):
+        if p.stat().st_size != 16 + 28 * n:
+            raise ValueError(f"{p.name} has {p.stat().st_size} bytes, {n} particles take {16 + 28 * n}: cut off, or a particle is lost")
+        t, a = m109().read_state(p)
+        if len(a) != n or not -1e-5 * dt <= t - want <= 1.00001 * dt:
+            raise ValueError(f"{p.name} holds {len(a)} particles at {t} s, the case asks for {n} at {want} s")
+        if not np.isfinite(a).all():
+            raise ValueError(f"{p.name}: a particle without a place, speed or pressure at {want} s")
+    return case, r, files
+
+
+BEHIND = 1e-4                                                                                # spacings: above the rounding of a place in f32 (2e-5 at 1.6 m), far below any leak
+
+
+def jet_clumps(folder, later_s=0.0):
+    """The clump count of M1-092 on the states state_t*.bin of a folder, one state in memory at a time. It takes the states from 0.10 s on and also
+    reports the last 0.1 s of a jet of 0.96 s: the states of a shorter one are handed over `later_s` later, so that its end falls on 0.96 s."""
+    m = tool("validation/runs/M1-092/analyse.py", (".", ".", "."), "STORED = {")
+    files = [(float(f.stem[7:]), f) for f in sorted(folder.glob("state_t*.bin"))]
+    m.states = lambda _: ((round(t + later_s, 3), np.fromfile(f, "<f4")[2:].reshape(-1, 7).astype(float)) for t, f in files if t > 0.1 - 1e-6)
+    try:
+        return m.clumps(folder)
+    except ZeroDivisionError:
+        raise ValueError("no liquid at the plate from 0.10 s on") from None
+
+
+def jet(record_path, spec):
+    """Force on the plate over the momentum flux of the jet, clumps at the plate, and liquid behind it, by the rules of M1-047 and M1-092.
+    Force and clumps: the states every 10 ms go into the form of the M1-052 watch tool, which the two scripts read. The force has a value only if
+    mean and half range lie on one side of the limit. Behind the plate: the largest count over all saved times, **not** over every step."""
+    reading = tool("validation/runs/M1-055/reading.py")
+    case, r, files = dam_states(record_path)
+    (plate, high), dp = case["tank_size_m"], case["spacing_m"]
+    if (plate, 2 * reading.C.AXIS, dp, case["density_kg_m3"], case["sound_speed_m_s"]) != (reading.C.LX, high, reading.DP, reading.S.RHO, reading.S.C0):
+        raise ValueError("not the plate, axis, spacing or liquid of M1-047")
+    behind, farthest, first = 0, -math.inf, None
+    with tempfile.TemporaryDirectory(dir=record_path.parent) as t:
+        d = pathlib.Path(t)
+        (d / "p.csv").symlink_to(record_path.with_name("record_probes.csv").absolute())
+        for want, p in zip(case["state_times_s"], files):
+            _, a = m109().read_state(p)
+            if min(a[:, 0].min(), a[:, 1].min()) < -0.5 * dp or a[:, 1].max() > high + 0.5 * dp:
+                raise ValueError(f"liquid left the tank at {want} s, not through the plate")
+            count = int((a[:, 0] > plate + BEHIND * dp).sum())
+            behind, farthest = max(behind, count), max(farthest, float(a[:, 0].max() - plate) / dp)
+            first = want if count and first is None else first
+            if abs(100 * want - round(100 * want)) < 1e-6:
+                a[:, 6] = case["density_kg_m3"] + a[:, 6] / case["sound_speed_m_s"] ** 2     # the M1-052 form holds the density
+                a[:, :2] += reading.DX, reading.DY
+                (d / f"state_t{want:.3f}.bin").write_bytes(struct.pack("<ff", len(a), want) + a.astype("<f4").tobytes())
+        v, c = reading.read(d), jet_clumps(d, 0.64)
+    seen = f"{behind} particles behind the plate, clumps {100 * c['clump_share']:.3g} %"
+    if not v["level"] or "wall_force_over_momentum_flux" not in v:
+        raise ValueError(f"the jet is not level ({v['why_not_level']}), so nothing is judged; seen: {seen}")
+    f, (lo, hi) = v["wall_force_over_momentum_flux"], spec["checks"]["force_over_momentum_flux"]["limit"]["range"]
+    off, limit = abs(f["mean"] - 1), (hi - lo) / 2
+    told = off + f["half_range"] <= limit or off - f["half_range"] > limit
+    return {"force_over_momentum_flux": f["mean"] if told else None, "clumps_pct": 100 * c["clump_share"], "most_behind_plate_at_a_saved_time": behind,
+            "force_mean": f["mean"], "force_half_range": f["half_range"], "force_blocks": [float(q) for q in f["blocks"]], "clumps_states": c["states"], "clumps_worst_state_pct": 100 * c["worst_state"],
+            "farthest_beyond_plate_spacings": farthest, "first_behind_plate_s": first, "saved_times": len(files), "steps_between_saved_times": r["steps"] / (len(files) - 1),
+            "guard_uses": (r.get("wall_map_guard") or {}).get("uses")}
+
+
+@contextlib.contextmanager
+def numba_cache(folder):
+    """A script of M1-095 keeps compiled code beside itself. While it loads, numba is sent to `folder`."""
+    keep = os.environ.get("NUMBA_CACHE_DIR")
+    os.environ["NUMBA_CACHE_DIR"] = str(folder)
+    try:
+        import numba
+        numba.config.reload_config()
+        yield
+    finally:
+        os.environ.pop("NUMBA_CACHE_DIR")
+        if keep is not None:
+            os.environ["NUMBA_CACHE_DIR"] = keep
+
+
+ENOUGH = 50                                                                                  # particles a group needs in every state of the window (M1-093, RULES.md)
+
+
+def fall(record_path, spec):
+    """Excess of folded oil, clumps in deep clean oil over 1.5-2.0 s, and the deepest oil in a wall over the whole run, by the rules of M1-096.
+    Its function follows every particle through all states, so it needs each of them. It also reads the wall particles, which a run with the wall map
+    does not have: they only enter kernel sums, and oil that is judged lies at least 3 spacings from a wall and 3.5 from a wall particle, out of reach of
+    the sums (3 spacings). So an empty list of them gives the same figures (tested on the stored run of M1-096)."""
+    case, r, files = dam_states(record_path)
+    with tempfile.TemporaryDirectory(dir=record_path.parent) as t:
+        d = pathlib.Path(t)
+        with numba_cache(d / "numba"):
+            m = tool("validation/runs/M1-096/analyse.py", (".", "."))
+        for p in files:
+            (d / p.name).symlink_to(p.absolute())
+        (d / "walls.bin").write_bytes(b"")
+        (d / "record.json").write_text(json.dumps({"case": case, "oil": r["fluid_particles"], "walls": 0, "dt_s": r["derived"]["dt_s"], "steps": r["derived"]["steps"], "steps_done": r["steps"],
+                                                   "end_time_s": r["simulated_time_s"], "stopped": None, "elapsed_s": r["wall_time_s"], "code": None}))
+        meta, windows, _, _ = m.read_fall("fall_4mm", str(d))
+    late, (lo, hi) = windows["late"], m.LATE
+    wanted = sum(lo - 1e-6 <= q <= hi + 1e-6 for q in case["state_times_s"])
+    if late is None or late["states"] != wanted:
+        raise ValueError(f"{(late or {}).get('states', 0)} states in {lo}-{hi} s, the case asks for {wanted}")
+    enough = min(late["surf_n_min"], late["never_n_min"]) >= ENOUGH
+    return {"folded_excess_points": late["delta_fold"] if enough else None, "clumps_pct": late["clump_clean_max"] if late["clean_G"] is not None else None, "deepest_oil_in_wall_spacings": meta["deepest_oil_in_wall_spacings"],
+            "fewest_folded": late["surf_n_min"], "fewest_never_at_surface": late["never_n_min"], "folded_excess_smallest_that_counts": late["delta_fold_threshold"], "states_in_window": late["states"],
+            "early_folded_excess_points": (windows["early"] or {}).get("delta_fold"), "guard_uses": (r.get("wall_map_guard") or {}).get("uses")}
+
+
+def state_pictures(record_path, out):
+    """The last saved state in the form scripts/render_2d_slices.py reads. Of the tall tank of the jet only the 1.6 m around its axis."""
+    case = json.loads(record_path.read_text())["case"]
+    t, a = m109().read_state(max(record_path.with_name("record_states").glob("state_*.bin")))
+    (wide, high), deep = case["tank_size_m"], case["slab_layers"] * case["spacing_m"]
+    low, high = (high / 2 - 0.8, 1.6) if high > 2 * wide else (0.0, high)
+    a = a[(a[:, 1] >= low) & (a[:, 1] <= low + high)] - [0, low, 0, 0, 0, 0, 0]
+    out.mkdir()
+    (out / "record.json").write_text(json.dumps({"note": "made from the last saved state of the release program", "case": {"housing": {"size_m": [wide, high, deep]}, "bodies": [], "spacing_m": case["spacing_m"]}}) + "\n")
+    (out / "state_000.bin").write_bytes(struct.pack("<dd", len(a), t) + a.astype("<f4").tobytes())
 
 
 def wall_read(log):

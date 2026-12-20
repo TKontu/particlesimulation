@@ -15,7 +15,14 @@
  "device": "NVIDIA RTX A2000 12GB",
  "noise_limit": 0.02,
  "clock_coverage": 0.8,
- "speed_rule": {"gain_on_one_case": 1.05, "loss_on_any_case": 0.98, "source": "M1-115, PROPOSAL.md (parity table)"},
+ "speed_rule": {
+  "gain_on_one_case": 1.05,
+  "loss_on_any_case": 0.98,
+  "not_judged": {
+   "ring_2mm": "it waits for the host on every step (the wall guard is read back), so its wall time measures the host too. In the first run (2026-12-20, one RTX A2000, one program against itself) its repeats differed by 4.5 and 7.9 %, the sums of its GPU stages by 1.9 and 1.5 %. Planner decision (R26/A64): it stays a case of accuracy and exact parity; its noise and its ratio are reported and decide nothing. A run of it that stops, is missing or shared the card still prevents an answer"
+  },
+  "source": "M1-115, PROPOSAL.md (parity table)"
+ },
  "cases": {
   "rest_4mm": {
    "sets": ["quick"],
@@ -186,7 +193,6 @@
    "file": "blob_flight",
    "particles": 8000,
    "steps": 8800,
-   "frames": true,
    "time_limit_s": 300,
    "estimate_s": 64,
    "judge": "flight",
@@ -318,6 +324,46 @@
     "sink_error_pct": {"unit": "%", "limit": {"at_most": 1}, "source": "M1-033 rules"}
    }
   },
+  "jet_032": {
+   "sets": ["jet_fall"],
+   "condition": "steady pressure on a wall",
+   "reference": "analytic",
+   "block": "dam_break",
+   "make": ["validation/metrics/small_set/make_file_cases.py", "{out}"],
+   "file": "jet_032",
+   "own_options": {"cfl": 0.2727272727272727, "speed_guard_fraction": 0.2},
+   "own_options_why": "liquid turned along the plate passes the usual guard of 5 m/s (largest speed recorded: 5.84 m/s, M1-047), so it stands at 10 m/s as in M1-047; the Courant number is raised with it, which keeps the time step of the recorded runs (0.0341 ms), the same as with the usual two",
+   "particles": 48000,
+   "steps": 9387,
+   "time_limit_s": 1200,
+   "estimate_s": 358,
+   "judge": "jet",
+   "checks": {
+    "force_over_momentum_flux": {"unit": "", "limit": {"range": [0.95, 1.05]}, "source": "M1-092 rules: 1 within 0.05, with the half range"},
+    "clumps_pct": {"unit": "%", "limit": {"below": 5}, "source": "M1-092 rules"},
+    "most_behind_plate_at_a_saved_time": {"unit": "particles", "limit": {"at_most": 4}, "source": "M1-092 rules, there on every step; here at 321 times"}
+   }
+  },
+  "fall_4mm": {
+   "sets": ["jet_fall"],
+   "condition": "density drift and folded surface",
+   "reference": "exact property: carried density and kernel sum agree",
+   "block": "dam_break",
+   "make": ["validation/metrics/small_set/make_file_cases.py", "{out}"],
+   "file": "fall_4mm",
+   "own_options": {"wall_velocity": "mirror"},
+   "own_options_why": "the case of M1-096 asks for extrapolated, which the wall map refuses; mirror is the program's default, as in the splash",
+   "particles": 18496,
+   "steps": 146667,
+   "time_limit_s": 2700,
+   "estimate_s": 1664,
+   "judge": "fall",
+   "checks": {
+    "folded_excess_points": {"unit": "percentage points", "limit": {"below": 3}, "source": "M1-096 rules"},
+    "clumps_pct": {"unit": "%", "limit": {"below": 5}, "source": "M1-096 rules"},
+    "deepest_oil_in_wall_spacings": {"unit": "spacings", "limit": {"at_most": 0.5}, "source": "M1-096 rules"}
+   }
+  },
   "wall_read": {
    "sets": ["quick"],
    "condition": "wall map at edges and corners",
@@ -334,9 +380,30 @@
  "parity": {
   "exact": ["ring_2mm", "splash_4mm"],
   "tolerance": {
-   "splash_4mm": {"torque_nm": {"relative": 0.02}, "put_back_pct": {"points": 0.1}},
+   "splash_4mm": {"torque_nm": {"relative": 0.05}, "put_back_pct": {"points": 0.1}},
    "mixed_2mm": {"torque_nm": {"relative": 0.02}}
   },
+  "sums_in_any_order": {
+   "relative": 1e-12,
+   "figures": {
+    "*/wall_map_guard/totals/#/impulse_n_s/#": "vector",
+    "*/wall_map_guard/totals/#/moment_origin_nm_s/#": "vector",
+    "*/wall_map_guard/totals/#/energy_j": "itself",
+    "*/wall_map_guard/totals/#/moved_m": "itself",
+    "scene/body_loads/bodies/#/series/#/1/#": "vector",
+    "scene/body_loads/bodies/#/series/#/2": 3,
+    "scene/body_loads/bodies/#/series/#/3/#": "vector",
+    "scene/body_loads/moving_bodies_moment_about_global_origin_nm/#/#": "vector",
+    "scene/history/#/2/#": "vector",
+    "scene/history/#/3/#": "vector"
+   },
+   "key": "figures: path in the record (*: any block, #: any list position) and what the 1e-12 is relative to. vector: the largest component of that vector in that sample, over both runs. itself: the number. 3: the same as vector, for entry 3 of the same row",
+   "names": ["wall_map_guard.totals[]: impulse_n_s, moment_origin_nm_s, energy_j, moved_m", "scene.body_loads.bodies[].series[]: force_n, torque_about_axis_nm, moment_about_global_origin_nm",
+    "scene.body_loads.moving_bodies_moment_about_global_origin_nm[]", "scene.history[]: moving_bodies_force_n, housing_force_n"],
+   "why": "the card adds what the wall guard does with atomicAdd in no fixed order (kernels/wall_map.cu), in these sums and in the wall loads that contain the guard's force; one program run twice from one state, with the same last state bit for bit, differed in them by at most 3.9e-15 relative (order test of M1-115). The largest component sets the scale, because one that nearly cancels carries the rounding of the large terms",
+   "decided": "planner, 2026-12-19, before any run of the cell-order check"
+  },
+  "tolerance_source": {"splash_4mm": "drift_draws: ten runs that differ only in memory order, rule fixed before the draws; validation/runs/M1-118/drift_draws/NOTES.md (planner, 2026-12-20)", "mixed_2mm": "PROPOSAL.md; one order drift, no change"},
   "source": "PROPOSAL.md, Parity for an M1-115 step"
  },
  "known_failures": [
@@ -344,6 +411,6 @@
   {"case": "wall_read", "check": "distance_error_spacings", "limit": {"below": 0.2}, "last": 0.2311, "scatter": 0, "item": "M1-117", "why": "FZG pinion at 3 mm (M1-115 step 4, f16_read_accuracy). No effect on a flow is known"},
   {"case": "drain_n10", "check": "cd", "limit": {"range": [0.6, 0.63]}, "last": 0.71879, "scatter": 0.00252, "item": "M1-033", "why": "too much flows out at every spacing tried; the edge of the slot is not sharp for the liquid, or numerical viscosity (M1-033, not separated). Same case and options as the record. Scatter: the difference to the same case in double precision (0.71627), one run each"}
  ],
- "later": ["jet_032", "fall_4mm"],
- "waits_for": {"jet_032": "the program writes only x and y of the first of ten layers (write_frame, dam_break.rs), so particles behind the plate and clumps cannot be judged"}
+ "later": [],
+ "waits_for": {}
 }

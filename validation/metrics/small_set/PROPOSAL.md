@@ -1,6 +1,6 @@
 # A set of small test cases: proposal
 
-LLM-built (R26/A54, item M1-118), not expert-reviewed. For the operator to approve or correct. **Nothing is built and no case of the set has run.** Rulings: `small-cases-first` and `performance-first` (2026-12-19).
+LLM-built (R26/A54, item M1-118), not expert-reviewed. For the operator to approve or correct. **This is the plan as written before anything was built;** what is built, what has run and what changed since: [README.md](README.md). Rulings: `small-cases-first` and `performance-first` (2026-12-19).
 
 Details per case: [CASES.md](CASES.md). Every recorded figure: [costs.json](costs.json), checked by [check_costs.py](check_costs.py).
 
@@ -72,7 +72,7 @@ The locked scheme is refused by `drain_n10` and `emitter_n10`: they have no wall
 | speed on `base_2mm` and FZG `OP-03` | speed cases above; kept at 1.05 times or more on one case, no loss above 2 % on another | gears and their large maps |
 | memory on `base_1.5mm` | `mixed_2mm`: 1 218 MiB, maps 956 MB | nothing that does not scale |
 
-First measure how far two runs drift apart that differ only in rounding. If that exceeds a tolerance at this size, the tolerance is set again with the reason before the first comparison. `base_2mm` to 0.30 s takes 70 min. It is not in the set; question 2 asks about it.
+First measure how far two runs drift apart that differ only in rounding. If that exceeds a tolerance at this size, the tolerance is set again with the reason before the first comparison. **Changed after the first run (2026-12-20, planner):** the splash torque drifted by 2.35 %, so its tolerance is set again by a [rule fixed beforehand](README.md#rounding-drift), to 5 % instead of the 2 % in the table; and the [speed of `ring_2mm`](README.md#speed-and-parity) is reported, not judged. `base_2mm` to 0.30 s takes 70 min. It is not in the set; question 2 asks about it.
 
 ## The one command
 

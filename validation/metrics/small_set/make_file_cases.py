@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Case files of the small set: the groups `files` (M1-118, build step 2), `film` (step 3) and `known` (step 4). LLM-built (R26/A58 to R26/A60), not
-expert-reviewed.
+"""Case files of the small set: the groups `files` (M1-118, build step 2), `film` (step 3), `known` (step 4) and `jet_fall` (step 5). LLM-built (R26/A58
+to R26/A62), not expert-reviewed.
 
 usage: make_file_cases.py OUT_DIR
 
@@ -47,11 +47,13 @@ def blob_flight():
     """A block of oil, 200 x 100 mm, thrown level at 2 m/s in an empty tank of 1.0 x 0.8 m, for 0.3 s.
     It touches no wall (tested): its front goes from x = 0.30 to 0.30 + 2 x 0.3 = 0.90 m, its underside from y = 0.60 down to
     0.60 - 9.81 x 0.3^2 / 2 = 0.159 m; left side and top move away from their walls. The smallest gap is 100 mm, a wall reaches 15 mm far.
-    Sound speed 50 m/s: the program asks for ten times 2 + 1.5 sqrt(2 g H) = 4.1 m/s, and the block ends at 3.6 m/s."""
+    Sound speed 50 m/s: the program asks for ten times 2 + 1.5 sqrt(2 g H) = 4.1 m/s, and the block ends at 3.6 m/s.
+    All particles every 15 ms, 21 times (4.7 MB), so that all ten layers are judged; the frames of the program hold only the particles that are in the
+    first layer at the time."""
     return {"dam_break": {"tank_size_m": [1.0, 0.8], "column_m": [0.2, 0.1], "column_origin_m": [0.1, 0.6], "initial_velocity_m_s": [2.0, 0.0],
             "spacing_m": 0.005, "slab_layers": 10, "density_kg_m3": OIL["density_kg_m3"], "sound_speed_m_s": 50.0,
             "probes": [{"name": "floor", "x_m": 0.5, "y_m": 0.0}],                           # the program wants one; it stays dry
-            "front_band_m": 0.01, "probe_interval_steps": 100, "frame_times_s": [round(0.015 * k, 3) for k in range(21)], "max_particles": 100000,
+            "front_band_m": 0.01, "probe_interval_steps": 100, "state_times_s": [round(0.015 * k, 3) for k in range(21)], "max_particles": 100000,
             "wcsph": {"viscosity_pa_s": OIL["viscosity_pa_s"], "gravity_m_s2": 9.81, "damping_time_s": 0.0, "end_time_s": 0.3, "hydrostatic_init": False,
                       "max_neighbours": 256, "guard_interval_steps": 50}}}
 
@@ -97,7 +99,30 @@ def emitter_n10():
     return json.loads((ROOT / "validation/runs/M1-033/cases/emitter_n10.json").read_text())
 
 
-CASES = (tank_h40, rest_edges_4mm, couette_050, blob_flight, two_rollers, film_roll, film_thin, dam_5mm, drain_n10, emitter_n10)
+def jet_032():
+    """The short jet of M1-047 (base), with two changes:
+    - without `wall_pressure_non_negative`, as in dam_5mm;
+    - all particles every 1 ms, 321 times from 0 to 0.32 s. M1-047 read liquid behind the plate at these times; the step is 0.034 ms, so about 29 steps lie
+      between two of them. Force and clumps use the 10 ms ones. 0.43 GB."""
+    case = json.loads((ROOT / "validation/runs/M1-047/jet/cases/base.json").read_text())
+    del case["dam_break"]["wcsph"]["wall_pressure_non_negative"]
+    case["dam_break"]["frame_times_s"] = []
+    case["dam_break"]["state_times_s"] = [round(0.001 * k, 3) for k in range(321)]
+    return case
+
+
+def fall_4mm():
+    """The falling cubes of M1-096 as a case of the release program: the bath is the column, the cubes fall onto it. Places, speeds, offsets and the 401
+    state times are those of the stored run (tested in dam_break.rs against its first state). 0.21 GB of states. The pressure probe is one the program
+    wants; nothing is judged on it."""
+    old = json.loads((ROOT / "validation/runs/M1-096/cases/fall_shift_first_term_two_sided.json").read_text())
+    keep = ("end_time_s", "viscosity_pa_s", "damping_time_s", "guard_interval_steps", "max_neighbours")          # the rest of its options is the locked scheme's
+    return {"dam_break": {"tank_size_m": old["tank_size_m"], "column_m": [old["tank_size_m"][0], old["bath_depth_m"]], "falling_cubes": {**old["cubes"], "start_jitter_spacings": old["start_jitter_spacings"]},
+            **{k: old[k] for k in ("spacing_m", "slab_layers", "density_kg_m3", "sound_speed_m_s")}, "probes": [{"name": "floor", "x_m": 0.15, "y_m": 0.0}], "front_band_m": 0.01, "probe_interval_steps": 100,
+            "state_times_s": [round(0.005 * k, 3) for k in range(old["states"] + 1)], "max_particles": 100000, "wcsph": {**{k: old["wcsph"][k] for k in keep}, "hydrostatic_init": False}}}
+
+
+CASES = (tank_h40, rest_edges_4mm, couette_050, blob_flight, two_rollers, film_roll, film_thin, dam_5mm, drain_n10, emitter_n10, jet_032, fall_4mm)
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
