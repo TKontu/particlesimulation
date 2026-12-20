@@ -80,6 +80,19 @@ sys.exit(code)
 """
 
 
+def real_form(state):
+    """A made-up state with its header as the program writes it: no spaces, keys in the order of the alphabet, the hash of the case once. As real_form of the half-map
+    tests, but for a state that has its hash already too (test_small_set.py since PR 315)."""
+    n = struct.unpack("<Q", state[12:20])[0]
+    q = json.loads(state[20:20 + n])
+    q["case"]["wcsph"]["wall_map_guard"] = True
+    text = lambda v: json.dumps(v, separators=(",", ":"), sort_keys=True).encode()
+    q["case_fnv1a64"] = f"{t.fnv(text(q['case'])):016x}"
+    head = text(q)
+    b = state[:12] + struct.pack("<Q", len(head)) + head + state[20 + n:-8]
+    return b + struct.pack("<Q", t.fnv(b))
+
+
 def tank_tool(revision):
     """The stand-in of test_still_water.py, which stays until the logger has seen it."""
     last = "sys.exit(1 if stops else 0)"
@@ -105,7 +118,7 @@ class StartState(unittest.TestCase):
 
     def test_made_up(self):
         case = {k: v for k, v in json.loads((ROOT / "validation/runs/M1-035/SCHEME.json").read_text()).items() if v is not False}      # the program leaves these out
-        old = h.real_form(t.saved_state({"wcsph": case, "bodies": []}, 5, 0.1, lambda k, y: 0.0))
+        old = real_form(t.saved_state({"wcsph": case, "bodies": []}, 5, 0.1, lambda k, y: 0.0))
         new = self.check(old)
         for bad in (new, old[:-9] + b"x" + old[-8:], b"x" + old[1:]):                         # has the option already, damaged, another format
             with self.assertRaises(c.run.Refused):
@@ -154,7 +167,7 @@ class Check(unittest.TestCase):
         cls.addClassCleanup(q.tearDownClass)
         git = lambda *a: subprocess.run(["git", "-C", str(q.repo), "-c", "user.name=t", "-c", "user.email=t", *a], check=True, capture_output=True, text=True).stdout.strip()
         cls.git = staticmethod(git)
-        q.state.write_bytes(h.real_form(q.state.read_bytes()))
+        q.state.write_bytes(real_form(q.state.read_bytes()))
         cases = q.repo / "validation/metrics/small_set/cases.json"
         s = json.loads(cases.read_text())
         s["state"]["sha256"] = c.run.sha256(q.state)
