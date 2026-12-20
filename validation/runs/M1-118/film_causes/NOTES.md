@@ -22,9 +22,9 @@ This part was read after the judge had spoken and changes no word above ([look_c
 
 ![One layer of oil under the cylinder at 0.2, 0.3 and 0.4 s, spacing 1 mm, and the fastest particle in time at three spacings](slices_film.png)
 
-- **At 2 and 1 mm nothing seems to happen for 0.25 to 0.29 s,** then the fastest particle gains 9.76 to 9.78 m/s every second. That is free fall: nothing holds it any more.
+- **At 2 and 1 mm the film turns steadily with the wall for 0.25 to 0.29 s,** then the fastest particle gains 9.76 to 9.78 m/s every second. That is free fall: nothing holds it any more.
 - **At 1 mm a row of oil leaves under the cylinder,** over about 50 mm. What stays there is at most about 1.6 mm thick.
-- **Slow waves do not explain it alone.** The unevenness grows by 0.9 to 1.0 per second from 0.1 to 0.2 s, and by 5 to 9 per second from 0.2 to 0.3 s, when the oil is already leaving. This speaks against growth as in theory as the only cause. It is no proof: two states, one layer of ten.
+- **Waves are still very small when it lets go.** From 0.1 to 0.2 s the unevenness grows by 0.9 to 1.0 per second, about 0.6 of the theory (1.6), so the early growth fits it. But at 0.2 s it is only 3 to 4 % of the thickness, and RULES.md asks for a third at the break. From 0.2 to 0.3 s it grows by 5 to 9 per second, when the oil is already leaving. This speaks against growth as in theory as the only cause. It is no proof: two states, one layer of ten.
 
 **Not known:** which force lets the row go. **Next:** a desk study of what holds the outermost row (R26/A74), before another series on a card.
 

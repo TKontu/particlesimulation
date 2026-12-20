@@ -16,7 +16,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "metrics" / "small_set"))
+import film_causes
+
 HERE, RAW, G, R = Path(__file__).resolve().parent, Path(sys.argv[1]), 9.81, 0.08
 STARTS = {"080": 0.80, "079": 0.79, "081": 0.81}
 ROLLS = {"4 mm": "thin_none", "2 mm": "roll_2mm", "1 mm": "roll_1mm"}
@@ -36,15 +37,17 @@ def release(name):
             "first_12mm_off_s": c["film"]["thrown_off"]["first_time_s"], "samples_in_fall": int(fall.sum())}
 
 
-def growth(start):
+def growth(start, flow):
     runs = json.loads((RAW / "result.json").read_text())["runs"]
     u = {ms: runs[f"grow_{start}_{ms}ms"]["unevenness"] for ms in (100, 200, 300)}
-    return {"unevenness": u, "rate_100_200_per_s": math.log(u[200] / u[100]) / 0.1, "rate_200_300_per_s": math.log(u[300] / u[200]) / 0.1}
+    early, late = film_causes.growth_in_theory(flow, [0.1, 0.2])
+    return {"unevenness": u, "rate_100_200_per_s": math.log(u[200] / u[100]) / 0.1, "rate_100_200_in_theory_per_s": math.log(late / early) / 0.1,
+            "rate_200_300_per_s": math.log(u[300] / u[200]) / 0.1}
 
 
 out = {"note": "LLM-built, not expert-reviewed; read after the judge had spoken, changes no word of RULES.md",
        "release": {size: {str(q): release(f"{stem}_{s}") for s, q in STARTS.items()} for size, stem in ROLLS.items()},
-       "growth_1mm": {str(q): growth(s) for s, q in STARTS.items()}}
+       "growth_1mm": {str(q): growth(s, q) for s, q in STARTS.items()}}
 (HERE / "release.json").write_text(json.dumps(out, indent=1) + "\n")
 
 fig, axes = plt.subplots(1, 4, figsize=(15, 4.3), constrained_layout=True, gridspec_kw={"width_ratios": [1, 1, 1, 1.15]})
@@ -61,7 +64,7 @@ for (size, stem), colour in zip(ROLLS.items(), ("#b45309", "#0f766e", "#1d4ed8")
     ax.plot(t, v, color=colour, label=size)
     t0, v0 = out["release"][size]["0.8"]["lets_go_s"], out["release"][size]["0.8"]["steady_speed_m_s"]
     ax.plot([t0, t0 + 0.2], [v0, v0 + 0.2 * G], "k:", lw=1.2, label="free fall" if size == "4 mm" else None)
-ax.set(xlabel="time [s]", ylabel="fastest particle [m/s]", ylim=(0, 2.5), title="Steady, then free fall")
+ax.set(xlabel="time [s]", ylabel="fastest particle [m/s]", ylim=(0, 2.5), title="Steady, then falling")
 ax.legend(frameon=False)
 fig.savefig(HERE / "slices_film.png", dpi=130)
 print(json.dumps(out, indent=1))

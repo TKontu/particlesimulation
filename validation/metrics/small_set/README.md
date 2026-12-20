@@ -123,7 +123,7 @@ python3 validation/metrics/small_set/run.py judge OUT6
 - **A force near its limit "cannot be told":** mean and half range must lie on one side. A jet that is not level gives no figure at all; the reason names what was seen behind the plate.
 - **A missing or short state, a lost particle or an early stop never passes.** `fall_4mm` needs all 401 states, because its script follows which oil was ever at the surface.
 - **Judging `fall_4mm` takes 3 to 6 min on the host,** after the card is free.
-- **`jet_032` is entered as known** (force 1.599 of the exact one, first run). `fall_4mm` passed its first run, and before that with a reset every 35 steps at full strength; the locked scheme resets every 100 steps at 0.02, so a miss is possible.
+- **`jet_032` is entered as known** (force 1.599 of the exact one, first run). `fall_4mm` passed its first run with the locked scheme, which resets every 100 steps at 0.02; before that it had passed with a reset every 35 steps at full strength.
 - **Time of `fall_4mm`:** the recorded 27.6 min, on a shared card and with wall particles. If the first run takes more than 30 min, shorten nothing; raise the estimate, and `full` then needs two leases.
 
 **New in the case file of `dam_break`,** both absent in every other case:

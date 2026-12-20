@@ -367,6 +367,17 @@ class Folders(unittest.TestCase):
 
 
 class Set(Folders):
+    def test_the_list_of_known_failures_is_that_of_the_recorded_runs(self):
+        """No entry without a recorded miss, no miss without an entry, and a repeat of the recorded value is known and not worse."""
+        s, seen = run.load_set(), {("wall_read", "S_error"): 0.02364, ("wall_read", "distance_error_spacings"): 0.2311}       # M1-115, f16_read_accuracy
+        for group in ("file", "film", "jet_fall", "known"):
+            cases = json.loads((judges.ROOT / f"validation/runs/M1-118/{group}_cases_first_run/summary.json").read_text())["cases"]
+            seen.update({(n, c): v["value"] for n, case in cases.items() for c, v in case["checks"].items() if v["word"].startswith("fails")})
+        self.assertEqual({(k["case"], k["check"]) for k in s["known_failures"]}, set(seen))
+        self.assertEqual(len(s["known_failures"]), len(seen))
+        for (n, c), value in seen.items():
+            self.assertEqual(run.word(s["cases"][n]["checks"][c]["limit"], value, None, run.known_failure(s, n, c)), "fails, known", (n, c))
+
     def test_every_word(self):
         below, last = {"below": 1.0}, {"last": 1.2, "scatter": 0.1}
         for args, want in (((below, 0.9), "passes"), ((below, 1.0), "fails, new"), ((below, 1.1, 0.9), "fails, new"), ((below, 1.1, 1.2), "fails, new"),
