@@ -160,7 +160,7 @@ bash /work/particlesimulation/validation/metrics/small_set/queue_first_run.sh /w
 | part | estimate | measured | question | answer |
 | --- | ---: | ---: | --- | --- |
 | quick subset, twice | 11.8 min | 11.5 min | the first values; are two runs of one program the same byte for byte? | every figure with a limit passes but the two known misses of `wall_read`; the torque of `mixed_2mm` had no accepted value yet; the two runs are the same apart from two sums of the wall guard in `mixed_2mm` |
-| rounding drift | 4.3 min | 3.2 min | are the tolerances of the parity check wider than rounding alone? | **not for the splash torque** (2.35 %, [above 2 %](#rounding-drift)); yes for the other two |
+| rounding drift | 4.3 min | 3.2 min | are the tolerances of the parity check wider than rounding alone? | **not for the splash torque** (2.35 %, above the 2 % of that day; [5 % since](#rounding-drift)); yes for the other two |
 | speed, one program against itself | 26.8 min | 26.6 min | does the measurement give 1 within 2 %? | yes for `splash_4mm` (0.997), `mixed_2mm` (0.999) and `fresh_2mm` (1.000); `ring_2mm` was too noisy and is [no longer judged](#speed-and-parity) |
 | **together** | **43 min** | **41 min** | one lease of 60 min, ended by force after 75 min | |
 
@@ -211,14 +211,14 @@ The times of all other cases are still estimates. Before the lease the launcher 
 - **The speed of `ring_2mm` is reported, not judged** (planner decision, R26/A64; `speed_rule.not_judged` in `cases.json`). It reads the wall guard back on every step, so its wall time measures the host too: one program against itself differed by 4.5 and 7.9 % between repeats, the sums of its GPU stages by 1.9 and 1.5 %. The table shows both ratios. A ring run that stops, is missing or shared the card still prevents an answer. If the two programs mark different stages, the ratio of the sums means little.
 - **Stages** are those the record has, under their own names. Scene records of today's program have none.
 - **Byte for byte:** the records of `ring_2mm` and `splash_4mm` without times, memory, paths and revision, the hash of the last state, and every CSV.
-- **Within tolerance:** torque of `splash_4mm` and `mixed_2mm` within 2 %, put-back share within 0.1 points, and the limits of the cases.
+- **Within tolerance:** torque of `splash_4mm` within 5 % ([why](#rounding-drift)) and of `mixed_2mm` within 2 %, put-back share within 0.1 points, and the limits of the cases.
 
 ## Rounding drift
 
 `run.py drift` stores the same liquid in another order in memory (cell order, by the tool of the [order test](../../runs/M1-115/order_test/NOTES.md)). The sums then run in another order, and nothing but the rounding differs. The splash goes on from its first saved state (5 ms), the mixed case from 3.0 s. The ring is left out because its runs save no state. It is one draw per case, without a spread.
 
 - **First run:** the splash read a torque of 0.1413 instead of 0.1447 N m, 2.35 % apart and **outside the 2 %**. Its put-back share (0.0819 and 0.0843 %) and the torque of `mixed_2mm` (0.11936 N m both times) lie inside.
-- **So the tolerance of the splash must be set again, with the reason, before the first comparison.** One draw gives no spread. Eight more runs do, each from the particles in a random order. With the two that exist they make ten values.
+- **Set again on 2026-12-20: torque 5 %, put-back share 0.1 points as before.** Eight more runs, each from the particles in a random order, make ten values with the two above. The torque reads 0.1413 to 0.1447 N m, s = 1.18 %, and 3 x sqrt(2) x s = 5.00 %. The values form two groups, 0.1413-0.1414 (five runs) and 0.1445-0.1447 (five runs), with nothing between; why is not known. seen: [NOTES.md](../../runs/M1-118/drift_draws/NOTES.md).
 
 ```sh
 # host check, eight start states, one lease of 1 GB (estimate 60 min, ended by force after 100), judging after the lease
@@ -228,11 +228,11 @@ bash validation/metrics/small_set/queue_drift_draws.sh /work/particlesimulation-
 **The rule, fixed by the planner on 2026-12-20 before any of the eight runs:**
 
 - s is the sample standard deviation of the ten values: for the torque relative to their mean, for the put-back share in points.
-- Tolerance = 3 x sqrt(2) x s, because a comparison is the difference of two such runs. Rounded up to the next 0.5 % or 0.05 points, and never below today's 2 % and 0.1 points.
+- Tolerance = 3 x sqrt(2) x s, because a comparison is the difference of two such runs. Rounded up to the next 0.5 % or 0.05 points, and never below the 2 % and 0.1 points in force before.
 - Above 10 % the torque cannot serve as a parity figure. The script then says so and proposes no number.
-- The script only prints. The planner enters the numbers in `cases.json`, which still holds 2 % and 0.1 points.
+- The script only prints. The planner enters the numbers in `cases.json` (`parity.tolerance`, with `tolerance_source`).
 
-**What a wider tolerance can no longer see:** any change of the splash torque smaller than itself. At 8 %, for example, a new program that shifts the torque by 5 % would count as inside. What then still watches for such a shift: the drag of the ring against the exact solution, the torque of `mixed_2mm` within 2 %, the limits of the cases, and the byte-for-byte comparison where a step should change nothing. Ten values give s itself only to about a quarter.
+**What a wider tolerance can no longer see:** any change of the splash torque smaller than itself. A new program that shifts the torque by 4 % counts as inside. What then still watches for such a shift: the drag of the ring against the exact solution, the torque of `mixed_2mm` within 2 %, the limits of the cases, and the byte-for-byte comparison where a step should change nothing. Ten values give s itself only to about a quarter.
 
 **Why [drift_draws.py](drift_draws.py) stands apart from `run.py`:** there a run beside another process never passes, because its time is judged. Here no time is judged and no case passes, and sharing a card does not change what a run calculates. So these runs may share GPU 2 or 4. One stopped or missing run makes the answer "cannot be told".
 
