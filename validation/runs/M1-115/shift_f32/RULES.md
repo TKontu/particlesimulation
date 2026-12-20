@@ -9,7 +9,7 @@ LLM-built (R26/A78), not expert-reviewed. Written and committed before the scrip
 One program, built once from the head to check. **A:** the locked scheme. **B:** the same with `shift_single_precision`. On both sides:
 
 - `wcsph.wall_map_reach_test` is on, in every case;
-- the oil of the scenes is kept in cell order (`--reorder-every 1000`). The ring, the block in flight and the tank have no such control.
+- the oil of `mixed_2mm`, `fresh_2mm` and `splash_4mm` is kept in cell order (`--reorder-every 1000`), in the limit runs too. The program refuses that control for `rest_4mm`, the ring, the block in flight and the tank.
 
 There is no run of the parent program. With the option off, the machine code (PTX) of every kernel that was there before is the parent's, apart from label numbers; that is compared on the host, and no launch or allocation is added.
 
@@ -87,7 +87,15 @@ The launcher deletes an earlier result before it calls the judge, and passes a w
 
 Kept: the planner decides whether the option joins the locked scheme; then the double-precision form and the option go. Rejected: option and kernels are removed, the [host study](HOST_STUDY.md) stays. Saved states of the quick part and of `blob_flight` are kept in OUT for 2D slices.
 
+**Still to be known before "kept" is used:** the GPU tests and the runs are made at the head of this branch, not at its merge with later changes of `main`.
+
 **Not covered:** a long run; the option together with half-precision maps; the option on a card of another kind.
+
+## Changes
+
+2026-12-20, while the script was written, before any run on a card:
+
+1. `rest_4mm` runs without `--reorder-every`, on both sides. The first text asked for it in every scene; the program has that control only where there is a particle pool, and would have refused the run on the card. Nothing that is judged changed.
 
 ## Repeat
 
