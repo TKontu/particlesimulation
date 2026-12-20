@@ -106,13 +106,14 @@ fn only_the_rule(o: &Oil, u: &[[f64; 3]], off: &[f64], on: &[f64], tol: f64, wha
 
 struct Passes { rate: Vec<f64>, acceleration: Vec<f64>, load: Vec<f64> }
 
-/// The kernel source compiled for the host: the twelve passes in pairs without and with the option, double precision first.
-fn kernel_on_host(o: &Oil, g: [f64; 3]) -> Vec<(String, Passes)> {
-    static PROGRAM: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
-    let program = PROGRAM.get_or_init(|| {
-        let out = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("kernel_on_host_{}", std::process::id()));
+/// The kernel source compiled for the host: the twelve passes in pairs without and with the option, double precision first. fused: the compiler joins products and
+/// sums into one rounding where it can, as the card's compilers may.
+fn kernel_on_host(o: &Oil, g: [f64; 3], fused: bool) -> Vec<(String, Passes)> {
+    static PROGRAM: [std::sync::OnceLock<std::path::PathBuf>; 2] = [const { std::sync::OnceLock::new() }; 2];
+    let program = PROGRAM[fused as usize].get_or_init(|| {
+        let out = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("kernel_on_host_{fused}_{}", std::process::id()));
         let cxx = std::env::var("CXX").unwrap_or_else(|_| "g++".into());
-        let r = Command::new(&cxx).args(["-std=c++17", "-O1", "-o"]).arg(&out).arg(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/kernel_on_host.cpp")).output().expect("a C++ compiler (nvcc needs one too; CXX)");
+        let r = Command::new(&cxx).args(["-std=c++17", "-O1"]).args(if fused { &["-mfma", "-ffp-contract=fast"][..] } else { &[] }).arg("-o").arg(&out).arg(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/kernel_on_host.cpp")).output().expect("a C++ compiler (nvcc needs one too; CXX)");
         assert!(r.status.success(), "{}", String::from_utf8_lossy(&r.stderr));
         out
     });
@@ -136,7 +137,7 @@ fn kernel_on_host(o: &Oil, g: [f64; 3]) -> Vec<(String, Passes)> {
 fn host_kernel_source_follows_the_rule_in_every_pass_and_changes_nothing_else() {
     for walls in [false, true] {
         let o = oil(walls);
-        for pair in kernel_on_host(&o, G).chunks_exact(2) {
+        for pair in kernel_on_host(&o, G, false).chunks_exact(2) {
             let ((name, off), (_, on)) = (&pair[0], &pair[1]);
             only_the_rule(&o, &o.u, &off.rate, &on.rate, if name.contains("f64") { 1e-11 } else { 3e-6 }, name);
             let bits = |v: &[f64]| v.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
@@ -146,8 +147,8 @@ fn host_kernel_source_follows_the_rule_in_every_pass_and_changes_nothing_else() 
     }
 }
 
-/// Many pairs far from each other, at rest, without gravity, many of them with a sum within rounding of zero: both sides of a pair decide alike, so either both lose the
-/// evening-out or neither does, in both precisions. Without the option both are evened out, against each other.
+/// Many pairs far from each other, at rest, without gravity, many of them with a sum within rounding of zero: both sides of a pair decide alike and as the host rule, so
+/// either both lose the evening-out or neither does, in both precisions, also where products and sums are fused. Without the option both are evened out, against each other.
 #[test]
 fn host_kernel_source_decides_alike_on_both_sides_of_a_pair() {
     let n = 600;
@@ -162,18 +163,28 @@ fn host_kernel_source_decides_alike_on_both_sides_of_a_pair() {
         let (a, b) = if q % 2 == 0 { (p, sum - p) } else { (sum - p, p) };
         o.rho.extend([a, b].map(|p| eos_density(p, RHO0, C0)));
     }
-    for pair in kernel_on_host(&o, [0.0; 3]).chunks_exact(2) {
+    #[cfg(target_arch = "x86_64")]
+    let builds = if std::is_x86_feature_detected!("fma") { &[false, true][..] } else { &[false] };
+    #[cfg(not(target_arch = "x86_64"))]
+    let builds = &[false];
+    for &fused in builds { for pair in kernel_on_host(&o, [0.0; 3], fused).chunks_exact(2) {
         let ((name, off), (_, on)) = (&pair[0], &pair[1]);
         let mut kept = 0;
         for q in 0..n {
             let ([a, b], [c, d]) = ([off.rate[2 * q], off.rate[2 * q + 1]], [on.rate[2 * q], on.rate[2 * q + 1]]);
             assert!(a * b < 0.0, "{name}: pair {q} is evened out without the option: {a}, {b}");
-            assert!((c, d) == (0.0, 0.0) || (c, d) == (a, b), "{name}: pair {q}: {c}, {d} with the option, {a}, {b} without");
+            let suction = (o.rho[2 * q] - RHO0) + (o.rho[2 * q + 1] - RHO0) < 0.0;
+            assert!((c == 0.0, d == 0.0) == (suction, suction), "{name}, fused {fused}: pair {q}: {c}, {d} with the option, {a}, {b} without");
+            assert!(suction || fused || (c, d) == (a, b), "{name}: pair {q}: {c}, {d} with the option, {a}, {b} without");
             kept += (c == 0.0) as usize;
         }
-        assert!((n / 8..3 * n / 4).contains(&kept), "{name}: {kept} of {n}");                 // in single precision the smallest sums are zero: no suction
-    }
+        assert!((n / 4..3 * n / 4).contains(&kept), "{name}: {kept} of {n}");
+    } }
 }
+
+/// Printed for suction_evening.py (validation/runs/M1-118/suction_evening), which takes this program only together with the release program of the same revision.
+#[test]
+fn host_tells_its_revision() { println!("revision {}", particlesimulation::CODE_REVISION); }
 
 #[cfg(feature = "gpu")]
 mod gpu {

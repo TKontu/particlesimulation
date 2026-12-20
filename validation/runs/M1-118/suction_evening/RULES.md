@@ -88,6 +88,19 @@ word**; they are reported for each order.
   taken out again, or the planner names what else is to be tried.
 - One run each, except `tank_h40`. A kept option has passed these cases, not been shown harmless.
 
+## Changes
+
+**2026-12-20, after the review of PR #314 and before any run.** No limit, no case and no word above is changed.
+
+- **If the GPU tests of the option do not pass, no film run is made and the second lease is not taken:** the word is "cannot be told" whatever the runs say. Going on (`--go-on`) runs the tests again;
+  the log of the failed ones is kept as `gpu_tests.failed_<n>.log`.
+- **A record that cannot be read** is read as a run that stopped, and the run is made again when the series goes on. It is never harm.
+- **An error nobody foresaw is no word:** script and launcher end with 5, and the result of an earlier judge is taken away first.
+- **The option counts both ways:** a record made with the option is not taken for a run without it, nor the other way round.
+- **Program, tool and test program must tell the same revision,** also when they are handed over by hand.
+- The kernel decides on the two density differences instead of the two pressures. It is the same rule, since the pressure is the difference times the square of the sound speed; without a product in it
+  both sides of a pair decide alike also where the sum is within rounding of zero.
+
 ## The card
 
 - One RTX A2000 through `gq`, GPU 2 or 4. **No time is judged,** so other work on the card does no harm, and nothing here says what the option costs in speed.

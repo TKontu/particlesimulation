@@ -59,6 +59,8 @@ with tempfile.TemporaryDirectory() as d:                                        
 LEFT_OUT = first.LEFT_OUT
 TESTS = f"""#!{sys.executable}
 import os, sys
+if sys.argv[1] == "host_tells_its_revision":
+    print("\\nrunning 1 test\\nrevision " + os.environ.get("TESTS_REV", "{REV}") + "\\ntest host_tells_its_revision ... ok"); sys.exit()
 open(os.environ["RUN_LIST"], "a").write("gpu_tests\\n")
 bad = os.environ.get("TEST_FAILS")
 for n in {list(e.OWN_TESTS)!r}: print("test gpu::" + n + " ... " + ("FAILED" if n == bad else "ok"))
@@ -256,6 +258,89 @@ class RealRecords(unittest.TestCase):
                     self.assertAlmostEqual(q["values"]["force_over_momentum_flux"], 1.599, places=2)
 
 
+class Folder(unittest.TestCase):
+    """The commands left and judge on a folder with single runs in it, made by the stand-ins."""
+    stand_in = first.Launcher.stand_in
+
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.bin = self.tmp = pathlib.Path(t.name).resolve()
+        self.out = self.tmp / "out"
+        (self.out / "cases").mkdir(parents=True)
+        for n, case in e.cases().items():
+            (self.out / f"cases/{n}.json").write_text(json.dumps(case))
+        self.meta(mode=e.MODE, revision=REV, sha256={})
+        self.program, self.tool = self.stand_in("program", PROGRAM), self.stand_in("tool", first.TOOL)
+        (self.out / "gpu_tests.exit").write_text("0\n")
+        (self.out / "gpu_tests.log").write_text("".join(f"test gpu::{n} ... ok\n" for n in e.OWN_TESTS))
+
+    def meta(self, **q):
+        (self.out / "run.json").write_text(json.dumps(q))
+
+    def make(self, name, made_as=None):
+        """A run that ended by itself, also one that was made from the case file of another."""
+        d, case = self.out / name, self.out / f"cases/{made_as or name}.json"
+        d.mkdir()
+        cmd = [self.tool, case, d, e.TANKS[name][2]] if name in e.TANKS else [self.program, "run", case, "--out", d / "record.json"]
+        r = subprocess.run([*map(str, cmd)], env={**os.environ, "CUDA_VISIBLE_DEVICES": "2", "RUN_LIST": str(self.tmp / "ran"), "PYTHONDONTWRITEBYTECODE": "1"}, capture_output=True, text=True)
+        (d / "run.log").write_text(r.stdout + r.stderr)
+        (d / "end.txt").write_text(f"exit {r.returncode}\n")
+        return d / ("result.json" if name in e.TANKS else "record.json")
+
+    def call(self, *a):
+        return subprocess.run([sys.executable, str(HERE / "suction_evening.py"), *map(str, a)], env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}, capture_output=True, text=True, timeout=300)
+
+    def rows(self):
+        q = json.loads((self.out / "result.json").read_text())
+        return q["film_runs"] | q["harm_runs"]
+
+    def test_a_record_that_is_cut_short_is_no_whole_run_and_no_answer(self):
+        names = ("thin_080_with", "roll_1mm_080_with", "tank_h40_order_1_with", "splash_4mm_with")
+        records = [self.make(n) for n in names[:3]]
+        d = self.out / names[3]
+        d.mkdir()
+        (d / "run.log").write_text("error: max |u| = 3 m/s: sound speed assumption broken\n")      # as if the option had broken it: an unreadable record says nothing
+        (d / "leg.json").write_text(json.dumps({"exit": 1, "timed_out": False, "record_written": 1.0, "state": None, "card": "2", "loggers_ran": True}))
+        records.append(d / "record.json")
+        records[3].write_text("{}" + " " * 100)
+        self.assertEqual([n in self.call("left", self.out, part).stdout.split() for n, part in zip(names, ("film", "film", "harm"))], [False] * 3)
+        for p in records:
+            p.write_text(p.read_text()[:60])
+        records[1].write_text("[]")                                                           # whole JSON, but no record
+        for n, part in zip(names, ("film", "film", "harm", "harm")):
+            r = self.call("left", self.out, part)
+            self.assertEqual((r.returncode, n in r.stdout.split()), (0, True), (n, r.stderr))
+        r = self.call("judge", self.out)
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        for n in names:
+            self.assertEqual((self.rows()[n]["status"], "cannot be read" in self.rows()[n]["why"]), ("stopped", True), n)
+        (d / "leg.json").write_text("{")
+        self.assertIn(names[3], self.call("left", self.out, "harm").stdout.split())
+
+    def test_an_unexpected_error_is_no_word_and_leaves_no_old_one(self):
+        old = [self.out / "result.json", self.out / "table.md"]
+        for p in old:
+            p.write_text("the word of an earlier judge")
+        self.meta(mode=e.MODE)                                                                # no revision in it
+        self.assertEqual([self.call("judge", self.out).returncode, *(p.exists() for p in old)], [5, False, False])
+        self.assertEqual([self.call("left", self.out, "harm").returncode, self.call("judge", self.tmp / "none").returncode], [5, 2])
+        (self.out / "run.json").write_text("{")
+        self.assertEqual(self.call("judge", self.out).returncode, 5)
+        old[0].write_text("another series")
+        self.meta(mode="film causes")
+        self.assertEqual((self.call("judge", self.out).returncode, old[0].exists()), (2, True))      # its result is not ours to take away
+
+    def test_a_run_with_the_option_is_not_one_without_it(self):
+        pairs = (("thin_080_without", "thin_080_with"), ("thin_079_with", None), ("roll_2mm_080_with", "roll_2mm_080_without"), ("tank_h40_order_0_without", "tank_h40_order_0_with"),
+                 ("tank_h40_order_1_with", "tank_h40_order_1_without"), ("tank_h40_order_2_with", None), ("tank_h40_order_2_without", None))
+        for n, made_as in pairs:
+            self.make(n, made_as)
+        self.assertEqual(self.call("judge", self.out).returncode, 3)
+        self.assertEqual([self.rows()[n]["status"] for n, _ in pairs], ["refused" if other else "done" for _, other in pairs])
+        self.assertFalse(e.same_options({"cfl": 1}, {"cfl": 1, e.OPTION: True}) or e.same_options({"cfl": 1, e.OPTION: True}, {"cfl": 1}))
+
+
 class Launcher(unittest.TestCase):
     stand_in = first.Launcher.stand_in
 
@@ -282,6 +367,7 @@ time.sleep(600)
 import os, signal, subprocess, sys
 def note(text): open({str(self.log)!r}, "a").write(text + "\\n")
 note("lease " + " ".join(sys.argv[1:]))
+if os.environ.get("GQ_FAILS"): note("given back"); sys.exit(int(os.environ["GQ_FAILS"]))
 env = dict(os.environ)
 if any(a.startswith("gpu.a2000") for a in sys.argv) and not os.environ.get("NO_LEASE"): env.update(GQ_LEASE="t", CUDA_VISIBLE_DEVICES=os.environ.get("GQ_CARD", "2"))
 p = subprocess.Popen(sys.argv[sys.argv.index("--") + 1:], env=env)
@@ -346,9 +432,34 @@ sys.exit(rc)
         self.assertIn("part harm: nothing to run", r.stdout)
 
     @unittest.skipUnless(STATE.is_file(), f"the start state {STATE} is absent")
-    def test_signals_and_a_failed_gpu_test(self):
+    def test_a_failed_gpu_test_spends_no_more_of_the_card(self):
+        r = self.start(self.out, *self.made, TEST_FAILS=e.OWN_TESTS[1])
+        self.assertEqual((r.returncode, self.result()["word"], self.leases(), self.ran.read_text().split()), (3, "cannot be told", (1, 0, 1), ["gpu_tests"]), r.stdout + r.stderr)
+        self.assertIn(e.OWN_TESTS[1], self.result()["why"][0])
+        self.assertIn("part harm: nothing to run", r.stdout)
+        r = self.start("--go-on", self.out, TEST_FAILS=e.OWN_TESTS[0])                       # again, and still not
+        self.assertEqual((r.returncode, self.leases(), self.ran.read_text().split()), (3, (2, 0, 2), ["gpu_tests"] * 2), r.stdout + r.stderr)
+        r = self.start("--go-on", self.out, FACTOR="1.4")                                     # they pass now, and the film runs follow in the same lease
+        self.assertEqual((r.returncode, self.result()["word"], self.leases(), self.ran.read_text().split()), (1, "rejected", (3, 0, 3), ["gpu_tests"] * 3 + e.RUNS["film"]), r.stdout + r.stderr)
+        for k, n in ((1, 1), (2, 0)):                                                         # what failed is kept
+            self.assertIn(e.OWN_TESTS[n] + " ... FAILED", (self.out / f"gpu_tests.failed_{k}.log").read_text())
+
+    @unittest.skipUnless(STATE.is_file(), f"the start state {STATE} is absent")
+    def test_a_step_that_fails_gives_no_word(self):
+        for code, shown in ((1, 5), (3, 5), (124, 124)):                                      # 1 and 3 are words; a lease or a build has none to say
+            self.out = self.tmp / f"out{code}"
+            r = self.start(self.out, *self.made, GQ_FAILS=str(code))
+            self.assertEqual((r.returncode, self.result()["word"]), (shown, "cannot be told"), r.stdout + r.stderr)
+            self.assertEqual(self.start(self.tmp / "built", GQ_FAILS=str(code)).returncode, shown)
+        meta = json.loads((self.out / "run.json").read_text())
+        (self.out / "run.json").write_text(json.dumps({k: v for k, v in meta.items() if k != "revision"}))
+        r = self.start("--go-on", self.out)
+        self.assertEqual(r.returncode, 5, r.stdout + r.stderr)
+
+    @unittest.skipUnless(STATE.is_file(), f"the start state {STATE} is absent")
+    def test_signals(self):
         with open(self.tmp / "launcher.log", "w") as log:
-            p = subprocess.Popen(["bash", str(LAUNCHER), str(self.out), *map(str, self.made)], env=self.env(HANGS="roll_2mm_079_with", TEST_FAILS=e.OWN_TESTS[1]), stdout=log, stderr=log)
+            p = subprocess.Popen(["bash", str(LAUNCHER), str(self.out), *map(str, self.made)], env=self.env(HANGS="roll_2mm_079_with"), stdout=log, stderr=log)
             while "roll_2mm_079_with" not in self.ran.read_text() and p.poll() is None:
                 time.sleep(0.05)
             r = self.start("--go-on", self.out)                                               # while the first still works: no second run beside it
@@ -357,10 +468,9 @@ sys.exit(rc)
             self.assertEqual(p.wait(60), 143)
         self.assertEqual(self.leases(), (2, 0, 2))
         self.assertFalse((self.out / "roll_2mm_079_with/end.txt").exists())
-        r = self.start("--go-on", self.out, FACTOR="1.2")                                     # the film says no, and still the failed test stands first
+        r = self.start("--go-on", self.out, FACTOR="1.2")
         ran = self.ran.read_text().split()
-        self.assertEqual((r.returncode, self.result()["word"], ran.count("gpu_tests"), ran.count("thin_080_with"), ran.count("roll_2mm_079_with")), (3, "cannot be told", 1, 1, 2), r.stdout + r.stderr)
-        self.assertIn(e.OWN_TESTS[1], self.result()["why"][0])
+        self.assertEqual((r.returncode, self.result()["word"], ran.count("gpu_tests"), ran.count("thin_080_with"), ran.count("roll_2mm_079_with")), (1, "rejected", 1, 1, 2), r.stdout + r.stderr)
 
     @unittest.skipUnless(STATE.is_file(), f"the start state {STATE} is absent")
     def test_refusals(self):
@@ -370,7 +480,7 @@ sys.exit(rc)
         calls = ((), ("--go-on", self.out), ("--go-on", self.out, *self.made), ("--go-on", other), (other, *self.made), (self.out, self.made[0]), (e.run.ROOT / "out_of_place", *self.made), (self.out, self.tmp / "none", *self.made[1:]))
         self.assertEqual([self.start(*a).returncode for a in calls], [2, 2, 2, 2, 2, 2, 2, 4])
         self.assertEqual((self.start(self.out, GIT_SAYS=" M x").returncode, self.start(self.out).returncode, self.out.exists()), (4, 101, False))      # local changes; a build that fails
-        for k, (more, why) in enumerate((({"REFUSES": "roll_1mm_081_with"}, "refuses roll_1mm_081_with"), ({"PROGRAM_REV": "b" * 40}, "different revisions"))):
+        for k, (more, why) in enumerate((({"REFUSES": "roll_1mm_081_with"}, "refuses roll_1mm_081_with"), ({"PROGRAM_REV": "b" * 40}, "different revisions"), ({"TESTS_REV": "b" * 40}, "different revisions"), ({"TESTS_REV": "?"}, "does not tell its revision"))):
             r = self.start(self.tmp / f"bad{k}", *self.made, **more)
             self.assertEqual((r.returncode, why in r.stderr, self.leases()[:2]), (4, True, (0, 0)), r.stdout + r.stderr)
         for k, (more, why) in enumerate((({"NO_LEASE": "1"}, "no gq lease"), ({"GQ_CARD": "0"}, "only GPU 2 or 4"))):

@@ -2,15 +2,28 @@
 """Does the film hold, and does anything break, without the evening-out of density under suction (M1-118)? LLM-built (R26/A76), not expert-reviewed.
 
   suction_evening.py prepare PROGRAM TOOL TESTS OUT [--dry-run]   no card: case files and start state; the program and the tool read each of them
-  suction_evening.py left OUT film|harm                           the runs of a part that are still to be made, one per line
+  suction_evening.py left OUT film|harm                           what is still to be made of a part, one per line: runs, and gpu_tests while they have not passed
   suction_evening.py runs OUT film|harm [--dry-run]               in a gq lease on GPU 2 or 4: those runs, one after the other; whole runs are kept
   suction_evening.py judge OUT                                    no card: the word by RULES.md; OUT/result.json and OUT/table.md
   suction_evening.py limit film|harm                              seconds after which a part is ended: the time limits of its runs and some room
 queue_suction_evening.sh calls them in turn. PROGRAM: the release program. TOOL: that of still_water/watch. TESTS: the test program tests/suction_evening.rs
-with the feature gpu. All three from one commit.
+with the feature gpu. All three from one commit; each tells its revision.
 
-Exit: 0 kept; 1 rejected; 3 cannot be told; 2 wrong call or OUT exists; 4 wrong program, case or state; 7 no lease, wrong card, or OUT is in use."""
-import argparse, copy, fcntl, json, os, pathlib, re, shutil, signal, statistics, struct, subprocess, sys, tempfile
+Exit: 0 kept; 1 rejected; 3 cannot be told; 2 wrong call or OUT exists; 4 wrong program, case or state; 5 an unexpected error, no word; 7 no lease, wrong card, or
+OUT is in use."""
+import argparse, copy, fcntl, json, os, pathlib, re, shutil, signal, statistics, struct, subprocess, sys, tempfile, traceback
+
+
+def unexpected(*error):
+    """Python ends with 1 after an error nobody caught, and 1 is the word "rejected" here."""
+    traceback.print_exception(*error)
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(5)
+
+
+if __name__ == "__main__":
+    sys.excepthook = unexpected                                                              # before the imports below, which can fail too
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "film_sound_speed"), str(HERE.parents[1] / "M1-115/order_test")]
@@ -27,8 +40,10 @@ JUDGED = ("roll_2mm", "roll_1mm")
 REPEAT_FLOW, ORDERS = 0.80, (0, 1, 2)
 SET_CASES, TANK = ("splash_4mm", "mixed_2mm", "jet_032"), series2.STILL
 OWN_TESTS = ("gpu_only_the_density_rate_changes_and_by_the_host_rule", "gpu_the_pass_after_the_kick_has_the_rule", "gpu_scene_with_the_locked_scheme_runs_with_it")
-TESTS_LIMIT_S = 900
+GPU_TESTS = "gpu_tests"                                                                      # in the list of left()
+TESTS_LIMIT_S, TELLS_REVISION = 900, "host_tells_its_revision"
 BROKE = ("sound speed assumption broken", "became non-finite")                               # what the program says when it stops a run itself
+UNREADABLE = (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError)           # what a record that is cut short or is none raises when it is read
 WORD_CODE = {"kept": 0, "rejected": 1, "cannot be told": 3}
 
 
@@ -114,12 +129,21 @@ def digests(out):
     return {n: run.sha256(out / n) for n in ("program", "tool", "tests", "state_with.bin", *(f"cases/{n}.json" for p in PARTS for n in RUNS[p]))}
 
 
+def tests_revision(tests):
+    """The revision the test program was built from. The test that says it needs no card."""
+    r = subprocess.run([str(tests), TELLS_REVISION, "--exact", "--nocapture"], env={**os.environ, "CUDA_VISIBLE_DEVICES": ""}, capture_output=True, text=True, timeout=300)
+    said = re.search(r"(?m)\brevision (unknown|[0-9a-f]{40}(?:-dirty)?)$", r.stdout)
+    need(r.returncode == 0 and said, 4, f"{tests} does not tell its revision: {(r.stdout + r.stderr).strip()[-400:]}")
+    return said[1]
+
+
 def prepare(program, tool, tests, out, dry):
     s, made = run.load_set(), cases()
     state = pathlib.Path(s["state"]["path"])
     if dry:
         for p, n in ((program, "program"), (tool, "tool"), (tests, "tests")):
             print("cp", p, out / n)
+        print("CUDA_VISIBLE_DEVICES=", out / "tests", TELLS_REVISION, "--exact --nocapture")
         print(f"# {out / 'state_with.bin'}: {state} with wcsph.{OPTION} = true in its case")
         for name in made:
             print(*([out / "tool", out / f"cases/{name}.json", "--check"] if name in TANKS else ["CUDA_VISIBLE_DEVICES=", out / "program", "run", out / f"cases/{name}.json"]))
@@ -138,7 +162,8 @@ def prepare(program, tool, tests, out, dry):
     revisions = {series2.accepted(out / "program", out / "tool", n, out / f"cases/{n}.json") for n in (*FILM, *TANKS)} - {None}
     for side in SIDES:                                                                       # reads the cases, counts the particles of the scenes, tells the revision
         revisions.add(run.identify(out / "program", {c: out / f"cases/{c}_{side}.json" for c in SET_CASES}, s))
-    need(len(revisions) == 1, 4, f"program and tool were built from different revisions: {sorted(revisions)}")
+    revisions.add(tests_revision(out / "tests"))
+    need(len(revisions) == 1, 4, f"program, tool and tests were built from different revisions: {sorted(revisions)}")
     (revision,) = revisions
     need(revision != "unknown" and not revision.endswith("-dirty"), 4, f"the programs were built from {revision}: uncommitted changes or no revision")
     for name in (n for n in LEGS if start_state(s, out, n)):                                 # without a card the program gets as far as asking for one
@@ -167,15 +192,17 @@ def whole(out, name):
     if name not in LEGS:
         return series2.whole(out, name)
     d = out / name
-    leg = json.loads((d / "leg.json").read_text()) if (d / "leg.json").exists() else {"timed_out": True}
+    leg = json.loads((d / "leg.json").read_text()) if (d / "leg.json").exists() else {"timed_out": True}      # left() has read it before
     return not leg["timed_out"] and leg["exit"] >= 0 and ((d / "record.json").exists() or any(b in log_of(d) for b in BROKE))
 
 
 def left(out, part):
-    meta = opened(out)
-    if part == "harm" and answer_film(film_rows(out, meta["revision"]), recorded())["word"] == "does not":
+    meta, tested = opened(out), tests_passed(out)[0]
+    if part == "harm" and (not tested or answer_film(film_rows(out, meta["revision"]), recorded())["word"] == "does not"):
         return []                                                                            # it could not change the word (RULES.md)
-    return [n for n in RUNS[part] if not whole(out, n)]
+    s = run.load_set()
+    unread = lambda n: (read_leg(s, out, n, meta["revision"], False) if n in LEGS else read_tank(out, n, meta["revision"]) if n in TANKS else read_film(out, n, meta["revision"])).get("unreadable")
+    return [GPU_TESTS] * (part == "film" and not tested) + [n for n in RUNS[part] if unread(n) or not whole(out, n)]
 
 
 def make_leg(s, out, name):
@@ -187,9 +214,12 @@ def make_leg(s, out, name):
 
 
 def gpu_tests(out):
-    """The GPU tests of the option, once. The exit code is written only when they ended by themselves."""
-    if (out / "gpu_tests.exit").exists():
+    """The GPU tests of the option, until they have passed once. What did not pass is kept under another name. The exit code is written only when they ended by themselves."""
+    if tests_passed(out)[0]:
         return
+    if (out / "gpu_tests.log").exists():
+        (out / "gpu_tests.log").rename(next(p for k in range(1, 1000) if not (p := out / f"gpu_tests.failed_{k}.log").exists()))
+    (out / "gpu_tests.exit").unlink(missing_ok=True)
     with open(out / "gpu_tests.log", "w") as log:
         p = subprocess.Popen(tests_command(out), stdout=log, stderr=subprocess.STDOUT, env={**os.environ, "CUDA_DEVICE_ORDER": "PCI_BUS_ID"})
         try:
@@ -223,6 +253,9 @@ def runs(out, part, dry):
         need(meta["sha256"] == digests(out), 4, "program, case or state changed since prepare")      # the lease may come hours later
         if part == "film":
             gpu_tests(out)
+            if not (said := tests_passed(out))[0]:                                           # no run could change the word (RULES.md)
+                print(f"no film run is made. {said[1]}", flush=True)
+                return 0
         todo = left(out, part)
         print(f"{part}: {len(todo)} of {len(RUNS[part])} runs to make", flush=True)
         for n in todo:
@@ -239,8 +272,26 @@ def recorded():
     return {(k, f): rows[f"{old.get(k, k)}_{film_causes.start(f)}"]["first_thrown_off_s"] for k in KINDS for f in film_causes.FLOWS}
 
 
+def read_record(out, name, read):
+    """Status, reason and figures of a film or tank run by `read`. A record that cannot be read is no answer, and left() has the run made again. The option counts both
+    ways: the readers of the earlier series do not look at settings of a record that were not asked for."""
+    p = series2.record(out, name)
+    try:
+        if (out / name / "end.txt").exists() and p.exists():
+            asked, shown = options(json.loads((out / f"cases/{name}.json").read_text())), json.loads(p.read_text())["case"]["wcsph"]
+            if shown.get(OPTION, False) != asked.get(OPTION, False):
+                return {"status": "refused", "why": f"{OPTION} is {shown.get(OPTION, False)} in the record: not the run that was asked for"}
+        return read()
+    except UNREADABLE as e:
+        return {"status": "stopped", "why": f"the record cannot be read: {type(e).__name__} {e}", "unreadable": True}
+
+
+def read_film(out, name, revision):
+    return read_record(out, name, lambda: film_sound_speed.read(out, name, revision))
+
+
 def film_rows(out, revision):
-    return {n: film_sound_speed.read(out, n, revision) for n in FILM}
+    return {n: read_film(out, n, revision) for n in FILM}
 
 
 def answer_film(rows, old):
@@ -275,14 +326,21 @@ def same_options(asked, shown):
     return all(shown.get(k, still_water.LEFT_OUT.get(k, missing)) == v for k, v in asked.items() if k != "end_time_s") and shown.get(OPTION, False) == asked.get(OPTION, False)
 
 
-def read_leg(s, out, name, revision):
-    """Status, reason and values of a run of the small set."""
+def read_leg(s, out, name, revision, judged=True):
+    """Status, reason and values of a run of the small set. judged=False: without the values, which take long."""
     c, d = LEGS[name][0], out / name
-    leg = run.read_leg(s, c, d)
-    q = {"status": leg["status"], "why": leg["why"], "values": {}, "alone": leg.get("alone")}
-    if leg["status"] == "done":
-        if leg["revision"] != revision or not same_options(options(json.loads((out / f"cases/{name}.json").read_text())), leg["record"]["case"]["wcsph"]):
-            return {**q, "status": "refused", "why": f"program {leg['revision']}, or another case: not the run that was asked for"}
+    q = {"values": {}, "broke": False}
+    try:
+        leg = run.read_leg(s, c, d)
+        same = leg["status"] != "done" or leg["revision"] == revision and same_options(options(json.loads((out / f"cases/{name}.json").read_text())), leg["record"]["case"]["wcsph"])
+    except UNREADABLE as e:
+        return {**q, "status": "stopped", "why": f"the record cannot be read: {type(e).__name__} {e}", "unreadable": True}
+    q |= {"status": leg["status"], "why": leg["why"], "alone": leg.get("alone")}
+    if leg["why"].startswith("the record cannot be read"):                                   # as run.read_leg says it
+        return {**q, "unreadable": True}
+    if not same:
+        return {**q, "status": "refused", "why": f"program {leg['revision']}, or another case: not the run that was asked for"}
+    if leg["status"] == "done" and judged:
         try:
             q["values"] = run.figures(s, c, d, leg)
         except (OSError, ValueError, KeyError, TypeError, IndexError) as e:
@@ -292,9 +350,10 @@ def read_leg(s, out, name, revision):
 
 
 def read_tank(out, name, revision):
-    q = still_water.read_run(out, name, revision, TANKS[name][2])
+    q = read_record(out, name, lambda: still_water.read_run(out, name, revision, TANKS[name][2]))
     v = {} if q["status"] != "done" else {"worst_pressure_error_pct": q["worst_pressure_error_pct"], "none_lost": q["inside_tank"] == 16000, "fastest_mm_s": q["at_end_mm_s"], "mean_after_1_s_mm_s": q["mean_mm_s"]}
-    return {"status": q["status"], "why": q["why"], "values": v, "broke": q["status"] == "stopped" and any(b in q["why"] + log_of(out / name) for b in BROKE)}
+    lost = q.get("unreadable", False)
+    return {"status": q["status"], "why": q["why"], "values": v, "unreadable": lost, "broke": not lost and q["status"] == "stopped" and any(b in q["why"] + log_of(out / name) for b in BROKE)}
 
 
 def says(limit, without, with_, accepted=None):
@@ -357,14 +416,17 @@ def pictures(out, film):
 
 
 def judge(out):
-    meta, s, old = opened(out), run.load_set(), recorded()
+    meta = opened(out)
+    for n in ("result.json", "table.md"):                                                    # a judge that fails leaves no word of an earlier one
+        (out / n).unlink(missing_ok=True)
+    s, old = run.load_set(), recorded()
     film = film_rows(out, meta["revision"])
     rows = {n: read_leg(s, out, n, meta["revision"]) for n in LEGS} | {n: read_tank(out, n, meta["revision"]) for n in TANKS}
     tests, a, harm = tests_passed(out), answer_film(film, old), answer_harm(s, rows, run.accepted_record())
     said, why = word(tests, a, harm)
     sums = {n: run.sha256(p) for n in (*LEGS, *TANKS) if (p := out / n / ("record.json" if n in LEGS else "result.json")).exists()}
-    (out / "result.json").write_text(json.dumps({"note": run.NOTE, **meta, "word": said, "why": why, "gpu_tests": tests[1], "film": a, "recorded_s": {f"{k}_{film_causes.start(f)}": t for (k, f), t in old.items()},
-                                                 "film_runs": film, "harm": harm, "harm_runs": rows, "record_sha256": sums, "pictures": pictures(out, film)}, indent=1) + "\n")
+    result = json.dumps({"note": run.NOTE, **meta, "word": said, "why": why, "gpu_tests": tests[1], "film": a, "recorded_s": {f"{k}_{film_causes.start(f)}": t for (k, f), t in old.items()},
+                                                 "film_runs": film, "harm": harm, "harm_runs": rows, "record_sha256": sums, "pictures": pictures(out, film)}, indent=1) + "\n"
     seen = lambda q: f"**{q['status']}**: {q['why']}" if q["status"] != "done" else f"not by {q['end_s']:.2f} s" if q["first_thrown_off_s"] is None else f"{q['first_thrown_off_s']:.3f} s"
     ratio = lambda n: "-" if n not in a["ratios"] else "not by the end" if a["ratios"][n] is None else f"{a['ratios'][n]:.2f}"
     lost = [f"- `{n}`: {q['status']}: {q['why']}" for n, q in rows.items() if q["status"] != "done"]
@@ -380,6 +442,7 @@ def judge(out):
             run.table(["order", "fastest at the end, without", "with", "mean of the fastest after 1 s, without", "with"],
                       [[k, *(run.show(rows[tank_name(k, side)]["values"].get(v)) for v in ("fastest_mm_s", "mean_after_1_s_mm_s") for side in SIDES)] for k in ORDERS])]
     (out / "table.md").write_text("\n".join(text))
+    (out / "result.json").write_text(result)
     print("\n".join(text))
     return WORD_CODE[said]
 

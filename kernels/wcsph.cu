@@ -311,8 +311,8 @@ __device__ __forceinline__ void wcsph_rates_impl(
             }
         }
         R dP = (pi - pj) + rbar * gdx;
-        // M1-118 (opt-in): both sides of a pair add the same two raw pressures, so they decide alike.
-        const bool keep = NO_EVENING && j < n_fluid && pi + pj < R(0);
+        // M1-118 (opt-in): p_i + p_j < 0, decided on the density differences, in double: the sum has no product that the compiler could fuse, so both sides decide alike.
+        const bool keep = NO_EVENING && j < n_fluid && (rho[i] - rho0) + (rho[j] - rho0) < 0.0;
         if (keep) dP = R(0);
         R ustar = PROFILE ? R(0.5) * (uL + uRd) : R(0.5) * (uL + uRd) + R(0.5) * dP / (rbar * c0);
         dr += R(2) * ri * Vj * (uL - ustar) * (-dw);

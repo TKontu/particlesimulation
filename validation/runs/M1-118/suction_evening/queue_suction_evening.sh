@@ -8,9 +8,11 @@
 #
 # PROGRAM, TOOL, TESTS: the release program, the tool of still_water/watch and the test program tests/suction_evening.rs with the feature gpu, from one
 # commit. Without them all three are built from this checkout, before the first lease. --dry-run prints the commands and writes nothing. The second lease
-# is left out when the film already says no. Whatever was run is judged, also after a stop.
+# is left out when the film already says no. If the GPU tests do not pass, no film run is made and no second lease is taken; --go-on runs them again.
+# Whatever was run is judged, also after a stop.
 # Exit: 0 kept, 1 rejected, 3 cannot be told (OUT/table.md), 2 wrong call or OUT exists, 4 wrong program, case or state, 7 wrong card, no lease or OUT
-# in use, otherwise the code of the step that failed (124 or 137: ended by the time limit of a part).
+# in use, 5 an unexpected error, or a step that failed with 1 or 3, which are words only when the judge says them, otherwise the code of the step that
+# failed (124 or 137: ended by the time limit of a part).
 set -u
 SELF=$(readlink -f "${BASH_SOURCE[0]}")
 HERE=$(dirname "$SELF")
@@ -42,7 +44,8 @@ do_() {
   KID=
   return $rc
 }
-step() { do_ "$@"; local rc=$?; [ $rc -eq 0 ] || { say "STOP: exit $rc from: $*" >&2; exit $rc; }; }
+no_word() { case $1 in 1|3) echo 5 ;; *) echo "$1" ;; esac; }   # the exit code for a failed step
+step() { do_ "$@"; local rc=$?; [ $rc -eq 0 ] || { say "STOP: exit $rc from: $*" >&2; exit "$(no_word $rc)"; }; }
 
 build() {
   local made
@@ -95,8 +98,7 @@ part() {  # part NAME COMMAND...: one lease, if anything of it is left
     return 0
   fi
   [ $RAN -eq 0 ] || return 0
-  todo=$("${PY[@]}" left "$OUT" "$name") || exit $?
-  [ $name = film ] && [ ! -e "$OUT/gpu_tests.exit" ] && todo="gpu_tests $todo"
+  todo=$("${PY[@]}" left "$OUT" "$name") || exit "$(no_word $?)"
   [ -n "$todo" ] || { say "part $name: nothing to run"; return 0; }
   say "part $name: queueing for an RTX A2000; log: $OUT/card_$name.log"
   do_ "$@" >> "$OUT/card_$name.log" 2>&1; RAN=$?
@@ -107,5 +109,5 @@ part harm "${HARM[@]}"
 [ $DRY = 0 ] || echo "# on the host, after the leases"
 do_ "${PY[@]}" judge "$OUT"; RC=$?
 [ $DRY = 1 ] || say "done, answer $RC; table: $OUT/table.md"
-[ $RAN -eq 0 ] || exit $RAN
+[ $RAN -eq 0 ] || exit "$(no_word $RAN)"
 exit $RC

@@ -279,8 +279,8 @@ pub struct WcsphParams {
     /// No evening-out of density between two liquid particles under suction (M1-118, decision 0033): if p_i + p_j < 0, the density rate of the pair has neither the
     /// pressure jump nor the density diffusion; the motion term stays ([`liquid_pair_density_rate`], kernels `ps_wcsph_*_no_evening`). The outermost row of a hanging
     /// film is held by its own suction alone, and these two terms remove it (validation/runs/M1-118/film_release). Forces, wall terms and reset stay as they are. The
-    /// rule reads the raw pressures, also beside a pressure floor. It changes numbers, so it is part of the case a saved state belongs to. Refused with
-    /// `scheme_profile` and `tension_control`. Default off keeps every earlier case unchanged. Production callers: [`Solver::from_particles_with_maps`] (choice of the
+    /// rule reads the raw pressures, also beside a pressure floor, by their density differences rho - rho0, so that both sides of a pair decide alike. It changes
+    /// numbers, so it is part of the case a saved state belongs to. Refused with `scheme_profile` and `tension_control`. Default off keeps every earlier case unchanged. Production callers: [`Solver::from_particles_with_maps`] (choice of the
     /// kernels), [`validate_run_controls`]. Remove the option and its kernels, or make it the only form, when validation/runs/M1-118/suction_evening has said rejected or
     /// kept and, if kept, the whole small set has judged it.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -854,7 +854,7 @@ pub fn wall_pair_density_rate(rho_i: f64, u_i: [f64; 3], u_w: [f64; 3], r_ij: [f
 
 /// Density rate liquid particle i gains from one liquid neighbour j (host oracle of `ps_wcsph_rates` and `ps_wcsph_density_rate`; for tests, no production caller):
 /// 2 rho_i V_j (u_L - u*)(-dW/dr) with u* = (u_L + u_R)/2 + dP/(2 rho_bar c0) and dP = p_i - p_j + rho_bar g.r_ij, and the density diffusion. With
-/// [`WcsphParams::no_evening_under_suction`] dP and the diffusion are left out where p_i + p_j < 0. `rho`, `u`: of i and j; `r_ij` = r_j - r_i.
+/// [`WcsphParams::no_evening_under_suction`] dP and the diffusion are left out where p_i + p_j < 0, decided on rho - rho0 as in the kernel. `rho`, `u`: of i and j; `r_ij` = r_j - r_i.
 pub fn liquid_pair_density_rate(prm: &WcsphParams, d: &Derived, rho0: f64, g: [f64; 3], rho: [f64; 2], u: [[f64; 3]; 2], r_ij: [f64; 3]) -> f64 {
     let dot = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     let (r, c0, bar) = (dot(r_ij, r_ij).sqrt(), d.c0_m_s, 0.5 * (rho[0] + rho[1]));
@@ -862,7 +862,7 @@ pub fn liquid_pair_density_rate(prm: &WcsphParams, d: &Derived, rho0: f64, g: [f
     let [p, q] = rho.map(|v| eos_pressure(v, rho0, c0));
     let weight = -wendland_dw(r, d.h_m) * d.particle_mass_kg / rho[1];
     let motion = rho[0] * dot(std::array::from_fn(|k| u[0][k] - u[1][k]), r_ij) / r;
-    if prm.no_evening_under_suction && p + q < 0.0 { return weight * motion; }
+    if prm.no_evening_under_suction && (rho[0] - rho0) + (rho[1] - rho0) < 0.0 { return weight * motion; }
     let jump = rho[0] / (bar * c0) * (p - q + bar * dot(g, r_ij));
     let diffusion = 2.0 * prm.density_diffusion_delta * d.h_m * c0 * (rho[1] - rho[0] - rho0 * dot(g, r_ij) / (c0 * c0)) / r;
     weight * (motion - jump + diffusion)
