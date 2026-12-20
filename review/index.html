@@ -87,6 +87,26 @@
       <p><strong>Next check:</strong> storing the wall maps in half the memory (PR #292), on the card now. After that the particle shift, which takes 54&nbsp;% of the time.</p>
       <p>LLM-built, not expert-reviewed. Records: <a href="https://github.com/TKontu/particlesimulation/blob/5009162c0e958e0e9bdca1dc14e23873611861ea/validation/runs/M1-115/reach_test_result/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/5009162c0e958e0e9bdca1dc14e23873611861ea/validation/runs/M1-115/reach_test_result/summary.json">figures</a>.</p>
     </article>
+    <article id="r26-half-map-kept">
+      <small><time datetime="2026-12-20">20 Dec 2026</time> · Wall maps in half precision (M1-115 step 4, R26/A65, PR #292), program <code>84c0abb</code>, one RTX A2000 · <a href="#r26-half-map-kept">Entry link</a></small>
+      <h2>The wall maps now fit in <strong>half the memory, at the same speed and with the same answers</strong></h2>
+      <p>What changed since <a href="#r26-m1-115-half-map-and-order-test">the check on the host</a>: the option has run on the card and is kept by the rules fixed beforehand.</p>
+      <table class="gate-table">
+        <thead>
+          <tr><th></th><th>Before</th><th>With the option</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Peak memory, 1.5&nbsp;mm case</td><td>2754&nbsp;MiB</td><td><strong>1730&nbsp;MiB</strong></td></tr>
+          <tr><td>Peak memory, 2&nbsp;mm case</td><td>1218&nbsp;MiB</td><td><strong>770&nbsp;MiB</strong></td></tr>
+          <tr><td>Speed on mixed oil, without sorting</td><td>1.208 million/s</td><td>1.215 million/s</td></tr>
+          <tr><td>Checks that fail because of it</td><td></td><td class="badge-pass">none</td></tr>
+        </tbody>
+      </table>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/4700f0c1c2d6c107b63c3e0f1e0a484fbf0f5429/validation/runs/M1-115/half_map_result/slices_oil.png" alt="Two 2D slices of the oil around the turning disk in the housing, coloured by speed, after the same 2000 steps: left with wall maps in single precision, right in half precision; no difference to be seen" style="max-width:100%;width:920px">
+      <p><strong>What it is good for:</strong> finer particles on the same card. It does not make a run cheaper, so the cost of a simulated second stays where <a href="#r26-reach-test-kept">the reach test</a> left it.</p>
+      <p><strong>Next check:</strong> one run of the full set of small cases with sorting, the reach test and half maps together. After that the particle shift, which takes more than half of the time.</p>
+      <p>LLM-built, not expert-reviewed. Records: <a href="https://github.com/TKontu/particlesimulation/blob/4700f0c1c2d6c107b63c3e0f1e0a484fbf0f5429/validation/runs/M1-115/half_map_result/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/4700f0c1c2d6c107b63c3e0f1e0a484fbf0f5429/validation/runs/M1-115/half_map_result/table.md">all figures</a>.</p>
+    </article>
     <article id="r26-film-sound-speed">
       <small><time datetime="2026-12-20">20 Dec 2026</time> · Film at two sound speeds (M1-118, R26/A75, PR #311), program <code>3dba429</code>, six short runs, one shared RTX A2000 · <a href="#r26-film-sound-speed">Entry link</a></small>
       <h2>Test passed: the film lets go <strong>because the solver smooths away the suction that holds it</strong></h2>
