@@ -2,7 +2,7 @@
 """Host tests of the series central_set (M1-118): case files, the words of RULES.md, and the launcher from call to word with stand-ins for gq, card and
 program. MADE-UP records. The test named FinishedProgram asks the real program, without a card, and is skipped where the data folder is absent.
 LLM-built (R26/A79), not expert-reviewed. usage: python3 test_central_set.py"""
-import contextlib, copy, errno, io, json, math, os, pathlib, shutil, signal, subprocess, sys, tempfile, time, unittest, unittest.mock
+import contextlib, copy, errno, io, json, math, os, pathlib, shutil, signal, struct, subprocess, sys, tempfile, time, unittest, unittest.mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[2] / "metrics/small_set")]
@@ -573,6 +573,20 @@ class Launcher(Stage):
         self.assertEqual((r.returncode, ran()[3:]), (0, ["two_rollers_with", "blob_flight_with", "rest_edges_4mm_without", "rest_edges_4mm_without_1", "rest_edges_4mm_without_2", "rest_edges_4mm_without_3", "splash_4mm_with_2"]), r.stdout + r.stderr)
         self.assertTrue((out / "two_rollers_with.not_whole_1/run.log").exists())
 
+    def test_orders_that_could_not_start_are_made_later(self):
+        """As in run1: the other 30 runs are whole, the six orders of the box at rest were never made. Going on makes these six and touches no other."""
+        out, orders = self.copy("no_orders"), [f"rest_edges_4mm_{w}_{k}" for k in (1, 2, 3) for w in ("without", "with")]
+        for n in orders:
+            shutil.rmtree(out / n)
+            for p in (out / "start").glob(f"{n}.*"):
+                p.unlink()
+        legs = lambda: {p: (p.stat().st_mtime_ns, c.run.sha256(p)) for p in [*out.glob("*/leg.json"), *out.glob("*/record.json")]}
+        before, ran = legs(), self.tmp / "ran_orders"
+        r = self.launch("--go-on", out, RUN_LIST=str(ran))
+        self.assertEqual((r.returncode, ran.read_text().split()), (0, orders), r.stdout + r.stderr)
+        self.assertEqual(({p: v for p, v in legs().items() if p in before}, len(before)), (before, 60))
+        self.assertEqual([*out.glob("*.not_whole_*")], [])
+
     def test_ended_from_outside(self):
         out, log = self.copy("ended"), self.tmp / "gq_ended.log"
         shutil.rmtree(out / "rest_4mm_with")
@@ -634,6 +648,34 @@ class Launcher(Stage):
         self.assertIsNone(c.ring_of_the_first_check(meta | {"revision": "b" * 40})[0]["word"])
         shutil.rmtree(first)
         self.assertIsNone(c.ring_of_the_first_check(m)[0]["word"])
+
+
+class StandIn(unittest.TestCase):
+    """The made-up states have the arrays of real ones after the rows of the run loop: the same number, size and, per particle, length."""
+    @staticmethod
+    def arrays(b):
+        head = json.loads(b[20:20 + struct.unpack("<Q", b[12:20])[0]])
+        at, out = 20 + struct.unpack("<Q", b[12:20])[0], []
+        while at < len(b) - 8:
+            size, count = struct.unpack("<IQ", b[at:at + 12])
+            out.append((size, count))
+            at += 12 + size * count
+        out = out[head["host_arrays"]:]
+        return head["case"], [(size, "per particle" if count == out[0][1] else count) for size, count in out]
+
+    def same_as(self, f, arrays, loose=()):
+        if not f.exists():
+            self.skipTest(f"{f} is absent")
+        case, real = self.arrays(f.read_bytes())
+        _, made = self.arrays(t.saved_state(case, 1, 0.1, lambda k, y: 0.0))
+        self.assertEqual(len(real), arrays)
+        self.assertEqual([q for k, q in enumerate(made) if k not in loose], [q for k, q in enumerate(real) if k not in loose])
+
+    def test_without_circulation(self):
+        self.same_as(FIRST.parents[1] / "central_set/run1/rest_edges_4mm_without/states/record.state_0000000245.bin", 12)
+
+    def test_with_circulation(self):
+        self.same_as(FIRST / "splash_locked/states/record.state_0000000367.bin", 18, loose=(16, 17))      # schedules and excluded oil: as long as the case makes them
 
 
 @unittest.skipUnless((FIRST / "run.json").exists(), f"{FIRST} is absent: the finished program cannot be asked")

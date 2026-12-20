@@ -32,7 +32,8 @@ def fnv(b):
 
 
 def saved_state(case, step, t, pressure, elapsed=100.0):
-    """A state of format 2 with 360 particles in the bath, complete enough for reorder_state.py."""
+    """A state of format 2 with 360 particles in the bath, complete enough for reorder_state.py. As in saved_state.rs, `visit`, the arrays of the particle
+    pool (ids, counters, ledger, free stack, schedules, excluded oil) are there only in a scene with circulation."""
     at = [(x * 0.004 + 0.02, y * 0.004 + 0.012, z * 0.004 + 0.02) for x in range(12) for y in range(6) for z in range(5)]
     n = len(at)
     p = [pressure(k, at[k][1]) for k in range(n)]
@@ -46,7 +47,9 @@ def saved_state(case, step, t, pressure, elapsed=100.0):
     b = b"PSSTATE\0" + struct.pack("<IQ", 2, len(head)) + head
     b += f8([0.0] * 6 + [elapsed] + [0.0] * 4) + f8([0.0] * (9 * (len(case["bodies"]) + 1) + n)) + f8([0.0])
     b += b"".join(f8([q[i] for q in at]) for i in range(3)) + f8([0.0] * n) * 3 + f8([RHO + q / C0**2 for q in p])
-    b += u4([0] * n) + f8([0.0]) + u4([0]) + u4([0xFFFFFFFF, 0]) + f8([0.0]) + u8(range(n)) + u8([0] * 8) + u8([0] * 16) + u4([0] * n) + u8([0]) + f8([])
+    b += u4([0] * n) + f8([0.0]) + u4([0]) + u4([0xFFFFFFFF, 0]) + f8([0.0])
+    if "circulation" in case:
+        b += u8(range(n)) + u8([0] * 8) + u8([0] * 16) + u4([0] * n) + u8([0]) + f8([])
     return b + struct.pack("<Q", fnv(b))
 
 

@@ -79,6 +79,11 @@ bash /work/particlesimulation/validation/runs/M1-115/order_test/run_order_test.s
 | free_stack | slot numbers of the empty slots, up to the counter `free_top` | `pool.rs:376`, `saved_state.rs:281`, `pool.cu:53`, `161` | renumbered up to `free_top`; the used-up entries above it are never read and stay |
 | first_over[0] | slot number of the first particle over the speed limit, or none | `wcsph.rs:2465`, `saved_state.rs:273`, `wcsph.cu:582` | renumbered; none in this state |
 
+**Scenes without circulation** (added 2026-12-20, R26/A80, read at `baabfdc`): the solver makes a particle pool only with `circulation` (`scene.rs:633`), and the state holds ids, counters, ledger, free stack, schedules and excluded oil only with a pool (`saved_state.rs:285`). Such a state ends after `last_umax`: no empty slots, and no array names the particles. The tool reads from the case in the state which of the two layouts it is, and moves the other per-slot arrays of the table.
+
+- **A particle is then known by its place alone** (`cell_order.rs:46` refuses to reorder during such a run for this reason). That matters to whoever follows a place through several states, not to the solver: no step reads the place except in `first_over`, which is renumbered. A shuffle before the start is therefore safe, but a place in the shuffled run is another particle than the same place in the first run.
+- **Only `--shuffle` and `--identity`.** Cell order is refused, because without parked slots nothing in the state proves the grid.
+
 **An empty slot stays where it is.** Its parked position is computed from its slot number (`pool.cu:33-39`), so a moved one could later lie exactly on another. There are 1 103 of 344 068: 1 102 on the free stack, and the one particle taken out for its speed. The free stack therefore comes out unchanged in practice.
 
 Nothing else the state carries depends on the slot number:
@@ -101,7 +106,7 @@ Host tests on the real 3.0 s state (SHA-256 `d003dc91...`):
 In B, 94 % of the particles are followed in memory by one of the same cell; in A 15 %.
 
 ```bash
-# Needs the 3.0 s state; about 11 s
+# Needs the 3.0 s state and the first state of rest_edges_4mm_without of M1-118 central_set; about 25 s
 python3 validation/runs/M1-115/order_test/test_reorder_state.py
 # Made-up records for all three words, and the launcher with a made-up program, nvidia-smi and gq
 python3 validation/runs/M1-115/order_test/test_order_test.py

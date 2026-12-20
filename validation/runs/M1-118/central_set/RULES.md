@@ -153,3 +153,5 @@ Any other stop is **no answer**, also when it stands in a finished record: the p
 - "Which runs count": a fault of the machine while judging no longer marks a whole run as broken.
 
 No limit and no margin changed.
+
+**2026-12-20, after the first leases and before any judging:** the six runs of `rest_edges_4mm` in other orders in memory could not start. The tool that shuffles a saved state knew only scenes with circulation and refused the state of the box at rest. It now takes both ([what it moves](../../M1-115/order_test/NOTES.md#what-the-reordered-state-changes)); the start states of the splashes come out byte for byte as before. No case, limit, margin, seed or number of orders changes.
