@@ -48,7 +48,7 @@ build() {
 card() {  # a failed test or a stopped run is an answer, so nothing here ends the rest
   try "$OUT/runs.log" timeout -k 60 45m python3 "$CHECK" runs "$OUT"; local rc=$?
   [ $rc -ne 7 ] || exit 7
-  try "$OUT/gpu_tests.log" python3 "$CHECK" watch "$OUT/gpu_tests_card" timeout -k 30 60m env -C "$TREE" cargo test --workspace --features gpu --locked --no-fail-fast; rc=$?
+  try "$OUT/gpu_tests.log" python3 "$CHECK" watch "$OUT/gpu_tests_card" timeout -k 30 150m env -C "$TREE" CARGO_BUILD_JOBS=4 RUST_TEST_THREADS=4 cargo test --workspace --features gpu --locked --no-fail-fast; rc=$?
   [ $DRY = 1 ] || echo $rc > "$OUT/gpu_tests.exit"
 }
 
@@ -67,7 +67,7 @@ case "$OUT/" in "$REPO"/*) say "REFUSED: $OUT lies in the repository; raw output
 [ -z "$(git -C "$REPO" status --porcelain --untracked-files=no)" ] || { if [ $DRY = 1 ]; then echo "# a real start would be refused now: uncommitted changes"; else say "REFUSED: $REPO has uncommitted changes"; exit 4; fi; }
 unset GQ_LEASE CUDA_VISIBLE_DEVICES                          # only gq may set them
 HOST=("$GQ" run -c cpu:8 -e 20m -n "M1-118 central viscosity: build" -- bash "$SELF" --build "$OUT")
-LEASE=("$GQ" run -c gpu.a2000 -e 50m -n "M1-118 central viscosity: two rings, two splashes, GPU tests" -- bash "$SELF" --inside "$OUT")
+LEASE=("$GQ" run -c gpu.a2000 -c cpu:4 -e 80m -n "M1-118 central viscosity: two rings, two splashes, GPU tests" -- bash "$SELF" --inside "$OUT")
 
 if [ $DRY = 1 ]; then
   echo "# on the host, before the card is leased"

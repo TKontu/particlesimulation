@@ -157,7 +157,7 @@ class Check(unittest.TestCase):
         self.assertEqual([len(v) for v in q["answer"]["predictions"].values()], [3, 1])
         self.assertIn("Word by RULES.md: kept", (self.done / "table.md").read_text())
         log = (self.q.tmp / "gq.log").read_text().splitlines()
-        self.assertEqual([x.split(" -n ")[0] for x in log if x.startswith("run ")][:2], ["run -c cpu:8 -e 20m", "run -c gpu.a2000 -e 50m"])
+        self.assertEqual([x.split(" -n ")[0] for x in log if x.startswith("run ")][:2], ["run -c cpu:8 -e 20m", "run -c gpu.a2000 -c cpu:4 -e 80m"])
         self.assertEqual([x for x in log if " cargo " in x][:3], ["no card cargo build --release --locked", "no card cargo test --workspace --features gpu --locked --no-run", "2 cargo test --workspace --features gpu --locked --no-fail-fast"])
         self.assertEqual(self.call(self.done).returncode, 2)                                   # never over an earlier result
 
@@ -253,7 +253,10 @@ class Check(unittest.TestCase):
             self.is_("cannot be told", "couette_050 misses a prediction: torque", ring("couette_050", torque))
         for torque in (0.0301, -0.0301):
             self.is_("rejected", "misses a limit: torque_error_pct", ring("couette_050", torque))
-        self.is_("rejected", "misses a limit: torque_error_pct", ring("couette_050", -0.377))
+        known = t.run.known_failure(t.run.load_set(), "couette_050", "torque_error_pct")       # the locked form; no excuse here
+        self.assertIsNotNone(known)
+        for torque in (-known["last"] / 100, -0.20, -0.45):
+            self.is_("rejected", "misses a limit: torque_error_pct", ring("couette_050", torque))
         self.is_("kept", "", ring("couette_050", profile=0.0249))
         for profile, at in ((0.0251, None), (0.0149, None), (0.0299, None), (-0.0204, None), (0.0204, 0.013)):      # the last two: the other sign, another place
             self.is_("cannot be told", "couette_050 misses a prediction: largest profile error", ring("couette_050", profile=profile, at=at))

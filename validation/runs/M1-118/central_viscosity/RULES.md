@@ -23,7 +23,8 @@ One program, built from the head to check. One RTX A2000 through `gq`, in this o
 - **`couette_100`** has four differences to the 0.5 mm case: spacing 1.0 mm; length 10 instead of 5 mm, because the periodic axis must hold three cells of the neighbour search (3 mm each); the speed is read at 13, 14, 15, 16 and 17 mm, because the program
   wants 3 mm to each wall; torque and speed are read every 12 steps instead of 50, because a step is four times as long.
 - **`viscous_cfl` 0.05 in the splash** is what the program asks for with this form. It changes no step there: sound sets it. The judge demands the 11 000 steps of the case.
-- **Time:** about 40 minutes, lease 50. Seen before: `couette_050` 4.5 min, splash 2.3 min each, GPU tests 26 min. `couette_100`: under 1 min by arithmetic. No time is judged.
+- **Time:** about 50 to 70 minutes, lease 80. Seen before: `couette_050` 4.5 min, splash 2.3 min each, GPU tests 37 min alone on a card and 55 to 61 min on a shared one. `couette_100`: under 1 min by arithmetic. No time is judged. The GPU tests are cut off only after
+  150 minutes, because a cut gives no answer.
 
 ## Predictions
 
@@ -43,7 +44,8 @@ Calculated by the desk study, not seen in a run. The margins are its own; that o
 
 ## Limits
 
-- `couette_050`: torque error at most 3 %, profile error at most 3 % of the wall speed ([cases.json](../../../metrics/small_set/cases.json), unchanged).
+- `couette_050`: torque error at most 3 %, profile error at most 3 % of the wall speed ([cases.json](../../../metrics/small_set/cases.json), unchanged). The set lists the torque of the locked form as a known failure
+  since 2026-12-20. That excuses nothing here: a missed limit rejects.
 - `splash_4mm`: every limit of the case, unchanged.
 - `couette_100` has no limit, only its prediction.
 - A missed limit rejects. A missed prediction alone does not: it leaves the question open (see Changes).
@@ -93,3 +95,8 @@ Who is on the card is logged every five seconds, in the runs and in the GPU test
   evened out ([NOTES](../shear_torque/NOTES.md), section 3, central form). The scheme shifts particles. A result between the arrangements of the desk study must not throw the form out.
 - This replaces the sentence of shear_torque/NOTES.md, section 5, that drops the form when run 1 misses its prediction.
 - **The GPU tests log who is on the card,** as the runs do. On a shared card, or if that is not known, they cannot reject or keep the form.
+
+**2026-12-20, after main with the half-float wall maps was merged, before any run on a card.** The words, limits and margins stay.
+
+- **More GPU tests:** their time limit is 150 minutes instead of 60 and the lease 80 instead of 50. They use 4 threads, and the lease claims them.
+- **`wall_map_half` with the central form is refused** by the program, because no GPU test covers the pair. No run here uses it.

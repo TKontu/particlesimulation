@@ -23,6 +23,19 @@ fn the_form_is_served_with_its_short_step_only() {
     validate_run_controls(&WcsphParams { exact_wall_map: false, viscous_cfl: 0.125, ..central() }).unwrap();
 }
 
+/// With the numbers of the map as half floats (M1-115) the form is refused by name. Rounding a map leaves K as it is: that table stays in single precision.
+#[test]
+fn the_form_is_refused_with_half_floats() {
+    let half = |form| validate_run_controls(&WcsphParams { wall_map_half: true, viscosity_form: form, ..central() });
+    half(Morris).unwrap();
+    let e = half(MonaghanCentral).unwrap_err();
+    assert!(["wall_map_half", "monaghan_central", "no GPU test"].iter().all(|w| e.contains(w)), "{e}");
+    let map = WallMap::build_for(0, floor(), DP, H, MonaghanCentral).unwrap();
+    let mut rounded = map.clone();
+    rounded.round_to_half().unwrap();
+    assert!(rounded.data != map.data && !map.central.is_empty() && rounded.central.iter().zip(&map.central).all(|(a, b)| a.to_bits() == b.to_bits()));
+}
+
 /// Friction and its moment are those of the pair force of the liquid (`viscous_pair_acceleration`) with very small wall particles that mirror the speed, at every kind
 /// of wall, the wall turning about a tilted axis. So the turning speed drops out, and the moment is that of the pair forces at the wall particles.
 #[test]
