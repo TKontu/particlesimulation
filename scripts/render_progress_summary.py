@@ -36,7 +36,8 @@ import numpy as np
 
 # The runs the summary shows, each of other cases of the set; the planner moves them when a newer one is accepted. The first has the speed on mixed oil.
 SMALL_SET_RUNS = ["validation/runs/M1-118/first_run/summary.json", "validation/runs/M1-118/file_cases_first_run/summary.json",
-                  "validation/runs/M1-118/film_cases_first_run/summary.json", "validation/runs/M1-118/known_cases_first_run/summary.json"]
+                  "validation/runs/M1-118/film_cases_first_run/summary.json", "validation/runs/M1-118/known_cases_first_run/summary.json",
+                  "validation/runs/M1-118/jet_fall_cases_first_run/summary.json"]
 
 
 def load_json(path: Path) -> dict[str, Any]:
