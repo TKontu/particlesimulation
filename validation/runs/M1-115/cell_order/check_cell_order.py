@@ -95,7 +95,7 @@ def judge(out):
                 rule(False if old_ran else None, f"{n} {q} {leg['status']}: {leg['why']}")
             told = c["word"] == "told"
             result["speed"][n] = {k: c.get(k) for k in ("word", "why", "ratio", "psps", "memory_mib")} | {"pairs": [p["ratio"] for p in c.get("pairs", [])]}
-            rule(True if told else None, f"speed of {n}: {'; '.join(c['why'])}")
+            rule(True if c["word"] in ("told", "not judged") else None, f"speed of {n}: {'; '.join(c['why'])}")     # not judged: speed_rule.not_judged of cases.json
             if told:
                 rule(c["ratio"] >= s["speed_rule"]["loss_on_any_case"], f"{n} lost speed: {c['ratio']:.3f}")
                 if n == GAIN_CASE:

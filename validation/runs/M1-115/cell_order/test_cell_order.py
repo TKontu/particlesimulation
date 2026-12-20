@@ -89,9 +89,9 @@ class Check(unittest.TestCase):
         self.assertEqual((q["word"], q["parity_exact"], q["rules_broken"] + q["cannot_be_told"]), ("kept", {"ring_2mm": "identical", "splash_4mm": "identical"}, []))
         self.assertEqual({k: (round(v["psps"] / 1e6, 3), round(v["over_target"], 2), v["reorders"], v["extra_device_bytes"]) for k, v in q["long"].items()},
                          {"1000": (3.0, 1.07, 2, 1000), "200": (2.5, 0.89, 2, 1000), "5000": (2.0, 0.71, 2, 1000)})
-        self.assertEqual([x.split(" -n ")[0] for x in self.log if x.startswith("run ")], ["run -c cpu:8 -e 20m", "run -c gpu.a2000 -e 90m"])
+        self.assertEqual([x.split(" -n ")[0] for x in self.log if x.startswith("run ")], ["run -c cpu:8 -e 20m", "run -c gpu.a2000 -e 120m"])
         self.assertEqual([x for x in self.log if " cargo " in x], ["parent no card cargo build --release --locked", "head no card cargo build --release --locked",
-                         "head no card cargo test --workspace --features gpu --locked --no-run", "head 2 cargo test --workspace --features gpu --locked"])
+                         "head no card cargo test --workspace --features gpu --locked --no-run", "head 2 cargo test --workspace --features gpu --locked --no-fail-fast"])
         self.assertEqual(self.call(self.done).returncode, 2)                                  # never over an earlier result
 
     def test_dry_run_writes_nothing(self):
@@ -105,10 +105,10 @@ class Check(unittest.TestCase):
     def test_refusals_and_a_failed_gpu_test(self):
         r = self.call(self.c.tmp / "no_lease", NO_LEASE="1")
         self.assertEqual((r.returncode, "no gq lease" in r.stdout), (7, True), r.stdout + r.stderr)
-        r = self.call(self.c.tmp / "failed", GPU_TESTS_FAIL="1")                             # the card is given back at once; without the speed runs nothing is kept
+        r = self.call(self.c.tmp / "failed", GPU_TESTS_FAIL="1")                             # never kept, but the speed is measured all the same
         self.assertNotEqual(r.returncode, 0)
-        self.assertFalse((self.c.tmp / "failed/speed").exists())
-        self.assertIn("cannot be told: no speed runs", r.stdout)
+        self.assertTrue((self.c.tmp / "failed/speed/result.json").is_file())
+        self.assertNotIn("no speed runs", r.stdout)
         keep = (self.script.parent / "RULES.md").read_text()
         (self.script.parent / "RULES.md").write_text("changed")
         try:
@@ -154,6 +154,8 @@ class Check(unittest.TestCase):
         time_ = ("scene", "performance", "elapsed_s")
         self.is_(1, "fresh_2mm lost speed", *[(f"speed/fresh_2mm/{q}", time_, slower(1.05)) for q in ("B1", "B2")])
         self.is_(3, "speed of fresh_2mm", ("speed/fresh_2mm/B1", time_, slower(1.05)))         # the two runs of B differ too much
+        self.is_(0, "", ("speed/ring_2mm/B1", ("couette", "performance", "wall_time_s"), slower(1.05)))    # its speed is not judged (PR #291)
+        self.is_(3, "speed of ring_2mm", remove="speed/ring_2mm/B2")                           # but a missing run is no answer
         self.is_(3, "speed of mixed_2mm", remove="speed/mixed_2mm/B2")
 
     def test_word_of_the_answers(self):

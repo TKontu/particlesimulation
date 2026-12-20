@@ -12,7 +12,7 @@ SELF=$(readlink -f "${BASH_SOURCE[0]}")
 HERE=$(dirname "$SELF")
 RUNS=/work/particlesimulation/.agent-runs/R26/M1-115-cell-order
 GQ=/work/gpuqueue/bin/gq
-PARENT=1f8c9cbc467e5fa4156a849ec34c157c8f8ff0a5             # main with PR #276, before this work
+PARENT=95b726eec5e95a50a57ddbf64487affd2e6b4c84             # main that was last merged into this branch (PR #294)
 EVERY=1000
 export CUDA_DEVICE_ORDER=PCI_BUS_ID PATH="/usr/local/cuda/bin:$PATH"
 
@@ -52,10 +52,12 @@ build() {
   for who in parent head; do step "$OUT/build/$who.log" timeout -k 30 30m env -C "$OUT/build/$who" cargo build --release --locked; done
   step "$OUT/build/gpu_tests.log" timeout -k 30 30m env -C "$HEAD_TREE" cargo test --workspace --features gpu --locked --no-run
 }
-card() {
-  step "$OUT/gpu_tests.log" timeout -k 30 60m env -C "$HEAD_TREE" cargo test --workspace --features gpu --locked
+card() {  # a failed GPU test rejects the option, but the speed is measured all the same: the lease is expensive and the answer is wanted
+  local tests=0
+  try "$OUT/gpu_tests.log" timeout -k 30 60m env -C "$HEAD_TREE" cargo test --workspace --features gpu --locked --no-fail-fast || tests=$?
   step "$OUT/speed.log" timeout -k 60 60m python3 "$HEAD_TREE/$SET" speed --against "$OUT/build/parent/$PROGRAM" --binary "$HEAD_TREE/$PROGRAM" --reorder-every $EVERY --out "$OUT/speed" --judge-later
   step "$OUT/more.log" timeout -k 60 70m python3 "$HEAD_TREE/$CHECK" runs "$OUT"
+  return $tests
 }
 
 if [ $PART = --build ]; then build; exit 0; fi
@@ -64,7 +66,7 @@ if [ $PART = --inside ]; then
   [ -n "${GQ_LEASE:-}" ] || { say "REFUSED: no gq lease"; exit 7; }
   case "${CUDA_VISIBLE_DEVICES:-none}" in 2|4) ;; *) say "REFUSED: card ${CUDA_VISIBLE_DEVICES:-none}, only GPU 2 or 4"; exit 7 ;; esac
   card
-  exit 0
+  exit $?
 fi
 
 REPO=$(git -C "$HERE" rev-parse --show-toplevel) && HEAD=$(git -C "$REPO" rev-parse HEAD) || exit 4
@@ -75,7 +77,7 @@ case "$OUT/" in "$REPO"/*) say "REFUSED: $OUT lies in the repository; raw output
 unset GQ_LEASE CUDA_VISIBLE_DEVICES                          # only gq may set them
 
 HOST=("$GQ" run -c cpu:8 -e 20m -n "M1-115 cell order: build parent and head" -- bash "$SELF" --build "$OUT")
-LEASE=("$GQ" run -c gpu.a2000 -e 90m -n "M1-115 cell order: GPU tests, old against new on the small set, mixed oil over 2000 steps" -- bash "$SELF" --inside "$OUT")
+LEASE=("$GQ" run -c gpu.a2000 -e 120m -n "M1-115 cell order: GPU tests, old against new on the small set, mixed oil over 2000 steps" -- bash "$SELF" --inside "$OUT")
 clone() {  # a clone has its own .git, so cargo does not build again in the lease (a worktree has none where build.rs looks)
   do_ git clone -q --no-local --no-checkout "$REPO" "$OUT/build/$1" && do_ git -C "$OUT/build/$1" checkout -q --detach "$2" || exit 1
 }

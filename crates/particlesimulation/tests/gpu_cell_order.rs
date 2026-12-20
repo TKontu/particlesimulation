@@ -239,6 +239,6 @@ fn gpu_it_is_refused_beside_a_collector_and_without_a_pool() {
         "observation_start_s": 0.0, "csv_interval_s": 0.01, "mass_balance_tolerance_kg": 1e-9})).unwrap();
     assert!(s.attach_collector(&gpu, plane, st.domain.max[0]).unwrap_err().to_string().contains("collector"));
     c.circulation = None;
-    let (mut s, _, _) = build_solver(&gpu, &c).unwrap();
-    assert!(s.step(&gpu).unwrap_err().to_string().contains("particle pool"));
+    let e = build_solver(&gpu, &c).err().expect("refused before a solver exists"); // SceneCase::validate, seen on the first GPU run (2026-12-20)
+    assert!(e.to_string().contains("particle pool"), "{e}");
 }

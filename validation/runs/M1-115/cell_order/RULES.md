@@ -8,7 +8,7 @@ May the solver put the particles in cell order in memory every N steps (`--reord
 
 `run_cell_order_check.sh` does everything in one `gq` lease on one RTX A2000. Both programs are built on the CPU before the card is leased.
 
-- **old**: the parent `1f8c9cb`, the revision this work started from. It has the finer stage marks of PR #276.
+- **old**: the parent `95b726e`, the `main` last merged into this branch (until 2026-12-20: `1f8c9cb`, the revision this work started from). It has the finer stage marks of PR #276.
 - **new**: the head of this branch.
 
 ## Runs
@@ -91,6 +91,17 @@ From the stage check of PR #276: `base_2mm`, 344 068 particles, one A2000, 2000 
 - `mixed_2mm` and `fresh_2mm` are one case at two ages of the oil, on one card type.
 - The reference of every figure is our own earlier run, not an experiment.
 
+## Changes after the first attempt (planner, 2026-12-20)
+
+The first attempt (head `5a6159c`) ended with "rejected" after its GPU tests, before any speed run. So no answer and no speed of the option was seen when these changes were made.
+
+- **The failed test was wrong, not the program.** It expected a scene without a pool to be refused at its first step; the program refuses it earlier, when the case is checked. The test now asks for that.
+- **All GPU tests run** (`--no-fail-fast`), and the speed runs follow even if one fails. A failed test still gives "rejected". Before, the first failure kept 30 minutes of later tests and all speed runs from being made.
+- **The speed of `ring_2mm` is reported, not judged** (`speed_rule.not_judged`, PR #291): one program differs from itself by up to 8 % there.
+- **A second test was too strict** (`gpu_dam_break_states.rs`, from PR #289; found by running the remaining test files before the repeat). It asked for a probe pressure equal to the last bit. The card adds that figure with `atomicAdd` in no fixed order (`kernels/probes.cu`); two runs differed by 1e-15 relative. It now allows 1e-12, as for the other such sums.
+- **Torque tolerance of `splash_4mm`: 5 % instead of 2 %.** Ten runs of one program that differ only in memory order gave it, by a rule fixed before those runs ([NOTES](../../M1-118/drift_draws/NOTES.md)).
+- The old program is the `main` that is merged here, so that both sides have the same case files and the same record fields.
+
 ## Expected card time
 
-75 to 90 minutes, estimated and not measured: GPU tests 26 min (1553 s, PR #188 gate) and 2 to 4 for the new ones, `speed` 26.8 (estimates in `cases.json`), the off run 2.3, the long runs 15 to 29 at 2.4 to 1.2 million particle-steps per second.
+90 to 110 minutes, estimated: GPU tests 37 min (stage check of PR #276) and about 8 for the new ones (490 s measured, first attempt), `speed` 26.8 (estimates in `cases.json`), the off run 2.3, the long runs 15 to 29 at 2.4 to 1.2 million particle-steps per second.

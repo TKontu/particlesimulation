@@ -62,11 +62,23 @@ fn gpu_states_are_written_and_change_nothing_else() {
     }
     assert!(!a.join("record_states/state_0004.bin").exists());
 
-    assert_eq!(std::fs::read(a.join("record_probes.csv")).unwrap(), std::fs::read(b.join("record_probes.csv")).unwrap());
+    // The card adds the pressure at a probe with atomicAdd in no fixed order (kernels/probes.cu), so its last digits may differ between two runs of one
+    // case: 1e-12 relative, as for the other such sums (parity.sums_in_any_order of the small set). Seen on 2026-12-20: 1e-15.
+    let near = |p: f64, q: f64| p == q || (p - q).abs() <= 1e-12 * p.abs().max(q.abs());
+    let csv = |dir: &std::path::Path| std::fs::read_to_string(dir.join("record_probes.csv")).unwrap();
+    let (p, q) = (csv(&a), csv(&b));
+    assert_eq!(p.lines().count(), q.lines().count());
+    for (l, m) in p.lines().zip(q.lines()) {
+        let (l, m): (Vec<&str>, Vec<&str>) = (l.split(',').collect(), m.split(',').collect());
+        assert!(l.len() == m.len() && l.iter().zip(&m).all(|(x, y)| x == y || matches!((x.parse(), y.parse()), (Ok(x), Ok(y)) if near(x, y))), "{l:?} {m:?}");
+    }
+    let peaks = |r: &serde_json::Value| r["max_probe_pressure_pa"].as_array().unwrap().iter().map(|p| (p["name"].clone(), p["max_pa"].as_f64().unwrap())).collect::<Vec<_>>();
+    let (p, q) = (peaks(&with), peaks(&without));
+    assert!(p.len() == q.len() && p.iter().zip(&q).all(|(x, y)| x.0 == y.0 && near(x.1, y.1)), "{p:?} {q:?}");
     assert!(without.get("saved_states").is_none() && !b.join("record_states").exists(), "absent means no block and no folder");
     let keys = |r: &serde_json::Value| r.as_object().unwrap().keys().filter(|k| *k != "saved_states").cloned().collect::<Vec<_>>();
     assert_eq!(keys(&with), keys(&without));
-    for k in ["steps", "simulated_time_s", "stability", "max_probe_pressure_pa", "derived", "params"] { assert_eq!(with[k], without[k], "{k}"); }
+    for k in ["steps", "simulated_time_s", "stability", "derived", "params"] { assert_eq!(with[k], without[k], "{k}"); }
     for dir in [a, b] { std::fs::remove_dir_all(dir).unwrap(); }
 }
 
