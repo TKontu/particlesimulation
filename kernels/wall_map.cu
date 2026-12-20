@@ -113,6 +113,29 @@ __device__ __forceinline__ void tensor_times(const R *t, R bx, R by, R bz, doubl
     *cx = (R)r00 * p + (R)r01 * q + (R)r02 * s; *cy = (R)r10 * p + (R)r11 * q + (R)r12 * s; *cz = (R)r20 * p + (R)r21 * q + (R)r22 * s;
 }
 
+// K of the central viscosity form (M1-118, opt-in wcsph.viscosity_form monaghan_central) at a place: the integral of |W'|/r e e over the wall (xx, xy, xz, yy, yz, zz) in
+// the rest frame, from a table of its own in single precision with the nodes of the map. Its trace is L.
+#define PS_CENTRAL_FIELDS 6
+template <typename R>
+__device__ __forceinline__ void central_read(const float *central, double x, double y, double z, PS_MAP_PARAMS, R *t) {
+    const double a = x - ox, b = y - oy, c = z - oz;
+    unsigned int i, j, k;
+    double fx, fy, fz;
+    grid_place(ox + r00 * a + r10 * b + r20 * c, mx, step, nx, &i, &fx);
+    grid_place(oy + r01 * a + r11 * b + r21 * c, my, step, ny, &j, &fy);
+    grid_place(oz + r02 * a + r12 * b + r22 * c, mz, step, nz, &k, &fz);
+    for (int e = 0; e < PS_CENTRAL_FIELDS; ++e) t[e] = R(0);
+    for (int q = 0; q < 8; ++q) {
+        const int bx = q & 1, by = (q >> 1) & 1, bz = q >> 2;
+        if ((bx && nx == 1) || (by && ny == 1) || (bz && nz == 1)) continue;
+        const R w = (R)((bx ? fx : 1.0 - fx) * (by ? fy : 1.0 - fy) * (bz ? fz : 1.0 - fz));
+        const float *n = central + PS_CENTRAL_FIELDS * ((size_t)(i + bx) + (size_t)nx * ((size_t)(j + by) + (size_t)ny * (size_t)(k + bz)));
+        for (int e = 0; e < PS_CENTRAL_FIELDS; ++e) t[e] += w * (R)n[e];
+    }
+    const R u = (R)(1.0 / dp);
+    for (int e = 0; e < PS_CENTRAL_FIELDS; ++e) t[e] *= u * u;
+}
+
 // The reach test (M1-115, opt-in wcsph.wall_map_reach_test; rule and proof: crates/particlesimulation/src/wall_map/reach.rs). One byte per block of 2^bshift
 // cells along each axis, the first and the last cell apart, says what the nodes of these cells hold. A kernel asks for its own bit at the place it would
 // read; without the bit its result is the same as if it had not run, so it ends before it reads the map. The kernels with _reach differ from those without
@@ -158,8 +181,9 @@ __device__ __forceinline__ void body_record(unsigned int i, unsigned int group, 
 
 // density_only = 1: second pass of the update order (M1-060), writes drho alone.
 // by_body = 1: the per-body split of M1-018 (body_owner, shared records); the rates kernel before it has set every owner to 0.
-template <typename R>
-__device__ __forceinline__ void wall_map_rates_impl(PS_WALL_RATES_PARAMS) {
+// CENTRAL (M1-118): friction -(20 mu/rho) K (u - v_w) from the table `central`, its moment taken at the particle; all else is the same. Without it `central` is not read.
+template <typename R, bool CENTRAL = false>
+__device__ __forceinline__ void wall_map_rates_impl(PS_WALL_RATES_PARAMS, const float *central = nullptr) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid || removed[i]) return;
     const WallAt<R> w = map_read<R, 13>(x[i], y[i], z[i], PS_MAP_ARGS);
@@ -217,11 +241,21 @@ __device__ __forceinline__ void wall_map_rates_impl(PS_WALL_RATES_PARAMS) {
         }
     }
     const R px = push * pgx - on * cx, py = push * pgy - on * cy, pz = push * pgz - on * cz;
-    const R fx = -k * (w.l * rx - (uy * w.gz - uz * w.gy)), fy = -k * (w.l * ry - (uz * w.gx - ux * w.gz)), fz = -k * (w.l * rz - (ux * w.gy - uy * w.gx));
+    R fx, fy, fz;
+    if (CENTRAL) {
+        R t[PS_CENTRAL_FIELDS], qx, qy, qz;
+        central_read<R>(central, x[i], y[i], z[i], PS_MAP_ARGS, t);
+        tensor_times<R>(t, rx, ry, rz, r00, r01, r02, r10, r11, r12, r20, r21, r22, &qx, &qy, &qz);
+        const R k5 = R(5) * k;
+        fx = -k5 * qx; fy = -k5 * qy; fz = -k5 * qz;
+    } else {
+        fx = -k * (w.l * rx - (uy * w.gz - uz * w.gy)); fy = -k * (w.l * ry - (uz * w.gx - ux * w.gz)); fz = -k * (w.l * rz - (ux * w.gy - uy * w.gx));
+    }
     ax[i] += (double)(px + fx); ay[i] += (double)(py + fy); az[i] += (double)(pz + fz);
     if (!loads) return;
-    // On the body: the opposite, the push taken at the particle, the friction at the nearest point of the surface.
-    const double e = size > R(0) ? (double)(w.d / size) : 0.0;
+    // On the body: the opposite, the push taken at the particle, the friction at the nearest point of the surface (CENTRAL: at the particle, its forces point along
+    // lines through it).
+    const double e = !CENTRAL && size > R(0) ? (double)(w.d / size) : 0.0;
     const double X = x[i], Y = y[i], Z = z[i], sx = X + e * (double)w.gx, sy = Y + e * (double)w.gy, sz = Z + e * (double)w.gz;
     const double Px = -mass * (double)px, Py = -mass * (double)py, Pz = -mass * (double)pz, Fx = -mass * (double)fx, Fy = -mass * (double)fy, Fz = -mass * (double)fz;
     const double f[6] = {Px + Fx, Py + Fy, Pz + Fz, Y * Pz - Z * Py + sy * Fz - sz * Fy, Z * Px - X * Pz + sz * Fx - sx * Fz, X * Py - Y * Px + sx * Fy - sy * Fx};
@@ -251,6 +285,18 @@ extern "C" __global__ void ps_wall_map_rates_reach(PS_WALL_RATES_PARAMS, PS_REAC
 extern "C" __global__ void ps_wall_map_rates_f32_reach(PS_WALL_RATES_PARAMS, PS_REACH_PARAMS) {
     if (nothing_to_read(x, y, z, removed, n_fluid, PS_MAP_ARGS, PS_REACH_ARGS, PS_REACH_FIELDS)) return;
     wall_map_rates_impl<float>(PS_WALL_RATES_ARGS);
+}
+
+// The rates with the central viscosity form (M1-118). The reach test serves them as it stands: they too end on !(w.l > 0) before they read K.
+extern "C" __global__ void ps_wall_map_rates_central(PS_WALL_RATES_PARAMS, const float *central) { wall_map_rates_impl<double, true>(PS_WALL_RATES_ARGS, central); }
+extern "C" __global__ void ps_wall_map_rates_central_f32(PS_WALL_RATES_PARAMS, const float *central) { wall_map_rates_impl<float, true>(PS_WALL_RATES_ARGS, central); }
+extern "C" __global__ void ps_wall_map_rates_central_reach(PS_WALL_RATES_PARAMS, const float *central, PS_REACH_PARAMS) {
+    if (nothing_to_read(x, y, z, removed, n_fluid, PS_MAP_ARGS, PS_REACH_ARGS, PS_REACH_FIELDS)) return;
+    wall_map_rates_impl<double, true>(PS_WALL_RATES_ARGS, central);
+}
+extern "C" __global__ void ps_wall_map_rates_central_f32_reach(PS_WALL_RATES_PARAMS, const float *central, PS_REACH_PARAMS) {
+    if (nothing_to_read(x, y, z, removed, n_fluid, PS_MAP_ARGS, PS_REACH_ARGS, PS_REACH_FIELDS)) return;
+    wall_map_rates_impl<float, true>(PS_WALL_RATES_ARGS, central);
 }
 
 // S (or direct GPU wall-fixed S_lat when use_lat != 0, M1-103/M1-107/M1-108) and G of all bodies at every particle, 4 rows of n_fluid, added body by body (the host clears them first):

@@ -114,7 +114,7 @@ impl Walls {
             let (s, g) = (walls.iter().map(|w| w.1.s).sum::<f64>(), std::array::from_fn(|k| walls.iter().map(|w| w.1.g[k]).sum::<f64>()));
             for (group, w, motion) in &walls {
                 let (push, friction, rate) = wall_rates(prm, RHO0, C0, 2.0 * H, &Oil { u: l.v[i], rho: l.rho[i], thin: false }, w, motion);
-                let (f, m) = wall_load(l.x[i], MASS, push, friction, w);
+                let (f, m) = wall_load(l.x[i], MASS, push, friction, w, prm.viscosity_form);
                 h.rate[i] += rate;
                 for k in 0..3 { h.acceleration[i][k] += push[k] + friction[k]; h.loads[*group as usize][k] += f[k]; h.loads[*group as usize][k + 3] += m[k]; }
             }

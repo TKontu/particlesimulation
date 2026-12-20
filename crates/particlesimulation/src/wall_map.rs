@@ -1,6 +1,7 @@
 //! Exact-wall map (M1-080, opt-in `wcsph.exact_wall_map`): walls without wall particles. For each body one grid holds what the wall contributes at a point:
 //! S = integral of W over the wall, G = grad S (points into the wall), L = integral of |W'|/r, M = integral of |W'|, the distance d to the surface,
 //! and the six numbers of T_kl = integral of r_k r_l |W'|/r (r from the liquid to the wall point), which carry the weight of the liquid beside the wall (M1-087).
+//! For the central viscosity form (M1-118) a second table holds K_kl = integral of e_k e_l |W'|/r, e = r/|r| ([`WallMap::central`]).
 //! The liquid reads the eight nodes around it (linear interpolation, nodes half a spacing apart) in the body's own frame, so a turning body needs no update.
 //! Form: docs/research/wall-model-comparison.md ("exact-wall map", the idea of the static confinement of SPHinXsys, Apache-2.0; written independently). The
 //! terms are our own pair formulas integrated over the wall ([`wall_rates`]); validation/runs/M1-080/premises.py checks them against fine wall particles,
@@ -13,7 +14,7 @@
 //! Production callers: `scene::build_solver`, `couette::run`, `dam_break::build_solver` and `Solver::new` (plain tank), all through
 //! [`crate::wcsph::Solver::from_particles_with_maps`].
 use crate::gear_sump::{InvoluteGear, InvoluteGearDistance};
-use crate::wcsph::{wendland_alpha, WcsphParams};
+use crate::wcsph::{wendland_alpha, ViscosityForm, WcsphParams};
 use std::collections::HashMap;
 use std::f64::consts::PI;
 
@@ -25,8 +26,14 @@ pub const WALL_MAP_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/wall_map.
 pub const NODES_PER_SPACING: f64 = 2.0;
 /// Numbers per node: S, G (3), L, M, d, T (xx, xy, xz, yy, yz, zz), S_lat (M1-103).
 pub const FIELDS: usize = 14;
-/// Largest map of one body: 4 GiB in single precision.
+/// Largest map of one body: 4 GiB in single precision, 5.7 GiB with the table of the central viscosity form ([`CENTRAL_FIELDS`]).
 pub const MAX_MAP_NODES: u64 = (4u64 << 30) / (FIELDS as u64 * 4);
+/// Numbers per node of the second table, K (xx, xy, xz, yy, yz, zz; M1-118), which a map has only for the central viscosity form. 24 bytes beside 56, so the bound
+/// of [`MAX_MAP_NODES`] means at most 1.7 GiB more per body.
+pub const CENTRAL_FIELDS: usize = 6;
+/// Largest `viscous_cfl` with the central viscosity form at the wall map: 0.125 blew up within 12 steps (validation/runs/M1-002/NOTES.md).
+/// Production caller: [`check_settings`].
+pub const MAX_CENTRAL_VISCOUS_CFL: f64 = 0.05;
 const DIRECTIONS: (usize, usize) = (96, 96);
 
 /// The solid of one wall body at rest. Infinite bounds mean that it does not change along that axis.
@@ -164,7 +171,10 @@ pub struct WallSample { pub s: f64, pub g: [f64; 3], pub l: f64, pub m: f64, pub
     /// T of the module text: xx, xy, xz, yy, yz, zz. The unit tensor where the wall is all around.
     pub t: [f64; 6],
     /// Discrete-lattice-consistent wall kernel sum `dp^3 * sum_{q in wall} W(|q - p|, h)` (M1-103); 0 for continuous-only [`exact_sample`].
-    pub s_lat: f64 }
+    pub s_lat: f64,
+    /// K = integral of |W'|/r e e over the wall, e from the liquid to the wall point (M1-118): xx, xy, xz, yy, yz, zz, trace L. For the friction of the central
+    /// viscosity form; 0 when read from a map without that table.
+    pub k: [f64; 6] }
 
 /// T b for the six numbers of [`WallSample::t`].
 pub fn times(t: &[f64; 6], b: [f64; 3]) -> [f64; 3] {
@@ -203,10 +213,14 @@ fn radial(q: f64) -> [f64; 4] {
      q2 * q3 * (1.0 + q * (-1.25 + q * (15.0 / 28.0 - q * 5.0 / 64.0)))]
 }
 
-/// The wall's integrals at `p` by rays, lengths in metres (`h`: smoothing length). `rays`: [`directions`].
-fn integrate(parts: &[Part], p: [f64; 3], h: f64, rays: &[([f64; 3], f64)]) -> WallSample {
+/// Places of the six numbers of a symmetric tensor.
+const SIX: [(usize, usize); 6] = [(0, 0), (0, 1), (0, 2), (1, 1), (1, 2), (2, 2)];
+
+/// The wall's integrals at `p` by rays, lengths in metres (`h`: smoothing length). `rays`: [`directions`]. `central`: also K.
+fn integrate(parts: &[Part], p: [f64; 3], h: f64, rays: &[([f64; 3], f64)], central: bool) -> WallSample {
     let reach = 2.0 * h;
     let mut sum = [0.0f64; 12];
+    let mut sum_k = [0.0f64; 6];
     for (e, w) in rays {
         for part in parts {
             let (mut a, mut b) = (0.0f64, reach);
@@ -235,15 +249,16 @@ fn integrate(parts: &[Part], p: [f64; 3], h: f64, rays: &[([f64; 3], f64)]) -> W
             sum[5] += g;
             let t = f * (v[3] - u[3]);
             for (n, (k, l)) in [(0, 0), (0, 1), (0, 2), (1, 1), (1, 2), (2, 2)].into_iter().enumerate() { sum[6 + n] += t * e[k] * e[l]; }
+            if central { for (s, (k, l)) in sum_k.iter_mut().zip(SIX) { *s += f * (v[2] - u[2]) * e[k] * e[l]; } }
         }
     }
     let a = wendland_alpha(h);
     let (cs, cg, cl) = (a * h.powi(3), a * h * h, a * h);
-    WallSample { s: cs * sum[0], g: [cg * sum[1], cg * sum[2], cg * sum[3]], l: cl * sum[4], m: cg * sum[5], d: 0.0, t: std::array::from_fn(|n| cs * sum[6 + n]), s_lat: 0.0 }
+    WallSample { s: cs * sum[0], g: [cg * sum[1], cg * sum[2], cg * sum[3]], l: cl * sum[4], m: cg * sum[5], d: 0.0, t: std::array::from_fn(|n| cs * sum[6 + n]), s_lat: 0.0, k: sum_k.map(|v| cl * v) }
 }
 
 /// Ray integration over an extruded involute gear profile at `p`, using its prebuilt boundary polygon.
-fn integrate_gear(dist: &InvoluteGearDistance<'_>, p: [f64; 3], h: f64, rays: &[([f64; 3], f64)]) -> WallSample {
+fn integrate_gear(dist: &InvoluteGearDistance<'_>, p: [f64; 3], h: f64, rays: &[([f64; 3], f64)], central: bool) -> WallSample {
     let g = dist.gear;
     let c = g.centre_m;
     let reach = 2.0 * h;
@@ -280,8 +295,9 @@ fn integrate_gear(dist: &InvoluteGearDistance<'_>, p: [f64; 3], h: f64, rays: &[
     }
 
     let mut sum = [0.0f64; 12];
+    let mut sum_k = [0.0f64; 6];
     let mut ts: Vec<f64> = Vec::with_capacity(16);
-    let accum = |sum: &mut [f64; 12], a: f64, b: f64, e: &[f64; 3], w: f64| {
+    let mut accum = |sum: &mut [f64; 12], a: f64, b: f64, e: &[f64; 3], w: f64| {
         if b <= a { return; }
         let (u, v) = (radial(a / h), radial(b / h));
         sum[0] += w * (v[0] - u[0]);
@@ -293,6 +309,7 @@ fn integrate_gear(dist: &InvoluteGearDistance<'_>, p: [f64; 3], h: f64, rays: &[
         for (n, (k, l)) in [(0, 0), (0, 1), (0, 2), (1, 1), (1, 2), (2, 2)].into_iter().enumerate() {
             sum[6 + n] += t_val * e[k] * e[l];
         }
+        if central { for (s, (k, l)) in sum_k.iter_mut().zip(SIX) { *s += w * (v[2] - u[2]) * e[k] * e[l]; } }
     };
 
     for (e, w) in rays {
@@ -379,6 +396,7 @@ fn integrate_gear(dist: &InvoluteGearDistance<'_>, p: [f64; 3], h: f64, rays: &[
         d: 0.0,
         t: std::array::from_fn(|n| cs * sum[6 + n]),
         s_lat: 0.0,
+        k: sum_k.map(|v| cl * v),
     }
 }
 
@@ -488,9 +506,9 @@ pub fn exact_sample(shape: &WallShape, p: [f64; 3], h: f64) -> WallSample {
     if let WallShape::InvoluteGear(g) = shape {
         let dist = InvoluteGearDistance::new(g, 2.0 * h);
         let d = involute_signed_distance(&dist, p).clamp(-2.0 * h, 2.0 * h);
-        return WallSample { d, ..integrate_gear(&dist, p, h, &rays) };
+        return WallSample { d, ..integrate_gear(&dist, p, h, &rays, true) };
     }
-    WallSample { d: shape.signed_distance(p).clamp(-2.0 * h, 2.0 * h), ..integrate(&shape.parts(), p, h, &rays) }
+    WallSample { d: shape.signed_distance(p).clamp(-2.0 * h, 2.0 * h), ..integrate(&shape.parts(), p, h, &rays, true) }
 }
 
 /// The map of one body in its rest frame. Values are stored without units (lengths in spacings).
@@ -508,6 +526,8 @@ pub struct WallMap {
     pub dims: [u32; 3],
     /// [`FIELDS`] numbers per node, x fastest.
     pub data: Vec<f32>,
+    /// [`CENTRAL_FIELDS`] numbers per node in the same order; empty unless built for the central viscosity form (M1-118).
+    pub central: Vec<f32>,
 }
 
 /// Origin, nodes per axis and node distance of the map of `shape`; an error above [`MAX_MAP_NODES`].
@@ -532,17 +552,21 @@ pub fn map_size(shape: &WallShape, spacing: f64, h: f64) -> Result<([f64; 3], [u
     }
     let nodes: u128 = dims.iter().map(|d| *d as u128).product();
     if nodes > MAX_MAP_NODES as u128 {
-        return Err(format!("wcsph.exact_wall_map: one body needs a map of {} x {} x {} = {nodes} nodes, {:.1} GB; the bound is {MAX_MAP_NODES} nodes, {:.1} GB (dense map; a sparse one is a later step). Use a larger spacing or wall particles",
-            dims[0], dims[1], dims[2], nodes as f64 * FIELDS as f64 * 4e-9, MAX_MAP_NODES as f64 * FIELDS as f64 * 4e-9));
+        let gb = |nodes: f64, fields: usize| nodes * fields as f64 * 4e-9;
+        return Err(format!("wcsph.exact_wall_map: one body needs a map of {} x {} x {} = {nodes} nodes, {:.1} GB ({:.1} GB with viscosity_form monaghan_central); the bound is {MAX_MAP_NODES} nodes, {:.1} GB ({:.1} GB) (dense map; a sparse one is a later step). Use a larger spacing or wall particles",
+            dims[0], dims[1], dims[2], gb(nodes as f64, FIELDS), gb(nodes as f64, FIELDS + CENTRAL_FIELDS), gb(MAX_MAP_NODES as f64, FIELDS), gb(MAX_MAP_NODES as f64, FIELDS + CENTRAL_FIELDS)));
     }
     Ok((origin, dims, step))
 }
 
 impl WallMap {
     /// Compute the map. Nodes that see the same wall up to a shift along it or a turn about the axis share one integration.
-    pub fn build(group: u32, shape: WallShape, spacing: f64, h: f64) -> Result<Self, String> {
+    pub fn build(group: u32, shape: WallShape, spacing: f64, h: f64) -> Result<Self, String> { Self::build_for(group, shape, spacing, h, ViscosityForm::Morris) }
+
+    /// [`WallMap::build`] for a viscosity form: the central one also needs the table of K. Production caller: [`build_maps_for`].
+    pub fn build_for(group: u32, shape: WallShape, spacing: f64, h: f64, form: ViscosityForm) -> Result<Self, String> {
         let (origin, dims, step) = map_size(&shape, spacing, h)?;
-        let (reach, round) = (2.0 * h, shape.round());
+        let (reach, round, central) = (2.0 * h, shape.round(), form == ViscosityForm::MonaghanCentral);
         let gear_sym = match &shape {
             WallShape::InvoluteGear(g) => Some((g.centre_m, g.root_radius_m(), g.tip_radius_m(), 2.0 * PI / g.teeth as f64)),
             _ => None,
@@ -626,8 +650,8 @@ impl WallMap {
                     // Out of reach of the surface the integrals are those of no wall or of wall all around.
                     if d >= reach { return WallSample { d: reach, ..Default::default() }; }
                     let mut v = match gear_dist {
-                        Some(gd) => integrate_gear(gd, *p, h, rays),
-                        None => integrate(parts, *p, h, rays),
+                        Some(gd) => integrate_gear(gd, *p, h, rays, central),
+                        None => integrate(parts, *p, h, rays, central),
                     };
                     if d <= -reach { v.g = [0.0; 3]; }
                     v.s_lat = wall_lattice_sum_with_distance(shape, *p, d, spacing, h);
@@ -636,6 +660,7 @@ impl WallMap {
             jobs.into_iter().flat_map(|j| j.join().expect("map worker")).collect()
         });
         let mut data = Vec::with_capacity(total * FIELDS);
+        let mut central_table = Vec::with_capacity(if central { total * CENTRAL_FIELDS } else { 0 });
         for (n, (i, t, flip_y)) in which.iter().enumerate() {
             let v = &values[*i as usize];
             let (mut g, mut q) = (v.g, v.t);
@@ -657,9 +682,21 @@ impl WallMap {
                 if dims[2] > 1 && z < c[2] { (g[2], q[2], q[4]) = (-g[2], -q[2], -q[4]); }
             }
             data.extend([v.s, g[0] * spacing, g[1] * spacing, g[2] * spacing, v.l * spacing * spacing, v.m * spacing, v.d / spacing].into_iter().chain(q).chain(std::iter::once(v.s_lat)).map(|x| x as f32));
+            if central {
+                let mut k = v.k;
+                if round.is_some() || gear_sym.is_some() {
+                    // Turned and mirrored as T above.
+                    let ([a, b], [xx, mut xy, xz, yy, mut yz, zz]) = (t.map(f64::from), k);
+                    if *flip_y { (xy, yz) = (-xy, -yz); }
+                    k = [a * a * xx - 2.0 * a * b * xy + b * b * yy, a * b * (xx - yy) + (a * a - b * b) * xy, a * xz - b * yz, b * b * xx + 2.0 * a * b * xy + a * a * yy, b * xz + a * yz, zz];
+                    let (z, middle) = (origin[2] + (n / (dims[0] as usize * dims[1] as usize)) as f64 * step, round.map_or_else(|| gear_sym.expect("gear").0[2], |(c, _)| c[2]));
+                    if dims[2] > 1 && z < middle { (k[2], k[4]) = (-k[2], -k[4]); }
+                }
+                central_table.extend(k.map(|v| (v * spacing * spacing) as f32));
+            }
         }
         let anchor = wall_lattice_anchor(&shape);
-        Ok(WallMap { group, shape, spacing, origin, anchor, step, dims, data })
+        Ok(WallMap { group, shape, spacing, origin, anchor, step, dims, data, central: central_table })
     }
 
     pub fn bytes(&self) -> u64 { self.data.len() as u64 * 4 }
@@ -694,32 +731,36 @@ impl WallMap {
         (d, s)
     }
 
-    /// Host oracle of `map_read` in kernels/wall_map.cu: linear interpolation at `p` in the rest frame; beyond the grid the value at its edge.
+    /// Host oracle of `map_read` and `central_read` in kernels/wall_map.cu: linear interpolation at `p` in the rest frame; beyond the grid the value at its edge.
     pub fn read(&self, p: [f64; 3]) -> WallSample {
         let (i, f) = self.cell(p);
         let (nx, ny) = (self.dims[0] as usize, self.dims[1] as usize);
-        let mut v = [0.0f64; FIELDS];
+        let (mut v, mut t) = ([0.0f64; FIELDS], [0.0f64; CENTRAL_FIELDS]);
         for c in 0..8usize {
             let b = [c & 1, c >> 1 & 1, c >> 2];
             if (0..3).any(|k| b[k] == 1 && self.dims[k] == 1) { continue; }
             let w: f64 = (0..3).map(|k| if b[k] == 1 { f[k] } else { 1.0 - f[k] }).product();
             let n = (i[0] + b[0]) + nx * ((i[1] + b[1]) + ny * (i[2] + b[2]));
             for (q, v) in v.iter_mut().enumerate() { *v += w * self.data[FIELDS * n + q] as f64; }
+            if !self.central.is_empty() { for (q, t) in t.iter_mut().enumerate() { *t += w * self.central[CENTRAL_FIELDS * n + q] as f64; } }
         }
         let s = self.spacing;
-        WallSample { s: v[0], g: [v[1] / s, v[2] / s, v[3] / s], l: v[4] / (s * s), m: v[5] / s, d: v[6] * s, t: v[7..13].try_into().expect("six numbers"), s_lat: v[13] }
+        WallSample { s: v[0], g: [v[1] / s, v[2] / s, v[3] / s], l: v[4] / (s * s), m: v[5] / s, d: v[6] * s, t: v[7..13].try_into().expect("six numbers"), s_lat: v[13], k: t.map(|v| v / (s * s)) }
     }
 }
 
 /// Build the maps of all bodies; refused if one of them is too large, before any is computed.
-pub fn build_maps(shapes: &[(u32, WallShape)], spacing: f64, h: f64) -> Result<Vec<WallMap>, String> {
+pub fn build_maps(shapes: &[(u32, WallShape)], spacing: f64, h: f64) -> Result<Vec<WallMap>, String> { build_maps_for(shapes, spacing, h, ViscosityForm::Morris) }
+
+/// [`build_maps`] for the viscosity form of a case (M1-118). Production callers: those of the module text.
+pub fn build_maps_for(shapes: &[(u32, WallShape)], spacing: f64, h: f64, form: ViscosityForm) -> Result<Vec<WallMap>, String> {
     for (_, s) in shapes { map_size(s, spacing, h)?; }
-    shapes.iter().map(|(g, s)| WallMap::build(*g, s.clone(), spacing, h)).collect()
+    shapes.iter().map(|(g, s)| WallMap::build_for(*g, s.clone(), spacing, h, form)).collect()
 }
 
 /// Settings the map cannot serve are refused, not ignored (caller: `wcsph::validate_run_controls`).
 pub fn check_settings(prm: &WcsphParams) -> Result<(), String> {
-    use crate::wcsph::{ViscosityForm, WallPressure, WallVelocity};
+    use crate::wcsph::{WallPressure, WallVelocity};
     if !prm.exact_wall_map {
         if prm.wall_map_guard { return Err("wcsph.wall_map_guard needs exact_wall_map: it reads the surface from the map".into()); }
         if prm.wall_map_half { return Err("wcsph.wall_map_half needs exact_wall_map: it says how the numbers of the map are stored".into()); }
@@ -738,7 +779,13 @@ pub fn check_settings(prm: &WcsphParams) -> Result<(), String> {
     if prm.wall_no_penetration { return no("wall_no_penetration", "the correction searches the nearest wall particle"); }
     if prm.wall_velocity != WallVelocity::Mirror { return no("this wall_velocity", "only mirror has a map form, the others need the velocity or depth of each wall particle"); }
     if prm.wall_pressure != WallPressure::Pair { return no("this wall_pressure", "only pair has a map form, the others need a pressure per wall particle"); }
-    if prm.viscosity_form != ViscosityForm::Morris { return no("this viscosity_form", "only morris has a map form"); }
+    if prm.viscosity_form == ViscosityForm::MonaghanCentral && !(prm.viscous_cfl <= MAX_CENTRAL_VISCOUS_CFL) {
+        return Err(format!("wcsph.exact_wall_map with viscosity_form monaghan_central needs viscous_cfl <= {MAX_CENTRAL_VISCOUS_CFL} (got {}): 0.125 blew up within 12 steps (M1-002)", prm.viscous_cfl));
+    }
+    // Remove this refusal when a GPU test covers the pair (K itself stays in single precision).
+    if prm.wall_map_half && prm.viscosity_form == ViscosityForm::MonaghanCentral {
+        return Err("wcsph.wall_map_half cannot be combined with exact_wall_map and viscosity_form monaghan_central: no GPU test covers the pair yet (M1-118)".into());
+    }
     if prm.wall_density_ghost_within_spacings > 0.0 { return no("wall_density_ghost_within_spacings", "the rule goes by the distance to each wall particle"); }
     Ok(())
 }
@@ -764,7 +811,8 @@ pub struct WallMotion {
 /// The wall pressure is p_w(y) = p_i + rho pull.(y - x), y in the wall. Its mean along G is p_m = p_i + rho G.(T pull)/|G|^2 (held within rho |pull| reach).
 /// The floors of `wcsph_rates_impl` act on p_m, not on every wall point; a floored wall has one pressure and no weight along it.
 ///   pressure     -(1/rho) [(p_i + p_w + beta rho c du) G + rho T pull],  du = 2 (u - v_w).G/|G|  (dissipation once, along the normal)
-///   friction     -(4 mu/rho) [L (u - v_w) - omega x G]
+///   friction     -(4 mu/rho) [L (u - v_w) - omega x G]; central viscosity form (M1-118): -(20 mu/rho) K (u - v_w), where the turning of the wall drops out
+///                because e.(omega x e) = 0
 ///   density rate 2 rho (u - v_w).G, half with the prescribed wall velocity; - (p_m - p_w)/c M, the pressure jump where the wall pressure is floored
 pub fn wall_rates(prm: &WcsphParams, rho0: f64, c0: f64, reach: f64, oil: &Oil, w: &WallSample, motion: &WallMotion) -> ([f64; 3], [f64; 3], f64) {
     let dot = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -788,7 +836,11 @@ pub fn wall_rates(prm: &WcsphParams, rho0: f64, c0: f64, reach: f64, oil: &Oil, 
     let k = 4.0 * prm.viscosity_pa_s / rho;
     let wg = [omega[1] * g[2] - omega[2] * g[1], omega[2] * g[0] - omega[0] * g[2], omega[0] * g[1] - omega[1] * g[0]];
     let share = if prm.wall_density_prescribed_velocity { 1.0 } else { 2.0 };
-    (std::array::from_fn(|i| -ps / rho * g[i] - share_w * weight[i]), std::array::from_fn(|i| -k * (w.l * rel[i] - wg[i])), share * rho * into - (pm - pw) / c0 * w.m)
+    let friction = match prm.viscosity_form {
+        ViscosityForm::Morris => std::array::from_fn(|i| -k * (w.l * rel[i] - wg[i])),
+        ViscosityForm::MonaghanCentral => times(&w.k, rel).map(|v| -5.0 * k * v),
+    };
+    (std::array::from_fn(|i| -ps / rho * g[i] - share_w * weight[i]), friction, share * rho * into - (pm - pw) / c0 * w.m)
 }
 
 /// Where the guard leaves the liquid: this far in front of the surface of the map [spacings], so that rounding does not leave it behind.
@@ -828,10 +880,11 @@ pub struct GuardTotals {
 }
 
 /// Force and moment about the global origin on the body from one liquid particle at `x` with mass `mass`: the opposite of [`wall_rates`], the pressure
-/// taken at the particle (its line of action passes through it), the friction at the nearest point of the surface, x + d G/|G|.
-pub fn wall_load(x: [f64; 3], mass: f64, push: [f64; 3], friction: [f64; 3], w: &WallSample) -> ([f64; 3], [f64; 3]) {
+/// taken at the particle (its line of action passes through it), the friction at the nearest point of the surface, x + d G/|G|. With the central viscosity form
+/// (M1-118) the friction too consists of forces along lines through the particle, so its moment is taken there.
+pub fn wall_load(x: [f64; 3], mass: f64, push: [f64; 3], friction: [f64; 3], w: &WallSample, form: ViscosityForm) -> ([f64; 3], [f64; 3]) {
     let size = w.g.iter().map(|v| v * v).sum::<f64>().sqrt();
-    let y: [f64; 3] = std::array::from_fn(|k| x[k] + if size > 0.0 { w.d * w.g[k] / size } else { 0.0 });
+    let y: [f64; 3] = std::array::from_fn(|k| x[k] + if size > 0.0 && form == ViscosityForm::Morris { w.d * w.g[k] / size } else { 0.0 });
     let cross = |a: [f64; 3], b: [f64; 3]| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     let (p, f) = (push.map(|v| -mass * v), friction.map(|v| -mass * v));
     let (a, b) = (cross(x, p), cross(y, f));
@@ -846,6 +899,7 @@ mod tests {
     use crate::wcsph::{validate_run_controls, SchemeProfile, WallPressure, WallVelocity};
 
     mod half_floats;
+    mod central_viscosity;
 
     const DP: f64 = 0.002;
     const H: f64 = 1.5 * DP;
@@ -1081,7 +1135,6 @@ mod tests {
         assert!(validate_run_controls(&WcsphParams { wall_map_guard: true, ..Default::default() }).unwrap_err().contains("needs exact_wall_map"));
         for (p, word) in [(WcsphParams { wall_no_penetration: true, ..on.clone() }, "wall_no_penetration"), (WcsphParams { wall_velocity: WallVelocity::Extrapolated, ..on.clone() }, "wall_velocity"),
                           (WcsphParams { wall_velocity: WallVelocity::Shepard, ..on.clone() }, "wall_velocity"), (WcsphParams { wall_pressure: WallPressure::Adami, ..on.clone() }, "wall_pressure"),
-                          (WcsphParams { viscosity_form: crate::wcsph::ViscosityForm::MonaghanCentral, ..on.clone() }, "viscosity_form"),
                           (WcsphParams { wall_density_prescribed_velocity: true, wall_density_ghost_within_spacings: 1.0, ..on.clone() }, "wall_density_ghost_within_spacings"),
                           (WcsphParams { tension_control: true, ..on.clone() }, "tension_control"),
                           (WcsphParams { exact_wall_map: true, ..SchemeProfile::DualsphysicsLike.on(&on) }, "scheme_profile")] {
@@ -1110,6 +1163,8 @@ mod tests {
         let e = map_size(&housing, dp_fine, 1.3 * dp_fine).unwrap_err();
         let expected_gb = format!("{:.1} GB", MAX_MAP_NODES as f64 * FIELDS as f64 * 4e-9);
         assert!(e.contains("nodes") && e.contains(&expected_gb), "{e}");
+        // 20 numbers per node with the table of K (M1-118): 80 bytes, not 56.
+        assert!(e.contains(&format!("{:.1} GB)", MAX_MAP_NODES as f64 * 80e-9)) && e.contains("GB with viscosity_form monaghan_central"), "{e}");
     }
 
     fn fzg_cpt_pinion() -> InvoluteGear {

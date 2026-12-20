@@ -72,7 +72,9 @@ pub struct WcsphParams {
     /// M1-001 rule. Remove the option when the SDF ghost wall model (geometry_architecture.md)
     /// replaces dummy particles.
     pub wall_velocity: WallVelocity,
-    /// Viscous pair force (see [`ViscosityForm`]).
+    /// Viscous pair force (see [`ViscosityForm`]). `monaghan_central` together with `exact_wall_map` is an opt-in (M1-118, decision 0033): it keeps angular momentum, so the
+    /// torque of a steady shear comes out right; the walls then hold a second table ([`WallMap::central`]), and `viscous_cfl` above 0.05 is refused. Remove the choice at
+    /// the map, with the form that lost, when validation/runs/M1-118/central_viscosity has said kept or rejected and the whole small set has judged the form kept.
     pub viscosity_form: ViscosityForm,
     /// Viscous time-step coefficient: dt <= viscous_cfl h² ρ0 / μ (0.125 for M1-001 Morris).
     pub viscous_cfl: f64,
@@ -910,6 +912,13 @@ pub struct NoPenetrationTotals {
     pub energy_j: f64,
 }
 
+/// Puts the viscosity form into the `solver` text of a run record, which names the default one (M1-118). Callers: the records of couette.rs, film.rs and the tank in main.rs.
+pub fn name_viscosity(record: &mut serde_json::Value, prm: &WcsphParams) {
+    if prm.viscosity_form == ViscosityForm::MonaghanCentral {
+        record["solver"] = record["solver"].as_str().unwrap_or_default().replace("Morris viscosity", "central viscosity (monaghan_central)").into();
+    }
+}
+
 /// Addition to a run record's `wall_model` text: empty unless the no-penetration correction is on.
 pub fn no_penetration_note(prm: &WcsphParams) -> &'static str {
     if prm.wall_no_penetration { "; no-penetration correction: liquid closing within a quarter spacing of the surface gets its normal velocity mirrored relative to the wall; its impulse is not in the wall loads but beside them" } else { "" }
@@ -1320,6 +1329,8 @@ struct DeviceMaps {
     reach: Vec<DeviceReach>,
     /// S and G of all bodies at the liquid, 4 rows (one entry if no option reads them).
     sums: CudaSlice<f64>,
+    /// Per map the table of K (M1-118); empty without the central viscosity form.
+    central: Vec<CudaSlice<f32>>,
     /// G (3) and R T R^T (6) of all bodies at the liquid, 9 rows (one entry unless density_reset_two_sided).
     surface_sums: CudaSlice<f64>,
     f_rates: CudaFunction,
@@ -1360,16 +1371,22 @@ impl DeviceMaps {
         let kernel = |name: &str| module.load_function(&if reach.is_empty() { name.to_string() } else { format!("{name}_reach") });
         let data = maps.iter_mut().map(|m| { let d = MapData::upload(s, m, prm.wall_map_half); m.data = Vec::new(); d }).collect::<Result<_, _>>()?;
         let sums = prm.particle_shifting > 0.0 || prm.density_reset_interval_steps > 0 || prm.no_suction_below_kernel_sum > 0.0;
+        let central = maps.iter_mut().map(|m| std::mem::take(&mut m.central)).filter(|c| !c.is_empty()).map(|c| s.clone_htod(&c)).collect::<Result<Vec<_>, _>>()?;
         Ok(Self { maps, data, sums: s.alloc_zeros(if sums { 4 * nf } else { 1 })?,
             surface_sums: s.alloc_zeros(if prm.density_reset_two_sided { 9 * nf } else { 1 })?,
-            f_rates: kernel(match prm.precision { Precision::F64 => "ps_wall_map_rates", Precision::F32 => "ps_wall_map_rates_f32" })?,
+            f_rates: kernel(match (prm.precision, prm.viscosity_form) {
+                (Precision::F64, ViscosityForm::Morris) => "ps_wall_map_rates",
+                (Precision::F32, ViscosityForm::Morris) => "ps_wall_map_rates_f32",
+                (Precision::F64, ViscosityForm::MonaghanCentral) => "ps_wall_map_rates_central",
+                (Precision::F32, ViscosityForm::MonaghanCentral) => "ps_wall_map_rates_central_f32",
+            })?,
             f_sums: kernel("ps_wall_map_sums")?,
             f_surface_sums: kernel("ps_wall_map_surface_sums")?,
             f_kernel_sum: module.load_function("ps_wall_map_kernel_sum")?,
             f_project_shift: kernel("ps_wall_map_project_shift")?,
             guard: if prm.wall_map_guard {
                 Some(MapGuard { f: kernel("ps_wall_map_guard")?, totals: s.alloc_zeros(9 * groups)?, now: s.alloc_zeros(6 * groups)?, touched: s.alloc_zeros(nf)? })
-            } else { None }, reach })
+            } else { None }, reach, central })
     }
 }
 
@@ -1476,7 +1493,7 @@ impl Solver {
         // M1-080: the side walls go on above the rim of the tank, where no liquid of this case comes.
         let maps = if prm.exact_wall_map {
             let space = crate::wall_map::WallShape::Outside { lo: [0.0; 3], hi: [plan_m(case.tank_length_x_m), plan_m(case.tank_width_y_m), f64::INFINITY] };
-            crate::wall_map::build_maps(&[(0, space)], case.spacing_m, d.h_m)?
+            crate::wall_map::build_maps_for(&[(0, space)], case.spacing_m, d.h_m, prm.viscosity_form)?
         } else { Vec::new() };
         Self::from_particles_with_maps(gpu, &pos, &rho_init, &walls, &geo, solver_domain(case, prm.wall_layers), 0.0, &[], rho0, d, prm, maps)
     }
@@ -1507,6 +1524,7 @@ impl Solver {
             for m in &maps {
                 if m.group as usize > bodies.len() { return Err(format!("wall map of group {} needs a body (have {})", m.group, bodies.len()).into()); }
                 if period_z > 0.0 && m.dims[2] != 1 { return Err("wcsph.exact_wall_map: along a periodic axis the walls must not change".into()); }
+                if (prm.viscosity_form == ViscosityForm::MonaghanCentral) == m.central.is_empty() { return Err("wall map built for the other viscosity form (wall_map::build_maps_for)".into()); }
                 if (2.0 * d.h_m - d.support_m).abs() > 1e-12 * d.h_m || (m.spacing - d.wall_volume_m3.cbrt()).abs() > 1e-9 * m.spacing { return Err("wall map of another spacing".into()); }
             }
         }
@@ -1956,7 +1974,8 @@ impl Solver {
             // M1-087: the weight of the liquid beside the wall, p_w = p_i + rho (g - a_w).(y - x).
             let ([gx, gy, gz], al) = (self.gravity, map.group.checked_sub(1).map_or([0.0; 3], |k| self.bodies[k as usize].angular_acceleration(self.time_s)));
             // SAFETY: argument order/types match ps_wall_map_rates; fluid buffers hold >= n_fluid entries, wall_load 12 rows of them, the map FIELDS numbers
-            // per node; ksum is read only if floor_below > 0; the split buffers are read and written only with by_body = 1.
+            // per node; ksum is read only if floor_below > 0; the split buffers are read and written only with by_body = 1. The kernels of the central
+            // viscosity form take one more table, of CENTRAL_FIELDS numbers per node; `central` holds one per map exactly when f_rates is one of them.
             unsafe {
                 let mut b = gpu.stream.launch_builder(&m.f_rates);
                 b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho).arg(&self.removed).arg(&n)
@@ -1971,6 +1990,7 @@ impl Solver {
                     Some(x) => { b.arg(&mut x.owner).arg(&cap).arg(&mut x.count).arg(&mut x.key).arg(&mut x.load); }
                     None => { b.arg(&null).arg(&cap).arg(&null).arg(&null).arg(&null); }
                 }
+                if let Some(c) = m.central.get(k) { b.arg(c); }
                 if let Some(t) = m.reach.get(k) { t.add(&mut b); }
                 b.launch(cfg(n))?;
             }
@@ -2099,6 +2119,10 @@ impl Solver {
         if !m.reach.is_empty() {
             v["reach_test"] = serde_json::json!({"definition": "reads of a map that cannot change any number are skipped (M1-115); one byte per block of cells",
                 "cells_per_block_edge": m.reach.iter().map(|t| 1u32 << t.shift).max(), "bytes": m.reach.iter().map(|t| t.bits.len() as u64).sum::<u64>()});
+        }
+        if !m.central.is_empty() {
+            v["central_viscosity"] = serde_json::json!({"viscosity_form": self.prm.viscosity_form, "definition": "friction of the wall -(20 mu/rho) K (u - v_w), K = integral of |W'|/r e e over the wall, in place of the mirror friction of the model text; its moment is taken at the particle (M1-118)",
+                "numbers_per_node": crate::wall_map::CENTRAL_FIELDS, "bytes": m.central.iter().map(|c| c.num_bytes() as u64).sum::<u64>()});
         }
         Some(v)
     }
