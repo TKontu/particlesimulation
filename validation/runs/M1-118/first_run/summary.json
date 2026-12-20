@@ -1,0 +1,327 @@
+{
+ "note": "LLM-built, not expert-reviewed",
+ "run": "M1-118 first run, lane m1-118-first-run (R26/A57)",
+ "date": "2026-12-20",
+ "program": "152f13ddee71184fe8bcd3c46fec1aabc19ebeb0",
+ "card": "NVIDIA RTX A2000 12GB, GPU 4, alone",
+ "lease": "04f519a647",
+ "checks": {
+  "in_the_set": 55,
+  "run": 20,
+  "by_word": {
+   "passes": 17,
+   "cannot be told": 1,
+   "fails, known": 2
+  }
+ },
+ "cases": {
+  "rest_4mm": {
+   "word": "passes",
+   "checks": {
+    "sump_scatter_pa": {
+     "value": 69.26,
+     "word": "passes"
+    },
+    "housing_guard_uses": {
+     "value": 0,
+     "word": "passes"
+    },
+    "program_checks": {
+     "value": true,
+     "word": "passes"
+    }
+   },
+   "million_per_s": [
+    4.367,
+    4.149
+   ],
+   "seconds_process": [
+    47.5,
+    49.5
+   ],
+   "estimate_s": 53
+  },
+  "ring_2mm": {
+   "word": "passes",
+   "checks": {
+    "drag_D_14ms": {
+     "value": 0.9075,
+     "word": "passes"
+    },
+    "deepest_oil_in_wall_spacings": {
+     "value": -0.321462,
+     "word": "passes"
+    },
+    "oil_inside_gap": {
+     "value": true,
+     "word": "passes"
+    }
+   },
+   "million_per_s": [
+    3.618,
+    3.466
+   ],
+   "seconds_process": [
+    30.5,
+    32.0
+   ],
+   "estimate_s": 41
+  },
+  "splash_4mm": {
+   "word": "passes",
+   "checks": {
+    "sump_scatter_pa": {
+     "value": 93.19,
+     "word": "passes"
+    },
+    "runaways": {
+     "value": 0,
+     "word": "passes"
+    },
+    "torque_nm": {
+     "value": 0.1447,
+     "word": "passes"
+    },
+    "late_bath_spread_pct": {
+     "value": 0.005,
+     "word": "passes"
+    },
+    "put_back_pct": {
+     "value": 0.0843,
+     "word": "passes"
+    },
+    "ledger_closes": {
+     "value": true,
+     "word": "passes"
+    },
+    "program_checks": {
+     "value": true,
+     "word": "passes"
+    }
+   },
+   "million_per_s": [
+    3.791,
+    3.739
+   ],
+   "seconds_process": [
+    135.1,
+    137.3
+   ],
+   "estimate_s": 137
+  },
+  "mixed_2mm": {
+   "word": "cannot be told",
+   "checks": {
+    "ledger_closes": {
+     "value": true,
+     "word": "passes"
+    },
+    "runaways": {
+     "value": 1,
+     "word": "passes"
+    },
+    "torque_nm": {
+     "value": 0.11936,
+     "word": "cannot be told"
+    },
+    "program_checks": {
+     "value": true,
+     "word": "passes"
+    }
+   },
+   "million_per_s": [
+    1.234,
+    1.225
+   ],
+   "seconds_process": [
+    130.7,
+    129.0
+   ],
+   "estimate_s": 123
+  },
+  "wall_read": {
+   "word": "fails, known",
+   "checks": {
+    "S_error": {
+     "value": 0.02364,
+     "word": "fails, known"
+    },
+    "G_error_of_full_push": {
+     "value": 0.04089,
+     "word": "passes"
+    },
+    "distance_error_spacings": {
+     "value": 0.2311,
+     "word": "fails, known"
+    }
+   }
+  }
+ },
+ "mixed_oil_million_per_s": {
+  "runs": [
+   1.234,
+   1.225,
+   1.226,
+   1.222,
+   1.225,
+   1.227
+  ],
+  "target": 2.8
+ },
+ "drift": {
+  "splash_4mm": {
+   "torque_nm": {
+    "old": 0.1447,
+    "new": 0.1413,
+    "change": 0.02349689011748436,
+    "rule": {
+     "relative": 0.02
+    },
+    "inside": false
+   },
+   "put_back_pct": {
+    "old": 0.0843,
+    "new": 0.0819,
+    "change": 0.0023999999999999994,
+    "rule": {
+     "points": 0.1
+    },
+    "inside": true
+   }
+  },
+  "mixed_2mm": {
+   "torque_nm": {
+    "old": 0.11936,
+    "new": 0.11936,
+    "change": 0.0,
+    "rule": {
+     "relative": 0.02
+    },
+    "inside": true
+   }
+  }
+ },
+ "one_program_against_itself": {
+  "ring_2mm": {
+   "word": "cannot be told",
+   "why": [
+    "the two runs of A differ by 4.5 %, the limit is 2 %",
+    "the two runs of B differ by 7.9 %, the limit is 2 %"
+   ],
+   "pairs": [
+    1.0571,
+    1.0909
+   ],
+   "repeats_differ_by": {
+    "A": 0.0454,
+    "B": 0.0788
+   },
+   "million_per_s": {
+    "A": 3.122,
+    "B": 3.354
+   },
+   "gpu_stage_sum_s": {
+    "A1": 29.23,
+    "B1": 29.73,
+    "A2": 29.77,
+    "B2": 30.16
+   },
+   "not_covered_s": {
+    "A1": 5.59,
+    "B1": 3.21,
+    "A2": 3.51,
+    "B2": 0.52
+   }
+  },
+  "splash_4mm": {
+   "word": "told",
+   "why": [],
+   "pairs": [
+    0.9943,
+    1.0006
+   ],
+   "repeats_differ_by": {
+    "A": 0.0002,
+    "B": 0.0066
+   },
+   "million_per_s": {
+    "A": 3.736,
+    "B": 3.726
+   },
+   "gpu_stage_sum_s": null,
+   "not_covered_s": null
+  },
+  "mixed_2mm": {
+   "word": "told",
+   "why": [],
+   "pairs": [
+    0.9965,
+    1.0014
+   ],
+   "repeats_differ_by": {
+    "A": 0.0003,
+    "B": 0.0046
+   },
+   "million_per_s": {
+    "A": 1.226,
+    "B": 1.224
+   },
+   "gpu_stage_sum_s": null,
+   "not_covered_s": null
+  },
+  "fresh_2mm": {
+   "word": "told",
+   "why": [],
+   "pairs": [
+    1.0007,
+    0.9991
+   ],
+   "repeats_differ_by": {
+    "A": 0.0016,
+    "B": 0.0
+   },
+   "million_per_s": {
+    "A": 3.714,
+    "B": 3.713
+   },
+   "gpu_stage_sum_s": null,
+   "not_covered_s": null
+  }
+ },
+ "raw": {
+  "folder": "data folder, validation/runs/M1-118/first_run",
+  "sha256": {
+   "drift/mixed_2mm/record.json": "6c8abcab697bc4dc1ac19ac609664437ba23c02032038e0269576b1676870032",
+   "drift/result.json": "8ff6bf1db1ab9943e5dfb260ab52fd182c3d430f66d9631813c6eff5141371cc",
+   "drift/splash_4mm/record.json": "031e7da39c30fece317a6520c7476beac6a88d66c89b44837d440f25ba4914b9",
+   "quick1/mixed_2mm/record.json": "2f898d365b543a491d82383da0b16f7c24810a8a5e9b31034ec02b54dcab8b8e",
+   "quick1/rest_4mm/record.json": "4399fb8debfa826161c9f4a0e58fde39c45c54e02436c60edd23f6d9a8298f3e",
+   "quick1/result.json": "4c700cb805fd278553c5dfcc6a67222b711477f70c7a80310218460316695462",
+   "quick1/ring_2mm/record.json": "2e0f6ba32548a134c5b381ba556bc5c4e193b26f9f87737073afccff51cb5bf9",
+   "quick1/splash_4mm/record.json": "9f2252334134f788694a340b9b0f78814daddb5db6d868c995cbd368010a0763",
+   "quick2/mixed_2mm/record.json": "56d9a938569301d8b5d17484276bd558ea5a8d155dfbeaed5ab35b9a2452b451",
+   "quick2/rest_4mm/record.json": "113c0f17453144729559aa51152a0fc35b3a30fdaf08a5b3bc3472bea23fde6e",
+   "quick2/result.json": "71363c316e05d175f020b7c3a4105391806661a1bf9f70329c12625cd33f165c",
+   "quick2/ring_2mm/record.json": "7d88907f0cd7242ff9063889692ef46b92049fc1c61cd6dadecd487cb1834446",
+   "quick2/splash_4mm/record.json": "4f9035f6da111d42b717eb724d8c43bec6707dd926194d5f4668bc57c359ed63",
+   "speed_self/fresh_2mm/A1/record.json": "880d755f487ddc491547e083cd5b1dbbcf6ee5fa4ede4476f87924f2ce558957",
+   "speed_self/fresh_2mm/A2/record.json": "18d058dea441a22908bbc98e7bfaa876d971f87c9d3b7684530092ab4174133b",
+   "speed_self/fresh_2mm/B1/record.json": "c6b1298c258659ec6f62cf39fe1c1b82aaa85d5c3c37bbd682cb351dc862c542",
+   "speed_self/fresh_2mm/B2/record.json": "01446502dd4dc02e322600c4d58dade7f69a91901d2ea06d7e3bc9308eb8393a",
+   "speed_self/mixed_2mm/A1/record.json": "a693e69462bcc49c7facd32332e9c6737b9d4de5ea66e3b472d7ff459ec96d57",
+   "speed_self/mixed_2mm/A2/record.json": "9a8a44a366bb99d5d1c3428124d0373040a525f4ac0f1789593294f5b557ffa4",
+   "speed_self/mixed_2mm/B1/record.json": "97ecdaed4a9321b82183d7ce5957540d22c5c785265f332bf270b236968c3ca1",
+   "speed_self/mixed_2mm/B2/record.json": "9852f82730d4738a010706ad3c6ea6c26d4761b6121c2f6214d79e2e3c4fdab9",
+   "speed_self/result.json": "433003eaf88f7262d2cb5ad70aeeabe16c6141dbe7a18bc5e116f2ca83a063fb",
+   "speed_self/ring_2mm/A1/record.json": "a795115d4012a3ee56c3ca0b649f7444b348aefdf178ed7506b55ffc4fff7184",
+   "speed_self/ring_2mm/A2/record.json": "e8949e3fca0ddecfdbf0de80f28dde6e4aa2fd19e68947472698220ae0255590",
+   "speed_self/ring_2mm/B1/record.json": "746fac1bae4379b96160f7a940e1d5e7076305e45f5c58b95d14b7217d529697",
+   "speed_self/ring_2mm/B2/record.json": "7af3420995b588cf475c9d68b0e961f4716f0e4f8f203b317ecb5b4d9bb68c9d",
+   "speed_self/splash_4mm/A1/record.json": "14f62b201c08cbf21a12bc669ddcf07ddf8bdf70afc60f5ae1065bb9d2dad010",
+   "speed_self/splash_4mm/A2/record.json": "e12d4e969adb07ebdccfdffc62177d91f48606b0f1f2a6a69847e795cd9acc05",
+   "speed_self/splash_4mm/B1/record.json": "0383ef7fbe627489895a49d96eff77ac097b6f9824e0b2da242e8c349e9dc8af",
+   "speed_self/splash_4mm/B2/record.json": "0cb0ce5f3b406fcd007ed34bd55647ae54929cf378589a77da8ece7200a51f58",
+   "wall_read.log": "7c263172e2ad98b1c33d68ebfbb8992519f7e26f8806ae67bed8e98a7bd1300e"
+  }
+ }
+}

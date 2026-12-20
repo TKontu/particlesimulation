@@ -1,0 +1,113 @@
+{
+ "note": "LLM-built, not expert-reviewed",
+ "run": "M1-118 film_cases_first_run, lane m1-118-film-cases (R26/A59)",
+ "date": "2026-12-20",
+ "program": "03f73dbc27e332953c190d71669cb1b883ca596b",
+ "card": "NVIDIA RTX A2000 12GB, GPU 4, alone",
+ "lease": "5e4312f514",
+ "checks": {
+  "run": 6,
+  "by_word": {
+   "stopped": 6
+  }
+ },
+ "cases": {
+  "film_roll": {
+   "word": "stopped",
+   "status": "stopped",
+   "why": "step 41550, t = 0.7713 s: max |u| = 3.0012779548236215 m/s exceeds 0.3 c0 = 3 m/s at step 41550; first exceeding particle 4587 at step 41543: sound speed assumption broken",
+   "checks": {
+    "torque_error_pct": {
+     "value": null,
+     "limit": {
+      "at_most": 10
+     },
+     "word": "stopped"
+    },
+    "rising_over_falling": {
+     "value": null,
+     "limit": {
+      "range": [
+       1.107,
+       1.353
+      ]
+     },
+     "word": "stopped"
+    },
+    "thrown_off": {
+     "value": null,
+     "limit": {
+      "at_most": 0
+     },
+     "word": "stopped"
+    },
+    "lost": {
+     "value": null,
+     "limit": {
+      "at_most": 0
+     },
+     "word": "stopped"
+    }
+   },
+   "film": {
+    "particles": 49169,
+    "stopped": "step 41550, t = 0.7713 s: max |u| = 3.0012779548236215 m/s exceeds 0.3 c0 = 3 m/s at step 41550; first exceeding particle 4587 at step 41543: sound speed assumption broken",
+    "simulated_s": 0.7713,
+    "thrown_off": 12647,
+    "first_thrown_off_s": 0.4304,
+    "lost": 10719,
+    "guard_uses": 0,
+    "top_speed_gain_m_s2": 9.8,
+    "torque_per_length_n": {
+     "first_sample": 0.0462,
+     "before_the_break": 0.0445,
+     "exact": 0.0438
+    }
+   }
+  },
+  "film_thin": {
+   "word": "stopped",
+   "status": "stopped",
+   "why": "step 7449, t = 1.1062 s: max |u| = 3.003953294973 m/s exceeds 0.3 c0 = 3 m/s at step 7449; first exceeding particle 744 at step 7447: sound speed assumption broken",
+   "checks": {
+    "torque_error_pct": {
+     "value": null,
+     "limit": {
+      "at_most": 10
+     },
+     "word": "stopped"
+    },
+    "lost": {
+     "value": null,
+     "limit": {
+      "at_most": 0
+     },
+     "word": "stopped"
+    }
+   },
+   "film": {
+    "particles": 768,
+    "stopped": "step 7449, t = 1.1062 s: max |u| = 3.003953294973 m/s exceeds 0.3 c0 = 3 m/s at step 7449; first exceeding particle 744 at step 7447: sound speed assumption broken",
+    "simulated_s": 1.1062,
+    "thrown_off": 101,
+    "first_thrown_off_s": 0.7921,
+    "lost": 88,
+    "guard_uses": 0,
+    "top_speed_gain_m_s2": 9.76,
+    "torque_per_length_n": {
+     "first_sample": 0.0491,
+     "before_the_break": 0.0726,
+     "exact": 0.0438
+    }
+   }
+  }
+ },
+ "raw": {
+  "folder": "data folder, validation/runs/M1-118/film_cases_first_run",
+  "sha256": {
+   "film/film_roll/record.json": "b78f339f7054093f84497d0a6f0d3ccd419ba8aeedd185f17c6f982b4320dbb5",
+   "film/film_thin/record.json": "8f4f22ce059fb9bc77ef316cfbd11b4a040007f81000593cb5798cd9488d3998",
+   "film/result.json": "76515c38d73b03328e953452ae36820df409bb70466473bdd5368891dc620e51"
+  }
+ }
+}
