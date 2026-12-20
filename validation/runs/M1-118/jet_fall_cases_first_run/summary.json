@@ -1,0 +1,176 @@
+{
+ "note": "LLM-built, not expert-reviewed",
+ "run": "M1-118 jet_fall_cases_first_run, lane m1-118-jet-fall (R26/A62)",
+ "date": "2026-12-20",
+ "program": "9a6c8d4d56b63e042ecc2fb231a92f7ca90598fe",
+ "card": "NVIDIA RTX A2000 12GB, GPU 4, alone",
+ "lease": "3a0d16564d",
+ "checks": {
+  "run": 6,
+  "by_word": {
+   "fails, new": 1,
+   "passes": 5
+  }
+ },
+ "cases": {
+  "jet_032": {
+   "word": "fails, new",
+   "status": "done",
+   "checks": {
+    "force_over_momentum_flux": {
+     "value": 1.5988437473697186,
+     "limit": {
+      "range": [
+       0.95,
+       1.05
+      ]
+     },
+     "word": "fails, new"
+    },
+    "clumps_pct": {
+     "value": 0.002206,
+     "limit": {
+      "below": 5
+     },
+     "word": "passes"
+    },
+    "most_behind_plate_at_a_saved_time": {
+     "value": 0,
+     "limit": {
+      "at_most": 4
+     },
+     "word": "passes"
+    }
+   },
+   "more": {
+    "force_mean": 1.5988437473697186,
+    "force_half_range": 0.012391436052156202,
+    "force_blocks": [
+     1.60915821720034,
+     1.6029976798127876,
+     1.5843753450960276
+    ],
+    "clumps_states": 23,
+    "clumps_worst_state_pct": 0.02779,
+    "farthest_beyond_plate_spacings": 2.8610229296788248e-06,
+    "first_behind_plate_s": null,
+    "saved_times": 321,
+    "steps_between_saved_times": 29.334375,
+    "guard_uses": 7046
+   },
+   "million_per_s": 2.801,
+   "peak_memory_mib": 130.0
+  },
+  "fall_4mm": {
+   "word": "passes",
+   "status": "done",
+   "checks": {
+    "folded_excess_points": {
+     "value": 1.631,
+     "limit": {
+      "below": 3
+     },
+     "word": "passes"
+    },
+    "clumps_pct": {
+     "value": 0.0,
+     "limit": {
+      "below": 5
+     },
+     "word": "passes"
+    },
+    "deepest_oil_in_wall_spacings": {
+     "value": 0.0,
+     "limit": {
+      "at_most": 0.5
+     },
+     "word": "passes"
+    }
+   },
+   "more": {
+    "fewest_folded": 4153,
+    "fewest_never_at_surface": 2482,
+    "folded_excess_smallest_that_counts": 1.543,
+    "states_in_window": 101,
+    "early_folded_excess_points": 3.01,
+    "guard_uses": 7367
+   },
+   "million_per_s": 2.565,
+   "peak_memory_mib": 34.0
+  }
+ },
+ "plate_force": {
+  "unit": "force over momentum flux of the jet; exact 1",
+  "windows": [
+   {
+    "window_s": [
+     0.05,
+     0.1
+    ],
+    "from_lost_momentum": 0.983,
+    "from_pressure_all": 1.352,
+    "from_pressure_positive_only": 1.3918,
+    "negative_readings": 0.276
+   },
+   {
+    "window_s": [
+     0.1,
+     0.15
+    ],
+    "from_lost_momentum": 0.9935,
+    "from_pressure_all": 1.3507,
+    "from_pressure_positive_only": 1.5132,
+    "negative_readings": 0.321
+   },
+   {
+    "window_s": [
+     0.15,
+     0.2
+    ],
+    "from_lost_momentum": 0.998,
+    "from_pressure_all": 1.3215,
+    "from_pressure_positive_only": 1.6101,
+    "negative_readings": 0.311
+   },
+   {
+    "window_s": [
+     0.2,
+     0.25
+    ],
+    "from_lost_momentum": 0.9996,
+    "from_pressure_all": 1.3064,
+    "from_pressure_positive_only": 1.6038,
+    "negative_readings": 0.296
+   },
+   {
+    "window_s": [
+     0.25,
+     0.3
+    ],
+    "from_lost_momentum": 1.0001,
+    "from_pressure_all": 1.3417,
+    "from_pressure_positive_only": 1.5853,
+    "negative_readings": 0.266
+   },
+   {
+    "window_s": [
+     0.15,
+     0.3
+    ],
+    "from_lost_momentum": 0.9995,
+    "from_pressure_all": 1.3232,
+    "from_pressure_positive_only": 1.5997,
+    "negative_readings": 0.291
+   }
+  ]
+ },
+ "gpu_tests": "gpu_dam_break_states.rs on the same card: 2 passed, 1 failed on the last digit of a probe pressure that the card sums in no fixed order; the test is corrected in PR #287",
+ "raw": {
+  "folder": "data folder, validation/runs/M1-118/jet_fall_cases_first_run",
+  "sha256": {
+   "jet_fall/fall_4mm/record.json": "3a4ae0b552622cfd4cd32fd75916c58c8842f8fd75279e1b9a5865226cbf8428",
+   "jet_fall/jet_032/record.json": "8ae98309d25132a77e176720df1eb339801b5da1ee9fa2d2faa2d9ec8c77c319",
+   "jet_fall/result.json": "8d48271f5c0fa6d313fd266d305dec8812cd9a86d3866ff50b9c72c70bbbe1da"
+  }
+ }
+}
