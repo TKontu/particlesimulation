@@ -26,7 +26,7 @@ pub const WALL_MAP_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/wall_map.
 pub const NODES_PER_SPACING: f64 = 2.0;
 /// Numbers per node: S, G (3), L, M, d, T (xx, xy, xz, yy, yz, zz), S_lat (M1-103).
 pub const FIELDS: usize = 14;
-/// Largest map of one body: 4 GiB in single precision.
+/// Largest map of one body: 4 GiB in single precision, 5.7 GiB with the table of the central viscosity form ([`CENTRAL_FIELDS`]).
 pub const MAX_MAP_NODES: u64 = (4u64 << 30) / (FIELDS as u64 * 4);
 /// Numbers per node of the second table, K (xx, xy, xz, yy, yz, zz; M1-118), which a map has only for the central viscosity form. 24 bytes beside 56, so the bound
 /// of [`MAX_MAP_NODES`] means at most 1.7 GiB more per body.
@@ -552,8 +552,9 @@ pub fn map_size(shape: &WallShape, spacing: f64, h: f64) -> Result<([f64; 3], [u
     }
     let nodes: u128 = dims.iter().map(|d| *d as u128).product();
     if nodes > MAX_MAP_NODES as u128 {
-        return Err(format!("wcsph.exact_wall_map: one body needs a map of {} x {} x {} = {nodes} nodes, {:.1} GB; the bound is {MAX_MAP_NODES} nodes, {:.1} GB (dense map; a sparse one is a later step). Use a larger spacing or wall particles",
-            dims[0], dims[1], dims[2], nodes as f64 * FIELDS as f64 * 4e-9, MAX_MAP_NODES as f64 * FIELDS as f64 * 4e-9));
+        let gb = |nodes: f64, fields: usize| nodes * fields as f64 * 4e-9;
+        return Err(format!("wcsph.exact_wall_map: one body needs a map of {} x {} x {} = {nodes} nodes, {:.1} GB ({:.1} GB with viscosity_form monaghan_central); the bound is {MAX_MAP_NODES} nodes, {:.1} GB ({:.1} GB) (dense map; a sparse one is a later step). Use a larger spacing or wall particles",
+            dims[0], dims[1], dims[2], gb(nodes as f64, FIELDS), gb(nodes as f64, FIELDS + CENTRAL_FIELDS), gb(MAX_MAP_NODES as f64, FIELDS), gb(MAX_MAP_NODES as f64, FIELDS + CENTRAL_FIELDS)));
     }
     Ok((origin, dims, step))
 }
@@ -1155,6 +1156,8 @@ mod tests {
         let e = map_size(&housing, dp_fine, 1.3 * dp_fine).unwrap_err();
         let expected_gb = format!("{:.1} GB", MAX_MAP_NODES as f64 * FIELDS as f64 * 4e-9);
         assert!(e.contains("nodes") && e.contains(&expected_gb), "{e}");
+        // 20 numbers per node with the table of K (M1-118): 80 bytes, not 56.
+        assert!(e.contains(&format!("{:.1} GB)", MAX_MAP_NODES as f64 * 80e-9)) && e.contains("GB with viscosity_form monaghan_central"), "{e}");
     }
 
     fn fzg_cpt_pinion() -> InvoluteGear {
