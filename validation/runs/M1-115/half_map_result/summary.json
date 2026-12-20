@@ -1,0 +1,1524 @@
+{
+ "note": "LLM-built, not expert-reviewed; rules: validation/runs/M1-115/half_map/RULES.md",
+ "option": "wcsph.wall_map_half",
+ "gpu_tests": {
+  "passed": 314,
+  "failed": 0,
+  "ignored": 2,
+  "gpu_named_tests_passed": 122,
+  "pass": true
+ },
+ "memory": {
+  "ring_2mm": {
+   "map_bytes": [
+    4200560,
+    2100280
+   ],
+   "peak_mib": [
+    34.0,
+    34.0
+   ]
+  },
+  "splash_4mm": {
+   "map_bytes": [
+    152935720,
+    76467860
+   ],
+   "peak_mib": [
+    194.0,
+    130.0
+   ]
+  },
+  "mixed_2mm": {
+   "map_bytes": [
+    955916920,
+    477958460
+   ],
+   "peak_mib": [
+    1218.0,
+    770.0
+   ]
+  },
+  "fresh_2mm": {
+   "map_bytes": [
+    955916920,
+    477958460
+   ],
+   "peak_mib": [
+    1218.0,
+    770.0
+   ]
+  },
+  "rest_4mm": {
+   "map_bytes": [
+    118090784,
+    59045392
+   ],
+   "peak_mib": [
+    162.0,
+    98.0
+   ]
+  },
+  "base_1.5mm": {
+   "map_bytes": [
+    2162571936,
+    1081285968
+   ],
+   "peak_mib": [
+    2754.0,
+    1730.0
+   ]
+  }
+ },
+ "tolerance": {
+  "splash_4mm B1 against A1": {
+   "torque_nm": {
+    "old": 0.1447,
+    "new": 0.1406,
+    "change": 0.028334485141672375,
+    "rule": {
+     "relative": 0.05
+    },
+    "inside": true
+   },
+   "put_back_pct": {
+    "old": 0.0843,
+    "new": 0.0747,
+    "change": 0.009599999999999997,
+    "rule": {
+     "points": 0.1
+    },
+    "inside": true
+   }
+  },
+  "splash_4mm B2 against A2": {
+   "torque_nm": {
+    "old": 0.1447,
+    "new": 0.1406,
+    "change": 0.028334485141672375,
+    "rule": {
+     "relative": 0.05
+    },
+    "inside": true
+   },
+   "put_back_pct": {
+    "old": 0.0843,
+    "new": 0.0747,
+    "change": 0.009599999999999997,
+    "rule": {
+     "points": 0.1
+    },
+    "inside": true
+   }
+  },
+  "mixed_2mm B1 against A1": {
+   "torque_nm": {
+    "old": 0.11936,
+    "new": 0.11936,
+    "change": 0.0,
+    "rule": {
+     "relative": 0.02
+    },
+    "inside": true
+   }
+  },
+  "mixed_2mm B2 against A2": {
+   "torque_nm": {
+    "old": 0.11936,
+    "new": 0.11936,
+    "change": 0.0,
+    "rule": {
+     "relative": 0.02
+    },
+    "inside": true
+   }
+  },
+  "splash_4mm in the quick subset": {
+   "torque_nm": {
+    "old": 0.1447,
+    "new": 0.1406,
+    "change": 0.028334485141672375,
+    "rule": {
+     "relative": 0.05
+    },
+    "inside": true
+   },
+   "put_back_pct": {
+    "old": 0.0843,
+    "new": 0.0747,
+    "change": 0.009599999999999997,
+    "rule": {
+     "points": 0.1
+    },
+    "inside": true
+   }
+  },
+  "mixed_2mm in the quick subset": {
+   "torque_nm": {
+    "old": 0.11936,
+    "new": 0.11936,
+    "change": 0.0,
+    "rule": {
+     "relative": 0.02
+    },
+    "inside": true
+   }
+  }
+ },
+ "quick": {
+  "rest_4mm": {
+   "A": {
+    "case": "rest_4mm",
+    "condition": "liquid at rest",
+    "reference": "analytic",
+    "status": "done",
+    "why": "",
+    "checks": {
+     "sump_scatter_pa": {
+      "value": 69.26,
+      "unit": "Pa",
+      "limit": {
+       "below": 100
+      },
+      "source": "M1-108 rules",
+      "accepted": null,
+      "word": "passes",
+      "why": ""
+     },
+     "housing_guard_uses": {
+      "value": 0,
+      "unit": "",
+      "limit": {
+       "at_most": 0
+      },
+      "source": "M1-108 rules",
+      "accepted": null,
+      "word": "passes",
+      "why": ""
+     },
+     "program_checks": {
+      "value": true,
+      "unit": "",
+      "limit": {
+       "equals": true
+      },
+      "source": "checks of the program",
+      "accepted": null,
+      "word": "passes",
+      "why": ""
+     }
+    },
+    "more": {},
+    "word": "passes",
+    "speed": {
+     "particles": 48412,
+     "steps": 3667,
+     "loop_s": 42.69857499,
+     "loop_basis": "wall_time_s",
+     "saving_s": 4.282937929999999,
+     "psps": 4157675.145870249,
+     "psps_by_basis": {
+      "elapsed_s": 4157664.2805669256,
+      "wall_time_s": 4157675.145870249
+     },
+     "stages": {
+      "collector": {
+       "seconds": 0.00685563817692329,
+       "gpu": true
+      },
+      "density_reset": {
+       "seconds": 0.3774751033782959,
+       "gpu": true
+      },
+      "fluid_rates": {
+       "seconds": 6.399869870097787,
+       "gpu": true
+      },
+      "guard_readback": {
+       "seconds": 24.614533784,
+       "gpu": false
+      },
+      "integrate": {
+       "seconds": 0.17062452173118922,
+       "gpu": true
+      },
+      "io": {
+       "seconds": 8.382384398000088,
+       "gpu": false
+      },
+      "kick": {
+       "seconds": 0.05331857629925818,
+       "gpu": true
+      },
+      "map_guard": {
+       "seconds": 1.10481490391466,
+       "gpu": true
+      },
+      "map_rates": {
+       "seconds": 1.7564145091572054,
+       "gpu": true
+      },
+      "map_sums": {
+       "seconds": 1.0711022847088072,
+       "gpu": true
+      },
+      "neighbour_hash": {
+       "seconds": 0.16682299798240396,
+       "gpu": true
+      },
+      "neighbour_list": {
+       "seconds": 5.737443958940807,
+       "gpu": true
+      },
+      "neighbour_sort": {
+       "seconds": 0.16537575180291594,
+       "gpu": true
+      },
+      "rate_inputs": {
+       "seconds": 0.006645264701298983,
+       "gpu": true
+      },
+      "second_density_rate": {
+       "seconds": 4.309199406098675,
+       "gpu": true
+      },
+      "shift": {
+       "seconds": 20.500793886017195,
+       "gpu": true
+      },
+      "shift_projection": {
+       "seconds": 0.9681091404397476,
+       "gpu": true
+      },
+      "wall_kinematics": {
+       "seconds": 0.009543978686317558,
+       "gpu": true
+      }
+     },
+     "not_covered_s": -4.205281270133579,
+     "peak_memory_mib": 162.0,
+     "wall_map_bytes": 118090784
+    },
+    "clock": {
+     "mhz": 1562.468085106383,
+     "samples": 47,
+     "power_w": 58.272765957446815,
+     "temperature_c": 77.29787234042553,
+     "enough": true
+    },
+    "speed_unusable": null,
+    "speed_against_accepted": null
+   },
+   "B": {
+    "case": "rest_4mm",
+    "condition": "liquid at rest",
+    "reference": "analytic",
+    "status": "done",
+    "why": "",
+    "checks": {
+     "sump_scatter_pa": {
+      "value": 69.13,
+      "unit": "Pa",
+      "limit": {
+       "below": 100
+      },
+      "source": "M1-108 rules",
+      "accepted": 69.26,
+      "word": "passes",
+      "why": ""
+     },
+     "housing_guard_uses": {
+      "value": 0,
+      "unit": "",
+      "limit": {
+       "at_most": 0
+      },
+      "source": "M1-108 rules",
+      "accepted": 0,
+      "word": "passes",
+      "why": ""
+     },
+     "program_checks": {
+      "value": true,
+      "unit": "",
+      "limit": {
+       "equals": true
+      },
+      "source": "checks of the program",
+      "accepted": true,
+      "word": "passes",
+      "why": ""
+     }
+    },
+    "more": {},
+    "word": "passes",
+    "speed": {
+     "particles": 48412,
+     "steps": 3667,
+     "loop_s": 42.413688857,
+     "loop_basis": "wall_time_s",
+     "saving_s": 4.428880355000001,
+     "psps": 4185601.6013731095,
+     "psps_by_basis": {
+      "elapsed_s": 4185591.4963333453,
+      "wall_time_s": 4185601.6013731095
+     },
+     "stages": {
+      "collector": {
+       "seconds": 0.0064845774214639254,
+       "gpu": true
+      },
+      "density_reset": {
+       "seconds": 0.3751454725265503,
+       "gpu": true
+      },
+      "fluid_rates": {
+       "seconds": 6.346171771696022,
+       "gpu": true
+      },
+      "guard_readback": {
+       "seconds": 24.480915037,
+       "gpu": false
+      },
+      "integrate": {
+       "seconds": 0.1692787654885502,
+       "gpu": true
+      },
+      "io": {
+       "seconds": 8.499421503000022,
+       "gpu": false
+      },
+      "kick": {
+       "seconds": 0.05379112348025916,
+       "gpu": true
+      },
+      "map_guard": {
+       "seconds": 1.0993917028801936,
+       "gpu": true
+      },
+      "map_rates": {
+       "seconds": 1.6523895804769284,
+       "gpu": true
+      },
+      "map_sums": {
+       "seconds": 1.0605635345179487,
+       "gpu": true
+      },
+      "neighbour_hash": {
+       "seconds": 0.164856693405658,
+       "gpu": true
+      },
+      "neighbour_list": {
+       "seconds": 5.693001226875159,
+       "gpu": true
+      },
+      "neighbour_sort": {
+       "seconds": 0.16322655907649178,
+       "gpu": true
+      },
+      "rate_inputs": {
+       "seconds": 0.00617800300710243,
+       "gpu": true
+      },
+      "second_density_rate": {
+       "seconds": 4.293792449490445,
+       "gpu": true
+      },
+      "shift": {
+       "seconds": 20.37103682432978,
+       "gpu": true
+      },
+      "shift_projection": {
+       "seconds": 0.9634449826257455,
+       "gpu": true
+      },
+      "wall_kinematics": {
+       "seconds": 0.009187718076166813,
+       "gpu": true
+      }
+     },
+     "not_covered_s": -4.084793276374491,
+     "peak_memory_mib": 98.0,
+     "wall_map_bytes": 59045392
+    },
+    "clock": {
+     "mhz": 1557.787234042553,
+     "samples": 47,
+     "power_w": 58.14212765957446,
+     "temperature_c": 77.44680851063829,
+     "enough": true
+    },
+    "speed_unusable": null,
+    "speed_against_accepted": null
+   }
+  },
+  "ring_2mm": {
+   "A": {
+    "case": "ring_2mm",
+    "condition": "drag at a turning wall",
+    "reference": "analytic",
+    "status": "done",
+    "why": "",
+    "checks": {
+     "drag_D_14ms": {
+      "value": 0.9075,
+      "unit": "of exact",
+      "limit": {
+       "range": [
+        0.75,
+        1.25
+       ]
+      },
+      "source": "M1-056 rules",
+      "accepted": null,
+      "word": "passes",
+      "why": ""
+     },
+     "deepest_oil_in_wall_spacings": {
+      "value": -0.321462,
+      "unit": "spacings",
+      "limit": {
+       "at_most": 0.5
+      },
+      "source": "CASES.md",
+      "accepted": null,
+      "word": "passes",
+      "why": ""
+     },
+     "oil_inside_gap": {
+      "value": true,
+      "unit": "",
+      "limit": {
+       "equals": true
+      },
+      "source": "checks of the program",
+      "accepted": null,
+      "word": "passes",
+      "why": ""
+     }
+    },
+    "more": {},
+    "own_options": {
+     "options": {
+      "tensile_pressure_floor_pa": 0,
+      "wall_pressure_non_negative": true,
+      "density_rate_from_new_velocity": false
+     },
+     "why": "no suction, and the density rate from the old velocity: kept from the earlier ring runs (CASES.md)"
+    },
+    "word": "passes",
+    "speed": {
+     "particles": 26688,
+     "steps": 4049,
+     "loop_s": 31.2896187,
+     "loop_basis": "wall_time_s",
+     "saving_s": 0.0,
+     "psps": 3453532.4011474773,
+     "psps_by_basis": {
+      "wall_time_s": 3453532.4011474773
+     },
+     "stages": {
+      "collector": {
+       "seconds": 0.007089407978113741,
+       "gpu": true
+      },
+      "density_reset": {
+       "seconds": 0.1470023045539856,
+       "gpu": true
+      },
+      "fluid_rates": {
+       "seconds": 5.785039772987366,
+       "gpu": true
+      },
+      "guard_readback": {
+       "seconds": 29.97018352399996,
+       "gpu": false
+      },
+      "integrate": {
+       "seconds": 0.11753500968776644,
+       "gpu": true
+      },
+      "io": {
+       "seconds": 0.39399429900000255,
+       "gpu": false
+      },
+      "kick": {
+       "seconds": 0.0,
+       "gpu": true
+      },
+      "map_guard": {
+       "seconds": 0.46433936615288257,
+       "gpu": true
+      },
+      "map_rates": {
+       "seconds": 0.705829503685236,
+       "gpu": true
+      },
+      "map_sums": {
+       "seconds": 0.4332436757311225,
+       "gpu": true
+      },
+      "neighbour_hash": {
+       "seconds": 0.16089315074123442,
+       "gpu": true
+      },
+      "neighbour_list": {
+       "seconds": 5.498757118821144,
+       "gpu": true
+      },
+      "neighbour_sort": {
+       "seconds": 0.21351900777220725,
+       "gpu": true
+      },
+      "rate_inputs": {
+       "seconds": 0.00873696000338532,
+       "gpu": true
+      },
+      "second_density_rate": {
+       "seconds": 0.0,
+       "gpu": true
+      },
+      "shift": {
+       "seconds": 16.16250384062808,
+       "gpu": true
+      },
+      "shift_projection": {
+       "seconds": 0.4195141994506121,
+       "gpu": true
+      },
+      "wall_kinematics": {
+       "seconds": 0.01273481619975064,
+       "gpu": true
+      }
+     },
+     "not_covered_s": 0.7588862666071103,
+     "peak_memory_mib": 34.0,
+     "wall_map_bytes": 4200560
+    },
+    "clock": {
+     "mhz": 1546.6774193548388,
+     "samples": 31,
+     "power_w": 58.88290322580645,
+     "temperature_c": 77.83870967741936,
+     "enough": true
+    },
+    "speed_unusable": null,
+    "speed_against_accepted": null
+   },
+   "B": {
+    "case": "ring_2mm",
+    "condition": "drag at a turning wall",
+    "reference": "analytic",
+    "status": "done",
+    "why": "",
+    "checks": {
+     "drag_D_14ms": {
+      "value": 0.9075,
+      "unit": "of exact",
+      "limit": {
+       "range": [
+        0.75,
+        1.25
+       ]
+      },
+      "source": "M1-056 rules",
+      "accepted": 0.9075,
+      "word": "passes",
+      "why": ""
+     },
+     "deepest_oil_in_wall_spacings": {
+      "value": -0.321631,
+      "unit": "spacings",
+      "limit": {
+       "at_most": 0.5
+      },
+      "source": "CASES.md",
+      "accepted": -0.321462,
+      "word": "passes",
+      "why": ""
+     },
+     "oil_inside_gap": {
+      "value": true,
+      "unit": "",
+      "limit": {
+       "equals": true
+      },
+      "source": "checks of the program",
+      "accepted": true,
+      "word": "passes",
+      "why": ""
+     }
+    },
+    "more": {},
+    "own_options": {
+     "options": {
+      "tensile_pressure_floor_pa": 0,
+      "wall_pressure_non_negative": true,
+      "density_rate_from_new_velocity": false
+     },
+     "why": "no suction, and the density rate from the old velocity: kept from the earlier ring runs (CASES.md)"
+    },
+    "word": "passes",
+    "speed": {
+     "particles": 26688,
+     "steps": 4049,
+     "loop_s": 31.036789351,
+     "loop_basis": "wall_time_s",
+     "saving_s": 0.0,
+     "psps": 3481665.2836714354,
+     "psps_by_basis": {
+      "wall_time_s": 3481665.2836714354
+     },
+     "stages": {
+      "collector": {
+       "seconds": 0.007075743978261016,
+       "gpu": true
+      },
+      "density_reset": {
+       "seconds": 0.1466111044883728,
+       "gpu": true
+      },
+      "fluid_rates": {
+       "seconds": 5.792169914841652,
+       "gpu": true
+      },
+      "guard_readback": {
+       "seconds": 29.787711131999988,
+       "gpu": false
+      },
+      "integrate": {
+       "seconds": 0.11638486546836793,
+       "gpu": true
+      },
+      "io": {
+       "seconds": 0.3722420860000013,
+       "gpu": false
+      },
+      "kick": {
+       "seconds": 0.0,
+       "gpu": true
+      },
+      "map_guard": {
+       "seconds": 0.4652670144736767,
+       "gpu": true
+      },
+      "map_rates": {
+       "seconds": 0.6352390403896571,
+       "gpu": true
+      },
+      "map_sums": {
+       "seconds": 0.43806374110281465,
+       "gpu": true
+      },
+      "neighbour_hash": {
+       "seconds": 0.14647743925452233,
+       "gpu": true
+      },
+      "neighbour_list": {
+       "seconds": 5.51064681828022,
+       "gpu": true
+      },
+      "neighbour_sort": {
+       "seconds": 0.20757849556580185,
+       "gpu": true
+      },
+      "rate_inputs": {
+       "seconds": 0.008529439944424667,
+       "gpu": true
+      },
+      "second_density_rate": {
+       "seconds": 0.0,
+       "gpu": true
+      },
+      "shift": {
+       "seconds": 16.23272131484002,
+       "gpu": true
+      },
+      "shift_projection": {
+       "seconds": 0.4202030952423811,
+       "gpu": true
+      },
+      "wall_kinematics": {
+       "seconds": 0.01275132816878613,
+       "gpu": true
+      }
+     },
+     "not_covered_s": 0.5248279089610386,
+     "peak_memory_mib": 34.0,
+     "wall_map_bytes": 2100280
+    },
+    "clock": {
+     "mhz": 1555.1612903225807,
+     "samples": 31,
+     "power_w": 58.809999999999995,
+     "temperature_c": 77.93548387096774,
+     "enough": true
+    },
+    "speed_unusable": null,
+    "speed_against_accepted": null
+   }
+  },
+  "splash_4mm": {
+   "A": {
+    "case": "splash_4mm",
+    "condition": "splash, bath, pump return",
+    "reference": "our own run: shows change, not truth",
+    "status": "done",
+    "why": "",
+    "checks": {
+     "sump_scatter_pa": {
+      "value": 93.19,
+      "unit": "Pa",
+      "limit": {
+       "below": 124
+      },
+      "source": "M1-109 rules",
+      "accepted": null,
+      "word": "passes",
+      "why": ""
+     },
+     "runaways": {
+      "value": 0,
+      "unit": "particles",
+      "limit": {
+       "at_most": 0
+      },
+      "source": "M1-109 rules",
+      "accepted": null,
+      "word": "passes",
+      "why": ""
+     },
+     "torque_nm": {
+      "value": 0.1447,
+      "unit": "N m",
+      "limit": {
+       "range": [
+        0.1,
+        0.2
+       ]
+      },
+      "source": "M1-109 rules",
+      "accepted": null,
+      "word": "passes",
+      "why": ""
+     },
+     "late_bath_spread_pct": {
+      "value": 0.005,
+      "unit": "%",
+      "limit": {
+       "below": 0.5
+      },
+      "source": "M1-109 rules",
+      "accepted": null,
+      "word": "passes",
+      "why": ""
+     },
+     "put_back_pct": {
+      "value": 0.0843,
+      "unit": "% of liquid",
+      "limit": {
+       "below": 0.161
+      },
+      "source": "M1-109 rules",
+      "accepted": null,
+      "word": "passes",
+      "why": ""
+     },
+     "ledger_closes": {
+      "value": true,
+      "unit": "",
+      "limit": {
+       "equals": true
+      },
+      "source": "CASES.md",
+      "accepted": null,
+      "word": "passes",
+      "why": ""
+     },
+     "program_checks": {
+      "value": true,
+      "unit": "",
+      "limit": {
+       "equals": true
+      },
+      "source": "checks of the program",
+      "accepted": null,
+      "word": "passes",
+      "why": ""
+     }
+    },
+    "more": {},
+    "word": "passes",
+    "speed": {
+     "particles": 41510,
+     "steps": 11000,
+     "loop_s": 121.570721572,
+     "loop_basis": "wall_time_s",
+     "saving_s": 8.709816236,
+     "psps": 3755920.7850022814,
+     "psps_by_basis": {
+      "elapsed_s": 3745454.85238362,
+      "wall_time_s": 3755920.7850022814
+     },
+     "stages": {
+      "collector": {
+       "seconds": 0.5786218588550885,
+       "gpu": true
+      },
+      "density_reset": {
+       "seconds": 1.6667639617919923,
+       "gpu": true
+      },
+      "fluid_rates": {
+       "seconds": 16.438015993187825,
+       "gpu": true
+      },
+      "guard_readback": {
+       "seconds": 1.6414018839999998,
+       "gpu": false
+      },
+      "integrate": {
+       "seconds": 0.5440970692783594,
+       "gpu": true
+      },
+      "io": {
+       "seconds": 15.122969775999982,
+       "gpu": false
+      },
+      "kick": {
+       "seconds": 0.3648480018290381,
+       "gpu": true
+      },
+      "map_guard": {
+       "seconds": 4.365813312927882,
+       "gpu": true
+      },
+      "map_rates": {
+       "seconds": 7.7002538596590355,
+       "gpu": true
+      },
+      "map_sums": {
+       "seconds": 4.236203735073407,
+       "gpu": true
+      },
+      "neighbour_hash": {
+       "seconds": 0.3961557364712159,
+       "gpu": true
+      },
+      "neighbour_list": {
+       "seconds": 14.781317305564881,
+       "gpu": true
+      },
+      "neighbour_sort": {
+       "seconds": 0.49333546198904515,
+       "gpu": true
+      },
+      "rate_inputs": {
+       "seconds": 0.16172159810860953,
+       "gpu": true
+      },
+      "second_density_rate": {
+       "seconds": 12.138519497712453,
+       "gpu": true
+      },
+      "shift": {
+       "seconds": 53.27342499215156,
+       "gpu": true
+      },
+      "shift_projection": {
+       "seconds": 3.928790407379468,
+       "gpu": true
+      },
+      "wall_kinematics": {
+       "seconds": 0.030544000025838614,
+       "gpu": true
+      }
+     },
+     "not_covered_s": -5.940858760005687,
+     "peak_memory_mib": 194.0,
+     "wall_map_bytes": 152935720
+    },
+    "clock": {
+     "mhz": 1541.3358778625955,
+     "samples": 131,
+     "power_w": 58.6069465648855,
+     "temperature_c": 77.49618320610686,
+     "enough": true
+    },
+    "speed_unusable": null,
+    "speed_against_accepted": null
+   },
+   "B": {
+    "case": "splash_4mm",
+    "condition": "splash, bath, pump return",
+    "reference": "our own run: shows change, not truth",
+    "status": "done",
+    "why": "",
+    "checks": {
+     "sump_scatter_pa": {
+      "value": 93.16,
+      "unit": "Pa",
+      "limit": {
+       "below": 124
+      },
+      "source": "M1-109 rules",
+      "accepted": 93.19,
+      "word": "passes",
+      "why": ""
+     },
+     "runaways": {
+      "value": 0,
+      "unit": "particles",
+      "limit": {
+       "at_most": 0
+      },
+      "source": "M1-109 rules",
+      "accepted": 0,
+      "word": "passes",
+      "why": ""
+     },
+     "torque_nm": {
+      "value": 0.1406,
+      "unit": "N m",
+      "limit": {
+       "range": [
+        0.1,
+        0.2
+       ]
+      },
+      "source": "M1-109 rules",
+      "accepted": 0.1447,
+      "word": "passes",
+      "why": ""
+     },
+     "late_bath_spread_pct": {
+      "value": 0.0049,
+      "unit": "%",
+      "limit": {
+       "below": 0.5
+      },
+      "source": "M1-109 rules",
+      "accepted": 0.005,
+      "word": "passes",
+      "why": ""
+     },
+     "put_back_pct": {
+      "value": 0.0747,
+      "unit": "% of liquid",
+      "limit": {
+       "below": 0.161
+      },
+      "source": "M1-109 rules",
+      "accepted": 0.0843,
+      "word": "passes",
+      "why": ""
+     },
+     "ledger_closes": {
+      "value": true,
+      "unit": "",
+      "limit": {
+       "equals": true
+      },
+      "source": "CASES.md",
+      "accepted": true,
+      "word": "passes",
+      "why": ""
+     },
+     "program_checks": {
+      "value": true,
+      "unit": "",
+      "limit": {
+       "equals": true
+      },
+      "source": "checks of the program",
+      "accepted": true,
+      "word": "passes",
+      "why": ""
+     }
+    },
+    "more": {},
+    "word": "passes",
+    "speed": {
+     "particles": 41510,
+     "steps": 11000,
+     "loop_s": 120.37833347200001,
+     "loop_basis": "wall_time_s",
+     "saving_s": 8.331224392,
+     "psps": 3793124.450474366,
+     "psps_by_basis": {
+      "elapsed_s": 3785042.5864049233,
+      "wall_time_s": 3793124.450474366
+     },
+     "stages": {
+      "collector": {
+       "seconds": 0.5744127937903007,
+       "gpu": true
+      },
+      "density_reset": {
+       "seconds": 1.6521617240905762,
+       "gpu": true
+      },
+      "fluid_rates": {
+       "seconds": 17.294136554499467,
+       "gpu": true
+      },
+      "guard_readback": {
+       "seconds": 1.644353585999999,
+       "gpu": false
+      },
+      "integrate": {
+       "seconds": 0.5296074755489826,
+       "gpu": true
+      },
+      "io": {
+       "seconds": 14.568737198000024,
+       "gpu": false
+      },
+      "kick": {
+       "seconds": 0.3582965343569716,
+       "gpu": true
+      },
+      "map_guard": {
+       "seconds": 4.3223829378684355,
+       "gpu": true
+      },
+      "map_rates": {
+       "seconds": 7.399131737649441,
+       "gpu": true
+      },
+      "map_sums": {
+       "seconds": 4.179347203175227,
+       "gpu": true
+      },
+      "neighbour_hash": {
+       "seconds": 0.40031787082552905,
+       "gpu": true
+      },
+      "neighbour_list": {
+       "seconds": 14.676669891675312,
+       "gpu": true
+      },
+      "neighbour_sort": {
+       "seconds": 0.4891306634992361,
+       "gpu": true
+      },
+      "rate_inputs": {
+       "seconds": 0.1632746647732953,
+       "gpu": true
+      },
+      "second_density_rate": {
+       "seconds": 12.099676795800528,
+       "gpu": true
+      },
+      "shift": {
+       "seconds": 52.843055873891956,
+       "gpu": true
+      },
+      "shift_projection": {
+       "seconds": 3.8854143997033437,
+       "gpu": true
+      },
+      "wall_kinematics": {
+       "seconds": 0.030987733253277836,
+       "gpu": true
+      }
+     },
+     "not_covered_s": -6.7571841884018955,
+     "peak_memory_mib": 130.0,
+     "wall_map_bytes": 76467860
+    },
+    "clock": {
+     "mhz": 1546.3410852713178,
+     "samples": 129,
+     "power_w": 58.70813953488372,
+     "temperature_c": 77.4186046511628,
+     "enough": true
+    },
+    "speed_unusable": null,
+    "speed_against_accepted": null
+   }
+  },
+  "mixed_2mm": {
+   "A": {
+    "case": "mixed_2mm",
+    "condition": "oil mixed for long: speed",
+    "reference": "our own run, not converged: speed and change only",
+    "status": "done",
+    "why": "",
+    "checks": {
+     "ledger_closes": {
+      "value": true,
+      "unit": "",
+      "limit": {
+       "equals": true
+      },
+      "source": "CASES.md",
+      "accepted": null,
+      "word": "passes",
+      "why": ""
+     },
+     "runaways": {
+      "value": 1,
+      "unit": "particles",
+      "limit": {
+       "at_most": 1
+      },
+      "source": "CASES.md; one is already in the start state",
+      "accepted": null,
+      "word": "passes",
+      "why": ""
+     },
+     "torque_nm": {
+      "value": 0.11936,
+      "unit": "N m",
+      "limit": {
+       "of_accepted": 0.02
+      },
+      "source": "M1-115, proposed",
+      "accepted": null,
+      "word": "cannot be told",
+      "why": "no accepted record yet"
+     },
+     "program_checks": {
+      "value": true,
+      "unit": "",
+      "limit": {
+       "equals": true
+      },
+      "source": "checks of the program",
+      "accepted": null,
+      "word": "passes",
+      "why": ""
+     }
+    },
+    "more": {
+     "torque_samples": 3
+    },
+    "word": "cannot be told",
+    "speed": {
+     "particles": 344068,
+     "steps": 400,
+     "loop_s": 111.836170767,
+     "loop_basis": "wall_time_s",
+     "saving_s": 1.4053855679999998,
+     "psps": 1230614.3804470305,
+     "psps_by_basis": {
+      "elapsed_s": 1230596.1493176296,
+      "wall_time_s": 1230614.3804470305
+     },
+     "stages": {
+      "collector": {
+       "seconds": 0.14928246094630315,
+       "gpu": true
+      },
+      "density_reset": {
+       "seconds": 0.6902108154296875,
+       "gpu": true
+      },
+      "fluid_rates": {
+       "seconds": 19.258396680882345,
+       "gpu": true
+      },
+      "guard_readback": {
+       "seconds": 32.41546194,
+       "gpu": false
+      },
+      "integrate": {
+       "seconds": 0.17600197058457592,
+       "gpu": true
+      },
+      "io": {
+       "seconds": 7.430759719999999,
+       "gpu": false
+      },
+      "kick": {
+       "seconds": 0.04378289144772749,
+       "gpu": true
+      },
+      "map_guard": {
+       "seconds": 1.4301046224740834,
+       "gpu": true
+      },
+      "map_rates": {
+       "seconds": 3.124901419419509,
+       "gpu": true
+      },
+      "map_sums": {
+       "seconds": 1.5540539301358736,
+       "gpu": true
+      },
+      "neighbour_hash": {
+       "seconds": 0.10073698438130892,
+       "gpu": true
+      },
+      "neighbour_list": {
+       "seconds": 40.59025738055889,
+       "gpu": true
+      },
+      "neighbour_sort": {
+       "seconds": 0.04467396965393654,
+       "gpu": true
+      },
+      "rate_inputs": {
+       "seconds": 0.030940553545951842,
+       "gpu": true
+      },
+      "second_density_rate": {
+       "seconds": 19.09933283879207,
+       "gpu": true
+      },
+      "shift": {
+       "seconds": 22.37547122675639,
+       "gpu": true
+      },
+      "shift_projection": {
+       "seconds": 1.3026225383465106,
+       "gpu": true
+      },
+      "wall_kinematics": {
+       "seconds": 0.0014276923074458654,
+       "gpu": true
+      }
+     },
+     "not_covered_s": -4.161401360662611,
+     "peak_memory_mib": 1218.0,
+     "wall_map_bytes": 955916920
+    },
+    "clock": {
+     "mhz": 1104.3508771929824,
+     "samples": 114,
+     "power_w": 59.33078947368421,
+     "temperature_c": 75.40350877192982,
+     "enough": true
+    },
+    "speed_unusable": null,
+    "speed_against_accepted": null
+   },
+   "B": {
+    "case": "mixed_2mm",
+    "condition": "oil mixed for long: speed",
+    "reference": "our own run, not converged: speed and change only",
+    "status": "done",
+    "why": "",
+    "checks": {
+     "ledger_closes": {
+      "value": true,
+      "unit": "",
+      "limit": {
+       "equals": true
+      },
+      "source": "CASES.md",
+      "accepted": true,
+      "word": "passes",
+      "why": ""
+     },
+     "runaways": {
+      "value": 1,
+      "unit": "particles",
+      "limit": {
+       "at_most": 1
+      },
+      "source": "CASES.md; one is already in the start state",
+      "accepted": 1,
+      "word": "passes",
+      "why": ""
+     },
+     "torque_nm": {
+      "value": 0.11936,
+      "unit": "N m",
+      "limit": {
+       "of_accepted": 0.02
+      },
+      "source": "M1-115, proposed",
+      "accepted": 0.11936,
+      "word": "passes",
+      "why": ""
+     },
+     "program_checks": {
+      "value": true,
+      "unit": "",
+      "limit": {
+       "equals": true
+      },
+      "source": "checks of the program",
+      "accepted": true,
+      "word": "passes",
+      "why": ""
+     }
+    },
+    "more": {
+     "torque_samples": 3
+    },
+    "word": "passes",
+    "speed": {
+     "particles": 344068,
+     "steps": 400,
+     "loop_s": 111.326928783,
+     "loop_basis": "wall_time_s",
+     "saving_s": 1.0647032140000001,
+     "psps": 1236243.5711153485,
+     "psps_by_basis": {
+      "elapsed_s": 1236226.9003139345,
+      "wall_time_s": 1236243.5711153485
+     },
+     "stages": {
+      "collector": {
+       "seconds": 0.148841353563162,
+       "gpu": true
+      },
+      "density_reset": {
+       "seconds": 0.6825575103759766,
+       "gpu": true
+      },
+      "fluid_rates": {
+       "seconds": 19.181720582796977,
+       "gpu": true
+      },
+      "guard_readback": {
+       "seconds": 32.28278605,
+       "gpu": false
+      },
+      "integrate": {
+       "seconds": 0.1749307082249568,
+       "gpu": true
+      },
+      "io": {
+       "seconds": 7.008280579999999,
+       "gpu": false
+      },
+      "kick": {
+       "seconds": 0.043863629836302535,
+       "gpu": true
+      },
+      "map_guard": {
+       "seconds": 1.4244312579815206,
+       "gpu": true
+      },
+      "map_rates": {
+       "seconds": 2.835314237154447,
+       "gpu": true
+      },
+      "map_sums": {
+       "seconds": 1.5371982794541577,
+       "gpu": true
+      },
+      "neighbour_hash": {
+       "seconds": 0.10688098439803491,
+       "gpu": true
+      },
+      "neighbour_list": {
+       "seconds": 40.6113041804387,
+       "gpu": true
+      },
+      "neighbour_sort": {
+       "seconds": 0.046217846870422366,
+       "gpu": true
+      },
+      "rate_inputs": {
+       "seconds": 0.03078104624381432,
+       "gpu": true
+      },
+      "second_density_rate": {
+       "seconds": 19.054308612530047,
+       "gpu": true
+      },
+      "shift": {
+       "seconds": 22.198271986842155,
+       "gpu": true
+      },
+      "shift_projection": {
+       "seconds": 1.296447020310622,
+       "gpu": true
+      },
+      "wall_kinematics": {
+       "seconds": 0.001374523055094939,
+       "gpu": true
+      }
+     },
+     "not_covered_s": -3.9910923430763834,
+     "peak_memory_mib": 770.0,
+     "wall_map_bytes": 477958460
+    },
+    "clock": {
+     "mhz": 1102.070796460177,
+     "samples": 113,
+     "power_w": 59.39115044247787,
+     "temperature_c": 75.54867256637168,
+     "enough": true
+    },
+    "speed_unusable": null,
+    "speed_against_accepted": null
+   }
+  }
+ },
+ "speed": {
+  "ring_2mm": {
+   "word": "not judged",
+   "why": [
+    "the two runs of A differ by 4.6 %, the limit is 2 %",
+    "the two runs of B differ by 9.1 %, the limit is 2 %"
+   ],
+   "ratio": 0.9531236241652871,
+   "psps": {
+    "A": 3521265.8420593035,
+    "B": 3358098.0777673526
+   },
+   "pairs": [
+    0.9758110289274707,
+    0.9304362194031034
+   ]
+  },
+  "splash_4mm": {
+   "word": "told",
+   "why": [],
+   "ratio": 1.0069050956227996,
+   "psps": {
+    "A": 3715059.0303463116,
+    "B": 3740635.4702756573
+   },
+   "pairs": [
+    1.0026501037482314,
+    1.0111600874973679
+   ]
+  },
+  "mixed_2mm": {
+   "word": "told",
+   "why": [],
+   "ratio": 1.0054744209188913,
+   "psps": {
+    "A": 1207964.1540438677,
+    "B": 1214575.36471149
+   },
+   "pairs": [
+    1.0044222546628163,
+    1.0065265871749662
+   ]
+  },
+  "fresh_2mm": {
+   "word": "told",
+   "why": [],
+   "ratio": 1.0113643430724375,
+   "psps": {
+    "A": 3684194.721874657,
+    "B": 3725949.716378373
+   },
+   "pairs": [
+    1.0160272332008515,
+    1.0067014529440237
+   ]
+  }
+ },
+ "without the option": {
+  "ring_2mm": {
+   "word": "identical",
+   "differences": []
+  },
+  "splash_4mm": {
+   "word": "identical",
+   "differences": []
+  }
+ },
+ "word": "kept",
+ "rules_broken": [],
+ "cannot_be_told": []
+}
