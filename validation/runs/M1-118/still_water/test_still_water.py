@@ -9,6 +9,12 @@ HERE = pathlib.Path(__file__).resolve().parent
 LAUNCHER = HERE / "queue_still_water.sh"
 REV = "a" * 40
 
+# Options that the program leaves out of its record at these values (serde, skip_serializing_if, in wcsph.rs), and the case block of the first real run of
+# the series, `locked`, as its result.json holds it.
+LEFT_OUT = {**dict.fromkeys(("shift_tangent_at_walls", "shift_wall_tangent_symmetric", "shift_wall_tangent_exact_normal", "density_reset_two_sided", "exact_wall_map", "wall_map_guard", "wall_map_inward_damping",
+                             "wall_map_ksum_lattice", "wall_map_corner_exact_normal", "tension_control"), False), "density_reset_relaxation": 1.0, "density_follows_shift": "none", "scheme_profile": None}
+RECORDED = json.loads("""{"density_kg_m3":1000,"fill_height_m":0.1,"max_particles":200000,"spacing_m":0.0025,"tank_height_m":0.12,"tank_length_x_m":0.05,"tank_width_y_m":0.05,"wcsph":{"cfl":0.25,"damping_end_s":1,"damping_time_s":0.05,"density_diffusion_delta":0.1,"density_rate_from_new_velocity":true,"density_reset_interval_steps":100,"density_reset_relaxation":0.02,"density_reset_two_sided":true,"end_time_s":1.5,"exact_wall_map":true,"gravity_m_s2":9.81,"guard_interval_steps":1,"h_ratio":1.5,"hydrostatic_init":true,"max_neighbours":192,"neighbour_pool_entries":null,"no_shift_at_walls":false,"no_suction_below_kernel_sum":0,"particle_shifting":2,"precision":"f32","pressure_tolerance":0.02,"residual_velocity_fraction":0.01,"riemann_dissipation_limiter":true,"sample_depth_fractions":[0.25,0.5,0.75],"shift_wall_tangent_exact_normal":true,"sound_speed_factor":10,"speed_guard_fraction":0.1,"tensile_pressure_floor_pa":-100000,"viscosity_form":"morris","viscosity_pa_s":0.001,"viscous_cfl":0.125,"wall_acceleration_pressure":false,"wall_density_ghost_within_spacings":0,"wall_density_prescribed_velocity":false,"wall_dissipation_normal_only":true,"wall_layers":3,"wall_map_corner_exact_normal":true,"wall_map_guard":true,"wall_map_ksum_lattice":true,"wall_no_penetration":false,"wall_pressure":"pair","wall_pressure_non_negative":false,"wall_velocity":"mirror"}}""")
+
 TOOL = f"""#!{sys.executable}
 import json, os, pathlib, sys
 import numpy as np
@@ -26,7 +32,8 @@ if not stops:
         for t, u in ((0.5, 1.0), (1.0, 1.0), (1.2, v - 0.01), (1.5, v + 0.01)): print(t, u, 0, 0.001, 0.001, 0.001, u, 0, 0, 1, 0.001, sep=",", file=f)
     p = np.zeros((16000, 7), "<f4"); p[:, :3] = 0.025; p[0] = [0.001, 0.001, 0.001, v, 0, 0, 900]; p[1, 2], p[1, 3] = 0.099, 0.005
     (out / "state_0009.bin").write_bytes(np.array([16000, 1.5], "<f8").tobytes() + p.tobytes())
-shown = dict(case, wcsph=dict((k, v) for k, v in w.items() if v not in (False, None)))
+left_out = dict(json.loads({json.dumps(LEFT_OUT)!r}))                                          # as the program writes its record
+shown = dict(case, wcsph=dict((k, v) for k, v in w.items() if k not in left_out or left_out[k] != v))
 if name == os.environ.get("OTHER_CASE"): shown["wcsph"]["cfl"] = 0.5
 (out / "result.json").write_text(json.dumps(dict(code_revision="{REV}", device="x", order_seed=int(a[2]), case=shown, steps=24653, steps_done=100 if stops else 24653, stopped="speed guard" if stops else None,
     fastest_at_end_m_s=v, inside_tank=16000, wall_map_guard=dict(uses=0), pressure_samples=[dict(relative_error=e, measured_pa=1.0) for e in (0.01, -0.02, 0.0)])))
@@ -69,6 +76,13 @@ class Rule(unittest.TestCase):
         for name in s.RUNS:
             self.assertEqual(self.word(corner, **{name: {"status": "stopped", "why": "x"}})[0], "cannot be told", name)
 
+    def test_the_spread_is_told_although_a_run_is_lost(self):
+        lost = {"status": "stopped", "why": "x"}
+        a = s.answer(self.rows(lambda on: "corner push" in on, m1_099=lost, locked_order_2={"status": "done", "mean_mm_s": 60.0}))
+        self.assertEqual((a["word"], a["options"], len(a["why"])), ("cannot be told", [], 2))
+        self.assertIn("factor of 5.00", a["why"][0])
+        self.assertEqual(s.answer(self.rows(lambda on: True, m1_099=lost, locked=lost))["why"], ["locked: stopped: x", "m1_099: stopped: x"])
+
     def test_the_factor_of_four(self):
         corner, run = lambda on: "corner push" in on, lambda v: {"status": "done", "mean_mm_s": v}
         for name, acts, not_ in (("locked_without_corner_push", 74.9, 75.1), ("m1_099_with_corner_push", 80.1, 79.9)):
@@ -94,6 +108,26 @@ class Cases(unittest.TestCase):
         apart = {k: (old["wcsph"].get(k), new["wcsph"].get(k)) for k in {*old["wcsph"], *new["wcsph"]} if old["wcsph"].get(k) != new["wcsph"].get(k)}
         default = {k: v for k, v in apart.items() if not (v[0] is None and v[1] in (False, 0, 0.0, 1.0, None, "f64", "pair", "none"))}
         self.assertEqual(default, {}, "options that differ from M1-099 beyond defaults it leaves out")
+
+
+class SameCase(unittest.TestCase):
+    """The judge of the first run refused every whole run as "another case": the record leaves out `density_follows_shift` at its default "none"."""
+
+    def test_the_real_record_is_the_case_that_was_asked_for(self):
+        self.assertNotIn("density_follows_shift", RECORDED["wcsph"])
+        self.assertTrue(s.same_case(s.cases()["locked"], RECORDED))
+
+    def test_every_other_case_of_the_series_is_another(self):
+        for name, case in s.cases().items():
+            self.assertEqual(s.same_case(case, RECORDED), name in s.LOCKED, name)
+
+    def test_an_option_that_is_left_out_stands_at_its_default_only(self):
+        asked = s.cases()["locked"]
+        for k, v in (("density_follows_shift", "full"), ("wall_map_inward_damping", True), ("cfl", 0.5), ("no_such_option", None)):
+            self.assertFalse(s.same_case({**asked, "wcsph": {**asked["wcsph"], k: v}}, RECORDED), k)
+        for k in ("cfl", "density_diffusion_delta", "no_shift_at_walls", "tensile_pressure_floor_pa"):     # always written: if one is missing, it is no record of the program
+            self.assertFalse(s.same_case(asked, {**RECORDED, "wcsph": {q: v for q, v in RECORDED["wcsph"].items() if q != k}}), k)
+        self.assertFalse(s.same_case({**asked, "fill_height_m": 0.05}, RECORDED))
 
 
 class Launcher(unittest.TestCase):

@@ -1,6 +1,7 @@
 # Still water and resting oil: what the stored states show
 
-LLM-built (R26/A66), not expert-reviewed. Host work on states that were already there; no run on a card. [RULES.md](RULES.md) holds the series that comes next.
+LLM-built (R26/A66, section 5 R26/A69), not expert-reviewed. Sections 1 to 4: host work on states that were already there, before the series. [RULES.md](RULES.md) holds the rules of the
+series, section 5 its result.
 
 ## 1. Where the fast particles are
 
@@ -72,3 +73,37 @@ options of the series are plain entries of the `wcsph` block, and `film_thin` ca
 per run on the card.
 
 Seen on the host: the program reads all five switched files (program 03f73db, no card visible). Not seen: whether the solver accepts them. For this kind of case it checks combinations only after it has opened the card.
+
+## 5. Result of the series: cannot be told
+
+Program `cc6c0d4`, one lease on a shared RTX A2000, 2026-12-20. The lease ended by its time limit: 8 of 12 runs are whole, `m1_099` was stopped at 900 s, one was cut off at 0.06 s
+and two were not started. All figures: [table.md](table.md), [result.json](result.json).
+
+**By rule 1 of [RULES.md](RULES.md) no option is named,** for two reasons, each enough:
+
+- The three locked runs, which differ only in the order of the particles in memory, read 376.9, 339.9 and 64.7 mm/s. That is a factor of 5.82; the rule allows 2.
+- Four runs are stopped or missing, all of them with the options of M1-099.
+
+| locked scheme, one option switched | mean of the fastest after 1.0 s [mm/s] |
+| --- | ---: |
+| none, three orders in memory | 376.9 / 339.9 / 64.7 |
+| corner push off | **18.1** |
+| density reset off | 59.0 |
+| shift of M1-099 | 61.6 |
+| density diffusion off | 70.0 |
+| inward damping on | 142.1 |
+
+- **Only the run without the corner push lies clearly below all three locked ones.** The next two, 59.0 and 61.6, are close to the slowest locked run. This is a suspicion, not an
+  answer: it is one run. The next series tests it with five new orders ([option_switches](../option_switches/RULES.md)).
+- None of these runs meets the limit of 9.9 mm/s at the end, also not the one without the corner push (21.4).
+- In the two fast locked runs the fastest particle sits in a corner of the tank at nearly every sample. Without the corner push it is never in a corner.
+- `locked` repeats the program's own record digit for digit. So the tool stands for the program.
+
+**The judge was wrong at first.** It refused every whole run as "another case", because the program leaves `density_follows_shift` out of its record at the default "none" and the judge
+did not know that. It is repaired (R26/A69) and the runs were judged again from a copy. The rule did not change, and neither did the word: "cannot be told".
+
+**Raw output:** data folder, `validation/runs/M1-118/still_water`; SHA-256 of every record and history in [raw_sha256.txt](raw_sha256.txt). The ten states of a run have one number, that of
+the list `sha256sum state_*.bin` prints. The `result.json` and `table.md` there are those of the faulty judge; the ones here replace them. Of the pictures that `result.json` names under
+`slices`, the one here is kept.
+
+![Locked scheme at 1.5 s, the three layers beside one side wall: fast particles in the lower corner](slices_locked.png)

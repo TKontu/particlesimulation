@@ -156,8 +156,19 @@ def zone(x, case):
     return (d < near).sum(1)
 
 
-def read_run(out, name, revision):
-    """Figures of one run; status done only for a whole run of this program."""
+# The record names every option, except these at these values: the program leaves them out there (serde, skip_serializing_if, in wcsph.rs).
+LEFT_OUT = {**dict.fromkeys(("shift_tangent_at_walls", "shift_wall_tangent_symmetric", "shift_wall_tangent_exact_normal", "density_reset_two_sided", "exact_wall_map", "wall_map_guard", "wall_map_inward_damping",
+                             "wall_map_ksum_lattice", "wall_map_corner_exact_normal", "tension_control"), False), "density_reset_relaxation": 1.0, "density_follows_shift": "none", "scheme_profile": None}
+
+
+def same_case(asked, recorded):
+    """Whether a record is of the case that was asked for: every setting of the case file, around and inside the block wcsph."""
+    missing, block = object(), recorded.get("wcsph", {})
+    return all(recorded.get(k, missing) == v for k, v in asked.items() if k != "wcsph") and all(block.get(k, LEFT_OUT.get(k, missing)) == v for k, v in asked["wcsph"].items())
+
+
+def read_run(out, name, revision, order=None):
+    """Figures of one run; status done only for a whole run of this program. order: of the particles in memory, for a run that is not in RUNS."""
     d, bad = out / name, lambda status, why: {"run": name, "status": status, "why": why}
     if not (d / "end.txt").exists():
         return bad("missing", "not run")
@@ -169,9 +180,8 @@ def read_run(out, name, revision):
     if r["stopped"] or r["steps_done"] != r["steps"] or end != "exit 0":
         return bad("stopped", f"{r['steps_done']} of {r['steps']} steps, {end}: {r['stopped']}")
     asked = json.loads((out / f"cases/{name}.json").read_text())
-    unset = lambda v: v in (False, None, 1.0)                                                # the record leaves an option out that stands at its default
-    same = all(b[k] == v if k in b else unset(v) for a, b in ((asked["wcsph"], r["case"]["wcsph"]), ({**asked, "wcsph": 0}, {**r["case"], "wcsph": 0})) for k, v in a.items())
-    if r["code_revision"] != revision or not same or r["order_seed"] != RUNS[name][2]:
+    same = same_case(asked, r["case"])
+    if r["code_revision"] != revision or not same or r["order_seed"] != (RUNS[name][2] if order is None else order):
         return bad("refused", f"program {r['code_revision']}, order {r['order_seed']}{'' if same else ', another case'}: not the run that was asked for")
     with open(d / "history.csv") as f:
         h = [{k: float(v) for k, v in q.items()} for q in csv.DictReader(f)]
@@ -206,14 +216,16 @@ def answer(rows, recorded=None):
     done = {n: q["mean_mm_s"] for n, q in rows.items() if q["status"] == "done"}
     lost = [f"{n}: {q['status']}: {q['why']}" for n, q in rows.items() if q["status"] != "done"]
     effect = {}
-    if any(n not in done for n in (*LOCKED, OLD)):
+    if any(n not in done for n in LOCKED):
         return {"word": "cannot be told", "options": [], "why": lost, "effect": effect}
-    low, high, old = min(done[n] for n in LOCKED), max(done[n] for n in LOCKED), done[OLD]
-    why = []
+    low, high, why = min(done[n] for n in LOCKED), max(done[n] for n in LOCKED), []
     if high > MOST_SPREAD * low:
         why.append(f"the order in memory alone moves the mean by a factor of {high / low:.2f}, more than {MOST_SPREAD:g}")
     if recorded and not low / MOST_SPREAD <= recorded <= MOST_SPREAD * high:
         why.append(f"the program itself read {recorded:.1f} mm/s, the same case here {low:.1f} to {high:.1f}")
+    if OLD not in done:
+        return {"word": "cannot be told", "options": [], "why": why + lost, "effect": effect}
+    old = done[OLD]
     if not old < low / FACTOR:
         why.append(f"the options of M1-099 read {old:.1f} mm/s here, not below a quarter of {low:.1f}: the two sets are not far enough apart")
     for name, (start, option, _) in RUNS.items():
@@ -262,7 +274,7 @@ def pictures(out, name):
     png, dp = out / name / "slices.png", 1000 * case["spacing_m"]
     r = subprocess.run([sys.executable, str(run.ROOT / "scripts/render_2d_slices.py"), "slice", "--run", str(d), "--times", f"{t:.6f}", "--slice-center", str(1.5 * dp), "--slice-half", str(1.5 * dp), "--vmin", "0", "--vmax", "0.05",
                         "--title", f"{name}: within 3 spacings of one side wall, y is height", "--out", str(png)], capture_output=True, text=True)
-    return str(png) if r.returncode == 0 and png.exists() else f"failed: {r.stderr.strip()[-300:]}"
+    return str(png.relative_to(out)) if r.returncode == 0 and png.exists() else f"failed: {r.stderr.strip()[-300:]}"
 
 
 def judge(out, record):
