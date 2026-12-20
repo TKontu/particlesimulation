@@ -77,9 +77,14 @@ def judge(out):
     # GPU tests.
     log = out / "gpu_tests.log"
     if log.is_file():
+        text, code = log.read_text(), out / "gpu_tests.exit"                                 # the code of the whole command, from the launcher
         result["gpu_tests"] = t = gpu_tests(log)
-        missing = [n for n in OWN_TESTS if not re.search(rf"(?m)^test (\S+::)?{n} \.\.\. ok", log.read_text())]
+        t["failed"] = max(t["failed"], len(re.findall(r"(?m)^test .+ \.\.\. FAILED", text)))     # a program that crashed later adds no sum
+        t["exit_code"] = code.read_text().strip() or None if code.is_file() else None
+        t["pass"] = t["pass"] and t["failed"] == 0 and t["exit_code"] == "0"
+        missing = [n for n in OWN_TESTS if not re.search(rf"(?m)^test (\S+::)?{n} \.\.\. ok", text)]
         rule(t["failed"] == 0, f"{t['failed']} GPU tests failed")
+        rule(True if t["exit_code"] == "0" or t["failed"] else None, f"the GPU tests did not end with code 0: {t['exit_code'] or 'no code'}")
         rule(None if missing and t["failed"] == 0 else True, f"GPU tests that did not run: {', '.join(missing)}")
     else:
         rule(None, "no log of the GPU tests")

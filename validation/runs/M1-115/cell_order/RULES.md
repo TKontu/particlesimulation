@@ -121,8 +121,9 @@ Written by the executor of R26/A68 before any run of the new program.
 - **No limit, tolerance or case changed.** The loss rule stays 0.98, the gain rule 1.05.
 - **One rule is new:** `mixed_2mm` must have moved its particles at its first look. Without it a program that never moves anything would pass "the option was on". A record without looks gives "cannot be told".
 - **The long runs say less than before.** Sorted oil keeps a share above 0.95 for roughly 9 000 steps (estimate), so in 2000 steps each of the three moves once, at its start, and they differ only in the number of looks. What the loss of order costs between two sorts is not measured here.
-- **Two leases instead of one:** the first check held a card alone for 96 minutes, 58 of them GPU tests. Those now run in a lease of 3 GB and 4 threads.
+- **Two leases instead of one:** the first check held a card alone for 96 minutes, 58 of them GPU tests. Those now run in a lease of 1 GB and 4 threads.
 - **The old program is still `95b726e`.** `main` has since changed records and one figure script, no program.
+- **2026-12-20, after review of PR #300, before any run:** the GPU tests pass only if their command also ended with code 0 (`gpu_tests.exit`); a code that is missing or not 0, without a failed test, gives "cannot be told". Their lease is 1 GB instead of 3: the full GPU tests of the first check never held more than 0.36 GB of their card (`gq` usage record, sampled every 10 s, 03:11 to 04:08 UTC).
 
 ## Expected card time
 

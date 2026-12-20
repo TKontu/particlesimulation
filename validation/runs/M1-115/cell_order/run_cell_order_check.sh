@@ -55,7 +55,12 @@ build() {
   for who in parent head; do step "$OUT/build/$who.log" timeout -k 30 30m env -C "$OUT/build/$who" cargo build --release --locked; done
   step "$OUT/build/gpu_tests.log" timeout -k 30 30m env -C "$HEAD_TREE" cargo test --workspace --features gpu --locked --no-run
 }
-tests() { try "$OUT/gpu_tests.log" timeout -k 30 150m env -C "$HEAD_TREE" CARGO_BUILD_JOBS=$THREADS RUST_TEST_THREADS=$THREADS cargo test --workspace --features gpu --locked --no-fail-fast; }
+tests() {  # the judge needs the code: a crash or the time limit (124) adds no failed test to the log
+  try "$OUT/gpu_tests.log" timeout -k 30 150m env -C "$HEAD_TREE" CARGO_BUILD_JOBS=$THREADS RUST_TEST_THREADS=$THREADS cargo test --workspace --features gpu --locked --no-fail-fast
+  local rc=$?
+  [ $DRY = 1 ] || echo $rc > "$OUT/gpu_tests.exit" || exit 1
+  return $rc
+}
 timed() {
   step "$OUT/speed.log" timeout -k 60 60m python3 "$HEAD_TREE/$SET" speed --against "$OUT/build/parent/$PROGRAM" --binary "$HEAD_TREE/$PROGRAM" --reorder-every $EVERY --out "$OUT/speed" --judge-later
   step "$OUT/more.log" timeout -k 60 70m python3 "$HEAD_TREE/$CHECK" runs "$OUT"
@@ -78,7 +83,7 @@ case "$OUT/" in "$REPO"/*) say "REFUSED: $OUT lies in the repository; raw output
 unset GQ_LEASE CUDA_VISIBLE_DEVICES                          # only gq may set them
 
 HOST=("$GQ" run -c cpu:$THREADS -e 12m -n "M1-115 cell order: build parent and head" -- bash "$SELF" --build "$OUT")
-TESTS=("$GQ" run -c gpu.a2000:3GB -c cpu:$THREADS -e 90m -n "M1-115 cell order: GPU tests, nothing timed" -- bash "$SELF" --tests "$OUT")
+TESTS=("$GQ" run -c gpu.a2000:1GB -c cpu:$THREADS -e 90m -n "M1-115 cell order: GPU tests, nothing timed" -- bash "$SELF" --tests "$OUT")
 TIMED=("$GQ" run -c gpu.a2000 -c cpu:2 -e 50m -n "M1-115 cell order: old against new on the small set, mixed oil over 2000 steps" -- bash "$SELF" --timed "$OUT")
 clone() {  # a clone has its own .git, so cargo does not build again in the lease (a worktree has none where build.rs looks)
   do_ git clone -q --no-local --no-checkout "$REPO" "$OUT/build/$1" && do_ git -C "$OUT/build/$1" checkout -q --detach "$2" || exit 1
