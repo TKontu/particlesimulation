@@ -1,0 +1,690 @@
+{
+ "note": "LLM-built, not expert-reviewed",
+ "mode": "suction evening",
+ "revision": "fb716866816be0bd42d863a765504560fd150424",
+ "sha256": {
+  "program": "e852cdbf1924f7b897c7463367b83af222eee6744e80484e13c7de4f2bff84cd",
+  "tool": "fa2d7e8a331276c1ef6f867471f6526c38ebdb6d0e1c855b625bf7fcc9a97133",
+  "tests": "befbc9f5fc42ce2ce0620bacad1f4451b35bf36eae452461d61b050605f44906",
+  "state_with.bin": "680f1df7d0281b8950953b0b1190ae05f226a0ccd031ec852fd72b8dd9463a03",
+  "cases/thin_080_without.json": "981f58feb800107ed1b8302279c59e5c76ac45eae5c64ad5af58679ef661f896",
+  "cases/roll_2mm_080_without.json": "3c22873bd5b9a469f3cfcc8c7461fdcb40e43186c8d1829ed2fe9dd432cf453c",
+  "cases/roll_1mm_080_without.json": "c5ffeb3dc186aa3f07030c9d1a1902dcfbb2dc391d2561d8e45efca872117e81",
+  "cases/thin_080_with.json": "36baeca203a8f1dc5815d7f8eea44d071343736c0a580766c1d801e5ed88551d",
+  "cases/thin_079_with.json": "84fdb74822f49f248893c16be026ec6f170e34ea5e577287f95a371390b53624",
+  "cases/thin_081_with.json": "b80d31f5207a86e0541fb08ecf0bdb00c19df71fe9406baaefb471a578ee92db",
+  "cases/roll_2mm_080_with.json": "3c0417eda006148c263b069bf5cc1b7946f050687861c41756598dd227f5f4c1",
+  "cases/roll_2mm_079_with.json": "b3b357b5df75fdeb8bea595949cdf8eaefd6806f554dcf503e7f22b14f4027dd",
+  "cases/roll_2mm_081_with.json": "2343939490319fa2fc1b8aabd749f9b3294f3db46f9005ef502ae6e1b7b529f4",
+  "cases/roll_1mm_080_with.json": "d55ed3db6a6241087ffa9ec95c2d1396ecfe143e68b437aa438dec3dcbea9a5c",
+  "cases/roll_1mm_079_with.json": "ef4aebb8afd9d63094d2cad5c0afc9f7bf7e92c3bfc148d965be392e7e000870",
+  "cases/roll_1mm_081_with.json": "f13087c7da4fd69b17141f1eb5cc7e2e8173aaa3072ea9f3dc4174fa44bfa597",
+  "cases/splash_4mm_without.json": "eec50199dea5ae236e8f9239d80b27a358719884b3a313aec859cdff2b8cba63",
+  "cases/splash_4mm_with.json": "c263e249c5c5e441bdee08a2e0ddd5455903f31071f4021ac34a32daa667ea29",
+  "cases/mixed_2mm_without.json": "4ff3f41fed37923ea878caec6a4a1d0ff8be192d7a582efad477f3ec742c9134",
+  "cases/mixed_2mm_with.json": "ef3275ae4d77e39010dec9e16a7b9f25205da6ccc4d1b5fd5140c2cb4c7da591",
+  "cases/jet_032_without.json": "e10a3717ab3199c178d086d26c29501d2c612df8f24f80fa308d604e8df25e7a",
+  "cases/jet_032_with.json": "24046cb1d959bb852529dc6ced8aa35e1e91623962695e05b7fcff6116c7a63c",
+  "cases/tank_h40_order_0_without.json": "36e1630db2f244642663790d627fa356da3508dde93035015fb97f57cd062617",
+  "cases/tank_h40_order_0_with.json": "5f8487ec21685ff6bdabf6e344f31390b2aa8c0a7df069de256c457324667289",
+  "cases/tank_h40_order_1_without.json": "36e1630db2f244642663790d627fa356da3508dde93035015fb97f57cd062617",
+  "cases/tank_h40_order_1_with.json": "5f8487ec21685ff6bdabf6e344f31390b2aa8c0a7df069de256c457324667289",
+  "cases/tank_h40_order_2_without.json": "36e1630db2f244642663790d627fa356da3508dde93035015fb97f57cd062617",
+  "cases/tank_h40_order_2_with.json": "5f8487ec21685ff6bdabf6e344f31390b2aa8c0a7df069de256c457324667289"
+ },
+ "word": "cannot be told",
+ "why": [
+  "jet_032 clumps_pct cannot be told",
+  "jet_032 most_behind_plate_at_a_saved_time cannot be told"
+ ],
+ "gpu_tests": "GPU tests of the option: exit 0",
+ "film": {
+  "word": "holds much longer",
+  "why": [],
+  "ratios": {
+   "thin_080_with": 1.0236179711950304,
+   "thin_079_with": 1.0427394411687294,
+   "thin_081_with": 1.0573769963527497,
+   "roll_2mm_080_with": 1.9787011754421144,
+   "roll_2mm_079_with": 2.2391252055212596,
+   "roll_2mm_081_with": 1.9999775321672986,
+   "roll_1mm_080_with": 2.0799873299057503,
+   "roll_1mm_079_with": 2.204085513899855,
+   "roll_1mm_081_with": 2.2692533266894332
+  }
+ },
+ "recorded_s": {
+  "thin_080": 0.79215,
+  "thin_079": 0.72977,
+  "thin_081": 0.76096,
+  "roll_2mm_080": 0.29316,
+  "roll_2mm_079": 0.28692,
+  "roll_2mm_081": 0.29316,
+  "roll_1mm_080": 0.31188,
+  "roll_1mm_079": 0.30564,
+  "roll_1mm_081": 0.32435
+ },
+ "film_runs": {
+  "thin_080_without": {
+   "thrown_off": 101,
+   "first_thrown_off_s": 0.7921468456694785,
+   "particles": 768,
+   "end_s": 1.1062433170963526,
+   "stopped_by_the_program": "step 7449, t = 1.1062 s: max |u| = 3.003953294973 m/s exceeds 0.3 c0 = 3 m/s at step 7449; first exceeding particle 744 at step 7447: sound speed assumption broken",
+   "lost": 88,
+   "torque_per_length_n": [
+    0.049122524407045946,
+    0.03822703851210134
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "dt_s": 0.0001485089699417845,
+   "share": 0.12890625,
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "5543a5ed4fc17cce54eae05d8cbf49e6b438b74718dd65f818cdfbf83392a73d",
+    "run.log": "b89e5791e5064e78d465c348a328bce55040aa5884f46b9fc2b29d5fa629364a"
+   }
+  },
+  "roll_2mm_080_without": {
+   "thrown_off": 141,
+   "first_thrown_off_s": 0.2931567066650826,
+   "particles": 3069,
+   "end_s": 0.5531959130331472,
+   "stopped_by_the_program": "step 7450, t = 0.5532 s: max |u| = 3.0092464813116195 m/s exceeds 0.3 c0 = 3 m/s at step 7450; first exceeding particle 2128 at step 7438: sound speed assumption broken",
+   "lost": 132,
+   "torque_per_length_n": [
+    0.046318070065231955,
+    0.02993946500878429
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "dt_s": 7.425448497089225e-05,
+   "share": 0.04594330400782014,
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "58b89151cf064340920703d8c7486fdc9f5b2898cb775fbb268c2543173608d3",
+    "run.log": "58e83b4cfe747d064cb6a34dad5fcb858051890ac7f5da6a9d65d1d827aa7170"
+   }
+  },
+  "roll_1mm_080_without": {
+   "thrown_off": 476,
+   "first_thrown_off_s": 0.31187810021682955,
+   "particles": 12294,
+   "end_s": 0.5676181423946297,
+   "stopped_by_the_program": "step 15288, t = 0.5676 s: max |u| = 3.006965636993934 m/s exceeds 0.3 c0 = 3 m/s at step 15288; first exceeding particle 6063 at step 15269: sound speed assumption broken",
+   "lost": 446,
+   "torque_per_length_n": [
+    0.04668142359313862,
+    0.03385089972256334
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "dt_s": 3.712834526390828e-05,
+   "share": 0.038555392874572963,
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "89c9c01b79aeb0160dc444ed147ef39d0509e6cc17bc9aa7305697e9a5075662",
+    "run.log": "522679794605155f134f867674f092202c0cde6efb2ddf5cc3d2d80139320310"
+   }
+  },
+  "thin_080_with": {
+   "thrown_off": 129,
+   "first_thrown_off_s": 0.8108589758821433,
+   "particles": 768,
+   "end_s": 1.1619341808245218,
+   "stopped_by_the_program": "step 7824, t = 1.1619 s: max |u| = 3.0039293324311918 m/s exceeds 0.3 c0 = 3 m/s at step 7824; first exceeding particle 54 at step 7822: sound speed assumption broken",
+   "lost": 102,
+   "torque_per_length_n": [
+    0.04912083284524936,
+    0.03550584794942954
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "dt_s": 0.0001485089699417845,
+   "share": 0.14322916666666666,
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "12d87534766d429a3808aea7472d896ecbd9bfd09d7efd0602c034380766824e",
+    "run.log": "130212be08fffd2b002073cdafbac4a2c639cb9a51b0a94c9e2abbdd739934e0"
+   }
+  },
+  "thin_079_with": {
+   "thrown_off": 117,
+   "first_thrown_off_s": 0.7609599619817037,
+   "particles": 758,
+   "end_s": 1.1077284067957704,
+   "stopped_by_the_program": "step 7459, t = 1.1077 s: max |u| = 3.005846160905762 m/s exceeds 0.3 c0 = 3 m/s at step 7459; first exceeding particle 657 at step 7455: sound speed assumption broken",
+   "lost": 100,
+   "torque_per_length_n": [
+    0.046956164762909196,
+    0.019621897601218633
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "dt_s": 0.0001485089699417845,
+   "share": 0.1358839050131926,
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "3c14faead901355183d2aa043a21e871e2a6babcab4b9f5a1b3f04ba9c6148de",
+    "run.log": "4f4b5cf7053870a07599ecf977101e275c5c85a83028c754afccfab9c096fbaf"
+   }
+  },
+  "thin_081_with": {
+   "thrown_off": 86,
+   "first_thrown_off_s": 0.8046215991445884,
+   "particles": 779,
+   "end_s": 1.1055007722466437,
+   "stopped_by_the_program": "step 7444, t = 1.1055 s: max |u| = 3.004894762588083 m/s exceeds 0.3 c0 = 3 m/s at step 7444; first exceeding particle 282 at step 7441: sound speed assumption broken",
+   "lost": 60,
+   "torque_per_length_n": [
+    0.051970177876386775,
+    0.04226131286296059
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "dt_s": 0.0001485089699417845,
+   "share": 0.110397946084724,
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "fb4ea08924c9ce0450e44cdd591e6b686b64c2430ef5c20bdbb870f47bed6650",
+    "run.log": "0f06106a65e19460952be7d24bb4dbdc3dd789305cb27e9c7bb3b4064e8ae38c"
+   }
+  },
+  "roll_2mm_080_with": {
+   "thrown_off": 41,
+   "first_thrown_off_s": 0.5800760365926102,
+   "particles": 3069,
+   "end_s": 0.8420458595699181,
+   "stopped_by_the_program": "step 11340, t = 0.8420 s: max |u| = 3.0136003337969415 m/s exceeds 0.3 c0 = 3 m/s at step 11340; first exceeding particle 2434 at step 11322: sound speed assumption broken",
+   "lost": 31,
+   "torque_per_length_n": [
+    0.046351332384532054,
+    0.04200027267511643
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "dt_s": 7.425448497089225e-05,
+   "share": 0.01335940045617465,
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "c60dc39b22101c35ac7dff82bb7078e8ae6de3fc686acd954f695b2fc7576317",
+    "run.log": "fe9d2db83173f1173b8a87b14b6b3ce9fd2635585e7c43f9c64d258af9a625b8"
+   }
+  },
+  "roll_2mm_079_with": {
+   "thrown_off": 26,
+   "first_thrown_off_s": 0.6424498039681598,
+   "particles": 3028,
+   "end_s": 0.9044196269454675,
+   "stopped_by_the_program": "step 12180, t = 0.9044 s: max |u| = 3.014044100987044 m/s exceeds 0.3 c0 = 3 m/s at step 12180; first exceeding particle 587 at step 12161: sound speed assumption broken",
+   "lost": 22,
+   "torque_per_length_n": [
+    0.04434834099191331,
+    0.04032876147182949
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "dt_s": 7.425448497089225e-05,
+   "share": 0.008586525759577279,
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "c1b5aaa92f032b4fe0f1c9db7909cd47f68ba8fc578c95ae5caf35ef709c24d5",
+    "run.log": "8f79544ecf8b1a78c838c2dee15ae651b5420e55b480c72ed1ac129c72506539"
+   }
+  },
+  "roll_2mm_081_with": {
+   "thrown_off": 59,
+   "first_thrown_off_s": 0.5863134133301652,
+   "particles": 3110,
+   "end_s": 0.848283236307473,
+   "stopped_by_the_program": "step 11424, t = 0.8483 s: max |u| = 3.0018411780573873 m/s exceeds 0.3 c0 = 3 m/s at step 11424; first exceeding particle 2155 at step 11422: sound speed assumption broken",
+   "lost": 55,
+   "torque_per_length_n": [
+    0.048369169147720666,
+    0.040872511524789136
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "dt_s": 7.425448497089225e-05,
+   "share": 0.018971061093247588,
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "9687f7ea23ff4fffc47340dd451ed5da7ca525c1b84a3daebbd7ee179afb1d3b",
+    "run.log": "34823d8e0f8b9cdf1754f7d606c269d4102a57f9744e7e1938ac00128aa65ceb"
+   }
+  },
+  "roll_1mm_080_with": {
+   "thrown_off": 101,
+   "first_thrown_off_s": 0.6487064484510054,
+   "particles": 12294,
+   "end_s": 0.9106840526331422,
+   "stopped_by_the_program": "step 24528, t = 0.9107 s: max |u| = 3.001245807054904 m/s exceeds 0.3 c0 = 3 m/s at step 24528; first exceeding particle 3616 at step 24525: sound speed assumption broken",
+   "lost": 57,
+   "torque_per_length_n": [
+    0.046671968268088886,
+    0.039071732831204777
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "dt_s": 3.712834526390828e-05,
+   "share": 0.007727346673173906,
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "b2086b07969cfb4eda9c5a9fc474007ccf0f19794bad89cf377fc52a358c74c3",
+    "run.log": "1e1e8265e8a19d40b26f8a4a366a73306e364460045d78e57d973a76c8587d42"
+   }
+  },
+  "roll_1mm_079_with": {
+   "thrown_off": 109,
+   "first_thrown_off_s": 0.6736566964683518,
+   "particles": 12130,
+   "end_s": 0.9319214661240978,
+   "stopped_by_the_program": "step 25100, t = 0.9319 s: max |u| = 3.0060930373090837 m/s exceeds 0.3 c0 = 3 m/s at step 25100; first exceeding particle 6004 at step 25084: sound speed assumption broken",
+   "lost": 49,
+   "torque_per_length_n": [
+    0.044695748861047,
+    0.03664139885822498
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "dt_s": 3.712834526390828e-05,
+   "share": 0.008491343775762572,
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "1192cc50ba9a736075d89010081ef237334fa5a04994250268e991bb048e7663",
+    "run.log": "46802d378921dfa4b135f2331b5f0359350461b7233706f7602147d6d21a50d4"
+   }
+  },
+  "roll_1mm_081_with": {
+   "thrown_off": 141,
+   "first_thrown_off_s": 0.7360323165117177,
+   "particles": 12460,
+   "end_s": 0.9980099206938545,
+   "stopped_by_the_program": "step 26880, t = 0.9980 s: max |u| = 3.0019536987929407 m/s exceeds 0.3 c0 = 3 m/s at step 26880; first exceeding particle 6142 at step 26875: sound speed assumption broken",
+   "lost": 128,
+   "torque_per_length_n": [
+    0.04878940146792593,
+    0.03739821337160811
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "dt_s": 3.712834526390828e-05,
+   "share": 0.011316211878009632,
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "392babdd18d68972b41cd59f1c70593b098057b97bbf6e5d478cc242b2c0dd89",
+    "run.log": "d70629dc7fc58e8bfa389a12424ebe82726789d837559a0eaf31e8d4880f2630"
+   }
+  }
+ },
+ "harm": {
+  "checks": [
+   {
+    "case": "splash_4mm",
+    "check": "sump_scatter_pa",
+    "what": "",
+    "limit": "below 124",
+    "without": 93.19,
+    "with": 117.2,
+    "says": "no harm"
+   },
+   {
+    "case": "splash_4mm",
+    "check": "runaways",
+    "what": "",
+    "limit": "at most 0",
+    "without": 0,
+    "with": 0,
+    "says": "no harm"
+   },
+   {
+    "case": "splash_4mm",
+    "check": "torque_nm",
+    "what": "",
+    "limit": "0.1 to 0.2",
+    "without": 0.1447,
+    "with": 0.1418,
+    "says": "no harm"
+   },
+   {
+    "case": "splash_4mm",
+    "check": "late_bath_spread_pct",
+    "what": "",
+    "limit": "below 0.5",
+    "without": 0.005,
+    "with": 0.0056,
+    "says": "no harm"
+   },
+   {
+    "case": "splash_4mm",
+    "check": "put_back_pct",
+    "what": "",
+    "limit": "below 0.161",
+    "without": 0.0843,
+    "with": 0.0747,
+    "says": "no harm"
+   },
+   {
+    "case": "splash_4mm",
+    "check": "ledger_closes",
+    "what": "",
+    "limit": "yes",
+    "without": true,
+    "with": true,
+    "says": "no harm"
+   },
+   {
+    "case": "splash_4mm",
+    "check": "program_checks",
+    "what": "",
+    "limit": "yes",
+    "without": true,
+    "with": true,
+    "says": "no harm"
+   },
+   {
+    "case": "mixed_2mm",
+    "check": "ledger_closes",
+    "what": "",
+    "limit": "yes",
+    "without": true,
+    "with": true,
+    "says": "no harm"
+   },
+   {
+    "case": "mixed_2mm",
+    "check": "runaways",
+    "what": "",
+    "limit": "at most 1",
+    "without": 1,
+    "with": 1,
+    "says": "no harm"
+   },
+   {
+    "case": "mixed_2mm",
+    "check": "torque_nm",
+    "what": "",
+    "limit": "within 2 % of accepted",
+    "without": 0.11936,
+    "with": 0.11857,
+    "says": "no harm"
+   },
+   {
+    "case": "mixed_2mm",
+    "check": "program_checks",
+    "what": "",
+    "limit": "yes",
+    "without": true,
+    "with": true,
+    "says": "no harm"
+   },
+   {
+    "case": "jet_032",
+    "check": "force_over_momentum_flux",
+    "what": "",
+    "limit": "0.95 to 1.05",
+    "without": 1.5988437473697186,
+    "with": null,
+    "says": "nothing"
+   },
+   {
+    "case": "jet_032",
+    "check": "clumps_pct",
+    "what": "",
+    "limit": "below 5",
+    "without": 0.002206,
+    "with": null,
+    "says": "cannot be told"
+   },
+   {
+    "case": "jet_032",
+    "check": "most_behind_plate_at_a_saved_time",
+    "what": "",
+    "limit": "at most 4",
+    "without": 0,
+    "with": null,
+    "says": "cannot be told"
+   },
+   {
+    "case": "tank_h40",
+    "check": "worst_pressure_error_pct",
+    "what": "middle of three orders",
+    "limit": "at most 2",
+    "without": 1.7351657792862538,
+    "with": 1.6243860175772844,
+    "says": "no harm"
+   },
+   {
+    "case": "tank_h40",
+    "check": "none_lost",
+    "what": "order 0",
+    "limit": "yes",
+    "without": true,
+    "with": true,
+    "says": "no harm"
+   },
+   {
+    "case": "tank_h40",
+    "check": "none_lost",
+    "what": "order 1",
+    "limit": "yes",
+    "without": true,
+    "with": true,
+    "says": "no harm"
+   },
+   {
+    "case": "tank_h40",
+    "check": "none_lost",
+    "what": "order 2",
+    "limit": "yes",
+    "without": true,
+    "with": true,
+    "says": "no harm"
+   }
+  ],
+  "broken": []
+ },
+ "harm_runs": {
+  "splash_4mm_without": {
+   "values": {
+    "sump_scatter_pa": 93.19,
+    "runaways": 0,
+    "torque_nm": 0.1447,
+    "late_bath_spread_pct": 0.005,
+    "put_back_pct": 0.0843,
+    "ledger_closes": true,
+    "program_checks": true
+   },
+   "broke": false,
+   "status": "done",
+   "why": "",
+   "alone": true
+  },
+  "splash_4mm_with": {
+   "values": {
+    "sump_scatter_pa": 117.2,
+    "runaways": 0,
+    "torque_nm": 0.1418,
+    "late_bath_spread_pct": 0.0056,
+    "put_back_pct": 0.0747,
+    "ledger_closes": true,
+    "program_checks": true
+   },
+   "broke": false,
+   "status": "done",
+   "why": "",
+   "alone": true
+  },
+  "mixed_2mm_without": {
+   "values": {
+    "ledger_closes": true,
+    "runaways": 1,
+    "torque_nm": 0.11936,
+    "torque_samples": 3,
+    "program_checks": true
+   },
+   "broke": false,
+   "status": "done",
+   "why": "",
+   "alone": true
+  },
+  "mixed_2mm_with": {
+   "values": {
+    "ledger_closes": true,
+    "runaways": 1,
+    "torque_nm": 0.11857,
+    "torque_samples": 3,
+    "program_checks": true
+   },
+   "broke": false,
+   "status": "done",
+   "why": "",
+   "alone": true
+  },
+  "jet_032_without": {
+   "values": {
+    "force_over_momentum_flux": 1.5988437473697186,
+    "clumps_pct": 0.002206,
+    "most_behind_plate_at_a_saved_time": 0,
+    "force_mean": 1.5988437473697186,
+    "force_half_range": 0.012391436052156202,
+    "force_blocks": [
+     1.60915821720034,
+     1.6029976798127876,
+     1.5843753450960276
+    ],
+    "clumps_states": 23,
+    "clumps_worst_state_pct": 0.02779,
+    "farthest_beyond_plate_spacings": 2.8610229296788248e-06,
+    "first_behind_plate_s": null,
+    "saved_times": 321,
+    "steps_between_saved_times": 29.334375,
+    "guard_uses": 7046
+   },
+   "broke": false,
+   "status": "done",
+   "why": "",
+   "alone": true
+  },
+  "jet_032_with": {
+   "values": {},
+   "broke": false,
+   "status": "done",
+   "why": "the judge failed: ValueError the jet is not level (['clamped force not steady']), so nothing is judged; seen: 0 particles behind the plate, clumps 0.00144 %",
+   "alone": true
+  },
+  "tank_h40_order_0_without": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "worst_pressure_error_pct": 1.7351657792862538,
+    "none_lost": true,
+    "fastest_mm_s": 295.4467073483833,
+    "mean_after_1_s_mm_s": 376.9455062980428
+   },
+   "unreadable": false,
+   "broke": false
+  },
+  "tank_h40_order_0_with": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "worst_pressure_error_pct": 1.6775875147929535,
+    "none_lost": true,
+    "fastest_mm_s": 69.71966620849766,
+    "mean_after_1_s_mm_s": 208.33824979221595
+   },
+   "unreadable": false,
+   "broke": false
+  },
+  "tank_h40_order_1_without": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "worst_pressure_error_pct": 1.9199961391027653,
+    "none_lost": true,
+    "fastest_mm_s": 288.0293755762893,
+    "mean_after_1_s_mm_s": 339.9049144798992
+   },
+   "unreadable": false,
+   "broke": false
+  },
+  "tank_h40_order_1_with": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "worst_pressure_error_pct": 1.6243860175772844,
+    "none_lost": true,
+    "fastest_mm_s": 51.8131679016419,
+    "mean_after_1_s_mm_s": 327.104826875113
+   },
+   "unreadable": false,
+   "broke": false
+  },
+  "tank_h40_order_2_without": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "worst_pressure_error_pct": 1.6070727745447606,
+    "none_lost": true,
+    "fastest_mm_s": 30.905705875480862,
+    "mean_after_1_s_mm_s": 64.72287302694583
+   },
+   "unreadable": false,
+   "broke": false
+  },
+  "tank_h40_order_2_with": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "worst_pressure_error_pct": 1.6136092257925057,
+    "none_lost": true,
+    "fastest_mm_s": 65.50450106818606,
+    "mean_after_1_s_mm_s": 66.42812603052224
+   },
+   "unreadable": false,
+   "broke": false
+  }
+ },
+ "record_sha256": {
+  "splash_4mm_without": "89d5587aa3f76ed79ba1a7451796cd45d84fcdf3120e310b6fd97de6644339c8",
+  "splash_4mm_with": "b00571096e879efcfd51ec5e92157f4fe33e0e55d34748ccdaf705f9f6a0c4b6",
+  "mixed_2mm_without": "96ba43cd5e146e6ece59bd80f873610236aa84441d17435dcb66304a61b70c3e",
+  "mixed_2mm_with": "d14ba613a9d03072560c30f437d198d83eda38f61595afb4045b2ed0bbb2de4a",
+  "jet_032_without": "8bc38083523c5ffbdede2aeaf9db8d96a9ba8080fe63782a64000e13cd05f502",
+  "jet_032_with": "4d914d0712468f0d4733a0d3cc072d2a414d19f15ca4fbf4d8300755ee0e0eed",
+  "tank_h40_order_0_without": "99b29456e8b2679287bf77066667bdf3d890ff4280a4fd587330abda37b721a9",
+  "tank_h40_order_0_with": "44ffe56f1f6d2eaa26a76b4833a6e2fbca22dd2b179027ef5e45bcac58fefa94",
+  "tank_h40_order_1_without": "ff129fe02036589b0e1237aac73e7df03581266c9b4969553b681ecc3e41e6c4",
+  "tank_h40_order_1_with": "3b65d1b2c38a4b82f8122f7d28942c37f8fd2bc774d4dba2b74b961ba50c2c1c",
+  "tank_h40_order_2_without": "83c9a242f23931af5f864bc441991c59cdde6a9fe0405c27b2c0649297a481ad",
+  "tank_h40_order_2_with": "a6510b18f5b3db80b67e9f4d7c2fe161879be2fad3e5803bc321e904f01b263d"
+ },
+ "pictures": {
+  "thin_080_without": "/work/particlesimulation-data/validation/runs/M1-118/suction_evening/thin_080_without/slices.png",
+  "roll_2mm_080_without": "/work/particlesimulation-data/validation/runs/M1-118/suction_evening/roll_2mm_080_without/slices.png",
+  "roll_1mm_080_without": "/work/particlesimulation-data/validation/runs/M1-118/suction_evening/roll_1mm_080_without/slices.png",
+  "thin_080_with": "/work/particlesimulation-data/validation/runs/M1-118/suction_evening/thin_080_with/slices.png",
+  "roll_2mm_080_with": "/work/particlesimulation-data/validation/runs/M1-118/suction_evening/roll_2mm_080_with/slices.png",
+  "roll_1mm_080_with": "/work/particlesimulation-data/validation/runs/M1-118/suction_evening/roll_1mm_080_with/slices.png",
+  "splash_4mm_without": "/work/particlesimulation-data/validation/runs/M1-118/suction_evening/splash_4mm_without/slices.png",
+  "splash_4mm_with": "/work/particlesimulation-data/validation/runs/M1-118/suction_evening/splash_4mm_with/slices.png",
+  "mixed_2mm_without": "/work/particlesimulation-data/validation/runs/M1-118/suction_evening/mixed_2mm_without/slices.png",
+  "mixed_2mm_with": "/work/particlesimulation-data/validation/runs/M1-118/suction_evening/mixed_2mm_with/slices.png",
+  "jet_032_without": "/work/particlesimulation-data/validation/runs/M1-118/suction_evening/jet_032_without/slices.png",
+  "jet_032_with": "/work/particlesimulation-data/validation/runs/M1-118/suction_evening/jet_032_with/slices.png"
+ }
+}
