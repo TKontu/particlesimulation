@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The small set of test cases (M1-118): accuracy and speed of one program, or two programs compared. LLM-built (R26/A57 to R26/A60), not expert-reviewed.
+"""The small set of test cases (M1-118): accuracy and speed of one program, or two programs compared. LLM-built (R26/A57 to R26/A62), not expert-reviewed.
 
   run.py quick --binary BIN --out OUT [--state FILE] [--wall-read LOG] [--judge-later]      the quick subset, judged against cases.json
   run.py speed --against OLD_BIN --binary BIN --out OUT [--state FILE] [--judge-later]      old and new in turn, A-B-A-B, per case; speed and parity
@@ -8,15 +8,16 @@
   run.py cases --group files --binary BIN --out OUT [--only CASE ...] [--judge-later]       cases outside the quick subset, judged the same way
   run.py cases --group film  ...                                                            the same for the thin film on a turning wall
   run.py cases --group known ...                                                            the same for the known failures: first impact, drain, inflow
+  run.py cases --group jet_fall ...                                                         the same for a steady jet on a plate and oil falling into oil
+  run.py full --binary BIN --out OUT [--state FILE] [--wall-read LOG] [--judge-later]       the quick subset and all four groups, in one plan and one table
   run.py judge OUT [--wall-read LOG]          judge a folder that was run with --judge-later (needs no card)
   run.py repeat OUT1 OUT2                     are two quick folders of one program the same, apart from times? (needs no card)
   run.py check --binary BIN [--state FILE]    everything that can be checked before a lease: program, cases, particle counts, state
-  run.py check --group files --binary BIN     the same for the cases of a group
+  run.py check --group files --binary BIN     the same for the cases of a group, or of --group full
   run.py wall-read --out LOG                  the host test of case wall_read (no card, about 6 GB of memory)
-  run.py full                                 refused: some of its cases are not built yet
---dry-run with quick, speed, drift or cases prints every command and writes nothing.
+--dry-run with quick, speed, drift, cases or full prints every command and writes nothing.
 
-quick, speed, drift and cases run inside one gq lease of one RTX A2000; README.md has the commands. Cases, limits and known failures: cases.json.
+quick, speed, drift, cases and full run inside one gq lease of one RTX A2000; README.md has the commands. Cases, limits and known failures: cases.json.
 Exit: 0 done and nothing new is wrong; 1 done, but a figure fails new or worse, or a run is stopped, missing, refused or cannot be told;
 2 wrong call or OUT exists; 4 wrong program, scheme, case or state; 7 no lease, wrong card or another process on it."""
 import argparse, contextlib, datetime, hashlib, io, json, math, os, pathlib, re, shutil, signal, subprocess, sys, tempfile, threading, time
@@ -31,7 +32,7 @@ SMI = "timestamp,index,clocks.sm,clocks.mem,power.draw,temperature.gpu,utilizati
 NOTE = "LLM-built, not expert-reviewed"
 WORDS = ["refused", "missing", "stopped", "fails, new", "fails, known and worse", "cannot be told", "fails, known", "passes, was failing", "passes"]
 BAD = WORDS[:6]
-GROUPS = ("files", "film", "known")                                                           # what `cases` can run: a word in "sets" of cases.json
+GROUPS = ("files", "film", "known", "jet_fall")                                               # what `cases` can run: a word in "sets" of cases.json
 NO_CARD = "no CUDA-capable device"                                                           # what the program says when a case is fine and no card is there
 REVISION_CASE = "rest_4mm"                                                                   # read, never run, when no case of a group is a scene: only scenes tell the revision without a card
 POLL_S = 0.1                                                                                 # the program keeps only its last two saved states
@@ -120,7 +121,9 @@ def known_failure(s, case, check):
 
 
 def names(s, mode):
-    return [n for n, c in s["cases"].items() if mode in c["sets"] and "host_test" not in c]
+    """The cases of a mode or group that use the card. The full set: the quick subset and every group; fresh_2mm, for speed only, is in neither."""
+    sets = {"quick", *GROUPS} if mode == "full" else {mode}
+    return [n for n, c in s["cases"].items() if sets & {*c["sets"]} and "host_test" not in c]
 
 
 def with_revision_case(s, wanted):
@@ -368,11 +371,12 @@ def figures(s, name, d, leg):
     """Values of the checks of a finished run. The saved states are put into the form of the judges once; then only the first is kept."""
     c, watch = s["cases"][name], d / "watch"
     if c["block"] != "scene":
-        pictures = {"flight": judges.flight_pictures, "film": judges.film_pictures, "dam": judges.flight_pictures, "drain": judges.tank_pictures, "emitter": judges.tank_pictures}.get(c["judge"])
+        pictures = {"flight": judges.flight_pictures, "film": judges.film_pictures, "dam": judges.flight_pictures, "drain": judges.tank_pictures, "emitter": judges.tank_pictures,
+                    "jet": judges.state_pictures, "fall": judges.state_pictures}.get(c["judge"])
         if pictures and not watch.exists():
             pictures(d / "record.json", watch)
         return {"ring": judges.ring, "tank": judges.tank, "couette": judges.couette, "flight": judges.flight, "film": judges.film,
-                "dam": judges.dam, "drain": judges.drain, "emitter": judges.emitter}[c["judge"]](d / "record.json", c)
+                "dam": judges.dam, "drain": judges.drain, "emitter": judges.emitter, "jet": judges.jet, "fall": judges.fall}[c["judge"]](d / "record.json", c)
     states = sorted((d / "states").glob("*.bin"))
     if not watch.exists():
         part = d / "watch.part"
@@ -537,8 +541,15 @@ def tolerance(rule, a, b):
     return {"old": a, "new": b, "change": change, "rule": rule, "inside": change <= v}
 
 
+def gpu_seconds(v):
+    """Sum of the GPU stages of a run; None if the record has none or one without a time."""
+    t = [q["seconds"] for q in v["stages"].values() if q["gpu"]]
+    return sum(t) if t and None not in t else None
+
+
 def judge_speed_case(s, name, d):
-    """Two pairs B/A of one case."""
+    """Two pairs B/A of one case. The speed of a case under speed_rule.not_judged is reported: noise alone does not make it "cannot be told"."""
+    unjudged, noise = name in s["speed_rule"]["not_judged"], []
     legs = {n: read_leg(s, name, d / n) for n in ("A1", "B1", "A2", "B2")}
     why = [f"{n}: {p}" for n, q in legs.items() if (p := speed_problem(s, q))]
     out = {"case": name, "legs": {n: {k: q.get(k) for k in ("status", "why", "speed", "clock", "revision", "pci")} for n, q in legs.items()}}
@@ -554,13 +565,14 @@ def judge_speed_case(s, name, d):
         out["repeats_differ_by"] = repeat
         for q, r in repeat.items():
             if r > s["noise_limit"]:
-                why.append(f"the two runs of {q} differ by {100 * r:.1f} %, the limit is {100 * s['noise_limit']:g} %")
+                (noise if unjudged else why).append(f"the two runs of {q} differ by {100 * r:.1f} %, the limit is {100 * s['noise_limit']:g} %")
         pairs = []
         for k in "12":
             a, b = legs["A" + k], legs["B" + k]
             r = v["B" + k] / v["A" + k]
             c = b["clock"]["mhz"] / a["clock"]["mhz"] if a["clock"] and b["clock"] else None
-            pairs.append({"pair": f"B{k}/A{k}", "ratio": r, "clock_ratio": c, "ratio_over_clock": r / c if c else None})
+            old, new = gpu_seconds(a["speed"]), gpu_seconds(b["speed"])                      # old over new: above 1 is faster, as for the ratio
+            pairs.append({"pair": f"B{k}/A{k}", "ratio": r, "clock_ratio": c, "ratio_over_clock": r / c if c else None, "gpu_stages_ratio": old / new if old and new else None})
         out["pairs"] = pairs
         out["ratio"] = sum(p["ratio"] for p in pairs) / 2
         out["psps"] = {q: (v[q + "1"] + v[q + "2"]) / 2 for q in "AB"}
@@ -579,14 +591,16 @@ def judge_speed_case(s, name, d):
         out["checks"] = {k: {"old": values["A1"].get(k), "new": values["B1"].get(k), "limit": q["limit"], "word": word(q["limit"], values["B1"].get(k), values["A1"].get(k), known_failure(s, name, k))}
                          for k, q in c["checks"].items()}
         out["tolerance"] = {k: tolerance(rule, values["A1"].get(k), values["B1"].get(k)) for k, rule in s["parity"]["tolerance"].get(name, {}).items()}
+    if unjudged and out["word"] == "told":
+        out["word"], out["why"] = "not judged", [*noise, *out["why"]]
     return out
 
 
 def speed_verdict(s, cases, same_program):
-    """The speed rule of M1-115, or for one program against itself the test of the measurement."""
-    told = [c for c in cases if c["word"] == "told"]
-    if len(told) < len(cases) or not cases:
-        return "cannot be told", [f"{c['case']}: {'; '.join(c['why'])}" for c in cases if c["word"] != "told"]
+    """The speed rule of M1-115, or for one program against itself the test of the measurement. Cases that are not judged need whole runs, and no more."""
+    told, open_ = [c for c in cases if c["word"] == "told"], [c for c in cases if c["word"] not in ("told", "not judged")]
+    if open_ or not told:
+        return "cannot be told", [f"{c['case']}: {'; '.join(c['why'])}" for c in open_]
     if same_program:
         off = [f"{c['case']}: ratio {c['ratio']:.3f}" for c in told if abs(c["ratio"] - 1) > s["noise_limit"]]
         return ("the measurement fails its own test" if off else "the measurement passes its own test"), off
@@ -630,17 +644,17 @@ def stage_table(named):
 
 
 def judge_quick(s, out, meta, log):
-    """The quick subset, or the cases of a group that were run."""
-    accepted, quick = accepted_record(), meta["mode"] == "quick"
-    cases = [judge_case(s, n, out / n, accepted) for n in (names(s, "quick") if quick else meta["cases"])]
-    if quick:
+    """The quick subset, the cases of a group that were run, or the full set."""
+    accepted, quick, whole = accepted_record(), meta["mode"] == "quick", meta["mode"] in ("quick", "full")
+    cases = [judge_case(s, n, out / n, accepted) for n in (names(s, meta["mode"]) if whole else meta["cases"])]
+    if whole:
         cases.append(judge_wall_read(s, log, meta["revision"]["binary"], accepted))
     for c in cases:
         c["slices"] = slices(out / c["case"])
     counts = {w: sum(q["word"] == w for c in cases for q in c["checks"].values()) for w in WORDS}
     counts |= {c["case"]: c["word"] for c in cases if c["status"] != "done"}
     good = all(c["word"] not in BAD for c in cases)
-    result = {"note": NOTE, "set": "quick" if quick else meta["group"], **meta, "accepted": accepted["revision"] if accepted else None, "nothing_new_is_wrong": good,
+    result = {"note": NOTE, "set": meta["mode"] if whole else meta["group"], **meta, "accepted": accepted["revision"] if accepted else None, "nothing_new_is_wrong": good,
               "words": {k: v for k, v in counts.items() if v}, "cases": cases}
     if quick and all(c["word"] not in BAD or all(q["why"] == "no accepted record yet" for q in c["checks"].values() if q["word"] in BAD) and c["checks"] for c in cases):
         # For the reviewer of a merge, who alone moves the accepted record.
@@ -662,7 +676,7 @@ def judge_quick(s, out, meta, log):
     count = lambda v: f"{v['particles']} at the start, {v['mean_particles']:.0f} on average" if "mean_particles" in v else v["particles"]
     run = [[f"`{c['case']}`", c["speed"]["steps"], count(c["speed"]), show(c["speed"]["loop_s"]), show(c["speed"]["saving_s"]), show(c["speed"]["peak_memory_mib"]),
             show((c["clock"] or {}).get("mhz")), c["speed_unusable"] or "yes"] for c in cases if c["speed"]]
-    text = [f"# Small set, {'quick subset' if quick else 'group ' + meta['group']}\n\n{NOTE}. Program `{meta['revision']['binary']}`, SHA-256 `{meta['sha256']['binary'][:16]}`.\n",
+    text = [f"# Small set, {'quick subset' if quick else 'full set' if whole else 'group ' + meta['group']}\n\n{NOTE}. Program `{meta['revision']['binary']}`, SHA-256 `{meta['sha256']['binary'][:16]}`.\n",
             (f"Last accepted: `{accepted['revision']}`.\n" if accepted else "**There is no accepted record yet**, so nothing is compared with an accepted revision.\n"),
             table(["case", "figure", "value", "limit", "last accepted", "word", "speed, million", "against accepted"], rows, 2),
             *[f"**`{n}`: wall particles, older scheme, locked scheme not tested.** {s['cases'][n]['scheme_not_tested']['why']}.\n" for n in old_scheme],
@@ -670,7 +684,7 @@ def judge_quick(s, out, meta, log):
             "it comes from another lease. `run.py speed` measures it.\n",
             "## Runs\n", table(["case", "steps", "particles", "step loop [s]", "saving states [s]", "peak memory [MiB]", "mean clock [MHz]", "time usable"], run),
             "## Stages\n", stage_table([(f"`{c['case']}`", c["speed"]) for c in cases])]
-    known = [k for k in s["known_failures"] if quick or k["case"] in meta["cases"]]
+    known = [k for k in s["known_failures"] if whole or k["case"] in meta["cases"]]
     text += ["## Known failures\n", table(["case", "figure", "limit", "last value", "item", "why"], [[f"`{k['case']}`", k["check"], limit_text(k["limit"]), k["last"], k["item"], k["why"]] for k in known], 6)]
     text += [f"- `{c['case']}` runs with options of its own: {json.dumps(c['own_options']['options'])} ({c['own_options']['why']}).\n" for c in cases if c.get("own_options")]
     return result, "\n".join(text), good
@@ -688,6 +702,14 @@ def slices(d):
     return str(png) if r.returncode == 0 and png.exists() else f"failed: {r.stderr.strip()[-300:]}"
 
 
+def ratio_text(c):
+    if c["word"] == "cannot be told":
+        return "**cannot be told**: " + "; ".join(c["why"])
+    if c["word"] == "told":
+        return f"{c['ratio']:.3f}"
+    return f"{c['ratio']:.3f}, GPU stages alone {' / '.join('-' if p['gpu_stages_ratio'] is None else format(p['gpu_stages_ratio'], '.3f') for p in c['pairs'])}, **not judged**" + (f" ({'; '.join(c['why'])})" if c["why"] else "")
+
+
 def judge_speed(s, out, meta, log):
     cases = [judge_speed_case(s, n, out / n) for n in names(s, "speed")]
     options = " ".join(meta.get("new_options", []))
@@ -703,7 +725,7 @@ def judge_speed(s, out, meta, log):
     good = verdict.startswith("the measurement passes" if same_program else "kept") and (not same_program or all(v == "identical" for v in exact.values()))
     rows = [[f"`{c['case']}`", million((c.get("psps") or {}).get("A")), million((c.get("psps") or {}).get("B")), *([f"{p['ratio']:.3f}" for p in c["pairs"]] if "pairs" in c else ["-", "-"]),
              *(["-"] if "pairs" not in c else [" / ".join("-" if p["ratio_over_clock"] is None else f"{p['ratio_over_clock']:.3f}" for p in c["pairs"])]),
-             *([f"{show(c['memory_mib']['A'])} / {show(c['memory_mib']['B'])}"] if "memory_mib" in c else ["-"]), f"{c['ratio']:.3f}" if c["word"] == "told" else "**cannot be told**: " + "; ".join(c["why"])] for c in cases]
+             *([f"{show(c['memory_mib']['A'])} / {show(c['memory_mib']['B'])}"] if "memory_mib" in c else ["-"]), ratio_text(c)] for c in cases]
     parity = [[f"`{c['case']}`", *([same_text(c["same"][p]) for p in ("A1-A2", "B1-B2", "A1-B1")] if "same" in c else ["-"] * 3)] for c in cases]
     tols = [[f"`{c['case']}`", k, show(q["old"]), show(q["new"]), show(q.get("change")), limit_text(q["rule"]), {True: "inside", False: "**outside**", None: "cannot be told"}[q["inside"]]] for c in cases for k, q in c.get("tolerance", {}).items()]
     tols += [[f"`{c['case']}`", k, show(q["old"]), show(q["new"]), "-", limit_text(q["limit"]), "only in the quick subset" if q["new"] is None else q["word"]] for c in cases for k, q in c.get("checks", {}).items()]
@@ -713,6 +735,7 @@ def judge_speed(s, out, meta, log):
             "## Parity\n", f"Byte for byte (records without times, memory, paths and revision; CSVs whole): {', '.join(f'`{k}` {v}' for k, v in exact.items())}. Within tolerance: **{tol}**.\n", any_order_text(s),
             table(["case", "A1 and A2", "B1 and B2", "A1 and B1"], parity, 4), table(["case", "figure", "old", "new", "change", "rule", "word"], tols, 2),
             "## Stages of B1\n", stage_table([(f"`{c['case']}`", c["legs"]["B1"]["speed"]) for c in cases])]
+    text += [f"- The speed of `{n}` is not judged: {why}. GPU stages alone: their sum in A over that in B, for B1/A1 and B2/A2.\n" for n, why in s["speed_rule"]["not_judged"].items() if n in by]
     return result, "\n".join(text), good
 
 
@@ -744,13 +767,13 @@ def judge_drift(s, out, meta, log):
 def judge(out, log=None):
     need((out / "run.json").is_file(), 2, f"{out} holds no run of this command")
     s, meta = load_set(), json.loads((out / "run.json").read_text())
-    if meta["mode"] == "quick" and log is None:
+    if meta["mode"] in ("quick", "full") and log is None:
         log = out / "wall_read.log"
         if not log.exists():
             print("wall_read: host test, no card", flush=True)
             wall_read(log)
     with contextlib.redirect_stderr(io.StringIO()):
-        result, text, good = {"quick": judge_quick, "cases": judge_quick, "speed": judge_speed, "drift": judge_drift}[meta["mode"]](s, out, meta, log)
+        result, text, good = {"quick": judge_quick, "cases": judge_quick, "full": judge_quick, "speed": judge_speed, "drift": judge_drift}[meta["mode"]](s, out, meta, log)
     (out / "result.json").write_text(json.dumps(result, indent=1) + "\n")
     (out / "table.md").write_text(text + "\n")
     print(text)
@@ -825,7 +848,7 @@ def print_plan(s, o, out, state):
         print(*[f"{' '.join(q)} > {p} &" for q, p in loggers("<card>", d)], sep="\n")
         print(*command(s, n, program, out / "cases" / f"{n}.json", d, start, save, new_options(s, o, n, d)), ">", d / "run.log", "2>&1")
         total += s["cases"][n]["estimate_s"]
-    if o.mode == "quick":
+    if o.mode in ("quick", "full"):
         print("# wall_read, no card\n" + f"python3 {HERE / 'run.py'} wall-read --out {out / 'wall_read.log'}")
     print(f"# about {total / 60:.1f} min on the card (estimate: cases.json)")
     return 0
@@ -891,7 +914,7 @@ def run_mode(o):
 def check(o):
     """Before a lease: the state, the program, its case files and particle counts. Without a group: the cases of quick and speed."""
     s = load_set()
-    if not o.group:
+    if o.group in (None, "full"):
         check_state(s, o.state or pathlib.Path(s["state"]["path"]))
     wanted = names(s, o.group) if o.group else [n for n in s["cases"] if n in names(s, "quick") + names(s, "speed")]
     for n in wanted:
@@ -919,9 +942,6 @@ def main(argv=None):
     path = lambda p: pathlib.Path(p)
     for m in ("quick", "speed", "drift", "cases", "full"):
         q = sub.add_parser(m)
-        if m == "full":
-            q.add_argument("rest", nargs=argparse.REMAINDER)
-            continue
         q.add_argument("--binary", type=path, required=True)
         q.add_argument("--out", type=path, required=True)
         if m == "cases":
@@ -936,7 +956,7 @@ def main(argv=None):
             q.add_argument("--reorder-every", type=int, metavar="N")
         if m == "drift":
             q.add_argument("--quick", type=path, required=True)
-        if m == "quick":
+        if m in ("quick", "full"):
             q.add_argument("--wall-read", type=path)
     q = sub.add_parser("judge")
     q.add_argument("folder", type=path)
@@ -945,7 +965,7 @@ def main(argv=None):
     q.add_argument("first", type=path)
     q.add_argument("second", type=path)
     q = sub.add_parser("check")
-    q.add_argument("--group", choices=GROUPS)
+    q.add_argument("--group", choices=(*GROUPS, "full"))
     q.add_argument("--binary", type=path, required=True)
     q.add_argument("--state", type=path)
     q = sub.add_parser("wall-read")
@@ -956,7 +976,7 @@ def main(argv=None):
         if o.mode == "full":
             s = load_set()
             waits = "".join(f". {k}: {v}" for k, v in s["waits_for"].items())
-            raise Refused(2, f"the full set is not built yet; missing cases: {', '.join(s['later'])} (PROPOSAL.md, build plan){waits}")
+            need(not s["later"], 2, f"the full set is not built yet; missing cases: {', '.join(s['later'])} (PROPOSAL.md, build plan){waits}")
         if o.mode == "judge":
             return judge(o.folder.absolute(), o.wall_read)
         if o.mode == "repeat":

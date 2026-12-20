@@ -1,0 +1,60 @@
+{
+ "note": "LLM-built, not expert-reviewed",
+ "set": "quick",
+ "revision": "152f13ddee71184fe8bcd3c46fec1aabc19ebeb0",
+ "program_sha256": "be24877d8f5c31bd19c44bd565c256c1e6773eab278ce4e90a7f958c91faa054",
+ "scheme_sha256": "26bae4734f1002fc17e307d7bfd98619f2a03cce476225d4a52210eda7ceaf34",
+ "card": "NVIDIA RTX A2000 12GB",
+ "cases": {
+  "rest_4mm": {
+   "values": {
+    "sump_scatter_pa": 69.26,
+    "housing_guard_uses": 0,
+    "program_checks": true
+   },
+   "psps": 4366873.64861081,
+   "clock_mhz": 1633.0869565217392
+  },
+  "ring_2mm": {
+   "values": {
+    "drag_D_14ms": 0.9075,
+    "deepest_oil_in_wall_spacings": -0.321462,
+    "oil_inside_gap": true
+   },
+   "psps": 3618137.18734014,
+   "clock_mhz": 1582.2
+  },
+  "splash_4mm": {
+   "values": {
+    "sump_scatter_pa": 93.19,
+    "runaways": 0,
+    "torque_nm": 0.1447,
+    "late_bath_spread_pct": 0.005,
+    "put_back_pct": 0.0843,
+    "ledger_closes": true,
+    "program_checks": true
+   },
+   "psps": 3791245.6570581784,
+   "clock_mhz": 1562.875968992248
+  },
+  "mixed_2mm": {
+   "values": {
+    "ledger_closes": true,
+    "runaways": 1,
+    "torque_nm": 0.11936,
+    "program_checks": true
+   },
+   "psps": 1233776.472811868,
+   "clock_mhz": 1100.2300884955753
+  },
+  "wall_read": {
+   "values": {
+    "S_error": 0.02364,
+    "G_error_of_full_push": 0.04089,
+    "distance_error_spacings": 0.2311
+   },
+   "psps": null,
+   "clock_mhz": null
+  }
+ }
+}

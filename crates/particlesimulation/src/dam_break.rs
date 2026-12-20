@@ -11,6 +11,9 @@
 //! `probe_interval_steps` steps and streamed to a CSV (bounded: one row of 1 + 1 + n_probes numbers per
 //! sample). The comparison against the accepted metric is validation/runs/M1-012/compare.py.
 //!
+//! M1-118, both absent by default: `falling_cubes` starts a field of small cubes of liquid above the column (the start of
+//! validation/runs/M1-093/fall), `state_times_s` writes all fluid with z, velocity and pressure at given times.
+//!
 //! Production caller: the CLI `run` path (`main.rs`) for a case file with a `"dam_break"` block.
 use cudarc::driver::{CudaFunction, CudaSlice, LaunchConfig, PushKernelArg};
 use cudarc::nvrtc::Ptx;
@@ -19,7 +22,7 @@ use serde_json::json;
 use std::io::Write;
 
 use crate::neighbours::Domain;
-use crate::wcsph::{box_wall_geometry, eos_density, Derived, Solver, WallGeometry, WcsphParams};
+use crate::wcsph::{box_wall_geometry, eos_density, Derived, Snapshot, Solver, WallGeometry, WcsphParams};
 use crate::{Gpu, BLOCK_SIZE};
 
 pub const PROBES_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/probes.ptx"));
@@ -47,6 +50,78 @@ pub fn disk_quadrature(r: f64) -> Vec<[f64; 2]> {
     v
 }
 
+/// M1-118: cubes of liquid that fall onto the column, which is then a bath. Places, speeds and the small offset are those of
+/// validation/runs/M1-093/fall/main.rs.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FallingCubes {
+    /// Lower left corner (x, y) of the field, a multiple of `spacing_m`; along the slab it starts at z = 0.
+    pub origin_m: [f64; 2],
+    /// Cubes along x, y and z.
+    pub count: [u32; 3],
+    /// Edge of a cube and free space between two cubes [particle spacings].
+    pub edge_spacings: u32,
+    pub gap_spacings: u32,
+    /// Velocity (x, y) of every cube at t = 0.
+    pub velocity_m_s: [f64; 2],
+    /// Every particle, also of the column, starts up to this far from its lattice place along each axis [spacings]. The numbers are fixed
+    /// (SplitMix64 from [`START_SEED`]), so that a case has one start.
+    pub start_jitter_spacings: f64,
+}
+
+/// Seed of the start offsets, as in validation/runs/M1-093/fall.
+pub const START_SEED: u64 = 93;
+
+/// SplitMix64, even numbers in [-1, 1).
+fn split_mix(mut seed: u64) -> impl FnMut() -> f64 {
+    move || {
+        seed = seed.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = seed;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        ((z ^ (z >> 31)) >> 11) as f64 / (1u64 << 53) as f64 * 2.0 - 1.0
+    }
+}
+
+impl FallingCubes {
+    /// Cells the field takes along x, y and z, with the free space behind the last cube.
+    fn cells(&self) -> [u64; 3] { self.count.map(|c| c as u64 * (self.edge_spacings as u64 + self.gap_spacings as u64)) }
+
+    /// Whether the lattice cell (i, j, k) belongs to a cube.
+    fn holds(&self, cell: [i64; 3], dp: f64) -> bool {
+        let pitch = self.edge_spacings as i64 + self.gap_spacings as i64;
+        let from = [(self.origin_m[0] / dp).round() as i64, (self.origin_m[1] / dp).round() as i64, 0];
+        (0..3).all(|q| { let c = cell[q] - from[q]; c >= 0 && c / pitch < self.count[q] as i64 && c % pitch < self.edge_spacings as i64 })
+    }
+
+    fn validate(&self, case: &DamBreakCase) -> Result<(), String> {
+        let (dp, t) = (case.spacing_m, case.tank_size_m);
+        let no = |why: String| Err(format!("dam_break.falling_cubes: {why}"));
+        let on_lattice = |v: f64| (v / dp - (v / dp).round()).abs() < 1e-6;
+        if !self.origin_m.iter().all(|v| v.is_finite() && *v >= 0.0 && on_lattice(*v)) { return no(format!("origin_m = {:?} must be finite, >= 0 and a multiple of spacing_m", self.origin_m)); }
+        if self.edge_spacings == 0 || self.count.contains(&0) { return no("edge_spacings and count must be >= 1".into()); }
+        if !self.velocity_m_s.iter().all(|v| v.is_finite()) { return no("velocity_m_s must be finite".into()); }
+        if !(0.0..0.5).contains(&self.start_jitter_spacings) { return no(format!("start_jitter_spacings = {} must be >= 0 and below 0.5", self.start_jitter_spacings)); }
+        let n = self.cells();
+        for q in 0..2 {
+            if self.origin_m[q] + (n[q] - self.gap_spacings as u64) as f64 * dp > t[q] + 1e-9 { return no("the field must fit in the tank".into()); }
+        }
+        if n[2] > case.slab_layers as u64 { return no(format!("{} layers along the slab, which has {}: a cube would touch its own image", n[2], case.slab_layers)); }
+        if self.origin_m[1] < case.column_origin_m.map_or(0.0, |o| o[1]) + case.column_m[1] - 1e-9 { return no("the field must start above the column".into()); }
+        if case.wcsph.hydrostatic_init { return no("needs wcsph.hydrostatic_init = false: that start takes the pressure from the depth below the top of the column".into()); }
+        Ok(())
+    }
+
+    /// Speed of the highest cube after a free fall to the floor.
+    fn speed_at_floor(&self, case: &DamBreakCase) -> f64 {
+        let top = self.origin_m[1] + self.cells()[1] as f64 * case.spacing_m;
+        (self.velocity_m_s.iter().map(|v| v * v).sum::<f64>() + 2.0 * case.wcsph.gravity_m_s2 * top).sqrt()
+    }
+}
+
+/// M1-118: largest total of the states a case may ask for with `state_times_s`.
+pub const MAX_STATE_BYTES: u64 = 2_000_000_000;
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DamBreakCase {
@@ -73,6 +148,13 @@ pub struct DamBreakCase {
     /// Times [s] at which a frame CSV (one z layer) is written when frames are requested.
     #[serde(default)]
     pub frame_times_s: Vec<f64>,
+    /// M1-118: cubes of liquid falling onto the column. Absent (default): the start is unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub falling_cubes: Option<FallingCubes>,
+    /// M1-118: times [s], ascending, at which all fluid is written beside the probe CSV ([`write_state`]): at the first step at or after each
+    /// time. Times after the end of the run are not written; the record counts both. Absent (default): no file, no read-back, record unchanged.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub state_times_s: Vec<f64>,
     /// Allocation limit on fluid + wall particles, checked before any device work.
     pub max_particles: u64,
     /// Solver controls; gravity acts along −y; end_time_s is the run end.
@@ -81,6 +163,8 @@ pub struct DamBreakCase {
 
 pub struct InitialState {
     pub fluid: Vec<[f64; 3]>,
+    /// Velocity per fluid particle with `falling_cubes`; else empty, and `initial_velocity_m_s` holds for all.
+    pub velocities: Vec<[f64; 3]>,
     pub walls: Vec<[f64; 3]>,
     pub domain: Domain,
     pub period_z_m: f64,
@@ -106,6 +190,8 @@ impl DamBreakCase {
             if (0..2).any(|k| o[k] + c[k] > t[k] + 1e-9) { return Err("dam_break: the water column at column_origin_m must fit in the tank".into()); }
         }
         if self.initial_velocity_m_s.is_some_and(|v| !v.iter().all(|x| x.is_finite())) { return Err("dam_break: initial_velocity_m_s must be finite".into()); }
+        if let Some(f) = &self.falling_cubes { f.validate(self)?; }
+        if !self.state_times_s.iter().all(|t| t.is_finite() && *t >= 0.0) || !self.state_times_s.is_sorted() { return Err("dam_break: state_times_s must be finite, >= 0 and ascending".into()); }
         if (self.wcsph.wall_layers as f64) * self.spacing_m < 2.0 * self.wcsph.h_ratio * self.spacing_m - 1e-12 {
             return Err("dam_break: wall_layers do not cover the support 2h".into());
         }
@@ -140,12 +226,17 @@ impl DamBreakCase {
             let v = vx.hypot(vy);
             if v + 1.5 * u > 0.1 * c0 { return Err(format!("dam_break: initial speed {v} + 1.5 x sqrt(2 g H) = {} m/s exceeds 0.1 c0 = {} m/s", v + 1.5 * u, 0.1 * c0)); }
         }
+        if let Some(v) = self.falling_cubes.as_ref().map(|f| f.speed_at_floor(self)) {
+            if v > 0.1 * c0 { return Err(format!("dam_break: the falling cubes reach {v} m/s, above 0.1 c0 = {} m/s", 0.1 * c0)); }
+        }
         let g = prm.gravity_m_s2;
         let dt_acoustic = prm.cfl * h / (c0 + prm.speed_guard_fraction * c0); // u_max = guard speed (0.1 c0 default)
         let dt_viscous = if prm.viscosity_pa_s > 0.0 { prm.viscous_cfl * h * h * self.density_kg_m3 / prm.viscosity_pa_s } else { f64::INFINITY };
         let dt_body = 0.25 * (h / g).sqrt();
         let dt = dt_acoustic.min(dt_viscous).min(dt_body);
         let steps = (prm.end_time_s / dt).ceil() as u64;
+        // One state per step at most, with room for how a time is rounded.
+        if let Some(q) = self.state_times_s.windows(2).find(|q| q[1] - q[0] < 2.0 * dt) { return Err(format!("dam_break: state_times_s {} and {} lie closer than two time steps ({dt} s each)", q[0], q[1])); }
         Ok(Derived {
             h_m: h, support_m: 2.0 * h, c0_m_s: c0, particle_mass_kg: self.density_kg_m3 * dp.powi(3), wall_volume_m3: dp.powi(3),
             dt_s: prm.end_time_s / steps as f64, dt_acoustic_s: dt_acoustic, dt_viscous_s: dt_viscous, dt_body_force_s: dt_body,
@@ -163,22 +254,34 @@ impl DamBreakCase {
         let [ox, oy] = self.column_origin_m.unwrap_or([0.0; 2]).map(|v| (v / dp).round() as i64);
         let nz = self.slab_layers as i64;
         let l = self.wcsph.wall_layers as i64;
-        let (mut fluid, mut walls) = (Vec::new(), Vec::new());
+        let (mut fluid, mut velocities, mut walls) = (Vec::new(), Vec::new(), Vec::new());
+        let mut random = split_mix(START_SEED);
+        let rest = self.initial_velocity_m_s.map_or([0.0; 3], |v| [v[0], v[1], 0.0]);
         for k in 0..nz {
             for j in -l..ny + l {
                 for i in -l..nx + l {
                     let p = [(i as f64 + 0.5) * dp, (j as f64 + 0.5) * dp, (k as f64 + 0.5) * dp];
                     let interior = i >= 0 && i < nx && j >= 0 && j < ny;
-                    if !interior { if !self.wcsph.exact_wall_map { walls.push(p); } } else if i >= ox && i < ox + ax && j >= oy && j < oy + ay { fluid.push(p); }
+                    if !interior { if !self.wcsph.exact_wall_map { walls.push(p); } continue; }
+                    let in_column = i >= ox && i < ox + ax && j >= oy && j < oy + ay;
+                    let Some(cubes) = &self.falling_cubes else { if in_column { fluid.push(p); } continue; };
+                    if in_column || cubes.holds([i, j, k], dp) {
+                        let mut q = p.map(|v| v + cubes.start_jitter_spacings * dp * random());
+                        q[2] = q[2].rem_euclid(nz as f64 * dp);
+                        fluid.push(q);
+                        velocities.push(if in_column { rest } else { [cubes.velocity_m_s[0], cubes.velocity_m_s[1], 0.0] });
+                    }
                 }
             }
         }
         let total = fluid.len() as u64 + walls.len() as u64;
         if total > self.max_particles.min(u32::MAX as u64) { return Err(format!("dam_break needs {total} particles, above max_particles = {}", self.max_particles)); }
+        let bytes = self.state_times_s.len() as u64 * state_bytes(fluid.len() as u64);
+        if bytes > MAX_STATE_BYTES { return Err(format!("dam_break: {} states of {} particles take {bytes} bytes, above the limit of {MAX_STATE_BYTES}", self.state_times_s.len(), fluid.len())); }
         let pad = l as f64 * dp;
         let period = nz as f64 * dp;
         let t = self.tank_size_m;
-        Ok(InitialState { fluid, walls, domain: Domain { min: [-pad, -pad, 0.0], max: [t[0] + pad, t[1] + pad, period] }, period_z_m: period })
+        Ok(InitialState { fluid, velocities, walls, domain: Domain { min: [-pad, -pad, 0.0], max: [t[0] + pad, t[1] + pad, period] }, period_z_m: period })
     }
 }
 
@@ -324,7 +427,8 @@ pub fn build_solver(gpu: &Gpu, case: &DamBreakCase) -> Result<(Solver, InitialSt
     } else { Vec::new() };
     let mut solver = Solver::from_particles_with_maps(gpu, &st.fluid, &rho_init, &st.walls, &wg, st.domain, st.period_z_m, &[], rho0, d, case.wcsph.clone(), maps)?;
     solver.gravity = [0.0, -g, 0.0];
-    if let Some([vx, vy]) = case.initial_velocity_m_s { solver.set_velocities(gpu, &vec![[vx, vy, 0.0]; st.fluid.len()])?; }
+    if !st.velocities.is_empty() { solver.set_velocities(gpu, &st.velocities)?; }
+    else if let Some([vx, vy]) = case.initial_velocity_m_s { solver.set_velocities(gpu, &vec![[vx, vy, 0.0]; st.fluid.len()])?; }
     Ok((solver, st, d))
 }
 
@@ -341,6 +445,62 @@ fn write_frame(dir: &std::path::Path, t: f64, solver: &Solver, gpu: &Gpu, dp: f6
         writeln!(f, "{:.5e},{:.5e},{:.4e},{:.4e}", p[0], p[1], (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt(), solver.pressure(snap.rho[i]))?;
     }
     Ok(())
+}
+
+/// Size of one state file of `n` particles.
+pub fn state_bytes(n: u64) -> u64 { 16 + 28 * n }
+
+/// M1-118: all fluid at one time in the form of validation/runs/M1-093/fall, which the readers of M1-093 and M1-096 know: f64 number of particles,
+/// f64 time [s], then f32 x y z u v w p per particle, little endian. Place in the file = particle number, the same in every state of a run.
+pub fn write_state(f: impl Write, t: f64, snap: &Snapshot, pressure: impl Fn(f64) -> f64) -> std::io::Result<()> {
+    let mut f = std::io::BufWriter::new(f);
+    for v in [snap.pos.len() as f64, t] { f.write_all(&v.to_le_bytes())?; }
+    for ((x, u), rho) in snap.pos.iter().zip(&snap.vel).zip(&snap.rho) {
+        for v in x.iter().chain(u).chain([&pressure(*rho)]) { f.write_all(&(*v as f32).to_le_bytes())?; }
+    }
+    f.flush()
+}
+
+/// The states of `state_times_s`, one read back and written at a time, as `state_NNNN.bin` (NNNN: place of the time in the case file).
+struct StateOutput { dir: std::path::PathBuf, times: Vec<f64>, written: Vec<f64>, seconds: f64 }
+
+/// Whether the state for time `want` is due at time `t`: at the first step at or after it. The small room is for the rounding of a time that is a whole number of steps.
+fn state_due(want: f64, t: f64, dt: f64) -> bool { t >= want - 1e-6 * dt }
+
+impl StateOutput {
+    /// Folder of the states: beside the probe CSV, `x_probes.csv` -> `x_states`.
+    fn folder(probe_csv: &std::path::Path) -> std::path::PathBuf {
+        let stem = probe_csv.file_stem().and_then(|s| s.to_str()).unwrap_or("dam_break");
+        probe_csv.with_file_name(format!("{}_states", stem.strip_suffix("_probes").unwrap_or(stem)))
+    }
+
+    /// None without times. An existing folder is refused, so that states of two runs never mix.
+    fn new(case: &DamBreakCase, probe_csv: &std::path::Path) -> Result<Option<Self>, DynErr> {
+        if case.state_times_s.is_empty() { return Ok(None); }
+        let dir = Self::folder(probe_csv);
+        std::fs::create_dir(&dir).map_err(|e| format!("folder of the states {}: {e}", dir.display()))?;
+        Ok(Some(Self { dir, times: case.state_times_s.clone(), written: Vec::new(), seconds: 0.0 }))
+    }
+
+    /// Writes the next state if it is due. Returns the seconds it took.
+    fn write_if_due(&mut self, gpu: &Gpu, solver: &Solver) -> Result<f64, DynErr> {
+        let n = self.written.len();
+        if !self.times.get(n).is_some_and(|want| state_due(*want, solver.time_s, solver.d.dt_s)) { return Ok(0.0); }
+        let start = std::time::Instant::now();
+        let f = std::fs::File::create(self.dir.join(format!("state_{n:04}.bin")))?;
+        write_state(f, solver.time_s, &solver.snapshot(gpu)?, |rho| solver.pressure(rho))?;
+        self.written.push(solver.time_s);
+        Ok(start.elapsed().as_secs_f64())
+    }
+
+    fn report(&self, particles: u64) -> serde_json::Value {
+        json!({
+            "definition": "state_NNNN.bin: f64 number of particles, f64 time [s], then f32 x y z u v w p per fluid particle, little endian; NNNN is the place of the time in state_times_s; written at the first step at or after it; place in the file = particle number",
+            "path": self.dir.display().to_string(), "asked": self.times.len(), "written": self.written.len(), "times_s": self.written,
+            "bytes": self.written.len() as u64 * state_bytes(particles),
+            "seconds_per_save_mean": self.seconds / self.written.len().max(1) as f64, "seconds_note": "inside the step loop (the state at t = 0 lies before it), over the states written",
+        })
+    }
 }
 
 /// Stop diagnosis (M1-016; M1-017: centred on the first guard-exceeding particle when recorded, else the fastest
@@ -409,6 +569,8 @@ pub fn run(gpu: &Gpu, case: &DamBreakCase, mem_free_at_start: usize, probe_csv: 
     frame_times.sort_by(f64::total_cmp);
     let mut next_frame = 0usize;
     if let Some(dir) = frames { if frame_times.first().is_some_and(|t| *t <= 0.0) { write_frame(dir, 0.0, &solver, gpu, case.spacing_m)?; next_frame = 1; } }
+    let mut states = StateOutput::new(case, probe_csv)?;
+    if let Some(s) = &mut states { s.write_if_due(gpu, &solver)?; }
     let (mut umax_seen, mut min_free) = (0f64, mem_after_alloc);
     let mut peak_p = vec![0f64; case.probes.len()];
     let mut peak_area = vec![0f64; case.probes.len()];
@@ -447,6 +609,11 @@ pub fn run(gpu: &Gpu, case: &DamBreakCase, mem_free_at_start: usize, probe_csv: 
                 write_frame(dir, frame_times[next_frame], &solver, gpu, case.spacing_m)?;
                 next_frame += 1;
             }
+        }
+        if let Some(s) = &mut states {
+            let took = s.write_if_due(gpu, &solver)?;
+            s.seconds += took;
+            solver.timers.io_s += took;
         }
         if k % 5000 == 0 {
             min_free = min_free.min(gpu.ctx.mem_get_info()?.0);
@@ -493,6 +660,7 @@ pub fn run(gpu: &Gpu, case: &DamBreakCase, mem_free_at_start: usize, probe_csv: 
         "stability": { "max_speed_over_run_m_s": umax_seen, "speed_guard_m_s": case.wcsph.speed_guard_fraction * d.c0_m_s },
         "note": "run integrity only (the run errors on non-finite state, neighbour overflow or |u| > speed_guard_fraction c0); the metric comparison is validation/runs/M1-012/compare.py",
     });
+    if let Some(s) = &states { rec["saved_states"] = s.report(st.fluid.len() as u64); }
     if let Some(t) = solver.no_penetration_totals(gpu)? { rec["no_penetration"] = json!(t); }
     if let Some(g) = solver.wall_map_guard_report(gpu)? { rec["wall_map_guard"] = g; }
     if let Some(m) = solver.wall_map_report() { rec["wall_model"] = m["model"].clone(); rec["wall_map"] = m; }
@@ -639,6 +807,125 @@ mod tests {
             assert!(DamBreakCase { initial_velocity_m_s: Some(v), ..c.clone() }.derive().is_err(), "{v:?}");
         }
         assert_eq!(with(None, Some([1.3, 0.0])).derive().unwrap().dt_s, c.derive().unwrap().dt_s);
+    }
+
+    /// The 4 mm case of M1-093 and M1-096 as a dam_break case: the bath is the column, the cubes are `falling_cubes`.
+    fn fall_4mm() -> DamBreakCase {
+        let text = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../validation/runs/M1-096/cases/fall_shift_first_term_two_sided.json")).unwrap();
+        let old: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let mut cubes = old["cubes"].clone();
+        cubes["start_jitter_spacings"] = old["start_jitter_spacings"].clone();
+        let mut wcsph = old["wcsph"].clone();
+        (wcsph["hydrostatic_init"], wcsph["wall_velocity"], wcsph["exact_wall_map"]) = (json!(false), json!("mirror"), json!(true));
+        serde_json::from_value(json!({
+            "tank_size_m": old["tank_size_m"], "column_m": [old["tank_size_m"][0], old["bath_depth_m"]], "falling_cubes": cubes, "spacing_m": old["spacing_m"], "slab_layers": old["slab_layers"],
+            "density_kg_m3": old["density_kg_m3"], "sound_speed_m_s": old["sound_speed_m_s"], "probes": [{"name": "floor", "x_m": 0.15, "y_m": 0.0}], "front_band_m": 0.01, "probe_interval_steps": 100,
+            "state_times_s": (0..=400).map(|k| k as f64 * 0.005).collect::<Vec<f64>>(), "max_particles": 100_000, "wcsph": wcsph})).unwrap()
+    }
+
+    fn start_as_state(c: &DamBreakCase) -> Vec<u8> {
+        let st = c.initial_state().unwrap();
+        let snap = Snapshot { rho: vec![c.density_kg_m3; st.fluid.len()], pos: st.fluid, vel: st.velocities };
+        let mut b = Vec::new();
+        write_state(&mut b, 0.0, &snap, |rho| crate::wcsph::eos_pressure(rho, c.density_kg_m3, c.sound_speed_m_s)).unwrap();
+        b
+    }
+
+    /// M1-118: the start is the first state that the program of M1-093 wrote, byte for byte: the same places, speeds, pressures and numbering.
+    /// The checksum is that of state_0000.bin of M1-096 (SHA-256 209681b9..., the same file in both runs of M1-093); the file itself is compared where the data folder is.
+    #[test]
+    fn falling_cubes_start_as_in_m1_093() {
+        let c = fall_4mm();
+        let b = start_as_state(&c);
+        assert_eq!(b.len() as u64, state_bytes(18_496));
+        assert_eq!(b.iter().fold(0xCBF2_9CE4_8422_2325u64, |h, x| (h ^ *x as u64).wrapping_mul(0x0100_0000_01B3)), 0x817B_6263_5B7F_3F1E);
+        let raw = "/work/particlesimulation-data/validation/runs/M1-096/raw/fall_fall_shift_first_term_two_sided/state_0000.bin";
+        match std::fs::read(raw) {
+            Ok(f) => assert!(f == b, "{raw}"),
+            Err(e) => eprintln!("not compared with the raw file {raw}: {e}"),
+        }
+        let d = c.derive().unwrap();
+        assert_eq!((d.steps, c.initial_state().unwrap().walls.len()), (146_667, 0));
+        // 400 states at the end of equal parts there, the first step at or after each time here: the same steps.
+        for (n, want) in c.state_times_s.iter().enumerate() {
+            let step = (n as u64 * d.steps).div_ceil(400);
+            assert!(state_due(*want, step as f64 * d.dt_s, d.dt_s), "state {n}");
+            assert!(step == 0 || !state_due(*want, (step - 1) as f64 * d.dt_s, d.dt_s), "state {n} one step earlier");
+        }
+    }
+
+    #[test]
+    fn falling_cubes_that_cannot_run_are_refused() {
+        let c = fall_4mm();
+        let with = |change: &dyn Fn(&mut DamBreakCase, &mut FallingCubes)| {
+            let (mut c, mut f) = (c.clone(), c.falling_cubes.clone().unwrap());
+            change(&mut c, &mut f);
+            c.falling_cubes = Some(f);
+            c.derive().err().unwrap_or_default()
+        };
+        assert_eq!(with(&|_, _| ()), "");
+        assert!(with(&|_, f| f.origin_m[0] = 0.0622).contains("multiple of spacing_m"));
+        assert!(with(&|_, f| f.origin_m[1] = 0.060).contains("above the column"));
+        assert!(with(&|_, f| f.origin_m[0] = f64::NAN).contains("origin_m"));
+        assert!(with(&|_, f| f.count[0] = 11).contains("fit in the tank"));
+        assert!(with(&|_, f| f.count[2] = 3).contains("its own image"));
+        assert!(with(&|_, f| f.count[1] = 0).contains(">= 1"));
+        assert!(with(&|_, f| f.edge_spacings = 0).contains(">= 1"));
+        assert!(with(&|_, f| f.start_jitter_spacings = 0.5).contains("start_jitter_spacings"));
+        assert!(with(&|_, f| f.velocity_m_s = [0.0, -9.9]).contains("above 0.1 c0"));
+        assert!(with(&|_, f| f.velocity_m_s[0] = f64::INFINITY).contains("velocity_m_s"));
+        assert!(with(&|c, _| c.wcsph.hydrostatic_init = true).contains("hydrostatic_init = false"));
+    }
+
+    /// M1-118: without the two options the case file, the start and the record keys are as before.
+    #[test]
+    fn states_and_cubes_are_additive() {
+        let c = bundled("lobovsky_h300.json");
+        let text = serde_json::to_string(&c).unwrap();
+        assert!(!text.contains("falling_cubes") && !text.contains("state_times_s"), "default serialisation unchanged");
+        assert!(c.initial_state().unwrap().velocities.is_empty());
+        assert!(StateOutput::new(&c, std::path::Path::new("/no/such/folder/x_probes.csv")).unwrap().is_none(), "no folder is made");
+        let f = fall_4mm();
+        let back: DamBreakCase = serde_json::from_str(&serde_json::to_string(&f).unwrap()).unwrap();
+        // serde_json may read a decimal one unit in the last place off; `state_due` leaves room for far more.
+        assert!(back.state_times_s.len() == 401 && back.state_times_s.iter().zip(&f.state_times_s).all(|(a, b)| (a - b).abs() < 1e-15));
+        assert_eq!(DamBreakCase { state_times_s: f.state_times_s.clone(), ..back }, f);
+        // The bath alone is the plain column: the cubes and the offset come only with the option.
+        let plain = DamBreakCase { falling_cubes: None, state_times_s: vec![], ..f.clone() }.initial_state().unwrap();
+        assert_eq!((plain.fluid.len(), plain.fluid[0]), (14_400, [0.002, 0.002, 0.002]));
+        let still = DamBreakCase { falling_cubes: Some(FallingCubes { start_jitter_spacings: 0.0, ..f.falling_cubes.clone().unwrap() }), ..f }.initial_state().unwrap();
+        let bath: Vec<[f64; 3]> = still.fluid.iter().zip(&still.velocities).filter(|(_, v)| **v == [0.0; 3]).map(|(x, _)| *x).collect();
+        assert_eq!(bath, plain.fluid);
+        assert_eq!(still.velocities.iter().filter(|v| **v == [1.0, -3.0, 0.0]).count(), 4 * 8 * 2 * 64);
+    }
+
+    #[test]
+    fn state_file_and_its_times() {
+        let snap = Snapshot { pos: vec![[0.1, 0.2, 0.3], [1.0, 2.0, 3.0]], vel: vec![[4.0, 5.0, 6.0], [-4.0, -5.0, -6.0]], rho: vec![1001.0, 999.0] };
+        let mut b = Vec::new();
+        write_state(&mut b, 0.25, &snap, |rho| 10.0 * (rho - 1000.0)).unwrap();
+        assert_eq!(b.len() as u64, state_bytes(2));
+        let f8 = |k: usize| f64::from_le_bytes(b[8 * k..8 * k + 8].try_into().unwrap());
+        assert_eq!((f8(0), f8(1)), (2.0, 0.25));
+        let f4: Vec<f32> = b[16..].chunks(4).map(|q| f32::from_le_bytes(q.try_into().unwrap())).collect();
+        assert_eq!(f4, [0.1, 0.2, 0.3, 4.0, 5.0, 6.0, 10.0, 1.0, 2.0, 3.0, -4.0, -5.0, -6.0, -10.0]);
+        // A full disk is an error, not a short file.
+        struct Full;
+        impl Write for Full {
+            fn write(&mut self, _: &[u8]) -> std::io::Result<usize> { Err(std::io::Error::other("full")) }
+            fn flush(&mut self) -> std::io::Result<()> { Ok(()) }
+        }
+        assert!(write_state(Full, 0.25, &snap, |rho| rho).is_err());
+        assert_eq!(StateOutput::folder(std::path::Path::new("out/record_probes.csv")), std::path::Path::new("out/record_states"));
+        assert_eq!(StateOutput::folder(std::path::Path::new("other.csv")), std::path::Path::new("other_states"));
+        let c = bundled("lobovsky_h300.json");
+        let dt = c.derive().unwrap().dt_s;
+        let with = |t: Vec<f64>| DamBreakCase { state_times_s: t, ..c.clone() };
+        with(vec![0.0, 2.1 * dt, 99.0]).derive().unwrap();
+        for t in [vec![-0.1], vec![f64::NAN], vec![0.2, 0.1], vec![0.1, 0.1], vec![0.1, 0.1 + dt]] { assert!(with(t.clone()).derive().is_err(), "{t:?}"); }
+        let many = with((0..1200).map(|k| k as f64 * 1e-3).collect());
+        many.derive().unwrap();
+        assert!(many.initial_state().err().unwrap().contains("above the limit"));
     }
 
     #[test]
