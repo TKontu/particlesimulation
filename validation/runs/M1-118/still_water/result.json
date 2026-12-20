@@ -1,0 +1,549 @@
+{
+ "note": "LLM-built, not expert-reviewed",
+ "mode": "still water",
+ "revision": "cc6c0d429348b5c21006931d6059e3e560d9a510",
+ "sha256": {
+  "program": "1ca8c6ad00a9ace24bbe4ea49ce6f85d0508919c011e22870359e2cb5cc22c4c",
+  "locked": "36e1630db2f244642663790d627fa356da3508dde93035015fb97f57cd062617",
+  "locked_order_1": "36e1630db2f244642663790d627fa356da3508dde93035015fb97f57cd062617",
+  "locked_order_2": "36e1630db2f244642663790d627fa356da3508dde93035015fb97f57cd062617",
+  "m1_099": "5d25967197538647098b2539617e65bf32a8834426c43da5b53e48e30d38b964",
+  "locked_without_corner_push": "c8cebe9bf3e938c3ab05a1a73d2f93e616194419178ef6f907f6dfab04fee265",
+  "locked_with_m1_099_shift": "0f2d058c4a9f7c2582c9a7a7df74c17039d13e10254a2359e385e093889c4a55",
+  "locked_without_density_reset": "8fedbd8e24ff0dde80858a8d104fc3286fb010074cd20ff8e0df36f60dc59228",
+  "locked_without_density_diffusion": "17781f716e672edaaef5bea7ea9568a955f297f61c8120f46e340f146576c651",
+  "locked_with_inward_damping": "c9aff6abf7e5f7385fd46e8c385bfe9398565434ee78b94cd7a2e98c4741dcd7",
+  "m1_099_with_corner_push": "02df7da9979a43881e0162423dd4bde1bf6e25e0b24aa59db28a39f93c0ee779",
+  "m1_099_with_locked_shift": "305bcf2fa244d523ff35d27e0712ea468718d32efa65ec33bca74ad336ed37cd",
+  "m1_099_with_density_reset": "01fe7b648700fa18ab791c6f126d3177d73430c0bb91a7acfdf8bd9100025548"
+ },
+ "rule": {
+  "after_s": 1.0,
+  "factor": 4.0,
+  "most_spread": 2.0
+ },
+ "answer": {
+  "word": "cannot be told",
+  "options": [],
+  "why": [
+   "the order in memory alone moves the mean by a factor of 5.82, more than 2",
+   "m1_099: stopped: over the time limit of 900 s: no output",
+   "m1_099_with_corner_push: missing: not run",
+   "m1_099_with_locked_shift: missing: not run",
+   "m1_099_with_density_reset: missing: not run"
+  ],
+  "effect": {}
+ },
+ "same_as_the_program": {
+  "compared": true,
+  "record": "/work/particlesimulation-data/validation/runs/M1-118/file_cases_first_run/files/tank_h40/record.json",
+  "recorded_mean_mm_s": 376.9455062980428,
+  "revision": "2604e59dfdcf8c2e978866083ad681c6ffb17e02",
+  "same": true,
+  "samples": [
+   201,
+   201
+  ],
+  "largest_difference_m_s": 0.0,
+  "first_difference_at_s": null
+ },
+ "runs": {
+  "locked": {
+   "run": "locked",
+   "status": "done",
+   "why": "",
+   "mean_mm_s": 376.9455062980428,
+   "largest_mm_s": 594.6307762373896,
+   "at_end_mm_s": 295.4467073483833,
+   "samples": 68,
+   "largest_before_mm_s": 696.6200438566797,
+   "worst_pressure_error_pct": 1.7351657792862538,
+   "inside_tank": 16000,
+   "guard_uses": 0,
+   "fastest_particle_is_in": {
+    "inside": 0,
+    "one wall": 0,
+    "edge": 0,
+    "corner": 68
+   },
+   "fastest_particle_height_mm": [
+    1.170659,
+    3.745367
+   ],
+   "zones": {
+    "inside": {
+     "particles": 43952,
+     "fastest_mm_s": 24.438353643785046,
+     "above_limit": 145,
+     "rms_mm_s": 2.8251974429389026
+    },
+    "one wall": {
+     "particles": 40565,
+     "fastest_mm_s": 29.781731368242948,
+     "above_limit": 348,
+     "rms_mm_s": 3.3461741567268715
+    },
+    "edge": {
+     "particles": 10837,
+     "fastest_mm_s": 242.2327354980842,
+     "above_limit": 742,
+     "rms_mm_s": 6.57868662226005
+    },
+    "corner": {
+     "particles": 646,
+     "fastest_mm_s": 567.2692155313805,
+     "above_limit": 249,
+     "rms_mm_s": 55.39052064090176
+    }
+   },
+   "top_three_layers": {
+    "particles": 6537,
+    "fastest_mm_s": 40.04059404829643,
+    "above_limit": 38
+   },
+   "device": "NVIDIA RTX A2000 12GB"
+  },
+  "locked_order_1": {
+   "run": "locked_order_1",
+   "status": "done",
+   "why": "",
+   "mean_mm_s": 339.9049144798992,
+   "largest_mm_s": 754.4115074832526,
+   "at_end_mm_s": 288.0293755762893,
+   "samples": 68,
+   "largest_before_mm_s": 698.3296376592717,
+   "worst_pressure_error_pct": 1.9199961391027653,
+   "inside_tank": 16000,
+   "guard_uses": 0,
+   "fastest_particle_is_in": {
+    "inside": 0,
+    "one wall": 0,
+    "edge": 1,
+    "corner": 67
+   },
+   "fastest_particle_height_mm": [
+    0.8036531,
+    79.59957
+   ],
+   "zones": {
+    "inside": {
+     "particles": 43955,
+     "fastest_mm_s": 23.667920176589405,
+     "above_limit": 86,
+     "rms_mm_s": 2.643522377876124
+    },
+    "one wall": {
+     "particles": 40552,
+     "fastest_mm_s": 26.727371276243026,
+     "above_limit": 190,
+     "rms_mm_s": 3.0366919045285665
+    },
+    "edge": {
+     "particles": 10840,
+     "fastest_mm_s": 57.63288641751992,
+     "above_limit": 525,
+     "rms_mm_s": 5.225449438561092
+    },
+    "corner": {
+     "particles": 653,
+     "fastest_mm_s": 548.6285426524761,
+     "above_limit": 224,
+     "rms_mm_s": 46.765384028053305
+    }
+   },
+   "top_three_layers": {
+    "particles": 6521,
+    "fastest_mm_s": 44.31222265873446,
+    "above_limit": 36
+   },
+   "device": "NVIDIA RTX A2000 12GB"
+  },
+  "locked_order_2": {
+   "run": "locked_order_2",
+   "status": "done",
+   "why": "",
+   "mean_mm_s": 64.72287302694583,
+   "largest_mm_s": 197.6635325348196,
+   "at_end_mm_s": 30.905705875480862,
+   "samples": 68,
+   "largest_before_mm_s": 548.5607770856473,
+   "worst_pressure_error_pct": 1.6070727745447606,
+   "inside_tank": 16000,
+   "guard_uses": 0,
+   "fastest_particle_is_in": {
+    "inside": 0,
+    "one wall": 0,
+    "edge": 49,
+    "corner": 19
+   },
+   "fastest_particle_height_mm": [
+    1.1601370000000002,
+    98.09946
+   ],
+   "zones": {
+    "inside": {
+     "particles": 43875,
+     "fastest_mm_s": 23.87155963109578,
+     "above_limit": 62,
+     "rms_mm_s": 2.592498349959844
+    },
+    "one wall": {
+     "particles": 40639,
+     "fastest_mm_s": 22.389241585714316,
+     "above_limit": 105,
+     "rms_mm_s": 2.8679144574851865
+    },
+    "edge": {
+     "particles": 10848,
+     "fastest_mm_s": 124.05109123445796,
+     "above_limit": 245,
+     "rms_mm_s": 4.567945792336272
+    },
+    "corner": {
+     "particles": 638,
+     "fastest_mm_s": 57.63968073805075,
+     "above_limit": 58,
+     "rms_mm_s": 7.383364894745225
+    }
+   },
+   "top_three_layers": {
+    "particles": 6512,
+    "fastest_mm_s": 124.05109123445796,
+    "above_limit": 58
+   },
+   "device": "NVIDIA RTX A2000 12GB"
+  },
+  "m1_099": {
+   "run": "m1_099",
+   "status": "stopped",
+   "why": "over the time limit of 900 s: no output"
+  },
+  "locked_without_corner_push": {
+   "run": "locked_without_corner_push",
+   "status": "done",
+   "why": "",
+   "mean_mm_s": 18.136961510260832,
+   "largest_mm_s": 33.850233643280724,
+   "at_end_mm_s": 21.418134730144672,
+   "samples": 68,
+   "largest_before_mm_s": 54.817438944980154,
+   "worst_pressure_error_pct": 1.5296024707214586,
+   "inside_tank": 16000,
+   "guard_uses": 0,
+   "fastest_particle_is_in": {
+    "inside": 13,
+    "one wall": 28,
+    "edge": 27,
+    "corner": 0
+   },
+   "fastest_particle_height_mm": [
+    0.39240169999999996,
+    69.6041
+   ],
+   "zones": {
+    "inside": {
+     "particles": 43795,
+     "fastest_mm_s": 16.674383192236675,
+     "above_limit": 38,
+     "rms_mm_s": 2.5838386843192818
+    },
+    "one wall": {
+     "particles": 40779,
+     "fastest_mm_s": 21.4181347513404,
+     "above_limit": 43,
+     "rms_mm_s": 2.5969525536206595
+    },
+    "edge": {
+     "particles": 10796,
+     "fastest_mm_s": 15.988278178168079,
+     "above_limit": 23,
+     "rms_mm_s": 2.4795685569835535
+    },
+    "corner": {
+     "particles": 630,
+     "fastest_mm_s": 7.73537504788991,
+     "above_limit": 0,
+     "rms_mm_s": 1.3962181350189593
+    }
+   },
+   "top_three_layers": {
+    "particles": 6588,
+    "fastest_mm_s": 10.725735310291753,
+    "above_limit": 4
+   },
+   "device": "NVIDIA RTX A2000 12GB"
+  },
+  "locked_with_m1_099_shift": {
+   "run": "locked_with_m1_099_shift",
+   "status": "done",
+   "why": "",
+   "mean_mm_s": 61.57650250283358,
+   "largest_mm_s": 148.2289715239697,
+   "at_end_mm_s": 32.16310846179164,
+   "samples": 68,
+   "largest_before_mm_s": 998.3111334660047,
+   "worst_pressure_error_pct": 1.6978257779372639,
+   "inside_tank": 16000,
+   "guard_uses": 16,
+   "fastest_particle_is_in": {
+    "inside": 0,
+    "one wall": 0,
+    "edge": 68,
+    "corner": 0
+   },
+   "fastest_particle_height_mm": [
+    0.8433976,
+    98.20326999999999
+   ],
+   "zones": {
+    "inside": {
+     "particles": 43886,
+     "fastest_mm_s": 18.558202597035386,
+     "above_limit": 92,
+     "rms_mm_s": 2.7232407503805103
+    },
+    "one wall": {
+     "particles": 40617,
+     "fastest_mm_s": 22.04981027820533,
+     "above_limit": 139,
+     "rms_mm_s": 3.0188685630122114
+    },
+    "edge": {
+     "particles": 10826,
+     "fastest_mm_s": 111.52120827402193,
+     "above_limit": 358,
+     "rms_mm_s": 4.779906700245497
+    },
+    "corner": {
+     "particles": 671,
+     "fastest_mm_s": 25.447023451482035,
+     "above_limit": 28,
+     "rms_mm_s": 4.89104019762466
+    }
+   },
+   "top_three_layers": {
+    "particles": 6572,
+    "fastest_mm_s": 49.376681443041804,
+    "above_limit": 59
+   },
+   "device": "NVIDIA RTX A2000 12GB"
+  },
+  "locked_without_density_reset": {
+   "run": "locked_without_density_reset",
+   "status": "done",
+   "why": "",
+   "mean_mm_s": 58.988920790474246,
+   "largest_mm_s": 193.73452263276587,
+   "at_end_mm_s": 135.26542851833838,
+   "samples": 68,
+   "largest_before_mm_s": 553.0129636980006,
+   "worst_pressure_error_pct": 0.7681554054495539,
+   "inside_tank": 16000,
+   "guard_uses": 0,
+   "fastest_particle_is_in": {
+    "inside": 0,
+    "one wall": 2,
+    "edge": 65,
+    "corner": 1
+   },
+   "fastest_particle_height_mm": [
+    1.248795,
+    85.59504
+   ],
+   "zones": {
+    "inside": {
+     "particles": 43967,
+     "fastest_mm_s": 12.705392388676284,
+     "above_limit": 22,
+     "rms_mm_s": 2.325141006904447
+    },
+    "one wall": {
+     "particles": 40531,
+     "fastest_mm_s": 22.77370651258515,
+     "above_limit": 86,
+     "rms_mm_s": 2.6433240410373786
+    },
+    "edge": {
+     "particles": 10858,
+     "fastest_mm_s": 135.26542618968315,
+     "above_limit": 183,
+     "rms_mm_s": 4.214675899605746
+    },
+    "corner": {
+     "particles": 644,
+     "fastest_mm_s": 25.279840466570715,
+     "above_limit": 39,
+     "rms_mm_s": 5.361623947735144
+    }
+   },
+   "top_three_layers": {
+    "particles": 7210,
+    "fastest_mm_s": 13.528983067245193,
+    "above_limit": 4
+   },
+   "device": "NVIDIA RTX A2000 12GB"
+  },
+  "locked_without_density_diffusion": {
+   "run": "locked_without_density_diffusion",
+   "status": "done",
+   "why": "",
+   "mean_mm_s": 70.04344548521615,
+   "largest_mm_s": 423.59892002356855,
+   "at_end_mm_s": 50.59935923626198,
+   "samples": 68,
+   "largest_before_mm_s": 726.5179853675967,
+   "worst_pressure_error_pct": 1.9117442034529337,
+   "inside_tank": 16000,
+   "guard_uses": 0,
+   "fastest_particle_is_in": {
+    "inside": 0,
+    "one wall": 0,
+    "edge": 61,
+    "corner": 7
+   },
+   "fastest_particle_height_mm": [
+    0.4848446,
+    97.7362
+   ],
+   "zones": {
+    "inside": {
+     "particles": 43885,
+     "fastest_mm_s": 16.461445227386157,
+     "above_limit": 63,
+     "rms_mm_s": 2.6085697160320525
+    },
+    "one wall": {
+     "particles": 40624,
+     "fastest_mm_s": 40.60756422961336,
+     "above_limit": 125,
+     "rms_mm_s": 2.9372625897934297
+    },
+    "edge": {
+     "particles": 10828,
+     "fastest_mm_s": 225.65331990737468,
+     "above_limit": 304,
+     "rms_mm_s": 5.220562020005715
+    },
+    "corner": {
+     "particles": 663,
+     "fastest_mm_s": 29.150083522281648,
+     "above_limit": 48,
+     "rms_mm_s": 5.724806616236992
+    }
+   },
+   "top_three_layers": {
+    "particles": 6554,
+    "fastest_mm_s": 67.60256541255161,
+    "above_limit": 35
+   },
+   "device": "NVIDIA RTX A2000 12GB"
+  },
+  "locked_with_inward_damping": {
+   "run": "locked_with_inward_damping",
+   "status": "done",
+   "why": "",
+   "mean_mm_s": 142.0837153003429,
+   "largest_mm_s": 623.711839037292,
+   "at_end_mm_s": 412.9292490032561,
+   "samples": 68,
+   "largest_before_mm_s": 491.5772336381385,
+   "worst_pressure_error_pct": 1.708414869881172,
+   "inside_tank": 16000,
+   "guard_uses": 0,
+   "fastest_particle_is_in": {
+    "inside": 0,
+    "one wall": 0,
+    "edge": 52,
+    "corner": 16
+   },
+   "fastest_particle_height_mm": [
+    0.9447434,
+    97.78011000000001
+   ],
+   "zones": {
+    "inside": {
+     "particles": 43925,
+     "fastest_mm_s": 26.91992777472848,
+     "above_limit": 137,
+     "rms_mm_s": 2.6587278379954413
+    },
+    "one wall": {
+     "particles": 40515,
+     "fastest_mm_s": 39.047058936048145,
+     "above_limit": 286,
+     "rms_mm_s": 3.2195189451650097
+    },
+    "edge": {
+     "particles": 10905,
+     "fastest_mm_s": 130.30130238276988,
+     "above_limit": 554,
+     "rms_mm_s": 6.1691743184474905
+    },
+    "corner": {
+     "particles": 655,
+     "fastest_mm_s": 412.9292542390289,
+     "above_limit": 81,
+     "rms_mm_s": 20.600258061496753
+    }
+   },
+   "top_three_layers": {
+    "particles": 6756,
+    "fastest_mm_s": 51.11073523998952,
+    "above_limit": 45
+   },
+   "device": "NVIDIA RTX A2000 12GB"
+  },
+  "m1_099_with_corner_push": {
+   "run": "m1_099_with_corner_push",
+   "status": "missing",
+   "why": "not run"
+  },
+  "m1_099_with_locked_shift": {
+   "run": "m1_099_with_locked_shift",
+   "status": "missing",
+   "why": "not run"
+  },
+  "m1_099_with_density_reset": {
+   "run": "m1_099_with_density_reset",
+   "status": "missing",
+   "why": "not run"
+  }
+ },
+ "slices": {
+  "locked": "locked/slices.png"
+ },
+ "no_run_for": {
+  "single precision": {
+   "locked": {
+    "precision": "f32"
+   },
+   "m1_099": {
+    "precision": "f64"
+   }
+  },
+  "guard": {
+   "locked": {
+    "wall_map_guard": true
+   },
+   "m1_099": {
+    "wall_map_guard": false
+   }
+  },
+  "dissipation along the normal": {
+   "locked": {
+    "wall_dissipation_normal_only": true
+   },
+   "m1_099": {
+    "wall_dissipation_normal_only": false
+   }
+  },
+  "tension floor": {
+   "locked": {
+    "tensile_pressure_floor_pa": -100000.0
+   },
+   "m1_099": {
+    "tensile_pressure_floor_pa": null
+   }
+  }
+ }
+}
