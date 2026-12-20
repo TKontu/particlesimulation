@@ -722,6 +722,7 @@ pub fn check_settings(prm: &WcsphParams) -> Result<(), String> {
     use crate::wcsph::{ViscosityForm, WallPressure, WallVelocity};
     if !prm.exact_wall_map {
         if prm.wall_map_guard { return Err("wcsph.wall_map_guard needs exact_wall_map: it reads the surface from the map".into()); }
+        if prm.wall_map_half { return Err("wcsph.wall_map_half needs exact_wall_map: it says how the numbers of the map are stored".into()); }
         if prm.shift_tangent_at_walls { return Err("wcsph.shift_tangent_at_walls needs exact_wall_map: it reads the wall normal from the map".into()); }
         if prm.shift_wall_tangent_symmetric { return Err("wcsph.shift_wall_tangent_symmetric needs exact_wall_map: it reads the wall normal from the map".into()); }
         if prm.shift_wall_tangent_exact_normal { return Err("wcsph.shift_wall_tangent_exact_normal needs exact_wall_map: it reads the exact distance gradient from the map".into()); }
@@ -836,6 +837,8 @@ pub fn wall_load(x: [f64; 3], mass: f64, push: [f64; 3], friction: [f64; 3], w: 
     let (a, b) = (cross(x, p), cross(y, f));
     (std::array::from_fn(|k| p[k] + f[k]), std::array::from_fn(|k| a[k] + b[k]))
 }
+
+pub mod half;
 
 #[cfg(test)]
 mod tests {

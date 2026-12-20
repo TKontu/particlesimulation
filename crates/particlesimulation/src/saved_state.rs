@@ -439,6 +439,21 @@ mod tests {
     }
     fn text<T>(r: Result<T, DynErr>) -> String { r.err().expect("must be refused").to_string() }
 
+    /// M1-115: half floats in the wall map change the walls by their rounding, so the setting is part of the case, in both directions.
+    #[test]
+    fn a_state_goes_on_only_with_the_storage_of_the_wall_map_it_was_made_with() {
+        let (mut off, mut on) = (case(), case());
+        (off.wcsph.exact_wall_map, on.wcsph.exact_wall_map, on.wcsph.wall_map_half) = (true, true, true);
+        for (saved, other) in [(&off, &on), (&on, &off)] {
+            let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
+            assert_eq!(h.case["wcsph"].get("wall_map_half").is_some(), saved.wcsph.wall_map_half, "the state names the option, and only when it is on");
+            let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
+            s.check(saved, true).unwrap();
+            let e = text(s.check(other, true));
+            assert!(e.contains("another case") && e.ends_with("different: wcsph.wall_map_half"), "{e}");
+        }
+    }
+
     #[test]
     fn rows_come_back_bit_for_bit_and_damage_is_refused() {
         let d = dir("damage");

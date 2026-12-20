@@ -1,34 +1,12 @@
 //! M1-115 step 4, host-only part: does a wall map stored in IEEE half floats stay inside the read-accuracy limits of M1-079?
-//! Nothing here is used by the solver, which stores, uploads and reads f32 as before. The GPU part of M1-115 step 4 would wire the conversion in.
+//! The conversion under test is the one of the opt-in `wcsph.wall_map_half` ([`crate::wall_map::half`]); the figures of record were made before it was wired in.
 //! Figures of record and how to repeat them: validation/runs/M1-115/f16_read_accuracy/NOTES.md. LLM-built, not expert-reviewed.
 use super::*;
+use crate::wall_map::half::{from_half, to_half};
 use crate::case::CaseFile;
 
 /// Limits of [`map_reads_the_true_wall`] in the same order: S, G (of a full push), L, M, d, T. The first two are those of M1-079.
 const LIMITS: [f64; 6] = [0.02, 0.10, 0.06, 0.06, 0.2, 0.04];
-
-/// Nearest half float, ties to the even one; beyond 65504 + 8 infinity, below 2^-25 (a tie included) zero.
-fn to_half(x: f32) -> u16 {
-    let b = x.to_bits();
-    let sign = (b >> 16) as u16 & 0x8000;
-    let (e, m) = ((b >> 23 & 0xff) as i32, b & 0x7f_ffff);
-    if e == 0xff { return sign | 0x7c00 | if m != 0 { 0x200 } else { 0 }; }
-    let e = e - 112; // 127 - 15
-    if e > 30 { return sign | 0x7c00; }
-    if e < -10 { return sign; }
-    let (m, cut, above) = if e > 0 { (m, 13, (e as u32) << 10) } else { (m | 0x80_0000, 14 - e, 0) };
-    let (kept, rest, tie) = (above + (m >> cut), m & ((1 << cut) - 1), 1 << (cut - 1));
-    sign | (kept + (rest > tie || rest == tie && kept & 1 == 1) as u32) as u16 // a carry moves on into the exponent
-}
-
-fn from_half(h: u16) -> f32 {
-    let (sign, e, m) = ((h as u32 & 0x8000) << 16, h as u32 >> 10 & 0x1f, h as u32 & 0x3ff);
-    match e {
-        0 => f32::from_bits(sign | (m as f32 / (1 << 24) as f32).to_bits()),
-        31 => f32::from_bits(sign | 0x7f80_0000 | m << 13),
-        _ => f32::from_bits(sign | (e + 112) << 23 | m << 13),
-    }
-}
 
 fn half(x: f32) -> f32 { from_half(to_half(x)) }
 
@@ -119,7 +97,8 @@ fn measure(name: &str, shape: &WallShape, dp: f64, h: f64, at: &[[f64; 3]], bits
     let map = WallMap::build(0, shape.clone(), dp, h).unwrap();
     let gear = match shape { WallShape::InvoluteGear(g) => Some(InvoluteGearDistance::new(g, f64::INFINITY)), _ => None };
     let depth = |p: [f64; 3]| gear.as_ref().map_or_else(|| shape.signed_distance(p), |g| involute_signed_distance(g, p)) / dp;
-    let small = stored_as(&map, half);
+    let mut small = map.clone();
+    small.round_to_half().unwrap(); // as the solver stores it with wcsph.wall_map_half
 
     // The rounding itself, over all nodes (lengths in spacings). Interpolation weights add up to 1, so no read differs by more.
     let (mut rounding, mut largest, mut by_distance) = ([0.0f64; FIELDS], [0.0f64; FIELDS], [0.0f64; 4]);
