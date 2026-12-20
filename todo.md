@@ -57,6 +57,7 @@ Goal: industrial-size cases.
 - [ ] Multi-GPU domain decomposition → core_runtime
 - [ ] Multi-rate time stepping → fluid_solver
 - [ ] Large planetary stage reference case → validation
+- [ ] [M1-119 hybrid solver: hard compute only where it matters](backlog/items/M1-119.md) (parked idea, not committed; blocked by operator ruling `foundation-first` of 2026-12-20: no work on it before the foundation is sufficient and the operator says so)
 
 **Exit criteria:** refinement interfaces pass hydrostatic and dam-break checks; multi-GPU statistically equivalent to single GPU; reference planetary case runs within memory and throughput targets.
 
