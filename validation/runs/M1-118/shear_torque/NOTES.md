@@ -27,6 +27,10 @@ LLM-built (R26/A72 executor), not expert-reviewed. Desk study: no card, no solve
 | ---: | ---: | ---: | ---: |
 | 62.4 | 34.1 | 4.5 | 101.0 |
 
+![One layer of particles between the cylinders, calculated: speed; torque made out of nothing with the form in use, 34 % of the true torque in all; none with the proposed form](slices_shear_torque.png)
+
+Calculated state, not a run; drawn by [slices.py](slices.py). The recorded run saved no particle places.
+
 ## 2. The recorded figures
 
 | run | inner, recorded | inner, calculated | margin | outer, recorded | outer, calculated |
