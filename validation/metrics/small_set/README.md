@@ -145,6 +145,22 @@ python3 validation/metrics/small_set/run.py judge OUT7
 - **It writes no candidate for the accepted record.** That comes from `quick` alone.
 - `fresh_2mm` is not in it: it has no figure, only a speed, and that is for `speed`.
 
+### With speed options
+
+`full`, `cases` and `check` take `--with` and one or more of the opt-ins of [M1-115](../../../backlog/items/M1-115.md): `reorder_every=N` (sort), `wall_map_reach_test`, `wall_map_half`. Without `--with` nothing changes.
+
+```sh
+# which case takes which option, with the program's reason where it does not: no card
+python3 validation/metrics/small_set/run.py check --group full --binary BIN --with reorder_every=1000 wall_map_reach_test wall_map_half
+# the same words after `full` or `cases --group GROUP --only CASE` run it
+```
+
+- **Such a run is not one of the plain locked scheme.** `table.md` says so at the top and shows for every case which option was on. Where one was off it gives the program's reason. `run.json` and `result.json` hold the same under `options`.
+- **The options are written into the case files in `OUT/cases`.** The locked scheme file and its hash stay as they are.
+- **The program decides where an option goes,** not a list in `run.py`. It is asked without a card. Faults of the two wall options it names that early only for a `dam_break` case, so the solver options of each case are also asked inside `blob_flight`.
+- **`mixed_2mm` starts from a copy of its state** when half maps are on: `OUT/start_half.bin`, the same liquid with the option in the header. The program refuses the original with that option.
+- The flag goes when the options are the only way, or are dropped. Rules and launcher of the first such run: [full_set_options](../../runs/M1-118/full_set_options/RULES.md).
+
 ## First run
 
 **Done on 2026-12-20** with program `152f13d` on one RTX A2000 (GPU 4). Raw output: `/work/particlesimulation-data/validation/runs/M1-118/first_run`. The steps were: first copy the 3.0 s state to its place:

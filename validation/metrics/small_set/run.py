@@ -10,6 +10,7 @@
   run.py cases --group known ...                                                            the same for the known failures: first impact, drain, inflow
   run.py cases --group jet_fall ...                                                         the same for a steady jet on a plate and oil falling into oil
   run.py full --binary BIN --out OUT [--state FILE] [--wall-read LOG] [--judge-later]       the quick subset and all four groups, in one plan and one table
+  run.py full|cases|check ... --with reorder_every=1000 wall_map_reach_test wall_map_half   the same with speed options of M1-115, each where the program takes it
   run.py judge OUT [--wall-read LOG]          judge a folder that was run with --judge-later (needs no card)
   run.py repeat OUT1 OUT2                     are two quick folders of one program the same, apart from times? (needs no card)
   run.py check --binary BIN [--state FILE]    everything that can be checked before a lease: program, cases, particle counts, state
@@ -20,7 +21,7 @@
 quick, speed, drift, cases and full run inside one gq lease of one RTX A2000; README.md has the commands. Cases, limits and known failures: cases.json.
 Exit: 0 done and nothing new is wrong; 1 done, but a figure fails new or worse, or a run is stopped, missing, refused or cannot be told;
 2 wrong call or OUT exists; 4 wrong program, scheme, case or state; 7 no lease, wrong card or another process on it."""
-import argparse, contextlib, datetime, hashlib, io, json, math, os, pathlib, re, shutil, signal, subprocess, sys, tempfile, threading, time
+import argparse, concurrent.futures, contextlib, datetime, hashlib, io, json, math, os, pathlib, re, shutil, signal, subprocess, sys, tempfile, threading, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -35,6 +36,9 @@ BAD = WORDS[:6]
 GROUPS = ("files", "film", "known", "jet_fall")                                               # what `cases` can run: a word in "sets" of cases.json
 NO_CARD = "no CUDA-capable device"                                                           # what the program says when a case is fine and no card is there
 REVISION_CASE = "rest_4mm"                                                                   # read, never run, when no case of a group is a scene: only scenes tell the revision without a card
+OPTIONS = ("reorder_every", "wall_map_reach_test", "wall_map_half")                            # what --with takes: opt-ins of M1-115 that claim to change rounding at most. Goes when they are the only way
+CONTROLS_CASE = "blob_flight"                                                                # dam_break checks the solver's controls before it asks for a card; tanks and scenes do not
+HALF_MAP_CHECK = "validation/runs/M1-115/half_map/check_half_map.py"
 POLL_S = 0.1                                                                                 # the program keeps only its last two saved states
 
 
@@ -200,6 +204,113 @@ def identify(program, paths, s):
         need(revision != "unknown" and not revision.endswith("-dirty"), 4, f"{program} was built from {revision}: uncommitted changes or no revision")
     need(revision is not None, 4, "no scene case to read the program's revision from")
     return revision
+
+
+# ---- speed options of M1-115 on top of the locked scheme
+
+def option(text):
+    """One word of --with: NAME, or reorder_every=N."""
+    name, _, value = text.partition("=")
+    if name not in OPTIONS or (name == "reorder_every") != bool(value) or value and not (value.isdigit() and int(value) > 0):
+        raise argparse.ArgumentTypeError(f"'{text}': it takes reorder_every=N, wall_map_reach_test and wall_map_half")
+    return name, int(value) if value else True
+
+
+def options_text(options):
+    return ", ".join(k if v is True else f"{k}={v}" for k, v in options.items())
+
+
+def refusal(program, path, scene):
+    """What the program says against a case file, without a card; None if it would take it."""
+    r = subprocess.run([str(program), "run", str(path), *(["--init-only"] if scene else [])], env={**os.environ, "CUDA_VISIBLE_DEVICES": ""}, capture_output=True, text=True, timeout=300)
+    if r.returncode == 0 if scene else r.returncode != 0 and NO_CARD in r.stderr:
+        return None
+    return r.stderr.strip().removeprefix("error: ").removeprefix(f"{path}: ")[-400:] or f"exit {r.returncode}"
+
+
+def where_options_go(program, paths, s, asked):
+    """For each case and option: whether the program takes it there, and its words if not. The case itself is asked, and then its solver options inside a dam_break
+    case: for a tank or a scene the program would name a fault of the wall options only once it has a card."""
+    with tempfile.TemporaryDirectory() as t:
+        t = pathlib.Path(t)
+        host = json.loads(next(iter(write_cases(s, [CONTROLS_CASE], t / "host").values())).read_text())
+
+        def ask(name, extra):
+            c, d = s["cases"][name], pathlib.Path(tempfile.mkdtemp(dir=t))
+            case = json.loads(paths[name].read_text())
+            solver_options(case, c["block"]).update(extra)
+            own = d / f"{name}.json"
+            own.write_text(json.dumps(case))
+            if why := refusal(program, own, c["block"] == "scene"):
+                return why
+            controls = {**solver_options(case, c["block"]), "gravity_m_s2": solver_options(host, "dam_break")["gravity_m_s2"]}
+            controls.pop("reorder_every", None)                                              # answered above; dam_break refuses it for reasons of its own
+            asks = d / f"{CONTROLS_CASE}.json"
+            asks.write_text(json.dumps({"dam_break": {**host["dam_break"], "wcsph": controls}}))
+            return refusal(program, asks, False)
+
+        def one(name):
+            on, off = dict(asked), {}
+            while why := ask(name, on):                                                      # the program names what it refuses: that one goes, and the rest is asked again
+                k = next((k for k in on if re.search(rf"\b{k}\b", why)), None)
+                need(k is not None, 4, f"{program} refuses case {name} with {options_text(on) or 'no option'} and names none of them: {why}")
+                need("unknown field" not in why, 4, f"{program} does not know {k}: {why}")
+                off[k] = why
+                del on[k]
+            return {k: {"on": k in on, "why": off.get(k, "")} for k in asked}
+
+        with concurrent.futures.ThreadPoolExecutor(4) as pool:
+            return dict(zip(paths, pool.map(one, paths)))
+
+
+def write_options(paths, s, asked, taken):
+    """The options that are on, written into the case files."""
+    for n, q in taken.items():
+        case = json.loads(paths[n].read_text())
+        solver_options(case, s["cases"][n]["block"]).update({k: asked[k] for k, v in q.items() if v["on"]})
+        paths[n].write_text(json.dumps(case, indent=1) + "\n")
+
+
+def half_state(state, out):
+    """The start state for a run with half maps: the same liquid, the option in its header. The program refuses the state as it is."""
+    sys.modules.setdefault("run", sys.modules[__name__])                                     # that script imports this one: the same module, so the same Refused
+    out.write_bytes(judges.tool(HALF_MAP_CHECK).state_with_option(state.read_bytes()))
+
+
+def start_state(state, taken, s, folder):
+    """The start state of the resumed case: as it is, or the copy for half maps where that option is on."""
+    half = any(q.get("wall_map_half", {}).get("on") and s["cases"][n].get("resume") for n, q in taken.items())
+    if half:
+        half_state(state, folder / "start_half.bin")
+    return folder / "start_half.bin" if half else state
+
+
+def goes_on(program, paths, s, state):
+    """Whether the program goes on from that state: without a card it gets as far as asking for one."""
+    for n, p in paths.items():
+        if s["cases"][n].get("resume"):
+            r = subprocess.run(command(s, n, program, p, p.parent, state), env={**os.environ, "CUDA_VISIBLE_DEVICES": ""}, capture_output=True, text=True, timeout=300)
+            need(r.returncode != 0 and NO_CARD in r.stderr, 4, f"{program} does not go on from {state}: {r.stderr.strip()[-400:]}")
+
+
+def options_lines(asked, taken):
+    """One line for each case: what is on, and what is off with the words of the program."""
+    off = lambda q: ", ".join(f"{k} ({v['why']})" for k, v in q.items() if not v["on"])
+    return [f"{n}: {options_text({k: asked[k] for k, v in q.items() if v['on']}) or 'none'}" + (f"; off: {off(q)}" if off(q) else "") for n, q in taken.items()]
+
+
+def options_section(options):
+    """The options in table.md: nobody may take the run for one of the plain locked scheme."""
+    asked, taken = options["asked"], options["cases"]
+    state = lambda k, v: "off" if not v["on"] else "on" if asked[k] is True else f"on, {asked[k]}"
+    by_reason = {}
+    for n, q in taken.items():
+        for k, v in q.items():
+            if not v["on"]:
+                by_reason.setdefault((k, v["why"]), []).append(n)
+    return ("**This is not a run of the plain locked scheme.** Speed options of M1-115 were asked for on top of it: " + options_text(asked) + ".\n\n"
+            + table(["case", *asked], [[f"`{n}`", *(state(k, v) for k, v in q.items())] for n, q in taken.items()], 1 + len(asked))
+            + "".join(f"\n- `{k}` is off in {', '.join(f'`{n}`' for n in ns)}. The program: {why}" for (k, why), ns in by_reason.items()) + "\n")
 
 
 def check_card(s):
@@ -677,6 +788,7 @@ def judge_quick(s, out, meta, log):
     run = [[f"`{c['case']}`", c["speed"]["steps"], count(c["speed"]), show(c["speed"]["loop_s"]), show(c["speed"]["saving_s"]), show(c["speed"]["peak_memory_mib"]),
             show((c["clock"] or {}).get("mhz")), c["speed_unusable"] or "yes"] for c in cases if c["speed"]]
     text = [f"# Small set, {'quick subset' if quick else 'full set' if whole else 'group ' + meta['group']}\n\n{NOTE}. Program `{meta['revision']['binary']}`, SHA-256 `{meta['sha256']['binary'][:16]}`.\n",
+            *([options_section(meta["options"])] if "options" in meta else []),
             (f"Last accepted: `{accepted['revision']}`.\n" if accepted else "**There is no accepted record yet**, so nothing is compared with an accepted revision.\n"),
             table(["case", "figure", "value", "limit", "last accepted", "word", "speed, million", "against accepted"], rows, 2),
             *[f"**`{n}`: wall particles, older scheme, locked scheme not tested.** {s['cases'][n]['scheme_not_tested']['why']}.\n" for n in old_scheme],
@@ -830,11 +942,27 @@ def new_options(s, o, name, d):
     return ["--reorder-every", str(every)] if every is not None and d.name[0] == "B" and s["cases"][name]["block"] == "scene" else []
 
 
+def print_options(s, o, wanted):
+    """What a dry run can say: the program is asked if it is there."""
+    asked = dict(o.options)
+    print(f"# on top of the locked scheme: {options_text(asked)}, each where the program takes it")
+    if not (o.binary.is_file() and os.access(o.binary, os.X_OK)):
+        print(f"#   not asked: {o.binary} is no program")
+        return
+    with tempfile.TemporaryDirectory() as t:
+        print(*[f"#   {x}" for x in options_lines(asked, where_options_go(o.binary, write_cases(s, wanted, pathlib.Path(t) / "cases"), s, asked))], sep="\n")
+
+
 def print_plan(s, o, out, state):
     wanted = wanted_cases(s, o)
     print(f"# case files in {out / 'cases'}, every option of {s['scheme']['path']} written in")
     for n in wanted:
         print(f"#   {n}: {s['cases'][n]['file']}.json of {' '.join(s['cases'][n]['make'])}" + ("; unchanged, wall particles and older scheme, locked scheme not tested" if "scheme_not_tested" in s["cases"][n] else ""))
+    if getattr(o, "options", None):
+        print_options(s, o, wanted)
+        if "wall_map_half" in dict(o.options) and any(s["cases"][n].get("resume") for n in wanted):
+            print(f"# start_half.bin: the liquid of {state}, with wall_map_half in its header")
+            state = out / "start_half.bin"
     programs = {k: out / f"program_{k}" for k in (("against", "binary") if o.mode == "speed" else ("binary",))}
     for k, p in programs.items():
         print("cp", getattr(o, k), p)
@@ -897,6 +1025,15 @@ def run_mode(o):
         meta["group"], meta["cases"] = o.group, wanted
     if getattr(o, "reorder_every", None) is not None:
         meta["new_options"] = ["--reorder-every", str(o.reorder_every)]
+    if getattr(o, "options", None):
+        asked, chosen = dict(o.options), {n: paths[n] for n in wanted}
+        taken = where_options_go(programs["binary"], chosen, s, asked)
+        write_options(chosen, s, asked, taken)
+        meta["options"] = {"asked": asked, "cases": taken}
+        before, state = state, start_state(state, taken, s, out)
+        goes_on(programs["binary"], chosen, s, state)
+        if state != before:
+            meta["state_half_sha256"] = sha256(state)
     (out / "run.json").write_text(json.dumps(meta, indent=1) + "\n")
     if o.mode == "drift":
         for n, d, program, start, save in drift_legs(s, o.quick.absolute(), programs["binary"], out, state):
@@ -925,7 +1062,17 @@ def check(o):
                 raise Refused(4, f"case {n} cannot be judged here: {e}") from None
     with tempfile.TemporaryDirectory() as t:
         paths = write_cases(s, with_revision_case(s, wanted), pathlib.Path(t) / "cases")
-        revision = identify(o.binary, paths, s)
+        revision, lines = identify(o.binary, paths, s), []
+        if o.options:
+            asked, chosen = dict(o.options), {n: paths[n] for n in wanted}
+            taken = where_options_go(o.binary, chosen, s, asked)
+            write_options(chosen, s, asked, taken)
+            lines = [f"on top of the locked scheme: {options_text(asked)}", *(f"  {x}" for x in options_lines(asked, taken))]
+            if any(s["cases"][n].get("resume") for n in wanted):
+                state = (o.state or pathlib.Path(s["state"]["path"])).absolute()
+                start = start_state(state, taken, s, pathlib.Path(t))
+                goes_on(o.binary, chosen, s, start)
+                lines.append("the mixed case goes on from its state" + (" with half maps" if start != state else ""))
     scenes = ", ".join(f"{n} {s['cases'][n]['particles']}" for n in wanted if s["cases"][n]["block"] == "scene")
     if o.group:
         others = ", ".join(n for n in wanted if s["cases"][n]["block"] != "scene")
@@ -933,6 +1080,8 @@ def check(o):
         print(f"program {revision}; {counted}; case file accepted, particles counted only after the run: {others}")
     else:
         print(f"program {revision}; particles as in the set: {scenes}; ring_2mm has no host check; state {s['state']['sha256'][:8]} is the right one")
+    for x in lines:
+        print(x)
     return 0
 
 
@@ -958,6 +1107,8 @@ def main(argv=None):
             q.add_argument("--quick", type=path, required=True)
         if m in ("quick", "full"):
             q.add_argument("--wall-read", type=path)
+        if m in ("cases", "full"):
+            q.add_argument("--with", dest="options", type=option, nargs="+", metavar="OPTION")
     q = sub.add_parser("judge")
     q.add_argument("folder", type=path)
     q.add_argument("--wall-read", type=path)
@@ -968,9 +1119,12 @@ def main(argv=None):
     q.add_argument("--group", choices=(*GROUPS, "full"))
     q.add_argument("--binary", type=path, required=True)
     q.add_argument("--state", type=path)
+    q.add_argument("--with", dest="options", type=option, nargs="+", metavar="OPTION")
     q = sub.add_parser("wall-read")
     q.add_argument("--out", type=path, required=True)
     o = ap.parse_args(argv)
+    if getattr(o, "options", None) and len(dict(o.options)) != len(o.options):
+        ap.error("--with: an option is named twice")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))                                  # so that run_leg ends what it started
     try:
         if o.mode == "full":
