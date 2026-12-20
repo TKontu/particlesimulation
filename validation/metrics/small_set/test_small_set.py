@@ -320,6 +320,11 @@ def smi_lines(t0, t1, clock=1100, card=2):
     return "".join(f"{stamp(t)}, {card}, {clock}, 5701, 60.0, 72, 100\n" for t in range(int(t0), int(t1)))
 
 
+def before_the_first_runs(s):
+    """The set without the misses entered after the first runs: made-up records are judged by the limits alone. The real list: test_group_and_limits."""
+    return {**s, "known_failures": [k for k in s["known_failures"] if k["case"] in ("wall_read", "drain_n10")]}
+
+
 class Folders(unittest.TestCase):
     """In-process: folders as run_leg leaves them, then the judges."""
 
@@ -327,7 +332,7 @@ class Folders(unittest.TestCase):
     def setUpClass(cls):
         cls.t = tempfile.TemporaryDirectory()
         cls.tmp = pathlib.Path(cls.t.name)
-        cls.s = run.load_set()
+        cls.s = before_the_first_runs(run.load_set())
         cls.paths = run.write_cases(cls.s, [n for n, c in cls.s["cases"].items() if "make" in c], cls.tmp / "cases")
         cls.state = cls.tmp / "state.bin"
         cls.state.write_bytes(saved_state(json.loads(cls.paths["mixed_2mm"].read_text())["scene"], 439999, 2.9999931818, lambda k, y: 0.0))
@@ -362,6 +367,17 @@ class Folders(unittest.TestCase):
 
 
 class Set(Folders):
+    def test_the_list_of_known_failures_is_that_of_the_recorded_runs(self):
+        """No entry without a recorded miss, no miss without an entry, and a repeat of the recorded value is known and not worse."""
+        s, seen = run.load_set(), {("wall_read", "S_error"): 0.02364, ("wall_read", "distance_error_spacings"): 0.2311}       # M1-115, f16_read_accuracy
+        for group in ("file", "film", "jet_fall", "known"):
+            cases = json.loads((judges.ROOT / f"validation/runs/M1-118/{group}_cases_first_run/summary.json").read_text())["cases"]
+            seen.update({(n, c): v["value"] for n, case in cases.items() for c, v in case["checks"].items() if v["word"].startswith("fails")})
+        self.assertEqual({(k["case"], k["check"]) for k in s["known_failures"]}, set(seen))
+        self.assertEqual(len(s["known_failures"]), len(seen))
+        for (n, c), value in seen.items():
+            self.assertEqual(run.word(s["cases"][n]["checks"][c]["limit"], value, None, run.known_failure(s, n, c)), "fails, known", (n, c))
+
     def test_every_word(self):
         below, last = {"below": 1.0}, {"last": 1.2, "scatter": 0.1}
         for args, want in (((below, 0.9), "passes"), ((below, 1.0), "fails, new"), ((below, 1.1, 0.9), "fails, new"), ((below, 1.1, 1.2), "fails, new"),
@@ -785,7 +801,8 @@ class FileCases(Folders):
     def test_group_and_limits(self):
         files = run.names(self.s, "files")
         self.assertEqual(files, ["tank_h40", "rest_edges_4mm", "couette_050", "blob_flight", "two_rollers"])
-        self.assertFalse({k["case"] for k in self.s["known_failures"]} & {*files})             # the first run decides, not this list
+        self.assertEqual([(k["case"], k["check"]) for k in run.load_set()["known_failures"] if k["case"] in files],     # the misses of the first run
+                         [("tank_h40", "fastest_mm_s"), ("rest_edges_4mm", "sump_scatter_pa"), ("couette_050", "torque_error_pct")])
         self.assertFalse({*files} & {*self.s["later"]})
         self.assertLess(sum(self.s["cases"][n]["time_limit_s"] + 10 for n in files), 45 * 60)  # they end a hanging run before the launcher does
         self.assertEqual(run.names(self.s, "quick"), ["rest_4mm", "ring_2mm", "splash_4mm", "mixed_2mm"])
@@ -887,7 +904,7 @@ class FilmCases(Folders):
     def test_group_and_limits(self):
         film = run.names(self.s, "film")
         self.assertEqual(film, ["film_roll", "film_thin"])
-        self.assertFalse({k["case"] for k in self.s["known_failures"]} & {*film})              # the first run decides, not this list
+        self.assertFalse({k["case"] for k in run.load_set()["known_failures"]} & {*film})              # both runs stopped, so no figure has a value
         self.assertFalse({*film} & {*self.s["later"]})
         self.assertLess(sum(self.s["cases"][n]["time_limit_s"] + 10 for n in film), 45 * 60)   # they end a hanging run before the launcher does
         self.assertEqual(run.with_revision_case(self.s, film), [*film, "rest_4mm"])            # only a scene tells the revision without a card
@@ -1082,7 +1099,8 @@ class KnownCases(Folders):
     def test_group_and_limits(self):
         known = run.names(self.s, "known")
         self.assertEqual(known, ["dam_5mm", "drain_n10", "emitter_n10"])
-        self.assertEqual([(k["case"], k["check"]) for k in self.s["known_failures"] if k["case"] in known], [("drain_n10", "cd")])     # the dam break never ran with the locked scheme
+        self.assertEqual([(k["case"], k["check"]) for k in run.load_set()["known_failures"] if k["case"] in known],
+                         [("drain_n10", "cd"), *(("dam_5mm", c) for c in ("front_speed", "area_peak_mb", "later_over_measured", "impulse_88ms_mb_s"))])
         self.assertLess(sum(self.s["cases"][n]["time_limit_s"] + 10 for n in known), 80 * 60)  # they end a hanging run before the launcher does
         self.assertEqual(run.with_revision_case(self.s, known), [*known, "rest_4mm"])
 
@@ -1208,7 +1226,7 @@ class JetFallCases(Folders):
     def test_group_and_limits(self):
         group = run.names(self.s, "jet_fall")
         self.assertEqual((group, self.s["later"], self.s["waits_for"]), (["jet_032", "fall_4mm"], [], {}))
-        self.assertFalse([k for k in self.s["known_failures"] if k["case"] in group])         # neither ever ran with the locked scheme
+        self.assertEqual([(k["case"], k["check"]) for k in run.load_set()["known_failures"] if k["case"] in group], [("jet_032", "force_over_momentum_flux")])
         self.assertLess(sum(self.s["cases"][n]["time_limit_s"] + 10 for n in group), 70 * 60)  # they end a hanging run before the launcher does
         a = judges.tool("validation/runs/M1-092/analyse.py", (".", ".", "."), "STORED = {")
         limit = lambda n, k: self.s["cases"][n]["checks"][k]["limit"]
@@ -1311,7 +1329,7 @@ class Commands(unittest.TestCase):
                 shutil.copy(p, here)
         for q in ("validation/runs", "validation/metrics/dam_break", "cases", "scripts"):
             (cls.repo / q).symlink_to(judges.ROOT / q)
-        s = json.loads((here / "cases.json").read_text())
+        s = before_the_first_runs(json.loads((here / "cases.json").read_text()))
         cls.state = t / "state.bin"
         paths = run.write_cases(s, ["mixed_2mm"], t / "cases")
         cls.state.write_bytes(saved_state(json.loads(paths["mixed_2mm"].read_text())["scene"], 439999, 2.9999931818, lambda k, y: 0.0))

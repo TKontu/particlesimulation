@@ -1,0 +1,1201 @@
+{
+"note": "LLM-built, not expert-reviewed. Short form of result.json, which holds the SHA-256 of every raw file and lies outside git (over 100 kB)",
+"revision": "3dba429f6cc1100000b8e2174f4cccb185549ebc",
+"raw": "/work/particlesimulation-data/validation/runs/M1-118/film_causes",
+"sha256": {
+"result.json": "824e11cb58a46044da03d0d9dd49e7844cd15fa46a16de7b7c030a9949399e71",
+"run.json": "1e455a6c5aa47fe4c531caaf558f6ea8db1750987c34c7d97127fbcdc5eed4bc",
+"table.md": "2661d1cf47741a4d9def12e2a67c80b1565481780d320ddcec6f0b6d73237bde"
+},
+"answers": {
+"combination": {
+"word": "cannot be told",
+"why": [
+"no set of the five options holds the film in all three starts"
+],
+"states": {
+"": "comes off",
+"C": "comes off",
+"S": "comes off",
+"R": "comes off",
+"D": "comes off",
+"I": "comes off",
+"CS": "comes off",
+"CR": "comes off",
+"CD": "comes off",
+"CI": "comes off",
+"SR": "comes off",
+"SD": "comes off",
+"SI": "comes off",
+"RD": "comes off",
+"RI": "comes off",
+"DI": "comes off",
+"CSR": "comes off",
+"CSD": "comes off",
+"CSI": "comes off",
+"CRD": "comes off",
+"CRI": "comes off",
+"CDI": "comes off",
+"SRD": "comes off",
+"SRI": "comes off",
+"SDI": "comes off",
+"RDI": "comes off",
+"CSRD": "comes off",
+"CSRI": "comes off",
+"CSDI": "comes off",
+"CRDI": "comes off",
+"SRDI": "comes off",
+"CSRDI": "comes off"
+},
+"holding": [],
+"share_of_other_runs_that_held": 0.0,
+"sets_expected_by_chance": 0.0
+},
+"spacing": {
+"word": "cannot be told",
+"why": [
+"start 0.8: 2 mm is not nearer to a film that holds than 4 mm",
+"start 0.8: 0.5 mm is not nearer to a film that holds than 1 mm",
+"start 0.79: 2 mm is not nearer to a film that holds than 4 mm",
+"start 0.81: 2 mm is not nearer to a film that holds than 4 mm"
+]
+},
+"growth": {
+"word": "cannot be told",
+"why": [
+"start 0.8: only 2 states before the break",
+"start 0.79: only 2 states before the break",
+"start 0.81: only 2 states before the break"
+],
+"figures": {}
+}
+},
+"chosen_at_half_mm": [],
+"runs": {
+"thin_none_080": {
+"thrown_off": 101,
+"particles": 768,
+"share": 0.12891,
+"first_thrown_off_s": 0.79215,
+"lost": 88,
+"end_s": 1.10624,
+"status": "done"
+},
+"thin_C_080": {
+"thrown_off": 101,
+"particles": 768,
+"share": 0.12891,
+"first_thrown_off_s": 0.79215,
+"lost": 88,
+"end_s": 1.10624,
+"status": "done"
+},
+"thin_S_080": {
+"thrown_off": 99,
+"particles": 768,
+"share": 0.12891,
+"first_thrown_off_s": 0.79215,
+"lost": 88,
+"end_s": 1.10327,
+"status": "done"
+},
+"thin_R_080": {
+"thrown_off": 102,
+"particles": 768,
+"share": 0.12891,
+"first_thrown_off_s": 0.79215,
+"lost": 88,
+"end_s": 1.10699,
+"status": "done"
+},
+"thin_D_080": {
+"thrown_off": 105,
+"particles": 768,
+"share": 0.12891,
+"first_thrown_off_s": 0.79215,
+"lost": 88,
+"end_s": 1.10624,
+"status": "done"
+},
+"thin_I_080": {
+"thrown_off": 101,
+"particles": 768,
+"share": 0.11589,
+"first_thrown_off_s": 0.82957,
+"lost": 86,
+"end_s": 1.15094,
+"status": "done"
+},
+"thin_CS_080": {
+"thrown_off": 99,
+"particles": 768,
+"share": 0.12891,
+"first_thrown_off_s": 0.79215,
+"lost": 88,
+"end_s": 1.10327,
+"status": "done"
+},
+"thin_CR_080": {
+"thrown_off": 102,
+"particles": 768,
+"share": 0.12891,
+"first_thrown_off_s": 0.79215,
+"lost": 88,
+"end_s": 1.10699,
+"status": "done"
+},
+"thin_CD_080": {
+"thrown_off": 105,
+"particles": 768,
+"share": 0.12891,
+"first_thrown_off_s": 0.79215,
+"lost": 88,
+"end_s": 1.10624,
+"status": "done"
+},
+"thin_CI_080": {
+"thrown_off": 101,
+"particles": 768,
+"share": 0.11589,
+"first_thrown_off_s": 0.82957,
+"lost": 86,
+"end_s": 1.15094,
+"status": "done"
+},
+"thin_SR_080": {
+"thrown_off": 99,
+"particles": 768,
+"share": 0.12891,
+"first_thrown_off_s": 0.79215,
+"lost": 88,
+"end_s": 1.10476,
+"status": "done"
+},
+"thin_SD_080": {
+"thrown_off": 103,
+"particles": 768,
+"share": 0.12891,
+"first_thrown_off_s": 0.78591,
+"lost": 88,
+"end_s": 1.10402,
+"status": "done"
+},
+"thin_SI_080": {
+"thrown_off": 99,
+"particles": 768,
+"share": 0.11589,
+"first_thrown_off_s": 0.82333,
+"lost": 85,
+"end_s": 1.14857,
+"status": "done"
+},
+"thin_RD_080": {
+"thrown_off": 105,
+"particles": 768,
+"share": 0.12891,
+"first_thrown_off_s": 0.79215,
+"lost": 88,
+"end_s": 1.10624,
+"status": "done"
+},
+"thin_RI_080": {
+"thrown_off": 102,
+"particles": 768,
+"share": 0.11589,
+"first_thrown_off_s": 0.82957,
+"lost": 86,
+"end_s": 1.15154,
+"status": "done"
+},
+"thin_DI_080": {
+"thrown_off": 112,
+"particles": 768,
+"share": 0.11589,
+"first_thrown_off_s": 0.82957,
+"lost": 82,
+"end_s": 1.16268,
+"status": "done"
+},
+"thin_CSR_080": {
+"thrown_off": 99,
+"particles": 768,
+"share": 0.12891,
+"first_thrown_off_s": 0.79215,
+"lost": 88,
+"end_s": 1.10476,
+"status": "done"
+},
+"thin_CSD_080": {
+"thrown_off": 103,
+"particles": 768,
+"share": 0.12891,
+"first_thrown_off_s": 0.78591,
+"lost": 88,
+"end_s": 1.10402,
+"status": "done"
+},
+"thin_CSI_080": {
+"thrown_off": 99,
+"particles": 768,
+"share": 0.11589,
+"first_thrown_off_s": 0.82333,
+"lost": 85,
+"end_s": 1.14857,
+"status": "done"
+},
+"thin_CRD_080": {
+"thrown_off": 105,
+"particles": 768,
+"share": 0.12891,
+"first_thrown_off_s": 0.79215,
+"lost": 88,
+"end_s": 1.10624,
+"status": "done"
+},
+"thin_CRI_080": {
+"thrown_off": 102,
+"particles": 768,
+"share": 0.11589,
+"first_thrown_off_s": 0.82957,
+"lost": 86,
+"end_s": 1.15154,
+"status": "done"
+},
+"thin_CDI_080": {
+"thrown_off": 112,
+"particles": 768,
+"share": 0.11589,
+"first_thrown_off_s": 0.82957,
+"lost": 82,
+"end_s": 1.16268,
+"status": "done"
+},
+"thin_SRD_080": {
+"thrown_off": 103,
+"particles": 768,
+"share": 0.12891,
+"first_thrown_off_s": 0.79215,
+"lost": 88,
+"end_s": 1.10402,
+"status": "done"
+},
+"thin_SRI_080": {
+"thrown_off": 98,
+"particles": 768,
+"share": 0.11589,
+"first_thrown_off_s": 0.82333,
+"lost": 86,
+"end_s": 1.14931,
+"status": "done"
+},
+"thin_SDI_080": {
+"thrown_off": 105,
+"particles": 768,
+"share": 0.11589,
+"first_thrown_off_s": 0.82957,
+"lost": 82,
+"end_s": 1.16268,
+"status": "done"
+},
+"thin_RDI_080": {
+"thrown_off": 112,
+"particles": 768,
+"share": 0.11458,
+"first_thrown_off_s": 0.82957,
+"lost": 82,
+"end_s": 1.16268,
+"status": "done"
+},
+"thin_CSRD_080": {
+"thrown_off": 103,
+"particles": 768,
+"share": 0.12891,
+"first_thrown_off_s": 0.79215,
+"lost": 88,
+"end_s": 1.10402,
+"status": "done"
+},
+"thin_CSRI_080": {
+"thrown_off": 98,
+"particles": 768,
+"share": 0.11589,
+"first_thrown_off_s": 0.82333,
+"lost": 86,
+"end_s": 1.14931,
+"status": "done"
+},
+"thin_CSDI_080": {
+"thrown_off": 105,
+"particles": 768,
+"share": 0.11589,
+"first_thrown_off_s": 0.82957,
+"lost": 82,
+"end_s": 1.16268,
+"status": "done"
+},
+"thin_CRDI_080": {
+"thrown_off": 112,
+"particles": 768,
+"share": 0.11458,
+"first_thrown_off_s": 0.82957,
+"lost": 82,
+"end_s": 1.16268,
+"status": "done"
+},
+"thin_SRDI_080": {
+"thrown_off": 107,
+"particles": 768,
+"share": 0.11589,
+"first_thrown_off_s": 0.82957,
+"lost": 82,
+"end_s": 1.16268,
+"status": "done"
+},
+"thin_CSRDI_080": {
+"thrown_off": 107,
+"particles": 768,
+"share": 0.11589,
+"first_thrown_off_s": 0.82957,
+"lost": 82,
+"end_s": 1.16268,
+"status": "done"
+},
+"thin_none_079": {
+"thrown_off": 97,
+"particles": 758,
+"share": 0.12533,
+"first_thrown_off_s": 0.72977,
+"lost": 60,
+"end_s": 1.03125,
+"status": "done"
+},
+"thin_C_079": {
+"thrown_off": 97,
+"particles": 758,
+"share": 0.12533,
+"first_thrown_off_s": 0.72977,
+"lost": 60,
+"end_s": 1.03125,
+"status": "done"
+},
+"thin_S_079": {
+"thrown_off": 94,
+"particles": 758,
+"share": 0.12269,
+"first_thrown_off_s": 0.72977,
+"lost": 60,
+"end_s": 1.02471,
+"status": "done"
+},
+"thin_R_079": {
+"thrown_off": 96,
+"particles": 758,
+"share": 0.12401,
+"first_thrown_off_s": 0.72977,
+"lost": 60,
+"end_s": 1.03125,
+"status": "done"
+},
+"thin_D_079": {
+"thrown_off": 102,
+"particles": 758,
+"share": 0.13456,
+"first_thrown_off_s": 0.73601,
+"lost": 61,
+"end_s": 1.02531,
+"status": "done"
+},
+"thin_I_079": {
+"thrown_off": 76,
+"particles": 758,
+"share": 0.09499,
+"first_thrown_off_s": 0.74225,
+"lost": 50,
+"end_s": 1.02679,
+"status": "done"
+},
+"thin_CS_079": {
+"thrown_off": 94,
+"particles": 758,
+"share": 0.12269,
+"first_thrown_off_s": 0.72977,
+"lost": 60,
+"end_s": 1.02471,
+"status": "done"
+},
+"thin_CR_079": {
+"thrown_off": 96,
+"particles": 758,
+"share": 0.12401,
+"first_thrown_off_s": 0.72977,
+"lost": 60,
+"end_s": 1.03125,
+"status": "done"
+},
+"thin_CD_079": {
+"thrown_off": 102,
+"particles": 758,
+"share": 0.13456,
+"first_thrown_off_s": 0.73601,
+"lost": 61,
+"end_s": 1.02531,
+"status": "done"
+},
+"thin_CI_079": {
+"thrown_off": 76,
+"particles": 758,
+"share": 0.09499,
+"first_thrown_off_s": 0.74225,
+"lost": 50,
+"end_s": 1.02679,
+"status": "done"
+},
+"thin_SR_079": {
+"thrown_off": 93,
+"particles": 758,
+"share": 0.12137,
+"first_thrown_off_s": 0.72977,
+"lost": 60,
+"end_s": 1.02531,
+"status": "done"
+},
+"thin_SD_079": {
+"thrown_off": 102,
+"particles": 758,
+"share": 0.13456,
+"first_thrown_off_s": 0.73601,
+"lost": 61,
+"end_s": 1.02308,
+"status": "done"
+},
+"thin_SI_079": {
+"thrown_off": 78,
+"particles": 758,
+"share": 0.10026,
+"first_thrown_off_s": 0.74225,
+"lost": 50,
+"end_s": 1.02679,
+"status": "done"
+},
+"thin_RD_079": {
+"thrown_off": 102,
+"particles": 758,
+"share": 0.13456,
+"first_thrown_off_s": 0.73601,
+"lost": 61,
+"end_s": 1.02531,
+"status": "done"
+},
+"thin_RI_079": {
+"thrown_off": 76,
+"particles": 758,
+"share": 0.09499,
+"first_thrown_off_s": 0.74225,
+"lost": 50,
+"end_s": 1.02753,
+"status": "done"
+},
+"thin_DI_079": {
+"thrown_off": 77,
+"particles": 758,
+"share": 0.09631,
+"first_thrown_off_s": 0.74225,
+"lost": 48,
+"end_s": 1.02753,
+"status": "done"
+},
+"thin_CSR_079": {
+"thrown_off": 93,
+"particles": 758,
+"share": 0.12137,
+"first_thrown_off_s": 0.72977,
+"lost": 60,
+"end_s": 1.02531,
+"status": "done"
+},
+"thin_CSD_079": {
+"thrown_off": 102,
+"particles": 758,
+"share": 0.13456,
+"first_thrown_off_s": 0.73601,
+"lost": 61,
+"end_s": 1.02308,
+"status": "done"
+},
+"thin_CSI_079": {
+"thrown_off": 78,
+"particles": 758,
+"share": 0.10026,
+"first_thrown_off_s": 0.74225,
+"lost": 50,
+"end_s": 1.02679,
+"status": "done"
+},
+"thin_CRD_079": {
+"thrown_off": 102,
+"particles": 758,
+"share": 0.13456,
+"first_thrown_off_s": 0.73601,
+"lost": 61,
+"end_s": 1.02531,
+"status": "done"
+},
+"thin_CRI_079": {
+"thrown_off": 76,
+"particles": 758,
+"share": 0.09499,
+"first_thrown_off_s": 0.74225,
+"lost": 50,
+"end_s": 1.02753,
+"status": "done"
+},
+"thin_CDI_079": {
+"thrown_off": 77,
+"particles": 758,
+"share": 0.09631,
+"first_thrown_off_s": 0.74225,
+"lost": 48,
+"end_s": 1.02753,
+"status": "done"
+},
+"thin_SRD_079": {
+"thrown_off": 102,
+"particles": 758,
+"share": 0.13456,
+"first_thrown_off_s": 0.73601,
+"lost": 61,
+"end_s": 1.02382,
+"status": "done"
+},
+"thin_SRI_079": {
+"thrown_off": 78,
+"particles": 758,
+"share": 0.09499,
+"first_thrown_off_s": 0.74225,
+"lost": 49,
+"end_s": 1.02679,
+"status": "done"
+},
+"thin_SDI_079": {
+"thrown_off": 77,
+"particles": 758,
+"share": 0.09499,
+"first_thrown_off_s": 0.74225,
+"lost": 47,
+"end_s": 1.02753,
+"status": "done"
+},
+"thin_RDI_079": {
+"thrown_off": 77,
+"particles": 758,
+"share": 0.09499,
+"first_thrown_off_s": 0.74225,
+"lost": 47,
+"end_s": 1.02828,
+"status": "done"
+},
+"thin_CSRD_079": {
+"thrown_off": 102,
+"particles": 758,
+"share": 0.13456,
+"first_thrown_off_s": 0.73601,
+"lost": 61,
+"end_s": 1.02382,
+"status": "done"
+},
+"thin_CSRI_079": {
+"thrown_off": 78,
+"particles": 758,
+"share": 0.09499,
+"first_thrown_off_s": 0.74225,
+"lost": 49,
+"end_s": 1.02679,
+"status": "done"
+},
+"thin_CSDI_079": {
+"thrown_off": 77,
+"particles": 758,
+"share": 0.09499,
+"first_thrown_off_s": 0.74225,
+"lost": 47,
+"end_s": 1.02753,
+"status": "done"
+},
+"thin_CRDI_079": {
+"thrown_off": 77,
+"particles": 758,
+"share": 0.09499,
+"first_thrown_off_s": 0.74225,
+"lost": 47,
+"end_s": 1.02828,
+"status": "done"
+},
+"thin_SRDI_079": {
+"thrown_off": 77,
+"particles": 758,
+"share": 0.09499,
+"first_thrown_off_s": 0.74225,
+"lost": 47,
+"end_s": 1.02753,
+"status": "done"
+},
+"thin_CSRDI_079": {
+"thrown_off": 77,
+"particles": 758,
+"share": 0.09499,
+"first_thrown_off_s": 0.74225,
+"lost": 47,
+"end_s": 1.02753,
+"status": "done"
+},
+"thin_none_081": {
+"thrown_off": 93,
+"particles": 779,
+"share": 0.11938,
+"first_thrown_off_s": 0.76096,
+"lost": 66,
+"end_s": 1.04907,
+"status": "done"
+},
+"thin_C_081": {
+"thrown_off": 93,
+"particles": 779,
+"share": 0.11938,
+"first_thrown_off_s": 0.76096,
+"lost": 66,
+"end_s": 1.04907,
+"status": "done"
+},
+"thin_S_081": {
+"thrown_off": 93,
+"particles": 779,
+"share": 0.11938,
+"first_thrown_off_s": 0.76096,
+"lost": 66,
+"end_s": 1.04907,
+"status": "done"
+},
+"thin_R_081": {
+"thrown_off": 93,
+"particles": 779,
+"share": 0.11938,
+"first_thrown_off_s": 0.76096,
+"lost": 67,
+"end_s": 1.04981,
+"status": "done"
+},
+"thin_D_081": {
+"thrown_off": 97,
+"particles": 779,
+"share": 0.12067,
+"first_thrown_off_s": 0.76096,
+"lost": 63,
+"end_s": 1.05278,
+"status": "done"
+},
+"thin_I_081": {
+"thrown_off": 91,
+"particles": 779,
+"share": 0.11425,
+"first_thrown_off_s": 0.77343,
+"lost": 44,
+"end_s": 1.06035,
+"status": "done"
+},
+"thin_CS_081": {
+"thrown_off": 93,
+"particles": 779,
+"share": 0.11938,
+"first_thrown_off_s": 0.76096,
+"lost": 66,
+"end_s": 1.04907,
+"status": "done"
+},
+"thin_CR_081": {
+"thrown_off": 93,
+"particles": 779,
+"share": 0.11938,
+"first_thrown_off_s": 0.76096,
+"lost": 67,
+"end_s": 1.04981,
+"status": "done"
+},
+"thin_CD_081": {
+"thrown_off": 97,
+"particles": 779,
+"share": 0.12067,
+"first_thrown_off_s": 0.76096,
+"lost": 63,
+"end_s": 1.05278,
+"status": "done"
+},
+"thin_CI_081": {
+"thrown_off": 91,
+"particles": 779,
+"share": 0.11425,
+"first_thrown_off_s": 0.77343,
+"lost": 44,
+"end_s": 1.06035,
+"status": "done"
+},
+"thin_SR_081": {
+"thrown_off": 93,
+"particles": 779,
+"share": 0.11938,
+"first_thrown_off_s": 0.76096,
+"lost": 66,
+"end_s": 1.04907,
+"status": "done"
+},
+"thin_SD_081": {
+"thrown_off": 97,
+"particles": 779,
+"share": 0.12195,
+"first_thrown_off_s": 0.76096,
+"lost": 63,
+"end_s": 1.05278,
+"status": "done"
+},
+"thin_SI_081": {
+"thrown_off": 91,
+"particles": 779,
+"share": 0.11425,
+"first_thrown_off_s": 0.77343,
+"lost": 45,
+"end_s": 1.06021,
+"status": "done"
+},
+"thin_RD_081": {
+"thrown_off": 97,
+"particles": 779,
+"share": 0.12067,
+"first_thrown_off_s": 0.7672,
+"lost": 63,
+"end_s": 1.05352,
+"status": "done"
+},
+"thin_RI_081": {
+"thrown_off": 91,
+"particles": 779,
+"share": 0.11682,
+"first_thrown_off_s": 0.77343,
+"lost": 44,
+"end_s": 1.06095,
+"status": "done"
+},
+"thin_DI_081": {
+"thrown_off": 90,
+"particles": 779,
+"share": 0.11297,
+"first_thrown_off_s": 0.77343,
+"lost": 72,
+"end_s": 1.06318,
+"status": "done"
+},
+"thin_CSR_081": {
+"thrown_off": 93,
+"particles": 779,
+"share": 0.11938,
+"first_thrown_off_s": 0.76096,
+"lost": 66,
+"end_s": 1.04907,
+"status": "done"
+},
+"thin_CSD_081": {
+"thrown_off": 97,
+"particles": 779,
+"share": 0.12195,
+"first_thrown_off_s": 0.76096,
+"lost": 63,
+"end_s": 1.05278,
+"status": "done"
+},
+"thin_CSI_081": {
+"thrown_off": 91,
+"particles": 779,
+"share": 0.11425,
+"first_thrown_off_s": 0.77343,
+"lost": 45,
+"end_s": 1.06021,
+"status": "done"
+},
+"thin_CRD_081": {
+"thrown_off": 97,
+"particles": 779,
+"share": 0.12067,
+"first_thrown_off_s": 0.7672,
+"lost": 63,
+"end_s": 1.05352,
+"status": "done"
+},
+"thin_CRI_081": {
+"thrown_off": 91,
+"particles": 779,
+"share": 0.11682,
+"first_thrown_off_s": 0.77343,
+"lost": 44,
+"end_s": 1.06095,
+"status": "done"
+},
+"thin_CDI_081": {
+"thrown_off": 90,
+"particles": 779,
+"share": 0.11297,
+"first_thrown_off_s": 0.77343,
+"lost": 72,
+"end_s": 1.06318,
+"status": "done"
+},
+"thin_SRD_081": {
+"thrown_off": 97,
+"particles": 779,
+"share": 0.12195,
+"first_thrown_off_s": 0.7672,
+"lost": 63,
+"end_s": 1.05352,
+"status": "done"
+},
+"thin_SRI_081": {
+"thrown_off": 91,
+"particles": 779,
+"share": 0.11297,
+"first_thrown_off_s": 0.77343,
+"lost": 45,
+"end_s": 1.06021,
+"status": "done"
+},
+"thin_SDI_081": {
+"thrown_off": 90,
+"particles": 779,
+"share": 0.11425,
+"first_thrown_off_s": 0.77343,
+"lost": 64,
+"end_s": 1.06318,
+"status": "done"
+},
+"thin_RDI_081": {
+"thrown_off": 90,
+"particles": 779,
+"share": 0.11297,
+"first_thrown_off_s": 0.77343,
+"lost": 71,
+"end_s": 1.06392,
+"status": "done"
+},
+"thin_CSRD_081": {
+"thrown_off": 97,
+"particles": 779,
+"share": 0.12195,
+"first_thrown_off_s": 0.7672,
+"lost": 63,
+"end_s": 1.05352,
+"status": "done"
+},
+"thin_CSRI_081": {
+"thrown_off": 91,
+"particles": 779,
+"share": 0.11297,
+"first_thrown_off_s": 0.77343,
+"lost": 45,
+"end_s": 1.06021,
+"status": "done"
+},
+"thin_CSDI_081": {
+"thrown_off": 90,
+"particles": 779,
+"share": 0.11425,
+"first_thrown_off_s": 0.77343,
+"lost": 64,
+"end_s": 1.06318,
+"status": "done"
+},
+"thin_CRDI_081": {
+"thrown_off": 90,
+"particles": 779,
+"share": 0.11297,
+"first_thrown_off_s": 0.77343,
+"lost": 71,
+"end_s": 1.06392,
+"status": "done"
+},
+"thin_SRDI_081": {
+"thrown_off": 90,
+"particles": 779,
+"share": 0.11297,
+"first_thrown_off_s": 0.77343,
+"lost": 62,
+"end_s": 1.06392,
+"status": "done"
+},
+"thin_CSRDI_081": {
+"thrown_off": 90,
+"particles": 779,
+"share": 0.11297,
+"first_thrown_off_s": 0.77343,
+"lost": 62,
+"end_s": 1.06392,
+"status": "done"
+},
+"thin_suction_080": {
+"thrown_off": 299,
+"particles": 768,
+"share": 0.37891,
+"first_thrown_off_s": 0.19336,
+"lost": 269,
+"end_s": 0.4678,
+"status": "done"
+},
+"thin_suction_079": {
+"thrown_off": 292,
+"particles": 758,
+"share": 0.38522,
+"first_thrown_off_s": 0.19336,
+"lost": 264,
+"end_s": 0.4678,
+"status": "done"
+},
+"thin_suction_081": {
+"thrown_off": 293,
+"particles": 779,
+"share": 0.37484,
+"first_thrown_off_s": 0.18712,
+"lost": 268,
+"end_s": 0.46157,
+"status": "done"
+},
+"roll_2mm_080": {
+"thrown_off": 141,
+"particles": 3069,
+"share": 0.04594,
+"first_thrown_off_s": 0.29316,
+"lost": 132,
+"end_s": 0.5532,
+"status": "done"
+},
+"roll_2mm_079": {
+"thrown_off": 132,
+"particles": 3028,
+"share": 0.04293,
+"first_thrown_off_s": 0.28692,
+"lost": 121,
+"end_s": 0.54889,
+"status": "done"
+},
+"roll_2mm_081": {
+"thrown_off": 156,
+"particles": 3110,
+"share": 0.05016,
+"first_thrown_off_s": 0.29316,
+"lost": 144,
+"end_s": 0.5532,
+"status": "done"
+},
+"roll_1mm_080": {
+"thrown_off": 476,
+"particles": 12294,
+"share": 0.03856,
+"first_thrown_off_s": 0.31188,
+"lost": 446,
+"end_s": 0.56762,
+"status": "done"
+},
+"roll_1mm_079": {
+"thrown_off": 462,
+"particles": 12130,
+"share": 0.03759,
+"first_thrown_off_s": 0.30564,
+"lost": 419,
+"end_s": 0.56064,
+"status": "done"
+},
+"roll_1mm_081": {
+"thrown_off": 528,
+"particles": 12460,
+"share": 0.04238,
+"first_thrown_off_s": 0.32435,
+"lost": 497,
+"end_s": 0.58292,
+"status": "done"
+},
+"grow_080_100ms": {
+"thrown_off": 0,
+"particles": 12294,
+"share": 0.0,
+"first_thrown_off_s": null,
+"lost": 0,
+"end_s": 0.09999,
+"unevenness": 0.03395,
+"status": "done"
+},
+"grow_080_200ms": {
+"thrown_off": 0,
+"particles": 12294,
+"share": 0.0,
+"first_thrown_off_s": null,
+"lost": 0,
+"end_s": 0.20001,
+"unevenness": 0.0373,
+"status": "done"
+},
+"grow_080_300ms": {
+"thrown_off": 0,
+"particles": 12294,
+"share": 0.0,
+"first_thrown_off_s": null,
+"lost": 0,
+"end_s": 0.3,
+"unevenness": 0.09576,
+"status": "done"
+},
+"grow_080_400ms": {
+"thrown_off": 343,
+"particles": 12294,
+"share": 0.0279,
+"first_thrown_off_s": 0.30894,
+"lost": 235,
+"end_s": 0.39998,
+"unevenness": 0.08034,
+"status": "done"
+},
+"grow_080_500ms": {
+"thrown_off": 436,
+"particles": 12294,
+"share": 0.03546,
+"first_thrown_off_s": 0.30846,
+"lost": 390,
+"end_s": 0.50001,
+"unevenness": 0.13643,
+"status": "done"
+},
+"grow_080_600ms": {
+"thrown_off": 476,
+"particles": 12294,
+"share": 0.03856,
+"first_thrown_off_s": 0.30891,
+"lost": 446,
+"end_s": 0.56691,
+"unevenness": 0.1468,
+"status": "done"
+},
+"grow_079_100ms": {
+"thrown_off": 0,
+"particles": 12130,
+"share": 0.0,
+"first_thrown_off_s": null,
+"lost": 0,
+"end_s": 0.09999,
+"unevenness": 0.03553,
+"status": "done"
+},
+"grow_079_200ms": {
+"thrown_off": 0,
+"particles": 12130,
+"share": 0.0,
+"first_thrown_off_s": null,
+"lost": 0,
+"end_s": 0.20001,
+"unevenness": 0.03944,
+"status": "done"
+},
+"grow_079_300ms": {
+"thrown_off": 0,
+"particles": 12130,
+"share": 0.0,
+"first_thrown_off_s": null,
+"lost": 0,
+"end_s": 0.3,
+"unevenness": 0.07509,
+"status": "done"
+},
+"grow_079_400ms": {
+"thrown_off": 319,
+"particles": 12130,
+"share": 0.0263,
+"first_thrown_off_s": 0.30304,
+"lost": 218,
+"end_s": 0.39998,
+"unevenness": 0.14486,
+"status": "done"
+},
+"grow_079_500ms": {
+"thrown_off": 417,
+"particles": 12130,
+"share": 0.03438,
+"first_thrown_off_s": 0.30349,
+"lost": 376,
+"end_s": 0.50001,
+"unevenness": 0.13784,
+"status": "done"
+},
+"grow_079_600ms": {
+"thrown_off": 462,
+"particles": 12130,
+"share": 0.038,
+"first_thrown_off_s": 0.30297,
+"lost": 419,
+"end_s": 0.56042,
+"unevenness": 0.16313,
+"status": "done"
+},
+"grow_081_100ms": {
+"thrown_off": 0,
+"particles": 12460,
+"share": 0.0,
+"first_thrown_off_s": null,
+"lost": 0,
+"end_s": 0.09999,
+"unevenness": 0.03004,
+"status": "done"
+},
+"grow_081_200ms": {
+"thrown_off": 0,
+"particles": 12460,
+"share": 0.0,
+"first_thrown_off_s": null,
+"lost": 0,
+"end_s": 0.20001,
+"unevenness": 0.03275,
+"status": "done"
+},
+"grow_081_300ms": {
+"thrown_off": 0,
+"particles": 12460,
+"share": 0.0,
+"first_thrown_off_s": null,
+"lost": 0,
+"end_s": 0.3,
+"unevenness": 0.0547,
+"status": "done"
+},
+"grow_081_400ms": {
+"thrown_off": 344,
+"particles": 12460,
+"share": 0.02761,
+"first_thrown_off_s": 0.32469,
+"lost": 202,
+"end_s": 0.39998,
+"unevenness": 0.10487,
+"status": "done"
+},
+"grow_081_500ms": {
+"thrown_off": 441,
+"particles": 12460,
+"share": 0.03539,
+"first_thrown_off_s": 0.32339,
+"lost": 398,
+"end_s": 0.50001,
+"unevenness": 0.18574,
+"status": "done"
+},
+"grow_081_600ms": {
+"thrown_off": 528,
+"particles": 12460,
+"share": 0.04238,
+"first_thrown_off_s": 0.32376,
+"lost": 497,
+"end_s": 0.58176,
+"unevenness": 0.19435,
+"status": "done"
+}
+}
+}
