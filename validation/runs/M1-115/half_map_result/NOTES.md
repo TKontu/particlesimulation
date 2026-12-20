@@ -15,10 +15,10 @@ LLM-built (R26/A65, PR #292; run and notes by the planner), not expert-reviewed.
 
 M/s = million fluid-particle-steps per second, without sorting and without the reach test.
 
-![Oil around the disk after the same 2000 steps from the 3.0 s state, with maps in single and in half precision: no difference to be seen](slices_oil.png)
+![Oil around the disk after the same 400 steps (2.7 ms) from the 3.0 s state, with maps in single and in half precision: no difference to be seen](slices_oil.png)
 
-- **Speed: no gain, no loss.** No case reached 1.05. The gain is memory.
-- **Answers:** every figure lies inside its tolerance and no quick case fails. The splash torque reads 0.1406 instead of 0.1447 N m (2.8 % less, tolerance 5 %); other orders in memory move it as much.
+- **Speed: no gain, and no loss by the rules** (limit 0.98). No case reached 1.05. Divided by the clock of the card the pairs read 0.992 and 0.997 on mixed oil, 1.003 and 0.993 on fresh oil. The gain is memory.
+- **Answers:** every figure lies inside its tolerance and no quick case fails. The option rounds, so answers are not identical: the splash torque reads 0.1406 instead of 0.1447 N m (2.8 % less, tolerance 5 %). That is slightly outside the range of ten other orders in memory, 0.1413 to 0.1447 ([drift_draws](../../M1-118/drift_draws/NOTES.md)); so is the share put back by the guard, 0.0747 % against 0.0771 to 0.0867 %. One run each; watch both in the full small set.
 - **GPU tests:** 314 passed, 0 failed, 2 ignored.
 - **Without the option** ring and splash are identical to the old program, apart from sums the card adds in any order.
 

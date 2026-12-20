@@ -16,7 +16,7 @@ The slices are at different times, because the record keeps one layer at the end
 
 ## What it means
 
-- The pressure jump in the density rate and the density diffusion, taken together, set the time at which the outermost row lets go at 1 mm. No switch of the earlier series turned the first of them off.
+- The result supports that the pressure jump in the density rate and the density diffusion, taken together, set the time at which the outermost row lets go at 1 mm. It shows a dependence on the sound speed of the predicted size. Neither term was switched off on the card, and the model that made the prediction shares the solver's formulas.
 - **The film still comes off at every sound speed.** A higher sound speed is no cure: it buys 0.08 s and doubles the cost.
 - The host model lets go 5 to 18 % later than the card at 5 and 20 m/s. Its ratios fit better than its times.
 
@@ -24,7 +24,7 @@ The slices are at different times, because the record keeps one layer at the end
 
 - Which of the two terms matters more: both change in the same way with the sound speed. The host model says the pressure jump.
 - 4 mm, where a second cause is open; real oil; fast wheels. The three starts are close to each other.
-- The density reset works against the effect at 20 m/s, so the true share of the evening-out may be larger.
+- Other things change with the sound speed too ([RULES.md](RULES.md)). The density reset pushes the ratio down, softer oil at 5 m/s pushes it up a little, and the direction of two is unknown: rounding in four times as many steps, and the length of a step.
 
 ## Next
 
