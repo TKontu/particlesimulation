@@ -152,7 +152,9 @@ __device__ __forceinline__ R wendland_dw_t(R r, R h, R alpha) {
 // DENSITY_ONLY (M1-060): the second pass of the opt-in update order; writes drho and nothing else.
 // PROFILE (M1-074): the DualSPHysics-like profile, see ps_wall_mirror_point. Entry points *_profile; without it the code is the one before.
 // TENSION (M1-078): the tension control, see surface_flag_impl. Entry points *_tension; without it the code is the one before.
-template <typename R, bool BODIES, bool DENSITY_ONLY = false, bool PROFILE = false, bool TENSION = false>
+// NO_EVENING (M1-118): no evening-out of density between two liquid particles whose pressures add up to suction. Entry points *_no_evening; without it
+// the code is the one before.
+template <typename R, bool BODIES, bool DENSITY_ONLY = false, bool PROFILE = false, bool TENSION = false, bool NO_EVENING = false>
 __device__ __forceinline__ void wcsph_rates_impl(
     const double *x, const double *y, const double *z,
     const double *vx, const double *vy, const double *vz, const double *rho,
@@ -309,11 +311,14 @@ __device__ __forceinline__ void wcsph_rates_impl(
             }
         }
         R dP = (pi - pj) + rbar * gdx;
+        // M1-118 (opt-in): both sides of a pair add the same two raw pressures, so they decide alike.
+        const bool keep = NO_EVENING && j < n_fluid && pi + pj < R(0);
+        if (keep) dP = R(0);
         R ustar = PROFILE ? R(0.5) * (uL + uRd) : R(0.5) * (uL + uRd) + R(0.5) * dP / (rbar * c0);
         dr += R(2) * ri * Vj * (uL - ustar) * (-dw);
         // delta-SPH density diffusion (Molteni & Colagrossi 2009), fluid pairs only, with the hydrostatic density
         // difference removed (rho0 g.(r_j - r_i) / c0^2) so a fluid at rest does not drift (M1-012, opt-in).
-        if (delta > 0.0 && j < n_fluid) {
+        if (delta > 0.0 && j < n_fluid && !keep) {
             R psi = (rj - ri) - (R)rho0 * gdx / c02;
             dr += (R)delta * h * c0 * R(2) * psi * Vj * (-dw) / r;
         }
@@ -447,6 +452,13 @@ extern "C" __global__ void ps_wcsph_rates_bodies_tension(PS_RATES_PARAMS, PS_BOD
 extern "C" __global__ void ps_wcsph_rates_bodies_tension_f32(PS_RATES_PARAMS, PS_BODY_PARAMS, PS_TENSION_PARAMS) { wcsph_rates_impl<float, true, false, false, true>(PS_RATES_ARGS, PS_BODY_ARGS, switched, tension); }
 extern "C" __global__ void ps_wcsph_rates_bodies_profile(PS_RATES_PARAMS, PS_BODY_PARAMS) { wcsph_rates_impl<double, true, false, true>(PS_RATES_ARGS, PS_BODY_ARGS); }
 extern "C" __global__ void ps_wcsph_rates_bodies_profile_f32(PS_RATES_PARAMS, PS_BODY_PARAMS) { wcsph_rates_impl<float, true, false, true>(PS_RATES_ARGS, PS_BODY_ARGS); }
+// M1-118, opt-in no_evening_under_suction: every pass that gives a density rate, same parameters.
+extern "C" __global__ void ps_wcsph_rates_no_evening(PS_RATES_PARAMS) { wcsph_rates_impl<double, false, false, false, false, true>(PS_RATES_ARGS, nullptr, 0, nullptr, nullptr, nullptr); }
+extern "C" __global__ void ps_wcsph_rates_no_evening_f32(PS_RATES_PARAMS) { wcsph_rates_impl<float, false, false, false, false, true>(PS_RATES_ARGS, nullptr, 0, nullptr, nullptr, nullptr); }
+extern "C" __global__ void ps_wcsph_density_rate_no_evening(PS_RATES_PARAMS) { wcsph_rates_impl<double, false, true, false, false, true>(PS_RATES_ARGS, nullptr, 0, nullptr, nullptr, nullptr); }
+extern "C" __global__ void ps_wcsph_density_rate_no_evening_f32(PS_RATES_PARAMS) { wcsph_rates_impl<float, false, true, false, false, true>(PS_RATES_ARGS, nullptr, 0, nullptr, nullptr, nullptr); }
+extern "C" __global__ void ps_wcsph_rates_bodies_no_evening(PS_RATES_PARAMS, PS_BODY_PARAMS) { wcsph_rates_impl<double, true, false, false, false, true>(PS_RATES_ARGS, PS_BODY_ARGS); }
+extern "C" __global__ void ps_wcsph_rates_bodies_no_evening_f32(PS_RATES_PARAMS, PS_BODY_PARAMS) { wcsph_rates_impl<float, true, false, false, false, true>(PS_RATES_ARGS, PS_BODY_ARGS); }
 
 // Rigid prescribed motion of one moving wall group (M1-002; N bodies M1-013): p = o + R (p0 - o), n = R n0,
 // v = w x (p - o), a = alpha x (p - o) + w x v (M1-003). One launch per body over the wall index span
