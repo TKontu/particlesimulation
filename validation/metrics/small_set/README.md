@@ -46,9 +46,9 @@ python3 validation/metrics/small_set/run.py judge OUT3
 | `blob_flight` | centre against the parabola, each particle against its place | `record_states/state_*.bin`: all particles at 21 times; shape and pressure of the block beside it, not judged |
 | `two_rollers` | torque of each body over 0.1-0.3 s, sum over the bodies | `scene.body_loads`: `series`, `sum_check` |
 
-**Failures of the first run.** None is entered as known beforehand.
+**Failures of the first run.** None was entered beforehand. The misses of the first runs (2026-12-20) are entered since supervised round 10: `tank_h40`, `rest_edges_4mm`, `couette_050`, `jet_032` and the four of `dam_5mm`. No limit changed.
 
-- `couette_050` is **expected to fail** its torque limit, and `tank_h40` may miss its speed limit (CASES.md). Both have no value with the locked scheme yet, so the first run says "fails, new" and ends with 1.
+- `couette_050` was **expected to fail** its torque limit, and `tank_h40` could miss its speed limit (CASES.md). Neither had a value with the locked scheme, so the first run said "fails, new" and ended with 1.
 - The planner then adds an entry to `known_failures` in `cases.json`: case, check, the unchanged limit, `last` = the measured value, `scatter` (0 after one run), the item that is to cure it, and the reason. From then on the word is "fails, known", or "fails, known and worse".
 
 ## Thin film on a turning wall
@@ -70,7 +70,7 @@ python3 validation/metrics/small_set/run.py judge OUT4
 
 - **A correct program should read about +3 % in the torque,** not 0: the oil lies on a round wall, which the reference neglects.
 - **Too little viscosity gives too much torque here,** because the oil sinks on the rising side. A viscosity 10 % too low already gives about +9 %.
-- **Both may fail, and neither is entered as known.** `film_thin` is likely to. The planner enters a miss after the first run, as described [above](#cases-from-files).
+- **Neither is entered as known:** both first runs stopped early, so no figure has a value to enter.
 - **`record.json`, block `couette`:** `torque` (mean, reference, weight moment of the oil), `history` (both over time, particles off the film and lost), `film` (`sectors`, `thickness`, `analytic`, `neglected`, `start`, `thrown_off`, `lost`), `wall_map_guard`. `result.json` holds the same figures under `more`.
 - **A run that a guard ends early** still writes its record up to there. The table says "stopped" with step and reason, and no figure is judged.
 - `run.py check --group film` reads both case files with the program but counts no particles: the program has no such check for ring cases. The host tests count them (`film.rs` and, written a second time, `test_small_set.py`). The revision is read with `rest_4mm`, which is not run.
@@ -96,7 +96,7 @@ python3 validation/metrics/small_set/run.py judge OUT5
 - **The two tank cases do not test the locked scheme.** The program builds no wall map for that tank, so it refuses the scheme. They run the committed case files of M1-033 unchanged, and the table says so beside their names. In `cases.json` this is `scheme_not_tested`, with file and reason; the command refuses it for any other kind of case, and a tank case without it.
 - **One draw of `dam_5mm` never passes a pressure limit.** Inside the limit the word is "cannot be told", and two more draws are needed ([CASES.md](CASES.md), section 13). One draw may fail a limit, and the front speed may pass. So the launcher ends with 1 even if every figure is good.
 - **`dam_5mm` is judged only where `validation/runs/M1-027/fig20_curves.csv` exists.** It is not in git (M1-075); [M1-027](../../runs/M1-027/NOTES.md) says how to make it. The host check refuses the group without it, before the lease.
-- **Only `drain_n10` `cd` is entered as known** (0.71879, scatter 0.00252 from one run in double precision). The locked scheme has never run in `dam_5mm`: the planner enters its misses after the first run. An error on the other side of the limit of `drain_n10` also reads "fails, known", as long as it is not larger.
+- **Entered as known:** `drain_n10` `cd` (0.71879, scatter 0.00252 from one run in double precision) and all four limits of `dam_5mm`, from its first run with the locked scheme. An error on the other side of the limit of `drain_n10` also reads "fails, known", as long as it is not larger.
 - **Integrity first:** a run with an open ledger, a lost particle, a head that does not reach the end of the band, or less than 88 ms after the arrival is "stopped" or "cannot be told". The program ends `dam_5mm` by itself when a particle passes 8 m/s; the older scheme reached 5.4 m/s in the nominal draw.
 - **Speed of the tank cases:** counted with the mean number of particles in the tank, from the samples, not with the pool. Empty places still cost time, so compare it only with the same case.
 
@@ -123,7 +123,7 @@ python3 validation/metrics/small_set/run.py judge OUT6
 - **A force near its limit "cannot be told":** mean and half range must lie on one side. A jet that is not level gives no figure at all; the reason names what was seen behind the plate.
 - **A missing or short state, a lost particle or an early stop never passes.** `fall_4mm` needs all 401 states, because its script follows which oil was ever at the surface.
 - **Judging `fall_4mm` takes 3 to 6 min on the host,** after the card is free.
-- **Neither is entered as known.** The locked scheme has run in neither. `fall_4mm` passed with a reset every 35 steps at full strength; the locked scheme resets every 100 steps at 0.02, so a miss is possible.
+- **`jet_032` is entered as known** (force 1.599 of the exact one, first run). `fall_4mm` passed its first run, and before that with a reset every 35 steps at full strength; the locked scheme resets every 100 steps at 0.02, so a miss is possible.
 - **Time of `fall_4mm`:** the recorded 27.6 min, on a shared card and with wall particles. If the first run takes more than 30 min, shorten nothing; raise the estimate, and `full` then needs two leases.
 
 **New in the case file of `dam_break`,** both absent in every other case:
