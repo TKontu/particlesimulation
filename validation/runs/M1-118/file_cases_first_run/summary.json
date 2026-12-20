@@ -1,0 +1,209 @@
+{
+ "note": "LLM-built, not expert-reviewed",
+ "run": "M1-118 file_cases_first_run, lane m1-118-file-cases (R26/A58)",
+ "date": "2026-12-20",
+ "program": "2604e59dfdcf8c2e978866083ad681c6ffb17e02",
+ "card": "NVIDIA RTX A2000 12GB, GPU 4, alone",
+ "lease": "c367020254",
+ "checks": {
+  "run": 14,
+  "by_word": {
+   "passes": 9,
+   "fails, new": 3,
+   "cannot be told": 2
+  }
+ },
+ "cases": {
+  "tank_h40": {
+   "word": "fails, new",
+   "status": "done",
+   "checks": {
+    "worst_pressure_error_pct": {
+     "value": 1.7351657792862538,
+     "limit": {
+      "at_most": 2
+     },
+     "word": "passes"
+    },
+    "fastest_mm_s": {
+     "value": 295.4467073483833,
+     "limit": {
+      "at_most": 9.9
+     },
+     "word": "fails, new"
+    },
+    "none_lost": {
+     "value": true,
+     "limit": {
+      "equals": true
+     },
+     "word": "passes"
+    }
+   },
+   "million_per_s": 3.284,
+   "peak_memory_mib": 34.0,
+   "fastest_m_s": {
+    "first_sample": [
+     0.0075,
+     0.3196
+    ],
+    "smallest": 0.1569,
+    "largest": 0.6966,
+    "mean_after_1_s": 0.3769,
+    "damping_until_s": 1.0
+   }
+  },
+  "rest_edges_4mm": {
+   "word": "fails, new",
+   "status": "done",
+   "checks": {
+    "sump_scatter_pa": {
+     "value": 100.95,
+     "limit": {
+      "below": 100
+     },
+     "word": "fails, new"
+    },
+    "housing_guard_uses": {
+     "value": 0,
+     "limit": {
+      "at_most": 0
+     },
+     "word": "passes"
+    },
+    "box_guard_uses": {
+     "value": 0,
+     "limit": {
+      "at_most": 0
+     },
+     "word": "passes"
+    },
+    "program_checks": {
+     "value": true,
+     "limit": {
+      "equals": true
+     },
+     "word": "passes"
+    }
+   },
+   "million_per_s": 3.987,
+   "peak_memory_mib": 162.0
+  },
+  "couette_050": {
+   "word": "fails, new",
+   "status": "done",
+   "checks": {
+    "profile_error_pct": {
+     "value": 0.7441426184569798,
+     "limit": {
+      "at_most": 3
+     },
+     "word": "passes"
+    },
+    "torque_error_pct": {
+     "value": 37.707471416859875,
+     "limit": {
+      "at_most": 3
+     },
+     "word": "fails, new"
+    }
+   },
+   "more": {
+    "torque_error_with_sign_pct": -37.707471416859875,
+    "oil_inside_gap": true
+   },
+   "million_per_s": 2.859,
+   "peak_memory_mib": 66.0
+  },
+  "blob_flight": {
+   "word": "cannot be told",
+   "status": "done",
+   "why": "the judge failed: ValueError 799 good particles in the first layer at 0.21 s, the block has 800: one left the layer",
+   "checks": {
+    "centre_off_parabola_spacings": {
+     "value": null,
+     "limit": {
+      "at_most": 0.1
+     },
+     "word": "cannot be told"
+    },
+    "worst_place_off_spacings": {
+     "value": null,
+     "limit": {
+      "at_most": 1
+     },
+     "word": "cannot be told"
+    }
+   },
+   "million_per_s": 1.873,
+   "peak_memory_mib": 34.0
+  },
+  "two_rollers": {
+   "word": "passes",
+   "status": "done",
+   "checks": {
+    "torque_difference_pct": {
+     "value": 0.0069399285203480335,
+     "limit": {
+      "at_most": 2
+     },
+     "word": "passes"
+    },
+    "bodies_add_up": {
+     "value": true,
+     "limit": {
+      "equals": true
+     },
+     "word": "passes"
+    },
+    "program_checks": {
+     "value": true,
+     "limit": {
+      "equals": true
+     },
+     "word": "passes"
+    }
+   },
+   "more": {
+    "torques_nm": [
+     -0.0035812367879272788,
+     0.0035814853318248898
+    ]
+   },
+   "million_per_s": 3.466,
+   "peak_memory_mib": 130.0
+  }
+ },
+ "raw": {
+  "folder": "data folder, validation/runs/M1-118/file_cases_first_run",
+  "sha256": {
+   "files/blob_flight/frames/frame_t0.000.csv": "0dd2d58f9a1c7d3f9bc75d83b14685de240992d2362af7cd5ec960726b242848",
+   "files/blob_flight/frames/frame_t0.015.csv": "68708c25318f279d5cc974b04db18fd4e8a7f8aca698d7cb486097e307fc9a14",
+   "files/blob_flight/frames/frame_t0.030.csv": "b5483f52b81ea8b1aa9ffc891aa39a866a2f5031373aa4fd0df6be64e6906db0",
+   "files/blob_flight/frames/frame_t0.045.csv": "3b01378873bd95da07fa728ecf9a131b74e074b2e697eac520bb62feaae34446",
+   "files/blob_flight/frames/frame_t0.060.csv": "579fa7a3c0bd3c6b6d0d9b110074b779a6d8ca586dfc185d5993e87277c73c7b",
+   "files/blob_flight/frames/frame_t0.075.csv": "610ec1bbfc29b9eeef75ddc056ad80c617d6104e95bac2b9efdb1dae6e3558f2",
+   "files/blob_flight/frames/frame_t0.090.csv": "3050133231372571309cc50d52eeddbea87b69d0d5aa2d08c7d835edc3055db4",
+   "files/blob_flight/frames/frame_t0.105.csv": "7b9a7b51a2060125ba8f326acce144729d07ac30f6c8866d98f609d2afd74531",
+   "files/blob_flight/frames/frame_t0.120.csv": "be69282e13588d85f371a4ec46a54633f0866c80299b0dba3623577bea943830",
+   "files/blob_flight/frames/frame_t0.135.csv": "96e72118dc7bd9ecaeab4d81fb5ec0cc473bedad56308aeaabb5fb0d12596391",
+   "files/blob_flight/frames/frame_t0.150.csv": "2e124ec4de9778469d48ca70da889757cef50ef3d408b0805ab9c49f4a3dedca",
+   "files/blob_flight/frames/frame_t0.165.csv": "cd3a96899bc57341b14e160b494c0454ad6ca65c96af7f0dafa1a4e75348fc69",
+   "files/blob_flight/frames/frame_t0.180.csv": "bdd0b15c7d0ab36d2a463a4e304e6f879134663583e25d51a204ac563e1d758a",
+   "files/blob_flight/frames/frame_t0.195.csv": "5ff0550706b760c7159bfcc2138bf1eb356b933d3de0191dd5aa44f16faebef7",
+   "files/blob_flight/frames/frame_t0.210.csv": "587136ac64ece612763a4f20a8c459b0a14d729e0f8a140aef7aa5fbb02d7e85",
+   "files/blob_flight/frames/frame_t0.225.csv": "4a6ba377c7ae0083d5afdb20bd3007465d5243b19adaed10ab4e66b8fc52111d",
+   "files/blob_flight/frames/frame_t0.240.csv": "89890424f7aeb2153b000cea02b9e6f9a6f6e60f6fca3b3890ce41149e334ffb",
+   "files/blob_flight/frames/frame_t0.255.csv": "5f17401392ddcd31256b1d580afa407f27a6cc761061d95434ff1b100f4093f8",
+   "files/blob_flight/frames/frame_t0.270.csv": "d9d5760f27dd285a22f87c214769baf25531d8b5ce3a7db5928d65a5e57e9239",
+   "files/blob_flight/frames/frame_t0.285.csv": "aa884745b7a6d319d90710e5602b31315d40cf46212d64331bd610d01db24525",
+   "files/blob_flight/frames/frame_t0.300.csv": "dd22dbd92976a6f01f877994cf39067de1504f6bf1bfae543eb0abc7dda97565",
+   "files/blob_flight/record.json": "fc21eac216acd053bb3a59123c5f3de6f30ded3de9e713ffc681cc4733c1708a",
+   "files/couette_050/record.json": "0478f78622940e6ada3681edde78c7c2ee8b0778f8082d5d870207a245a49f81",
+   "files/rest_edges_4mm/record.json": "d8c856bbc7cc3342f734a49ea1e0f7844819259de67148d661c54636930db48d",
+   "files/result.json": "2fe6bb086fa7876b3202f276a67fe915e4718416ca32275f945fa426786dd80d",
+   "files/tank_h40/record.json": "9d16d9ffaf201f97e91720e3d17bfa247914ea0813f577a424190f8c8e692aee",
+   "files/two_rollers/record.json": "a2680a48e5d67b0e370949015af15ff11c49378739a7db92b188558f59cfc75b"
+  }
+ }
+}
