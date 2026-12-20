@@ -295,7 +295,10 @@ fn gpu_a_run_that_never_moves_is_the_run_without_the_option() {
         assert!(k["looks"]["count"].as_u64().unwrap() >= 5 && k["reorders_since_start_or_resume"] == 0, "{k}");
         assert!(a["final_state_fnv1a64"].is_string() && a["final_state_fnv1a64"] == b["final_state_fnv1a64"]);
         // The rest of the record, apart from times, memory and names of files. What the wall guard adds on the card comes in no fixed order (RULES.md), and the loads contain it.
-        for r in [&mut a, &mut b] { for q in ["elapsed_s", "particle_steps_per_s", "device_memory", "saved_states", "performance", "wall_map_guard", "body_loads", "history"] { r.as_object_mut().unwrap().remove(q); } }
+        for r in [&mut a, &mut b] {
+            for q in ["elapsed_s", "device_memory", "saved_states", "performance", "wall_map_guard", "body_loads", "history"] { r.as_object_mut().unwrap().remove(q); }
+            assert!(r["circulation"].as_object_mut().unwrap().remove("particle_steps_per_s").is_some(), "a speed, so a time");
+        }
         assert_eq!(a, b);
         std::fs::remove_dir_all(d).unwrap();
     }
