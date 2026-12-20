@@ -1,0 +1,138 @@
+{
+ "note": "LLM-built, not expert-reviewed",
+ "run": "M1-118 rounding draws, lane m1-118-drift-draws (R26/A64)",
+ "date": "2026-12-20",
+ "program": "152f13ddee71184fe8bcd3c46fec1aabc19ebeb0",
+ "card": "NVIDIA RTX A2000 12GB, GPU 2, shared; no time judged",
+ "rule": {
+  "torque_nm": {
+   "kind": "relative",
+   "step": 0.005,
+   "floor": 0.02,
+   "most": 0.1,
+   "factor": "3 sqrt(2)"
+  },
+  "put_back_pct": {
+   "kind": "points",
+   "step": 0.05,
+   "floor": 0.1,
+   "most": null,
+   "factor": "3 sqrt(2)"
+  }
+ },
+ "before": {
+  "torque_nm": {
+   "relative": 0.02
+  },
+  "put_back_pct": {
+   "points": 0.1
+  }
+ },
+ "figures": {
+  "torque_nm": {
+   "kind": "relative",
+   "mean": 0.14265,
+   "smallest": 0.1413,
+   "largest": 0.1447,
+   "s": 0.011777864914829067,
+   "three_sqrt2_s": 0.04996924889504852,
+   "tolerance": 0.05
+  },
+  "put_back_pct": {
+   "kind": "points",
+   "mean": 0.0819,
+   "smallest": 0.0771,
+   "largest": 0.0867,
+   "s": 0.002993325909419152,
+   "three_sqrt2_s": 0.012699606293110033,
+   "tolerance": 0.1
+  }
+ },
+ "runs": [
+  {
+   "run": "saved order",
+   "torque_nm": 0.1447,
+   "put_back_pct": 0.0843,
+   "outside_the_limits_of_the_case": []
+  },
+  {
+   "run": "cell order",
+   "torque_nm": 0.1413,
+   "put_back_pct": 0.0819,
+   "outside_the_limits_of_the_case": []
+  },
+  {
+   "run": "shuffled, seed 1",
+   "torque_nm": 0.1414,
+   "put_back_pct": 0.0771,
+   "outside_the_limits_of_the_case": []
+  },
+  {
+   "run": "shuffled, seed 2",
+   "torque_nm": 0.1414,
+   "put_back_pct": 0.0867,
+   "outside_the_limits_of_the_case": []
+  },
+  {
+   "run": "shuffled, seed 3",
+   "torque_nm": 0.1445,
+   "put_back_pct": 0.0819,
+   "outside_the_limits_of_the_case": []
+  },
+  {
+   "run": "shuffled, seed 4",
+   "torque_nm": 0.1447,
+   "put_back_pct": 0.0843,
+   "outside_the_limits_of_the_case": []
+  },
+  {
+   "run": "shuffled, seed 5",
+   "torque_nm": 0.1413,
+   "put_back_pct": 0.0819,
+   "outside_the_limits_of_the_case": []
+  },
+  {
+   "run": "shuffled, seed 6",
+   "torque_nm": 0.1445,
+   "put_back_pct": 0.0819,
+   "outside_the_limits_of_the_case": []
+  },
+  {
+   "run": "shuffled, seed 7",
+   "torque_nm": 0.1413,
+   "put_back_pct": 0.0819,
+   "outside_the_limits_of_the_case": []
+  },
+  {
+   "run": "shuffled, seed 8",
+   "torque_nm": 0.1414,
+   "put_back_pct": 0.0771,
+   "outside_the_limits_of_the_case": []
+  }
+ ],
+ "raw": {
+  "folder": "data folder, validation/runs/M1-118/drift_draws",
+  "start_sha256": "17e1df9e0968f98bf2da781acc1614d51b47846bc31ad6cb165adc56664d353f",
+  "start_states_sha256": {
+   "1": "f5a6411fbfb72f1d1c2fa6ded2b805d94226d0b880111a04686483897ca31350",
+   "2": "15cb96f496cd9de53a55c1bc0f4cfb5299cc1ce1b87e252013cc8a06b25fd446",
+   "3": "e25c13813d80850c98350c44d878b56890b28e401acb35b11676afe101e4a442",
+   "4": "50a8deac9358aa1ed29004d7fd7c5134887d65ba519c84ce620b601159c88f3d",
+   "5": "dae72608df4c87b82ab1519374ed32c8d68452eb8730d29b17b866ddb32a9442",
+   "6": "3118d1a0150393a01f7fa70b7494f301d74b7f5ef922c8b39c705b2b644a320b",
+   "7": "9ae401d634a5346087ee7a606d0a0663b002d4fee4a1c9aa6704aadc46e0aa4f",
+   "8": "5b57a2b3c22bddc97bbed6d69a6f60e7de748fc98152d4c2d19e75dd6e115ea8"
+  },
+  "sha256": {
+   "draws/seed_1/record.json": "d9ea5bae86a8b6d8246e4a32a1e6e864a3727a3eec0bc829bb2c3e377d02e5df",
+   "draws/seed_2/record.json": "9e2a8dda883d5673f12c8e49c3e446ae47e3ecaeebafcd238ddf184ff28a05f9",
+   "draws/seed_3/record.json": "125297bd958a5899430b50d748989ec5e2db092b55bf9197f3566881703bc173",
+   "draws/seed_4/record.json": "61bb1e7f7917a1dad0fb87daef69d0571231f4a6c7ed8f67d749538e6639f422",
+   "draws/seed_5/record.json": "3cc5e046645779c19d7e1418fe27435550a356743ebb703ac4cad5036033add7",
+   "draws/seed_6/record.json": "3476c66947155be675bec691656a9be6c57a1a798f34472c8fbfbeb8b3515589",
+   "draws/seed_7/record.json": "a48568cbb42b7834632bb58a0641c80e5925363e4089f0aa0954ad01d1051763",
+   "draws/seed_8/record.json": "bc3aad51f705d22a0280cc9d24c6519930e9132c88adc3e4ebf12c60d333d43b",
+   "result.json": "e24477945fb48af23745088358b1d9386e40eeb6ca8f91d6bfda2ba1ff488403"
+  }
+ }
+}

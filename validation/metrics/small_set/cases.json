@@ -380,9 +380,10 @@
  "parity": {
   "exact": ["ring_2mm", "splash_4mm"],
   "tolerance": {
-   "splash_4mm": {"torque_nm": {"relative": 0.02}, "put_back_pct": {"points": 0.1}},
+   "splash_4mm": {"torque_nm": {"relative": 0.05}, "put_back_pct": {"points": 0.1}},
    "mixed_2mm": {"torque_nm": {"relative": 0.02}}
   },
+  "tolerance_source": {"splash_4mm": "drift_draws: ten runs that differ only in memory order, rule fixed before the draws; validation/runs/M1-118/drift_draws/NOTES.md (planner, 2026-12-20)", "mixed_2mm": "PROPOSAL.md; one order drift, no change"},
   "source": "PROPOSAL.md, Parity for an M1-115 step"
  },
  "known_failures": [

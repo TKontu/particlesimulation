@@ -531,7 +531,7 @@ class Set(Folders):
         self.assertEqual(run.differences(run.comparable(a), run.comparable({"scene": {"v": [1.0, 3], "performance": {}, "new": 1}})), ["/scene/new", "/scene/v/1"])
 
     def test_parity_within_tolerance(self):
-        for q, name, figure, want in (({"torque": 0.1478}, "splash_4mm", "torque_nm", True), ({"torque": 0.1482}, "splash_4mm", "torque_nm", False), ({"put_back": 76}, "splash_4mm", "put_back_pct", True),
+        for q, name, figure, want in (({"torque": 0.1522}, "splash_4mm", "torque_nm", True), ({"torque": 0.1523}, "splash_4mm", "torque_nm", False), ({"put_back": 76}, "splash_4mm", "put_back_pct", True),
                                       ({"put_back": 77}, "splash_4mm", "put_back_pct", False), ({"torque": 0.1223}, "mixed_2mm", "torque_nm", True), ({"torque": 0.1225}, "mixed_2mm", "torque_nm", False)):
             self.assertIs(self.speed_case(name, change={"B": q})["tolerance"][figure]["inside"], want, q)
         self.assertIsNone(run.tolerance({"relative": 0.02}, None, 1.0)["inside"])
