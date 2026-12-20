@@ -1,6 +1,6 @@
 # The small set: commands
 
-LLM-built (R26/A57 to R26/A62, item M1-118), not expert-reviewed. Every case of [PROPOSAL.md](PROPOSAL.md) is built: step 1 (quick subset, speed comparison, rounding drift), the [cases from files](#cases-from-files), the two [film cases](#thin-film-on-a-turning-wall), the three [known failures](#known-failures-first-impact-drain-inflow), and the [steady jet and the falling cubes](#steady-jet-and-falling-cubes). **Nothing here has run on a GPU yet.** What each case is and where its limit comes from: [CASES.md](CASES.md). Cases, limits and known failures as data: [cases.json](cases.json).
+LLM-built (R26/A57 to R26/A62, item M1-118), not expert-reviewed. Every case of [PROPOSAL.md](PROPOSAL.md) is built: step 1 (quick subset, speed comparison, rounding drift), the [cases from files](#cases-from-files), the two [film cases](#thin-film-on-a-turning-wall), the three [known failures](#known-failures-first-impact-drain-inflow), and the [steady jet and the falling cubes](#steady-jet-and-falling-cubes). **On a GPU so far:** the quick subset twice, the rounding drift, and the speed comparison of one program with itself ([first run](#first-run), 2026-12-20). **Not yet run:** the four groups, the full set, and the eight draws of the [rounding drift](#rounding-drift). What each case is and where its limit comes from: [CASES.md](CASES.md). Cases, limits and known failures as data: [cases.json](cases.json).
 
 ## Commands
 
@@ -145,7 +145,7 @@ python3 validation/metrics/small_set/run.py judge OUT7
 
 ## First run
 
-Once, by the coordinator. First copy the 3.0 s state to its place:
+**Done on 2026-12-20** with program `152f13d` on one RTX A2000 (GPU 4). Raw output: `/work/particlesimulation-data/validation/runs/M1-118/first_run`. The steps were: first copy the 3.0 s state to its place:
 
 ```sh
 install -D -m 444 /work/particlesimulation/.agent-runs/R26/M1-035-out/base_2mm.state_0000439999.bin /work/particlesimulation-data/validation/metrics/small_set/states/base_2mm_3s.bin && echo 'd003dc9194e174e4f708683b40df479da46f65c2f9f020ffdba92bf3918b789a  /work/particlesimulation-data/validation/metrics/small_set/states/base_2mm_3s.bin' | sha256sum -c
@@ -157,14 +157,24 @@ Then start the launcher. It takes its own leases, so do not wrap it in `gq`; `--
 bash /work/particlesimulation/validation/metrics/small_set/queue_first_run.sh /work/particlesimulation-data/validation/runs/M1-118/first_run
 ```
 
-| part | on the card | answers |
-| --- | ---: | --- |
-| quick subset, twice | 11.8 min | the first values; whether two runs of one program are the same byte for byte |
-| rounding drift | 4.3 min | whether the tolerances of the parity check are wider than rounding alone |
-| speed, one program against itself | 26.8 min | whether the measurement gives 1 within 2 % |
-| **together** | **43 min** | one lease of 60 min, ended by force after 75 min |
+| part | estimate | measured | question | answer |
+| --- | ---: | ---: | --- | --- |
+| quick subset, twice | 11.8 min | 11.5 min | the first values; are two runs of one program the same byte for byte? | every figure with a limit passes but the two known misses of `wall_read`; the torque of `mixed_2mm` had no accepted value yet; the two runs are the same apart from two sums of the wall guard in `mixed_2mm` |
+| rounding drift | 4.3 min | 3.2 min | are the tolerances of the parity check wider than rounding alone? | **not for the splash torque** (2.35 %, [above 2 %](#rounding-drift)); yes for the other two |
+| speed, one program against itself | 26.8 min | 26.6 min | does the measurement give 1 within 2 %? | yes for `splash_4mm` (0.997), `mixed_2mm` (0.999) and `fresh_2mm` (1.000); `ring_2mm` was too noisy and is [no longer judged](#speed-and-parity) |
+| **together** | **43 min** | **41 min** | one lease of 60 min, ended by force after 75 min | |
 
-Times are estimates: the recorded times of CASES.md plus 10 s start-up per run. Before the lease the launcher builds the program and runs `wall_read` (146 s on 2026-12-19).
+One run of each case, start-up included. The estimate is the time in [costs.json](costs.json) plus 10 s:
+
+| case | time in `costs.json` | estimate | measured | runs |
+| --- | ---: | ---: | ---: | ---: |
+| `rest_4mm` | 43.0 s | 53 s | 48 to 50 s | 2 |
+| `ring_2mm` | 30.5 s | 41 s | 31 to 37 s | 6 |
+| `splash_4mm` | 126.9 s | 137 s | 128 to 137 s | 6 |
+| `mixed_2mm` | 113 s | 123 s | 124 to 136 s | 6 |
+| `fresh_2mm` | 91 s | 101 s | 104 to 113 s | 4 |
+
+The times of all other cases are still estimates. Before the lease the launcher builds the program and runs `wall_read` (146 s on 2026-12-19).
 
 ## What is judged
 
@@ -190,24 +200,46 @@ Times are estimates: the recorded times of CASES.md plus 10 s start-up per run. 
 - **No second definition.** The figures come from the scripts of M1-108, M1-109, M1-031, M1-033, M1-055, M1-092, M1-096 and the order test. [judges.py](judges.py) only puts the output of the release program into the form they read.
 - **Own options.** `ring_2mm` differs from the locked scheme in three options. `couette_050` sets two the scheme file does not name, because its committed case asks for values the wall map refuses. The two film cases set the speed guard to 3 m/s, which the scheme file does not name either: a drop that falls off would end the run at the usual 1 m/s. `jet_032` sets that guard too, with the Courant number that goes with it, and `fall_4mm` the form of the wall velocity the map accepts. The table names all of these.
 - **Words** are those of the proposal: passes; passes, was failing; fails, known; fails, known and worse; fails, new; cannot be told; stopped; missing; refused. A run beside another process on the card, or on another card type, never passes.
-- **Accepted record:** `accepted.json` in this folder. **It does not exist yet**, so the torque of `mixed_2mm` "cannot be told" in the first run, and the command says so and ends with 1. After a run without a new failure `OUT/accepted_candidate.json` holds what it would contain. Only the reviewer of a merge puts it in place.
+- **Accepted record:** `accepted.json` in this folder: the first quick run of 2026-12-20 (`first_run/quick1`, program `152f13d`), put in place by the planner as reviewer of that run. The torque of `mixed_2mm` is judged against it; without the file that figure "cannot be told" and the command ends with 1. After a run without a new failure `OUT/accepted_candidate.json` holds what the next record would contain. Only the reviewer of a merge puts it in place.
 - **A limit or a known failure changes** in `cases.json`, with a written reason. The command refuses a known failure whose limit is not the limit of its case.
 
 ## Speed and parity
 
 - **Speed:** fluid-particle-steps per second over the step loop, without the time for saving states. It uses the loop time of the record if it is there (`wall_time_s`, added to scene records by R26/A55), else `elapsed_s` less the time stored in the start state. A comparison uses the same one for both programs.
 - **Cannot be told** when the two runs of one program differ by more than 2 %, the clock log covers less than four fifths of the loop, the card was shared, or a run is missing.
-- **Kept** when both pairs of one case gain 5 % or more and no case loses more than 2 %. The ratio over the clock ratio stands beside it: both cards run at their power limit.
+- **Kept** when both pairs of one judged case gain 5 % or more and no judged case loses more than 2 %. Judged are `splash_4mm`, `mixed_2mm` and `fresh_2mm`. The ratio over the clock ratio stands beside it: both cards run at their power limit.
+- **The speed of `ring_2mm` is reported, not judged** (planner decision, R26/A64; `speed_rule.not_judged` in `cases.json`). It reads the wall guard back on every step, so its wall time measures the host too: one program against itself differed by 4.5 and 7.9 % between repeats, the sums of its GPU stages by 1.9 and 1.5 %. The table shows both ratios. A ring run that stops, is missing or shared the card still prevents an answer. If the two programs mark different stages, the ratio of the sums means little.
 - **Stages** are those the record has, under their own names. Scene records of today's program have none.
 - **Byte for byte:** the records of `ring_2mm` and `splash_4mm` without times, memory, paths and revision, the hash of the last state, and every CSV.
 - **Within tolerance:** torque of `splash_4mm` and `mixed_2mm` within 2 %, put-back share within 0.1 points, and the limits of the cases.
 
-**Rounding drift.** The same liquid is stored in another order in memory (cell order, by the tool of the [order test](../../runs/M1-115/order_test/NOTES.md)). The sums then run in another order, and nothing but the rounding differs. The splash goes on from its first saved state (5 ms), the mixed case from 3.0 s. If a drift lies outside its tolerance, that tolerance is set again, with the reason, before the first comparison. It is one draw per case, without a spread, and the ring is left out because its runs save no state.
+## Rounding drift
+
+`run.py drift` stores the same liquid in another order in memory (cell order, by the tool of the [order test](../../runs/M1-115/order_test/NOTES.md)). The sums then run in another order, and nothing but the rounding differs. The splash goes on from its first saved state (5 ms), the mixed case from 3.0 s. The ring is left out because its runs save no state. It is one draw per case, without a spread.
+
+- **First run:** the splash read a torque of 0.1413 instead of 0.1447 N m, 2.35 % apart and **outside the 2 %**. Its put-back share (0.0819 and 0.0843 %) and the torque of `mixed_2mm` (0.11936 N m both times) lie inside.
+- **So the tolerance of the splash must be set again, with the reason, before the first comparison.** One draw gives no spread. Eight more runs do, each from the particles in a random order. With the two that exist they make ten values.
+
+```sh
+# host check, eight start states, one lease of 1 GB (estimate 60 min, ended by force after 100), judging after the lease
+bash validation/metrics/small_set/queue_drift_draws.sh /work/particlesimulation-data/validation/runs/M1-118/drift_draws
+```
+
+**The rule, fixed by the planner on 2026-12-20 before any of the eight runs:**
+
+- s is the sample standard deviation of the ten values: for the torque relative to their mean, for the put-back share in points.
+- Tolerance = 3 x sqrt(2) x s, because a comparison is the difference of two such runs. Rounded up to the next 0.5 % or 0.05 points, and never below today's 2 % and 0.1 points.
+- Above 10 % the torque cannot serve as a parity figure. The script then says so and proposes no number.
+- The script only prints. The planner enters the numbers in `cases.json`, which still holds 2 % and 0.1 points.
+
+**What a wider tolerance can no longer see:** any change of the splash torque smaller than itself. At 8 %, for example, a new program that shifts the torque by 5 % would count as inside. What then still watches for such a shift: the drag of the ring against the exact solution, the torque of `mixed_2mm` within 2 %, the limits of the cases, and the byte-for-byte comparison where a step should change nothing. Ten values give s itself only to about a quarter.
+
+**Why [drift_draws.py](drift_draws.py) stands apart from `run.py`:** there a run beside another process never passes, because its time is judged. Here no time is judged and no case passes, and sharing a card does not change what a run calculates. So these runs may share GPU 2 or 4. One stopped or missing run makes the answer "cannot be told".
 
 ## Limits of the method
 
-- **The torque of `mixed_2mm` is a mean of three samples.** The case samples every 200 steps and the saved state fixes that. The drift run shows whether 2 % can be judged on three samples.
-- **The state was written by `601d43c`.** The program of `e40a077` read it and checked it, and stopped only for want of a card. No step from it has been taken by a newer program.
+- **The torque of `mixed_2mm` is a mean of three samples.** The case samples every 200 steps and the saved state fixes that. In the drift run it was the same to five decimals, so 2 % can be judged on three samples as far as one draw shows.
+- **The state was written by `601d43c`.** The program of the first run, `152f13d`, went on from it for 400 steps.
 - **Other work on the machine** is not excluded, only other processes on the card.
 
 ## Tests

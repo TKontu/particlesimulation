@@ -15,7 +15,14 @@
  "device": "NVIDIA RTX A2000 12GB",
  "noise_limit": 0.02,
  "clock_coverage": 0.8,
- "speed_rule": {"gain_on_one_case": 1.05, "loss_on_any_case": 0.98, "source": "M1-115, PROPOSAL.md (parity table)"},
+ "speed_rule": {
+  "gain_on_one_case": 1.05,
+  "loss_on_any_case": 0.98,
+  "not_judged": {
+   "ring_2mm": "it waits for the host on every step (the wall guard is read back), so its wall time measures the host too. In the first run (2026-12-20, one RTX A2000, one program against itself) its repeats differed by 4.5 and 7.9 %, the sums of its GPU stages by 1.9 and 1.5 %. Planner decision (R26/A64): it stays a case of accuracy and exact parity; its noise and its ratio are reported and decide nothing. A run of it that stops, is missing or shared the card still prevents an answer"
+  },
+  "source": "M1-115, PROPOSAL.md (parity table)"
+ },
  "cases": {
   "rest_4mm": {
    "sets": ["quick"],
