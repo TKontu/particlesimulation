@@ -97,7 +97,9 @@ One pair showed +11.8 %. The desk study expected 0 to +7.6 %: 7.6 % if the whole
 
 ## Runs that stop early
 
-A run that the program stops itself (a speed too high or not finite, a film that is thrown off) is an answer. It is compared by when and why, and is **never a pass.**
+A run that a guard of the solver stops is an answer. It is compared by when and why, and is **never a pass.** The guards are those listed in [full_set_options](../full_set_options/RULES.md), section 4, known by their messages: a particle too fast, a value that is not finite, too much oil taken out for its speed, too many neighbours, an empty pool.
+
+Any other stop is **no answer**, also when it stands in a finished record: the program writes every error of a step there, also one of the card. Such a run counts as broken: no word, and it is made again.
 
 | without the form | with it | word |
 | --- | --- | --- |
@@ -131,7 +133,7 @@ A run that the program stops itself (a speed too high or not finite, a film that
 - **Options, both ways.** A record must hold every value of its case file, name the form at the wall if it was asked for, and not name it if it was not. Records with and without the form must differ in `viscosity_form` and `viscous_cfl` and in nothing else.
 - **Program, both ways.** The revision in each record is the one read before the runs; program, case files and start states have the SHA-256 noted then, before the runs and at the judging.
 - An RTX A2000. Others may be on the card.
-- **After a stop** the series goes on: every run that is not whole is made again, also one whose record or states the judge could not read. A whole run is never repeated.
+- **After a stop** the series goes on: every run that is not whole is made again, also one whose record or states are missing or damaged. A whole run is never repeated, and a fault of the machine while judging (a full disk, a missing script) does not make it broken: the judge ends without a word.
 - **A judge that fails leaves no result:** the old one is deleted before it starts.
 
 ## What this cannot show
@@ -144,3 +146,10 @@ A run that the program stops itself (a speed too high or not finite, a film that
 ## Changes
 
 **2026-12-20, while the script was written, before any run:** the line on several orders under "Runs that stop early" was added. It was missing. No limit and no margin changed.
+
+**2026-12-20, after review of PR #317 and before any run:**
+
+- "Runs that stop early": only the listed guards of the solver count as a stop by the program. Before, any text in the record of a splash did, also an error of the card, and enough of them would have given "not ready".
+- "Which runs count": a fault of the machine while judging no longer marks a whole run as broken.
+
+No limit and no margin changed.

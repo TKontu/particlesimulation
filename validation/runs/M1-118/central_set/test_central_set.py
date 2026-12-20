@@ -2,7 +2,7 @@
 """Host tests of the series central_set (M1-118): case files, the words of RULES.md, and the launcher from call to word with stand-ins for gq, card and
 program. MADE-UP records. The test named FinishedProgram asks the real program, without a card, and is skipped where the data folder is absent.
 LLM-built (R26/A79), not expert-reviewed. usage: python3 test_central_set.py"""
-import contextlib, copy, io, json, math, os, pathlib, shutil, signal, subprocess, sys, tempfile, time, unittest, unittest.mock
+import contextlib, copy, errno, io, json, math, os, pathlib, shutil, signal, subprocess, sys, tempfile, time, unittest, unittest.mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[2] / "metrics/small_set")]
@@ -13,7 +13,7 @@ LAUNCHER = HERE / "run_central_set.sh"
 FIRST = pathlib.Path("/work/particlesimulation-data/validation/runs/M1-118/central_viscosity/run1")
 REV = "2ca19a5dcc728768ce3f832c75f10c928419ae7c"                                             # that of the first check: the note on the solver asks git about it
 BASE = {n: r.case for n, r in c.RUNS.items()} | {n: q[0] for n, q in c.check_central.RUNS.items()}
-BLOWN = "step 5: max |u| = 3.1 m/s exceeds 0.3 c0 = 3 m/s at step 5: sound speed assumption broken"
+BLOWN = "step 5, t = 0.1 s: max |u| = 3.1 m/s exceeds 0.3 c0 = 3 m/s at step 5: sound speed assumption broken"
 FILM_STOP = {"film_thin": (1.106, 0.792), "film_roll": (0.771, 0.430)}                       # as recorded: end and first oil off, s
 
 
@@ -424,7 +424,7 @@ class Records(Stage):
 
     def test_a_film_that_stops(self):
         for q, want in (({"film_stop": (1.106, 0.792)}, c.NO_ANSWER), ({"film_stop": (0.98, 0.792)}, "not ready"), ({"film_stop": (1.106, 0.70)}, "not ready"), ({"film_stop": (1.0, 0.72)}, c.NO_ANSWER), ({"film_stop": (1.106, 1.2)}, "cannot be told"),
-                        ({"film_stop": (1.106, 0.792), "why": "step 5: particle 7 became non-finite"}, "cannot be told"), ({"to_the_end": 1}, "ready"), ({"to_the_end": 1, "torque": 0.2, "exit": 1}, "cannot be told"),
+                        ({"film_stop": (1.106, 0.792), "why": "step 5, t = 0.1 s: 3 fluid particles became non-finite at step 5"}, "cannot be told"), ({"to_the_end": 1}, "ready"), ({"to_the_end": 1, "torque": 0.2, "exit": 1}, "cannot be told"),
                         ({"film_stop": (1.106, 0.792), "why": "CUDA_ERROR_ECC_UNCORRECTABLE"}, None)):
             self.assertEqual(self.case("film_thin", film_thin_with=q)["word"], want, q)
 
@@ -442,6 +442,35 @@ class Records(Stage):
                     self.assertEqual(a["word"], "ready")
                     continue
                 self.assertEqual((a["word"], why in a["why"][0], name + ": " in a["why"][0]), (None, True, True), (what, a["why"]))
+
+    def test_an_error_in_the_record_of_a_scene_is_no_stop(self):
+        """scene.rs writes the error of any step into circulation.stopped, also one of the card. Only a guard of the solver is an answer."""
+        four = lambda text: {f"splash_4mm_with_{k}": {"stopped": text} for k in range(1, 5)}
+        for text in ("DriverError(CUDA_ERROR_OUT_OF_MEMORY, \"out of memory\")", "CUDA_ERROR_LAUNCH_FAILED", "No space left on device (os error 28)", "a rule nobody listed", "CUDA_ERROR_UNKNOWN after max |u| = 3.1 m/s exceeds 0.3 c0 = 3 m/s at step 5"):
+            a = self.case("splash_4mm", **four(text))
+            self.assertEqual((a["word"], len(a["why"]), text in a["why"][0]), (None, 4, True), (text, a["why"]))
+        for text in ("max |u| = 10.1 m/s exceeds 0.1 c0 = 10 m/s at step 1200; first exceeding particle 7 at step 1199: sound speed assumption broken", "3 fluid particles became non-finite at step 12",
+                     "run failed at step 900: 416 of 41510 oil particles passed the speed limit 0.1 c0 = 10 m/s and were taken out, 1.002 %, above 1 % of the initial oil", "particle pool empty at t = 0.03 s: 4 particles could not be returned",
+                     "a particle has 200 neighbours, above max_neighbours = 192; raise it (lists were not truncated silently)", "neighbour pool exhausted: 90 entries needed, 80 available; raise wcsph.neighbour_pool_entries"):
+            a = self.case("splash_4mm", **four(text))
+            self.assertEqual((a["word"], a["checks"]["torque_nm"]["with"][:4]), ("not ready", [math.inf] * 4), (text, a["why"]))
+
+    def test_a_fault_of_the_machine_does_not_mark_a_run(self):
+        name = "rest_4mm_with"
+        d, marked = self.out / name, self.out / name / "unreadable.txt"
+        faults = (OSError(errno.ENOSPC, "No space left on device", str(d / "watch.part/state_000.bin")), FileNotFoundError(errno.ENOENT, "No such file", str(HERE / "gone.py")), FileNotFoundError(errno.ENOENT, "No such file", str(d / "tmpabc/numba")),
+                  PermissionError(errno.EACCES, "Permission denied", str(d / "record.json")), FileNotFoundError("gone.csv not found."))
+        for e in faults:
+            with unittest.mock.patch.object(c.run, "figures", side_effect=e), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(c.main(["judge", str(self.out)]), c.FAILED, e)
+            self.assertEqual((marked.exists(), (self.out / "result.json").exists(), [n for p in c.ESTIMATE for n in c.left(self.out, p)]), (False, False, []), e)
+        with unittest.mock.patch.object(c.judges, "order_test", side_effect=FileNotFoundError(errno.ENOENT, "No such file", str(HERE / "gone.py"))), self.assertRaises(FileNotFoundError):
+            c.left(self.out, 2)                                                               # a helper that is gone does not make a splash run broken
+        for e in (FileNotFoundError(errno.ENOENT, "No such file", str(d / "record_states/state_0001.bin")), FileNotFoundError(f"{d}/record_probes.csv not found."), FileNotFoundError(errno.ENOENT, "No such file", str(d / "watch/state_000.bin"))):
+            with unittest.mock.patch.object(c.run, "figures", side_effect=e):
+                self.assertEqual((c.read(self.s, self.out, name, self.meta)["status"], marked.exists(), c.left(self.out, 1)), ("broken", True, [name]), e)
+            marked.unlink()
+        self.assertIsNone(self.case("rest_4mm", rest_4mm_with=lambda d: (d / "run.log").unlink())["word"])
 
     def test_the_form_both_ways(self):
         for case, block in (("rest_4mm", "scene"), ("ring_2mm", "couette"), ("tank_h40", "wcsph"), ("blob_flight", "dam_break")):
@@ -534,14 +563,14 @@ class Launcher(Stage):
         for k in (1, 2, 3):
             shutil.rmtree(out / f"rest_edges_4mm_without_{k}")
         ran = lambda: (self.tmp / "ran_again").read_text().split()
-        r = self.launch("--go-on", out, RUN_LIST=str(self.tmp / "ran_again"), CHANGES=json.dumps({"two_rollers_with": {"crash": 1}, "rest_edges_4mm_without": {"crash": 139}}))
+        r = self.launch("--go-on", out, RUN_LIST=str(self.tmp / "ran_again"), CHANGES=json.dumps({"two_rollers_with": {"crash": 1}, "rest_edges_4mm_without": {"crash": 139}, "splash_4mm_with_2": {"stopped": "CUDA_ERROR_LAUNCH_FAILED"}}))
         self.assertEqual(r.returncode, 5, r.stdout + r.stderr)
         self.assertEqual(ran(), ["two_rollers_with", "rest_edges_4mm_without", "splash_4mm_with_2"])                   # no state, no other orders
         a = json.loads((out / "result.json").read_text())
-        self.assertEqual((a["answer"]["word"], len(a["answer"]["why"]), {q["case"]: q["word"] for q in a["cases"]}["splash_4mm"]), (None, 5, "ready"))
+        self.assertEqual((a["answer"]["word"], len(a["answer"]["why"]), {q["case"]: q["word"] for q in a["cases"]}["fall_4mm"]), (None, 6, "ready"))
         (out / "blob_flight_with/unreadable.txt").write_text("the judge cannot read it\n")   # marked by a judge: made again too
         r = self.launch("--go-on", out, RUN_LIST=str(self.tmp / "ran_again"))
-        self.assertEqual((r.returncode, ran()[3:]), (0, ["two_rollers_with", "blob_flight_with", "rest_edges_4mm_without", "rest_edges_4mm_without_1", "rest_edges_4mm_without_2", "rest_edges_4mm_without_3"]), r.stdout + r.stderr)
+        self.assertEqual((r.returncode, ran()[3:]), (0, ["two_rollers_with", "blob_flight_with", "rest_edges_4mm_without", "rest_edges_4mm_without_1", "rest_edges_4mm_without_2", "rest_edges_4mm_without_3", "splash_4mm_with_2"]), r.stdout + r.stderr)
         self.assertTrue((out / "two_rollers_with.not_whole_1/run.log").exists())
 
     def test_ended_from_outside(self):

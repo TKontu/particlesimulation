@@ -16,8 +16,8 @@ from typing import NamedTuple
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-sys.path[:0] = [str(HERE.parent / "central_viscosity"), str(HERE.parent / "still_water")]
-import check_central, still_water
+sys.path[:0] = [str(HERE.parent / "central_viscosity"), str(HERE.parent / "still_water"), str(HERE.parent / "full_set_options")]
+import check_central, full_set, still_water
 import drift_draws, judges, run
 from run import need
 
@@ -217,7 +217,16 @@ def wrong_run(s, out, name, meta, rec):
 
 
 def own_stop(text):
-    return next((t for t in check_central.STOPPED_ITSELF if t in (text or "")), None)
+    """The guard of the solver that ended a run, by the list of full_set_options/RULES.md, section 4; None for anything else, such as an error of the card."""
+    return full_set.stop_of(text or "")[0]
+
+
+def of_the_run(e, d):
+    """Whether what went wrong lies in the files of the run d. An OSError does only if a record or state of the run is missing. Any other, such as a full disk
+    or a helper script that is gone, is a fault of the machine: it must not make a whole run look broken, so it ends this script (exit 6)."""
+    if not isinstance(e, OSError):
+        return True
+    return isinstance(e, FileNotFoundError) and re.search(re.escape(f"{d}/") + r"(leg\.json|run\.log|record|states/|watch/)", str(e.filename or e)) is not None
 
 
 def look(s, out, name, meta):
@@ -247,12 +256,16 @@ def look(s, out, name, meta):
         body = rec[s["cases"][name]["block"]]
         film, circulation = body.get("film") or {}, body.get("circulation") or {}
         if halted := film.get("stopped") or circulation.get("stopped"):
-            if film and not own_stop(halted):
-                return no(halted)                                                            # film.rs puts every error there, also one of the card
+            if not own_stop(halted):
+                return no(halted)                                                            # film.rs and scene.rs put every error there, also one of the card
             at, off = body.get("simulated_time_s"), (film.get("thrown_off") or {}).get("first_time_s")
-            return {"status": "stopped", "why": halted, "reason": own_stop(halted) or "a rule of the scene", "at_s": at, "first_off_s": off if off is not None and off < at else None}
+            return {"status": "stopped", "why": halted, "reason": own_stop(halted), "at_s": at, "first_off_s": off if off is not None and off < at else None}
+        if start:
+            judges.order_test().state_head(start)                                            # read_leg would take a fault here for one of the record
         whole = run.read_leg(s, name, d)
     except UNREADABLE as e:
+        if not of_the_run(e, d):
+            raise
         return no(f"cannot be read: {type(e).__name__} {e}")
     if whole["status"] != "done":
         return no(f"{whole['status']}: {whole['why']}")
@@ -454,6 +467,8 @@ def read(s, out, name, meta):
         if strange:
             raise ValueError(f"not a number: {', '.join(strange)}")
     except UNREADABLE as e:
+        if not of_the_run(e, d):
+            raise
         why = f"the judge cannot read it: {type(e).__name__} {e}"
         (d / "unreadable.txt").write_text(why + "\n")
         return {"status": "broken", "why": why, "values": {}}
