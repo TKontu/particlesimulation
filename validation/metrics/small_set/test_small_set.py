@@ -12,7 +12,7 @@ import numpy as np
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import judges, run
+import drift_draws, judges, run
 
 DATA = pathlib.Path("/work/particlesimulation-data/validation/runs")
 RAW = pathlib.Path("/work/particlesimulation/.agent-runs/R25")
@@ -440,14 +440,67 @@ class Set(Folders):
         return run.judge_speed_case(self.s, name, d)
 
     def test_speed_ratio_and_noise(self):
-        c = self.speed_case(rates=(1.0, 1.2, 1.01, 1.212), clocks=(1000, 1050, 1000, 1050))
+        c = self.speed_case("splash_4mm", rates=(1.0, 1.2, 1.01, 1.212), clocks=(1000, 1050, 1000, 1050))
         self.assertEqual((c["word"], c["why"]), ("told", []))
         self.assertAlmostEqual(c["ratio"], 1.2, 6)
         self.assertAlmostEqual(c["pairs"][0]["ratio_over_clock"], 1.2 / 1.05, 6)
-        c = self.speed_case(rates=(1.0, 1.2, 1.03, 1.2))
+        c = self.speed_case("splash_4mm", rates=(1.0, 1.2, 1.03, 1.2))
         self.assertEqual(c["word"], "cannot be told")
         self.assertIn("two runs of A differ by 3.0 %", c["why"][0])
-        self.assertEqual(self.speed_case(change={"B": {"mode": "stop"}})["word"], "cannot be told")
+        self.assertEqual(self.speed_case("splash_4mm", change={"B": {"mode": "stop"}})["word"], "cannot be told")
+
+    def speed_folder(self, ring=(1.0, 1.0, 1.0, 1.0), ring_leg=None, **rates):
+        """A whole speed run: rates of A1, B1, A2, B2 per case, and what is wrong with run B1 of the ring."""
+        type(self).count += 1
+        out = self.tmp / f"speed_folder_{self.count}"
+        for n in run.names(self.s, "speed"):
+            for leg, r in zip(("A1", "B1", "A2", "B2"), ring if n == "ring_2mm" else rates.get(n, (1.0,) * 4)):
+                self.leg(n, out / n / leg, save=10 if n != "ring_2mm" else None, psps=GOOD[n]["psps"] * r, **(ring_leg or {} if (n, leg) == ("ring_2mm", "B1") else {}))
+        return out
+
+    def test_ring_speed_is_reported_and_never_ruled(self):
+        """Planner decision after the first run: the ring waits for the host on every step. Neither its noise nor its ratio decides; a bad run still does."""
+        c = self.speed_case(rates=(1.0, 0.8, 1.05, 0.9))
+        self.assertEqual((c["word"], len(c["why"]), round(c["ratio"], 3)), ("not judged", 2, round((0.8 + 0.9 / 1.05) / 2, 3)))
+        self.assertAlmostEqual(c["pairs"][0]["gpu_stages_ratio"], 0.8, 6)                     # the made-up stages take a fixed share of the loop
+        self.assertIsNone(self.speed_case("splash_4mm")["pairs"][0]["gpu_stages_ratio"])      # no stages in that record
+        new = {"mode": "speed", "sha256": {"binary": "new", "against": "old"}, "revision": {"binary": "new", "against": "old"}}
+        same = {**new, "sha256": dict.fromkeys(("binary", "against"), "x")}
+        faster, loud = {"mixed_2mm": (1.0, 1.2, 1.0, 1.2)}, (1.0, 0.8, 1.05, 0.9)
+        for q, meta, want in ((dict(ring=loud, **faster), new, "kept"), (dict(ring=(1.0, 1.2, 1.0, 1.2)), new, "not kept: no case gained"), (dict(ring=loud), same, "the measurement passes"),
+                              (dict(splash_4mm=(1.0, 0.97, 1.0, 0.97), **faster), new, "not kept: a case lost"), (dict(fresh_2mm=(1.0, 0.97, 1.0, 0.97), **faster), new, "not kept: a case lost"),
+                              (dict(mixed_2mm=(1.0, 1.2, 1.03, 1.2)), new, "cannot be told"), (dict(ring_leg={"mode": "stop"}, **faster), new, "cannot be told"),
+                              (dict(ring_leg={"pids": ("77", "78")}, **faster), new, "cannot be told"), (dict(ring_leg={"log_share": 0.04}, **faster), new, "cannot be told")):
+            r, text, good = run.judge_speed(self.s, self.speed_folder(**q), meta, None)
+            self.assertTrue(r["speed"].startswith(want), (q, r["speed"], r["why"]))
+            self.assertEqual((good, "**not judged**" in text), (want in ("kept", "the measurement passes"), "ring_leg" not in q), q)
+        folder = self.speed_folder(**faster)
+        shutil.rmtree(folder / "ring_2mm/A2")
+        self.assertEqual(run.judge_speed(self.s, folder, new, None)[0]["speed"], "cannot be told")
+        self.assertIn("it waits for the host on every step", text)
+
+    def test_accepted_record_in_git(self):
+        """What accepted.json holds fits the set of today: the same scheme, every judged figure, and no failure that is not entered as known."""
+        a = run.accepted_record()
+        self.assertEqual((a["scheme_sha256"], a["card"], a["set"]), (self.s["scheme"]["sha256"], self.s["device"], "quick"))
+        self.assertEqual([*a["cases"]], run.names(self.s, "quick") + ["wall_read"])
+        for n, c in a["cases"].items():
+            self.assertEqual([*c["values"]], [*self.s["cases"][n]["checks"]], n)
+            for k, v in c["values"].items():
+                self.assertNotIn(run.word(self.s["cases"][n]["checks"][k]["limit"], v, v, run.known_failure(self.s, n, k)), run.BAD, (n, k))
+
+    def test_tolerance_from_the_spread(self):
+        """The rule the planner fixed before any draw: 3 sqrt(2) s, rounded up to 0.5 % or 0.05 points, never below 2 % and 0.1 points, no torque above 10 %."""
+        torque, share = (lambda v, n=n: drift_draws.tolerance_of(drift_draws.RULE[n], v) for n in ("torque_nm", "put_back_pct"))
+        pair = lambda mean, s, n=10: [mean - s * math.sqrt((n - 1) / n), mean + s * math.sqrt((n - 1) / n)] * (n // 2)   # ten values with exactly this s
+        wide = 3 * math.sqrt(2)
+        for want, v in ((0.02, pair(0.14, 0.0)), (0.02, pair(0.14, 0.14 * 0.0199 / wide)), (0.025, pair(0.14, 0.14 * 0.0201 / wide)), (0.085, pair(0.14, 0.14 * 0.0801 / wide)), (0.1, pair(0.14, 0.14 * 0.0999 / wide)), (None, pair(0.14, 0.14 * 0.1001 / wide))):
+            self.assertEqual(torque(v)["tolerance"], want, v)
+        for want, v in ((0.1, pair(0.08, 0.0)), (0.1, pair(0.08, 0.0999 / wide)), (0.15, pair(0.08, 0.1001 / wide)), (0.6, pair(0.08, 0.5999 / wide))):
+            self.assertEqual(share(v)["tolerance"], want, v)
+        q = torque([0.1447, 0.1413])
+        self.assertAlmostEqual(q["s"], 0.0034 / math.sqrt(2) / 0.143, 12)                     # by hand: two values, sample standard deviation over their mean
+        self.assertEqual(q["tolerance"], 0.075)                                               # 3 * 0.0034 / 0.143 = 7.13 %
 
     def test_speed_mode_saves_only_before_the_last_step(self):
         """The rule of saved_state.rs: step k is saved if it is the last but one, or a multiple of the interval counted from t = 0."""
@@ -1204,7 +1257,7 @@ else:
 import os, sys
 open(os.environ["GQ_LOG"], "a").write(" ".join(sys.argv[1:]) + "\\n")
 cmd = sys.argv[sys.argv.index("--") + 1:]
-if "gpu.a2000" in sys.argv and not os.environ.get("NO_LEASE"): os.environ.update(GQ_LEASE="t", CUDA_VISIBLE_DEVICES="2")
+if any(a.startswith("gpu.a2000") for a in sys.argv) and not os.environ.get("NO_LEASE"): os.environ.update(GQ_LEASE="t", CUDA_VISIBLE_DEVICES=os.environ.get("GQ_CARD", "2"))
 os.execvp(cmd[0], cmd)
 """)
         cls.tool("cargo", """
@@ -1297,9 +1350,23 @@ for v in ([0.02364, 0.04, 0, 0, 0.1, 0], [0.02, 0.04, 0, 0, 0.2311, 0]): print(j
         r = self.call("quick", "--binary", self.program("broken", rest_4mm={"mode": "stop"}, splash_4mm={"torque": 0.3}), "--out", out)
         self.assertEqual(r.returncode, 1, r.stderr)
         q = {c["case"]: c["word"] for c in json.loads((out / "result.json").read_text())["cases"]}
-        self.assertEqual(q, {"rest_4mm": "stopped", "ring_2mm": "passes", "splash_4mm": "fails, new", "mixed_2mm": "cannot be told", "wall_read": "fails, known"})
+        self.assertEqual(q, {"rest_4mm": "stopped", "ring_2mm": "passes", "splash_4mm": "fails, new", "mixed_2mm": "passes", "wall_read": "fails, known"})
         self.assertFalse((out / "accepted_candidate.json").exists())
+        self.assertIn(f"Last accepted: `{run.accepted_record()['revision']}`", r.stdout)
+
+    def test_without_an_accepted_record(self):
+        out, p = self.out(), self.script.parent / "accepted.json"
+        keep = p.read_bytes()
+        p.unlink()
+        try:
+            r = self.call("quick", "--binary", self.good, "--out", out)
+        finally:
+            p.write_bytes(keep)
+        self.assertEqual(r.returncode, 1, r.stderr)
         self.assertIn("There is no accepted record yet", r.stdout)
+        q = {c["case"]: c["word"] for c in json.loads((out / "result.json").read_text())["cases"]}
+        self.assertEqual(q, {"rest_4mm": "passes", "ring_2mm": "passes", "splash_4mm": "passes", "mixed_2mm": "cannot be told", "wall_read": "fails, known"})
+        self.assertEqual(json.loads((out / "accepted_candidate.json").read_text())["revision"], self.rev)
 
     def test_ending_the_command_ends_the_program(self):
         out, mark = self.out(), self.tmp / "pid"
@@ -1399,11 +1466,11 @@ for v in ([0.02364, 0.04, 0, 0, 0.1, 0], [0.02, 0.04, 0, 0, 0.2311, 0]): print(j
         r = self.call("check", "--group", "full", "--binary", self.good, lease=False)
         self.assertEqual(r.returncode, 0, r.stderr)
         r = self.call("full", "--binary", self.good, "--out", out)
-        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)                               # 1: no accepted record for the mixed torque, one draw of the dam break
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)                               # 1: one draw of the dam break
         q = json.loads((out / "result.json").read_text())
         words = {c["case"]: c["word"] for c in q["cases"]}
         self.assertEqual((q["set"], len(words)), ("full", 17))
-        self.assertEqual({n: w for n, w in words.items() if w != "passes"}, {"mixed_2mm": "cannot be told", "dam_5mm": "cannot be told", "drain_n10": "fails, known", "wall_read": "fails, known"})
+        self.assertEqual({n: w for n, w in words.items() if w != "passes"}, {"dam_5mm": "cannot be told", "drain_n10": "fails, known", "wall_read": "fails, known"})
         table = (out / "table.md").read_text()
         self.assertTrue(table.startswith("# Small set, full set"))
         self.assertEqual(table.count("wall particles, older scheme, locked scheme not tested.**"), 2)
@@ -1438,11 +1505,11 @@ for v in ([0.02364, 0.04, 0, 0, 0.1, 0], [0.02, 0.04, 0, 0, 0.2311, 0]): print(j
         """Everything the coordinator starts, with stand-ins: one lease on a card, all tables, the program against itself."""
         out = self.out()
         r = self.call(out, self.good, tool=["bash", str(self.queue)], lease=False)
-        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)                               # 1: the mixed torque has no accepted record yet
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual((self.tmp / "gq.log").read_text().count("gpu.a2000"), 1)
         result = lambda n: json.loads((out / n / "result.json").read_text())
         for n in ("quick1", "quick2"):
-            self.assertEqual({c["case"]: c["word"] for c in result(n)["cases"]}, {"rest_4mm": "passes", "ring_2mm": "passes", "splash_4mm": "passes", "mixed_2mm": "cannot be told", "wall_read": "fails, known"})
+            self.assertEqual({c["case"]: c["word"] for c in result(n)["cases"]}, {"rest_4mm": "passes", "ring_2mm": "passes", "splash_4mm": "passes", "mixed_2mm": "passes", "wall_read": "fails, known"})
             self.assertTrue((out / n / "splash_4mm/slices.png").exists())
             self.assertEqual(len(list((out / n / "splash_4mm/watch").glob("state_*.bin"))), 30)          # every saved state was kept in time
             self.assertEqual(len(list((out / n / "splash_4mm/states").glob("*.bin"))), 1)
@@ -1455,6 +1522,74 @@ for v in ([0.02364, 0.04, 0, 0, 0.1, 0], [0.02, 0.04, 0, 0, 0.2311, 0]): print(j
         self.assertEqual((r.returncode, "nothing is written over" in r.stdout), (2, True))
         r = self.call(self.out(), self.good, tool=["bash", str(self.queue)], lease=False, NO_LEASE="1")
         self.assertEqual(r.returncode, 7, r.stdout)
+
+    def test_launcher_of_the_drift_draws(self):
+        """Eight splash runs from shuffled states on a card that others use too, judged with the two runs of an earlier drift: one lease of 1 GB, ten values."""
+        program = self.tool("program_draws", f"""
+import os, pathlib, test_small_set as t
+a = sys.argv[1:]
+start = pathlib.Path(dict(zip(a, a[1:])).get("--resume", "none")).stem
+k = int(start[5:]) if start.startswith("seed_") else 0
+q = dict(torque=0.145 + (0.003 if k % 2 else -0.003) * (k > 0))
+if k and os.environ.get("DRAW_STOPS") == str(k): q["mode"] = "stop"
+if k and os.environ.get("DRAW_SHORT") == str(k): q["steps"] = 10999
+sys.exit(t.program(a, dict(live=True, revision={self.rev!r}, splash_4mm=q)))
+""")
+        first, launcher = self.out(), self.script.parent / "queue_drift_draws.sh"
+        first.mkdir()
+        self.assertEqual(self.call("quick", "--binary", program, "--out", first / "quick1").returncode, 0)
+        self.assertEqual(self.call("drift", "--quick", first / "quick1", "--binary", program, "--out", first / "drift").returncode, 0)
+        files = lambda: {p: p.stat().st_mtime_ns for p in first.rglob("*")}
+        before, log = files(), self.tmp / "gq.log"
+        log.touch()
+        start = lambda *a, **env: self.call(*a, tool=["bash", str(launcher)], lease=False, SMI_BUSY="4711", **env)
+        answer = lambda out: json.loads((out / "result.json").read_text())
+
+        out = self.out()
+        r = start("--dry-run", out, first / "drift")
+        self.assertEqual((r.returncode, out.exists()), (0, False), r.stderr)
+        self.assertEqual((r.stdout.count("gq run -c gpu.a2000:1GB -e 60m"), r.stdout.count("timeout -k 60 100m"), r.stdout.count("record.json")), (1, 1, 8), r.stdout)
+        for k in range(1, 9):
+            self.assertIn(f"--shuffle {k}\n", r.stdout)
+            self.assertIn(f"--resume {out}/start/seed_{k}.bin", r.stdout)
+
+        asked = len(log.read_text().splitlines())
+        r = start(out, first / "drift", GQ_CARD="4")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(["gpu.a2000:1GB" in x for x in log.read_text().splitlines()[asked:]], [True])
+        q = answer(out)
+        self.assertEqual((q["told"], len(q["runs"]), {x["status"] for x in q["runs"]}), (True, 10, {"done"}))
+        self.assertEqual([x["values"]["torque_nm"] for x in q["runs"]], [0.145, 0.145, *[0.148, 0.142] * 4])
+        self.assertAlmostEqual(q["figures"]["torque_nm"]["s"], math.sqrt(8 * 0.003**2 / 9) / 0.145, 9)
+        self.assertEqual({k: v["tolerance"] for k, v in q["figures"].items()}, {"torque_nm": 0.085, "put_back_pct": 0.1})   # 3 sqrt(2) 1.95 % = 8.3 %
+        self.assertEqual(len(set(q["start_states_sha256"].values())), 8)
+        self.assertIn("within 8.5 %", (out / "table.md").read_text())
+        self.assertEqual(files(), before)                                                     # the earlier run is only read
+        self.assertEqual((start(out, first / "drift").returncode, answer(out)), (2, q))       # never over an earlier result
+
+        for k, env, why in ((3, {"DRAW_STOPS": "3"}, "stopped"), (8, {"DRAW_SHORT": "8"}, "10999 of 11000 steps")):
+            out = self.out()
+            r = start(out, first / "drift", **env)
+            q = answer(out)
+            self.assertEqual((r.returncode, q["told"], q["figures"], [x["run"] for x in q["runs"] if x["status"] != "done"]), (1, False, {}, [f"shuffled, seed {k}"]), r.stdout)
+            self.assertIn("cannot be told", r.stdout)
+            self.assertIn(why, r.stdout)
+        shutil.rmtree(out / "draws/seed_5")
+        r = self.call("judge", out, tool=[sys.executable, str(launcher.with_name("drift_draws.py"))], lease=False)
+        self.assertEqual((r.returncode, "shuffled, seed 5: missing" in r.stdout), (1, True), r.stdout + r.stderr)
+
+        for code, env, why in ((7, {"NO_LEASE": "1"}, "no gq lease"), (7, {"GQ_CARD": "3"}, "only GPU 2 or 4"), (7, {"GQ_CARD": "2,4"}, "only GPU 2 or 4"), (7, {"SMI_NAME": "NVIDIA GeForce RTX 3090"}, "not an NVIDIA RTX A2000")):
+            out = self.out()
+            r = start(out, first / "drift", **env)
+            self.assertEqual((r.returncode, why in (out / "card.log").read_text(), (out / "draws").exists()), (code, True, False), r.stdout + r.stderr)
+        for path, why in (("drift/program_binary", "is not the program"), ("drift/cases/splash_4mm.json", "is not the case"), ("drift/splash_4mm_cell_order.bin", "start state")):
+            p = first / path
+            keep = p.read_bytes()
+            p.write_bytes(keep + b" ")
+            out = self.out()
+            r = start(out, first / "drift")
+            p.write_bytes(keep)
+            self.assertEqual((r.returncode, why in r.stderr, out.exists()), (4, True, False), r.stderr)
 
 
 @unittest.skipUnless(DATA.is_dir(), f"the data folder {DATA} is absent: the judges are not compared with the recorded figures")
