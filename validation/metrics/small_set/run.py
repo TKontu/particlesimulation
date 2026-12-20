@@ -519,8 +519,15 @@ def tolerance(rule, a, b):
     return {"old": a, "new": b, "change": change, "rule": rule, "inside": change <= v}
 
 
+def gpu_seconds(v):
+    """Sum of the GPU stages of a run; None if the record has none or one without a time."""
+    t = [q["seconds"] for q in v["stages"].values() if q["gpu"]]
+    return sum(t) if t and None not in t else None
+
+
 def judge_speed_case(s, name, d):
-    """Two pairs B/A of one case."""
+    """Two pairs B/A of one case. The speed of a case under speed_rule.not_judged is reported: noise alone does not make it "cannot be told"."""
+    unjudged, noise = name in s["speed_rule"]["not_judged"], []
     legs = {n: read_leg(s, name, d / n) for n in ("A1", "B1", "A2", "B2")}
     why = [f"{n}: {p}" for n, q in legs.items() if (p := speed_problem(s, q))]
     out = {"case": name, "legs": {n: {k: q.get(k) for k in ("status", "why", "speed", "clock", "revision", "pci")} for n, q in legs.items()}}
@@ -536,13 +543,14 @@ def judge_speed_case(s, name, d):
         out["repeats_differ_by"] = repeat
         for q, r in repeat.items():
             if r > s["noise_limit"]:
-                why.append(f"the two runs of {q} differ by {100 * r:.1f} %, the limit is {100 * s['noise_limit']:g} %")
+                (noise if unjudged else why).append(f"the two runs of {q} differ by {100 * r:.1f} %, the limit is {100 * s['noise_limit']:g} %")
         pairs = []
         for k in "12":
             a, b = legs["A" + k], legs["B" + k]
             r = v["B" + k] / v["A" + k]
             c = b["clock"]["mhz"] / a["clock"]["mhz"] if a["clock"] and b["clock"] else None
-            pairs.append({"pair": f"B{k}/A{k}", "ratio": r, "clock_ratio": c, "ratio_over_clock": r / c if c else None})
+            old, new = gpu_seconds(a["speed"]), gpu_seconds(b["speed"])                      # old over new: above 1 is faster, as for the ratio
+            pairs.append({"pair": f"B{k}/A{k}", "ratio": r, "clock_ratio": c, "ratio_over_clock": r / c if c else None, "gpu_stages_ratio": old / new if old and new else None})
         out["pairs"] = pairs
         out["ratio"] = sum(p["ratio"] for p in pairs) / 2
         out["psps"] = {q: (v[q + "1"] + v[q + "2"]) / 2 for q in "AB"}
@@ -561,14 +569,16 @@ def judge_speed_case(s, name, d):
         out["checks"] = {k: {"old": values["A1"].get(k), "new": values["B1"].get(k), "limit": q["limit"], "word": word(q["limit"], values["B1"].get(k), values["A1"].get(k), known_failure(s, name, k))}
                          for k, q in c["checks"].items()}
         out["tolerance"] = {k: tolerance(rule, values["A1"].get(k), values["B1"].get(k)) for k, rule in s["parity"]["tolerance"].get(name, {}).items()}
+    if unjudged and out["word"] == "told":
+        out["word"], out["why"] = "not judged", [*noise, *out["why"]]
     return out
 
 
 def speed_verdict(s, cases, same_program):
-    """The speed rule of M1-115, or for one program against itself the test of the measurement."""
-    told = [c for c in cases if c["word"] == "told"]
-    if len(told) < len(cases) or not cases:
-        return "cannot be told", [f"{c['case']}: {'; '.join(c['why'])}" for c in cases if c["word"] != "told"]
+    """The speed rule of M1-115, or for one program against itself the test of the measurement. Cases that are not judged need whole runs, and no more."""
+    told, open_ = [c for c in cases if c["word"] == "told"], [c for c in cases if c["word"] not in ("told", "not judged")]
+    if open_ or not told:
+        return "cannot be told", [f"{c['case']}: {'; '.join(c['why'])}" for c in open_]
     if same_program:
         off = [f"{c['case']}: ratio {c['ratio']:.3f}" for c in told if abs(c["ratio"] - 1) > s["noise_limit"]]
         return ("the measurement fails its own test" if off else "the measurement passes its own test"), off
@@ -670,6 +680,14 @@ def slices(d):
     return str(png) if r.returncode == 0 and png.exists() else f"failed: {r.stderr.strip()[-300:]}"
 
 
+def ratio_text(c):
+    if c["word"] == "cannot be told":
+        return "**cannot be told**: " + "; ".join(c["why"])
+    if c["word"] == "told":
+        return f"{c['ratio']:.3f}"
+    return f"{c['ratio']:.3f}, GPU stages alone {' / '.join('-' if p['gpu_stages_ratio'] is None else format(p['gpu_stages_ratio'], '.3f') for p in c['pairs'])}, **not judged**" + (f" ({'; '.join(c['why'])})" if c["why"] else "")
+
+
 def judge_speed(s, out, meta, log):
     cases = [judge_speed_case(s, n, out / n) for n in names(s, "speed")]
     same_program = meta["sha256"]["binary"] == meta["sha256"]["against"]
@@ -684,7 +702,7 @@ def judge_speed(s, out, meta, log):
     good = verdict.startswith("the measurement passes" if same_program else "kept") and (not same_program or all(v == "identical" for v in exact.values()))
     rows = [[f"`{c['case']}`", million((c.get("psps") or {}).get("A")), million((c.get("psps") or {}).get("B")), *([f"{p['ratio']:.3f}" for p in c["pairs"]] if "pairs" in c else ["-", "-"]),
              *(["-"] if "pairs" not in c else [" / ".join("-" if p["ratio_over_clock"] is None else f"{p['ratio_over_clock']:.3f}" for p in c["pairs"])]),
-             *([f"{show(c['memory_mib']['A'])} / {show(c['memory_mib']['B'])}"] if "memory_mib" in c else ["-"]), f"{c['ratio']:.3f}" if c["word"] == "told" else "**cannot be told**: " + "; ".join(c["why"])] for c in cases]
+             *([f"{show(c['memory_mib']['A'])} / {show(c['memory_mib']['B'])}"] if "memory_mib" in c else ["-"]), ratio_text(c)] for c in cases]
     parity = [[f"`{c['case']}`", *([same_text(c["same"][p]) for p in ("A1-A2", "B1-B2", "A1-B1")] if "same" in c else ["-"] * 3)] for c in cases]
     tols = [[f"`{c['case']}`", k, show(q["old"]), show(q["new"]), show(q.get("change")), limit_text(q["rule"]), {True: "inside", False: "**outside**", None: "cannot be told"}[q["inside"]]] for c in cases for k, q in c.get("tolerance", {}).items()]
     tols += [[f"`{c['case']}`", k, show(q["old"]), show(q["new"]), "-", limit_text(q["limit"]), "only in the quick subset" if q["new"] is None else q["word"]] for c in cases for k, q in c.get("checks", {}).items()]
@@ -694,6 +712,7 @@ def judge_speed(s, out, meta, log):
             "## Parity\n", f"Byte for byte (records without times, memory, paths and revision; CSVs whole): {', '.join(f'`{k}` {v}' for k, v in exact.items())}. Within tolerance: **{tol}**.\n",
             table(["case", "A1 and A2", "B1 and B2", "A1 and B1"], parity, 4), table(["case", "figure", "old", "new", "change", "rule", "word"], tols, 2),
             "## Stages of B1\n", stage_table([(f"`{c['case']}`", c["legs"]["B1"]["speed"]) for c in cases])]
+    text += [f"- The speed of `{n}` is not judged: {why}. GPU stages alone: their sum in A over that in B, for B1/A1 and B2/A2.\n" for n, why in s["speed_rule"]["not_judged"].items() if n in by]
     return result, "\n".join(text), good
 
 

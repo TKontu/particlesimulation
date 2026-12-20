@@ -1,11 +1,12 @@
 # Small test cases: details per case
 
-LLM-built (R26/A54, item M1-118), not expert-reviewed. **No case of this set has run.** The summary is [PROPOSAL.md](PROPOSAL.md); what is built, and the commands: [README.md](README.md).
+LLM-built (R26/A54, item M1-118), not expert-reviewed. **What has run:** the quick subset and `fresh_2mm`, on 2026-12-20. No other case of the set has run. The summary is [PROPOSAL.md](PROPOSAL.md); what is built, and the commands: [README.md](README.md).
 
 ## How to read it
 
 - **Recorded:** a figure followed by a name in square brackets comes from a committed record. Source and path are in [costs.json](costs.json); [check_costs.py](check_costs.py) reads them again.
 - **Estimated:** also named, but calculated. The formula is in `costs.json`.
+- **First run:** from the first run of the set (2026-12-20, program `152f13d`, one RTX A2000). The values stand in [accepted.json](accepted.json); the raw output lies outside git ([README](README.md#first-run)). Times there include the start-up.
 - **Proposed:** limits, sizes and cases marked so. They are LLM-built choices, made before any run of the set. They change only with a written reason, never after seeing a result.
 - **Locked scheme:** the options in [SCHEME.json](../../runs/M1-035/SCHEME.json). "Never run" means never run with exactly these options.
 - **Device:** one RTX A2000 12 GB. No recorded run logged the card's clock, so no recorded time is a strict speed baseline (see [times](#which-recorded-times-can-be-used)).
@@ -33,7 +34,8 @@ The ring case differs from the locked scheme in three options, kept from its ear
 - **Setup:** closed box of the splash case at 4 mm, nothing turning (one small cylinder at rest above the oil, because a scene needs a body), 0.05 s. Case: `still_4mm` of [M1-108](../../runs/M1-108/make_cases.py), with the locked options.
 - **Reference:** analytic. Hydrostatic pressure, speed zero.
 - **Limits:** pressure scatter in the sump over 10-50 ms below 100 Pa, and no use of the wall guard at the housing ([M1-108 rules](../../runs/M1-108/RULES.md)).
-- **Today:** never run with the locked scheme. The nearest run (reset every 20 steps at 0.10, other shift option) gave 47.05 Pa [still_scatter] and 0 uses [still_guard].
+- **First run:** 69.26 Pa and 0 uses: passes. 48 and 50 s.
+- **Before:** the nearest run (reset every 20 steps at 0.10, other shift option) gave 47.05 Pa [still_scatter] and 0 uses [still_guard].
 - **Cost:** recorded 43.0 s [still_time], 162 MiB [still_mem], for that nearest run, extra output included.
 
 ### 2. `ring_2mm`: drag at a turning wall
@@ -42,7 +44,8 @@ The ring case differs from the locked scheme in three options, kept from its ear
 - **Setup:** closed ring, inner cylinder 80.5 mm turning at 1000 rpm, gap 16 mm, 2 mm spacing, 26 688 [ring_slots] particles, 4 049 [ring_steps] steps, 0.028 s.
 - **Reference:** analytic. Exact start-up solution. D is the impulse from the cylinder on the oil in the first 14 ms over the exact one. Finer rings came closer to 1 ([M1-056](../../runs/M1-056/NOTES.md)).
 - **Limit:** D from 0.75 to 1.25 ([M1-056 rules](../../runs/M1-056/RULES.md)); deepest oil in a wall at most 0.5 spacings.
-- **Today:** D = 0.9075 [ring_drag], guard 0 uses [ring_guard] ([M1-109](../../runs/M1-109/summary.json)): passes.
+- **Today:** D = 0.9075 [ring_drag], guard 0 uses [ring_guard] ([M1-109](../../runs/M1-109/summary.json)): passes. First run: the same D; 31 to 37 s in six runs.
+- **Its speed is reported, not judged** (planner decision after the first run). The case reads the wall guard back on every step, so its wall time measures the host too: one program against itself differed by 4.5 and 7.9 % between repeats. It stays a case of accuracy and exact parity.
 - **Cost:** recorded 30.5 s [ring_time]. In an older record 69.4 % [ring_integration] of the time sat in one stage, "integration", which also holds shift, map sums and guard.
 
 ### 3. `splash_4mm`: turning disk in a bath
@@ -52,6 +55,10 @@ The ring case differs from the locked scheme in three options, kept from its ear
 - **Reference:** our own run. **It shows change, not truth.** Convergence with the spacing was never shown.
 - **Limits** ([M1-109 rules](../../runs/M1-109/RULES.md)): sump scatter below 124 Pa, no runaway particle, torque 0.10 to 0.20 N m, late bath spread below 0.5 %, liquid ever put back by the guard below 0.161 %. Also: the particle ledger closes on every step.
 - **Today:** 65.34 Pa [splash_scatter], torque 0.1447 N m [splash_torque], spread 0.0049 % [splash_spread], put back 0.0843 % [splash_guard]: passes.
+- **First run:** scatter 93.19 Pa; torque, put-back share and (rounded) spread as above: passes. 128 to 137 s in six runs.
+- **Rounding alone moves the torque.** With the particles in cell order in memory it read 0.1413 N m, 2.35 % less, against a parity tolerance of 2 %. One draw.
+- **Parity tolerance, rule fixed by the planner before any further draw:** s is the sample standard deviation over ten runs that differ only in the order in memory (the two that exist, eight more). Tolerance = 3 x sqrt(2) x s, because a comparison is the difference of two such runs; rounded up to the next 0.5 % (torque, relative) or 0.05 points (put-back share), never below 2 % and 0.1 points. Above 10 % the torque cannot serve as a parity figure.
+- **What a wider tolerance can no longer see:** a change of the splash torque smaller than itself, whatever its cause. The ring's drag, the torque of `mixed_2mm` and the limits above still watch for one. The eight runs have not been made ([README](README.md#rounding-drift)).
 - **Cost:** recorded 126.9 s [splash_time], 194 MiB [splash_mem], extra output included.
 
 ### 4. `mixed_2mm`: oil that has mixed for long
@@ -60,7 +67,8 @@ The ring case differs from the locked scheme in three options, kept from its ear
 - **Setup:** go on from the 3.0 s state of `base_2mm` for 400 steps. 344 068 [base2_slots] particles at the start of that run.
 - **Reference:** our own run. The flow at the window was 50.8 mL/s [base3_flow] at 3 mm and 113.4 mL/s [base2_flow] at 2 mm, and neither run was steady, so it is **not converged**. The case checks speed and change only.
 - **Limits:** ledger closes on every step, no runaway beyond the one already in the state, torque mean over the 400 steps within 2 % of the accepted program (proposed, taken from M1-115).
-- **Today:** this window was run as part of the long run at 3.54 steps/s [mixed_rate]. As a test case: never run.
+- **Before:** this window was run as part of the long run at 3.54 steps/s [mixed_rate].
+- **First run:** ledger closes, the one runaway of the start state, torque 0.11936 N m (now the accepted value), the same in cell order. 1.23 million fluid-particle-steps per second; 124 to 136 s in six runs.
 - **Cost:** estimated 113 s [mixed_time] for the steps, plus 10 s [startup_s] of start-up. Memory recorded: 1 218 MiB [base2_mem], of which wall maps 956 MB [base2_map].
 
 ### 5. `wall_read`: wall map at edges and corners (no GPU)
@@ -234,7 +242,8 @@ Calculated figures of this section: [film_theory.py](film_theory.py).
 ### 18. `fresh_2mm`: speed at the start
 
 - **Setup:** first 1000 steps of `base_2mm`. Speed only, partner of case 4: same size, memory still in order.
-- **Today:** recorded 11.0 steps/s [fresh_rate] in the first 0.075 s; 264 us [fresh_us] per step and 1000 particles against 783 us [mixed_us] over 2.25-3.0 s, so a step takes 3.0 [slow_2mm] times as long. At 3 mm: 241 us [fresh3_us] and 481 us [mixed3_us], 2.0 [slow_3mm] times.
+- **First run:** 3.71 million fluid-particle-steps per second; 104 to 113 s in four runs.
+- **Before:** recorded 11.0 steps/s [fresh_rate] in the first 0.075 s; 264 us [fresh_us] per step and 1000 particles against 783 us [mixed_us] over 2.25-3.0 s, so a step takes 3.0 [slow_2mm] times as long. At 3 mm: 241 us [fresh3_us] and 481 us [mixed3_us], 2.0 [slow_3mm] times.
 - **Cost:** estimated 91 s [fresh_time].
 
 ## Which recorded times can be used
