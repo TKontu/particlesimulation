@@ -252,7 +252,7 @@ pub fn run(gpu: &Gpu, case: &CouetteCase, film: &FilmCase, mem_free_at_start: us
     let (rho0, dp, length, n) = (case.density_kg_m3, case.spacing_m, geo.length_z_m, geo.fluid.len());
     let flow = FilmFlow::of(case, film);
     let body = case.body();
-    let maps = crate::wall_map::build_maps(&case.wall_shapes(), dp, d.h_m)?;
+    let maps = crate::wall_map::build_maps_for(&case.wall_shapes(), dp, d.h_m, case.wcsph.viscosity_form)?;
     let mut solver = Solver::from_particles_with_maps(gpu, &geo.fluid, &vec![rho0; n], &geo.walls, &geo.wall, geo.domain, length, &[body], rho0, d, case.wcsph.clone(), maps)?;
     solver.gravity = [0.0, -flow.gravity_m_s2, 0.0];
     solver.set_velocities(gpu, &geo.velocity)?;
@@ -353,6 +353,7 @@ pub fn run(gpu: &Gpu, case: &CouetteCase, film: &FilmCase, mem_free_at_start: us
         "film": block,
         "acceptance": { "torque_relative_error": error, "torque_tolerance": case.torque_tolerance, "torque_ok": torque_ok, "thrown_off": thrown_off, "lost": lost, "pass": torque_ok && lost == 0 },
     });
+    crate::wcsph::name_viscosity(&mut rec, &case.wcsph);
     if let Some(g) = solver.wall_map_guard_report(gpu)? { rec["wall_map_guard"] = g; }
     if let Some(m) = solver.wall_map_report() { rec["wall_model"] = m["model"].clone(); rec["wall_map"] = m; rec["wall_map"]["deepest_oil_in_a_wall_spacings"] = json!(watch.deepest / dp); }
     Ok(rec)

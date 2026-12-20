@@ -627,7 +627,7 @@ pub fn build_solver(gpu: &Gpu, case: &SceneCase) -> Result<(Solver, LatticeState
         if case.wcsph.wall_no_penetration || case.wcsph.wall_velocity == WallVelocity::Extrapolated || case.wcsph.scheme_profile.is_some() { depths = d; }
     }
     let wg = WallGeometry { groups: st.groups.clone(), normals, depths };
-    let maps = if case.wcsph.exact_wall_map { crate::wall_map::build_maps(&case.wall_shapes()?, case.spacing_m, d.h_m)? } else { Vec::new() };
+    let maps = if case.wcsph.exact_wall_map { crate::wall_map::build_maps_for(&case.wall_shapes()?, case.spacing_m, d.h_m, case.wcsph.viscosity_form)? } else { Vec::new() };
     let mut solver = Solver::from_particles_with_maps(gpu, &st.fluid, &rho_init, &st.walls, &wg, st.domain, 0.0, &case.motions(), rho0, d, case.wcsph.clone(), maps)?;
     solver.gravity = [0.0, -g, 0.0];
     if let Some(c) = &case.circulation {

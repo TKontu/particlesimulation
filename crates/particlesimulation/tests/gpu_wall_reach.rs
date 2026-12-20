@@ -6,8 +6,8 @@
 use particlesimulation::case::CaseFile;
 use particlesimulation::kinematics::RotatingBody;
 use particlesimulation::neighbours::Domain;
-use particlesimulation::wall_map::{build_maps, WallShape};
-use particlesimulation::wcsph::{BodyLoads, Derived, Precision, Solver, WallGeometry, WallLoad, WcsphParams};
+use particlesimulation::wall_map::{build_maps_for, WallShape, CENTRAL_FIELDS, FIELDS};
+use particlesimulation::wcsph::{BodyLoads, Derived, Precision, Solver, ViscosityForm, WallGeometry, WallLoad, WcsphParams};
 use particlesimulation::Gpu;
 use serde_json::Value;
 
@@ -73,15 +73,21 @@ fn march(gpu: &Gpu, name: &str, mut off: Solver, mut on: Solver, steps: u64) -> 
 #[test]
 fn gpu_reach_test_changes_nothing_in_a_ring() {
     let gpu = Gpu::new(0).unwrap();
-    let ring = |on: bool| {
-        // wall_velocity and viscosity_form: the wall map refuses those of the case file.
-        let own = serde_json::json!({"wall_velocity": "mirror", "viscosity_form": "morris"});
+    let ring = |on: bool, form: &str| {
+        // wall_velocity: the wall map refuses that of the case file.
+        let own = serde_json::json!({"wall_velocity": "mirror", "viscosity_form": form});
         let CaseFile::Couette(c) = case(include_str!("../../../cases/couette/couette.json"), Some("couette"), own, on) else { panic!("couette") };
         let (g, d) = (c.geometry().unwrap(), c.derive().unwrap());
-        let maps = build_maps(&c.wall_shapes(), c.spacing_m, d.h_m).unwrap();
+        let maps = build_maps_for(&c.wall_shapes(), c.spacing_m, d.h_m, c.wcsph.viscosity_form).unwrap();
         Solver::from_particles_with_maps(&gpu, &g.fluid, &vec![c.density_kg_m3; g.fluid.len()], &g.walls, &g.wall, g.domain, g.length_z_m, &[c.body()], c.density_kg_m3, d, c.wcsph.clone(), maps).unwrap()
     };
-    march(&gpu, "ring", ring(false), ring(true), 400);
+    march(&gpu, "ring", ring(false, "morris"), ring(true, "morris"), 400);
+    // M1-118: the same with the central viscosity form, whose kernel reads a second table; the record names it.
+    let (off, on) = (ring(false, "monaghan_central"), ring(true, "monaghan_central"));
+    let r = on.wall_map_report().unwrap();
+    assert!(ring(false, "morris").wall_map_report().unwrap().get("central_viscosity").is_none(), "a record of the locked form is as before");
+    assert_eq!((r["central_viscosity"]["viscosity_form"].as_str(), r["central_viscosity"]["bytes"].as_u64().unwrap() * FIELDS as u64), (Some("monaghan_central"), r["bytes"].as_u64().unwrap() * CENTRAL_FIELDS as u64));
+    march(&gpu, "ring, central viscosity form", off, on, 400);
 }
 
 #[test]
@@ -130,17 +136,17 @@ fn gpu_reach_test_changes_nothing_at_tilted_bodies() {
     let h = 1.5 * DP;
     let d = Derived { h_m: h, support_m: 2.0 * h, c0_m_s: 60.0, particle_mass_kg: 885.0 * DP.powi(3), wall_volume_m3: DP.powi(3), dt_s: 5e-6, dt_acoustic_s: 5e-6, dt_viscous_s: f64::INFINITY,
         dt_body_force_s: 1.0, steps: 1000, depth_m: 0.1, pressure_scale_pa: 1000.0, residual_velocity_threshold_m_s: 0.0 };
-    for precision in [Precision::F32, Precision::F64] {
+    for (precision, form) in [(Precision::F32, ViscosityForm::Morris), (Precision::F64, ViscosityForm::Morris), (Precision::F32, ViscosityForm::MonaghanCentral), (Precision::F64, ViscosityForm::MonaghanCentral)] {
         let solver = |on: bool| {
             let mut w: WcsphParams = serde_json::from_str(include_str!("../../../validation/runs/M1-035/SCHEME.json")).unwrap();
-            w = WcsphParams { precision, wall_map_reach_test: on, viscosity_pa_s: 0.1, damping_time_s: 0.0, hydrostatic_init: false, speed_guard_fraction: 0.3, max_neighbours: 256, ..w };
+            w = WcsphParams { precision, viscosity_form: form, viscous_cfl: 0.05, wall_map_reach_test: on, viscosity_pa_s: 0.1, damping_time_s: 0.0, hydrostatic_init: false, speed_guard_fraction: 0.3, max_neighbours: 256, ..w };
             let none = WallGeometry { groups: vec![], normals: vec![], depths: vec![] };
-            let mut s = Solver::from_particles_with_maps(&gpu, &x, &vec![885.0; x.len()], &[], &none, Domain { min: [-0.02; 3], max: [0.14; 3] }, 0.0, &bodies, 885.0, d, w, build_maps(&shapes, DP, h).unwrap()).unwrap();
+            let mut s = Solver::from_particles_with_maps(&gpu, &x, &vec![885.0; x.len()], &[], &none, Domain { min: [-0.02; 3], max: [0.14; 3] }, 0.0, &bodies, 885.0, d, w, build_maps_for(&shapes, DP, h, form).unwrap()).unwrap();
             s.gravity = [0.0, -9.81, 0.0];
             s.set_velocities(&gpu, &v).unwrap();
             s
         };
-        let uses = march(&gpu, &format!("tilted bodies, {precision:?}"), solver(false), solver(true), 300);
+        let uses = march(&gpu, &format!("tilted bodies, {precision:?}, {form:?}"), solver(false), solver(true), 300);
         assert!(uses > 20, "the guard was used {uses} times: the case does not test it");
     }
 }

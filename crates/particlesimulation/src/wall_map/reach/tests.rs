@@ -3,7 +3,7 @@ use super::*;
 use crate::gear_sump::InvoluteGear;
 use crate::kinematics::RotatingBody;
 use crate::wall_map::{build_maps, guard, WallShape};
-use crate::wcsph::{validate_run_controls, WcsphParams};
+use crate::wcsph::{validate_run_controls, ViscosityForm, WcsphParams};
 
 const DP: f64 = 0.003;
 const H: f64 = 1.5 * DP;
@@ -25,7 +25,7 @@ fn shapes() -> Vec<(&'static str, WallShape)> {
 /// The maps of [`shapes`], computed once for all tests: in a debug build that takes most of the time.
 fn maps() -> &'static [(&'static str, WallMap)] {
     static MAPS: std::sync::OnceLock<Vec<(&'static str, WallMap)>> = std::sync::OnceLock::new();
-    MAPS.get_or_init(|| shapes().into_iter().map(|(name, s)| (name, WallMap::build(0, s, DP, H).unwrap())).collect())
+    MAPS.get_or_init(|| shapes().into_iter().map(|(name, s)| (name, WallMap::build_for(0, s, DP, H, ViscosityForm::MonaghanCentral).unwrap())).collect())
 }
 
 /// Even but irregular points in [0, 1)^3.
@@ -108,6 +108,25 @@ fn a_skipped_read_would_have_changed_nothing() {
         }
     }
     assert!(10 * all_skipped > all_idle, "{all_skipped} skipped of {all_idle} without effect");
+}
+
+/// The central viscosity form (M1-118) reads a second table, K. The test has no bit for it and needs none: the kernel of that form also ends on `!(w.l > 0)` before it
+/// reads K, and the trace of K is L. So where a read is skipped the kernel would not have read K, and there is none to read; where there is some, nothing is skipped.
+#[test]
+fn a_skipped_read_would_have_found_no_k() {
+    let (mut skipped, mut held) = (0, 0);
+    for (name, map) in maps() {
+        assert_eq!(map.central.len() * PER_NODE, map.data.len() * super::super::CENTRAL_FIELDS, "{name}: the map has the table");
+        let r = ReachMap::build(map);
+        for p in places(map, &r) {
+            let w = map.read(p);
+            let most = w.k.iter().fold(0.0f64, |m, v| m.max(v.abs())) * DP * DP;
+            if r.acts(map, p, FIELDS) { held += (most > 1e-3) as usize; continue; }
+            skipped += 1;
+            assert!(!(w.l > 0.0) && most < 1e-9, "{name}: skipped at {p:?} with L {} and K {:?}", w.l, w.k);
+        }
+    }
+    assert!(skipped > 10_000 && held > 10_000, "{skipped} skipped, {held} with friction");
 }
 
 /// A body that turns about a tilted axis away from its own middle: the place goes through the pose as in the kernels, and a particle within reach of the turned

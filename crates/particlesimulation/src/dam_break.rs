@@ -423,7 +423,7 @@ pub fn build_solver(gpu: &Gpu, case: &DamBreakCase) -> Result<(Solver, InitialSt
     // M1-080: the box without wall particles, endless along the slab axis.
     let maps = if case.wcsph.exact_wall_map {
         let space = crate::wall_map::WallShape::Outside { lo: [0.0, 0.0, f64::NEG_INFINITY], hi: [plan(case.tank_size_m[0]), plan(case.tank_size_m[1]), f64::INFINITY] };
-        crate::wall_map::build_maps(&[(0, space)], case.spacing_m, d.h_m)?
+        crate::wall_map::build_maps_for(&[(0, space)], case.spacing_m, d.h_m, case.wcsph.viscosity_form)?
     } else { Vec::new() };
     let mut solver = Solver::from_particles_with_maps(gpu, &st.fluid, &rho_init, &st.walls, &wg, st.domain, st.period_z_m, &[], rho0, d, case.wcsph.clone(), maps)?;
     solver.gravity = [0.0, -g, 0.0];

@@ -82,7 +82,7 @@ mod gpu {
     fn no_walls() -> WallGeometry { WallGeometry { groups: vec![], normals: vec![], depths: vec![] } }
 
     fn solver(gpu: &Gpu, oil: &Oil3, prm: &WcsphParams) -> Solver {
-        let maps = build_maps(&shapes(), DP, H).unwrap();
+        let maps = build_maps_for(&shapes(), DP, H, prm.viscosity_form).unwrap();
         let mut s = Solver::from_particles_with_maps(gpu, &oil.x, &oil.rho, &[], &no_walls(), Domain { min: [-0.02; 3], max: [0.12; 3] }, 0.0, &bodies(), RHO0, derived(1e-6), prm.clone(), maps).unwrap();
         s.gravity = GRAVITY;
         s.set_velocities(gpu, &oil.v).unwrap();
@@ -99,11 +99,14 @@ mod gpu {
             let w = m.read(p);
             let g = std::array::from_fn(|k| (0..3).map(|j| r[k][j] * w.g[j]).sum());
             // R T R^T, column by column.
-            let col = |j: usize| -> [f64; 3] { let c = times(&w.t, r[j]); std::array::from_fn(|k| (0..3).map(|i| r[k][i] * c[i]).sum()) };
-            let c = [col(0), col(1), col(2)];
-            let t = [c[0][0], c[1][0], c[2][0], c[1][1], c[2][1], c[2][2]];
+            let turned = |t: &[f64; 6]| {
+                let col = |j: usize| -> [f64; 3] { let c = times(t, r[j]); std::array::from_fn(|k| (0..3).map(|i| r[k][i] * c[i]).sum()) };
+                let c = [col(0), col(1), col(2)];
+                [c[0][0], c[1][0], c[2][0], c[1][1], c[2][1], c[2][2]]
+            };
+            let (t, k) = (turned(&w.t), turned(&w.k));
             let a = b.map_or([0.0; 3], |b| b.point_acceleration(x, T));
-            (m.group, WallSample { g, t, ..w }, WallMotion { v: b.map_or([0.0; 3], |b| b.point_velocity(x, T)), omega: b.map_or([0.0; 3], |b| b.angular_velocity(T)), pull: std::array::from_fn(|k| GRAVITY[k] - a[k]) })
+            (m.group, WallSample { g, t, k, ..w }, WallMotion { v: b.map_or([0.0; 3], |b| b.point_velocity(x, T)), omega: b.map_or([0.0; 3], |b| b.angular_velocity(T)), pull: std::array::from_fn(|k| GRAVITY[k] - a[k]) })
         }).collect()
     }
 
@@ -116,14 +119,15 @@ mod gpu {
         let lim = WcsphParams { riemann_dissipation_limiter: true, ..on.clone() };
         vec![("plain", on.clone()), ("limiter", lim.clone()), ("half rate", WcsphParams { wall_density_prescribed_velocity: true, ..lim.clone() }),
              ("wall not in suction", WcsphParams { wall_pressure_non_negative: true, ..lim.clone() }), ("pressure floor", WcsphParams { tensile_pressure_floor_pa: Some(-500.0), ..lim.clone() }),
-             ("no suction if thin", WcsphParams { no_suction_below_kernel_sum: 0.3, ..lim.clone() })]
+             ("no suction if thin", WcsphParams { no_suction_below_kernel_sum: 0.3, ..lim.clone() }),
+             ("central viscosity", WcsphParams { viscosity_form: ViscosityForm::MonaghanCentral, viscous_cfl: MAX_CENTRAL_VISCOUS_CFL, viscosity_pa_s: 5.0, ..lim.clone() })] // so viscous that the friction counts beside the pressure
     }
 
     #[test]
     fn gpu_rates_and_loads_are_those_of_the_host() {
         let gpu = Gpu::new(0).unwrap();
         let oil = lonely();
-        let maps = build_maps(&shapes(), DP, H).unwrap();
+        let maps = build_maps_for(&shapes(), DP, H, ViscosityForm::MonaghanCentral).unwrap(); // the other numbers are the same with K and without it
         let n = oil.x.len();
         let touch: Vec<Vec<u32>> = oil.x.iter().map(|x| samples(&maps, *x).iter().filter(|w| w.1.l > 0.0).map(|w| w.0).collect()).collect();
         let count = |want: &[u32]| touch.iter().filter(|t| want.iter().all(|g| t.contains(g))).count();
@@ -146,7 +150,7 @@ mod gpu {
                     want.3 += thin as usize;
                     for (g, w, motion) in w {
                         let (push, fr, r) = wall_rates(&prm, RHO0, C0, 2.0 * H, &Oil { u: oil.v[i], rho: oil.rho[i], thin }, &w, &motion);
-                        let (f, m) = wall_load(oil.x[i], MASS, push, fr, &w);
+                        let (f, m) = wall_load(oil.x[i], MASS, push, fr, &w, prm.viscosity_form);
                         want.1[i] += r;
                         for k in 0..3 { want.0[i][k] += push[k] + fr[k]; want.2[g as usize][k] += f[k]; want.2[g as usize][k + 3] += m[k]; }
                     }

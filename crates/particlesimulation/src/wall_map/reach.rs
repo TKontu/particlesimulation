@@ -8,7 +8,7 @@
 //!
 //! | bit | not set means | kernels (kernels/wall_map.cu) that then end without writing |
 //! | --- | --- | --- |
-//! | [`FIELDS`] | L <= 0, S = 0 and G = 0 at all nodes | rates: they return on `!(w.l > 0)`. Surface sums: the same. Sums: S, G and S_lat (only computed with L > 0) are +0 or -0, and adding them to a sum that the host cleared to +0 changes no bit |
+//! | [`FIELDS`] | L <= 0, S = 0 and G = 0 at all nodes | rates: they return on `!(w.l > 0)`. Surface sums: the same. Sums: S, G and S_lat (only computed with L > 0) are +0 or -0, and adding them to a sum that the host cleared to +0 changes no bit. Rates of the central viscosity form (M1-118): they return on the same `!(w.l > 0)` before they read K, whose trace is L |
 //! | [`BEHIND`] | no node has d < 0 | guard: the first of its steps ends on `!(d < 0)`, the way is 0 and it returns |
 //! | [`SLOPE`] | d is the same number at all nodes | shift projection: the slope is rounding alone, below its limit of 1e-12 ([`FLAT_UP_TO`]), and it returns |
 //!

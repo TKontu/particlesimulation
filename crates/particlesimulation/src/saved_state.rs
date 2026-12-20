@@ -464,6 +464,20 @@ mod tests {
         std::fs::remove_dir_all(d).unwrap();
     }
 
+    /// M1-118: the viscosity form at the wall map is part of the case, in both directions; the state names it.
+    #[test]
+    fn a_state_goes_on_only_with_the_viscosity_form_it_was_made_with() {
+        use crate::wcsph::ViscosityForm::{MonaghanCentral, Morris};
+        let with = |form| { let mut c = case(); (c.wcsph.exact_wall_map, c.wcsph.viscous_cfl, c.wcsph.viscosity_form) = (true, 0.05, form); crate::wcsph::validate_run_controls(&c.wcsph).unwrap(); c };
+        for (saved, other, name) in [(with(Morris), with(MonaghanCentral), "morris"), (with(MonaghanCentral), with(Morris), "monaghan_central")] {
+            let s = SavedState { path: "s.bin".into(), header: header(&saved, "r"), host: vec![], arrays_at: 0 };
+            assert_eq!(s.header.case["wcsph"]["viscosity_form"], name);
+            s.check(&saved, true).unwrap();
+            let e = text(s.check(&other, true));
+            assert!(e.contains("another case") && e.ends_with("different: wcsph.viscosity_form"), "{e}");
+        }
+    }
+
     #[test]
     fn another_case_precision_revision_or_an_earlier_end_is_refused() {
         let c = case();
