@@ -171,8 +171,9 @@ Calculated figures of this section: [film_theory.py](film_theory.py).
 - **Setup (new case file, no code):** block 200 x 100 mm, 5 mm spacing, 10 layers, thrown level at 2 m/s in an empty tank of 1.0 x 0.8 m for 0.3 s; it never comes nearer than 100 mm to a wall. 8 000 particles, 8 800 steps. Uses `column_origin_m` and `initial_velocity_m_s` of `dam_break`, with `hydrostatic_init` off.
 - **Reference:** analytic, a parabola; the block keeps its shape.
 - **Limits (proposed):** centre of mass within 0.1 spacing of the parabola, no particle more than one spacing from its place in the block.
-- **Judged on the first of the ten layers:** the program writes the places of that one only. All layers start alike.
-- **Today:** never run.
+- **Judged on all ten layers** (R26/A66): all 8 000 particles every 15 ms, 21 times, from `state_times_s`. The way along the endless slab counts. A row of these files is the same particle every time; the judge checks that the first state is the block as it was filled, and refuses rows that changed their order.
+- **Reported, not judged:** length and height of the block, and lowest, mean and highest pressure, over time. In free flight there is no pressure.
+- **Today:** one run, of program 2604e59, read by the frames of the first layer. They hold the particles that are in that layer at the time, so from 0.21 s on there were 798 to 802 rows instead of 800 and neither limit had a figure. Pressure there lay between -1 290 and +1 430 Pa. With the states: never run.
 - **Cost:** estimated 54 s [blob_time].
 
 ### 12. `jet_032`: steady pressure on a wall

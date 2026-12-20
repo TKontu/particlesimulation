@@ -370,7 +370,7 @@ def figures(s, name, d, leg):
     """Values of the checks of a finished run. The saved states are put into the form of the judges once; then only the first is kept."""
     c, watch = s["cases"][name], d / "watch"
     if c["block"] != "scene":
-        pictures = {"flight": judges.flight_pictures, "film": judges.film_pictures, "dam": judges.flight_pictures, "drain": judges.tank_pictures, "emitter": judges.tank_pictures,
+        pictures = {"flight": judges.state_pictures, "film": judges.film_pictures, "dam": judges.flight_pictures, "drain": judges.tank_pictures, "emitter": judges.tank_pictures,
                     "jet": judges.state_pictures, "fall": judges.state_pictures}.get(c["judge"])
         if pictures and not watch.exists():
             pictures(d / "record.json", watch)

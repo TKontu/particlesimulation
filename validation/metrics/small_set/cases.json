@@ -193,7 +193,6 @@
    "file": "blob_flight",
    "particles": 8000,
    "steps": 8800,
-   "frames": true,
    "time_limit_s": 300,
    "estimate_s": 64,
    "judge": "flight",

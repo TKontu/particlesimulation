@@ -41,7 +41,7 @@ python3 validation/metrics/small_set/run.py judge OUT3
 | `tank_h40` | pressure at three depths, fastest particle, liquid lost | `record.json`: `wcsph.pressure_samples`, `wcsph.acceptance` |
 | `rest_edges_4mm` | pressure scatter as in `rest_4mm`; guard at housing and box | saved states; `scene.wall_map_guard.totals` by `wall_groups` |
 | `couette_050` | speed profile, torque | `couette.acceptance` |
-| `blob_flight` | centre against the parabola, each particle against its place | `frames/frame_t*.csv`: x and y of the **first of ten layers** |
+| `blob_flight` | centre against the parabola, each particle against its place | `record_states/state_*.bin`: all particles at 21 times; shape and pressure of the block beside it, not judged |
 | `two_rollers` | torque of each body over 0.1-0.3 s, sum over the bodies | `scene.body_loads`: `series`, `sum_check` |
 
 **Failures of the first run.** None is entered as known beforehand.
@@ -187,7 +187,7 @@ The times of all other cases are still estimates. Before the lease the launcher 
 | `wall_read` | reading the wall map against the exact integral, host only | any effect on a flow |
 | `tank_h40`, `couette_050` | the program's own acceptance | |
 | `rest_edges_4mm` | as `rest_4mm`, and guard at the box | which edge a disturbance starts from |
-| `blob_flight` | flight of the first layer | the other nine layers, motion along the slab |
+| `blob_flight` | flight of all ten layers, motion along the slab | shape and pressure of the block: reported only |
 | `two_rollers` | equal and opposite torques | the size of the torque: no reference |
 | `film_roll` | torque, rising over falling thickness, oil thrown off or lost | the film of a fast disk, which is thrown off |
 | `film_thin` | torque, oil lost | thickness and oil thrown off: reported only |

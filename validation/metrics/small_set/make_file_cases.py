@@ -47,11 +47,13 @@ def blob_flight():
     """A block of oil, 200 x 100 mm, thrown level at 2 m/s in an empty tank of 1.0 x 0.8 m, for 0.3 s.
     It touches no wall (tested): its front goes from x = 0.30 to 0.30 + 2 x 0.3 = 0.90 m, its underside from y = 0.60 down to
     0.60 - 9.81 x 0.3^2 / 2 = 0.159 m; left side and top move away from their walls. The smallest gap is 100 mm, a wall reaches 15 mm far.
-    Sound speed 50 m/s: the program asks for ten times 2 + 1.5 sqrt(2 g H) = 4.1 m/s, and the block ends at 3.6 m/s."""
+    Sound speed 50 m/s: the program asks for ten times 2 + 1.5 sqrt(2 g H) = 4.1 m/s, and the block ends at 3.6 m/s.
+    All particles every 15 ms, 21 times (4.7 MB), so that all ten layers are judged; the frames of the program hold only the particles that are in the
+    first layer at the time."""
     return {"dam_break": {"tank_size_m": [1.0, 0.8], "column_m": [0.2, 0.1], "column_origin_m": [0.1, 0.6], "initial_velocity_m_s": [2.0, 0.0],
             "spacing_m": 0.005, "slab_layers": 10, "density_kg_m3": OIL["density_kg_m3"], "sound_speed_m_s": 50.0,
             "probes": [{"name": "floor", "x_m": 0.5, "y_m": 0.0}],                           # the program wants one; it stays dry
-            "front_band_m": 0.01, "probe_interval_steps": 100, "frame_times_s": [round(0.015 * k, 3) for k in range(21)], "max_particles": 100000,
+            "front_band_m": 0.01, "probe_interval_steps": 100, "state_times_s": [round(0.015 * k, 3) for k in range(21)], "max_particles": 100000,
             "wcsph": {"viscosity_pa_s": OIL["viscosity_pa_s"], "gravity_m_s2": 9.81, "damping_time_s": 0.0, "end_time_s": 0.3, "hydrostatic_init": False,
                       "max_neighbours": 256, "guard_interval_steps": 50}}}
 
