@@ -1,0 +1,234 @@
+{
+ "note": "LLM-built, not expert-reviewed. Made by full_set.py reference from the recorded first runs of 2026-12-20: locked scheme, none of the options, one run per case",
+ "from": {
+  "first_run/quick1": {
+   "program": "152f13ddee71184fe8bcd3c46fec1aabc19ebeb0",
+   "sha256": "4c700cb805fd278553c5dfcc6a67222b711477f70c7a80310218460316695462"
+  },
+  "file_cases_first_run/files": {
+   "program": "2604e59dfdcf8c2e978866083ad681c6ffb17e02",
+   "sha256": "2fe6bb086fa7876b3202f276a67fe915e4718416ca32275f945fa426786dd80d"
+  },
+  "film_cases_first_run/film": {
+   "program": "03f73dbc27e332953c190d71669cb1b883ca596b",
+   "sha256": "76515c38d73b03328e953452ae36820df409bb70466473bdd5368891dc620e51"
+  },
+  "known_cases_first_run/known": {
+   "program": "12f9dad968b3f15d5d99300cfdac146b202ea4e5",
+   "sha256": "601df3801abdb1ba92e8db82c5dc35e010ad529d894499beaf9e585967e89911"
+  },
+  "jet_fall_cases_first_run/jet_fall": {
+   "program": "9a6c8d4d56b63e042ecc2fb231a92f7ca90598fe",
+   "sha256": "8d48271f5c0fa6d313fd266d305dec8812cd9a86d3866ff50b9c72c70bbbe1da"
+  }
+ },
+ "cases": {
+  "rest_4mm": {
+   "run": "first_run/quick1",
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 69.26,
+    "housing_guard_uses": 0,
+    "program_checks": true
+   },
+   "loop_s": 40.653066308999996,
+   "psps": 4366873.64861081,
+   "seconds": 47.5,
+   "record_sha256": "4399fb8debfa826161c9f4a0e58fde39c45c54e02436c60edd23f6d9a8298f3e"
+  },
+  "ring_2mm": {
+   "run": "first_run/quick1",
+   "status": "done",
+   "why": "",
+   "values": {
+    "drag_D_14ms": 0.9075,
+    "deepest_oil_in_wall_spacings": -0.321462,
+    "oil_inside_gap": true
+   },
+   "loop_s": 29.866117951,
+   "psps": 3618137.18734014,
+   "seconds": 30.5,
+   "record_sha256": "2e0f6ba32548a134c5b381ba556bc5c4e193b26f9f87737073afccff51cb5bf9"
+  },
+  "splash_4mm": {
+   "run": "first_run/quick1",
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 93.19,
+    "runaways": 0,
+    "torque_nm": 0.1447,
+    "late_bath_spread_pct": 0.005,
+    "put_back_pct": 0.0843,
+    "ledger_closes": true,
+    "program_checks": true
+   },
+   "loop_s": 120.43798827699999,
+   "psps": 3791245.6570581784,
+   "seconds": 135.1,
+   "record_sha256": "9f2252334134f788694a340b9b0f78814daddb5db6d868c995cbd368010a0763"
+  },
+  "mixed_2mm": {
+   "run": "first_run/quick1",
+   "status": "done",
+   "why": "",
+   "values": {
+    "ledger_closes": true,
+    "runaways": 1,
+    "torque_nm": 0.11936,
+    "program_checks": true
+   },
+   "loop_s": 111.54954161699762,
+   "psps": 1233776.472811868,
+   "seconds": 130.7,
+   "record_sha256": "2f898d365b543a491d82383da0b16f7c24810a8a5e9b31034ec02b54dcab8b8e"
+  },
+  "tank_h40": {
+   "run": "file_cases_first_run/files",
+   "status": "done",
+   "why": "",
+   "values": {
+    "worst_pressure_error_pct": 1.7351657792862538,
+    "fastest_mm_s": 295.4467073483833,
+    "none_lost": true
+   },
+   "loop_s": 120.108022057,
+   "psps": 3284110.363692491,
+   "seconds": 124.3,
+   "record_sha256": "9d16d9ffaf201f97e91720e3d17bfa247914ea0813f577a424190f8c8e692aee"
+  },
+  "rest_edges_4mm": {
+   "run": "file_cases_first_run/files",
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 100.95,
+    "housing_guard_uses": 0,
+    "box_guard_uses": 0,
+    "program_checks": true
+   },
+   "loop_s": 42.75608161700001,
+   "psps": 3987413.194856798,
+   "seconds": 61.8,
+   "record_sha256": "d8c856bbc7cc3342f734a49ea1e0f7844819259de67148d661c54636930db48d"
+  },
+  "couette_050": {
+   "run": "file_cases_first_run/files",
+   "status": "done",
+   "why": "",
+   "values": {
+    "profile_error_pct": 0.7441426184569798,
+    "torque_error_pct": 37.707471416859875
+   },
+   "loop_s": 140.647421301,
+   "psps": 2859248.2981921597,
+   "seconds": 141.7,
+   "record_sha256": "0478f78622940e6ada3681edde78c7c2ee8b0778f8082d5d870207a245a49f81"
+  },
+  "two_rollers": {
+   "run": "file_cases_first_run/files",
+   "status": "done",
+   "why": "",
+   "values": {
+    "torque_difference_pct": 0.0069399285203480335,
+    "bodies_add_up": true,
+    "program_checks": true
+   },
+   "loop_s": 108.992150651,
+   "psps": 3466254.750855618,
+   "seconds": 118.1,
+   "record_sha256": "a2680a48e5d67b0e370949015af15ff11c49378739a7db92b188558f59cfc75b"
+  },
+  "film_roll": {
+   "run": "film_cases_first_run/film",
+   "status": "stopped",
+   "why": "step 41550, t = 0.7713 s: max |u| = 3.0012779548236215 m/s exceeds 0.3 c0 = 3 m/s at step 41550; first exceeding particle 4587 at step 41543: sound speed assumption broken",
+   "values": {},
+   "loop_s": null,
+   "psps": null,
+   "seconds": 572.5,
+   "record_sha256": "b78f339f7054093f84497d0a6f0d3ccd419ba8aeedd185f17c6f982b4320dbb5"
+  },
+  "film_thin": {
+   "run": "film_cases_first_run/film",
+   "status": "stopped",
+   "why": "step 7449, t = 1.1062 s: max |u| = 3.003953294973 m/s exceeds 0.3 c0 = 3 m/s at step 7449; first exceeding particle 744 at step 7447: sound speed assumption broken",
+   "values": {},
+   "loop_s": null,
+   "psps": null,
+   "seconds": 4.2,
+   "record_sha256": "8f4f22ce059fb9bc77ef316cfbd11b4a040007f81000593cb5798cd9488d3998"
+  },
+  "dam_5mm": {
+   "run": "known_cases_first_run/known",
+   "status": "done",
+   "why": "",
+   "values": {
+    "front_speed": 1.787064123200822,
+    "area_peak_mb": 360.3938,
+    "later_over_measured": 1.8887398425731825,
+    "impulse_88ms_mb_s": 8.138042565797491
+   },
+   "loop_s": 690.099288228,
+   "psps": 2742283.657268111,
+   "seconds": 691.2,
+   "record_sha256": "aefe687bded0bbbe466e9ec7dfe2bdb14316657bc1e7f1cfd264fff933228416"
+  },
+  "drain_n10": {
+   "run": "known_cases_first_run/known",
+   "status": "done",
+   "why": "",
+   "values": {
+    "cd": 0.7187907006776837,
+    "cd_spread_pct": 1.0234714885057592
+   },
+   "loop_s": 357.546301864,
+   "psps": 2923404.729823169,
+   "seconds": 358.6,
+   "record_sha256": "a8a0e35fbbc9baa256c0369442004b0250a9629dcefcb1ac29a7dec0aaa45f23"
+  },
+  "emitter_n10": {
+   "run": "known_cases_first_run/known",
+   "status": "done",
+   "why": "",
+   "values": {
+    "plane_20mm_error_pct": 0.028527522858401433,
+    "plane_floor_error_pct": 0.028527522858401433,
+    "sink_error_pct": 0.008517815412356633
+   },
+   "loop_s": 68.54381697,
+   "psps": 1784559.5548543322,
+   "seconds": 69.3,
+   "record_sha256": "0c9aa9a1d6ae33fbe307dab42a423d3c96d4d55b8dd96d40379b09241ef8fd07"
+  },
+  "jet_032": {
+   "run": "jet_fall_cases_first_run/jet_fall",
+   "status": "done",
+   "why": "",
+   "values": {
+    "force_over_momentum_flux": 1.5988437473697186,
+    "clumps_pct": 0.002206,
+    "most_behind_plate_at_a_saved_time": 0
+   },
+   "loop_s": 160.852572108,
+   "psps": 2801173.7337807273,
+   "seconds": 218.4,
+   "record_sha256": "8ae98309d25132a77e176720df1eb339801b5da1ee9fa2d2faa2d9ec8c77c319"
+  },
+  "fall_4mm": {
+   "run": "jet_fall_cases_first_run/jet_fall",
+   "status": "done",
+   "why": "",
+   "values": {
+    "folded_excess_points": 1.631,
+    "clumps_pct": 0.0,
+    "deepest_oil_in_wall_spacings": 0.0
+   },
+   "loop_s": 1057.5937855789998,
+   "psps": 2565023.4229722256,
+   "seconds": 1154.1,
+   "record_sha256": "3a4ae0b552622cfd4cd32fd75916c58c8842f8fd75279e1b9a5865226cbf8428"
+  }
+ }
+}

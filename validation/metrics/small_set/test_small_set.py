@@ -41,7 +41,8 @@ def saved_state(case, step, t, pressure, elapsed=100.0):
     no_end["wcsph"].pop("end_time_s", None)
     for k, v in (("h_ratio", 1.5), ("wall_layers", 3)):
         no_end["wcsph"].setdefault(k, v)
-    head = json.dumps({"case": no_end, "step": step, "time_s": t, "host_arrays": 3}).encode()
+    text = lambda v: json.dumps(v, sort_keys=True, separators=(",", ":"))                     # as the program writes it, with the hash of the case
+    head = text({"case": no_end, "case_fnv1a64": f"{fnv(text(no_end).encode()):016x}", "step": step, "time_s": t, "host_arrays": 3}).encode()
     b = b"PSSTATE\0" + struct.pack("<IQ", 2, len(head)) + head
     b += f8([0.0] * 6 + [elapsed] + [0.0] * 4) + f8([0.0] * (9 * (len(case["bodies"]) + 1) + n)) + f8([0.0])
     b += b"".join(f8([q[i] for q in at]) for i in range(3)) + f8([0.0] * n) * 3 + f8([RHO + q / C0**2 for q in p])
@@ -173,6 +174,36 @@ def thrown_block(case, t, q):
     return a
 
 
+def refusal(block, case, q):
+    """What the program says about the speed options of M1-115 before it asks for a card (case.rs, wall_map.rs), or None. Only dam_break checks the solver's controls that early."""
+    w = case["wcsph"]
+    if q.get("older") and "wall_map_half" in w:
+        return f"invalid {block} case: unknown field `wall_map_half`, expected one of ..."
+    if w.get("reorder_every") and block != "tank_drain" and "circulation" not in case:
+        return 'wcsph.reorder_every (--reorder-every) needs a case with a particle pool (a scene with "circulation", a tank_drain)'
+    if block == "dam_break" and not w.get("gravity_m_s2", G) > 0:
+        return "dam_break.wcsph.gravity_m_s2 must be finite and > 0 (got 0)"
+    if block == "dam_break" and not w.get("exact_wall_map"):
+        for k in ("wall_map_half", "wall_map_reach_test"):
+            if w.get(k):
+                return f"wcsph.{k} needs exact_wall_map: made up"
+    return None
+
+
+def mark_options(rec, block, case, q):
+    """The traces that the options leave in a record: what run.py asked for must be seen to have run."""
+    w, body = case["wcsph"], rec[block]
+    for k, trace in (("wall_map_reach_test", {"reach_test": {"bytes": 9}}), ("wall_map_half", {"stored_as": "IEEE half floats"})):
+        if w.get(k) and k not in q.get("silent", ()):
+            body.setdefault("wall_map", {}).update(trace)
+    if w.get("reorder_every") and "reorder_every" not in q.get("silent", ()):
+        if block == "scene":
+            body["cell_order"] = {"intervals": [{"from_step": 0, "every": w["reorder_every"]}], "reorders_since_start_or_resume": q.get("sorts", 1)}
+        else:
+            body["performance"].setdefault("stages", {})["cell_order"] = {"kind": "gpu (made up)", "total_s_estimate": 0.1, "runs": 3}
+    return rec
+
+
 def program(argv, cfg):
     """What the release program does with these cases, as far as run.py can see it."""
     case_path = pathlib.Path(argv[1])
@@ -182,6 +213,9 @@ def program(argv, cfg):
     q = {**GOOD[name], **cfg.get(name, {})}
     c = run.load_set()["cases"][name]
     n, steps, revision = q.get("particles", c["particles"]), q.get("steps", c["steps"]), cfg.get("revision", REV)
+    if refused := refusal(block, case, {**q, **cfg}):
+        print(f"error: {case_path}: {refused}", file=sys.stderr)
+        return 1
     if "--init-only" in argv:
         print(json.dumps({"code_revision": revision, "scene": {"fluid_particles": n}}))
         return 0
@@ -252,7 +286,7 @@ def program(argv, cfg):
             body["acceptance"] = {"profile_max_abs_error_over_omega_r1": q.get("profile", 0.002), "torque_relative_error": q.get("torque", -0.01), "fluid_conserved_inside_gap": True}
         for key in q.get("without", ()):
             del (body["acceptance"] if key in body.get("acceptance", {}) else body)[key]
-        out.write_text(json.dumps(rec))
+        out.write_text(json.dumps(mark_options(rec, block, case, q)))
         return q.get("exit", 0)
     if block == "couette":
         exact = judges.m109().exact_ring_startup(case["r_inner_m"], case["r_outer_m"], 0.014)
@@ -261,12 +295,18 @@ def program(argv, cfg):
                                                                                               "io": {"kind": "host", "total_s": 0.1 * loop}}}
         rec["couette"] = {"steps": steps, "fluid_particles": n, "final_fluid_inside_gap": n - q.get("lost", 0), "history": [[k * 1e-3, 1.0, push, 0.0] for k in range(1, 29)], "wall_time_s": loop,
                           "wall_map": {"deepest_oil_in_a_wall_spacings": q.get("deepest", -0.3), "bytes": 5}, "wall_map_guard": {"uses": 0}, "performance": perf, "device_memory": {"peak_used_bytes": 34 << 20}}
-        out.write_text(json.dumps(rec))
+        out.write_text(json.dumps(mark_options(rec, block, case, q)))
         print("error: Couette acceptance not met (record written)")
         return 1
     first, before, resumes = 0, 0.0, []
     if "--resume" in opt:
         head, _ = judges.read_saved(pathlib.Path(opt["--resume"]))
+        if bool(head["case"]["wcsph"].get("wall_map_half")) != bool(case["wcsph"].get("wall_map_half")):
+            print(f"error: {opt['--resume']} belongs to another case; different: wcsph.wall_map_half", file=sys.stderr)
+            return 1
+        if os.environ.get("CUDA_VISIBLE_DEVICES") == "":
+            print('error: DriverError(CUDA_ERROR_NO_DEVICE, "no CUDA-capable device is detected")', file=sys.stderr)
+            return 1
         _, before, _ = judges.order_test().state_head(pathlib.Path(opt["--resume"]))
         first = head["step"]
         resumes = [{"step": first, "time_s": head["time_s"], "stopped": {"unix_time_s": 1}}]
@@ -311,7 +351,7 @@ def program(argv, cfg):
             del rec["scene"][key]
     if "circulation" in case:
         rec["scene"] |= {"steps_done": steps, "circulation": {"stopped": q.get("stopped"), "ledger": ledger, "ledger_closes_every_step": q.get("ledger_ok", True), "excluded_oil": {"each": []}}}
-    out.write_text(json.dumps(rec))
+    out.write_text(json.dumps(mark_options(rec, block, case, q)))
     return 0 if q.get("accept", True) and not q.get("stopped") else 1
 
 
@@ -1587,6 +1627,81 @@ for v in ([0.02364, 0.04, 0, 0, 0.1, 0], [0.02, 0.04, 0, 0, 0.2311, 0]): print(j
         self.assertTrue(table.startswith("# Small set, full set"))
         self.assertEqual(table.count("wall particles, older scheme, locked scheme not tested.**"), 2)
         self.assertFalse((out / "accepted_candidate.json").exists())                         # the accepted record comes from the quick subset alone
+
+    WITH = ("--with", "reorder_every=1000", "wall_map_reach_test", "wall_map_half")
+    TAKES = {"splash_4mm": "srh", "mixed_2mm": "srh", "drain_n10": "s", "emitter_n10": "s"}    # s sort, r reach test, h half maps; every other case: r and h
+
+    def test_options_in_the_dry_run(self):
+        """full --with: every command stays, apart from the start state of the mixed case. Without the flag nothing is said of options."""
+        out = self.out()
+        for a, start in ((("full",), 1), (("cases", "--group", "known"), 0)):
+            plain, more = (self.call(*a, "--binary", "BIN", "--out", out, "--dry-run", *w, lease=False) for w in ((), self.WITH))
+            self.assertEqual((plain.returncode, more.returncode), (0, 0), more.stderr)
+            self.assertNotIn("option", plain.stdout.replace("every option of", ""))
+            new = [x for x in more.stdout.splitlines() if x not in plain.stdout.splitlines()]
+            self.assertEqual(sum("--resume" in x and f"{out}/start_half.bin" in x for x in new), start)
+            self.assertEqual([x for x in new if not x.startswith("#") and "start_half.bin" not in x], [])
+            self.assertIn("reorder_every=1000, wall_map_reach_test, wall_map_half", more.stdout)
+        self.assertIn("not asked: BIN is no program", more.stdout)
+        r = self.call("full", "--binary", self.good, "--out", out, "--dry-run", *self.WITH, lease=False)
+        self.assertEqual((r.returncode, out.exists(), "#   rest_4mm: wall_map_reach_test, wall_map_half; off: reorder_every" in r.stdout), (0, False, True), r.stdout + r.stderr)
+
+    def test_options_wrong_calls(self):
+        for a in (("--with",), ("--with", "cfl=1"), ("--with", "reorder_every"), ("--with", "reorder_every=0"), ("--with", "wall_map_half=1"), ("--with", "wall_map_half", "wall_map_half")):
+            r = self.call("full", "--binary", self.good, "--out", self.out(), "--dry-run", *a, lease=False)
+            self.assertEqual(r.returncode, 2, a)
+        for m in (("quick",), ("drift", "--quick", "Q"), ("speed", "--against", "A")):
+            self.assertEqual(self.call(*m, "--binary", "BIN", "--out", self.out(), "--dry-run", *self.WITH, lease=False).returncode, 2)
+
+    def test_options_where_the_program_takes_them(self):
+        """check --with asks the program, also what it would say only on a card: the walls of a tank."""
+        r = self.call("check", "--group", "known", "--binary", self.good, *self.WITH, lease=False)
+        if not CURVES.exists():
+            self.skipTest("the dam-break curves are absent")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("dam_5mm: wall_map_reach_test, wall_map_half; off: reorder_every (wcsph.reorder_every (--reorder-every) needs a case with a particle pool", r.stdout)
+        self.assertIn("drain_n10: reorder_every=1000; off: wall_map_reach_test (wcsph.wall_map_reach_test needs exact_wall_map", r.stdout)
+        r = self.call("check", "--group", "files", "--binary", self.program("older", older=True), *self.WITH, lease=False)
+        self.assertEqual((r.returncode, "does not know wall_map_half" in r.stderr), (4, True), r.stderr)
+
+    def test_options_of_one_group(self):
+        """A missing run can be made by name, with the options; the table and run.json name them, and the options that are off."""
+        out = self.out()
+        r = self.call("cases", "--group", "known", "--only", "drain_n10", "emitter_n10", "--binary", self.good, "--out", out, *self.WITH)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        meta, table = json.loads((out / "run.json").read_text()), (out / "table.md").read_text()
+        self.assertEqual(meta["options"]["asked"], {"reorder_every": 1000, "wall_map_reach_test": True, "wall_map_half": True})
+        self.assertEqual({n: [k for k, v in q.items() if v["on"]] for n, q in meta["options"]["cases"].items()}, {"drain_n10": ["reorder_every"], "emitter_n10": ["reorder_every"]})
+        self.assertIn("**This is not a run of the plain locked scheme.**", table)
+        self.assertIn("| `drain_n10` | on, 1000 | off | off |", table)
+        case = json.loads((out / "cases/drain_n10.json").read_text())["tank_drain"]["wcsph"]
+        self.assertEqual((case["reorder_every"], "wall_map_half" in case), (1000, False))
+        self.assertEqual(json.loads((out / "drain_n10/leg.json").read_text())["command"][3:5], ["--out", str(out / "drain_n10/record.json")])
+
+    @needs_curves
+    def test_options_of_the_full_set(self):
+        out = self.out()
+        r = self.call("check", "--group", "full", "--binary", self.good, *self.WITH, lease=False)
+        self.assertEqual((r.returncode, "the mixed case goes on from its state with half maps" in r.stdout), (0, True), r.stderr)
+        r = self.call("full", "--binary", self.good, "--out", out, *self.WITH)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)                               # 1: one draw of the dam break, as without options
+        q = json.loads((out / "result.json").read_text())
+        self.assertEqual({c["case"]: c["word"] for c in q["cases"] if c["word"] != "passes"}, {"dam_5mm": "cannot be told", "drain_n10": "fails, known", "wall_read": "fails, known"})
+        letters = {n: "".join(k for k, o in zip("srh", ("reorder_every", "wall_map_reach_test", "wall_map_half")) if v[o]["on"]) for n, v in q["options"]["cases"].items()}
+        self.assertEqual(letters, {n: self.TAKES.get(n, "rh") for n in run.names(run.load_set(), "full")})
+        self.assertTrue(all(v["why"] for n in q["options"]["cases"].values() for v in n.values() if not v["on"]))
+        plain, files = run.write_cases(before_the_first_runs(run.load_set()), list(letters), out / "plain"), out / "cases"
+        for n in letters:                                                                    # the locked scheme, the options of the table, and nothing else
+            a, b = (run.solver_options(json.loads(p.read_text()), run.load_set()["cases"][n]["block"]) for p in (plain[n], files / f"{n}.json"))
+            self.assertEqual({k: v for k, v in b.items() if a.get(k) != v}, {o: q["options"]["asked"][o] for o, v in q["options"]["cases"][n].items() if v["on"]})
+        head, oil = judges.read_saved(out / "start_half.bin")
+        self.assertTrue(head["case"]["wcsph"]["wall_map_half"])
+        self.assertTrue(np.array_equal(oil, judges.read_saved(self.state)[1]))
+        self.assertEqual(run.sha256(out / "start_half.bin"), q["state_half_sha256"])
+        self.assertEqual(json.loads((out / "mixed_2mm/leg.json").read_text())["state"], str(out / "start_half.bin"))
+        table = (out / "table.md").read_text()
+        self.assertIn("| `rest_4mm` | off | on | on |", table)
+        self.assertIn("- `reorder_every` is off in `rest_4mm`, `ring_2mm`", table)
 
     def test_launcher_of_the_known_cases(self):
         out = self.out()
