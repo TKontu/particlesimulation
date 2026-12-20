@@ -1,0 +1,438 @@
+{
+ "always_said": "Two or three spacings this close do not prove an order. The oil layer on the disk is about 1.3 mm by the paper's own formula, so it is at most one particle thick at both spacings.",
+ "assignment": "R26/A46",
+ "basis": "LLM-built, not expert-reviewed. One run per spacing, scheme of SCHEME.json. Reference: Leprince F047, 177.5 mL/s measured (validation/runs/M1-050/RULES.md)",
+ "if_the_2mm_flow_counted": {
+  "U_num_mL_s": 147.36,
+  "note": "diagnostic only, the rules do not accept the 2 mm flow",
+  "rule": "U_num = 3 |Q(1.5) - Q(2)|"
+ },
+ "item": "M1-035 Step 2: base_1.5mm from 0.30 s to 3.0 s",
+ "run": {
+  "acceptance_pass": true,
+  "checkpoints_3s": [
+   "base_1.5mm.state_0000576902.bin",
+   "base_1.5mm.state_0000586669.bin"
+  ],
+  "churning_torque_nm": {
+   "basis": "minus the torque of the oil on the disk about its axis (body_loads), mean of the samples with lo <= t < hi",
+   "mean_1_2s": 0.1058,
+   "mean_1_3s": 0.1057,
+   "mean_2_3s": 0.1056
+  },
+  "code_revision": "c759312e6f2f38259b8a22d803f9293f321837be",
+  "device": {
+   "backend": "cuda",
+   "cuda_device_order": "PCI_BUS_ID",
+   "cuda_visible_devices": "2",
+   "name": "NVIDIA RTX A2000 12GB",
+   "ordinal": 0,
+   "pci_bus_id": "00000000:06:1b.0"
+  },
+  "device_time": {
+   "active_gpu_hours_0_3s": 92.7626,
+   "active_gpu_hours_step2_leg": 88.2688,
+   "basis": "scene.performance.elapsed_s of the run record (runs on across the resume) minus the same field of the Step 1 record look_<case>.json",
+   "elapsed_0_3s_s": 333945.54,
+   "elapsed_step1_leg_s": 16177.93,
+   "elapsed_step2_leg_s": 317767.61,
+   "estimate_step2_leg_h": 40.5,
+   "gq_log": {
+    "acceptance_line": "scene acceptance: {\"criteria\":\"each body's walls at its prescribed pose (max error <= 1e-12 m), housing walls unmoved, no fluid deeper than one spacing inside a body at the end pose, finite state, fluid count conserved\",\"finite\":true,\"fluid_deeper_than_spacing_inside_bodies\":0,\"pass\":true,\"pose_ok\":true}",
+    "granted_line": "gq: granted 6838ee7f58 until 15:32, CUDA_VISIBLE_DEVICES=2",
+    "used_line": "gq: used 2.8 of 4 GB GPU memory; 100% card load (shared card); 0.9 threads, peak 6.4, none claimed; 88h17m of 45h00m estimated"
+   },
+   "steps_per_s_step1_leg": 3.626,
+   "steps_per_s_step2_leg": 1.662
+  },
+  "end_time_s": 3.0,
+  "flow_1_3s": {
+   "E_mL_s": -113.2063,
+   "Q_1_2s_mL_s": 64.7901,
+   "Q_2_3s_mL_s": 63.7974,
+   "Q_mL_s": 64.2937,
+   "Q_over_measured_pct": 36.22,
+   "U_stat_mL_s": 1.4774,
+   "blocks_0_25s_mL_s": [
+    63.0236,
+    64.6877,
+    63.8667,
+    67.5824,
+    61.6307,
+    65.6554,
+    63.923,
+    63.9805
+   ],
+   "counted_mass_0_3s_kg": 0.157722,
+   "counted_particles_1_3s": 38100.0,
+   "counted_volume_0_3s_mL": 178.2169,
+   "flow_drift_limit_mL_s": 14.0,
+   "flow_drift_mL_s": 0.9927,
+   "flow_within_limit": true,
+   "note": "Steady over 1-3 s by RULES.md, so this is the flow of the rules for this spacing. No verdict: the 2 mm run is not steady."
+  },
+  "initial_particles": 807514,
+  "inside_at_3_0s": {
+   "basis": "particles at the end of the run; limit 1 % of the oil counted at the window over 1-3 s",
+   "bodies": {
+    "collector_tank": {
+     "deeper_than_spacing": 0,
+     "inside": 1,
+     "pct_of_counted_1_3s": 0.00262
+    },
+    "disk": {
+     "deeper_than_spacing": 0,
+     "inside": 18,
+     "pct_of_counted_1_3s": 0.04724
+    }
+   },
+   "housing_walls": {
+    "deeper_than_spacing": 0,
+    "inside": 0,
+    "max_depth_m": 0.0,
+    "pct_of_counted_1_3s": 0.0
+   },
+   "housing_walls_within_limit": true,
+   "limit_particles": 381.0,
+   "tank_within_limit": true
+  },
+  "ledger": {
+   "active_end": 806141,
+   "closes_every_step": true,
+   "counted_0_3s": 52805,
+   "emit_deficit": 0,
+   "excluded": 24,
+   "ids_unique": true,
+   "max_abs_residual": 0,
+   "max_escaped": 0,
+   "returned_0_3s": 51456,
+   "steps_checked": 586670,
+   "steps_not_closing": 0
+  },
+  "levels": {
+   "basis": "gauge levels of the record in mm above the floor; means are plain means of the rows with lo <= t < hi, as in verdict.py",
+   "behind_tank_drift_mm": 0.0765,
+   "behind_tank_mean_1_2s_mm": 77.79,
+   "behind_tank_mean_2_3s_mm": 77.7135,
+   "behind_tank_t0_mm": 76.1133,
+   "level_drift_limit_mm": 0.5,
+   "level_drift_mm": 0.0497,
+   "level_within_limit": true,
+   "near_wall_drop_1_3s_mm": 6.0146,
+   "near_wall_mean_1_2s_mm": 72.5559,
+   "near_wall_mean_1_3s_mm": 72.5808,
+   "near_wall_mean_2_3s_mm": 72.6056,
+   "near_wall_t0_mm": 78.5953
+  },
+  "peak_device_memory_mib": 4464.3125,
+  "resumes": [
+   {
+    "end_time_before_s": 0.3,
+    "end_time_s": 3.0,
+    "resumed": {
+     "code_revision": "c759312e6f2f38259b8a22d803f9293f321837be",
+     "device": "NVIDIA RTX A2000 12GB",
+     "pci_bus_id": "00000000:06:1b.0",
+     "unix_time_s": 1797445952
+    },
+    "state": "base_1.5mm.state_0000058666.bin",
+    "step": 58666,
+    "stopped": {
+     "code_revision": "c759312e6f2f38259b8a22d803f9293f321837be",
+     "device": "NVIDIA RTX A2000 12GB",
+     "pci_bus_id": "00000000:09:0d.0",
+     "unix_time_s": 1797439881
+    },
+    "time_s": 0.29999488639269095
+   }
+  ],
+  "spacing_mm": 1.5,
+  "speed_and_removed_oil": {
+   "fastest_oil_m_s": 10.0709,
+   "removed_each": [
+    {
+     "distance_from_disk_axis_mm": 82.62,
+     "id": 304885,
+     "speed_m_s": 10.0021,
+     "t_s": 0.158235,
+     "x_mm": 138.102,
+     "y_mm": 220.914,
+     "z_mm": 51.674
+    },
+    {
+     "distance_from_disk_axis_mm": 132.25,
+     "id": 572458,
+     "speed_m_s": 10.006,
+     "t_s": 0.292207,
+     "x_mm": 1.935,
+     "y_mm": 131.48,
+     "z_mm": 57.225
+    },
+    {
+     "distance_from_disk_axis_mm": 83.31,
+     "id": 562288,
+     "speed_m_s": 10.003,
+     "t_s": 0.300849,
+     "x_mm": 74.7,
+     "y_mm": 196.917,
+     "z_mm": 56.972
+    },
+    {
+     "distance_from_disk_axis_mm": 135.09,
+     "id": 249188,
+     "speed_m_s": 10.0424,
+     "t_s": 0.339196,
+     "x_mm": 2.301,
+     "y_mm": 108.304,
+     "z_mm": 52.523
+    },
+    {
+     "distance_from_disk_axis_mm": 142.27,
+     "id": 595152,
+     "speed_m_s": 10.0553,
+     "t_s": 0.391436,
+     "x_mm": 2.427,
+     "y_mm": 84.286,
+     "z_mm": 57.361
+    },
+    {
+     "distance_from_disk_axis_mm": 133.39,
+     "id": 616364,
+     "speed_m_s": 10.0604,
+     "t_s": 0.466366,
+     "x_mm": 1.805,
+     "y_mm": 120.555,
+     "z_mm": 49.036
+    },
+    {
+     "distance_from_disk_axis_mm": 138.29,
+     "id": 227504,
+     "speed_m_s": 10.0014,
+     "t_s": 0.555982,
+     "x_mm": 2.259,
+     "y_mm": 96.362,
+     "z_mm": 48.873
+    },
+    {
+     "distance_from_disk_axis_mm": 133.33,
+     "id": 593077,
+     "speed_m_s": 10.0709,
+     "t_s": 0.723177,
+     "x_mm": 2.252,
+     "y_mm": 117.938,
+     "z_mm": 54.182
+    },
+    {
+     "distance_from_disk_axis_mm": 133.43,
+     "id": 595148,
+     "speed_m_s": 10.0146,
+     "t_s": 0.932042,
+     "x_mm": 1.919,
+     "y_mm": 157.319,
+     "z_mm": 50.083
+    },
+    {
+     "distance_from_disk_axis_mm": 142.49,
+     "id": 220202,
+     "speed_m_s": 10.0028,
+     "t_s": 0.943558,
+     "x_mm": 2.08,
+     "y_mm": 84.546,
+     "z_mm": 56.354
+    },
+    {
+     "distance_from_disk_axis_mm": 132.57,
+     "id": 551865,
+     "speed_m_s": 10.0117,
+     "t_s": 1.032657,
+     "x_mm": 2.075,
+     "y_mm": 151.418,
+     "z_mm": 57.104
+    },
+    {
+     "distance_from_disk_axis_mm": 83.9,
+     "id": 656695,
+     "speed_m_s": 10.0069,
+     "t_s": 1.168996,
+     "x_mm": 69.598,
+     "y_mm": 84.62,
+     "z_mm": 49.865
+    },
+    {
+     "distance_from_disk_axis_mm": 84.97,
+     "id": 558093,
+     "speed_m_s": 10.0018,
+     "t_s": 1.390876,
+     "x_mm": 49.037,
+     "y_mm": 137.024,
+     "z_mm": 47.64
+    },
+    {
+     "distance_from_disk_axis_mm": 131.95,
+     "id": 525692,
+     "speed_m_s": 10.0109,
+     "t_s": 1.401701,
+     "x_mm": 2.106,
+     "y_mm": 134.388,
+     "z_mm": 58.649
+    },
+    {
+     "distance_from_disk_axis_mm": 145.37,
+     "id": 606652,
+     "speed_m_s": 10.0144,
+     "t_s": 1.544233,
+     "x_mm": 2.571,
+     "y_mm": 76.285,
+     "z_mm": 45.616
+    },
+    {
+     "distance_from_disk_axis_mm": 137.84,
+     "id": 146048,
+     "speed_m_s": 10.0078,
+     "t_s": 1.560591,
+     "x_mm": 1.747,
+     "y_mm": 99.537,
+     "z_mm": 48.942
+    },
+    {
+     "distance_from_disk_axis_mm": 133.67,
+     "id": 465567,
+     "speed_m_s": 10.0039,
+     "t_s": 1.639458,
+     "x_mm": 1.767,
+     "y_mm": 118.856,
+     "z_mm": 56.789
+    },
+    {
+     "distance_from_disk_axis_mm": 132.47,
+     "id": 346995,
+     "speed_m_s": 10.0091,
+     "t_s": 2.127342,
+     "x_mm": 1.946,
+     "y_mm": 148.912,
+     "z_mm": 46.403
+    },
+    {
+     "distance_from_disk_axis_mm": 135.01,
+     "id": 571710,
+     "speed_m_s": 10.0009,
+     "t_s": 2.147812,
+     "x_mm": 1.928,
+     "y_mm": 110.4,
+     "z_mm": 56.019
+    },
+    {
+     "distance_from_disk_axis_mm": 132.06,
+     "id": 525872,
+     "speed_m_s": 10.0515,
+     "t_s": 2.166083,
+     "x_mm": 1.984,
+     "y_mm": 134.826,
+     "z_mm": 52.449
+    },
+    {
+     "distance_from_disk_axis_mm": 132.39,
+     "id": 161702,
+     "speed_m_s": 10.0018,
+     "t_s": 2.62504,
+     "x_mm": 1.796,
+     "y_mm": 131.405,
+     "z_mm": 52.386
+    },
+    {
+     "distance_from_disk_axis_mm": 182.61,
+     "id": 758448,
+     "speed_m_s": 10.036,
+     "t_s": 2.739094,
+     "x_mm": 1.471,
+     "y_mm": 264.03,
+     "z_mm": 52.049
+    },
+    {
+     "distance_from_disk_axis_mm": 132.35,
+     "id": 540503,
+     "speed_m_s": 10.0118,
+     "t_s": 2.813962,
+     "x_mm": 2.15,
+     "y_mm": 126.929,
+     "z_mm": 51.36
+    },
+    {
+     "distance_from_disk_axis_mm": 134.87,
+     "id": 312166,
+     "speed_m_s": 10.0369,
+     "t_s": 2.824567,
+     "x_mm": 2.228,
+     "y_mm": 109.678,
+     "z_mm": 62.486
+    }
+   ],
+   "removed_over_collected_0_3s": 0.00045450241454407725,
+   "removed_particles": 24,
+   "removed_pct_of_initial": 0.002972,
+   "solver_stops_above_pct_of_initial": 1.0,
+   "speed_limit_m_s": 10.0
+  },
+  "steady_1_3s": true,
+  "steps_done": 586670,
+  "steps_target": 586670,
+  "stopped": null,
+  "verdict_py_reasons": [],
+  "verdict_py_status": "counts",
+  "wall_map_bytes": 2162571936,
+  "wall_map_guard": {
+   "ever_put_back_particles": 13331,
+   "ever_put_back_pct_of_initial": 1.6509,
+   "impulse_n_s_by_group": {
+    "collector_tank": 0.04897,
+    "disk": 0.018211,
+    "housing": 0.003229
+   },
+   "impulse_n_s_sum_of_groups": 0.07041,
+   "impulse_pct_of_bath_weight_times_3s": 0.09919,
+   "most_uses_of_one_particle": 40447,
+   "uses_by_group": {
+    "collector_tank": 6739355,
+    "disk": 14061478,
+    "housing": 2466409
+   },
+   "uses_per_step": 39.6598,
+   "uses_per_step_pct_of_liquid": 0.004911,
+   "uses_total": 23267242
+  }
+ },
+ "three_spacings_1_3s": {
+  "base_1.5mm": {
+   "Q_mL_s": 64.2937,
+   "Q_over_measured_pct": 36.22,
+   "U_stat_mL_s": 1.4774,
+   "level_drift_mm": 0.0497,
+   "steady_1_3s": true,
+   "torque_mean_1_3s_nm": 0.1057
+  },
+  "base_2mm": {
+   "Q_mL_s": 113.4133,
+   "Q_over_measured_pct": 63.89,
+   "U_stat_mL_s": 4.6867,
+   "level_drift_mm": 0.7346,
+   "steady_1_3s": false,
+   "torque_mean_1_3s_nm": 0.1241
+  },
+  "base_3mm": {
+   "Q_mL_s": 50.7573,
+   "Q_over_measured_pct": 28.6,
+   "U_stat_mL_s": 7.5973,
+   "level_drift_mm": 2.4283,
+   "steady_1_3s": false,
+   "torque_mean_1_3s_nm": 0.1257
+  },
+  "note": "3 mm and 2 mm are not steady over 1-3 s, so their flows are diagnostics; 1.5 mm is steady"
+ },
+ "verdict_py": {
+  "reasons": [
+   "the 2 mm run not steady: not steady over 1-3 s: go on once to 5 s"
+  ],
+  "run": "counts",
+  "verdict": "cannot be told"
+ }
+}
