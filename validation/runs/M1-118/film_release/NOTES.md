@@ -5,7 +5,7 @@ LLM-built (R26/A74 executor), not expert-reviewed. Desk study: no card, no solve
 ## Answer
 
 1. **Only a slight suction in the outermost row holds it, and the scheme evens that suction out.** The row needs 11 Pa (1 mm) to 18 Pa (2 mm) of suction of its own. The pressure jump in the density rate and the density diffusion pull it towards the true value, zero, within 0.1 to 0.3 ms. What is left of it comes from the creep itself: a row that moves outwards makes new suction all the time. So the row does not stand still, it creeps outwards until the pull is too weak, and falls.
-2. **The host model gives the recorded times back** (2 and 1 mm: 17 % early to 14 % late, margin 20 %), so it counts by the rules. Without both terms the row has not fallen by 0.6 s in five of six cases (it still creeps, 2 to 8 times more slowly) and leaves 1.9 times later in the sixth.
+2. **The host model gives the recorded times back** (2 and 1 mm: 17 % early to 14 % late, margin 20 %), so it counts by the rules. Without both terms the row has not fallen by 0.6 s in five of six cases (it still creeps, 6 to 11 times more slowly) and leaves 1.9 times later in the sixth.
 3. **No change is ready to build.** The one tried that comes closest holds six of nine cases. **Recommended instead: one card run of about 5 minutes** with the sound speed at 5 and 20 m/s.
 
 ![Oil hanging under a wall, calculated: with the scheme in use the third row creeps down and has fallen at 0.32 s; without the evening-out of density it still hangs](slices.png)
