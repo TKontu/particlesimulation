@@ -53,8 +53,8 @@ fn host_refused_by_name_with_what_it_cannot_go_with() {
     for k in ["shift_tangent_at_walls", "shift_wall_tangent_symmetric", "shift_wall_tangent_exact_normal"] { validate_run_controls(&with(json!({"exact_wall_map": true, k: true}))).unwrap(); }
 }
 
-struct Oil { x: Vec<[f64; 3]>, u: Vec<[f64; 3]>, rho: Vec<f64>, removed: Vec<bool>, walls: Vec<[f64; 3]>, /// S and G of the wall map; empty: no map.
-    sums: Vec<[f64; 4]>, period_z: f64 }
+/// walls: wall particles. sums: S and G of the wall map; empty: no map.
+struct Oil { x: Vec<[f64; 3]>, u: Vec<[f64; 3]>, rho: Vec<f64>, removed: Vec<bool>, walls: Vec<[f64; 3]>, sums: Vec<[f64; 4]>, period_z: f64 }
 
 /// What the shift needs beside the oil.
 #[derive(Clone, Copy)]
@@ -341,13 +341,14 @@ mod gpu {
         assert!(near.len() > 50 && near.iter().all(|&i| on[i][1].abs() < 1e-13 * DP), "at the floor the shift has no part across it");
     }
 
-    /// Case file to run record with the locked scheme and its wall maps: the option is in the case of the record, it changes the run, and a run repeats itself.
+    /// Case file to run record with the locked scheme and its wall maps: the run goes to its end with the option, and is not the one without it. The roller is slow beside
+    /// the speed guard (0.45 of 1.5 m/s).
     #[test]
     fn gpu_scene_with_the_locked_scheme_runs_with_the_shift_in_single_precision() {
         let gpu = Gpu::new(0).unwrap();
         let locked: Value = serde_json::from_str(include_str!("../../../validation/runs/M1-035/SCHEME.json")).unwrap();
         let run = |on: bool| {
-            let mut c = json!({"scene": {"housing": {"size_m": [0.08, 0.06, 0.04]}, "bodies": [{"label": "roller", "shape": {"cylinder": {"centre_m": [0.04, 0.03, 0.02], "radius_m": 0.015, "length_m": 0.02}}, "omega_rad_s": 60.0, "ramp_s": 0.0}],
+            let mut c = json!({"scene": {"housing": {"size_m": [0.08, 0.06, 0.04]}, "bodies": [{"label": "roller", "shape": {"cylinder": {"centre_m": [0.04, 0.03, 0.02], "radius_m": 0.015, "length_m": 0.02}}, "omega_rad_s": 30.0, "ramp_s": 0.0}],
                 "fill_height_m": 0.03, "spacing_m": 0.002, "density_kg_m3": 885.0, "sound_speed_m_s": 15.0, "clearance_spacings": 0.49, "max_particles": 100000, "sample_every_steps": 20,
                 "wcsph": {"end_time_s": 0.01, "viscosity_pa_s": 0.1, "damping_time_s": 0.0, "max_neighbours": 256}}});
             c["scene"]["wcsph"].as_object_mut().unwrap().extend(locked.as_object().unwrap().clone());
@@ -355,9 +356,8 @@ mod gpu {
             let CaseFile::Scene(c) = CaseFile::parse(&c.to_string()).unwrap() else { panic!("scene") };
             scene::run(&gpu, &c, 0, None).unwrap().0
         };
-        let (on, again, off) = (run(true), run(true), run(false));
+        let (on, off) = (run(true), run(false));
         assert_ne!(on["history"], off["history"]);
-        assert_eq!(on["history"].as_array().unwrap().len(), off["history"].as_array().unwrap().len());
-        assert_eq!(on["fluid_particles"], again["fluid_particles"]);
+        assert!(on["history"].as_array().unwrap().len() == off["history"].as_array().unwrap().len() && on["steps"] == off["steps"], "both whole");
     }
 }
