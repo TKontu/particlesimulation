@@ -108,7 +108,7 @@ Sort and half maps both act like another order in memory: they change rounding.
 
 ## What the run costs, and speed
 
-- **Time on the card:** 67 minutes by the recorded times of the same 15 cases plus the control run, less with the options. One lease of one whole RTX A2000: estimate 80 minutes, ended by force after 110. The estimates in `cases.json` add up to 106 minutes; they are upper estimates from before the first runs. If both films held to the end it would be about 7 minutes more.
+- **Time on the card:** 65 minutes by the recorded times of the same 15 cases plus the control run, less with the options. One lease of one whole RTX A2000: estimate 80 minutes, ended by force after 110. The estimates in `cases.json` add up to 106 minutes; they are upper estimates from before the first runs. If both films held to the end it would be about 7 minutes more.
 - **Before the lease:** build and `wall_read` under CPU leases of their own, then the host check. Nothing else of this project may run beside the card part. The launcher cannot prevent it; it keeps the output of `gq status` from the start and the end of the card part.
 - **After it:** the card is free before any judging.
 - **Cost against decision 0033:** GPU-hours per simulated second of `mixed_2mm`, beside 11.7 without options, 4.1 with the sort, the first milestone 5.0 and the target 1.15. The decision asks for 2000 steps twice; this run has 400 steps once, sort included. So the figure is an indication. It decides nothing here.
