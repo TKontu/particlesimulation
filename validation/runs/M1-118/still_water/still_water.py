@@ -260,8 +260,8 @@ def pictures(out, name):
         (d / "state_000.bin").write_bytes(states[-1].read_bytes()[:16] + a.astype("<f4").tobytes())
     t, _ = judges.m109().read_state(states[-1])
     png, dp = out / name / "slices.png", 1000 * case["spacing_m"]
-    r = subprocess.run([sys.executable, str(run.ROOT / "scripts/render_2d_slices.py"), "slice", "--run", str(d), "--times", f"{t:.6f}", "--slice-center", str(1.5 * dp), "--slice-half", str(1.5 * dp),
-                        "--title", f"{name}: water within 3 spacings of one side wall", "--out", str(png)], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, str(run.ROOT / "scripts/render_2d_slices.py"), "slice", "--run", str(d), "--times", f"{t:.6f}", "--slice-center", str(1.5 * dp), "--slice-half", str(1.5 * dp), "--vmin", "0", "--vmax", "0.05",
+                        "--title", f"{name}: within 3 spacings of one side wall, y is height", "--out", str(png)], capture_output=True, text=True)
     return str(png) if r.returncode == 0 and png.exists() else f"failed: {r.stderr.strip()[-300:]}"
 
 

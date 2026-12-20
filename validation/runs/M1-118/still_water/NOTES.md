@@ -64,3 +64,11 @@ Yes, for a program of today.
 
 In the frames of the first run the worst place off was 0.80 spacings at 15 ms and 1.04 at 0.165 s, in x and y only and for the first layer. So the place limit of one spacing may well fail with all ten
 layers. It is unchanged.
+
+## 4. Follow-up, not built: the same switches on `film_thin`
+
+In the first run of the film cases (2026-12-20, read by the coordinator) both films come off the underside of the wall, `film_roll` from 0.43 s and `film_thin` from 0.79 s on. The five
+options of the series are plain entries of the `wcsph` block, and `film_thin` carries the locked value of each. So they can be switched there by case files alone, without new program code: 768 particles, about 4 s
+per run on the card.
+
+Seen on the host: the program reads all five switched files (program 03f73db, no card visible). Not seen: whether the solver accepts them. For this kind of case it checks combinations only after it has opened the card.
