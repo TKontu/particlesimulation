@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The runs of the half-map check and the word by RULES.md. LLM-built (R26/A65), not expert-reviewed.
 
-  check_half_map.py ready                 whether the small set has what PR #287 brings. Exit 0 or 4
+  check_half_map.py ready                 whether the small set has what PR #287 brings and tolerances from the drift draws. Exit 0 or 4
   check_half_map.py prepare OUT           no card: case files with and without the option, the start state for the option, and both programs accept them all
   check_half_map.py runs OUT [--dry-run]  inside the lease: old against new in turn, the quick subset with both, the new program without the option, memory at 1.5 mm
   check_half_map.py judge OUT             no card: writes OUT/result.json and OUT/table.md. Exit 0 kept, 1 rejected, 3 cannot be told
@@ -20,6 +20,7 @@ OPTION = "wall_map_half"
 MEMORY, MEMORY_CASE = "base_1.5mm", {                                                        # acceptance 5 of M1-115; not a case of the small set, judged for its bytes alone
     "sets": [], "condition": "device memory", "block": "scene", "make": ["validation/runs/M1-035/make_cases.py", "{root}", "{scheme}", "{out}"], "file": "base_1.5mm",
     "end_time_s": 0.001, "particles": 807514, "steps": 196, "time_limit_s": 900, "checks": {}}
+PEAK_SHARE = 0.9                                                                             # of the map bytes saved, seen in the peak of MEMORY (RULES.md)
 OWN_TESTS = ("gpu_half_maps_of_box_and_cylinder_read_as_on_the_host", "gpu_half_map_of_a_gear_reads_as_on_the_host", "gpu_maps_without_the_option_are_unchanged",
              "gpu_ring_runs_on_half_maps", "gpu_scene_runs_on_half_maps")
 
@@ -31,9 +32,17 @@ def load_set():
 
 
 def missing(s):
-    """What PR #287 brings and this check needs."""
-    return [w for ok, w in ((hasattr(run, "only_rounding"), "only_rounding in run.py"), ("sums_in_any_order" in s["parity"], "parity.sums_in_any_order in cases.json"),
-                            (hasattr(run, "new_options"), "options of a run (new_options) in run.py")) if not ok]
+    """What this check needs and the small set does not have yet: what PR #287 brings, and tolerances of splash_4mm that stand above the drift from memory order alone."""
+    return [w for ok, w in ((hasattr(run, "only_rounding"), "only_rounding in run.py (PR #287)"), ("sums_in_any_order" in s["parity"], "parity.sums_in_any_order in cases.json (PR #287)"),
+                            (hasattr(run, "new_options"), "options of a run (new_options) in run.py (PR #287)"),
+                            ("drift_draws" in str(s["parity"].get("tolerance_source")), "parity.tolerance_source in cases.json naming drift_draws (the planner enters it with the new tolerances of splash_4mm)")) if not ok]
+
+
+def alone(d):
+    """Whether a run had the card to itself; None: not known. As run.read_leg tells it, but for a run that stopped too."""
+    leg, apps = json.loads((d / "leg.json").read_text()), d / "apps.csv"
+    pids = {x.split(",")[-1].strip() for x in apps.read_text().splitlines() if "," in x} if apps.exists() else set()
+    return len(pids) == 1 if pids and leg["loggers_ran"] else None
 
 
 def legs(s, out):
@@ -87,7 +96,7 @@ def state_with_option(old):
 def prepare(out):
     s = load_set()
     lack = missing(s)
-    run.need(not lack, 4, f"missing: {', '.join(lack)} (PR #287)")
+    run.need(not lack, 4, f"missing: {', '.join(lack)}")
     state = pathlib.Path(s["state"]["path"])
     run.check_state(s, state)
     wanted = list(dict.fromkeys(n for n, *_ in legs(s, out)))
@@ -150,7 +159,7 @@ def judge(out):
     if log.is_file():
         result["gpu_tests"] = t = gpu_tests(log)
         absent = [n for n in OWN_TESTS if not re.search(rf"(?m)^test (\S+::)?{n} \.\.\. ok", log.read_text())]
-        rule(t["failed"] == 0, f"{t['failed']} GPU tests failed")
+        rule(t["failed"] == 0, f"{t['failed']} GPU tests failed; first run them at the parent: a test that fails there too says nothing about the option")
         rule(None if absent and t["failed"] == 0 else True, f"GPU tests that did not run: {', '.join(absent)}")
     else:
         rule(None, "no log of the GPU tests")
@@ -162,18 +171,30 @@ def judge(out):
     for at, (n, leg) in legs_.items():
         new, part = "/B" in at or at.startswith("off/"), at.split("/")
         old = f"speed/{n}/A1" if part[0] in ("speed", "off") else at.replace("/B", "/A", 1)
+        mine = None if leg["status"] == "missing" else alone(out / at)
         if leg["status"] == "done":
             rule(("stored_as" in wall_map(s, n, leg)) == ("/B" in at), f"{at} ran {'without' if '/B' in at else 'with'} the option")
         else:
-            rule(False if new and leg["status"] in ("stopped", "refused") and done(old) else None, f"{at} {leg['status']}: {leg['why']}")
+            # Too slow for the time limit, or beside another process (memory): that is no fault of the option.
+            fault = new and leg["status"] in ("stopped", "refused") and done(old) and mine is not False and not json.loads((out / at / "leg.json").read_text())["timed_out"]
+            rule(False if fault else None, f"{at} {leg['status']}: {leg['why']}")
+        if mine is False or mine is None and leg["status"] == "done":
+            rule(None, f"{at}: another process was on the card{'' if mine is False else ', or that is not known'}")
 
-    # 1. The bytes of the maps halve.
+    # 1. The bytes of the maps halve, and the peak of the memory case falls by them.
     result["memory"] = {}
     for n in list(dict.fromkeys(n for n, _ in legs_.values())):
         a, b = (f"memory/{q}" if n == MEMORY else f"speed/{n}/{q}1" if f"speed/{n}/{q}1" in legs_ else f"quick/{q}/{n}" for q in "AB")
         if done(a) and done(b):
             m = result["memory"][n] = {"map_bytes": [wall_map(s, n, legs_[q][1])["bytes"] for q in (a, b)], "peak_mib": [peak(s, n, legs_[q][1]) for q in (a, b)]}
             rule(m["map_bytes"][0] == 2 * m["map_bytes"][1], f"{n}: map bytes {m['map_bytes'][0]} and {m['map_bytes'][1]} do not halve")
+            if n == MEMORY:
+                saved, (old, new) = m["map_bytes"][0] - m["map_bytes"][1], m["peak_mib"]
+                if old is None or new is None:
+                    rule(None, f"{n}: no peak memory")
+                elif alone(out / a) and alone(out / b):                                      # it is the peak of the card; a shared one is named above
+                    fell = (old - new) * 2**20
+                    rule(0 < PEAK_SHARE * saved <= fell, f"{n}: the peak fell by {fell / 1e6:.1f} MB, the maps by {saved / 1e6:.1f} MB; at least {100 * PEAK_SHARE:g} % of it is asked")
 
     # 2. The answers lie within the tolerances in force, in both pairs and in the quick subset.
     result["tolerance"], quick = {}, {}
@@ -257,7 +278,7 @@ def judge(out):
 def main(argv):
     if argv == ["ready"]:
         lack = missing(load_set())
-        print(f"missing: {', '.join(lack)}. They come with PR #287" if lack else "ready")
+        print(f"missing: {', '.join(lack)}" if lack else "ready")
         return 4 if lack else 0
     if not (len(argv) == 2 and argv[0] in ("prepare", "runs", "judge") or len(argv) == 3 and argv[0] == "runs" and argv[2] == "--dry-run"):
         print(__doc__, file=sys.stderr)

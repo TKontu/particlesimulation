@@ -1,13 +1,13 @@
 #!/bin/bash
 # GPU check of the half-precision wall map (M1-115 step 4, R26/A65, LLM-built): the GPU tests, old against new in turn through the small set, the quick subset with
 # both, and device memory at 1.5 mm, in one gq lease on one A2000. Plain shell: it starts no agent. The coordinator calls it once, from a clean checkout of the head to
-# check, after PR #287 is merged into it. Rules and words: RULES.md beside it.
+# check, after PR #287 is merged into it and the tolerances of splash_4mm are set from the drift draws. Rules and words: RULES.md beside it.
 #
 #   run_half_map_check.sh [--dry-run] [OUT]      OUT: a folder that does not exist yet (default: a new one named by the time)
 #   PARENT=<revision> run_half_map_check.sh ...  the old program (default: where the head left origin/main)
 #
 # --dry-run prints the commands, runs nothing and writes nothing. Exit: 0 kept, 1 rejected, 3 cannot be told (OUT/result.json and OUT/table.md say
-# why), 2 wrong call or OUT exists, 4 wrong checkout, program, case or state, or PR #287 is missing, 7 wrong card or no lease, otherwise the code of the failed step.
+# why), 2 wrong call or OUT exists, 4 wrong checkout, program, case or state, or PR #287 or the new tolerances are missing, 7 wrong card or no lease, otherwise the code of the failed step.
 set -u
 SELF=$(readlink -f "${BASH_SOURCE[0]}")
 HERE=$(dirname "$SELF")
@@ -76,7 +76,7 @@ READY=$(python3 "$REPO/$CHECK" ready) || refuse "$READY"
 unset GQ_LEASE CUDA_VISIBLE_DEVICES                          # only gq may set them
 
 HOST=("$GQ" run -c cpu:8 -e 20m -n "M1-115 half map: build parent and head" -- bash "$SELF" --build "$OUT")
-LEASE=("$GQ" run -c gpu.a2000 -e 85m -n "M1-115 half map: GPU tests, old against new on the small set, memory at 1.5 mm" -- bash "$SELF" --inside "$OUT")
+LEASE=("$GQ" run -c gpu.a2000 -e 120m -n "M1-115 half map: GPU tests, old against new on the small set, memory at 1.5 mm" -- bash "$SELF" --inside "$OUT")
 clone() {  # a clone has its own .git, so cargo does not build again in the lease (a worktree has none where build.rs looks)
   do_ git clone -q --no-local --no-checkout "$REPO" "$OUT/build/$1" && do_ git -C "$OUT/build/$1" checkout -q --detach "$2" || exit 1
 }

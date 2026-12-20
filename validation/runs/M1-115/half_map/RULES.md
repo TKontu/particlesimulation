@@ -1,6 +1,6 @@
 # Half-precision wall map: what the option does, and the rules of its check
 
-LLM-built (R26/A65), not expert-reviewed. Written and committed before any run on a card. Item: [M1-115](../../../../backlog/items/M1-115.md), step 4, GPU part.
+LLM-built (R26/A65), not expert-reviewed. Written and committed before any run on a card. **Changed on 2026-12-20 after a review, still before any run:** see [Changes](#changes). Item: [M1-115](../../../../backlog/items/M1-115.md), step 4, GPU part.
 
 **Nothing has been measured on a card yet.** Half the map bytes is arithmetic (28 instead of 56 per node). The speed bound is 1.07 times ([item](../../../../backlog/items/M1-115.md), planner's reading of the stage profile); a bound is not an expectation. The purpose is memory: the maps were 2,162,571,936 bytes of the 2754 MiB peak of `base_1.5mm` (M1-110, one run).
 
@@ -26,12 +26,17 @@ That option skips reads by a table made from the finished map. The table must be
 
 ## The check
 
-`run_half_map_check.sh`, one lease on one RTX A2000, called by the coordinator after PR #287 is in this branch. It refuses to start before, because it uses the form of the options and the rule for sums in any order that come with it.
+`run_half_map_check.sh`, one lease on one RTX A2000, called by the coordinator after PR #287 is in this branch. It refuses to start (exit 4) while one of these is absent:
+
+- What PR #287 brings: the form of the options and the rule for sums in any order.
+- `parity.tolerance_source` in `cases.json`, naming `drift_draws`. The torque of `splash_4mm` moved by 2.35 % from the order in memory alone (PR #291, one pair of runs), and the tolerance in force is 2 %. The planner sets it again from ten draws and enters the key with it.
+
+What it does:
 
 - **Old (A):** where this branch left main. **New (B):** the head, with the option.
 - **Runs:** all GPU tests; the speed cases of the small set, each A B A B; the quick subset once with each program; ring and splash once with the new program without the option; 0.001 s of `base_1.5mm` with each program, for the memory.
-- **Time:** about 45 minutes of runs by the estimates in [cases.json](../../../metrics/small_set/cases.json), GPU tests and the start of `base_1.5mm` on top. Lease: 85 minutes.
-- **The oil is not kept in cell order.** Speed is no condition for "kept". A loss would show in `fresh_2mm`, whose oil is still in order, so map reads weigh most there.
+- **Time:** about 45 minutes of runs by the estimates in [cases.json](../../../metrics/small_set/cases.json), and about 37 minutes for the GPU tests (the last full run, alone on the card, as the review gives it; without the new tests). The start of `base_1.5mm` comes on top. Lease: 120 minutes, an estimate.
+- **The oil is not kept in cell order.** A gain in speed is no condition for "kept". A loss would show in `fresh_2mm`, whose oil is still in order, so map reads weigh most there.
 - **`mixed_2mm` starts from a saved state of a run without the option.** The program refuses it for B, rightly. The check therefore writes a copy: the same liquid, bit for bit, and the option added to the case in the header. Hash and checksum are made new. Nothing else differs; a host test shows it on the real file. This is right for a speed and tolerance case. It is no way to go on with a real run.
 - **`wall_read`** of the quick subset needs no card and is not run again here. The host study answered it for both forms: worst S 0.02364 with single precision and 0.02363 with half floats (tank box, 2 mm), worst d 0.2311 with both (pinion, 3 mm). Both limits are missed by today's map as well (M1-117). The limits of M1-079 are unchanged, and the test suite reads rounded maps against them.
 
@@ -41,8 +46,8 @@ Limits and tolerances are those in `cases.json` **at the time of the run**. None
 
 **Kept**, if all of this holds:
 
-1. Every GPU test passed, and the five of `gpu_wall_map_half.rs` ran.
-2. The map bytes in the record halve exactly, in every case and in `base_1.5mm`.
+1. Every GPU test passed, and the five of `gpu_wall_map_half.rs` ran. If one fails the word is "rejected", but run it at the parent first: a test that fails there too says nothing about the option.
+2. The map bytes in the record halve exactly, in every case and in `base_1.5mm`. In `base_1.5mm` the peak device memory also falls, by at least 90 % of the map bytes saved.
 3. Every figure with a parity tolerance lies within it: B1 against A1, B2 against A2, and in the quick subset. The ring has no tolerance, only exact parity, which cannot apply to an option that rounds; it is held by its limits.
 4. No figure of the quick subset fails new with the option. The reference is the old program in the same lease. If the old program fails the same figure, the set is out of order and the word is "cannot be told".
 5. No judged case is below the speed limit for a loss (`speed_rule.loss_on_any_case`). A gain is reported and not needed. A case whose speed the set does not judge does not count.
@@ -50,11 +55,21 @@ Limits and tolerances are those in `cases.json` **at the time of the run**. None
 
 **Rejected**, if one of them is broken.
 
-**Cannot be told**, if nothing is broken but something is missing: a run or a test did not run, the two runs of one program differ too much in speed, the clock log is missing, or another process was on the card.
+**Cannot be told**, if nothing is broken but something is missing: a run or a test did not run, a run reached its time limit, the two runs of one program differ too much in speed, the clock log or the peak of `base_1.5mm` is missing, or another process was on the card in any run of the check (or that is not known). A peak or a speed from a shared card breaks no rule. A wrong number does: sharing does not change what a run calculates.
 
 The peak memory is reported for every case. After "kept" the planner decides whether half floats become the only storage. After "rejected" option, kernels and conversion are removed; the host study stays.
 
 **Not covered:** a long run. Acceptance 3 of the item asks for `base_2mm` to 0.30 s; this check follows the planner's rule in the assignment, which judges on the small set.
+
+## Changes
+
+2026-12-20, after the review of `51b0a45`, before any run on a card:
+
+1. No start before the tolerances of `splash_4mm` are set from the drift draws.
+2. New rule on the peak memory of `base_1.5mm`. Before, the peak was only reported.
+3. A shared card in any run prevents "kept". Before, the memory runs, the runs without the option and the old program's quick runs were not looked at.
+4. A run of the new program that reaches its time limit is "cannot be told", not "rejected".
+5. Lease 120 minutes instead of 85.
 
 ## Repeat
 

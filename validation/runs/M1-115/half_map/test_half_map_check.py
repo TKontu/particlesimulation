@@ -3,7 +3,7 @@
 records. LLM-built (R26/A65).
 
 usage: python3 test_half_map_check.py      The tests that need PR #287 in the small set are skipped, and say so, while it is absent."""
-import json, os, pathlib, re, shutil, struct, subprocess, sys, unittest
+import contextlib, io, json, os, pathlib, re, shutil, struct, subprocess, sys, unittest, unittest.mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
@@ -12,7 +12,8 @@ import check_half_map as c  # noqa: E402
 import test_small_set as t  # noqa: E402
 
 S = c.load_set()
-LACK = c.missing(S)
+SOURCE = {"tolerance_source": "drift_draws: ten draws of splash_4mm"}                         # MADE UP: what the planner enters with the new tolerances
+LACK = c.missing({**S, "parity": {**S["parity"], **SOURCE}})                                 # the key itself is not waited for: the made-up repository has it
 REAL = pathlib.Path(S["state"]["path"])
 
 
@@ -70,6 +71,7 @@ if "--out" in opt:
     m = r[block]["wall_map"]
     m["bytes"] = 1000 if on else 2000
     if on: m["stored_as"] = "IEEE half floats"
+    if on and block == "scene": r[block]["performance"]["peak_device_memory_mib"] -= 1000 / 2**20
     p.write_text(json.dumps(r))
 sys.exit(code)
 """
@@ -82,6 +84,14 @@ class Alone(unittest.TestCase):
         for name, block in (("ring_2mm", "couette"), ("mixed_2mm", "scene")):
             text = json.dumps({block: {"wcsph": {"exact_wall_map": True}}})
             self.assertEqual(json.loads(c.with_option(S, name, text)), {block: {"wcsph": {"exact_wall_map": True, c.OPTION: True}}})
+
+    def test_no_start_before_the_tolerances_are_set_again(self):
+        key = lambda parity: [w for w in c.missing({**S, "parity": parity}) if "tolerance_source" in w]
+        without = {k: v for k, v in S["parity"].items() if k != "tolerance_source"}
+        self.assertEqual([len(key(p)) for p in (without, without | {"tolerance_source": "PROPOSAL.md"}, without | SOURCE)], [1, 1, 0])
+        with unittest.mock.patch.object(c, "load_set", lambda: {**S, "parity": without}), contextlib.redirect_stdout(io.StringIO()) as said:
+            self.assertEqual(c.main(["ready"]), 4)
+        self.assertIn("parity.tolerance_source", said.getvalue())
 
     def test_order_of_the_runs(self):
         legs = list(c.legs(S, pathlib.Path("/o")))
@@ -119,7 +129,7 @@ class Alone(unittest.TestCase):
         self.assertEqual(sorted(c.run.differences(a, b)), ["/case/wcsph/wall_map_half", "/case_fnv1a64"])
 
 
-@unittest.skipIf(LACK, f"missing: {', '.join(LACK)} (PR #287)")
+@unittest.skipIf(LACK, f"missing: {', '.join(LACK)}")
 class Check(unittest.TestCase):
     """The launcher once from its call to its word, in the made-up repository of test_small_set.py; then the word after changes to what it wrote."""
 
@@ -134,6 +144,7 @@ class Check(unittest.TestCase):
         cases = q.repo / "validation/metrics/small_set/cases.json"
         s = json.loads(cases.read_text())
         s["state"]["sha256"] = c.run.sha256(q.state)
+        s["parity"] |= SOURCE
         cases.write_text(json.dumps(s))
         runs = q.repo / "validation/runs"                                                    # this folder itself must be in it, not a link to the real one
         runs.unlink()
@@ -173,7 +184,7 @@ class Check(unittest.TestCase):
         self.assertEqual({n: v["word"] for n, v in q["without the option"].items()}, {n: "identical" for n in S["parity"]["exact"]})
         judged = {f"{n} {w}" for n in S["parity"]["tolerance"] for w in ("B1 against A1", "B2 against A2", "in the quick subset")}
         self.assertEqual(set(q["tolerance"]), judged)
-        self.assertEqual([x.split(" -n ")[0] for x in self.log if x.startswith("run ")], ["run -c cpu:8 -e 20m", "run -c gpu.a2000 -e 85m"])
+        self.assertEqual([x.split(" -n ")[0] for x in self.log if x.startswith("run ")], ["run -c cpu:8 -e 20m", "run -c gpu.a2000 -e 120m"])
         self.assertEqual([x for x in self.log if " cargo " in x], ["parent no card cargo build --release --locked", "head no card cargo build --release --locked",
                          "head no card cargo test --workspace --features gpu --locked --no-run", "head 2 cargo test --workspace --features gpu --locked"])
         self.assertEqual(self.call(self.done).returncode, 2)                                  # never over an earlier result
@@ -193,18 +204,19 @@ class Check(unittest.TestCase):
         self.assertFalse((self.c.tmp / "failed/speed").exists())
         self.assertIn("cannot be told: no speed runs", r.stdout)
         self.assertEqual(self.call(self.c.tmp / "own_parent", PARENT="HEAD").returncode, 4)
-        cases = self.c.repo / "validation/metrics/small_set/cases.json"                      # without what PR #287 brings there is no start
-        s = json.loads(cases.read_text())
-        del s["parity"]["sums_in_any_order"]
-        cases.write_text(json.dumps(s))
-        self.git("commit", "-q", "-am", "no rule")
-        try:
-            r = self.call(self.c.tmp / "no_rule")
-            self.assertEqual((r.returncode, "sums_in_any_order" in r.stdout, (self.c.tmp / "no_rule").exists()), (4, True, False), r.stdout + r.stderr)
-        finally:
-            self.git("reset", "-q", "--hard", "HEAD~1")
+        cases = self.c.repo / "validation/metrics/small_set/cases.json"
+        for key in ("sums_in_any_order", "tolerance_source"):                                # without what PR #287 and the ten draws bring there is no start
+            s = json.loads(cases.read_text())
+            del s["parity"][key]
+            cases.write_text(json.dumps(s))
+            self.git("commit", "-q", "-am", "no rule")
+            try:
+                r = self.call(self.c.tmp / "no_rule")
+                self.assertEqual((r.returncode, key in r.stdout, (self.c.tmp / "no_rule").exists()), (4, True, False), r.stdout + r.stderr)
+            finally:
+                self.git("reset", "-q", "--hard", "HEAD~1")
 
-    def is_(self, code, why, *changes, remove=None, stop=None):
+    def is_(self, code, why, *changes, remove=None, stop=None, late=None, shared=None, failed=False):
         """Exit code and one reason after changes (run folder, path in its record, new value or function of the old one; None: taken out)."""
         out = self.c.tmp / self.id().rsplit(".", 1)[1]
         shutil.rmtree(out, ignore_errors=True)
@@ -222,12 +234,20 @@ class Check(unittest.TestCase):
             p.write_text(json.dumps(r))
         if remove:
             shutil.rmtree(out / remove)
-        if stop:
-            p = out / stop / "leg.json"
-            p.write_text(json.dumps(json.loads(p.read_text()) | {"exit": 101, "record_written": None}))
+        for d, what in ((stop, {"exit": 101, "record_written": None}), (late, {"exit": -15, "timed_out": True})):
+            if d:
+                p = out / d / "leg.json"
+                p.write_text(json.dumps(json.loads(p.read_text()) | what))
+        if shared:
+            with open(out / shared / "apps.csv", "a") as f:
+                f.write("2026/12/20 07:00:00.2, 99\n")
+        if failed:
+            p = out / "gpu_tests.log"
+            p.write_text(p.read_text().replace("ok. 5 passed; 0 failed", "FAILED. 5 passed; 1 failed"))
         r = subprocess.run([sys.executable, str(self.script.parent / "check_half_map.py"), "judge", str(out)], capture_output=True, text=True)
         self.assertEqual(r.returncode, code, r.stdout + r.stderr)
         self.assertIn(why, r.stdout)
+        return r.stdout
 
     def test_word_of_the_bytes(self):
         of = lambda block, k: (block, "wall_map", k)
@@ -235,6 +255,27 @@ class Check(unittest.TestCase):
         self.is_(1, "ring_2mm: map bytes 2000 and 2000 do not halve", ("speed/ring_2mm/B1", of("couette", "bytes"), 2000))
         self.is_(1, "speed/fresh_2mm/B2 ran without the option", ("speed/fresh_2mm/B2", of("scene", "stored_as"), None))
         self.is_(1, "off/splash_4mm ran with the option", ("off/splash_4mm", of("scene", "stored_as"), "x"))
+
+    def test_word_of_the_peak(self):
+        peak = lambda saved: ("memory/B", ("scene", "performance", "peak_device_memory_mib"), None if saved is None else lambda v: v + (1000 - saved) / 2**20)
+        self.is_(0, "kept", peak(910))                                                       # bytes; the maps save 1000
+        for saved in (890, 0, -5000):
+            self.is_(1, "base_1.5mm: the peak fell by", peak(saved))
+        self.is_(3, "base_1.5mm: no peak memory", peak(None))
+        self.is_(3, "memory/B: another process was on the card", peak(0), shared="memory/B")  # the peak is that of the card, so it says nothing then
+
+    def test_word_of_a_shared_card(self):
+        for d in ("memory/A", "memory/B", "off/ring_2mm", "off/splash_4mm", "quick/A/rest_4mm", "quick/B/rest_4mm", "quick/A/mixed_2mm", "speed/ring_2mm/A2", "speed/fresh_2mm/B1"):
+            with self.subTest(d):
+                self.is_(3, f"{d}: another process was on the card", shared=d)
+        self.is_(3, "memory/B: another process was on the card", shared="memory/B", stop="memory/B")                                             # it may have run out of memory
+        self.is_(1, "map bytes 2000 and 1001 do not halve", ("memory/B", ("scene", "wall_map", "bytes"), 1001), shared="memory/A")              # sharing does not excuse this
+
+    def test_word_of_a_time_limit_and_of_a_gpu_test(self):
+        for d in ("memory/B", "speed/fresh_2mm/B1", "quick/B/rest_4mm", "off/ring_2mm"):
+            with self.subTest(d):
+                self.is_(3, f"{d} stopped: over the time limit", late=d)
+        self.is_(1, "1 GPU tests failed; first run them at the parent", failed=True)
 
     def test_word_of_the_answers(self):
         more = lambda f: lambda bodies: [b | {"series": [[r[0], r[1], r[2] * f, *r[3:]] for r in b["series"]]} for b in bodies]
