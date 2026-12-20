@@ -53,7 +53,9 @@ Counted on the host from two saved states of `base_2mm` (2.95 s and 3.00 s; abou
 
 - **Old (A):** where this branch left main. **New (B):** the head, with the option. Both keep the oil of the scenes in cell order (`--reorder-every 1000`), because the gain is judged on sorted oil. The ring cannot be sorted.
 - **Runs:** all GPU tests; then `ring_2mm`, `splash_4mm`, `mixed_2mm` and `fresh_2mm`, each A B A B; then ring and splash once with the new program without the option.
-- **Compared:** whole records without times, memory, paths and revision, and every CSV byte for byte. The only name that may be new is that of the option itself, and only where it is on.
+- **Compared:** B1 and B2, each with A1: whole records without times, memory, paths and revision, and every CSV byte for byte. Both words are reported.
+- **What follows from the option itself** may differ, only where it is on, and `result.json` names it: the option in the case (`case.wcsph`, for the ring also `couette.params`), the report of the tables (`wall_map.reach_test`), and in scenes the hash of the case file (`case_fnv1a64`). The hash is accepted only if each run has the hash of its own case file and the two files differ in the option alone. Without the option the hash must be the same.
+- **`speed/table.md`** comes from `run.py`, which does not know this. Its parity columns will say "different"; `table.md` one folder above has the words of this check.
 - **The one tolerance:** the sums named in `parity.sums_in_any_order` of [cases.json](../../../metrics/small_set/cases.json) (sums of the wall guard and the loads that contain its force) may differ by 1e-12 of the largest component, because the card adds them in no fixed order. Planner's rule of 2026-12-19; rule and code come with PR #287, there is no second version here.
 
 ## The words
@@ -61,7 +63,7 @@ Counted on the host from two saved states of `base_2mm` (2.95 s and 3.00 s; abou
 **Kept**, if all of this holds:
 
 1. Every GPU test passed, and the four of `gpu_wall_reach.rs` ran.
-2. With the option, all four cases give the answers of the old program. The packet asks for ring and splash; the claim is "no bit changes", so the other two must hold as well.
+2. With the option, all four cases give the answers of the old program, in the first run and in the second. The packet asks for ring and splash; the claim is "no bit changes", so the other two must hold as well.
 3. Without the option, ring and splash give the answers of the old program.
 4. `mixed_2mm` or `fresh_2mm` is at least 1.05 times as fast in both pairs.
 5. No case is below 0.98 of the old speed.
@@ -71,6 +73,11 @@ Counted on the host from two saved states of `base_2mm` (2.95 s and 3.00 s; abou
 **Cannot be told**, if nothing is broken but something is missing: a run or a test did not run, two runs of one program differ by more than 2 % in speed, the clock log is missing, another process was on the card, or the answers differ only where the old program also differs from itself.
 
 After "kept" the planner decides whether the option becomes the only way. After "rejected" option, kernels and table are removed.
+
+## Notes
+
+- **2026-12-20, before any run (review of PR #288).** Two faults of the check script corrected, no limit changed. It would have called every scene different because of the hash of the case file, and the ring because its record writes the options twice. And it compared only the first of the two runs with the option.
+- **2026-12-20, `scene.body_loads.sum_check`.** It stays exact in the program, so a difference there alone gives "rejected" or "cannot be told"; the planner reads a difference in `sum_check` alone as identical, as decided for PR #287.
 
 ## Repeat
 

@@ -17,7 +17,8 @@ OPTION, EVERY = "wall_map_reach_test", 1000                                     
 GAIN_CASES = ("mixed_2mm", "fresh_2mm")                                                      # one of them must gain
 OWN_TESTS = ("gpu_reach_test_changes_nothing_in_a_ring", "gpu_reach_test_changes_nothing_with_a_turning_body_and_a_tank", "gpu_reach_test_changes_nothing_in_a_box_tank",
              "gpu_reach_test_changes_nothing_at_tilted_bodies")
-OWN_PLACES = re.compile(rf"/case/(wcsph/)?{OPTION}|/\w+/wall_map/reach_test")                # where a record names the option itself
+OWN_PLACES = re.compile(rf"/case/wcsph/{OPTION}|/couette/params/{OPTION}|/(couette|scene)/wall_map/reach_test")      # where a record names the option itself
+CASE_HASH = "/case_fnv1a64"                                                                  # hash of the text of the case file; scenes have it, the ring has not
 
 
 def missing(s):
@@ -81,9 +82,33 @@ def runs(out, dry):
 
 
 def exact(diff, own):
-    """Identical, different, or only where a program differs from itself. The option's own name in a record is no difference."""
-    left = [p for p in diff if not OWN_PLACES.fullmatch(p)]
-    return "identical" if not left else "cannot be told" if set(left) <= set(own) else "different"
+    """Identical, different, or only where a program differs from itself."""
+    return "identical" if not diff else "cannot be told" if set(diff) <= set(own) else "different"
+
+
+def fnv1a64(text):
+    """As fnv1a64 in saved_state.rs."""
+    h = 0xCBF29CE484222325
+    for b in text:
+        h = (h ^ b) * 0x100000001B3 & 0xFFFFFFFFFFFFFFFF
+    return f"{h:016x}"
+
+
+def hash_follows(s, name, speed, leg):
+    """Whether the hashes of A1 and of a run with the option differ because of the option alone: each is that of its case file, and the new file without the
+    option is the old one."""
+    old, new = (speed / k / f"{name}.json" for k in ("cases", "cases_new"))
+    if [json.loads((speed / name / q / "record.json").read_text()).get("case_fnv1a64") for q in ("A1", leg)] != [fnv1a64(p.read_bytes()) for p in (old, new)]:
+        return False
+    case = json.loads(new.read_text())
+    return run.solver_options(case, s["cases"][name]["block"]).pop(OPTION, None) is True and json.dumps(case, indent=1) + "\n" == old.read_text()
+
+
+def against_old(s, name, speed, leg):
+    """Where a run with the option differs from A1: (what is left, what follows from the option itself)."""
+    diff = run.same_run(s, speed / name / "A1", speed / name / leg)
+    own = [p for p in diff if OWN_PLACES.fullmatch(p) or (p == CASE_HASH and hash_follows(s, name, speed, leg))]
+    return [p for p in diff if p not in own], own
 
 
 def had_option(s, name, leg):
@@ -131,9 +156,11 @@ def judge(out):
                 has = had_option(s, n, run.read_leg(s, n, out / "speed" / n / q))
                 rule(has == (q[0] == "B"), f"{n} {q} ran {'with' if has else 'without'} the option")
         own = c["same"]["A1-A2"] if "same" in c else None
-        word = exact(c["same"]["A1-B1"], own) if own is not None else "cannot be told"
-        result["parity"][n] = {"with the option": word, "differences": c["same"]["A1-B1"] if own is not None else None, "old against itself": own}
-        rule({"identical": True, "different": False}.get(word), f"{n} with the option against the old program: {word}")
+        result["parity"][n] = p = {"with the option": {}, "differences": {}, "follows from the option": {}, "old against itself": own}
+        for q in ("B1", "B2"):
+            left, p["follows from the option"][q] = against_old(s, n, out / "speed", q) if own is not None else (None, None)
+            p["differences"][q], p["with the option"][q] = left, "cannot be told" if left is None else exact(left, own)
+            rule({"identical": True, "different": False}.get(p["with the option"][q]), f"{n} {q} with the option against the old program: {p['with the option'][q]}")
         if n in s["parity"]["exact"]:
             leg = run.read_leg(s, n, out / "off" / n)
             if leg["status"] in ("stopped", "refused"):
@@ -141,8 +168,7 @@ def judge(out):
             if leg["status"] == "done":
                 rule(not had_option(s, n, leg), f"{n}: the run without the option had it")
             diff = run.same_run(s, out / "speed" / n / "A1", out / "off" / n) if own is not None and leg["status"] == "done" else None
-            # Here not even the name of the option may appear.
-            word = "cannot be told" if diff is None else "different" if any(OWN_PLACES.fullmatch(p) for p in diff) else exact(diff, own)
+            word = "cannot be told" if diff is None else exact(diff, own)                    # here neither the name of the option nor another hash may appear
             result["parity"][n] |= {"without the option": word, "differences without": diff}
             rule({"identical": True, "different": False}.get(word), f"{n} without the option against the old program: {word}")
     gains = {n: min(v["pairs"]) if v["word"] == "told" and v["pairs"] else None for n, v in result["speed"].items() if n in GAIN_CASES}
@@ -153,10 +179,11 @@ def judge(out):
     word, code = ("rejected", 1) if broken else ("cannot be told", 3) if open_ else ("kept", 0)
     result |= {"word": word, "rules_broken": broken, "cannot_be_told": open_}
     rows = [[f"`{n}`", run.million((c["psps"] or {}).get("A")), run.million((c["psps"] or {}).get("B")), " / ".join(f"{p:.3f}" for p in c["pairs"]) or "-",
-             result["parity"][n]["with the option"], result["parity"][n].get("without the option", "-")] for n, c in result["speed"].items()]
+             " / ".join(result["parity"][n]["with the option"].values()), result["parity"][n].get("without the option", "-")] for n, c in result["speed"].items()]
     text = "\n".join([f"# Wall-map reads out of reach skipped: {word}\n\n{run.NOTE}. Rules: validation/runs/M1-115/reach_test/RULES.md. Both programs keep the oil of the scenes in cell order.\n",
                       *[f"- broken: {w}" for w in broken], *[f"- cannot be told: {w}" for w in open_], "\n## Old (A) and new (B)\n",
-                      run.table(["case", "A, million", "B, million", "B1/A1 / B2/A2", "answers with the option", "answers without it"], rows), "Million fluid-particle-steps per second. Stages: speed/table.md.\n",
+                      run.table(["case", "A, million", "B, million", "B1/A1 / B2/A2", "answers with the option, B1 / B2", "answers without it"], rows),
+                      "Million fluid-particle-steps per second. Stages: speed/table.md; its own parity columns count the name of the option and the hash of the case file as differences.\n",
                       run.any_order_text(s)])
     (out / "result.json").write_text(json.dumps(result, indent=1) + "\n")
     (out / "table.md").write_text(text)
