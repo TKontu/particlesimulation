@@ -1,0 +1,308 @@
+{
+ "note": "LLM-built (R26/A68), not expert-reviewed; CALIBRATION.md explains it",
+ "moved_below": 0.95,
+ "states": [
+  {
+   "state": "fresh_2mm, 999 steps from the lattice",
+   "file": "M1-115-cell-order/run2/speed/fresh_2mm/A1/states/record.state_0000000999.bin",
+   "sha256": "3160311520ed4088bc128fa5bf8be30c34ef8cbd9fbbfe12e0f75757badd1bfb",
+   "near_share": 0.99,
+   "near_share_in_cell_order": 0.9989,
+   "pairs": 344067
+  },
+  {
+   "state": "splash_4mm, 10999 steps",
+   "file": "M1-115-cell-order/run2/speed/splash_4mm/A1/states/record.state_0000010999.bin",
+   "sha256": "6fddf34cf8b07df6e99ea09b2d97d9b469004030a26d3946d1413d074edef1b8",
+   "near_share": 0.9588,
+   "near_share_in_cell_order": 0.9943,
+   "pairs": 41509
+  },
+  {
+   "state": "base_3mm, 3.0 s",
+   "file": "M1-035-out/base_3mm.state_0000293339.bin",
+   "sha256": "866011d4714da515a58108e347b5b6dbebb754089b27bc67359cecf75d1fa38f",
+   "near_share": 0.2931,
+   "near_share_in_cell_order": 0.9871,
+   "pairs": 98404
+  },
+  {
+   "state": "base_3mm, 5.0 s",
+   "file": "M1-035-out/ext5/base_3mm.state_0000488899.bin",
+   "sha256": "d00cff4c447e15dcb6c1233b069abee87eb1edfe459afccd8c0768a429caa67d",
+   "near_share": 0.1452,
+   "near_share_in_cell_order": 0.9866,
+   "pairs": 98421
+  },
+  {
+   "state": "base_2mm, 2.95 s",
+   "file": "M1-035-out/base_2mm.state_0000432706.bin",
+   "sha256": "1045025430940fff7170913c59fd0ec67701932ccab95a6a9030e48bfb016b55",
+   "near_share": 0.4182,
+   "near_share_in_cell_order": 0.9916,
+   "pairs": 342062
+  },
+  {
+   "state": "base_2mm, 3.0 s (start of mixed_2mm)",
+   "file": "M1-035-out/base_2mm.state_0000439999.bin",
+   "sha256": "d003dc9194e174e4f708683b40df479da46f65c2f9f020ffdba92bf3918b789a",
+   "near_share": 0.4136,
+   "near_share_in_cell_order": 0.9919,
+   "pairs": 342208
+  },
+  {
+   "state": "base_2mm, 4.3 s",
+   "file": "M1-035-out/ext5/base_2mm.state_0000630724.bin",
+   "sha256": "9cd35741ed0bca2f9db642ce171e93c190e075d7a2112341495b41546ed1bab8",
+   "near_share": 0.3097,
+   "near_share_in_cell_order": 0.9918,
+   "pairs": 342589
+  },
+  {
+   "state": "mixed_2mm, sorted by the solver 399 steps before",
+   "file": "M1-115-cell-order/run2/speed/mixed_2mm/B1/states/record.state_0000440398.bin",
+   "sha256": "8b646504dc37063d27b408f5e1ff1b1e59a80b5193d3e20c39009a5b73f8f44e",
+   "near_share": 0.9901,
+   "near_share_in_cell_order": 0.9919,
+   "pairs": 342135
+  },
+  {
+   "state": "splash_4mm, sorted by the solver 999 steps before",
+   "file": "M1-115-cell-order/run2/speed/splash_4mm/B1/states/record.state_0000010999.bin",
+   "sha256": "f5e793f9e6baa0c52a2921e964f1d5e0d8e462be146c25a0013995b1e3fd2534",
+   "near_share": 0.9904,
+   "near_share_in_cell_order": 0.9943,
+   "pairs": 41509
+  }
+ ],
+ "runs_never_sorted": {
+  "base_2mm": {
+   "near_share_at_s": {
+    "0.0": 0.99,
+    "0.075": 0.986,
+    "0.15": 0.971,
+    "0.225": 0.9543,
+    "0.3": 0.9342,
+    "0.75": 0.8052,
+    "1.5": 0.6329,
+    "2.25": 0.5032,
+    "3.0": 0.4127
+   },
+   "stretches": [
+    {
+     "from_s": 0.0,
+     "to_s": 0.075,
+     "near_share": 0.988,
+     "million_particle_steps_per_s": 3.79
+    },
+    {
+     "from_s": 0.075,
+     "to_s": 0.15,
+     "near_share": 0.9785,
+     "million_particle_steps_per_s": 3.715
+    },
+    {
+     "from_s": 0.15,
+     "to_s": 0.225,
+     "near_share": 0.9627,
+     "million_particle_steps_per_s": 3.558
+    },
+    {
+     "from_s": 0.225,
+     "to_s": 0.3,
+     "near_share": 0.9443,
+     "million_particle_steps_per_s": 3.349
+    },
+    {
+     "from_s": 0.3,
+     "to_s": 0.75,
+     "near_share": 0.8697,
+     "million_particle_steps_per_s": 2.591
+    },
+    {
+     "from_s": 0.75,
+     "to_s": 1.5,
+     "near_share": 0.719,
+     "million_particle_steps_per_s": 1.871
+    },
+    {
+     "from_s": 1.5,
+     "to_s": 2.25,
+     "near_share": 0.568,
+     "million_particle_steps_per_s": 1.465
+    },
+    {
+     "from_s": 2.25,
+     "to_s": 3.0,
+     "near_share": 0.4579,
+     "million_particle_steps_per_s": 1.278
+    }
+   ]
+  },
+  "base_3mm": {
+   "near_share_at_s": {
+    "0.0": 0.9846,
+    "0.075": 0.9811,
+    "0.15": 0.9618,
+    "0.225": 0.9379,
+    "0.3": 0.9115,
+    "0.75": 0.7391,
+    "1.5": 0.5431,
+    "2.25": 0.3968,
+    "3.0": 0.2926,
+    "3.75": 0.2236,
+    "5.0": 0.145
+   },
+   "stretches": [
+    {
+     "from_s": 0.0,
+     "to_s": 0.075,
+     "near_share": 0.9829,
+     "million_particle_steps_per_s": 4.145
+    },
+    {
+     "from_s": 0.075,
+     "to_s": 0.15,
+     "near_share": 0.9714,
+     "million_particle_steps_per_s": 3.979
+    },
+    {
+     "from_s": 0.15,
+     "to_s": 0.225,
+     "near_share": 0.9498,
+     "million_particle_steps_per_s": 3.802
+    },
+    {
+     "from_s": 0.225,
+     "to_s": 0.3,
+     "near_share": 0.9247,
+     "million_particle_steps_per_s": 3.643
+    },
+    {
+     "from_s": 0.3,
+     "to_s": 0.75,
+     "near_share": 0.8253,
+     "million_particle_steps_per_s": 3.196
+    },
+    {
+     "from_s": 0.75,
+     "to_s": 1.5,
+     "near_share": 0.6411,
+     "million_particle_steps_per_s": 2.584
+    },
+    {
+     "from_s": 1.5,
+     "to_s": 2.25,
+     "near_share": 0.4699,
+     "million_particle_steps_per_s": 2.273
+    },
+    {
+     "from_s": 2.25,
+     "to_s": 3.0,
+     "near_share": 0.3447,
+     "million_particle_steps_per_s": 2.08
+    },
+    {
+     "from_s": 3.0,
+     "to_s": 3.75,
+     "near_share": 0.2581,
+     "million_particle_steps_per_s": 1.885
+    },
+    {
+     "from_s": 3.75,
+     "to_s": 5.0,
+     "near_share": 0.1843,
+     "million_particle_steps_per_s": 1.771
+    }
+   ]
+  },
+  "base_1.5mm": {
+   "near_share_at_s": {
+    "0.0": 0.9925,
+    "0.075": 0.9872,
+    "0.15": 0.9727,
+    "0.225": 0.9566,
+    "0.3": 0.9395,
+    "0.75": 0.8173,
+    "1.5": 0.6563,
+    "2.25": 0.5377
+   },
+   "stretches": [
+    {
+     "from_s": 0.0,
+     "to_s": 0.075,
+     "near_share": 0.9899,
+     "million_particle_steps_per_s": 3.153
+    },
+    {
+     "from_s": 0.075,
+     "to_s": 0.15,
+     "near_share": 0.9799,
+     "million_particle_steps_per_s": 3.066
+    },
+    {
+     "from_s": 0.15,
+     "to_s": 0.225,
+     "near_share": 0.9647,
+     "million_particle_steps_per_s": 2.873
+    },
+    {
+     "from_s": 0.225,
+     "to_s": 0.3,
+     "near_share": 0.9481,
+     "million_particle_steps_per_s": 2.67
+    },
+    {
+     "from_s": 0.3,
+     "to_s": 0.75,
+     "near_share": 0.8784,
+     "million_particle_steps_per_s": 2.185
+    },
+    {
+     "from_s": 0.75,
+     "to_s": 1.5,
+     "near_share": 0.7368,
+     "million_particle_steps_per_s": 1.546
+    },
+    {
+     "from_s": 1.5,
+     "to_s": 2.25,
+     "near_share": 0.597,
+     "million_particle_steps_per_s": 1.267
+    }
+   ]
+  }
+ },
+ "splash_4mm": {
+  "near_share_of_frames": [
+   0.9798,
+   0.9798,
+   0.9765,
+   0.97,
+   0.9588
+  ],
+  "quarters": [
+   {
+    "near_share": 0.9798,
+    "unsorted_over_sorted_speed": 1.048
+   },
+   {
+    "near_share": 0.9782,
+    "unsorted_over_sorted_speed": 1.038
+   },
+   {
+    "near_share": 0.9732,
+    "unsorted_over_sorted_speed": 1.034
+   },
+   {
+    "near_share": 0.9644,
+    "unsorted_over_sorted_speed": 1.016
+   }
+  ]
+ },
+ "sorting_begins_to_pay": {
+  "base_2mm": 0.959,
+  "splash_4mm": 0.956,
+  "basis": "straight lines; base_2mm: its first 0.3 s against fresh_2mm sorted, 3.504 million; splash_4mm: its quarters, a little beyond the last of them"
+ }
+}

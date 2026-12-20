@@ -3,6 +3,7 @@
 
   run.py quick --binary BIN --out OUT [--state FILE] [--wall-read LOG] [--judge-later]      the quick subset, judged against cases.json
   run.py speed --against OLD_BIN --binary BIN --out OUT [--state FILE] [--judge-later]      old and new in turn, A-B-A-B, per case; speed and parity
+  run.py speed ... --reorder-every N          the same, and only the new program gets --reorder-every N, in the scenes (M1-115: particles in cell order)
   run.py drift --quick QUICK_OUT --binary BIN --out OUT [--state FILE] [--judge-later]      how far two runs drift apart that differ only in rounding
   run.py cases --group files --binary BIN --out OUT [--only CASE ...] [--judge-later]       cases outside the quick subset, judged the same way
   run.py cases --group film  ...                                                            the same for the thin film on a turning wall
@@ -19,7 +20,7 @@
 quick, speed, drift, cases and full run inside one gq lease of one RTX A2000; README.md has the commands. Cases, limits and known failures: cases.json.
 Exit: 0 done and nothing new is wrong; 1 done, but a figure fails new or worse, or a run is stopped, missing, refused or cannot be told;
 2 wrong call or OUT exists; 4 wrong program, scheme, case or state; 7 no lease, wrong card or another process on it."""
-import argparse, contextlib, datetime, hashlib, io, json, math, os, pathlib, shutil, signal, subprocess, sys, tempfile, threading, time
+import argparse, contextlib, datetime, hashlib, io, json, math, os, pathlib, re, shutil, signal, subprocess, sys, tempfile, threading, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -216,7 +217,7 @@ def check_card(s):
 
 # ---- running
 
-def command(s, name, program, case, d, state=None, save=None):
+def command(s, name, program, case, d, state=None, save=None, options=()):
     c = s["cases"][name]
     cmd = [str(program), "run", str(case), "--out", str(d / "record.json")]
     if save:
@@ -227,7 +228,7 @@ def command(s, name, program, case, d, state=None, save=None):
         cmd += ["--resume", str(state), "--allow-other-revision"]
     if c.get("end_time_s"):
         cmd += ["--end-time", str(c["end_time_s"])]
-    return cmd
+    return [*cmd, *options]
 
 
 def loggers(card, d):
@@ -260,10 +261,10 @@ class Keeper(threading.Thread):
         self.sweep()
 
 
-def run_leg(s, name, program, case, d, card, state=None, save=None):
+def run_leg(s, name, program, case, d, card, state=None, save=None, options=()):
     """One run of the program with its logs. What went wrong stands in leg.json; nothing is raised for a bad run."""
     d.mkdir(parents=True)
-    cmd = command(s, name, program, case, d, state, save)
+    cmd = command(s, name, program, case, d, state, save, options)
     env = {**os.environ, "CUDA_DEVICE_ORDER": "PCI_BUS_ID"}
     keeper, children, files = Keeper(d), [], []
     leg = {"case": name, "command": cmd, "card": card, "state": str(state) if state else None, "timed_out": False}
@@ -499,11 +500,32 @@ def differences(a, b, at="", out=None):
     return out
 
 
-def same_run(da, db):
-    """Where two runs differ: records apart from times, memory, paths and revision, and every CSV byte for byte."""
-    out = differences(*(comparable(json.loads((d / "record.json").read_text())) for d in (da, db)))
+def only_rounding(s, a, b, at):
+    """Whether the path `at`, where two records differ, is a figure that the card adds in any order and the two values agree within the tolerance for it."""
+    q = s["parity"]["sums_in_any_order"]
+    scale = next((v for p, v in q["figures"].items() if re.fullmatch("/" + re.escape(p).replace(r"\*", r"\w+").replace(r"\#", r"\d+"), at)), None)
+    if scale is None:
+        return False
+    for k in at.split("/")[1:]:
+        (row_a, a), (row_b, b) = ((v, v[int(k)] if isinstance(v, list) else v.get(k)) for v in (a, b))
+    sizes = [a, b] if scale == "itself" else [*row_a, *row_b] if scale == "vector" else [*row_a[scale], *row_b[scale]]
+    if not all(type(v) is float and math.isfinite(v) for v in (a, b)) or not all(type(v) in (int, float) and math.isfinite(v) for v in sizes):
+        return False
+    return abs(a - b) <= q["relative"] * max(map(abs, sizes))
+
+
+def same_run(s, da, db):
+    """Where two runs differ: records apart from times, memory, paths and revision, and every CSV byte for byte. Only the sums named in cases.json have a tolerance."""
+    a, b = (comparable(json.loads((d / "record.json").read_text())) for d in (da, db))
+    out = [at for at in differences(a, b) if not only_rounding(s, a, b, at)]
     fa, fb = ({p.name: sha256(p) for p in (d / "frames").glob("*.csv")} for d in (da, db))
     return out + [f"frames/{n}" for n in sorted({*fa, *fb}) if fa.get(n) != fb.get(n)]
+
+
+def any_order_text(s):
+    q = s["parity"]["sums_in_any_order"]
+    return (f"Not byte for byte, but equal within {q['relative']:g} of the largest component of the vector in that sample (energy_j and moved_m: of the number itself):\n\n"
+            + "".join(f"- `{n}`\n" for n in q["names"]) + f"\nReason: {q['why']}. Decided by: {q['decided']}.\n")
 
 
 def same_text(diff):
@@ -555,7 +577,7 @@ def judge_speed_case(s, name, d):
         out["ratio"] = sum(p["ratio"] for p in pairs) / 2
         out["psps"] = {q: (v[q + "1"] + v[q + "2"]) / 2 for q in "AB"}
         out["memory_mib"] = {q: legs[q + "1"]["speed"]["peak_memory_mib"] for q in "AB"}
-        out["same"] = {p: same_run(d / p[:2], d / p[3:]) for p in ("A1-A2", "B1-B2", "A1-B1")}
+        out["same"] = {p: same_run(s, d / p[:2], d / p[3:]) for p in ("A1-A2", "B1-B2", "A1-B1")}
     out["word"], out["why"] = ("cannot be told", why) if why else ("told", [])
     if done and s["cases"][name]["checks"]:
         c, accepted = s["cases"][name], None
@@ -690,7 +712,8 @@ def ratio_text(c):
 
 def judge_speed(s, out, meta, log):
     cases = [judge_speed_case(s, n, out / n) for n in names(s, "speed")]
-    same_program = meta["sha256"]["binary"] == meta["sha256"]["against"]
+    options = " ".join(meta.get("new_options", []))
+    same_program = meta["sha256"]["binary"] == meta["sha256"]["against"] and not options
     verdict, why = speed_verdict(s, cases, same_program)
     by = {c["case"]: c for c in cases}
     exact = {n: same_text(by[n]["same"]["A1-B1"]) if "same" in by[n] else "cannot be told" for n in s["parity"]["exact"]}
@@ -706,10 +729,10 @@ def judge_speed(s, out, meta, log):
     parity = [[f"`{c['case']}`", *([same_text(c["same"][p]) for p in ("A1-A2", "B1-B2", "A1-B1")] if "same" in c else ["-"] * 3)] for c in cases]
     tols = [[f"`{c['case']}`", k, show(q["old"]), show(q["new"]), show(q.get("change")), limit_text(q["rule"]), {True: "inside", False: "**outside**", None: "cannot be told"}[q["inside"]]] for c in cases for k, q in c.get("tolerance", {}).items()]
     tols += [[f"`{c['case']}`", k, show(q["old"]), show(q["new"]), "-", limit_text(q["limit"]), "only in the quick subset" if q["new"] is None else q["word"]] for c in cases for k, q in c.get("checks", {}).items()]
-    text = [f"# Small set, speed\n\n{NOTE}. Old (A) `{meta['revision']['against']}`, new (B) `{meta['revision']['binary']}`" + (", **the same program**: this tests the measurement" if same_program else "") + ".\n",
+    text = [f"# Small set, speed\n\n{NOTE}. Old (A) `{meta['revision']['against']}`, new (B) `{meta['revision']['binary']}`" + (f" **with `{options}` in the scenes**, which A does not get" if options else "") + (", **the same program**: this tests the measurement" if same_program else "") + ".\n",
             f"**Speed: {verdict}.** {'; '.join(why)}\n", table(["case", "A, million", "B, million", "B1/A1", "B2/A2", "over clock ratio", "peak memory A / B [MiB]", "ratio"], rows),
             f"Million fluid-particle-steps per second. Told only if the two runs of each program agree within {100 * s['noise_limit']:g} %.\n",
-            "## Parity\n", f"Byte for byte (records without times, memory, paths and revision; CSVs whole): {', '.join(f'`{k}` {v}' for k, v in exact.items())}. Within tolerance: **{tol}**.\n",
+            "## Parity\n", f"Byte for byte (records without times, memory, paths and revision; CSVs whole): {', '.join(f'`{k}` {v}' for k, v in exact.items())}. Within tolerance: **{tol}**.\n", any_order_text(s),
             table(["case", "A1 and A2", "B1 and B2", "A1 and B1"], parity, 4), table(["case", "figure", "old", "new", "change", "rule", "word"], tols, 2),
             "## Stages of B1\n", stage_table([(f"`{c['case']}`", c["legs"]["B1"]["speed"]) for c in cases])]
     text += [f"- The speed of `{n}` is not judged: {why}. GPU stages alone: their sum in A over that in B, for B1/A1 and B2/A2.\n" for n, why in s["speed_rule"]["not_judged"].items() if n in by]
@@ -768,7 +791,7 @@ def repeat(a, b):
             rows.append([f"`{n}`", "cannot be told: " + "; ".join(f"{q['status']} {q['why']}" for q in legs), "-"])
             bad += 1
             continue
-        diff = same_run(a / n, b / n)
+        diff = same_run(s, a / n, b / n)
         bad += bool(diff)
         rows.append([f"`{n}`", same_text(diff), f"{legs[1]['speed']['psps'] / legs[0]['speed']['psps']:.3f}"])
     print(table(["case", "apart from times", "speed, second over first"], rows, 2))
@@ -801,6 +824,12 @@ def plan(s, mode, programs, out, state, wanted=None):
                 yield n, out / n / leg, programs["against" if leg[0] == "A" else "binary"], start, 10 if c["block"] == "scene" else None
 
 
+def new_options(s, o, name, d):
+    """What only the new program of speed mode gets: the cell order, in a scene. The ring has no particle ids, and the program refuses it there."""
+    every = getattr(o, "reorder_every", None)
+    return ["--reorder-every", str(every)] if every is not None and d.name[0] == "B" and s["cases"][name]["block"] == "scene" else []
+
+
 def print_plan(s, o, out, state):
     wanted = wanted_cases(s, o)
     print(f"# case files in {out / 'cases'}, every option of {s['scheme']['path']} written in")
@@ -817,7 +846,7 @@ def print_plan(s, o, out, state):
             print(*["python3", ROOT / REORDER, start["from"], start["to"]])
             start = start["to"]
         print(*[f"{' '.join(q)} > {p} &" for q, p in loggers("<card>", d)], sep="\n")
-        print(*command(s, n, program, out / "cases" / f"{n}.json", d, start, save), ">", d / "run.log", "2>&1")
+        print(*command(s, n, program, out / "cases" / f"{n}.json", d, start, save, new_options(s, o, n, d)), ">", d / "run.log", "2>&1")
         total += s["cases"][n]["estimate_s"]
     if o.mode in ("quick", "full"):
         print("# wall_read, no card\n" + f"python3 {HERE / 'run.py'} wall-read --out {out / 'wall_read.log'}")
@@ -866,6 +895,8 @@ def run_mode(o):
     meta["scheme_sha256"], meta["state_sha256"] = s["scheme"]["sha256"], s["state"]["sha256"] if resumed else None
     if o.mode == "cases":
         meta["group"], meta["cases"] = o.group, wanted
+    if getattr(o, "reorder_every", None) is not None:
+        meta["new_options"] = ["--reorder-every", str(o.reorder_every)]
     (out / "run.json").write_text(json.dumps(meta, indent=1) + "\n")
     if o.mode == "drift":
         for n, d, program, start, save in drift_legs(s, o.quick.absolute(), programs["binary"], out, state):
@@ -876,7 +907,7 @@ def run_mode(o):
             run_leg(s, n, program, paths[n], d, card, start["to"], save)
     else:
         for n, d, program, start, save in plan(s, o.mode, programs, out, state, wanted):
-            run_leg(s, n, program, paths[n], d, card, start, save)
+            run_leg(s, n, program, paths[n], d, card, start, save, new_options(s, o, n, d))
     return 0 if o.judge_later else judge(out, getattr(o, "wall_read", None))
 
 
@@ -922,6 +953,7 @@ def main(argv=None):
         q.add_argument("--dry-run", action="store_true")
         if m == "speed":
             q.add_argument("--against", type=path, required=True)
+            q.add_argument("--reorder-every", type=int, metavar="N")
         if m == "drift":
             q.add_argument("--quick", type=path, required=True)
         if m in ("quick", "full"):

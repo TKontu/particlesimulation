@@ -301,7 +301,7 @@ def program(argv, cfg):
     ledger = {"excluded": q.get("runaways", 0), "steps_not_closing": 0}
     rec["scene"] = {"steps": steps, "end_time_s": end, "initial_state": {"fluid_particles": n}, "performance": perf, "acceptance": {"pass": q.get("accept", True)}, "resumes": resumes,
                     "saved_states": {"written": len(written), "seconds_per_save_mean": saving, "kept": []}, "final_state_fnv1a64": q.get("hash", "same"), "wall_map": {"bytes": 956000000},
-                    "wall_map_guard": {"uses": 7, "share_of_liquid_per_step": 1e-6, "liquid_particles_ever_put_back": q.get("put_back", 0), "totals": [{"uses": q.get("housing_uses", 0)}, {"uses": 7}]},
+                    "wall_map_guard": {"uses": 7, "share_of_liquid_per_step": 1e-6, "liquid_particles_ever_put_back": q.get("put_back", 0), "totals": [{"uses": q.get("housing_uses", 0)}, {"uses": 7, "impulse_n_s": [0.0, q.get("guard_impulse", -0.25), 0.0]}]},
                     "body_loads": {"bodies": [{"label": b["label"], "series": [[k * dt, [0, 0, 0], v if k * dt >= q.get("from", 0.0) else 9.9, [0, 0, 0]] for k in range(first, steps, max((steps - first) // 60, 1))]}
                                               for b, v in zip(case["bodies"], (-q.get("torque", 0.0), q.get("torque", 0.0) * q.get("second", 1.0)))], "sum_check": {"within_tolerance": q.get("adds_up", True)}}}
     if name == "rest_edges_4mm":
@@ -520,6 +520,20 @@ class Set(Folders):
             self.assertTrue(run.speed_verdict(self.s, [case(r) for r in rates], same)[0].startswith(want), rates)
         self.assertEqual(run.speed_verdict(self.s, [case(1.5), case(1.0, "cannot be told")], False)[0], "cannot be told")
 
+    def test_the_table_names_the_option_of_the_new_program(self):
+        out = self.tmp / "with_option"
+        for n in run.names(self.s, "speed"):
+            for leg in ("A1", "B1", "A2", "B2"):
+                self.leg(n, out / n / leg, save=10 if n != "ring_2mm" else None, psps=GOOD[n]["psps"] * (1.2 if leg[0] == "B" and n == "mixed_2mm" else 1.0))
+        meta = {"mode": "speed", "sha256": dict.fromkeys(("binary", "against"), "x"), "revision": {"binary": "new", "against": "old"}}
+        plain, text, _ = run.judge_speed(self.s, out, meta, None)
+        self.assertEqual((plain["same_program"], "reorder" in text), (True, False))
+        r, text, good = run.judge_speed(self.s, out, {**meta, "new_options": ["--reorder-every", "1000"]}, None)
+        self.assertEqual((r["same_program"], r["speed"].split(":")[0], good), (False, "kept", True), r["why"])   # one program, but not one way to run it
+        for named in ("Not byte for byte", "wall_map_guard.totals[]: impulse_n_s, moment_origin_nm_s, energy_j, moved_m", "torque_about_axis_nm", "scene.history[]", "1e-12", "in no fixed order"):
+            self.assertIn(named, text)
+        self.assertIn("new (B) `new` **with `--reorder-every 1000` in the scenes**", text)
+
     def test_exact_parity(self):
         alike = {"B": {"memory": 99.0, "saving": 0.2}}
         c = self.speed_case("splash_4mm", rates=(1.0, 1.1, 1.0, 1.1), change=alike)
@@ -527,8 +541,63 @@ class Set(Folders):
         for change, want in (({"frame": "# t_s=1\nid,x\n1,0.6\n"}, "frames/frame_4.csv"), ({"hash": "other"}, "/scene/final_state_fnv1a64"), ({"torque": math.nextafter(0.145, 1)}, "/scene/body_loads/bodies/0/series/0/2")):
             self.assertIn(want, self.speed_case("splash_4mm", change={"B": change})["same"]["A1-B1"])
         a = {"code_revision": "x", "scene": {"v": [1.0, 2], "performance": {"elapsed_s": 1}}}
+        c = self.speed_case("splash_4mm", change={"B": {"guard_impulse": -0.25 * (1 + 9e-13)}})
+        self.assertEqual(c["same"], {"A1-A2": [], "B1-B2": [], "A1-B1": []})                  # the rule of the next test is in force here
         self.assertEqual(run.differences(run.comparable(a), run.comparable({"code_revision": "y", "scene": {"v": [1.0, 2], "performance": {"elapsed_s": 2}}})), [])
         self.assertEqual(run.differences(run.comparable(a), run.comparable({"scene": {"v": [1.0, 3], "performance": {}, "new": 1}})), ["/scene/new", "/scene/v/1"])
+
+    def test_sums_in_any_order(self):
+        """What the card adds in any order: equal within 1e-12 of the largest component of the vector, in that sample, over both runs. All else is exact."""
+        tiny = 1.2345e-8                                                                      # a component that nearly cancels beside 0.2
+        scene = {"history": [[0.5, 0.25, [-0.2, 0.1, tiny], [0.01, -21.0, tiny]]], "steps": 7, "final_state_fnv1a64": "x",
+                 "wall_map_guard": {"uses": 3, "totals": [{"uses": 3, "impulse_n_s": [0.2, tiny, 0.0], "moment_origin_nm_s": [tiny, 0.0, 0.2], "energy_j": -3e-6, "moved_m": 0.6}]},
+                 "body_loads": {"bodies": [{"series": [[0.5, [0.2, tiny, 0.0], tiny, [0.0, tiny, -0.2]]]}], "moving_bodies_moment_about_global_origin_nm": [[0.2, 0.0, tiny]],
+                                "sum_check": {"force_max_abs_n": 5e-14}}}
+        row = "body_loads/bodies/0/series/0"
+        near, far = 1.9e-13, 2.1e-13                                                         # 1e-12 times 0.2 lies between
+        vector = [("wall_map_guard/totals/0/impulse_n_s/1", near, far), ("wall_map_guard/totals/0/impulse_n_s/2", near, far), ("wall_map_guard/totals/0/moment_origin_nm_s/0", near, far),
+                  (f"{row}/1/1", near, far), (f"{row}/2", near, far), (f"{row}/3/1", near, far), ("body_loads/moving_bodies_moment_about_global_origin_nm/0/2", near, far),
+                  ("history/0/2/2", near, far), ("history/0/3/2", 2.09e-11, 2.11e-11)]
+        itself = [("wall_map_guard/totals/0/energy_j", 2.9e-18, 3.1e-18), ("wall_map_guard/totals/0/moved_m", 5.9e-13, 6.1e-13)]
+        last_digit = [f"{row}/0", "history/0/0", "history/0/1", "body_loads/sum_check/force_max_abs_n"]
+
+        def same(block, at, new):
+            """Where a record with another value at one place differs, whichever of the two runs has it."""
+            other, *keys = copy.deepcopy(scene), *(int(k) if k.isdigit() else k for k in at.split("/"))
+            o = other
+            for k in keys[:-1]:
+                o = o[k]
+            o[keys[-1]] = new(o[keys[-1]])
+            folders = [self.tmp / f"any_order_{q}" for q in "ab"]
+            for d, r in zip(folders, (scene, other)):
+                d.mkdir(exist_ok=True)
+                (d / "record.json").write_text(json.dumps({block: r}))
+            there, back = run.same_run(self.s, *folders), run.same_run(self.s, *folders[::-1])
+            self.assertEqual(there, back)
+            return there
+
+        for at, inside, outside in vector + itself:
+            self.assertEqual(same("scene", at, lambda v: v + inside), [], at)
+            self.assertEqual(same("scene", at, lambda v: v + outside), [f"/scene/{at}"], at)
+            self.assertEqual(same("scene", at, lambda v: None), [f"/scene/{at}"], at)
+            self.assertEqual(same("scene", at, lambda v: math.nan), [f"/scene/{at}"], at)
+        for at in last_digit:
+            self.assertEqual(same("scene", at, lambda v: math.nextafter(v, 1)), [f"/scene/{at}"], at)
+        for at in ("steps", "wall_map_guard/uses", "wall_map_guard/totals/0/uses"):
+            self.assertEqual(same("scene", at, lambda v: v + 1), [f"/scene/{at}"], at)
+        self.assertEqual(same("couette", "wall_map_guard/totals/0/impulse_n_s/1", lambda v: v + near), [])   # the ring has the guard too
+        self.assertEqual(same("couette", "history/0/2/2", lambda v: v + near), ["/couette/history/0/2/2"])   # but other columns in its history
+
+    def test_order_test_repeats_are_identical(self):
+        """One program, one start state, twice each from two orders in memory, on the card: the same run under the rule."""
+        d = pathlib.Path("/work/particlesimulation/.agent-runs/R26/M1-115-order-test/run")
+        legs = [d / n / "record.json" for n in ("A1", "A2", "B1", "B2")]
+        if not all(p.is_file() for p in legs):
+            self.skipTest(f"the records of the order test are absent: {d}")
+        raw = [run.comparable(json.loads(p.read_text())) for p in legs]
+        for k in (0, 2):
+            self.assertNotEqual(run.differences(*raw[k:k + 2]), [])                          # byte for byte they are not
+            self.assertEqual(run.same_run(self.s, legs[k].parent, legs[k + 1].parent), [])
 
     def test_parity_within_tolerance(self):
         for q, name, figure, want in (({"torque": 0.1522}, "splash_4mm", "torque_nm", True), ({"torque": 0.1523}, "splash_4mm", "torque_nm", False), ({"put_back": 76}, "splash_4mm", "put_back_pct", True),
@@ -1394,6 +1463,17 @@ for v in ([0.02364, 0.04, 0, 0, 0.1, 0], [0.02, 0.04, 0, 0, 0.2311, 0]): print(j
         self.assertEqual(q.wait(30), 143)
         with self.assertRaises(ProcessLookupError):
             os.kill(int(mark.read_text()), 0)
+
+    def test_option_for_the_new_program_only(self):
+        """speed --reorder-every N (M1-115): B alone, in the scenes alone, named in the table; without it every command is as before."""
+        a = ("speed", "--against", "OLD", "--binary", "BIN", "--out", self.out(), "--dry-run")
+        plain, with_it = (self.call(*a, *more, lease=False).stdout.replace("OLD", "X") for more in ((), ("--reorder-every", "1000")))
+        self.assertNotIn("reorder", plain)
+        self.assertEqual(with_it.replace(" --reorder-every 1000", ""), plain)
+        legs = [x.split(" > ")[0] for x in with_it.splitlines() if "--out" in x]
+        self.assertEqual([(x.split("/record.json")[0][-2:], "ring_2mm" in x) for x in legs if "--reorder-every 1000" in x], [(q, False) for _ in range(3) for q in ("B1", "B2")])
+        for m in (("quick",), ("drift", "--quick", "Q")):
+            self.assertEqual(self.call(*m, "--binary", "BIN", "--out", self.out(), "--reorder-every", "1000", "--dry-run", lease=False).returncode, 2)
 
     def test_group_refusals(self):
         cases = lambda *a, binary=self.good, **q: self.call("cases", "--group", "files", "--binary", binary, "--out", self.out(), *a, **q)

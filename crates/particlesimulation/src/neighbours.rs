@@ -8,8 +8,9 @@
 //! with `dx = x[j] - x[i]` evaluated in f64 without FMA (r <= h, inclusive). [`oracle_neighbours`]
 //! evaluates the identical expression on the host.
 //!
-//! Identity: a particle's id is its index in the SoA buffers of [`DeviceParticles`]; only an index
-//! array is sorted, positions stay in place, so ids are stable across updates.
+//! Identity: the search knows a particle by its index in the SoA buffers of [`DeviceParticles`]; only an index
+//! array is sorted, positions stay in place. Between the sort and the lists the solver may move particles and
+//! rename the visited order ([`crate::cell_order`], M1-115); their ids then lie in the particle pool.
 use std::ffi::c_void;
 
 use cudarc::driver::{CudaFunction, CudaSlice, DevicePtr, DevicePtrMut, LaunchConfig, PushKernelArg};
@@ -118,8 +119,9 @@ pub struct NeighbourSearch {
     pub period_z: f64,
     pub(crate) dims: [u32; 3],
     end_bit: i32,
-    keys: CudaSlice<u32>,
-    vals: CudaSlice<u32>,
+    /// Hash output, which the sort leaves as it is (read by `cell_order::CellOrder::look`); then free until the next build (scratch of `CellOrder::run`).
+    pub(crate) keys: CudaSlice<u32>,
+    pub(crate) vals: CudaSlice<u32>,
     sorted_keys: CudaSlice<u32>,
     pub(crate) sorted_vals: CudaSlice<u32>,
     pub(crate) cell_start: CudaSlice<u32>,
@@ -328,6 +330,13 @@ impl NeighbourSearch {
 
     /// [`NeighbourSearch::update`] with the stage marks of the hash, the sort and the list on `timers` (M1-007).
     pub fn update_timed(&mut self, gpu: &Gpu, p: &DeviceParticles, mut timers: Option<&mut crate::timing::StepTimers>) -> Result<(), NeighbourError> {
+        self.sort_timed(gpu, p, timers.as_deref_mut())?;
+        self.list_timed(gpu, p, timers)
+    }
+
+    /// First half of an update: the visited order `sorted_vals`, cell by cell. Production caller besides [`NeighbourSearch::update_timed`]:
+    /// `wcsph::Solver::step`, which may move the particles before the second half.
+    pub fn sort_timed(&mut self, gpu: &Gpu, p: &DeviceParticles, mut timers: Option<&mut crate::timing::StepTimers>) -> Result<(), NeighbourError> {
         if p.count > self.capacity {
             return Err(NeighbourError::CapacityExceeded { count: p.count, capacity: self.capacity });
         }
@@ -368,10 +377,21 @@ impl NeighbourSearch {
             })?;
         }
         if let Some(t) = timers.as_deref_mut() { t.mark(&s, Stage::NeighbourSort)?; }
+        Ok(())
+    }
+
+    /// Second half: cell ranges and lists from the visited order of [`NeighbourSearch::sort_timed`], for particles in the same cells as then.
+    pub fn list_timed(&mut self, gpu: &Gpu, p: &DeviceParticles, mut timers: Option<&mut crate::timing::StepTimers>) -> Result<(), NeighbourError> {
+        let n = self.n;
+        if n == 0 { return Ok(()); }
+        let s = gpu.stream.clone();
+        let [nx, ny, nz] = self.dims;
+        let [ox, oy, oz] = self.origin;
         if !self.defer_overflow_check { s.memset_zeros(&mut self.max_count)?; s.memset_zeros(&mut self.pool_state)?; }
         // The claim cursor restarts with every build; the demand of a failed build stays until check_overflow.
         if self.pool_entries.is_some() { s.memset_zeros(&mut self.pool_state.slice_mut(0..1))?; }
         let h2 = self.radius * self.radius;
+        // SAFETY: as in `sort_timed`.
         unsafe {
             let mut b = s.launch_builder(&self.f_bounds);
             b.arg(&self.sorted_keys).arg(&n).arg(&mut self.cell_start).arg(&mut self.cell_end);

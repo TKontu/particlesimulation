@@ -15,6 +15,8 @@ gq run -c gpu.a2000 -e 35m -n "small set speed" -- python3 validation/metrics/sm
 python3 validation/metrics/small_set/run.py judge OUT2
 ```
 
+- `speed --reorder-every N` gives only the new program that option, in the three scenes; the table names it. `ring_2mm` runs without, because its particles have no ids. Such a run cannot be byte for byte the same on `splash_4mm`; the rules of that comparison are in [the cell-order check](../../runs/M1-115/cell_order/RULES.md).
+
 - `--judge-later` frees the card before the judging. Without it the same command also judges and prints, but the host test `wall_read` then holds the lease for about 2.5 min more.
 - `--dry-run` prints every command and writes nothing. `run.py check --binary BIN` tests program, case files, particle counts and state without a card.
 - Answers are in `OUT/table.md` and `OUT/result.json`, pictures of the oil in `OUT/CASE/slices.png` (not for ring, still tank and Couette, which keep no places of the oil).
@@ -211,6 +213,9 @@ The times of all other cases are still estimates. Before the lease the launcher 
 - **The speed of `ring_2mm` is reported, not judged** (planner decision, R26/A64; `speed_rule.not_judged` in `cases.json`). It reads the wall guard back on every step, so its wall time measures the host too: one program against itself differed by 4.5 and 7.9 % between repeats, the sums of its GPU stages by 1.9 and 1.5 %. The table shows both ratios. A ring run that stops, is missing or shared the card still prevents an answer. If the two programs mark different stages, the ratio of the sums means little.
 - **Stages** are those the record has, under their own names. Scene records of today's program have none.
 - **Byte for byte:** the records of `ring_2mm` and `splash_4mm` without times, memory, paths and revision, the hash of the last state, and every CSV.
+- **One exception,** listed under `parity.sums_in_any_order` in `cases.json`: figures that contain what the wall guard adds. These are its sums in `wall_map_guard.totals[]`, the loads in `scene.body_loads` (`series`, `moving_bodies_moment_about_global_origin_nm`) and the two forces in `scene.history`. They are equal if they agree within 1e-12 of the largest component of the same vector in the same sample (`energy_j` and `moved_m`: of the number itself).
+  - The card adds them in no fixed order, so even one program run twice differs in their last digits, by at most 3.9e-15 relative in the order test. A component that nearly cancels carries the rounding of the large terms; therefore the largest one sets the scale.
+  - Counts, times, the hash of the last state and every CSV stay exact. `repeat` uses the same rule.
 - **Within tolerance:** torque of `splash_4mm` within 5 % ([why](#rounding-drift)) and of `mixed_2mm` within 2 %, put-back share within 0.1 points, and the limits of the cases.
 
 ## Rounding drift
