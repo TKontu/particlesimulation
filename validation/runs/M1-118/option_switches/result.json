@@ -1,0 +1,1599 @@
+{
+ "note": "LLM-built, not expert-reviewed",
+ "mode": "option switches",
+ "revision": "3dba429f6cc1100000b8e2174f4cccb185549ebc",
+ "sha256": {
+  "program": "25cca6b31be96ae002d5ec8b7cea8e0c31de97fea9b697b13762ba4f055acb44",
+  "tool": "b706ee4740f39d68ad1abfe3dcebba49b322ba7f975018130e185540e5791222",
+  "cases/film_locked.json": "981f58feb800107ed1b8302279c59e5c76ac45eae5c64ad5af58679ef661f896",
+  "cases/film_corner_push.json": "31df62eaddc992aa65ea704e170e416597a2f5213e8ebc3843981693cdc5e2b0",
+  "cases/film_shift_at_walls.json": "93c048f25eda3e3e6a276b5a16b1eb2180ab815266cdb2d1de0c07ed0d630e67",
+  "cases/film_density_reset.json": "6dc9eb84b5e1bb05d7ce408d054fc81e7868c2c22b48590251bc9d717ef32cc2",
+  "cases/film_density_diffusion.json": "4ac4c549f66b9fe802c17a291f84a7c6ceaec8bc45522dc09afb2b17d225470f",
+  "cases/film_inward_damping.json": "8020298299cd7aa877a5b7ebb28d841061bce6760d53fb76c363735c089943b1",
+  "cases/jet_locked.json": "e10a3717ab3199c178d086d26c29501d2c612df8f24f80fa308d604e8df25e7a",
+  "cases/jet_corner_push.json": "5ccdce11cf0e8af07d9f516c2940fe48573b7742ee23d63058777260122d9d11",
+  "cases/jet_shift_at_walls.json": "8af13126936df561d5f8b385b2a28a6e5f7e50b15949964919e931cd10db898a",
+  "cases/jet_density_reset.json": "32e8895bdc423848182cddffc8287675eb36250d09e43e9e1b3e4231a95213be",
+  "cases/jet_density_diffusion.json": "02be8fae9e192d1f4966e3867e901ff4918a504f1c7b23a060854d884658dea9",
+  "cases/jet_inward_damping.json": "7522f002cc657746dc6e3425a9075783a92e033a8bb4558e5830b8cdbb03a490",
+  "cases/jet_dissipation_along_the_normal.json": "fc31fa5af420d972bca8ac12646b2d800e312079332543a464eef037d97f4d14",
+  "cases/jet_negative_wall_pressure.json": "7f26236b7e9a8af74a0de607c5bf74e1a4653b275fc6f4d6d0d76ee6930a3f98",
+  "cases/jet_tension_floor.json": "dfe89f361b7bb3581514a21c3abe5e630c54b4e8b7b91c40f1298fa7cc0fec7d",
+  "cases/still_with_corner_push_3.json": "36e1630db2f244642663790d627fa356da3508dde93035015fb97f57cd062617",
+  "cases/still_without_corner_push_3.json": "c8cebe9bf3e938c3ab05a1a73d2f93e616194419178ef6f907f6dfab04fee265",
+  "cases/still_with_corner_push_4.json": "36e1630db2f244642663790d627fa356da3508dde93035015fb97f57cd062617",
+  "cases/still_without_corner_push_4.json": "c8cebe9bf3e938c3ab05a1a73d2f93e616194419178ef6f907f6dfab04fee265",
+  "cases/still_with_corner_push_5.json": "36e1630db2f244642663790d627fa356da3508dde93035015fb97f57cd062617",
+  "cases/still_without_corner_push_5.json": "c8cebe9bf3e938c3ab05a1a73d2f93e616194419178ef6f907f6dfab04fee265",
+  "cases/still_with_corner_push_6.json": "36e1630db2f244642663790d627fa356da3508dde93035015fb97f57cd062617",
+  "cases/still_without_corner_push_6.json": "c8cebe9bf3e938c3ab05a1a73d2f93e616194419178ef6f907f6dfab04fee265",
+  "cases/still_with_corner_push_7.json": "36e1630db2f244642663790d627fa356da3508dde93035015fb97f57cd062617",
+  "cases/still_without_corner_push_7.json": "c8cebe9bf3e938c3ab05a1a73d2f93e616194419178ef6f907f6dfab04fee265"
+ },
+ "answers": {
+  "film": {
+   "word": "cannot be told",
+   "options": [],
+   "why": [
+    "oil is thrown off in every run: no option alone does it"
+   ]
+  },
+  "jet": {
+   "word": "one option",
+   "options": [
+    "inward damping"
+   ],
+   "why": []
+  },
+  "still water": {
+   "word": "one option",
+   "options": [
+    "corner push"
+   ],
+   "why": [],
+   "runs_that_meet_the_limit_at_the_end": {
+    "with": 0,
+    "without": 0
+   },
+   "runs": {
+    "with": 5,
+    "without": 5
+   }
+  }
+ },
+ "runs": {
+  "film_locked": {
+   "thrown_off": 101,
+   "first_thrown_off_s": 0.7921468456694785,
+   "particles": 768,
+   "end_s": 1.1062433170963526,
+   "stopped_by_the_program": "step 7449, t = 1.1062 s: max |u| = 3.003953294973 m/s exceeds 0.3 c0 = 3 m/s at step 7449; first exceeding particle 744 at step 7447: sound speed assumption broken",
+   "lost": 88,
+   "torque_per_length_n": [
+    0.049122524407045946,
+    0.03822703851210134
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "b9b75f176594044b3c72d69ba55bd70662c162230a6ab4eb80fe6d418e08d2b0",
+    "run.log": "7e8f0e2f4e8bab8f5edd4d951990003e9134b9701bd7c081a83bec57b7c78881"
+   }
+  },
+  "film_corner_push": {
+   "thrown_off": 101,
+   "first_thrown_off_s": 0.7921468456694785,
+   "particles": 768,
+   "end_s": 1.1062433170963526,
+   "stopped_by_the_program": "step 7449, t = 1.1062 s: max |u| = 3.0039533501825253 m/s exceeds 0.3 c0 = 3 m/s at step 7449; first exceeding particle 744 at step 7447: sound speed assumption broken",
+   "lost": 88,
+   "torque_per_length_n": [
+    0.049122524407045946,
+    0.03822704032175548
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "77b4846437fc4fd479aa0af25a6abe76b4c0672d3115a10c88b789c0696f0a5b",
+    "run.log": "60165ea8070642d58905cf0eb4f5d50f2c86ec257138057ce12af0b5774c682d"
+   }
+  },
+  "film_shift_at_walls": {
+   "thrown_off": 99,
+   "first_thrown_off_s": 0.7921468456694785,
+   "particles": 768,
+   "end_s": 1.103273137697517,
+   "stopped_by_the_program": "step 7429, t = 1.1033 s: max |u| = 3.0000565069532064 m/s exceeds 0.3 c0 = 3 m/s at step 7429; first exceeding particle 744 at step 7429: sound speed assumption broken",
+   "lost": 88,
+   "torque_per_length_n": [
+    0.04912256585205256,
+    0.03877324396592991
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "ce0cfc1da904649a3a2e68812ba0a36e041e4ff0c57c919996556d008b927e6f",
+    "run.log": "98ae850ce8564818f1f226506371c7e343376bfb5f390d82d3359df4d49b531a"
+   }
+  },
+  "film_density_reset": {
+   "thrown_off": 102,
+   "first_thrown_off_s": 0.7921468456694785,
+   "particles": 768,
+   "end_s": 1.1069858619460615,
+   "stopped_by_the_program": "step 7454, t = 1.1070 s: max |u| = 3.0038196360097507 m/s exceeds 0.3 c0 = 3 m/s at step 7454; first exceeding particle 744 at step 7452: sound speed assumption broken",
+   "lost": 88,
+   "torque_per_length_n": [
+    0.049122524407045946,
+    0.038380983730438495
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "59763e709cb5f881257a51986c59898eb56c36adce8b13d48bcf20d19ca83da3",
+    "run.log": "297dfb783458ed3fe509b3a48c7ae27cd240756a489785c9d26560aa8d59c22d"
+   }
+  },
+  "film_density_diffusion": {
+   "thrown_off": 105,
+   "first_thrown_off_s": 0.7921468456694785,
+   "particles": 768,
+   "end_s": 1.1062433170963526,
+   "stopped_by_the_program": "step 7449, t = 1.1062 s: max |u| = 3.003773590640615 m/s exceeds 0.3 c0 = 3 m/s at step 7449; first exceeding particle 744 at step 7447: sound speed assumption broken",
+   "lost": 88,
+   "torque_per_length_n": [
+    0.04912244306965667,
+    0.03481117830406548
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "845397a8afb0951b185d15881888f8c2dccaad9d7eda94611837d4e44d93d1bf",
+    "run.log": "66d5461c0adc00d52b96f5b827b16408ddabaf824430672821bc3cef029946ab"
+   }
+  },
+  "film_inward_damping": {
+   "thrown_off": 101,
+   "first_thrown_off_s": 0.8295711060948082,
+   "particles": 768,
+   "end_s": 1.1509445170488297,
+   "stopped_by_the_program": "step 7750, t = 1.1509 s: max |u| = 3.0002244436936683 m/s exceeds 0.3 c0 = 3 m/s at step 7750; first exceeding particle 129 at step 7750: sound speed assumption broken",
+   "lost": 86,
+   "torque_per_length_n": [
+    0.049122383346166254,
+    0.04202550607519267
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "81b4410e5c695f963a0718a018ced640434be08ede0d4903dc89ceef98ff422f",
+    "run.log": "23738d7550ef5a9f86b88a63a7d3247dfe6afcfc33daac355728efe5931f6a42"
+   }
+  },
+  "jet_locked": {
+   "status": "done",
+   "why": "",
+   "force": 1.3232,
+   "windows": [
+    {
+     "window_s": [
+      0.05,
+      0.1
+     ],
+     "from_lost_momentum": 0.983,
+     "from_pressure_all": 1.352,
+     "from_pressure_positive_only": 1.3918,
+     "negative_readings": 0.276
+    },
+    {
+     "window_s": [
+      0.1,
+      0.15
+     ],
+     "from_lost_momentum": 0.9935,
+     "from_pressure_all": 1.3507,
+     "from_pressure_positive_only": 1.5132,
+     "negative_readings": 0.321
+    },
+    {
+     "window_s": [
+      0.15,
+      0.2
+     ],
+     "from_lost_momentum": 0.998,
+     "from_pressure_all": 1.3215,
+     "from_pressure_positive_only": 1.6101,
+     "negative_readings": 0.311
+    },
+    {
+     "window_s": [
+      0.2,
+      0.25
+     ],
+     "from_lost_momentum": 0.9996,
+     "from_pressure_all": 1.3064,
+     "from_pressure_positive_only": 1.6038,
+     "negative_readings": 0.296
+    },
+    {
+     "window_s": [
+      0.25,
+      0.3
+     ],
+     "from_lost_momentum": 1.0001,
+     "from_pressure_all": 1.3417,
+     "from_pressure_positive_only": 1.5853,
+     "negative_readings": 0.266
+    },
+    {
+     "window_s": [
+      0.15,
+      0.3
+     ],
+     "from_lost_momentum": 0.9995,
+     "from_pressure_all": 1.3232,
+     "from_pressure_positive_only": 1.5997,
+     "negative_readings": 0.291
+    }
+   ],
+   "guard_uses": 7046,
+   "from_lost_momentum": 0.9995,
+   "from_pressure_positive_only": 1.5997,
+   "negative_readings": 0.291,
+   "sha256": {
+    "end.txt": "28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320",
+    "record.json": "9537ff9a23bbef528bf0479ee7ca14f6c6b31254807cc7b0a7223484ddf26cc3",
+    "record_probes.csv": "53b6d9931dbb659e656667c755384631861588457a9d22963a9ac52572852dfa",
+    "run.log": "55da6e94fb1fb0eb188cbc7f59dc6babae745086de189e9721d60d008a1fd024",
+    "record_states (sha256sum *.bin | sha256sum)": "f3b664249e91abb3568982871360512412d38ff6e3e73da0a820475ad2b7e262"
+   }
+  },
+  "jet_corner_push": {
+   "status": "done",
+   "why": "",
+   "force": 1.3232,
+   "windows": [
+    {
+     "window_s": [
+      0.05,
+      0.1
+     ],
+     "from_lost_momentum": 0.983,
+     "from_pressure_all": 1.352,
+     "from_pressure_positive_only": 1.3918,
+     "negative_readings": 0.276
+    },
+    {
+     "window_s": [
+      0.1,
+      0.15
+     ],
+     "from_lost_momentum": 0.9935,
+     "from_pressure_all": 1.3507,
+     "from_pressure_positive_only": 1.5132,
+     "negative_readings": 0.321
+    },
+    {
+     "window_s": [
+      0.15,
+      0.2
+     ],
+     "from_lost_momentum": 0.998,
+     "from_pressure_all": 1.3215,
+     "from_pressure_positive_only": 1.6101,
+     "negative_readings": 0.311
+    },
+    {
+     "window_s": [
+      0.2,
+      0.25
+     ],
+     "from_lost_momentum": 0.9996,
+     "from_pressure_all": 1.3064,
+     "from_pressure_positive_only": 1.6038,
+     "negative_readings": 0.296
+    },
+    {
+     "window_s": [
+      0.25,
+      0.3
+     ],
+     "from_lost_momentum": 1.0001,
+     "from_pressure_all": 1.3417,
+     "from_pressure_positive_only": 1.5853,
+     "negative_readings": 0.266
+    },
+    {
+     "window_s": [
+      0.15,
+      0.3
+     ],
+     "from_lost_momentum": 0.9995,
+     "from_pressure_all": 1.3232,
+     "from_pressure_positive_only": 1.5997,
+     "negative_readings": 0.291
+    }
+   ],
+   "guard_uses": 7046,
+   "from_lost_momentum": 0.9995,
+   "from_pressure_positive_only": 1.5997,
+   "negative_readings": 0.291,
+   "sha256": {
+    "end.txt": "28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320",
+    "record.json": "ea138fd0b12d0d6197428dc7a172dda3b9d45f3c18815508c21246082b368917",
+    "record_probes.csv": "53b6d9931dbb659e656667c755384631861588457a9d22963a9ac52572852dfa",
+    "run.log": "36eb6857a9b87aaa3841ac2c12349e80bb29cbc42ce44384094150f8b1c923fb",
+    "record_states (sha256sum *.bin | sha256sum)": "f3b664249e91abb3568982871360512412d38ff6e3e73da0a820475ad2b7e262"
+   }
+  },
+  "jet_shift_at_walls": {
+   "status": "done",
+   "why": "",
+   "force": 1.3229,
+   "windows": [
+    {
+     "window_s": [
+      0.05,
+      0.1
+     ],
+     "from_lost_momentum": 0.983,
+     "from_pressure_all": 1.352,
+     "from_pressure_positive_only": 1.3919,
+     "negative_readings": 0.276
+    },
+    {
+     "window_s": [
+      0.1,
+      0.15
+     ],
+     "from_lost_momentum": 0.9935,
+     "from_pressure_all": 1.3511,
+     "from_pressure_positive_only": 1.5153,
+     "negative_readings": 0.323
+    },
+    {
+     "window_s": [
+      0.15,
+      0.2
+     ],
+     "from_lost_momentum": 0.9979,
+     "from_pressure_all": 1.3207,
+     "from_pressure_positive_only": 1.6131,
+     "negative_readings": 0.31
+    },
+    {
+     "window_s": [
+      0.2,
+      0.25
+     ],
+     "from_lost_momentum": 0.9995,
+     "from_pressure_all": 1.3074,
+     "from_pressure_positive_only": 1.6106,
+     "negative_readings": 0.295
+    },
+    {
+     "window_s": [
+      0.25,
+      0.3
+     ],
+     "from_lost_momentum": 1.0004,
+     "from_pressure_all": 1.3406,
+     "from_pressure_positive_only": 1.5849,
+     "negative_readings": 0.268
+    },
+    {
+     "window_s": [
+      0.15,
+      0.3
+     ],
+     "from_lost_momentum": 0.9995,
+     "from_pressure_all": 1.3229,
+     "from_pressure_positive_only": 1.6028,
+     "negative_readings": 0.291
+    }
+   ],
+   "guard_uses": 6965,
+   "from_lost_momentum": 0.9995,
+   "from_pressure_positive_only": 1.6028,
+   "negative_readings": 0.291,
+   "sha256": {
+    "end.txt": "28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320",
+    "record.json": "f4c69a4639b3e448c8d452afb20e5e12dd2578804991731b0d4e396b125cb3fe",
+    "record_probes.csv": "105219297f0f86661df3c6d2d55e06e6141ab7e648d5976de526da8d815095e1",
+    "run.log": "5dfe7ff8cdc8a6a27ae627d0d1ade60ca341f2b3fe398e3cbc3c5061aa7a390f",
+    "record_states (sha256sum *.bin | sha256sum)": "5d69ca0e2e8ec6c71e20178615f05eb32bb1e6f20b1183b23a558ed51081bfbb"
+   }
+  },
+  "jet_density_reset": {
+   "status": "done",
+   "why": "",
+   "force": 1.3499,
+   "windows": [
+    {
+     "window_s": [
+      0.05,
+      0.1
+     ],
+     "from_lost_momentum": 0.9838,
+     "from_pressure_all": 1.3752,
+     "from_pressure_positive_only": 1.3785,
+     "negative_readings": 0.166
+    },
+    {
+     "window_s": [
+      0.1,
+      0.15
+     ],
+     "from_lost_momentum": 0.9952,
+     "from_pressure_all": 1.3573,
+     "from_pressure_positive_only": 1.3574,
+     "negative_readings": 0.003
+    },
+    {
+     "window_s": [
+      0.15,
+      0.2
+     ],
+     "from_lost_momentum": 1.0,
+     "from_pressure_all": 1.3502,
+     "from_pressure_positive_only": 1.3503,
+     "negative_readings": 0.019
+    },
+    {
+     "window_s": [
+      0.2,
+      0.25
+     ],
+     "from_lost_momentum": 1.0013,
+     "from_pressure_all": 1.3496,
+     "from_pressure_positive_only": 1.3496,
+     "negative_readings": 0.018
+    },
+    {
+     "window_s": [
+      0.25,
+      0.3
+     ],
+     "from_lost_momentum": 1.0013,
+     "from_pressure_all": 1.3498,
+     "from_pressure_positive_only": 1.3498,
+     "negative_readings": 0.035
+    },
+    {
+     "window_s": [
+      0.15,
+      0.3
+     ],
+     "from_lost_momentum": 1.001,
+     "from_pressure_all": 1.3499,
+     "from_pressure_positive_only": 1.3499,
+     "negative_readings": 0.024
+    }
+   ],
+   "guard_uses": 12200,
+   "from_lost_momentum": 1.001,
+   "from_pressure_positive_only": 1.3499,
+   "negative_readings": 0.024,
+   "sha256": {
+    "end.txt": "28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320",
+    "record.json": "af8d5fb63852e7453469d6e61f489d14161e5216e61db2646d0003b63e40d2cf",
+    "record_probes.csv": "3c82fb28921a70f3a9199b6aceee9c3ee6569310a254263b23dc114c8d5f2ef0",
+    "run.log": "a820672778f591ac92a56cf7ea90853ee8298132a68f5719966ed9a78048fada",
+    "record_states (sha256sum *.bin | sha256sum)": "2fc9bb14a745ca5a67d7a67085e6ab48d6bc8c40114872959bb5186423a687a4"
+   }
+  },
+  "jet_density_diffusion": {
+   "status": "done",
+   "why": "",
+   "force": 1.3446,
+   "windows": [
+    {
+     "window_s": [
+      0.05,
+      0.1
+     ],
+     "from_lost_momentum": 0.9832,
+     "from_pressure_all": 1.3842,
+     "from_pressure_positive_only": 1.4339,
+     "negative_readings": 0.28
+    },
+    {
+     "window_s": [
+      0.1,
+      0.15
+     ],
+     "from_lost_momentum": 0.9937,
+     "from_pressure_all": 1.3782,
+     "from_pressure_positive_only": 1.5504,
+     "negative_readings": 0.309
+    },
+    {
+     "window_s": [
+      0.15,
+      0.2
+     ],
+     "from_lost_momentum": 0.9979,
+     "from_pressure_all": 1.3425,
+     "from_pressure_positive_only": 1.6418,
+     "negative_readings": 0.312
+    },
+    {
+     "window_s": [
+      0.2,
+      0.25
+     ],
+     "from_lost_momentum": 0.9995,
+     "from_pressure_all": 1.3297,
+     "from_pressure_positive_only": 1.627,
+     "negative_readings": 0.297
+    },
+    {
+     "window_s": [
+      0.25,
+      0.3
+     ],
+     "from_lost_momentum": 1.0004,
+     "from_pressure_all": 1.3615,
+     "from_pressure_positive_only": 1.6036,
+     "negative_readings": 0.271
+    },
+    {
+     "window_s": [
+      0.15,
+      0.3
+     ],
+     "from_lost_momentum": 0.9995,
+     "from_pressure_all": 1.3446,
+     "from_pressure_positive_only": 1.6242,
+     "negative_readings": 0.293
+    }
+   ],
+   "guard_uses": 4746,
+   "from_lost_momentum": 0.9995,
+   "from_pressure_positive_only": 1.6242,
+   "negative_readings": 0.293,
+   "sha256": {
+    "end.txt": "28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320",
+    "record.json": "1a38248b7d7068ae6cf00760d8732c77a840204c159e64bb327334cbce0e550d",
+    "record_probes.csv": "3458876535b59acec5bebb4950b7160f7ee5f03dc827e95430f93fd11c43dcc1",
+    "run.log": "2c5158c12a9168afc059e862c4763410693347e97c104bbb3654786169185ef7",
+    "record_states (sha256sum *.bin | sha256sum)": "c1403db7976910dad437de681c419ebb9a015794e06538b59af86a89bdfe6191"
+   }
+  },
+  "jet_inward_damping": {
+   "status": "done",
+   "why": "",
+   "force": 0.983,
+   "windows": [
+    {
+     "window_s": [
+      0.05,
+      0.1
+     ],
+     "from_lost_momentum": 0.9838,
+     "from_pressure_all": 0.8988,
+     "from_pressure_positive_only": 0.9757,
+     "negative_readings": 0.474
+    },
+    {
+     "window_s": [
+      0.1,
+      0.15
+     ],
+     "from_lost_momentum": 0.9979,
+     "from_pressure_all": 0.9627,
+     "from_pressure_positive_only": 0.9937,
+     "negative_readings": 0.438
+    },
+    {
+     "window_s": [
+      0.15,
+      0.2
+     ],
+     "from_lost_momentum": 1.0004,
+     "from_pressure_all": 0.9828,
+     "from_pressure_positive_only": 0.9977,
+     "negative_readings": 0.364
+    },
+    {
+     "window_s": [
+      0.2,
+      0.25
+     ],
+     "from_lost_momentum": 1.002,
+     "from_pressure_all": 0.9809,
+     "from_pressure_positive_only": 1.0005,
+     "negative_readings": 0.311
+    },
+    {
+     "window_s": [
+      0.25,
+      0.3
+     ],
+     "from_lost_momentum": 1.0026,
+     "from_pressure_all": 0.9851,
+     "from_pressure_positive_only": 1.0053,
+     "negative_readings": 0.296
+    },
+    {
+     "window_s": [
+      0.15,
+      0.3
+     ],
+     "from_lost_momentum": 1.0019,
+     "from_pressure_all": 0.983,
+     "from_pressure_positive_only": 1.0012,
+     "negative_readings": 0.324
+    }
+   ],
+   "guard_uses": 0,
+   "from_lost_momentum": 1.0019,
+   "from_pressure_positive_only": 1.0012,
+   "negative_readings": 0.324,
+   "sha256": {
+    "end.txt": "28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320",
+    "record.json": "b2f65a70c3ce0e7cff57bd55fda063d7a69e5a12fbbe2109856680c725b54fc4",
+    "record_probes.csv": "9317198dcdb21a3f7cf09d193a7610de1e6101924740dd0f9e0c1ba3fd6d13bd",
+    "run.log": "1765ee5a35d9abf06a3bdfd40a497b62fb47d9ce91ce2988775de21a2847a061",
+    "record_states (sha256sum *.bin | sha256sum)": "48c25faf906bef0fba75ae3274c5a7698500bc950d9919b686b3388ac9572cce"
+   }
+  },
+  "jet_dissipation_along_the_normal": {
+   "status": "done",
+   "why": "",
+   "force": 1.3232,
+   "windows": [
+    {
+     "window_s": [
+      0.05,
+      0.1
+     ],
+     "from_lost_momentum": 0.983,
+     "from_pressure_all": 1.352,
+     "from_pressure_positive_only": 1.3918,
+     "negative_readings": 0.276
+    },
+    {
+     "window_s": [
+      0.1,
+      0.15
+     ],
+     "from_lost_momentum": 0.9935,
+     "from_pressure_all": 1.3507,
+     "from_pressure_positive_only": 1.5132,
+     "negative_readings": 0.321
+    },
+    {
+     "window_s": [
+      0.15,
+      0.2
+     ],
+     "from_lost_momentum": 0.998,
+     "from_pressure_all": 1.3215,
+     "from_pressure_positive_only": 1.6101,
+     "negative_readings": 0.311
+    },
+    {
+     "window_s": [
+      0.2,
+      0.25
+     ],
+     "from_lost_momentum": 0.9996,
+     "from_pressure_all": 1.3064,
+     "from_pressure_positive_only": 1.6038,
+     "negative_readings": 0.296
+    },
+    {
+     "window_s": [
+      0.25,
+      0.3
+     ],
+     "from_lost_momentum": 1.0001,
+     "from_pressure_all": 1.3417,
+     "from_pressure_positive_only": 1.5853,
+     "negative_readings": 0.266
+    },
+    {
+     "window_s": [
+      0.15,
+      0.3
+     ],
+     "from_lost_momentum": 0.9995,
+     "from_pressure_all": 1.3232,
+     "from_pressure_positive_only": 1.5997,
+     "negative_readings": 0.291
+    }
+   ],
+   "guard_uses": 7046,
+   "from_lost_momentum": 0.9995,
+   "from_pressure_positive_only": 1.5997,
+   "negative_readings": 0.291,
+   "sha256": {
+    "end.txt": "28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320",
+    "record.json": "cca332e8985c1ef3f9d24e69844639be8502859e70d2ce86220ef71e8d2122c9",
+    "record_probes.csv": "53b6d9931dbb659e656667c755384631861588457a9d22963a9ac52572852dfa",
+    "run.log": "2c01002241e86c2f49e825783d772dc34398fbeb8e7dafa3611150ce64dd3a26",
+    "record_states (sha256sum *.bin | sha256sum)": "f3b664249e91abb3568982871360512412d38ff6e3e73da0a820475ad2b7e262"
+   }
+  },
+  "jet_negative_wall_pressure": {
+   "status": "done",
+   "why": "",
+   "force": 1.2732,
+   "windows": [
+    {
+     "window_s": [
+      0.05,
+      0.1
+     ],
+     "from_lost_momentum": 0.9846,
+     "from_pressure_all": 1.3548,
+     "from_pressure_positive_only": 1.3789,
+     "negative_readings": 0.247
+    },
+    {
+     "window_s": [
+      0.1,
+      0.15
+     ],
+     "from_lost_momentum": 0.9968,
+     "from_pressure_all": 1.3148,
+     "from_pressure_positive_only": 1.3788,
+     "negative_readings": 0.332
+    },
+    {
+     "window_s": [
+      0.15,
+      0.2
+     ],
+     "from_lost_momentum": 0.9991,
+     "from_pressure_all": 1.2753,
+     "from_pressure_positive_only": 1.3511,
+     "negative_readings": 0.404
+    },
+    {
+     "window_s": [
+      0.2,
+      0.25
+     ],
+     "from_lost_momentum": 1.003,
+     "from_pressure_all": 1.2671,
+     "from_pressure_positive_only": 1.3534,
+     "negative_readings": 0.368
+    },
+    {
+     "window_s": [
+      0.25,
+      0.3
+     ],
+     "from_lost_momentum": 1.0048,
+     "from_pressure_all": 1.2771,
+     "from_pressure_positive_only": 1.3625,
+     "negative_readings": 0.348
+    },
+    {
+     "window_s": [
+      0.15,
+      0.3
+     ],
+     "from_lost_momentum": 1.0027,
+     "from_pressure_all": 1.2732,
+     "from_pressure_positive_only": 1.3557,
+     "negative_readings": 0.373
+    }
+   ],
+   "guard_uses": 795,
+   "from_lost_momentum": 1.0027,
+   "from_pressure_positive_only": 1.3557,
+   "negative_readings": 0.373,
+   "sha256": {
+    "end.txt": "28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320",
+    "record.json": "d25ec82dfd5a278f4e5e1624b23443fec8db2de3826eb5ac5f6966ff0ebfe206",
+    "record_probes.csv": "b6900e194a78ff1038f3a71c8e06b3ba0024c3c9d6ae7cd3fd8b0d7bd0f3c34b",
+    "run.log": "e4ee18e55c55b14a676a3fd4d48c8d431b3bd5ee59d207c6f0b0a65322183463",
+    "record_states (sha256sum *.bin | sha256sum)": "d53c83e6598910fefe8d0181e88fd8198f0a2b712f03da889e63f59ffc754fe2"
+   }
+  },
+  "jet_tension_floor": {
+   "status": "done",
+   "why": "",
+   "force": 1.3418,
+   "windows": [
+    {
+     "window_s": [
+      0.05,
+      0.1
+     ],
+     "from_lost_momentum": 0.9815,
+     "from_pressure_all": -0.1204,
+     "from_pressure_positive_only": 1.4095,
+     "negative_readings": 0.369
+    },
+    {
+     "window_s": [
+      0.1,
+      0.15
+     ],
+     "from_lost_momentum": 0.9955,
+     "from_pressure_all": 1.3223,
+     "from_pressure_positive_only": 1.3708,
+     "negative_readings": 0.2
+    },
+    {
+     "window_s": [
+      0.15,
+      0.2
+     ],
+     "from_lost_momentum": 0.9996,
+     "from_pressure_all": 1.3458,
+     "from_pressure_positive_only": 1.352,
+     "negative_readings": 0.224
+    },
+    {
+     "window_s": [
+      0.2,
+      0.25
+     ],
+     "from_lost_momentum": 1.0018,
+     "from_pressure_all": 1.3388,
+     "from_pressure_positive_only": 1.3476,
+     "negative_readings": 0.243
+    },
+    {
+     "window_s": [
+      0.25,
+      0.3
+     ],
+     "from_lost_momentum": 1.0024,
+     "from_pressure_all": 1.3408,
+     "from_pressure_positive_only": 1.3474,
+     "negative_readings": 0.239
+    },
+    {
+     "window_s": [
+      0.15,
+      0.3
+     ],
+     "from_lost_momentum": 1.0016,
+     "from_pressure_all": 1.3418,
+     "from_pressure_positive_only": 1.349,
+     "negative_readings": 0.235
+    }
+   ],
+   "guard_uses": 4735,
+   "from_lost_momentum": 1.0016,
+   "from_pressure_positive_only": 1.349,
+   "negative_readings": 0.235,
+   "sha256": {
+    "end.txt": "28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320",
+    "record.json": "06e0237991d709b884156f2158d4c347223c50f7403d25757d7ea89787175959",
+    "record_probes.csv": "047bab3914c9ad0e2972cd7f70bdb85f12133af6b1409e1b6e1a05a68e361315",
+    "run.log": "444085e79555201da898726e18263cdb4c16f07f58e6b31990de004de1270e42",
+    "record_states (sha256sum *.bin | sha256sum)": "aab67353fba631c4272cfe5493e1290c500f959b2d860ca6b6c70c8b0daf5431"
+   }
+  },
+  "still_with_corner_push_3": {
+   "run": "still_with_corner_push_3",
+   "status": "done",
+   "why": "",
+   "mean_mm_s": 111.22840060265375,
+   "largest_mm_s": 483.33073937675437,
+   "at_end_mm_s": 43.55805065285865,
+   "samples": 68,
+   "largest_before_mm_s": 576.6131571718561,
+   "worst_pressure_error_pct": 1.658684915773838,
+   "inside_tank": 16000,
+   "guard_uses": 0,
+   "fastest_particle_is_in": {
+    "inside": 0,
+    "one wall": 0,
+    "edge": 61,
+    "corner": 7
+   },
+   "fastest_particle_height_mm": [
+    0.7246988999999999,
+    97.77413999999999
+   ],
+   "zones": {
+    "inside": {
+     "particles": 43973,
+     "fastest_mm_s": 20.38954503147336,
+     "above_limit": 86,
+     "rms_mm_s": 2.7618495031621144
+    },
+    "one wall": {
+     "particles": 40545,
+     "fastest_mm_s": 20.05531905234316,
+     "above_limit": 147,
+     "rms_mm_s": 3.0044593793540786
+    },
+    "edge": {
+     "particles": 10831,
+     "fastest_mm_s": 105.87739127792153,
+     "above_limit": 390,
+     "rms_mm_s": 5.071470033931405
+    },
+    "corner": {
+     "particles": 651,
+     "fastest_mm_s": 449.12110231087314,
+     "above_limit": 56,
+     "rms_mm_s": 22.101827311833375
+    }
+   },
+   "top_three_layers": {
+    "particles": 6542,
+    "fastest_mm_s": 43.55805015327381,
+    "above_limit": 21
+   },
+   "device": "NVIDIA RTX A2000 12GB",
+   "sha256": {
+    "end.txt": "28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320",
+    "history.csv": "d06f4f025c042cebfeb22a03de9f80fc3564b82669ecf11a158c73221f9e8917",
+    "result.json": "42b1c304e3a0dfc17a568f1b5b31659a75c236bae1b744c31c592d0c37f648b0",
+    "run.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "state_0000.bin": "2a5399c86892b0cd55e6f9a51b1b8159b088c703165650610d89be83bae5d9c6",
+    "state_0001.bin": "c937ae0f50e88d01f2f261e7a1ce43bf957d1f20d6ca9419ca50d13e3249a56f",
+    "state_0002.bin": "b5d8bbadadf53450514386ff12347e557501257c7ad1632ac4cbc35ce51ec454",
+    "state_0003.bin": "24c00465c288198adb1adc200a7be1f3086c19645e3ad53912ab52e14b0eb70a",
+    "state_0004.bin": "2ffa468ba9b74132c0ab8bed0a6582d3544510020ddfcd779b1bc1622c82ac8d",
+    "state_0005.bin": "66253e0aced1ea158b4aebf6a016bb4f912f5c46f5a48c7f1041ab1f1bc55017",
+    "state_0006.bin": "a76706bb8ed5233717e54f52217d4ca61e763a003b3b802b57d132e529e6a608",
+    "state_0007.bin": "d0a3c895a0193897425721ae4a924196a9e974dd9456b0541a3a4c400b0ed8a5",
+    "state_0008.bin": "11590981113fdf19f9c277ab1f5be904e1fb1ff569886bba082a26e198a7e763",
+    "state_0009.bin": "531fcd3c2dc374c73688ee57001e97b6aceb3396409f88587e88eac5f08e1144"
+   }
+  },
+  "still_without_corner_push_3": {
+   "run": "still_without_corner_push_3",
+   "status": "done",
+   "why": "",
+   "mean_mm_s": 17.45932029087096,
+   "largest_mm_s": 24.347574386183375,
+   "at_end_mm_s": 22.69798351469909,
+   "samples": 68,
+   "largest_before_mm_s": 54.81782933937109,
+   "worst_pressure_error_pct": 1.6143589156401656,
+   "inside_tank": 16000,
+   "guard_uses": 0,
+   "fastest_particle_is_in": {
+    "inside": 8,
+    "one wall": 33,
+    "edge": 24,
+    "corner": 3
+   },
+   "fastest_particle_height_mm": [
+    3.564985,
+    83.35359000000001
+   ],
+   "zones": {
+    "inside": {
+     "particles": 43816,
+     "fastest_mm_s": 15.23873103851581,
+     "above_limit": 49,
+     "rms_mm_s": 2.4851106048194738
+    },
+    "one wall": {
+     "particles": 40764,
+     "fastest_mm_s": 22.69798414960459,
+     "above_limit": 82,
+     "rms_mm_s": 2.719808489552864
+    },
+    "edge": {
+     "particles": 10793,
+     "fastest_mm_s": 21.398629978670797,
+     "above_limit": 23,
+     "rms_mm_s": 2.569280386689024
+    },
+    "corner": {
+     "particles": 627,
+     "fastest_mm_s": 24.099958943575835,
+     "above_limit": 1,
+     "rms_mm_s": 2.108621689319809
+    }
+   },
+   "top_three_layers": {
+    "particles": 6556,
+    "fastest_mm_s": 11.15579138484874,
+    "above_limit": 5
+   },
+   "device": "NVIDIA RTX A2000 12GB",
+   "sha256": {
+    "end.txt": "28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320",
+    "history.csv": "1d1e321d72d486af1987a3070cedfa3f45cccf4b0e981b1185d076a24143bff3",
+    "result.json": "fcb855208585f328cdb105e4ca2ac1f5c43c0711dc7a7832c08322249a253bb7",
+    "run.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "state_0000.bin": "2a5399c86892b0cd55e6f9a51b1b8159b088c703165650610d89be83bae5d9c6",
+    "state_0001.bin": "fdbe608eed4b6d305ef1484df6acf5f4956064dfb4b4c7bfd4a4e523aca07757",
+    "state_0002.bin": "c0c331dfbe7e5d043fb1a814bed9b20fd49a5dbf0010bd1f7b82c04cd1e2c63d",
+    "state_0003.bin": "3d889f1d00b2b89dc839ddcfc024e602020c0dc06adfa9650d70b833fc977611",
+    "state_0004.bin": "c61390fdebe1f5a1d2059293439c6fc656b50b83e8f20aece36c73b4e7cb832b",
+    "state_0005.bin": "e6e78a22d69f8866b1313effe2a1ad2cb088e44fa3a816da1102a893714dcea1",
+    "state_0006.bin": "f9c3af2d6744ae1ad49875ebdc36c66916b092feb548399d2fd6dcd07367c1fd",
+    "state_0007.bin": "529ac87769ade7fe5d5f5da7db9992b7337cb1843605a42230821d0633fc3010",
+    "state_0008.bin": "6a993d3b0ea23821f4143e8673c6735ed9e2e7fb227921e4d96752339929fc18",
+    "state_0009.bin": "1ea27f0048880c482efc478400e82a18ee49bfb01e7ca22244e982c894a1c72b"
+   }
+  },
+  "still_with_corner_push_4": {
+   "run": "still_with_corner_push_4",
+   "status": "done",
+   "why": "",
+   "mean_mm_s": 319.5888492992731,
+   "largest_mm_s": 621.2603086927501,
+   "at_end_mm_s": 70.74775695854755,
+   "samples": 68,
+   "largest_before_mm_s": 633.0288578709664,
+   "worst_pressure_error_pct": 1.708859389130283,
+   "inside_tank": 16000,
+   "guard_uses": 0,
+   "fastest_particle_is_in": {
+    "inside": 0,
+    "one wall": 0,
+    "edge": 2,
+    "corner": 66
+   },
+   "fastest_particle_height_mm": [
+    0.5500309000000001,
+    91.75669
+   ],
+   "zones": {
+    "inside": {
+     "particles": 43890,
+     "fastest_mm_s": 19.41415956657689,
+     "above_limit": 93,
+     "rms_mm_s": 2.714003167307956
+    },
+    "one wall": {
+     "particles": 40655,
+     "fastest_mm_s": 31.485667113931804,
+     "above_limit": 314,
+     "rms_mm_s": 3.26357527666024
+    },
+    "edge": {
+     "particles": 10803,
+     "fastest_mm_s": 85.41934708867127,
+     "above_limit": 687,
+     "rms_mm_s": 5.886261538343819
+    },
+    "corner": {
+     "particles": 652,
+     "fastest_mm_s": 535.2368628299424,
+     "above_limit": 239,
+     "rms_mm_s": 46.26153911015899
+    }
+   },
+   "top_three_layers": {
+    "particles": 6531,
+    "fastest_mm_s": 50.85601133861761,
+    "above_limit": 37
+   },
+   "device": "NVIDIA RTX A2000 12GB",
+   "sha256": {
+    "end.txt": "28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320",
+    "history.csv": "810dfe88abf929a45b1d5d46e01767b9a8047940519552f7bd7eced0e51aa14b",
+    "result.json": "1f9de2379a05897a514289ed8903156f438f7e9e771d4ff5acb380c5c5477a41",
+    "run.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "state_0000.bin": "fd321037e4eda99838d3d93fdea783a2c0f6c65049c9c444d87893a291edce08",
+    "state_0001.bin": "9c20c1805550b2481b41f48c0df591c117d5e2d59e7047729640e4fdf4b00826",
+    "state_0002.bin": "54ab1c44b3aeea1fcfd657abb1cbcc481609a275c3900094e9a7bee76b3ac372",
+    "state_0003.bin": "43830ccc43b682832854194e51157d993a480330c670c6015f16b6c9e9e347d6",
+    "state_0004.bin": "6008cbd2d0ae9d14010a7ee47449b5254058b9ed15a000df388debd7f0c900bd",
+    "state_0005.bin": "bb658df837463435f90af428d00faab00719341a3d25f77edacd3a62be0d68a4",
+    "state_0006.bin": "8b5fd7c10d2eb5ffceaf5751afeb76873f2029ec95564ecb40604ed313daa9dc",
+    "state_0007.bin": "8fbdc6800385410bfc4adbc73cb9521040e6a77d76bec252bceb621aa28d1602",
+    "state_0008.bin": "d2b74287bea3039feaf5ccf2c582139e309177de145cfe222942c760dca6a464",
+    "state_0009.bin": "c1e076603be6f1a6dbef3412eea998be5e336a7276e4c1f68b9798a528126858"
+   }
+  },
+  "still_without_corner_push_4": {
+   "run": "still_without_corner_push_4",
+   "status": "done",
+   "why": "",
+   "mean_mm_s": 17.759313310874866,
+   "largest_mm_s": 32.21257506207984,
+   "at_end_mm_s": 22.028273895664313,
+   "samples": 68,
+   "largest_before_mm_s": 54.821299869343406,
+   "worst_pressure_error_pct": 1.6591443341152854,
+   "inside_tank": 16000,
+   "guard_uses": 0,
+   "fastest_particle_is_in": {
+    "inside": 10,
+    "one wall": 28,
+    "edge": 24,
+    "corner": 6
+   },
+   "fastest_particle_height_mm": [
+    1.4585119999999998,
+    84.53471
+   ],
+   "zones": {
+    "inside": {
+     "particles": 43756,
+     "fastest_mm_s": 16.90199588550597,
+     "above_limit": 42,
+     "rms_mm_s": 2.4735201529496122
+    },
+    "one wall": {
+     "particles": 40852,
+     "fastest_mm_s": 19.524426410059583,
+     "above_limit": 41,
+     "rms_mm_s": 2.4805730413362217
+    },
+    "edge": {
+     "particles": 10752,
+     "fastest_mm_s": 22.028273726042716,
+     "above_limit": 26,
+     "rms_mm_s": 2.255460604748426
+    },
+    "corner": {
+     "particles": 640,
+     "fastest_mm_s": 5.935315216580896,
+     "above_limit": 0,
+     "rms_mm_s": 1.5233674840132685
+    }
+   },
+   "top_three_layers": {
+    "particles": 6564,
+    "fastest_mm_s": 10.615774782089883,
+    "above_limit": 5
+   },
+   "device": "NVIDIA RTX A2000 12GB",
+   "sha256": {
+    "end.txt": "28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320",
+    "history.csv": "fced7dc36b374cafea78302fc4d7855ffcc31efb674a16615ca3044d34593dcf",
+    "result.json": "82f53acc6aad93885c2cfa193dd3222fafa7f3106743bd857b8262516656dc28",
+    "run.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "state_0000.bin": "fd321037e4eda99838d3d93fdea783a2c0f6c65049c9c444d87893a291edce08",
+    "state_0001.bin": "6747409159935d404a09b032c0a9718965bec9b67fa67a4ba8b2046e737fabdf",
+    "state_0002.bin": "772a39f69e020f3a2524e8ea99ce8e6fe349361c771e0506de920e868102f4a9",
+    "state_0003.bin": "08f963f58367ac4151b40635ffb5ba5dd354a60a3a11f8ce46e324dc421e1248",
+    "state_0004.bin": "97c86792d711435255b3295e3f2bd0077c27392df3dd2777adeddca91faa79a2",
+    "state_0005.bin": "927f8a550f32fd0e922f8407943c3f782bd126a8cb26fb6d7960540c06a30966",
+    "state_0006.bin": "88f6d6ba0b36d7f248ab13d2e7acd2bf018acd9495b0422e7fa5421e6534edfb",
+    "state_0007.bin": "0c10dc353968d96dacc864bb3f77dc1a3a4c2ec6d18395197f97b5d25f03b65e",
+    "state_0008.bin": "67ac1010ff09297502f0475b1852533d3ebe894726883cd197e7840c38760f28",
+    "state_0009.bin": "586d864b877c0e2a5eebec3b70e36eb7631b23b6757000c7f453bda5c56babf4"
+   }
+  },
+  "still_with_corner_push_5": {
+   "run": "still_with_corner_push_5",
+   "status": "done",
+   "why": "",
+   "mean_mm_s": 207.76129568903104,
+   "largest_mm_s": 512.9165118063777,
+   "at_end_mm_s": 139.71921295643176,
+   "samples": 68,
+   "largest_before_mm_s": 670.7179428663111,
+   "worst_pressure_error_pct": 1.5755306189465412,
+   "inside_tank": 16000,
+   "guard_uses": 0,
+   "fastest_particle_is_in": {
+    "inside": 0,
+    "one wall": 0,
+    "edge": 28,
+    "corner": 40
+   },
+   "fastest_particle_height_mm": [
+    0.45762189999999997,
+    97.64296999999999
+   ],
+   "zones": {
+    "inside": {
+     "particles": 43920,
+     "fastest_mm_s": 19.347506155211374,
+     "above_limit": 107,
+     "rms_mm_s": 2.691808915202638
+    },
+    "one wall": {
+     "particles": 40580,
+     "fastest_mm_s": 22.365285165238706,
+     "above_limit": 154,
+     "rms_mm_s": 3.0301996310774038
+    },
+    "edge": {
+     "particles": 10848,
+     "fastest_mm_s": 139.71921294827163,
+     "above_limit": 379,
+     "rms_mm_s": 4.877844902649938
+    },
+    "corner": {
+     "particles": 652,
+     "fastest_mm_s": 385.4008530834726,
+     "above_limit": 112,
+     "rms_mm_s": 32.88851491887498
+    }
+   },
+   "top_three_layers": {
+    "particles": 6518,
+    "fastest_mm_s": 44.53706494459472,
+    "above_limit": 29
+   },
+   "device": "NVIDIA RTX A2000 12GB",
+   "sha256": {
+    "end.txt": "28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320",
+    "history.csv": "f180c6af948e1ab1d1d66ddde5c8fff9a7f57134b50c633bc52bfd2a2a77ac64",
+    "result.json": "1f7c1914948324e3f5e586558963c6412829f8c8e11970271fd2ae37b39ecc61",
+    "run.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "state_0000.bin": "90ee1f1b2b16e5bcf95a64732eb44c488245539387a9cd9947502b0a61b7bd0c",
+    "state_0001.bin": "9120ca43ea4980c736f35668654435239450ea2f09f273e3deb88a2c4bb12055",
+    "state_0002.bin": "ac8ce12979f6b6473e4d7da7ef0464baa6c304a44878fef7e4ee4b5b7005bb4a",
+    "state_0003.bin": "8306924416fb6a577e8f08591bcf72c24f91e2cd0db70397204ebebcc239c1e7",
+    "state_0004.bin": "4b8fa3d229bf540827f0f7256e639386a3da0873c676268e02b36abf74106ae0",
+    "state_0005.bin": "bdcde4f314235a828662d5324cb6365f2812dc27e9612604c936b3846a317f15",
+    "state_0006.bin": "f750720f5b228668d64e21cec6c47889d30fe71f53ea1abf2886eed905c0cbfa",
+    "state_0007.bin": "3e7d064e149b08b137790f03d9323bb02c6f05a879b1e85002c4af733259664f",
+    "state_0008.bin": "28cf67d46afaf15accf40a59e671a3f1814af380a7485172cabfb7ba04ce9bc0",
+    "state_0009.bin": "832ce1c5c12186c0dbc91721ebabaf89d3f8f0fe3e29ca86c160fec1b92d6ad6"
+   }
+  },
+  "still_without_corner_push_5": {
+   "run": "still_without_corner_push_5",
+   "status": "done",
+   "why": "",
+   "mean_mm_s": 18.910247563385177,
+   "largest_mm_s": 33.69748663296822,
+   "at_end_mm_s": 17.048807105799035,
+   "samples": 68,
+   "largest_before_mm_s": 54.82029167925251,
+   "worst_pressure_error_pct": 1.613921338369061,
+   "inside_tank": 16000,
+   "guard_uses": 0,
+   "fastest_particle_is_in": {
+    "inside": 29,
+    "one wall": 21,
+    "edge": 18,
+    "corner": 0
+   },
+   "fastest_particle_height_mm": [
+    2.30281,
+    77.3717
+   ],
+   "zones": {
+    "inside": {
+     "particles": 43762,
+     "fastest_mm_s": 21.089559643632246,
+     "above_limit": 86,
+     "rms_mm_s": 2.7105743127261324
+    },
+    "one wall": {
+     "particles": 40864,
+     "fastest_mm_s": 27.343169893335272,
+     "above_limit": 86,
+     "rms_mm_s": 2.661708375229502
+    },
+    "edge": {
+     "particles": 10727,
+     "fastest_mm_s": 17.0488079445329,
+     "above_limit": 26,
+     "rms_mm_s": 2.4547243381356547
+    },
+    "corner": {
+     "particles": 647,
+     "fastest_mm_s": 9.313375604170087,
+     "above_limit": 0,
+     "rms_mm_s": 1.7211275865208435
+    }
+   },
+   "top_three_layers": {
+    "particles": 6571,
+    "fastest_mm_s": 10.766438994540383,
+    "above_limit": 4
+   },
+   "device": "NVIDIA RTX A2000 12GB",
+   "sha256": {
+    "end.txt": "28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320",
+    "history.csv": "e1abc5ae286d20a1ece872383a5c34799eb148df081ba1bee62073298f6e749a",
+    "result.json": "0d1314e3a8a1751783536630f86e428c58900112671ad26c8cc9d69e2c9d4501",
+    "run.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "state_0000.bin": "90ee1f1b2b16e5bcf95a64732eb44c488245539387a9cd9947502b0a61b7bd0c",
+    "state_0001.bin": "bf9a87938879b9d83cd13bd7c7bfffa6edc62a9ca92559ecb2016355791430b9",
+    "state_0002.bin": "ab724794c0c30610b0764ea375723b252fc9987f596ddd88ff4c5e45dac154cf",
+    "state_0003.bin": "5bc204de533dcb400639da6c02c08e578623589f3a986619650d0d8c483679f3",
+    "state_0004.bin": "e43383c4e4c52986ae0274ef1bcdcf904949e434e6ee3a849d422a7a7504485c",
+    "state_0005.bin": "48c2d6976fdc732cb1c3f6adb6dc4d27467bb42aa3ce86e7c4f3982465ee17b5",
+    "state_0006.bin": "7248e7c7bf2f86cd560db2e5aec53eb95747af23bd7fc7c8ba0fb090b3a24779",
+    "state_0007.bin": "3df6f35429caa864adc8e9e157a594851c89a85c3d1f6559e8a16a4720d1275b",
+    "state_0008.bin": "0968348727db67349b99bd7273f8c4580dda4a2a2223bf3d601cbd41bd1b8312",
+    "state_0009.bin": "5ec36e0dfd38d3425af988fbfbac709620dda0034dc372c6401086f932741504"
+   }
+  },
+  "still_with_corner_push_6": {
+   "run": "still_with_corner_push_6",
+   "status": "done",
+   "why": "",
+   "mean_mm_s": 323.9089431778898,
+   "largest_mm_s": 702.4853293518206,
+   "at_end_mm_s": 315.80945856594985,
+   "samples": 68,
+   "largest_before_mm_s": 538.5987953068186,
+   "worst_pressure_error_pct": 2.0032037733856005,
+   "inside_tank": 16000,
+   "guard_uses": 0,
+   "fastest_particle_is_in": {
+    "inside": 0,
+    "one wall": 0,
+    "edge": 0,
+    "corner": 68
+   },
+   "fastest_particle_height_mm": [
+    1.180812,
+    3.934537
+   ],
+   "zones": {
+    "inside": {
+     "particles": 43948,
+     "fastest_mm_s": 19.700110240543857,
+     "above_limit": 123,
+     "rms_mm_s": 2.79518587247318
+    },
+    "one wall": {
+     "particles": 40506,
+     "fastest_mm_s": 28.365831288050146,
+     "above_limit": 216,
+     "rms_mm_s": 3.0587292135207944
+    },
+    "edge": {
+     "particles": 10907,
+     "fastest_mm_s": 85.67770827116125,
+     "above_limit": 539,
+     "rms_mm_s": 5.263493272627043
+    },
+    "corner": {
+     "particles": 639,
+     "fastest_mm_s": 398.5214944984104,
+     "above_limit": 243,
+     "rms_mm_s": 42.81370850403139
+    }
+   },
+   "top_three_layers": {
+    "particles": 6554,
+    "fastest_mm_s": 59.17246770383101,
+    "above_limit": 36
+   },
+   "device": "NVIDIA RTX A2000 12GB",
+   "sha256": {
+    "end.txt": "28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320",
+    "history.csv": "5e0fb2eecee0c5839bdb2b1570aef1214ac8ab3511ae2e5db36258d41b247afe",
+    "result.json": "85051b539a232d71ce3e6c7f0c9402c2ba85057e04149dd28b05e5560bf313ed",
+    "run.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "state_0000.bin": "952892e7afd40d2c6690d1e61e3ab0322a570e9bc5c95a1d7b07ee9d258fdcfe",
+    "state_0001.bin": "b18e40d9eb02cb8e59f1c534dc65551a2a4255d38c9e7e80ee16459b0dd84870",
+    "state_0002.bin": "ea7834b301a13fee0fb19ad755d02204a766725568612fc81f8dbbbd862209ec",
+    "state_0003.bin": "82c84b54af1a1f0362c97e0d158e4c8fd2f6698b9edd9e7f277f8335af5c2a65",
+    "state_0004.bin": "443b24d9eeff687065c6c29f630517f821c407095454e1c3a1ad2607c9aa5ded",
+    "state_0005.bin": "eeaba1644fe92f91013dd7323a4f260517565c2df5b9263e962f54ced1b9cfa0",
+    "state_0006.bin": "fca0ef6588f04b38764d472255612eb5c304e788f33b11de2dbe65e7f13a846b",
+    "state_0007.bin": "03e81fc11bf3803402e99a10f289d3a2b92ecd84d51c63bbee28a33c912de655",
+    "state_0008.bin": "140e801921d0e4daef11ee553ff6453c16d4b7c8e9e2e6e048dfaecdfa333f42",
+    "state_0009.bin": "a6ade2c2ac944151f6ff7cb905fe0bc089a0a2972318d1c648a76ed18c306a8d"
+   }
+  },
+  "still_without_corner_push_6": {
+   "run": "still_without_corner_push_6",
+   "status": "done",
+   "why": "",
+   "mean_mm_s": 18.173474957901753,
+   "largest_mm_s": 29.920595813193138,
+   "at_end_mm_s": 16.24287836749764,
+   "samples": 68,
+   "largest_before_mm_s": 54.816481893183614,
+   "worst_pressure_error_pct": 1.4766882749851207,
+   "inside_tank": 16000,
+   "guard_uses": 0,
+   "fastest_particle_is_in": {
+    "inside": 17,
+    "one wall": 39,
+    "edge": 12,
+    "corner": 0
+   },
+   "fastest_particle_height_mm": [
+    2.895424,
+    76.39627999999999
+   ],
+   "zones": {
+    "inside": {
+     "particles": 43761,
+     "fastest_mm_s": 16.242878691664398,
+     "above_limit": 75,
+     "rms_mm_s": 2.684416203768317
+    },
+    "one wall": {
+     "particles": 40805,
+     "fastest_mm_s": 19.819418301264623,
+     "above_limit": 69,
+     "rms_mm_s": 2.6862386955545587
+    },
+    "edge": {
+     "particles": 10806,
+     "fastest_mm_s": 17.396591429873904,
+     "above_limit": 26,
+     "rms_mm_s": 2.384471075394857
+    },
+    "corner": {
+     "particles": 628,
+     "fastest_mm_s": 11.295353488913882,
+     "above_limit": 1,
+     "rms_mm_s": 1.652654223390802
+    }
+   },
+   "top_three_layers": {
+    "particles": 6566,
+    "fastest_mm_s": 11.339035193372856,
+    "above_limit": 8
+   },
+   "device": "NVIDIA RTX A2000 12GB",
+   "sha256": {
+    "end.txt": "28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320",
+    "history.csv": "1c2bed2b0ddacb144b46a726fd9d26eed561ed2b6b6733aadfc9af4c1079098c",
+    "result.json": "13c79dbce9c356d421073d584fcdf074f73802d9f7af92f92186caccd22445a7",
+    "run.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "state_0000.bin": "952892e7afd40d2c6690d1e61e3ab0322a570e9bc5c95a1d7b07ee9d258fdcfe",
+    "state_0001.bin": "a7ddbb63062af3720b5964e813cfc07815565178827e4d2d350575ee87206a50",
+    "state_0002.bin": "9b4d2b880395f470b29045f67c35a3eb476e27ba3dcf906620f09147cd744428",
+    "state_0003.bin": "7d89b2e66ce098ff25849b4cf52676ff56ce3478c7621e1b194b93e9de69918e",
+    "state_0004.bin": "a7973c1a9d947b7f69f2b95ead50b0f745b88707caeacf0df4cd59869314dac2",
+    "state_0005.bin": "16a9f60ba9a428fd6305093f2aa3de2675c020a7efc4e75bcbd5e60401dc3246",
+    "state_0006.bin": "e334d305d585df412936bd3fab5af4ab1ded4f317ad97c113263b6be1be16752",
+    "state_0007.bin": "184fab595a8110ec1c3717a18b7521b23e66ec930977d726339c281efa52a987",
+    "state_0008.bin": "0ae05491f723c7e0353a6dc2f819e23d522504e6dc37219095f25ec49dd37097",
+    "state_0009.bin": "9f52cde22c8cd4efdefece6cd1287c54972be74fbf53d48c4b671d5c0b49f14e"
+   }
+  },
+  "still_with_corner_push_7": {
+   "run": "still_with_corner_push_7",
+   "status": "done",
+   "why": "",
+   "mean_mm_s": 84.31023473489152,
+   "largest_mm_s": 330.49354928182936,
+   "at_end_mm_s": 73.448867288041,
+   "samples": 68,
+   "largest_before_mm_s": 683.0999915031421,
+   "worst_pressure_error_pct": 1.7074868186149144,
+   "inside_tank": 16000,
+   "guard_uses": 0,
+   "fastest_particle_is_in": {
+    "inside": 0,
+    "one wall": 1,
+    "edge": 56,
+    "corner": 11
+   },
+   "fastest_particle_height_mm": [
+    1.513882,
+    97.72731
+   ],
+   "zones": {
+    "inside": {
+     "particles": 43958,
+     "fastest_mm_s": 19.536813113469474,
+     "above_limit": 97,
+     "rms_mm_s": 2.6826349500103404
+    },
+    "one wall": {
+     "particles": 40524,
+     "fastest_mm_s": 24.64289468455455,
+     "above_limit": 108,
+     "rms_mm_s": 2.874592271863328
+    },
+    "edge": {
+     "particles": 10877,
+     "fastest_mm_s": 73.44886493192159,
+     "above_limit": 363,
+     "rms_mm_s": 4.494361892764172
+    },
+    "corner": {
+     "particles": 641,
+     "fastest_mm_s": 59.354396280872585,
+     "above_limit": 54,
+     "rms_mm_s": 7.382160542265865
+    }
+   },
+   "top_three_layers": {
+    "particles": 6548,
+    "fastest_mm_s": 38.62067740618672,
+    "above_limit": 36
+   },
+   "device": "NVIDIA RTX A2000 12GB",
+   "sha256": {
+    "end.txt": "28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320",
+    "history.csv": "f65df391c080a5c7d7917efd2240c6f6f443570caaf160c7d4fcb12265ae53de",
+    "result.json": "986112310d43d68a3b31f557c6b2b093d2adb181fa2de5de54432cadf1d3b854",
+    "run.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "state_0000.bin": "4afb2aa721b08acdbc47d4a4451abe44507631a01147d293c6102b829eaa121e",
+    "state_0001.bin": "a8308bf55cfe25960009fa791aa6af09e2e6d83cf6284fecb8b4c83c1897152a",
+    "state_0002.bin": "cd2021762327a1b2b2486975dc11c190cdb4c93504c460e7dff4384c85efaac6",
+    "state_0003.bin": "a3a203799867446eac6d504676f679ce702eed59de4c3cb5f912701179fcabf2",
+    "state_0004.bin": "a048aa84be12b080a4c4db44ce94694fae1af2894686bdde279471fc3c9c8c26",
+    "state_0005.bin": "d2d39903a52974779826674c70db3d0d6c5efe0ac67e751add7f9c7370971db4",
+    "state_0006.bin": "137593bbc855ac86a59948d2b6f8cc9f496434e9022f173def898275206c9d26",
+    "state_0007.bin": "ce63e70a18550d7175cf8bcf38401aeb35adc054bcd76def397f193fce6dafcf",
+    "state_0008.bin": "b65a20146e475931af6defd3a9d6871448f6b67d8a22f184b9842a9c395ff366",
+    "state_0009.bin": "a2900f792ce878f3eae650724a2807fdf185c069ecc4dd705fc62f3089d2bc64"
+   }
+  },
+  "still_without_corner_push_7": {
+   "run": "still_without_corner_push_7",
+   "status": "done",
+   "why": "",
+   "mean_mm_s": 17.95289978163815,
+   "largest_mm_s": 29.806243778111384,
+   "at_end_mm_s": 15.685792293531929,
+   "samples": 68,
+   "largest_before_mm_s": 54.8191507293089,
+   "worst_pressure_error_pct": 1.5297929329400037,
+   "inside_tank": 16000,
+   "guard_uses": 0,
+   "fastest_particle_is_in": {
+    "inside": 26,
+    "one wall": 23,
+    "edge": 17,
+    "corner": 2
+   },
+   "fastest_particle_height_mm": [
+    0.4751945,
+    83.04118000000001
+   ],
+   "zones": {
+    "inside": {
+     "particles": 43740,
+     "fastest_mm_s": 18.590317321232725,
+     "above_limit": 74,
+     "rms_mm_s": 2.6196239218483783
+    },
+    "one wall": {
+     "particles": 40888,
+     "fastest_mm_s": 24.00605057188571,
+     "above_limit": 51,
+     "rms_mm_s": 2.53732527874074
+    },
+    "edge": {
+     "particles": 10764,
+     "fastest_mm_s": 24.25401461538172,
+     "above_limit": 19,
+     "rms_mm_s": 2.265886422784533
+    },
+    "corner": {
+     "particles": 608,
+     "fastest_mm_s": 15.297576325745846,
+     "above_limit": 1,
+     "rms_mm_s": 1.7133926701349282
+    }
+   },
+   "top_three_layers": {
+    "particles": 6569,
+    "fastest_mm_s": 10.355488370666443,
+    "above_limit": 2
+   },
+   "device": "NVIDIA RTX A2000 12GB",
+   "sha256": {
+    "end.txt": "28d3b9e880a77975493dc7e359144c0295a4f694cfe0af4f928c22307bc5c320",
+    "history.csv": "596c1da7c905991f75473ddbdba105d4da9cdb3c3145439c38d349deeddb34e6",
+    "result.json": "4e56034f9e57edda6d760d469e4ccb6d12d7eb794e1ff9d52c09d4c179d01f00",
+    "run.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "state_0000.bin": "4afb2aa721b08acdbc47d4a4451abe44507631a01147d293c6102b829eaa121e",
+    "state_0001.bin": "aa0373b62f8c89dd38ad0da3e9196831a138cb7d560dc81a3f3049c287d061a2",
+    "state_0002.bin": "a8564c4092f99a903798a206b99f66c00cfb783ec5b1b849ec7334c2d695e163",
+    "state_0003.bin": "4a1af6c58eb6e92aa52baa0bdc2288fa66eb865cf48b52b61d5fc42dbf8f78b2",
+    "state_0004.bin": "69ae5c981b78523e429882ce682c00502f237d61c947175f3020343b974d3f65",
+    "state_0005.bin": "37ecfd639c283935d46c2dfcb5f3482b02533d3a1f54b57cf5f3fc51c0f6fab8",
+    "state_0006.bin": "cc2f27f3ad3b52daddaef165d13397bdba62c61e6c2b637e9a7ee82dc317961a",
+    "state_0007.bin": "00ea091740bda9b73174226cb368f0f848c623ab475afe6f8c4ca766ba5b38f4",
+    "state_0008.bin": "423acf5e8346f13eae2a7e1b6243922d1364adfce65ec624601cf39e5b0baa55",
+    "state_0009.bin": "3b94a51fbeac61115d7dcf10c57d2b174c608e99ed39b5bbee186ddc21ead4cb"
+   }
+  }
+ }
+}
