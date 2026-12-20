@@ -1,0 +1,14 @@
+# SHA-256 of the M1-035 Step 2 raw outputs of base_1.5mm (0.30 -> 3.0 s), R26/A46
+# Folder, outside git: /work/particlesimulation/.agent-runs/R26/M1-035-1.5mm-out
+c27c7f1acc9f272587d3d52c6de27b62b1244851d588526d80a7998417df4b5e  program
+3173ef794d972757a36466cd9892b396560d564b68506ef19421a3d2c799f6f3  base_1.5mm.json
+055b36faa53b570a366868f86ac86befc346a8c90c2ccfe21a7e7e5a37bcc3f3  base_1.5mm.state_0000576902.bin
+09ff8c10ceccb490ecdeb3bd4798a7994b0d70cf5460553c03409357c67a5067  base_1.5mm.state_0000586669.bin
+2364bf1418dec2399858fb5817acdf990ccc7759d129f0d6e4258d616cab96eb  look_base_1.5mm.json
+ba2fdb39682638448316122bd4b7138c157a9654759469e6b4789e9453997601  run_step2_base_1.5mm.log
+1b1e105cbd8f9da22f04baf8b853fa96662226d946a08cf7c427f67aaf4ec612  step2_base_1.5mm/frame_1.csv
+f0bfc23579fb0c2061296efb0bf7aca23e770d03ed8f31f9a84f3150b88467c5  step2_base_1.5mm/frame_2.csv
+f5d968021dadac456a3cca1f464a8993118c2f7df635c359c798204cc800ff25  step2_base_1.5mm/frame_3.csv
+bedf5ac19ecc4a3b503b98111add416666562397fce7fa9fa204c36b37eb1368  step2_base_1.5mm/frame_4.csv
+558cd0bd6bcfaeabdcb3b21b8c4fb0e2e3277bd1d212f11e412e3077adc90f4d  verdict_15mm.json
+62519d0a15b9350770aee24f1eb47a73e0e0882ad96cd6125e3942d06076fdb2  verdict_three_spacings.json
