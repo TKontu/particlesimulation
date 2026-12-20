@@ -1,0 +1,343 @@
+{
+ "note": "LLM-built (R26/A72), not expert-reviewed; calculated steady states, no runs; errors against the exact torque",
+ "exact_torque_per_length_n": 0.001675516081914556,
+ "recorded": {
+  "M1-002 non-central": {
+   "arrangements": 5,
+   "torque_error_inner_pct": -35.5,
+   "spread_inner": 0.0,
+   "torque_error_outer_pct": 2.27,
+   "spread_outer": 0.0,
+   "largest_profile_error_pct": -2.29,
+   "moment_made_in_liquid_pct_of_exact": 33.29,
+   "arm_at_the_walls_pct_of_exact": 4.48,
+   "recorded_inner_pct": -35.502,
+   "recorded_outer_pct": 2.266,
+   "recorded_profile_pct": -2.29,
+   "margin_points": 1.0,
+   "named_in_the_packet": true,
+   "inner_inside": true,
+   "outer_inside": true
+  },
+  "M1-061 central 0.5 mm": {
+   "arrangements": 5,
+   "torque_error_inner_pct": -4.62,
+   "spread_inner": 0.0,
+   "torque_error_outer_pct": -4.62,
+   "spread_outer": 0.0,
+   "largest_profile_error_pct": -0.22,
+   "moment_made_in_liquid_pct_of_exact": 0.0,
+   "arm_at_the_walls_pct_of_exact": 0.0,
+   "recorded_inner_pct": -4.613,
+   "recorded_outer_pct": null,
+   "recorded_profile_pct": null,
+   "margin_points": 0.5,
+   "named_in_the_packet": true,
+   "inner_inside": true,
+   "outer_inside": null
+  },
+  "M1-061 central 0.25 mm": {
+   "arrangements": 2,
+   "torque_error_inner_pct": -4.46,
+   "spread_inner": 0.0,
+   "torque_error_outer_pct": -4.46,
+   "spread_outer": 0.0,
+   "largest_profile_error_pct": -0.07,
+   "moment_made_in_liquid_pct_of_exact": 0.0,
+   "arm_at_the_walls_pct_of_exact": 0.0,
+   "recorded_inner_pct": -4.457,
+   "recorded_outer_pct": null,
+   "recorded_profile_pct": null,
+   "margin_points": 0.5,
+   "named_in_the_packet": true,
+   "inner_inside": true,
+   "outer_inside": null
+  },
+  "M1-118 locked": {
+   "arrangements": 5,
+   "torque_error_inner_pct": -37.64,
+   "spread_inner": 0.0,
+   "torque_error_outer_pct": 1.01,
+   "spread_outer": 0.0,
+   "largest_profile_error_pct": -0.72,
+   "moment_made_in_liquid_pct_of_exact": 34.13,
+   "arm_at_the_walls_pct_of_exact": 4.52,
+   "recorded_inner_pct": -37.707,
+   "recorded_outer_pct": 0.946,
+   "recorded_profile_pct": -0.74,
+   "margin_points": 1.0,
+   "named_in_the_packet": true,
+   "inner_inside": true,
+   "outer_inside": true
+  },
+  "M1-002 central": {
+   "arrangements": 5,
+   "torque_error_inner_pct": -0.51,
+   "spread_inner": 0.0,
+   "torque_error_outer_pct": -0.51,
+   "spread_outer": 0.0,
+   "largest_profile_error_pct": -0.22,
+   "moment_made_in_liquid_pct_of_exact": 0.0,
+   "arm_at_the_walls_pct_of_exact": 0.0,
+   "recorded_inner_pct": -0.519,
+   "recorded_outer_pct": -0.517,
+   "recorded_profile_pct": -0.23,
+   "margin_points": 0.5,
+   "named_in_the_packet": false,
+   "inner_inside": true,
+   "outer_inside": true
+  },
+  "M1-002 central, mirror": {
+   "arrangements": 5,
+   "torque_error_inner_pct": -0.09,
+   "spread_inner": 0.0,
+   "torque_error_outer_pct": -0.09,
+   "spread_outer": 0.0,
+   "largest_profile_error_pct": -0.11,
+   "moment_made_in_liquid_pct_of_exact": 0.0,
+   "arm_at_the_walls_pct_of_exact": 0.0,
+   "recorded_inner_pct": -0.098,
+   "recorded_outer_pct": -0.104,
+   "recorded_profile_pct": -0.11,
+   "margin_points": 0.5,
+   "named_in_the_packet": false,
+   "inner_inside": true,
+   "outer_inside": true
+  }
+ },
+ "forms_with_wall_map": {
+  "non_central": {
+   "rings": {
+    "arrangements": 5,
+    "torque_error_inner_pct": -37.64,
+    "spread_inner": 0.0,
+    "torque_error_outer_pct": 1.01,
+    "spread_outer": 0.0,
+    "largest_profile_error_pct": -0.72,
+    "moment_made_in_liquid_pct_of_exact": 34.13,
+    "arm_at_the_walls_pct_of_exact": 4.52
+   },
+   "moved": {
+    "arrangements": 3,
+    "torque_error_inner_pct": -37.98,
+    "spread_inner": 0.05,
+    "torque_error_outer_pct": 0.4,
+    "spread_outer": 0.06,
+    "largest_profile_error_pct": -0.73,
+    "moment_made_in_liquid_pct_of_exact": 33.89,
+    "arm_at_the_walls_pct_of_exact": 4.5
+   },
+   "evened": {
+    "arrangements": 3,
+    "torque_error_inner_pct": -38.03,
+    "spread_inner": 0.01,
+    "torque_error_outer_pct": 0.41,
+    "spread_outer": 0.02,
+    "largest_profile_error_pct": -0.65,
+    "moment_made_in_liquid_pct_of_exact": 34.0,
+    "arm_at_the_walls_pct_of_exact": 4.44
+   }
+  },
+  "central": {
+   "rings": {
+    "arrangements": 5,
+    "torque_error_inner_pct": -0.8,
+    "spread_inner": 0.0,
+    "torque_error_outer_pct": -0.8,
+    "spread_outer": 0.0,
+    "largest_profile_error_pct": 2.04,
+    "moment_made_in_liquid_pct_of_exact": 0.0,
+    "arm_at_the_walls_pct_of_exact": 0.0
+   },
+   "moved": {
+    "arrangements": 3,
+    "torque_error_inner_pct": -0.44,
+    "spread_inner": 0.1,
+    "torque_error_outer_pct": -0.44,
+    "spread_outer": 0.1,
+    "largest_profile_error_pct": 2.06,
+    "moment_made_in_liquid_pct_of_exact": 0.0,
+    "arm_at_the_walls_pct_of_exact": 0.0
+   },
+   "evened": {
+    "arrangements": 3,
+    "torque_error_inner_pct": 0.83,
+    "spread_inner": 0.02,
+    "torque_error_outer_pct": 0.83,
+    "spread_outer": 0.02,
+    "largest_profile_error_pct": 1.53,
+    "moment_made_in_liquid_pct_of_exact": 0.0,
+    "arm_at_the_walls_pct_of_exact": 0.0
+   }
+  },
+  "central_sum": {
+   "rings": {
+    "arrangements": 5,
+    "torque_error_inner_pct": 3.75,
+    "spread_inner": 0.0,
+    "torque_error_outer_pct": 3.75,
+    "spread_outer": 0.0,
+    "largest_profile_error_pct": 2.07,
+    "moment_made_in_liquid_pct_of_exact": 0.0,
+    "arm_at_the_walls_pct_of_exact": 0.0,
+    "kernel_sum_in_the_gap": 0.9564
+   },
+   "moved": {
+    "arrangements": 3,
+    "torque_error_inner_pct": 3.07,
+    "spread_inner": 0.09,
+    "torque_error_outer_pct": 3.07,
+    "spread_outer": 0.09,
+    "largest_profile_error_pct": 2.08,
+    "moment_made_in_liquid_pct_of_exact": 0.0,
+    "arm_at_the_walls_pct_of_exact": 0.0,
+    "kernel_sum_in_the_gap": 0.9663
+   },
+   "evened": {
+    "arrangements": 3,
+    "torque_error_inner_pct": 2.8,
+    "spread_inner": 0.02,
+    "torque_error_outer_pct": 2.8,
+    "spread_outer": 0.02,
+    "largest_profile_error_pct": 1.61,
+    "moment_made_in_liquid_pct_of_exact": 0.0,
+    "arm_at_the_walls_pct_of_exact": 0.0,
+    "kernel_sum_in_the_gap": 0.9823
+   }
+  },
+  "spin": {
+   "rings": {
+    "arrangements": 5,
+    "torque_error_inner_pct": 4.78,
+    "spread_inner": 0.0,
+    "torque_error_outer_pct": 4.78,
+    "spread_outer": 0.0,
+    "largest_profile_error_pct": 2.76,
+    "moment_made_in_liquid_pct_of_exact": 0.0,
+    "arm_at_the_walls_pct_of_exact": 0.0
+   },
+   "moved": {
+    "arrangements": 3,
+    "torque_error_inner_pct": 4.17,
+    "spread_inner": 0.11,
+    "torque_error_outer_pct": 4.17,
+    "spread_outer": 0.11,
+    "largest_profile_error_pct": 2.84,
+    "moment_made_in_liquid_pct_of_exact": 0.0,
+    "arm_at_the_walls_pct_of_exact": 0.0
+   },
+   "evened": {
+    "arrangements": 3,
+    "torque_error_inner_pct": 4.2,
+    "spread_inner": 0.02,
+    "torque_error_outer_pct": 4.2,
+    "spread_outer": 0.02,
+    "largest_profile_error_pct": 2.46,
+    "moment_made_in_liquid_pct_of_exact": 0.0,
+    "arm_at_the_walls_pct_of_exact": 0.0
+   }
+  }
+ },
+ "film_turning_like_a_solid": {
+  "non_central": {
+   "rings": {
+    "torque_pct_of_2_pi_mu_omega_r2": 19.2,
+    "surface_speed_over_solid": 0.7844
+   },
+   "moved": {
+    "torque_pct_of_2_pi_mu_omega_r2": 19.11,
+    "surface_speed_over_solid": 0.7845
+   },
+   "evened": {
+    "torque_pct_of_2_pi_mu_omega_r2": 13.47,
+    "surface_speed_over_solid": 0.755
+   }
+  },
+  "central": {
+   "rings": {
+    "torque_pct_of_2_pi_mu_omega_r2": 0.0,
+    "surface_speed_over_solid": 1.0
+   },
+   "moved": {
+    "torque_pct_of_2_pi_mu_omega_r2": 0.0,
+    "surface_speed_over_solid": 1.0
+   },
+   "evened": {
+    "torque_pct_of_2_pi_mu_omega_r2": 0.0,
+    "surface_speed_over_solid": 1.0
+   }
+  },
+  "central_sum": {
+   "rings": {
+    "torque_pct_of_2_pi_mu_omega_r2": 0.0,
+    "surface_speed_over_solid": 1.0
+   },
+   "moved": {
+    "torque_pct_of_2_pi_mu_omega_r2": 0.0,
+    "surface_speed_over_solid": 1.0
+   },
+   "evened": {
+    "torque_pct_of_2_pi_mu_omega_r2": 0.0,
+    "surface_speed_over_solid": 1.0
+   }
+  },
+  "spin": {
+   "rings": {
+    "torque_pct_of_2_pi_mu_omega_r2": 0.0,
+    "surface_speed_over_solid": 1.0
+   },
+   "moved": {
+    "torque_pct_of_2_pi_mu_omega_r2": 0.0,
+    "surface_speed_over_solid": 1.0
+   },
+   "evened": {
+    "torque_pct_of_2_pi_mu_omega_r2": 0.0,
+    "surface_speed_over_solid": 1.0
+   }
+  }
+ },
+ "torque_error_inner_pct_by_spacing": {
+  "non_central": {
+   "1.0 mm": -37.91,
+   "0.5 mm": -37.64,
+   "0.25 mm": -37.57
+  },
+  "central": {
+   "1.0 mm": 2.27,
+   "0.5 mm": -0.8,
+   "0.25 mm": -2.53
+  },
+  "central_sum": {
+   "1.0 mm": 6.92,
+   "0.5 mm": 3.75,
+   "0.25 mm": 1.94
+  },
+  "spin": {
+   "1.0 mm": 9.6,
+   "0.5 mm": 4.78,
+   "0.25 mm": 2.32
+  }
+ },
+ "script_gives_the_four_back": true,
+ "m1_002_non_central_without_dissipation": {
+  "torque_error_inner_pct": -39.65,
+  "torque_error_outer_pct": -1.83
+ },
+ "wall_map_friction_over_exact": {
+  "non_central": 1.123,
+  "central": 1.167
+ },
+ "read_only_correction_of_non_central": {
+  "couette_torque_error_inner_pct": 0.49,
+  "film_torque_pct_of_2_pi_mu_omega_r2": 120.87
+ },
+ "by_formula": {
+  "splash_rim_below_level_at_rest": 0.2299,
+  "splash_share_below_level_pct": 1.75,
+  "splash_disk_rim_fully_wet_nm": 0.011037,
+  "splash_4mm_recorded_torque_nm": 0.1447,
+  "splash_share_pct": 7.63,
+  "fzg_op11_rims_fully_wet_w": 4.34,
+  "fzg_op11_measured_w": 98.9
+ }
+}

@@ -1,8 +1,8 @@
 # Decision 0033: What fast enough means, and a bolder speed target
 
 - **Date:** 2026-12-20
-- **Status:** **Proposed, for the operator to accept, change or refuse.** Nothing in it is in force yet.
-- **Written down by:** R26/A70 executor (LLM-built, not expert-reviewed). **Would change:** points 4 and 6 of [decision 0032](0032-small-cases-and-speed-first.md): the exit target and the speed half of the North Star. The rest of 0032 stands.
+- **Status:** **Accepted by the operator on 2026-12-20** ("Decision as proposed.", ruling `decision-0033`; PR #299 merged by the operator). In force, with the recommended answers to both questions of point 9: three repeats per churning point, and the steady-shear torque (`couette_050`) joins the foundation.
+- **Written down by:** R26/A70 executor (LLM-built, not expert-reviewed). **Changes:** points 4 and 6 of [decision 0032](0032-small-cases-and-speed-first.md): the exit target and the speed half of the North Star. The rest of 0032 stands.
 - **Arithmetic:** [speed_target](../../validation/runs/M1-115/speed_target/NOTES.md). "Calculated" means: by its script, from measured stage times.
 
 ## Rulings of the operator, 2026-12-20
