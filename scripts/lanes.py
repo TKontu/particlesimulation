@@ -38,13 +38,19 @@ pane reports a lane path. Anything uncertain is held and reported, never forced:
 pane outside the lane paths and no recorded lane worktree to attribute the tab to). Planner, loop,
 supervisor, manager and review-server tabs are never closed.
 
-    start LANE --cwd DIR (--cmd SCRIPT | --agent KIND) [--branch B] [--result FILE] | status [--json]
+An agent lane names its model: ``--role`` picks it from the table in .agent/config.toml, ``--model``
+picks another one the role lists. A launcher script that starts an agent without a listed model is
+refused (scripts/loop_models.py).
+
+    start LANE --cwd DIR (--cmd SCRIPT | --agent KIND [--role R] [--model M]) [--branch B]
+               [--result FILE] | status [--json]
     recorded LANE [--note TEXT] | cleanup [--go]
 """
 
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import re
@@ -164,6 +170,17 @@ def _ok(result: dict[str, Any] | None) -> bool:
     return result is not None and "_error" not in result
 
 
+def _models() -> Any:
+    """scripts/loop_models.py; a lane is never started without it."""
+    path = SELF.with_name("loop_models.py")
+    spec = importlib.util.spec_from_file_location("loop_models", path)
+    if spec is None or spec.loader is None or not path.is_file():
+        raise LaneError(f"{path} is missing; lanes need it to name their model")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def lane_prefix(root: Path = ROOT) -> str:
     """The supervisor's naming rule: ``live-<slug>-``, slug from ``[supervisor] name`` or the dir."""
     try:
@@ -246,6 +263,8 @@ def start(
     seams: Seams | None = None,
     env: Mapping[str, str] | None = None,
     result: Path | None = None,
+    role: str = "increment",
+    model: str = "",
 ) -> dict[str, Any]:
     """Launch the lane outside the caller's session and return its saved record.
 
@@ -274,6 +293,21 @@ def start(
         raise LaneError(f"launcher script not found: {cmd}")
     if not cwd.is_dir():
         raise LaneError(f"lane worktree not found: {cwd}")
+    agent_args: list[str] = []
+    models = _models()
+    try:
+        table = models.load_table(root)
+        if agent is not None:
+            model = models.resolve(table, agent, role, model)
+            agent_args = models.launch_args(table, agent, model)
+        elif cmd is not None:
+            if problems := models.script_problems(cmd.read_text(errors="replace"), table):
+                raise LaneError(
+                    f"{cmd}: {'; '.join(problems)}. Once no shell runs it, start the "
+                    "agent there with scripts/loop_models.py run, then start the lane again"
+                )
+    except models.ModelError as exc:
+        raise LaneError(str(exc)) from exc
     if herdr:
         if agent is not None and _ok(_herdr(seams, "agent", "get", label)):
             raise LaneError(f"herdr agent {label} already exists; probe it, never duplicate it")
@@ -287,12 +321,16 @@ def start(
     if result_file is not None and result_file.exists():
         raise LaneError(f"result file {result_file} already exists; a new run must not read it")
     resume = [sys.executable, "scripts/lanes.py", "start", lane, "--cwd", str(cwd)]
-    resume += ["--agent", agent] if agent is not None else ["--cmd", str(cmd)]
+    if agent is not None:
+        resume += ["--agent", agent, "--role", role, "--model", model]
+    else:
+        resume += ["--cmd", str(cmd)]
     resume += ["--branch", branch] if branch else []
     resume += ["--result", str(result_file)] if result_file is not None else []
     record: dict[str, Any] = {
         "lane": lane, "label": label, "agent": "", "tab_id": "", "pane_id": "",
         "cwd": str(cwd.resolve()), "branch": branch, "kind": agent or "cmd",
+        "model": model if agent is not None else "",
         "pid_file": str(out / "runner.pid"), "log": str(out / "runner.log"),
         "rc_file": str(out / "runner.rc"), "resume_cmd": shlex.join(resume),
         "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "recorded": "",
@@ -317,7 +355,10 @@ def start(
         raise LaneError(f"herdr tab create returned no tab/pane: {created!r}") from exc
     _save(root, record)  # saved before launching, so a failed launch still leaves a probe-able tab
     if agent is not None:
-        started = _herdr(seams, "agent", "start", label, "--kind", agent, "--pane", record["pane_id"])
+        started = _herdr(
+            seams, "agent", "start", label, "--kind", agent, "--pane", record["pane_id"],
+            "--", *agent_args,
+        )  # fmt: skip
         if not _ok(started):
             raise LaneError(f"herdr agent start {label} failed in pane {record['pane_id']}")
         record["agent"] = label
@@ -686,6 +727,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     how = start_p.add_mutually_exclusive_group(required=True)
     how.add_argument("--cmd", type=Path, help="launcher script, run under the pid/log/rc wrapper")
     how.add_argument("--agent", help="Herdr agent kind, e.g. claude or codex")
+    start_p.add_argument("--role", choices=("increment", "watch"), default="increment")
+    start_p.add_argument("--model", default="", help="--agent: another model the role lists")
     start_p.add_argument("--branch", default="", help="the lane's branch, for the record")
     start_p.add_argument(
         "--result", type=Path, help="file the lane writes when finished; marks it done even if alive"
@@ -702,7 +745,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.action == "start":
             record = start(
                 args.lane, cwd=args.cwd, cmd=args.cmd, agent=args.agent, branch=args.branch,
-                result=args.result,
+                result=args.result, role=args.role, model=args.model,
             )  # fmt: skip
             print(f"started {record['label']} in {record['cwd']}")
             if record["agent"]:

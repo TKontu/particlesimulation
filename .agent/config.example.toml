@@ -38,6 +38,6 @@ merge_authority = "designated reviewer/operator; executor never self-merges"
 # manager_names = ["loop-manager-my-repo"]           # sessions that never block `run`
 #
 # [supervisor.harness_commands]   # launch templates; {worktree}, {task}, {model} are filled in
-# codex = 'codex exec --approve-for-me -C {worktree} "{task}"'
-# claude = 'claude -p --permission-mode auto "{task}"'
+# codex = 'codex exec -m {model} --approve-for-me -C {worktree} "{task}"'
+# claude = 'python3 scripts/loop_models.py run claude --role increment -- -p --permission-mode auto "{task}"'
 # opencode = 'opencode run --auto -m {model} "{task}"'
