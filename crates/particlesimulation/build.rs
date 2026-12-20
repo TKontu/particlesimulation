@@ -18,19 +18,22 @@ fn main() {
         assert!(status.success(), "nvcc failed compiling {}", src.display());
     };
     let kernels = manifest.join("../../kernels");
-    let ptx = |name: &str, extra: &[&str]| {
-        let out = out_dir.join(format!("{name}.ptx"));
+    let ptx_as = |name: &str, to: &str, extra: &[&str]| {
+        let out = out_dir.join(format!("{to}.ptx"));
         let mut a = vec!["-ptx", "-arch=compute_80"];
         a.extend_from_slice(extra);
         a.extend_from_slice(&["-o", out.to_str().unwrap()]);
         run(&a, &kernels.join(format!("{name}.cu")));
     };
+    let ptx = |name: &str, extra: &[&str]| ptx_as(name, name, extra);
     ptx("tank_fill", &[]);
     // No FMA contraction: the distance test must match the host oracle bit for bit.
     ptx("neighbours", &["-fmad=false"]);
     ptx("wcsph", &[]);
     // Exact-wall map (M1-080): the wall terms without wall particles.
     ptx("wall_map", &[]);
+    // The same kernels for maps stored as half floats (M1-115 step 4).
+    ptx_as("wall_map", "wall_map_half", &["-DPS_MAP_HALF"]);
     // Collector crossing test: no FMA, so the host mirror decides bit for bit like the device.
     ptx("collector", &["-fmad=false"]);
     // Pool, emitters, drains, ledger (M1-011): the drain crossing test mirrors the collector rule, no FMA.
