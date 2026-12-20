@@ -635,7 +635,8 @@ def render_figure(
     ax2.set_xlim(-0.2, last_x + 1.6)
     ax2.set_ylim(0, max(cum_added) * 1.14)
     ax2.set_ylabel("Numbered backlog items (M0 / M1)", fontsize=8.3, color="#1f2328")
-    ax2.set_xlabel("Date (2026)", fontsize=8.3, color="#1f2328")
+    ax2.set_xlabel("Date (2026)", fontsize=8.3, color="#1f2328", labelpad=1)
+    ax2.tick_params(axis="x", labelsize=7, labelrotation=28, pad=1)
     ax2.set_title(
         f"(b) Backlog Burn-Down ({backlog['burned_down']}/{backlog['total']} closed, {backlog['remaining_open']} open)",
         fontsize=9.1,
