@@ -17,6 +17,8 @@ use crate::wcsph::{wendland_alpha, WcsphParams};
 use std::collections::HashMap;
 use std::f64::consts::PI;
 
+pub mod reach;
+
 pub const WALL_MAP_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/wall_map.ptx"));
 
 /// Nodes per spacing. One node per spacing misses the limits of M1-079.
@@ -727,6 +729,7 @@ pub fn check_settings(prm: &WcsphParams) -> Result<(), String> {
         if prm.wall_map_ksum_lattice { return Err("wcsph.wall_map_ksum_lattice needs exact_wall_map: it reads the discrete-lattice wall sum from the map".into()); }
         if prm.wall_map_inward_damping { return Err("wcsph.wall_map_inward_damping needs exact_wall_map: it acts in the wall-map rates kernel".into()); }
         if prm.wall_map_corner_exact_normal { return Err("wcsph.wall_map_corner_exact_normal needs exact_wall_map: it acts in the wall-map rates kernel".into()); }
+        if prm.wall_map_reach_test { return Err("wcsph.wall_map_reach_test needs exact_wall_map: it skips reads of the map".into()); }
         return Ok(());
     }
     let no = |what: &str, why: &str| Err(format!("wcsph.exact_wall_map cannot be combined with {what}: {why}"));

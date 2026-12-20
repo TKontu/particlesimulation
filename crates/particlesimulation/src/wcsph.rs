@@ -12,13 +12,14 @@
 use serde::{Deserialize, Serialize};
 use std::f64::consts::PI;
 
-use cudarc::driver::{CudaFunction, CudaSlice, LaunchConfig, PushKernelArg};
+use cudarc::driver::{CudaFunction, CudaSlice, LaunchArgs, LaunchConfig, PushKernelArg};
 use cudarc::nvrtc::Ptx;
 
+use crate::cell_order::{self, CellOrder};
 use crate::collector::{Collector, DeviceCollector};
 use crate::pool::{DevicePool, PoolLayout};
 use crate::kinematics::RotatingBody;
-use crate::wall_map::{GuardTotals, WallMap, WALL_MAP_PTX};
+use crate::wall_map::{reach::ReachMap, GuardTotals, WallMap, WALL_MAP_PTX};
 use crate::neighbours::{Domain, NeighbourSearch, WallLists};
 use crate::timing::Stage;
 use crate::{DeviceParticles, FillPlan, Gpu, TankCase, BLOCK_SIZE};
@@ -27,6 +28,7 @@ pub const WCSPH_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/wcsph.ptx"))
 
 fn default_one() -> f64 { 1.0 }
 fn is_one(v: &f64) -> bool { *v == 1.0 }
+fn is_zero(v: &u32) -> bool { *v == 0 }
 
 /// Liquid, solver and run controls of a case (`"wcsph"` block). Every field has a default.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -251,6 +253,12 @@ pub struct WcsphParams {
     /// Lifecycle: remove or promote when M1-035 settles the scheme in M1-032.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub wall_map_corner_exact_normal: bool,
+    /// Skip reads of the wall map that cannot change any number (M1-115, decision 0032): a byte per block of cells, built from the finished map, tells the
+    /// five map kernels where they would do nothing ([`crate::wall_map::reach`]). Every result is the same bit for bit, so it is no part of the case a saved
+    /// state belongs to. Needs `exact_wall_map`. Default off. Production callers: [`DeviceMaps::new`], [`crate::wall_map::check_settings`].
+    /// Remove the option, and make the test the only way or drop it, when validation/runs/M1-115/reach_test has said kept or rejected.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub wall_map_reach_test: bool,
     /// A whole scheme under one name (M1-074, decision 0013), see [`SchemeProfile`]. The case file gives the name alone: [`expand_profile`] fills in every
     /// term, and a case that also gives one of them another value is refused. Absent (default) leaves every case as it is. Remove it, or make it the
     /// default, when the splash runs of M1-074 and a recorded scheme decision (M1-032) have settled the scheme.
@@ -268,6 +276,13 @@ pub struct WcsphParams {
     /// been run with it and a recorded scheme decision (M1-032) settles particle regularisation.
     #[serde(skip_serializing_if = "DensityFollowsShift::is_none")]
     pub density_follows_shift: DensityFollowsShift,
+    /// Look every this many steps how far the order of the particles in memory is lost, and put them in cell order if it is (M1-115, decision 0032), see
+    /// [`crate::cell_order`]; 0 = off. The first step after a start or a resume does it, and the count begins there. A particle keeps its id and its values, so only the order of sums changes: rounding,
+    /// not physics. Only for cases with a particle pool. Not part of the case a saved state belongs to: a run may go on with another interval. Absent
+    /// (0, default) keeps every earlier case unchanged. Production callers: [`Solver::step`], [`Solver::attach_pool`]. Remove the option, or make one
+    /// interval the only one, when the check in validation/runs/M1-115/cell_order has said kept or rejected.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub reorder_every: u32,
 }
 
 /// Which density terms of the consistent delta-plus scheme go with the shift dr = du dt of a step (M1-083). Equations as printed in two independent
@@ -679,9 +694,11 @@ impl Default for WcsphParams {
             wall_map_inward_damping: false,
             wall_map_ksum_lattice: false,
             wall_map_corner_exact_normal: false,
+            wall_map_reach_test: false,
             scheme_profile: None,
             tension_control: false,
             density_follows_shift: DensityFollowsShift::None,
+            reorder_every: 0,
         }
     }
 }
@@ -1133,6 +1150,8 @@ pub struct Solver {
     /// slots [0, n_fluid) are the pool: emission runs before the neighbour rebuild, drain and ledger after the
     /// integrator (and after the collector).
     pub pool: Option<DevicePool>,
+    /// Particle state in cell order (M1-115); present with `prm.reorder_every` and a pool.
+    pub cell_order: Option<CellOrder>,
     /// Wall particle velocity (index j - n_fluid), group (0 stationary, 1 moving body), rest positions.
     wvx: CudaSlice<f64>,
     wvy: CudaSlice<f64>,
@@ -1297,6 +1316,8 @@ struct DeviceMaps {
     /// The maps without their values, which lie in `data`.
     maps: Vec<WallMap>,
     data: Vec<MapData>,
+    /// Per map what its blocks hold; empty without [`WcsphParams::wall_map_reach_test`].
+    reach: Vec<DeviceReach>,
     /// S and G of all bodies at the liquid, 4 rows (one entry if no option reads them).
     sums: CudaSlice<f64>,
     /// G (3) and R T R^T (6) of all bodies at the liquid, 9 rows (one entry unless density_reset_two_sided).
@@ -1307,6 +1328,14 @@ struct DeviceMaps {
     f_kernel_sum: CudaFunction,
     f_project_shift: CudaFunction,
     guard: Option<MapGuard>,
+}
+
+/// One [`ReachMap`] on the device.
+struct DeviceReach { bits: CudaSlice<u8>, dims: [u32; 3], shift: u32 }
+
+impl DeviceReach {
+    /// The last arguments of the kernels with `_reach` in their name.
+    fn add<'a>(&'a self, b: &mut LaunchArgs<'a>) { b.arg(&self.bits).arg(&self.dims[0]).arg(&self.dims[1]).arg(&self.dims[2]).arg(&self.shift); }
 }
 
 /// Device state of the guard at the maps (M1-087); present with [`WcsphParams::wall_map_guard`].
@@ -1324,18 +1353,23 @@ impl DeviceMaps {
         if prm.wall_map_half { for m in &mut maps { m.round_to_half()?; } }
         let s = &gpu.stream;
         let module = gpu.ctx.load_module(Ptx::from_src(if prm.wall_map_half { crate::wall_map::half::WALL_MAP_HALF_PTX } else { WALL_MAP_PTX }))?;
+        // The test needs the values of the maps, which are dropped from the host below.
+        let reach = if prm.wall_map_reach_test {
+            maps.iter().map(|m| { let r = ReachMap::build(m); Ok(DeviceReach { bits: s.clone_htod(&r.bits)?, dims: r.dims, shift: r.shift }) }).collect::<Result<Vec<_>, DynErr>>()?
+        } else { Vec::new() };
+        let kernel = |name: &str| module.load_function(&if reach.is_empty() { name.to_string() } else { format!("{name}_reach") });
         let data = maps.iter_mut().map(|m| { let d = MapData::upload(s, m, prm.wall_map_half); m.data = Vec::new(); d }).collect::<Result<_, _>>()?;
         let sums = prm.particle_shifting > 0.0 || prm.density_reset_interval_steps > 0 || prm.no_suction_below_kernel_sum > 0.0;
         Ok(Self { maps, data, sums: s.alloc_zeros(if sums { 4 * nf } else { 1 })?,
             surface_sums: s.alloc_zeros(if prm.density_reset_two_sided { 9 * nf } else { 1 })?,
-            f_rates: module.load_function(match prm.precision { Precision::F64 => "ps_wall_map_rates", Precision::F32 => "ps_wall_map_rates_f32" })?,
-            f_sums: module.load_function("ps_wall_map_sums")?,
-            f_surface_sums: module.load_function("ps_wall_map_surface_sums")?,
+            f_rates: kernel(match prm.precision { Precision::F64 => "ps_wall_map_rates", Precision::F32 => "ps_wall_map_rates_f32" })?,
+            f_sums: kernel("ps_wall_map_sums")?,
+            f_surface_sums: kernel("ps_wall_map_surface_sums")?,
             f_kernel_sum: module.load_function("ps_wall_map_kernel_sum")?,
-            f_project_shift: module.load_function("ps_wall_map_project_shift")?,
+            f_project_shift: kernel("ps_wall_map_project_shift")?,
             guard: if prm.wall_map_guard {
-                Some(MapGuard { f: module.load_function("ps_wall_map_guard")?, totals: s.alloc_zeros(9 * groups)?, now: s.alloc_zeros(6 * groups)?, touched: s.alloc_zeros(nf)? })
-            } else { None } })
+                Some(MapGuard { f: kernel("ps_wall_map_guard")?, totals: s.alloc_zeros(9 * groups)?, now: s.alloc_zeros(6 * groups)?, touched: s.alloc_zeros(nf)? })
+            } else { None }, reach })
     }
 }
 
@@ -1524,7 +1558,7 @@ impl Solver {
             vx: s.alloc_zeros(nf)?, vy: s.alloc_zeros(nf)?, vz: s.alloc_zeros(nf)?, rho,
             ax: s.alloc_zeros(nf)?, ay: s.alloc_zeros(nf)?, az: s.alloc_zeros(nf)?, drho: s.alloc_zeros(nf)?,
             max_u2: s.alloc_zeros(1)?, non_finite: s.alloc_zeros(1)?,
-            first_over: s.clone_htod(&[u32::MAX, u32::MAX])?, first_exceed: None, removed: s.alloc_zeros(nf)?, collector: None, pool: None,
+            first_over: s.clone_htod(&[u32::MAX, u32::MAX])?, first_exceed: None, removed: s.alloc_zeros(nf)?, collector: None, pool: None, cell_order: None,
             wvx: s.alloc_zeros(nw)?, wvy: s.alloc_zeros(nw)?, wvz: s.alloc_zeros(nw)?, wall_group: s.clone_htod(&grp)?,
             wx0: s.clone_htod(&col(0))?, wy0: s.clone_htod(&col(1))?, wz0: s.clone_htod(&col(2))?,
             wall_load: s.alloc_zeros(12 * nf)?,
@@ -1570,6 +1604,8 @@ impl Solver {
     /// Attach a planar collector (inactive until `collector.active` is set). Captured particles are parked
     /// at x = domain max x + 1 m + i · 10 · support, outside the neighbour grid.
     pub fn attach_collector(&mut self, gpu: &Gpu, c: Collector, domain_max_x: f64) -> Result<(), DynErr> {
+        // It keeps the step start and the parking place by slot, and they are not moved.
+        if self.prm.reorder_every > 0 { return Err("wcsph.reorder_every does not go with a collector".into()); }
         self.collector = Some(DeviceCollector::new(gpu, c, self.n_fluid, domain_max_x + 1.0, 10.0 * self.d.support_m)?);
         Ok(())
     }
@@ -1582,6 +1618,7 @@ impl Solver {
         }
         if self.n_fluid > 0 { gpu.stream.memcpy_htod(&layout.removed, &mut self.removed)?; }
         if self.prm.particle_shifting > 0.0 { pool.reserve_step_start(gpu)?; }
+        if self.prm.reorder_every > 0 { self.cell_order = Some(CellOrder::new(gpu, self.particles.count, self.n_fluid)?); }
         self.pool = Some(pool);
         Ok(())
     }
@@ -1688,7 +1725,9 @@ impl Solver {
         let guard = self.guard_due();
         self.force_guard = false;
         let reset = density_reset_due(self.prm.density_reset_interval_steps, self.steps_done);
-        self.timers.begin(&s, guard, reset)?;
+        cell_order::check(self.prm.reorder_every, self.cell_order.is_some())?;
+        let look = cell_order::look_due(self.prm.reorder_every, self.cell_order.as_ref().and_then(|c| c.last), self.steps_done);
+        self.timers.begin(&s, guard, reset || look)?;
         for (bi, b) in self.bodies.iter().enumerate() {
             let (k0, k1) = self.body_spans[bi];
             if k1 <= k0 { continue; }
@@ -1722,7 +1761,13 @@ impl Solver {
         let wall_kernels = nw > 0 && (self.prm.wall_velocity == WallVelocity::Shepard || self.prm.wall_pressure == WallPressure::Adami);
         self.search.wall_lists = if wall_kernels { WallLists::FluidOnly(n) } else { WallLists::Skip(n) };
         self.search.build_time_s = self.time_s;
-        self.search.update_timed(gpu, &self.particles, Some(&mut self.timers))?;
+        self.search.sort_timed(gpu, &self.particles, Some(&mut self.timers))?;
+        if look {
+            let lost = self.cell_order.as_mut().map_or(Ok(false), |c| c.look(gpu, &self.search, n, &self.removed, self.steps_done))?;
+            if lost { self.launch_cell_order(gpu)?; }
+            self.timers.mark(&s, Stage::CellOrder)?;
+        }
+        self.search.list_timed(gpu, &self.particles, Some(&mut self.timers))?;
         let c0 = self.d.c0_m_s;
         let (dt, damp) = (self.d.dt_s, self.damping_factor());
         // M1-064: on the new lists and before anything reads the density, so forces, loads and both rates of this step see the reset.
@@ -1852,6 +1897,18 @@ impl Solver {
         Ok(umax)
     }
 
+    /// Move the particles into the order the grid sort of this step has just visited them in (M1-115, [`crate::cell_order`]). Between the sort and the cell
+    /// ranges the accelerations and the density rate hold values of the step before, which nothing reads.
+    fn launch_cell_order(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        let (Some(order), Some(pool)) = (self.cell_order.as_mut(), self.pool.as_mut()) else { return Ok(()) };
+        let p = &mut self.particles;
+        order.run(gpu, &mut self.search, p.count, self.n_fluid, &self.removed, cell_order::Moved {
+            fluid: [&mut p.x, &mut p.y, &mut p.z, &mut self.vx, &mut self.vy, &mut self.vz, &mut self.rho], ids: &mut pool.ids,
+            guard_uses: self.wall_maps.as_mut().and_then(|m| m.guard.as_mut()).map(|g| &mut g.touched), first_over: &mut self.first_over,
+            spare: [&mut self.ax, &mut self.ay, &mut self.az, &mut self.drho],
+        })
+    }
+
     /// Rates from the current state and neighbour lists; on load steps with several bodies also the per-body
     /// split. If its shared-contact list was too short the list grows and the launch repeats (the rates kernel
     /// reads no buffer it writes).
@@ -1894,7 +1951,7 @@ impl Solver {
         let (limiter, wall_inward_damping, corner_exact_normal, clamp, pfloor_on, vdens) = (flag(prm.riemann_dissipation_limiter), flag(prm.wall_map_inward_damping), flag(prm.wall_map_corner_exact_normal), flag(prm.wall_pressure_non_negative), flag(prm.tensile_pressure_floor_pa.is_some()), flag(prm.wall_density_prescribed_velocity));
         let pfloor = prm.tensile_pressure_floor_pa.unwrap_or(0.0);
         let (density_only, loads, by_body) = (flag(pass == RatesPass::DensityRate), flag(self.record_loads), flag(pass == RatesPass::ByBody));
-        for (map, data) in m.maps.iter().zip(&m.data) {
+        for (k, (map, data)) in m.maps.iter().zip(&m.data).enumerate() {
             let (r, o, w) = self.map_pose(map.group);
             // M1-087: the weight of the liquid beside the wall, p_w = p_i + rho (g - a_w).(y - x).
             let ([gx, gy, gz], al) = (self.gravity, map.group.checked_sub(1).map_or([0.0; 3], |k| self.bodies[k as usize].angular_acceleration(self.time_s)));
@@ -1914,6 +1971,7 @@ impl Solver {
                     Some(x) => { b.arg(&mut x.owner).arg(&cap).arg(&mut x.count).arg(&mut x.key).arg(&mut x.load); }
                     None => { b.arg(&null).arg(&cap).arg(&null).arg(&null).arg(&null); }
                 }
+                if let Some(t) = m.reach.get(k) { t.add(&mut b); }
                 b.launch(cfg(n))?;
             }
         }
@@ -1928,7 +1986,7 @@ impl Solver {
         if let Some(g) = m.guard.as_mut() {
             gpu.stream.memset_zeros(&mut g.now)?;
             let (n, dt) = (self.n_fluid, self.d.dt_s);
-            for (map, data) in m.maps.iter().zip(&m.data) {
+            for (k, (map, data)) in m.maps.iter().zip(&m.data).enumerate() {
                 let (r, o, w) = self.map_pose_at(map.group, (self.steps_done + 1) as f64 * dt);
                 let p = &mut self.particles;
                 // SAFETY: argument order/types match ps_wall_map_guard; fluid buffers and `touched` hold >= n_fluid entries, the sums 9 and 6 per wall group.
@@ -1939,6 +1997,7 @@ impl Solver {
                     for v in r.iter().flatten() { b.arg(v); }
                     b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&w[0]).arg(&w[1]).arg(&w[2]).arg(&map.group).arg(&self.d.particle_mass_kg).arg(&dt)
                         .arg(&mut g.totals).arg(&mut g.now).arg(&mut g.touched);
+                    if let Some(t) = m.reach.get(k) { t.add(&mut b); }
                     b.launch(cfg(n))?;
                 }
             }
@@ -1997,7 +2056,7 @@ impl Solver {
         let (n, p) = (self.n_fluid, &self.particles);
         let use_lat: i32 = use_lat.into();
         let (h, alpha) = (self.d.h_m, wendland_alpha(self.d.h_m));
-        for (map, data) in m.maps.iter().zip(&m.data) {
+        for (k, (map, data)) in m.maps.iter().zip(&m.data).enumerate() {
             let (r, o, _) = self.map_pose(map.group);
             let (shape_kind, cyl_cx, cyl_cy, cyl_cz, cyl_r, cyl_hl) = map.shape.cylindrical_params();
             // SAFETY: argument order/types match ps_wall_map_sums; the callers run only with an option that sizes `sums` to 4 n_fluid.
@@ -2010,6 +2069,7 @@ impl Solver {
                     .arg(&map.anchor[0]).arg(&map.anchor[1]).arg(&map.anchor[2]).arg(&h).arg(&alpha)
                     .arg(&shape_kind).arg(&cyl_cx).arg(&cyl_cy).arg(&cyl_cz).arg(&cyl_r).arg(&cyl_hl)
                     .arg(&mut m.sums);
+                if let Some(t) = m.reach.get(k) { t.add(&mut b); }
                 b.launch(cfg(n))?;
             }
         }
@@ -2033,8 +2093,14 @@ impl Solver {
     fn wall_map_sizes(&self) -> Option<serde_json::Value> {
         let m = self.wall_maps.as_ref()?;
         let bytes = |m: &WallMap| m.dims.iter().map(|d| *d as u64).product::<u64>() * crate::wall_map::FIELDS as u64 * 4;
-        Some(serde_json::json!({"model": crate::wall_map::WALL_MODEL, "maps": m.maps.iter().map(|m| serde_json::json!({"wall_group": m.group, "nodes": m.dims, "node_distance_m": m.step, "bytes": bytes(m)})).collect::<Vec<_>>(),
-            "bytes": m.maps.iter().map(bytes).sum::<u64>(), "bytes_per_liquid_particle_for_sums": if m.sums.len() > 1 { 32 } else { 0 }, "bound_nodes_per_body": crate::wall_map::MAX_MAP_NODES}))
+        let mut v = serde_json::json!({"model": crate::wall_map::WALL_MODEL, "maps": m.maps.iter().map(|m| serde_json::json!({"wall_group": m.group, "nodes": m.dims, "node_distance_m": m.step, "bytes": bytes(m)})).collect::<Vec<_>>(),
+            "bytes": m.maps.iter().map(bytes).sum::<u64>(), "bytes_per_liquid_particle_for_sums": if m.sums.len() > 1 { 32 } else { 0 }, "bound_nodes_per_body": crate::wall_map::MAX_MAP_NODES});
+        // Only with the option: without it a record is as before.
+        if !m.reach.is_empty() {
+            v["reach_test"] = serde_json::json!({"definition": "reads of a map that cannot change any number are skipped (M1-115); one byte per block of cells",
+                "cells_per_block_edge": m.reach.iter().map(|t| 1u32 << t.shift).max(), "bytes": m.reach.iter().map(|t| t.bits.len() as u64).sum::<u64>()});
+        }
+        Some(v)
     }
 
     /// No-penetration correction of the accelerations just computed (M1-069; no launch without the option).
@@ -2097,7 +2163,7 @@ impl Solver {
         let Some(mut m) = self.wall_maps.take() else { return Ok(()) };
         gpu.stream.memset_zeros(&mut m.surface_sums)?;
         let (n, p) = (self.n_fluid, &self.particles);
-        for (map, data) in m.maps.iter().zip(&m.data) {
+        for (k, (map, data)) in m.maps.iter().zip(&m.data).enumerate() {
             let (r, o, _) = self.map_pose(map.group);
             // SAFETY: argument order/types match ps_wall_map_surface_sums; caller runs only when density_reset_two_sided sizes surface_sums to 9 n_fluid.
             unsafe {
@@ -2106,6 +2172,7 @@ impl Solver {
                     .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
                 for v in r.iter().flatten() { b.arg(v); }
                 b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&mut m.surface_sums);
+                if let Some(t) = m.reach.get(k) { t.add(&mut b); }
                 b.launch(cfg(n))?;
             }
         }
@@ -2319,6 +2386,13 @@ impl Solver {
         Ok(())
     }
 
+    /// Put the particles in cell order now, without a step, and build the lists for their new places (verification, tests/gpu_cell_order.rs, M1-115).
+    pub fn put_in_cell_order(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        self.search.sort_timed(gpu, &self.particles, None)?;
+        self.launch_cell_order(gpu)?;
+        Ok(self.search.list_timed(gpu, &self.particles, None)?)
+    }
+
     /// Accelerations the next step would use (verification, tests/gpu_wcsph.rs, M1-017): rebuilds the neighbour
     /// lists, runs the wall pressure (adami) and rates kernels and reads back. No time advance.
     pub fn rates_preview(&mut self, gpu: &Gpu) -> Result<Vec<[f64; 3]>, DynErr> {
@@ -2371,7 +2445,7 @@ impl Solver {
         if self.prm.shift_wall_tangent_exact_normal {
             if let Some(wm) = self.wall_maps.take() {
                 let reach_dp = 2.0 * h / dp;
-                for (map, data) in wm.maps.iter().zip(&wm.data) {
+                for (k, (map, data)) in wm.maps.iter().zip(&wm.data).enumerate() {
                     let (r, o, _) = self.map_pose(map.group);
                     let p = &self.particles;
                     // SAFETY: argument order/types match ps_wall_map_project_shift; fluid buffers and ax/ay/az hold n_fluid entries.
@@ -2381,6 +2455,7 @@ impl Solver {
                             .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
                         for v in r.iter().flatten() { b.arg(v); }
                         b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&reach_dp).arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
+                        if let Some(t) = wm.reach.get(k) { t.add(&mut b); }
                         b.launch(cfg(n))?;
                     }
                 }
@@ -2512,7 +2587,7 @@ impl Solver {
     }
 
     /// The state between two steps (M1-063); with `steps_done` and `time_s` it decides every later step. Everything else is rebuilt
-    /// in a step before it is read. A buffer that a step reads from the one before must be added here, and
+    /// in a step before it is read. A buffer that a step reads from the one before must be added here (and, by slot, to [`cell_order::Moved`]), and
     /// [`crate::saved_state::FORMAT`] raised. Production caller: `saved_state`.
     pub fn carried(&mut self) -> Result<Carried<'_>, DynErr> {
         if self.collector.is_some() { return Err("a run with a collector cannot be saved".into()); }

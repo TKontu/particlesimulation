@@ -201,29 +201,48 @@ def read_frame(path):
 
 
 def flight(record_path, spec):
-    """A block in free flight: worst distance of its centre from the parabola, and of a particle from its place in the block, over all frames.
-    The program writes x and y of the first of the layers along the slab, so that layer is judged: all layers start alike. A place is the
-    particle's start position moved along with the centre of the block; a row of the frames is the same particle in each of them."""
-    case = json.loads(record_path.read_text())["case"]
-    dp, g, v = case["spacing_m"], case["wcsph"]["gravity_m_s2"], np.array(case["initial_velocity_m_s"])
-    n = round(case["column_m"][0] / dp) * round(case["column_m"][1] / dp)
-    frames = sorted((read_frame(p) for p in (record_path.parent / "frames").glob("frame_t*.csv")), key=lambda q: q[0])
-    if [round(t, 6) for t, _ in frames] != [round(t, 6) for t in sorted(case["frame_times_s"])] or frames[0][0] != 0:
-        raise ValueError(f"{len(frames)} frames, the case asks for {len(case['frame_times_s'])} from 0 s on")
-    off = [(len(a), t) for t, a in frames if len(a) != n or not np.isfinite(a).all()]
-    if off:
-        raise ValueError(f"{off[0][0]} good particles in the first layer at {off[0][1]} s, the block has {n}: one left the layer")
-    start = frames[0][1][:, :2]
-    centre_off = place_off = 0.0
-    for t, a in frames:
-        c = a[:, :2].mean(0)
-        way = np.linalg.norm(a[:, :2] - c - (start - start.mean(0)), axis=1)
-        order = cKDTree(a[:, :2] - c).query(start - start.mean(0))[0]
-        if way.max() > dp and order.max() < 0.5 * dp:                                        # the block is whole, only the rows are not
-            raise ValueError(f"the rows at {t} s stand in another order than at the start")
-        centre_off = max(centre_off, float(np.linalg.norm(c - (start.mean(0) + v * t - [0.0, g * t * t / 2]))))
-        place_off = max(place_off, float(way.max()))
-    return {"centre_off_parabola_spacings": centre_off / dp, "worst_place_off_spacings": place_off / dp, "frames": len(frames), "particles_judged": n}
+    """A block in free flight: worst distance of its centre from the parabola, and of a particle from its place in the block, over all saved times and all
+    layers. A place is the particle's start position moved along with the centre of the block. The slab has no end: a particle that leaves it on one side
+    comes back on the other, so its way along the slab is added up from one saved time to the next.
+
+    This needs a row of the states to be the same particle every time. The program never moves particles in memory and writes them in that order
+    (neighbours.rs, dam_break.rs: write_state); here the first state must be the block as dam_break.rs fills it, row by row. A later change of the order
+    would show as rows that jump while the block as a whole stays where it was: then nothing is judged. Particles that creep away from their places over
+    several states are no such change: they fail the limit."""
+    case, _, files = dam_states(record_path)
+    dp, deep, g, v = case["spacing_m"], case["slab_layers"] * case["spacing_m"], case["wcsph"]["gravity_m_s2"], case["initial_velocity_m_s"]
+    nx, ny = (round(q / dp) for q in case["column_m"])
+    k, j, i = (q.ravel() for q in np.meshgrid(np.arange(case["slab_layers"]), np.arange(ny), np.arange(nx), indexing="ij"))
+    filled = np.stack([case["column_origin_m"][0] + (i + 0.5) * dp, case["column_origin_m"][1] + (j + 0.5) * dp, (k + 0.5) * dp], 1)
+    t0, first = m109().read_state(files[0])
+    if t0 != 0 or len(first) != len(filled) or np.abs(first[:, :3] - filled).max() > 1e-3 * dp:
+        raise ValueError("the first state is not the block as the program fills it, row by row at 0 s")
+    in_slab = lambda z: np.where(z % deep >= deep, 0.0, z % deep)
+    last, moved, largest_step = first[:, :3], np.zeros_like(filled), 0.0
+    centre, place, size, pressure = [], [], [], []
+    for p in files:
+        t, a = m109().read_state(p)
+        x = a[:, :3]
+        step = x - last
+        step[:, 2] -= deep * np.round(step[:, 2] / deep)
+        jump = float(np.linalg.norm(step - step.mean(0), axis=1).max())
+        if jump > dp:
+            now, before = (np.column_stack([q[:, :2] - q[:, :2].mean(0) + 10.0, in_slab(q[:, 2])]) for q in (x, last))
+            if cKDTree(now, boxsize=[100.0, 100.0, deep]).query(before)[0].max() < 0.5 * dp:
+                raise ValueError(f"the rows at {t:.4g} s stand in another order than before")
+        moved, last, largest_step = moved + step, x, max(largest_step, jump)
+        c = moved.mean(0)
+        off = np.linalg.norm(moved - c, axis=1)
+        centre.append((float(np.linalg.norm(c - [v[0] * t, v[1] * t - g * t * t / 2, 0.0])) / dp, t))
+        place.append((float(off.max()) / dp, t, int((off > dp).sum()), float(np.sqrt((off**2).mean())) / dp))
+        size.append([t, *(float(np.ptp(x[:, q])) / dp for q in (0, 1))])
+        pressure.append([t, float(a[:, 6].min()), float(a[:, 6].mean()), float(a[:, 6].max())])
+    worst = max(place)
+    return {"centre_off_parabola_spacings": max(centre)[0], "worst_place_off_spacings": worst[0], "centre_worst_at_s": round(max(centre)[1], 4), "worst_place_off_at_s": round(worst[1], 4),
+            "particles_beyond_one_spacing_at_the_end": place[-1][2], "rms_place_off_at_the_end_spacings": place[-1][3], "place_off_over_time": [[t, w, n] for w, t, n, _ in place],
+            "largest_step_of_a_row_between_two_times_spacings": largest_step / dp, "particles_judged": len(filled), "times": len(files),
+            "block_spacings": {"columns": ["t_s", "length", "height"], "start": size[0][1:], "end": size[-1][1:], "over_time": size},
+            "pressure_pa": {"lowest": min(q[1] for q in pressure), "highest": max(q[3] for q in pressure), "columns": ["t_s", "lowest", "mean", "highest"], "over_time": pressure}}
 
 
 def flight_pictures(record_path, out):

@@ -185,7 +185,7 @@ class Check(unittest.TestCase):
         self.assertEqual({n: v["word"] for n, v in q["without the option"].items()}, {n: "identical" for n in S["parity"]["exact"]})
         judged = {f"{n} {w}" for n in S["parity"]["tolerance"] for w in ("B1 against A1", "B2 against A2", "in the quick subset")}
         self.assertEqual(set(q["tolerance"]), judged)
-        self.assertEqual([x.split(" -n ")[0] for x in self.log if x.startswith("run ")], ["run -c cpu:8 -e 20m", "run -c gpu.a2000 -e 120m"])
+        self.assertEqual([x.split(" -n ")[0] for x in self.log if x.startswith("run ")], ["run -c cpu:8 -e 20m", "run -c gpu.a2000 -c cpu:2 -e 60m", "run -c gpu.a2000:1GB -c cpu:4 -e 90m"])
         self.assertEqual([x for x in self.log if " cargo " in x], ["parent no card cargo build --release --locked", "head no card cargo build --release --locked",
                          "head no card cargo test --workspace --features gpu --locked --no-run", "head 2 cargo test --workspace --features gpu --locked --no-fail-fast"])
         self.assertEqual(self.call(self.done).returncode, 2)                                  # never over an earlier result
@@ -193,7 +193,7 @@ class Check(unittest.TestCase):
     def test_dry_run_writes_nothing(self):
         before = sorted(self.c.tmp.rglob("*"))
         r = self.call("--dry-run", self.c.tmp / "dry")
-        self.assertEqual((r.returncode, r.stdout.count("record.json"), r.stdout.count("-c gpu.a2000"), "would be refused" in r.stdout), (0, 28, 1, False), r.stdout + r.stderr)
+        self.assertEqual((r.returncode, r.stdout.count("record.json"), r.stdout.count("-c gpu.a2000"), "would be refused" in r.stdout), (0, 28, 2, False), r.stdout + r.stderr)
         self.assertEqual(sorted(self.c.tmp.rglob("*")), before)
         self.assertEqual(self.call("--wrong").returncode, 2)
 

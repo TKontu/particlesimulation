@@ -1,0 +1,289 @@
+{
+ "note": "LLM-built (R26/A70), not expert-reviewed. Calculated; only the inputs named in speed_target.py were measured",
+ "cell_order_figures_against_git": "equal",
+ "measure": {
+  "window_s": 0.013636,
+  "hours_per_simulated_second": {
+   "today": 11.47,
+   "sorted": 3.96,
+   "at 2.8 million particle-steps per s": 5.01,
+   "looser": 2.29,
+   "proposed": 1.15,
+   "stricter": 0.57
+  },
+  "minutes_per_run": {
+   "today": 9.4,
+   "looser": 1.9,
+   "proposed": 0.9,
+   "stricter": 0.5,
+   "sorted": 3.2
+  },
+  "million_particle_steps_per_s_that_equal_the_target_at_todays_step": 12.2
+ },
+ "study": {
+  "hours": {
+   "one churning point, finest (OP-11, 1.0 mm, 0.5 s)": {
+    "today": 53.6,
+    "looser": 10.7,
+    "proposed": 5.4,
+    "stricter": 2.7,
+    "sorted": 18.5
+   },
+   "three churning points x three spacings, once, and OP-03": {
+    "today": 208.9,
+    "looser": 41.8,
+    "proposed": 20.9,
+    "stricter": 10.4,
+    "sorted": 72.0
+   },
+   "the same, churning points three times": {
+    "today": 592.3,
+    "looser": 118.5,
+    "proposed": 59.2,
+    "stricter": 29.6,
+    "sorted": 204.2
+   },
+   "the same without 1.0 mm": {
+    "today": 105.3,
+    "looser": 21.1,
+    "proposed": 10.5,
+    "stricter": 5.3,
+    "sorted": 36.3
+   }
+  },
+  "gain_needed_for_the_study_in_60_h": 9.87,
+  "step_limits": {
+   "OP-03 2.0": {
+    "limit": "acoustic",
+    "step_us": 29.22,
+    "viscous_limit_over_step": 405
+   },
+   "OP-03 1.5": {
+    "limit": "acoustic",
+    "step_us": 21.92,
+    "viscous_limit_over_step": 304
+   },
+   "OP-03 1.0": {
+    "limit": "acoustic",
+    "step_us": 14.61,
+    "viscous_limit_over_step": 203
+   },
+   "OP-10 2.0": {
+    "limit": "acoustic",
+    "step_us": 5.77,
+    "viscous_limit_over_step": 2051
+   },
+   "OP-10 1.5": {
+    "limit": "acoustic",
+    "step_us": 4.33,
+    "viscous_limit_over_step": 1538
+   },
+   "OP-10 1.0": {
+    "limit": "acoustic",
+    "step_us": 2.89,
+    "viscous_limit_over_step": 1026
+   },
+   "OP-11 2.0": {
+    "limit": "acoustic",
+    "step_us": 3.85,
+    "viscous_limit_over_step": 3077
+   },
+   "OP-11 1.5": {
+    "limit": "acoustic",
+    "step_us": 2.89,
+    "viscous_limit_over_step": 2308
+   },
+   "OP-11 1.0": {
+    "limit": "acoustic",
+    "step_us": 1.92,
+    "viscous_limit_over_step": 1538
+   },
+   "OP-12 2.0": {
+    "limit": "acoustic",
+    "step_us": 3.02,
+    "viscous_limit_over_step": 3920
+   },
+   "OP-12 1.5": {
+    "limit": "acoustic",
+    "step_us": 2.27,
+    "viscous_limit_over_step": 2940
+   },
+   "OP-12 1.0": {
+    "limit": "acoustic",
+    "step_us": 1.51,
+    "viscous_limit_over_step": 1960
+   }
+  },
+  "share_of_the_study_at_1_0_mm": 0.822
+ },
+ "gains": {
+  "stage_s_per_400_steps": {
+   "shift": 19.766,
+   "fluid_rates": 4.932,
+   "second_density_rate": 4.087,
+   "neighbour_list": 3.926,
+   "map_rates": 1.774,
+   "map_sums": 1.37,
+   "map_guard": 1.263,
+   "shift_projection": 1.075,
+   "rest": 0.753
+  },
+  "shift_share": 0.508,
+  "map_share": 0.141,
+  "order_measured": 2.9,
+  "bounds_alone_on_sorted_oil": {
+   "shift for nothing": 2.03,
+   "shift in single precision": 1.67,
+   "reach test": 1.14,
+   "half-precision map": 1.08,
+   "list for nothing": 1.11,
+   "second density rate for nothing": 1.12,
+   "shift every 4 steps, double": 1.75
+  },
+  "steps": {
+   "cell order": {
+    "gain": 2.9,
+    "hours_per_simulated_second": 3.96,
+    "courant_needed_for_10": 0.862,
+    "courant_needed_for_20": 1.724
+   },
+   "+ shift in single precision": {
+    "gain": 4.85,
+    "hours_per_simulated_second": 2.36,
+    "courant_needed_for_10": 0.515,
+    "courant_needed_for_20": 1.03
+   },
+   "+ shift every 4 steps": {
+    "gain": 6.15,
+    "hours_per_simulated_second": 1.87,
+    "courant_needed_for_10": 0.407,
+    "courant_needed_for_20": 0.813
+   },
+   "+ reach test at its bound": {
+    "gain": 7.43,
+    "hours_per_simulated_second": 1.54,
+    "courant_needed_for_10": 0.336,
+    "courant_needed_for_20": 0.673
+   }
+  },
+  "foundation steps only: cell order and reach test at its bound": {
+   "gain": 3.3,
+   "hours_per_simulated_second": 3.47
+  },
+  "ordinary steps only: the same and the shift in single precision": {
+   "gain": 6.1,
+   "hours_per_simulated_second": 1.88
+  },
+  "shift every 4 steps after single precision": 1.27,
+  "without the slow clock, with the reach test": {
+   "gain": 6.1,
+   "courant_needed_for_10": 0.41
+  },
+  "double shift every 4 steps": {
+   "gain": 5.07,
+   "courant_needed_for_10": 0.493
+  },
+  "courant_0.5": 12.3,
+  "all at their bounds, Courant 0.6, list also every 4": 22.1
+ },
+ "single_precision": {
+  "rates_double_over_single": {
+   "19 mm": 4.0,
+   "27 mm": 4.1,
+   "hydrostatic": 4.9,
+   "Couette": 3.6
+  },
+  "shift_then_s_per_400_steps": [
+   4.03,
+   5.49
+  ],
+  "taken_s_per_400_steps": 4.09,
+  "ms_per_step_fresh_and_mixed_unsorted": {
+   "shift": [
+    47.8,
+    57.7
+   ],
+   "fluid_rates": [
+    12.3,
+    48.9
+   ],
+   "second_density_rate": [
+    8.4,
+    48.5
+   ]
+  }
+ },
+ "flow_speed_step_over_todays": {
+  "at Courant 0.25": 11,
+  "acoustic steps of Courant 0.6 in it": 4.6
+ },
+ "fine_as_coarse_1mm_by_2mm": 16.0,
+ "two_spacings": {
+  "FZG at rest, 1.0 mm": {
+   "4 mm kept fine at walls and surface": {
+    "calm_share": 0.59,
+    "particles_left": 0.49,
+    "gain_at_most": 2.1
+   },
+   "6 mm kept fine at walls and surface": {
+    "calm_share": 0.47,
+    "particles_left": 0.59,
+    "gain_at_most": 1.7
+   }
+  },
+  "base_2mm at 3.0 s": {
+   "4 mm kept fine at walls and surface": {
+    "calm_share": 0.73,
+    "particles_left": 0.36,
+    "gain_at_most": 2.8
+   },
+   "6 mm kept fine at walls and surface": {
+    "calm_share": 0.65,
+    "particles_left": 0.44,
+    "gain_at_most": 2.3
+   }
+  }
+ },
+ "centrifugal_over_gravity": {
+  "film_roll": 0.013,
+  "disk of base_2mm": 90.0,
+  "OP-03 pinion": 13.0,
+  "OP-03 wheel": 8.6,
+  "OP-11 pinion": 780.0,
+  "OP-11 wheel": 490.0
+ },
+ "published": {
+  "RTX 3090, single precision, million per s (real / with wall particles)": {
+   "dam break": [
+    54.2,
+    95.6
+   ],
+   "cylinder entry": [
+    56.1,
+    64.9
+   ],
+   "ditching": [
+    66.2,
+    86.3
+   ]
+  },
+  "DualSPHysics workshop, card not named, million per s": {
+   "basic": 457,
+   "advanced": 155
+  },
+  "GTX 480 (2011), one million particles, million per s": 10.1,
+  "single-precision speed, RTX 3090 over A2000": 4.45,
+  "ours, sorted, million per s": 3.54,
+  "RTX 3090 figure, real particles, per A2000 of single-precision speed, over ours": 3.4,
+  "implicit against explicit on one processor": {
+   "step_ratio": 75,
+   "cost_per_step_ratio": 4.0,
+   "gain": 18.52,
+   "our step bound 11 over that cost": 2.7
+  }
+ },
+ "experiment_minutes": {
+  "rarer shift, one variant: quick part, speed comparison (27), both films, still water in five orders": 65,
+  "longer step, control and three Courant numbers: quick part, film_thin, still water": 38
+ }
+}

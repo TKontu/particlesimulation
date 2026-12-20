@@ -56,9 +56,9 @@ The ring case differs from the locked scheme in three options, kept from its ear
 - **Limits** ([M1-109 rules](../../runs/M1-109/RULES.md)): sump scatter below 124 Pa, no runaway particle, torque 0.10 to 0.20 N m, late bath spread below 0.5 %, liquid ever put back by the guard below 0.161 %. Also: the particle ledger closes on every step.
 - **Today:** 65.34 Pa [splash_scatter], torque 0.1447 N m [splash_torque], spread 0.0049 % [splash_spread], put back 0.0843 % [splash_guard]: passes.
 - **First run:** scatter 93.19 Pa; torque, put-back share and (rounded) spread as above: passes. 128 to 137 s in six runs.
-- **Rounding alone moves the torque.** With the particles in cell order in memory it read 0.1413 N m, 2.35 % less, against a parity tolerance of 2 %. One draw.
-- **Parity tolerance, rule fixed by the planner before any further draw:** s is the sample standard deviation over ten runs that differ only in the order in memory (the two that exist, eight more). Tolerance = 3 x sqrt(2) x s, because a comparison is the difference of two such runs; rounded up to the next 0.5 % (torque, relative) or 0.05 points (put-back share), never below 2 % and 0.1 points. Above 10 % the torque cannot serve as a parity figure.
-- **What a wider tolerance can no longer see:** a change of the splash torque smaller than itself, whatever its cause. The ring's drag, the torque of `mixed_2mm` and the limits above still watch for one. The eight runs have not been made ([README](README.md#rounding-drift)).
+- **Rounding alone moves the torque.** With the particles in cell order in memory it read 0.1413 N m, 2.35 % less. Ten runs in ten orders read 0.1413 to 0.1447, in two groups.
+- **Parity tolerance: torque 5 %, put-back share 0.1 points** (2026-12-20). Rule, fixed by the planner before the eight further draws: s is the sample standard deviation over ten runs that differ only in the order in memory (two that existed, eight more). Tolerance = 3 x sqrt(2) x s, because a comparison is the difference of two such runs; rounded up to the next 0.5 % (torque, relative) or 0.05 points (put-back share), never below 2 % and 0.1 points. Above 10 % the torque cannot serve as a parity figure.
+- **What a wider tolerance can no longer see:** a change of the splash torque smaller than itself, whatever its cause. The ring's drag, the torque of `mixed_2mm` and the limits above still watch for one. Details: [README](README.md#rounding-drift).
 - **Cost:** recorded 126.9 s [splash_time], 194 MiB [splash_mem], extra output included.
 
 ### 4. `mixed_2mm`: oil that has mixed for long
@@ -171,8 +171,9 @@ Calculated figures of this section: [film_theory.py](film_theory.py).
 - **Setup (new case file, no code):** block 200 x 100 mm, 5 mm spacing, 10 layers, thrown level at 2 m/s in an empty tank of 1.0 x 0.8 m for 0.3 s; it never comes nearer than 100 mm to a wall. 8 000 particles, 8 800 steps. Uses `column_origin_m` and `initial_velocity_m_s` of `dam_break`, with `hydrostatic_init` off.
 - **Reference:** analytic, a parabola; the block keeps its shape.
 - **Limits (proposed):** centre of mass within 0.1 spacing of the parabola, no particle more than one spacing from its place in the block.
-- **Judged on the first of the ten layers:** the program writes the places of that one only. All layers start alike.
-- **Today:** never run.
+- **Judged on all ten layers** (R26/A66): all 8 000 particles every 15 ms, 21 times, from `state_times_s`. The way along the endless slab counts. A row of these files is the same particle every time; the judge checks that the first state is the block as it was filled, and refuses rows that changed their order.
+- **Reported, not judged:** length and height of the block, and lowest, mean and highest pressure, over time. In free flight there is no pressure.
+- **Today:** one run, of program 2604e59, read by the frames of the first layer. They hold the particles that are in that layer at the time, so from 0.21 s on there were 798 to 802 rows instead of 800 and neither limit had a figure. Pressure there lay between -1 290 and +1 430 Pa. With the states: never run.
 - **Cost:** estimated 54 s [blob_time].
 
 ### 12. `jet_032`: steady pressure on a wall

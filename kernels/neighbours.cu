@@ -2,7 +2,8 @@
 // Grid sort is done by CUB (kernels/cub_sort.cu); these kernels hash, mark cell ranges and traverse.
 // Compiled with -fmad=false so the distance test is bit-identical to the host oracle:
 //   neighbour  <=>  j != i  &&  ((dx*dx + dy*dy) + dz*dz) <= h*h,  dx = x[j] - x[i]  (r <= h, inclusive).
-// Particle identity = index into the SoA position buffers; positions are never reordered.
+// A particle is known here by its index into the SoA position buffers; these kernels never move one. With the cell order on (M1-115) the solver
+// moves them between the sort and ps_cell_bounds and renames sorted_vals (kernels/cell_order.cu).
 // Optional periodic z (M1-002): period_z > 0 means z in [oz, oz + period_z) wraps, the z cell edge is
 // cell_z = period_z / nz (>= cell), cell z indices wrap modulo nz (nz >= 3) and dz is the minimum
 // image dz - period_z * rint(dz / period_z). period_z == 0 leaves the non-periodic path unchanged.

@@ -1,5 +1,5 @@
-//! Compiles kernels/{tank_fill,neighbours,wcsph,wall_map,collector,pool,probes}.cu to PTX with nvcc (embedded via include_str!) and
-//! kernels/cub_sort.cu to a static library (CUB grid sort, C ABI).
+//! Compiles kernels/{tank_fill,neighbours,cell_order,wcsph,wall_map,collector,pool,probes}.cu to PTX with nvcc (embedded via include_str!) and
+//! kernels/cub_sort.cu to a static library (CUB grid sort and slot selection, C ABI).
 //! compute_80 PTX is JIT-compiled by the driver for sm_86 (RTX 3090) and newer.
 use std::{env, path::PathBuf, process::Command};
 
@@ -29,6 +29,8 @@ fn main() {
     ptx("tank_fill", &[]);
     // No FMA contraction: the distance test must match the host oracle bit for bit.
     ptx("neighbours", &["-fmad=false"]);
+    // Particle state in cell order (M1-115): copies only.
+    ptx("cell_order", &[]);
     ptx("wcsph", &[]);
     // Exact-wall map (M1-080): the wall terms without wall particles.
     ptx("wall_map", &[]);
