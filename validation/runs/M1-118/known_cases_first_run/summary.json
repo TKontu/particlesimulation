@@ -1,0 +1,180 @@
+{
+ "note": "LLM-built, not expert-reviewed",
+ "run": "M1-118 known_cases_first_run, lane m1-118-known-cases (R26/A60)",
+ "date": "2026-12-20",
+ "program": "12f9dad968b3f15d5d99300cfdac146b202ea4e5",
+ "card": "NVIDIA RTX A2000 12GB, GPU 4, alone",
+ "lease": "71ce8462fd",
+ "checks": {
+  "run": 9,
+  "by_word": {
+   "fails, new": 4,
+   "fails, known": 1,
+   "passes": 4
+  }
+ },
+ "cases": {
+  "dam_5mm": {
+   "word": "fails, new",
+   "status": "done",
+   "checks": {
+    "front_speed": {
+     "value": 1.787064123200822,
+     "limit": {
+      "range": [
+       1.4,
+       1.72
+      ]
+     },
+     "word": "fails, new"
+    },
+    "area_peak_mb": {
+     "value": 360.3938,
+     "limit": {
+      "range": [
+       75.06,
+       130.98
+      ]
+     },
+     "word": "fails, new"
+    },
+    "later_over_measured": {
+     "value": 1.8887398425731825,
+     "limit": {
+      "range": [
+       0.9165793929682616,
+       1.1347756070164015
+      ]
+     },
+     "word": "fails, new"
+    },
+    "impulse_88ms_mb_s": {
+     "value": 8.138042565797491,
+     "limit": {
+      "range": [
+       2.124,
+       7.672
+      ]
+     },
+     "word": "fails, new"
+    }
+   },
+   "more": {
+    "arrival_s": 0.41181035,
+    "recorded_after_arrival_ms": 148.20741000000004,
+    "impulse_a_mb_s": 0.38722199037236055,
+    "impulse_a_right_by_cancellation": false,
+    "verdicts_of_the_scores_script": {
+     "front": "fail",
+     "impulse": "fail",
+     "area_peak": "fail",
+     "later": "fail"
+    },
+    "max_speed_m_s": 4.4783517607941254,
+    "guard_uses": 6657
+   },
+   "million_per_s": 2.742,
+   "peak_memory_mib": 98.0
+  },
+  "drain_n10": {
+   "word": "fails, known",
+   "status": "done",
+   "checks": {
+    "cd": {
+     "value": 0.7187907006776837,
+     "limit": {
+      "range": [
+       0.6,
+       0.63
+      ]
+     },
+     "word": "fails, known"
+    },
+    "cd_spread_pct": {
+     "value": 1.0234714885057592,
+     "limit": {
+      "at_most": 5
+     },
+     "word": "passes"
+    }
+   },
+   "more": {
+    "cd_per_head_band": [
+     0.7139975240217378,
+     0.7184753941111675,
+     0.7197125110660845,
+     0.7213541419052046
+    ],
+    "rms_head_mm": 0.03860429991292386,
+    "window_s": [
+     0.16071428571428573,
+     0.4675324675324675
+    ]
+   },
+   "million_per_s": 2.923,
+   "peak_memory_mib": 66.0
+  },
+  "emitter_n10": {
+   "word": "passes",
+   "status": "done",
+   "checks": {
+    "plane_20mm_error_pct": {
+     "value": 0.028527522858401433,
+     "limit": {
+      "at_most": 1
+     },
+     "word": "passes"
+    },
+    "plane_floor_error_pct": {
+     "value": 0.028527522858401433,
+     "limit": {
+      "at_most": 1
+     },
+     "word": "passes"
+    },
+    "sink_error_pct": {
+     "value": 0.008517815412356633,
+     "limit": {
+      "at_most": 1
+     },
+     "word": "passes"
+    }
+   },
+   "more": {
+    "errors_with_sign_pct": {
+     "plane_20mm": 0.028527522858401433,
+     "plane_floor": 0.028527522858401433,
+     "sink": 0.008517815412356633
+    },
+    "window_s": [
+     0.30048513683106376,
+     1.3
+    ]
+   },
+   "million_per_s": 1.785,
+   "peak_memory_mib": 34.0
+  }
+ },
+ "raw": {
+  "folder": "data folder, validation/runs/M1-118/known_cases_first_run",
+  "sha256": {
+   "known/dam_5mm/frames/frame_t0.000.csv": "fb04899d253f1ef5cefffe4d9f47df967c5bc6217a16a100623b25db56a7bae1",
+   "known/dam_5mm/frames/frame_t0.450.csv": "b467c4bd5f97da0e0ba5c5d72b71e9ad4443a7506d69c54e2efcead659dc662a",
+   "known/dam_5mm/frames/frame_t0.560.csv": "f25d191000b2f8df46c7d026b146d8101bfe18e2fee0c8c3daf7d79c8388fc62",
+   "known/dam_5mm/record.json": "aefe687bded0bbbe466e9ec7dfe2bdb14316657bc1e7f1cfd264fff933228416",
+   "known/drain_n10/frames/frame_0_start.csv": "93b1608af32a14abee227e34ac355d8fc6f9a1e5e7dbf7d3b35a759e2a1e2033",
+   "known/drain_n10/frames/frame_1_q1.csv": "7252bd7e50627099ed68053bef36f3edf555206044aaf0636c2d76fc53c5f329",
+   "known/drain_n10/frames/frame_2_mid.csv": "543f550df7c62c3e261d20118737da990e748882532d5f2b022c967c6b096213",
+   "known/drain_n10/frames/frame_3_q3.csv": "bcba6ea46dba062a5a5b985fe8aeb23f4723cc0f51c810577eecc1f064051157",
+   "known/drain_n10/frames/frame_4_end.csv": "f4bb6e00dae25bf5839c82bc8973bd28c3187a59b61c06d72f516490e37aabbe",
+   "known/drain_n10/record.json": "a8a0e35fbbc9baa256c0369442004b0250a9629dcefcb1ac29a7dec0aaa45f23",
+   "known/emitter_n10/frames/frame_0_start.csv": "a1100cc0e52407ff28f931fd8ec94de94ec72885179091ba8a74850e1cf97b98",
+   "known/emitter_n10/frames/frame_1_q1.csv": "0da3cc766b5e6ed4790b452336c54afa21629e6754af1bc01e73f0059a64da5e",
+   "known/emitter_n10/frames/frame_2_mid.csv": "942285185bafccdca00aff3ec6c106fcec10003addb613acd05306c0884cd919",
+   "known/emitter_n10/frames/frame_3_q3.csv": "e0aa9838d234f39cfe5ee533cc2e4ae623d526aa3ad13210a9aa2db69b340feb",
+   "known/emitter_n10/frames/frame_4_end.csv": "924e40929cda6cbdd7d3a5b93f5a44a9cbe49e362162eb60d98db5554aa3f6d0",
+   "known/emitter_n10/record.json": "0c9aa9a1d6ae33fbe307dab42a423d3c96d4d55b8dd96d40379b09241ef8fd07",
+   "known/result.json": "601df3801abdb1ba92e8db82c5dc35e010ad529d894499beaf9e585967e89911"
+  }
+ }
+}

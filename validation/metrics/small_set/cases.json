@@ -193,7 +193,6 @@
    "file": "blob_flight",
    "particles": 8000,
    "steps": 8800,
-   "frames": true,
    "time_limit_s": 300,
    "estimate_s": 64,
    "judge": "flight",
@@ -381,7 +380,7 @@
  "parity": {
   "exact": ["ring_2mm", "splash_4mm"],
   "tolerance": {
-   "splash_4mm": {"torque_nm": {"relative": 0.02}, "put_back_pct": {"points": 0.1}},
+   "splash_4mm": {"torque_nm": {"relative": 0.05}, "put_back_pct": {"points": 0.1}},
    "mixed_2mm": {"torque_nm": {"relative": 0.02}}
   },
   "sums_in_any_order": {
@@ -404,6 +403,7 @@
    "why": "the card adds what the wall guard does with atomicAdd in no fixed order (kernels/wall_map.cu), in these sums and in the wall loads that contain the guard's force; one program run twice from one state, with the same last state bit for bit, differed in them by at most 3.9e-15 relative (order test of M1-115). The largest component sets the scale, because one that nearly cancels carries the rounding of the large terms",
    "decided": "planner, 2026-12-19, before any run of the cell-order check"
   },
+  "tolerance_source": {"splash_4mm": "drift_draws: ten runs that differ only in memory order, rule fixed before the draws; validation/runs/M1-118/drift_draws/NOTES.md (planner, 2026-12-20)", "mixed_2mm": "PROPOSAL.md; one order drift, no change"},
   "source": "PROPOSAL.md, Parity for an M1-115 step"
  },
  "known_failures": [

@@ -138,12 +138,12 @@ def fall_state(case, t, q):
 
 def write_states(name, out, case, n, q):
     """The folder record_states of the release program, at fewer times than the case asks for: the judges read the times in the record. Returns the case of that record."""
-    times = [round(0.01 * k, 3) for k in range(33)] + [0.155] if name == "jet_032" else [0.0, 1.5, 1.75, 2.0]
+    times = [round(0.01 * k, 3) for k in range(33)] + [0.155] if name == "jet_032" else [0.0, 1.5, 1.75, 2.0] if name == "fall_4mm" else case["state_times_s"]
     case = {**case, "state_times_s": sorted(times), **q.get("other_case", {})}
     d = out.with_name("record_states")
     d.mkdir()
     for k, t in enumerate(case["state_times_s"]):
-        a = (jet_state if name == "jet_032" else fall_state)(case, t, q)
+        a = {"jet_032": jet_state, "fall_4mm": fall_state, "blob_flight": thrown_block}[name](case, t, q)
         if k == q.get("escaped"):
             a[5, 1] = -0.1
         if k == q.get("not_finite"):
@@ -155,17 +155,22 @@ def write_states(name, out, case, n, q):
 
 
 def thrown_block(case, t, q):
-    """The rows of a frame of a block in flight: exact, apart from what `q` asks for at the last frame."""
-    (nx, ny), (ox, oy), (vx, vy), dp = [round(v / case["spacing_m"]) for v in case["column_m"]], case["column_origin_m"], case["initial_velocity_m_s"], case["spacing_m"]
-    late = t >= case["wcsph"]["end_time_s"] - 1e-9
-    off = q.get("centre_off", 0.0) * dp if late else 0.0
-    rows = [[ox + (i + 0.5) * dp + vx * t, oy + (j + 0.5) * dp + vy * t - 0.5 * G * t * t + off, math.hypot(vx, vy - G * t), 0.0] for j in range(ny) for i in range(nx)]
-    if late:
-        rows[0][0] -= q.get("stray", 0.0) * dp
-        rows = rows[q.get("gone", 0):]
-        if q.get("other_order"):
-            rows.reverse()
-    return f"# t_s={t}; fluid of the first z layer (z < spacing)\nx,y,speed,p\n" + "".join("{:.5e},{:.5e},{:.4e},{:.4e}\n".format(*r) for r in rows)
+    """All particles of a block in flight, layer by layer as dam_break.rs fills them: exact, apart from what `q` asks for. Most of it happens at the last time."""
+    (nx, ny), (ox, oy), (vx, vy), dp, nz = [round(v / case["spacing_m"]) for v in case["column_m"]], case["column_origin_m"], case["initial_velocity_m_s"], case["spacing_m"], case["slab_layers"]
+    k, j, i = (w.ravel() for w in np.meshgrid(np.arange(nz), np.arange(ny), np.arange(nx), indexing="ij"))
+    a = np.zeros((len(i), 7))
+    a[:, 0], a[:, 1], a[:, 2], a[:, 3], a[:, 4] = ox + (i + 0.5) * dp + vx * t, oy + (j + 0.5) * dp + vy * t - 0.5 * G * t * t, (k + 0.5) * dp, vx, vy - G * t
+    a[-1, 2] += q.get("creep", 0.0) * dp * round(t / 0.015)                                   # a little further at every time
+    if t >= case["wcsph"]["end_time_s"] - 1e-9:
+        a[:, 1] += q.get("centre_off", 0.0) * dp
+        a[0, 0] -= q.get("stray", 0.0) * dp
+        a[-1, 2] += q.get("stray_along", 0.0) * dp
+        a[: q.get("hop", 0), 2] -= 0.6 * dp                                                   # out of the first layer, through the end of the slab
+        a[: q.get("pressed", 0), 6] = -500.0
+    a[:, 2] %= nz * dp
+    if t >= q.get("other_order_from", 1.0) - 1e-9:
+        a = a[::-1]
+    return a
 
 
 def program(argv, cfg):
@@ -227,7 +232,7 @@ def program(argv, cfg):
             pathlib.Path(opt["--frames"]).mkdir()
             for t in case["frame_times_s"]:
                 (pathlib.Path(opt["--frames"]) / f"frame_t{t:.3f}.csv").write_text(f"# t_s={t}; made up\nx,y,speed,p\n" + "".join(f"{0.0025 + 0.005 * k},0.0025,1.0,0.0\n" for k in range(100)))
-        elif name in ("jet_032", "fall_4mm"):
+        elif name in ("jet_032", "fall_4mm", "blob_flight"):
             end = case["wcsph"]["end_time_s"]
             rec["case"] = write_states(name, out, case, n, q)
             body |= {"derived": {"steps": q.get("steps_wanted", steps), "dt_s": end / c["steps"]}, "simulated_time_s": end, "wall_map_guard": {"uses": 3}, "saved_states": {"written": 10, "seconds_per_save_mean": 0.5}}
@@ -245,10 +250,6 @@ def program(argv, cfg):
                               "last_layer": [[0.081 * math.cos(k / 20), 0.081 * math.sin(k / 20), 0.1] for k in range(125)]}}
         elif block == "couette":
             body["acceptance"] = {"profile_max_abs_error_over_omega_r1": q.get("profile", 0.002), "torque_relative_error": q.get("torque", -0.01), "fluid_conserved_inside_gap": True}
-        else:
-            pathlib.Path(opt["--frames"]).mkdir()
-            for t in case["frame_times_s"][q.get("frames_missing", 0):]:
-                (pathlib.Path(opt["--frames"]) / f"frame_t{t:.3f}.csv").write_text(thrown_block(case, t, q))
         for key in q.get("without", ()):
             del (body["acceptance"] if key in body.get("acceptance", {}) else body)[key]
         out.write_text(json.dumps(rec))
@@ -599,7 +600,7 @@ class Set(Folders):
             self.assertEqual(run.same_run(self.s, legs[k].parent, legs[k + 1].parent), [])
 
     def test_parity_within_tolerance(self):
-        for q, name, figure, want in (({"torque": 0.1478}, "splash_4mm", "torque_nm", True), ({"torque": 0.1482}, "splash_4mm", "torque_nm", False), ({"put_back": 76}, "splash_4mm", "put_back_pct", True),
+        for q, name, figure, want in (({"torque": 0.1522}, "splash_4mm", "torque_nm", True), ({"torque": 0.1523}, "splash_4mm", "torque_nm", False), ({"put_back": 76}, "splash_4mm", "put_back_pct", True),
                                       ({"put_back": 77}, "splash_4mm", "put_back_pct", False), ({"torque": 0.1223}, "mixed_2mm", "torque_nm", True), ({"torque": 0.1225}, "mixed_2mm", "torque_nm", False)):
             self.assertIs(self.speed_case(name, change={"B": q})["tolerance"][figure]["inside"], want, q)
         self.assertIsNone(run.tolerance({"relative": 0.02}, None, 1.0)["inside"])
@@ -727,6 +728,7 @@ class FileCases(Folders):
                 ("rest_edges_4mm", "program_checks", {}, {"accept": False}),
                 ("couette_050", "profile_error_pct", {"profile": 0.0299}, {"profile": 0.0301}), ("couette_050", "torque_error_pct", {"torque": -0.0299}, {"torque": -0.0301, "exit": 1}), ("couette_050", "torque_error_pct", {"torque": 0.0299}, {"torque": 0.0301}),
                 ("blob_flight", "centre_off_parabola_spacings", {"centre_off": 0.09}, {"centre_off": -0.11}), ("blob_flight", "worst_place_off_spacings", {"stray": 0.99}, {"stray": 1.01}),
+                ("blob_flight", "worst_place_off_spacings", {"stray_along": -0.99}, {"stray_along": 1.01}), ("blob_flight", "worst_place_off_spacings", {"creep": 0.04}, {"creep": 0.3}),     # along the slab, across its end, and slowly
                 ("two_rollers", "torque_difference_pct", {"second": 1.019}, {"second": 1.021}), ("two_rollers", "torque_difference_pct", {"second": 0.981}, {"second": -1.0}), ("two_rollers", "bodies_add_up", {}, {"adds_up": False}),
                 ("two_rollers", "program_checks", {}, {"accept": False})):
             for q, want in ((good, "passes"), (bad, "fails, new")):
@@ -741,9 +743,21 @@ class FileCases(Folders):
         b = v("blob_flight", centre_off=0.05, stray=0.5)
         self.assertEqual((round(b["centre_off_parabola_spacings"], 2), round(b["worst_place_off_spacings"], 2)), (0.05, 0.5))
 
+    def test_block_is_judged_on_all_ten_layers(self):
+        """The first run (2026-12-20): particles that change the layer are still the same particles, so nothing is lost and their way along the slab counts."""
+        r = self.case("blob_flight", hop=3, pressed=4)
+        self.assertEqual({k: v["word"] for k, v in r["checks"].items()}, {"centre_off_parabola_spacings": "passes", "worst_place_off_spacings": "passes"}, r["why"])
+        m = r["more"]
+        self.assertAlmostEqual(r["checks"]["worst_place_off_spacings"]["value"], 0.6, 2)
+        self.assertEqual((m["particles_judged"], m["times"], m["worst_place_off_at_s"], m["particles_beyond_one_spacing_at_the_end"]), (8000, 21, 0.3, 0))
+        self.assertEqual([round(v, 3) for v in m["block_spacings"]["start"]], [39, 19])
+        self.assertEqual((m["pressure_pa"]["lowest"], m["pressure_pa"]["highest"], len(m["pressure_pa"]["over_time"]), len(m["block_spacings"]["over_time"])), (-500, 0, 21, 21))
+        self.assertEqual(self.case("blob_flight", stray=1.5)["more"]["particles_beyond_one_spacing_at_the_end"], 1)
+
     def test_a_missing_field_never_passes(self):
         for name, q, why in (("tank_h40", {"dry": True}, "three depths"), ("tank_h40", {"errors": [0.0, 0.0]}, "three depths"), ("tank_h40", {"without": ["mass_conserved"]}, "mass_conserved"), ("couette_050", {"without": ["torque_relative_error"]}, "torque_relative_error"),
-                             ("couette_050", {"torque": math.nan}, ""), ("blob_flight", {"frames_missing": 1}, "20 frames"), ("blob_flight", {"gone": 1}, "799 good particles"), ("blob_flight", {"other_order": True}, "another order"),
+                             ("couette_050", {"torque": math.nan}, ""), ("blob_flight", {"state_gone": 20}, "1 of 21 states are missing"), ("blob_flight", {"state_cut": 7}, "a particle is lost"), ("blob_flight", {"not_finite": 3}, "without a place"),
+                             ("blob_flight", {"other_order_from": 0.3}, "another order"), ("blob_flight", {"other_order_from": 0.0}, "not the block"), ("blob_flight", {"other_case": {"state_times_s": [0.015, 0.3]}}, "not the block"),
                              ("two_rollers", {"torque": 0.0}, "under load"), ("two_rollers", {"without": ["body_loads"]}, "body_loads"), ("rest_edges_4mm", {"without": ["wall_map_guard"]}, "wall_map_guard")):
             r = self.case(name, **q)
             self.assertEqual(r["word"], "cannot be told", (name, q, r))
