@@ -396,7 +396,7 @@ sys.exit(rc)
         r = self.start("--dry-run", self.out)
         self.assertEqual((r.returncode, sorted(self.tmp.rglob("*")), self.log.read_text()), (0, before, ""), r.stderr)
         for text, n in (("cargo build --release --locked", 2), ("cargo test --features gpu", 1), ("gq run -c gpu.a2000:1GB -e 15m", 1), ("gq run -c gpu.a2000 -e 45m", 1), (f"timeout -k 60 {e.limit('film')} bash", 1), (f"timeout -k 60 {e.limit('harm')} bash", 1),
-                        ("CUDA_VISIBLE_DEVICES= ", 18), ("--check", 6), ("run.log 2>&1", 24), ("gpu_tests.log 2>&1", 1), ("--resume", 2), ("state_with.bin --allow-other-revision", 1), ("suction_evening.py judge", 1)):
+                        ("CUDA_VISIBLE_DEVICES= ", 19), (f"{e.TELLS_REVISION} --exact --nocapture", 1), ("--check", 6), ("run.log 2>&1", 24), ("gpu_tests.log 2>&1", 1), ("--resume", 2), ("state_with.bin --allow-other-revision", 1), ("suction_evening.py judge", 1)):
             self.assertEqual(r.stdout.count(text), n, text)
 
     @unittest.skipUnless(STATE.is_file(), f"the start state {STATE} is absent")
