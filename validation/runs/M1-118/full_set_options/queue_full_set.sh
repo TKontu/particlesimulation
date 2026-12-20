@@ -28,6 +28,8 @@ DRY=0 PART=all
 case "${1:-}" in --host|--card|--judging) PART=$1; shift ;; esac   # the parts under a lease; only this script calls them
 [ $# -le 2 ] && [[ "${1:-}" != -* ]] || { sed -n '5,13p' "$SELF" >&2; exit 2; }
 OUT=$(readlink -m "${1:-/work/particlesimulation-data/validation/runs/M1-118/full_set_options}")
+# A wrong path must not end in a program built here instead: readlink prints nothing for a folder that is absent.
+if [ -n "${2:-}" ] && ! { [ -f "$2" ] && [ -x "$2" ]; }; then echo "REFUSED: $2 is no program" >&2; exit 4; fi
 BIN=${2:+$(readlink -f "$2")}
 P=$OUT/program
 

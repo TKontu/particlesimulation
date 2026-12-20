@@ -445,11 +445,22 @@ sys.exit(int(os.environ.get("CARD_ENDS", code)) if card else code)
         self.assertEqual((r.returncode, "nothing to judge" in r.stdout), (124, True), r.stdout + r.stderr)
         self.assertNotIn("judging", self.log.read_text())
 
+    def test_a_failed_step_before_the_lease(self):
+        """mkdir ends with 1, and that is the code of an answer. A program that is absent is refused, not replaced by one built here."""
+        self.curves.write_text("x")                                                          # it is not read here
+        self.addCleanup(self.curves.unlink)
+        file = self.out().parent / "file"
+        file.write_text("")
+        r = self.call(file / "out", self.base.good)
+        self.assertEqual((r.returncode, self.log.exists()), (5, False), r.stdout + r.stderr)
+        for p in ("/nowhere/program", file, file.parent):
+            out = self.out()
+            r = self.call(out, p)
+            self.assertEqual((r.returncode, "is no program" in r.stderr, out.exists(), self.log.exists()), (4, True, False, False), r.stdout + r.stderr)
+
     @t.needs_curves
     def test_no_failure_ends_with_the_code_of_an_answer(self):
-        """1 and 3 are answers. A failed copy, a crash of gq, of the card part or of a judge ends with another code."""
-        r = self.call(self.out(), "/nowhere/program")                                        # cp ends with 1
-        self.assertEqual(r.returncode, 5, r.stdout + r.stderr)
+        """1 and 3 are answers. A crash of gq, of the card part or of a judge ends with another code."""
         for want, env in ((5, {"CARD_ENDS_AT_ONCE": "1"}), (5, {"CARD_ENDS_AT_ONCE": "3"}), (5, {"CARD_LEAVES": "{", "CARD_ENDS_AT_ONCE": "0", "JUDGING_ENDS": "1"}), (4, {"CARD_LEAVES": "{", "CARD_ENDS_AT_ONCE": "0"})):
             r = self.call(self.out(), self.base.good, **env)
             self.assertEqual(r.returncode, want, (env, r.stdout, r.stderr))
