@@ -52,7 +52,9 @@ build() {
   step "$OUT/build/gpu_tests.log" timeout -k 30 30m env -C "$HEAD_TREE" cargo test --workspace --features gpu --locked --no-run
 }
 card() {
-  step "$OUT/gpu_tests.log" timeout -k 30 60m env -C "$HEAD_TREE" cargo test --workspace --features gpu --locked
+  # A failed test is an answer, and the runs follow: the lease is not spent on one wrong test. The judge reads the log and this exit code.
+  try "$OUT/gpu_tests.log" timeout -k 30 60m env -C "$HEAD_TREE" cargo test --workspace --features gpu --locked --no-fail-fast; local rc=$?
+  [ $DRY = 1 ] || echo $rc > "$OUT/gpu_tests.exit"
   step "$OUT/runs.log" timeout -k 60 80m python3 "$HEAD_TREE/$CHECK" runs "$OUT"
 }
 

@@ -42,8 +42,9 @@ if sys.argv[1] == "build":
     os.makedirs("target/release")
     shutil.copy(os.environ["STAND_IN"], "target/release/particlesimulation")
 elif "--no-run" not in sys.argv:
-    print({TESTS!r})
-    sys.exit(int(os.environ.get("GPU_TESTS_FAIL", 0)))
+    bad = "GPU_TESTS_FAIL" in os.environ
+    print({TESTS!r}.replace("ok. 5 passed; 0 failed", "FAILED. 5 passed; 1 failed") if bad else {TESTS!r})
+    sys.exit(101 if bad else 0)
 """
 PROGRAM = f"""
 sys.path.insert(0, {str(HERE)!r})
@@ -186,7 +187,7 @@ class Check(unittest.TestCase):
         self.assertEqual(set(q["tolerance"]), judged)
         self.assertEqual([x.split(" -n ")[0] for x in self.log if x.startswith("run ")], ["run -c cpu:8 -e 20m", "run -c gpu.a2000 -e 120m"])
         self.assertEqual([x for x in self.log if " cargo " in x], ["parent no card cargo build --release --locked", "head no card cargo build --release --locked",
-                         "head no card cargo test --workspace --features gpu --locked --no-run", "head 2 cargo test --workspace --features gpu --locked"])
+                         "head no card cargo test --workspace --features gpu --locked --no-run", "head 2 cargo test --workspace --features gpu --locked --no-fail-fast"])
         self.assertEqual(self.call(self.done).returncode, 2)                                  # never over an earlier result
 
     def test_dry_run_writes_nothing(self):
@@ -199,10 +200,13 @@ class Check(unittest.TestCase):
     def test_refusals_and_a_failed_gpu_test(self):
         r = self.call(self.c.tmp / "no_lease", NO_LEASE="1")
         self.assertEqual((r.returncode, "no gq lease" in r.stdout), (7, True), r.stdout + r.stderr)
-        r = self.call(self.c.tmp / "failed", GPU_TESTS_FAIL="1")                             # the card is given back at once; without the runs nothing is kept
-        self.assertNotEqual(r.returncode, 0)
-        self.assertFalse((self.c.tmp / "failed/speed").exists())
-        self.assertIn("cannot be told: no speed runs", r.stdout)
+        failed = self.c.tmp / "failed"
+        r = self.call(failed, GPU_TESTS_FAIL="1")                                            # a failed test stops nothing: every run follows, and the word is still "rejected"
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        q = json.loads((failed / "result.json").read_text())
+        self.assertEqual((q["word"], len(q["rules_broken"]), q["cannot_be_told"]), ("rejected", 1, []))
+        self.assertIn("1 GPU tests failed", q["rules_broken"][0])
+        self.assertTrue((failed / "memory/B/record.json").is_file())
         self.assertEqual(self.call(self.c.tmp / "own_parent", PARENT="HEAD").returncode, 4)
         cases = self.c.repo / "validation/metrics/small_set/cases.json"
         for key in ("sums_in_any_order", "tolerance_source"):                                # without what PR #287 and the ten draws bring there is no start
@@ -216,7 +220,7 @@ class Check(unittest.TestCase):
             finally:
                 self.git("reset", "-q", "--hard", "HEAD~1")
 
-    def is_(self, code, why, *changes, remove=None, stop=None, late=None, shared=None, failed=False):
+    def is_(self, code, why, *changes, remove=None, stop=None, late=None, shared=None, failed=False, ended=None):
         """Exit code and one reason after changes (run folder, path in its record, new value or function of the old one; None: taken out)."""
         out = self.c.tmp / self.id().rsplit(".", 1)[1]
         shutil.rmtree(out, ignore_errors=True)
@@ -241,6 +245,8 @@ class Check(unittest.TestCase):
         if shared:
             with open(out / shared / "apps.csv", "a") as f:
                 f.write("2026/12/20 07:00:00.2, 99\n")
+        if ended is not None:
+            (out / "gpu_tests.exit").write_text(f"{ended}\n")
         if failed:
             p = out / "gpu_tests.log"
             p.write_text(p.read_text().replace("ok. 5 passed; 0 failed", "FAILED. 5 passed; 1 failed"))
@@ -276,6 +282,7 @@ class Check(unittest.TestCase):
             with self.subTest(d):
                 self.is_(3, f"{d} stopped: over the time limit", late=d)
         self.is_(1, "1 GPU tests failed; first run them at the parent", failed=True)
+        self.is_(3, "the GPU tests ended with 124 and name no failed test", ended=124)       # over time, or a test program that crashed
 
     def test_word_of_the_answers(self):
         more = lambda f: lambda bodies: [b | {"series": [[r[0], r[1], r[2] * f, *r[3:]] for r in b["series"]]} for b in bodies]

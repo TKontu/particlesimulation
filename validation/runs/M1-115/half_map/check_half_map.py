@@ -160,6 +160,8 @@ def judge(out):
         result["gpu_tests"] = t = gpu_tests(log)
         absent = [n for n in OWN_TESTS if not re.search(rf"(?m)^test (\S+::)?{n} \.\.\. ok", log.read_text())]
         rule(t["failed"] == 0, f"{t['failed']} GPU tests failed; first run them at the parent: a test that fails there too says nothing about the option")
+        ended = int((out / "gpu_tests.exit").read_text()) if (out / "gpu_tests.exit").is_file() else None
+        rule(None if ended != 0 and t["failed"] == 0 else True, f"the GPU tests ended with {ended} and name no failed test")
         rule(None if absent and t["failed"] == 0 else True, f"GPU tests that did not run: {', '.join(absent)}")
     else:
         rule(None, "no log of the GPU tests")

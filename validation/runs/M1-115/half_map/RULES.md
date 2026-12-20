@@ -46,7 +46,7 @@ Limits and tolerances are those in `cases.json` **at the time of the run**. None
 
 **Kept**, if all of this holds:
 
-1. Every GPU test passed, and the five of `gpu_wall_map_half.rs` ran. If one fails the word is "rejected", but run it at the parent first: a test that fails there too says nothing about the option.
+1. Every GPU test passed, and the five of `gpu_wall_map_half.rs` ran. If one fails the word is "rejected", but run it at the parent first: a test that fails there too says nothing about the option. A failed test stops nothing: the other tests and all runs follow.
 2. The map bytes in the record halve exactly, in every case and in `base_1.5mm`. In `base_1.5mm` the peak device memory also falls, by at least 90 % of the map bytes saved.
 3. Every figure with a parity tolerance lies within it: B1 against A1, B2 against A2, and in the quick subset. The ring has no tolerance, only exact parity, which cannot apply to an option that rounds; it is held by its limits.
 4. No figure of the quick subset fails new with the option. The reference is the old program in the same lease. If the old program fails the same figure, the set is out of order and the word is "cannot be told".
@@ -55,7 +55,7 @@ Limits and tolerances are those in `cases.json` **at the time of the run**. None
 
 **Rejected**, if one of them is broken.
 
-**Cannot be told**, if nothing is broken but something is missing: a run or a test did not run, a run reached its time limit, the two runs of one program differ too much in speed, the clock log or the peak of `base_1.5mm` is missing, or another process was on the card in any run of the check (or that is not known). A peak or a speed from a shared card breaks no rule. A wrong number does: sharing does not change what a run calculates.
+**Cannot be told**, if nothing is broken but something is missing: a run or a test did not run, the GPU tests ended with an error that names no failed test (over 60 minutes, or a crash), a run reached its time limit, the two runs of one program differ too much in speed, the clock log or the peak of `base_1.5mm` is missing, or another process was on the card in any run of the check (or that is not known). A peak or a speed from a shared card breaks no rule. A wrong number does: sharing does not change what a run calculates.
 
 The peak memory is reported for every case. After "kept" the planner decides whether half floats become the only storage. After "rejected" option, kernels and conversion are removed; the host study stays.
 
@@ -70,6 +70,7 @@ The peak memory is reported for every case. After "kept" the planner decides whe
 3. A shared card in any run prevents "kept". Before, the memory runs, the runs without the option and the old program's quick runs were not looked at.
 4. A run of the new program that reaches its time limit is "cannot be told", not "rejected".
 5. Lease 120 minutes instead of 85.
+6. GPU tests with `--no-fail-fast`, and the runs follow also when a test failed. The first attempt of the cell-order check (PR #287) lost its runs to one wrong test.
 
 ## Repeat
 
