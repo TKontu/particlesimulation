@@ -1,6 +1,6 @@
 # The full small set once with sort, reach test and half-precision wall maps: rules
 
-LLM-built (R26/A77), not expert-reviewed. Written and committed before the launcher, the judge and any run on a card. Items: [M1-115](../../../../backlog/items/M1-115.md) (steps 1, 3 and 4), [M1-118](../../../../backlog/items/M1-118.md). It is the last part of the foundation of [decision 0033](../../../../docs/decisions/0033-cost-of-a-trusted-second.md), point 1.
+LLM-built (R26/A77), not expert-reviewed. Written and committed before the launcher, the judge and any run on a card; changed after review, still before any run ([Changes](#changes)). Items: [M1-115](../../../../backlog/items/M1-115.md) (steps 1, 3 and 4), [M1-118](../../../../backlog/items/M1-118.md). It is the last part of the foundation of [decision 0033](../../../../docs/decisions/0033-cost-of-a-trusted-second.md), point 1.
 
 ## Question
 
@@ -24,9 +24,11 @@ The program decides where an option can go; the command asks it before the lease
 | `drain_n10`, `emitter_n10` | on | off: "needs exact_wall_map" | off: "needs exact_wall_map" |
 | the other twelve | off: "needs a case with a particle pool" | on | on |
 
-- **So all three run together in two cases only.** The answer for the set is the sum of the cases, not sixteen tests of the three together.
+- **So all three are on together in two cases only,** and the sort probably acts in `mixed_2mm` alone. In all seven recorded splash runs with today's sort it looked 11 times and moved nothing; in `mixed_2mm` it moved the particles once. The table gives the number of sorts of this run.
+- The answer for the set is the sum of the cases, not sixteen tests of the three together.
 - **Two refusals cannot be seen in the case itself.** For a tank the program asks for the card before it checks the wall options. The command therefore puts the solver options of the case into a `dam_break` case, where the program checks them first.
 - If the program of the run gives another table, the cases that differ cannot be told.
+- **The answer names the revision of the program.** If that is not the revision of the checkout the launcher built from, or if this is not known, the word in all is "cannot be told". The launcher refuses such a program before the lease. A program given by hand may differ; then the table says so.
 - An option that is on must also show in the record: `wall_map.reach_test`, `wall_map.stored_as`, and for the sort `cell_order` or the stage of that name. If it does not, the case cannot be told.
 - **`mixed_2mm`** starts from a state saved without half maps. The run gets a copy with the same liquid bit for bit and the option added to its header, made by the function of [the half-map check](../../M1-115/half_map/RULES.md).
 
@@ -78,6 +80,8 @@ The value decides, not the word of `run.py`: sharing a card changes no number. L
 | `dam_5mm` later pressure | 1.889 | 12 % | the same |
 | `dam_5mm` impulse, 88 ms | 8.138 mb s | 42 % | the same |
 
+**Only these figures have a scatter,** and `tank_h40` below. Any other figure that failed in the reference cannot be told. That can only be one of the control run of `blob_flight`.
+
 **Borrowed:** 5 % is the tolerance of the splash torque, the only flow figure whose scatter from rounding was measured with a rule ([drift_draws](../drift_draws/NOTES.md)). A scatter of 0 in `cases.json` means "one run", not "no scatter".
 
 A known failure that comes inside its limit within the scatter is named and is no cure. One run.
@@ -85,12 +89,26 @@ A known failure that comes inside its limit within the scatter is named and is n
 **3. The run stopped early in the reference (both films).** Never a pass. Compared by why and when:
 
 - Stopped by the same guard (fastest particle above 0.3 c0), time within 5 % of the reference (0.7713 s and 1.1062 s): no. Within 10 %: cannot be told.
-- More than 10 % away, stopped for another reason, or run to its end: **yes**.
+- More than 10 % away, stopped by another guard of the solver (list in 4), or run to its end: **yes**.
+- Stopped by anything else: cannot be told. The program writes any error of a step as the reason, also one of the card.
 - No run of the films differs in memory order alone. Evidence for 5 %: from the same start, switching any set of five options moved the stop of `film_thin` by -0.3 to +5.1 % ([film_causes](../film_causes/NOTES.md)).
 
-**4. The run stopped early only now.** A guard of the program or an error of it: **yes**. Missing, refused, over its time limit or ended from outside: cannot be told.
+**4. The run stopped early only now.** Stopped by a guard of the solver: **yes**. These are all of them, known by their messages in the source:
+
+| guard | where |
+| --- | --- |
+| fastest particle above the speed guard | `wcsph.rs`, `step` |
+| a particle with a value that is not finite | the same |
+| more than 1 % of the oil taken out for its speed | the same |
+| a particle with more neighbours than `max_neighbours`, or the neighbour pool exhausted | `neighbours.rs` |
+| the particle pool empty at an inlet or return | `scene.rs`, `tank_drain.rs` |
+| more liquid in the tank than the case allows | `tank_drain.rs`, `flooding` in the record |
+
+Anything else cannot be told: an error of the card or the disk, a message that is not in the list, a record that is missing or cannot be read, a wrong number of steps, refused, over the time limit, or ended from outside. The same holds for a control run of `blob_flight` that ended in such a way: it is no reference.
 
 **In all:** one "yes" gives yes. Otherwise one "cannot be told" gives cannot be told. Otherwise no.
+
+**Exit codes:** 0, 1 and 3 stand for no, yes and cannot be told. A judge or a step that fails ends with another code (5 for a crash), and that is no answer.
 
 `wall_read` is a host test of the map, and the options do not enter it. It is in the table of `run.py` and not in this answer.
 
@@ -109,7 +127,8 @@ Sort and half maps both act like another order in memory: they change rounding.
 ## What the run costs, and speed
 
 - **Time on the card:** 65 minutes by the recorded times of the same 15 cases plus the control run, less with the options. One lease of one whole RTX A2000: estimate 80 minutes, ended by force after 110. The estimates in `cases.json` add up to 106 minutes; they are upper estimates from before the first runs. If both films held to the end it would be about 7 minutes more.
-- **Before the lease:** build and `wall_read` under CPU leases of their own, then the host check. Nothing else of this project may run beside the card part. The launcher cannot prevent it; it keeps the output of `gq status` from the start and the end of the card part.
+- **Before the lease:** build and `wall_read` under CPU leases of their own, then the host check.
+- **Beside the card part** (ruling of the planner, 2026-12-20): speed decides nothing in this check, so **one** card check of this project may run on the **other** RTX A2000, without builds and with few CPU threads. Builds and test suites of this project may not run. The launcher cannot prevent them. It keeps the output of `gq status` from the start and the end of the card part, and the table names the other leases of this project seen there.
 - **After it:** the card is free before any judging.
 - **Cost against decision 0033:** GPU-hours per simulated second of `mixed_2mm`, beside 11.7 without options, 4.1 with the sort, the first milestone 5.0 and the target 1.15. The decision asks for 2000 steps twice; this run has 400 steps once, sort included. So the figure is an indication. It decides nothing here.
 - Speed of the other cases is shown beside the reference. Another lease and an older program: an indication too.
@@ -132,4 +151,18 @@ The planner decides. These rules only propose:
 
 ## Pictures
 
-The saved states stay in the output folder: `watch/` for scenes, films, dam break and tanks, `record_states/` for flight, jet and falling cubes. The judge of the set draws `slices.png` for each from them. They are for the review page.
+The saved states stay in the output folder: `watch/` for scenes, films, dam break and tanks, `record_states/` for flight, jet and falling cubes. The judge of the set draws `slices.png` for each from them, but not for a run that stopped early. For a film that stopped, the judge of this folder draws it from the last layer in the record. A picture that fails changes no word. They are for the review page.
+
+## Changes
+
+**2026-12-20, after review of PR #315 and before any run:**
+
+- Sections 3 and 4: only the guards of the solver in the list mean "yes". Before, every early stop did, also an error of the card or the disk or a record that could not be read.
+- A judge that crashes ends with a code of its own, not with that of "yes".
+- Only the figures in the table have a scatter. Before, any other failed figure got the borrowed 5 %.
+- The revision of the program must be that of the checkout, unless the program was given by hand.
+- "Are on together" in place of "run together", with what the sort did in recorded runs.
+- Pictures of films that stopped early.
+- Ruling of the planner: one other card check of this project may run beside this one.
+
+No other rule, limit or word changed. Also before any run: the expected time on the card went from 67 to 65 minutes.

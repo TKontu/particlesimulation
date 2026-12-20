@@ -6,8 +6,9 @@ LLM-built (R26/A77), not expert-reviewed.
   full_set.py rates OUT     no card, before run.py judge, which deletes saved states: steps per second early and late, into OUT/rates.json
   full_set.py judge OUT     no card: reads OUT/full, OUT/control and OUT/rates.json, writes OUT/result.json and OUT/table.md
 
-Exit of judge: 0 no answer changed, 1 an answer changed, 3 cannot be told; 2 wrong call. 4 a file is missing or is not what it should be."""
-import json, math, pathlib, re, sys
+Exit of judge: 0 no answer changed, 1 an answer changed, 3 cannot be told; 2 wrong call, 4 a file is missing or is not what it should be,
+5 this script itself failed: that is no answer."""
+import json, math, pathlib, re, shutil, sys, tempfile, traceback
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[2] / "metrics/small_set"))
@@ -25,10 +26,15 @@ NO, OPEN, YES = "no", "cannot be told", "yes"
 
 # RULES.md, "How a case is compared", 2: the scatter of the known failures, as a share of the value or absolute.
 BORROWED = {"share": 0.05}
-SCATTER = {("drain_n10", "cd"): {"absolute": 0.00252}, ("dam_5mm", "area_peak_mb"): {"share": 0.52}, ("dam_5mm", "later_over_measured"): {"share": 0.12}, ("dam_5mm", "impulse_88ms_mb_s"): {"share": 0.42}}
+SCATTER = {("rest_edges_4mm", "sump_scatter_pa"): BORROWED, ("couette_050", "torque_error_pct"): BORROWED, ("jet_032", "force_over_momentum_flux"): BORROWED, ("dam_5mm", "front_speed"): BORROWED, ("drain_n10", "cd"): {"absolute": 0.00252}, ("dam_5mm", "area_peak_mb"): {"share": 0.52}, ("dam_5mm", "later_over_measured"): {"share": 0.12}, ("dam_5mm", "impulse_88ms_mb_s"): {"share": 0.42}}
 # "Cases that scatter by memory order alone": smallest and largest of eight orders of tank_h40 (still_water/result.json, option_switches/result.json).
 ORDERS = {("tank_h40", "fastest_mm_s"): (30.905705875480862, 315.80945856594985), ("tank_h40", "worst_pressure_error_pct"): (1.5755306189465412, 2.0032037733856005)}
 STOP_SHARE = 0.05                                                                            # of the time at which a film stopped
+# RULES.md, "How a case is compared", 4: the guards of the solver, by the messages of wcsph.rs (step), neighbours.rs, scene.rs (circulate) and tank_drain.rs (run).
+BEFORE = r"(error: )?(step \d+, t = [0-9.]+ s: )?"                                            # main.rs and film.rs put this before the message
+GUARDS = {"the speed guard": r"max \|u\| = \S+ m/s exceeds \S+ c0 = \S+ m/s at step \d+", "a value that is not finite": r"\d+ fluid particles became non-finite at step \d+",
+          "too much oil taken out for its speed": r"run failed at step \d+: \d+ of \d+ oil particles passed the speed limit", "too many neighbours": r"a particle has \d+ neighbours, above max_neighbours = \d+",
+          "the neighbour pool is exhausted": r"neighbour pool exhausted: \d+ entries needed", "the particle pool is empty": r"(particle pool empty|pool exhausted) at t = \S+ s: \d+ particles could not be (returned|emitted)"}
 COST = {"without options": 11.7, "with the sort": 4.1, "first milestone": 5.0, "target": 1.15}    # GPU-hours per simulated second of mixed oil, decision 0033
 
 
@@ -62,7 +68,9 @@ def compare(s, case, check, old, new):
         if rule and run.tolerance(rule, old, new)["inside"] is not True:
             return YES, f"outside the tolerance in force, {run.limit_text(rule)}"
         return NO, ""
-    q = SCATTER.get((case, check), BORROWED)
+    q = SCATTER.get((case, check))
+    if q is None:
+        return OPEN, "outside its limit in the reference, and the rules give no scatter for it"
     scatter = q.get("absolute", q.get("share", 0) * abs(old))
     word = graded(abs(new - old), scatter)
     why = {NO: "", OPEN: f"more than its scatter ({scatter:.3g}) from the reference, less than twice", YES: f"more than twice its scatter ({scatter:.3g}) from the reference"}[word]
@@ -71,11 +79,13 @@ def compare(s, case, check, old, new):
     return word, why
 
 
-def stop_of(why):
-    """(kind, time) of a run that a guard of the program ended; kind is the reason without its numbers."""
+def stop_of(why, record=None):
+    """(guard, time) of a run that a guard of the solver ended; (None, time) if it was anything else: a card, a disk, a file, or a message nobody listed."""
+    flood = ((record or {}).get("tank_drain") or {}).get("flooding") or {}
+    if flood.get("flagged") is True:                                                         # tank_drain.rs ends the run there and writes its record
+        return "more liquid in the tank than the case allows", flood.get("flagged_at_s")
     t = re.search(r"t = ([0-9.]+) s", why)
-    kind = "fastest particle above the speed guard" if re.search(r"max \|u\| = \S+ m/s exceeds", why) else re.sub(r"[-+0-9.]+", "#", why)[:120]
-    return kind, float(t.group(1)) if t else None
+    return next((k for k, m in GUARDS.items() if re.match(BEFORE + m, why)), None), float(t.group(1)) if t else None
 
 
 def ended_from_outside(leg):
@@ -111,14 +121,18 @@ def judge_case(s, case, old, new, leg, record, taken):
         seen = options_seen(case, s["cases"][case]["block"], record)
         if seen != on:
             return end(OPEN, f"the record does not show the options as asked: {', '.join(k for k in WITH if seen[k] != on[k])}")
+    was, t0 = stop_of(old["why"]) if old["status"] == "stopped" else (None, None)
+    if old["status"] not in ("done", "stopped") or old["status"] == "stopped" and was is None:
+        return end(OPEN, f"no reference: {old['status']} {old['why']}")
     if new["status"] == "stopped":
-        kind, t = stop_of(new["why"])
-        out["stopped"] = {"why": new["why"], "time_s": t}
+        kind, t = stop_of(new["why"], record)
+        out["stopped"] = {"why": new["why"], "guard": kind, "time_s": t}
+        if kind is None:
+            return end(OPEN, f"stopped, but not by a guard of the solver: {new['why']}")
         if old["status"] != "stopped":
-            return end(YES, f"stopped early, the reference ran to its end: {new['why']}")
-        was, t0 = stop_of(old["why"])
+            return end(YES, f"stopped early by {kind}, the reference ran to its end: {new['why']}")
         if kind != was:
-            return end(YES, f"stopped for another reason: {new['why']}")
+            return end(YES, f"stopped by another guard, {kind}: {new['why']}")
         if t is None or t0 is None:
             return end(OPEN, "stopped for the same reason, no time given")
         return end(graded(abs(t - t0), STOP_SHARE * t0), f"never a pass; stopped by the same guard at {t:.4f} s, reference {t0:.4f} s ({100 * (t / t0 - 1):+.1f} %)")
@@ -126,8 +140,6 @@ def judge_case(s, case, old, new, leg, record, taken):
         return end(OPEN, "no record to see the options in")
     if old["status"] == "stopped":
         return end(YES, "ran to its end, the reference stopped early")
-    if old["status"] != "done":
-        return end(OPEN, f"no reference: {old['status']} {old['why']}")
     words = []
     for check in s["cases"][case]["checks"]:
         a, b = old["values"].get(check), (new["checks"].get(check) or {}).get("value")
@@ -184,13 +196,19 @@ def rate_points(d, c):
 
 
 def make_rates(out):
-    s = run.load_set()
-    return {n: quarters(rate_points(out / "full" / n, s["cases"][n])) for n in SORTED}
+    s, rates = run.load_set(), {}
+    for n in SORTED:
+        try:
+            rates[n] = quarters(rate_points(out / "full" / n, s["cases"][n]))
+        except Exception as e:                                                               # a torn state: the judging must still come
+            rates[n] = None
+            print(f"no rates of {n}: {type(e).__name__} {e}", file=sys.stderr)
+    return rates
 
 
 def cost_of_mixed_oil(new, record, s):
     """GPU-hours per simulated second over the 400 steps of mixed_2mm, sort included; None with the reason if the time cannot be used."""
-    if not new or new["status"] != "done":
+    if not new or new["status"] != "done" or record is None:
         return None, "mixed_2mm did not run to its end"
     if new["speed_unusable"]:
         return None, new["speed_unusable"]
@@ -201,32 +219,95 @@ def cost_of_mixed_oil(new, record, s):
 # ---- the answer
 
 def load(path):
-    return json.loads(path.read_text()) if path.is_file() else None
+    """A JSON object; None if it is absent or cannot be read, such as a record that was cut off."""
+    try:
+        r = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+    return r if isinstance(r, dict) else None
+
+
+def program_of(out, revision):
+    """(whether the answer may stand, what the table says) about the program: the launcher writes "built" or "given" and the revision of its checkout."""
+    try:
+        how, checkout = (out / "checkout.txt").read_text().split()
+    except (OSError, ValueError):
+        how, checkout = None, None
+    if how == "given":
+        return True, f"Program `{revision}`, given by hand; the checkout was at `{checkout}`"
+    if how == "built" and checkout == revision:
+        return True, f"Program `{revision}`, built by the launcher from this revision"
+    return False, f"Program `{revision}`. **It is " + (f"not the revision the launcher built from `{checkout}`" if how == "built" else "not known which revision the launcher built from") + ", so no word is given**"
+
+
+def at_work(path, own):
+    """Granted leases of this project in an output of gq status, without our own: [(lease, claims, note)]; None if that is not known."""
+    try:
+        lines = path.read_text().splitlines()
+    except (OSError, ValueError):
+        return None
+    if not any(x.startswith("Leases") for x in lines):
+        return None
+    found = [(re.match(r"\s+(\S+)\s+granted\s+particlesimulation\S*\s+(.+?)\s+until ", x), after.strip()) for x, after in zip(lines, [*lines[1:], ""])]
+    return [(m.group(1), m.group(2), after.removeprefix("note: ") if after.startswith("note: ") else "") for m, after in found if m and m.group(1) != own]
+
+
+def at_work_text(seen):
+    """One line for the table: cards of this project beside ours, then its other leases. It decides nothing."""
+    cards, rest = [], []
+    for when, leases in seen.items():
+        if leases is None:
+            rest.append(f"at the {when}: not known")
+        for lease, claims, note in leases or ():
+            (cards if "gpu" in claims else rest).append(f"{'' if 'gpu' in claims else 'a lease without a card '}at the {when}: `{lease}` ({claims}; {note})")
+    return " ".join(filter(None, ["**Another card of this project was at work** " + ", ".join(cards) + "." if cards else "", "Also " + ", ".join(rest) + "." if rest else "", "" if cards or rest else "No other lease of this project was seen at the start or the end."]))
+
+
+def film_slices(d, record):
+    """slices.png of a film that stopped early, from the last layer in its record; run.py draws only finished runs. A picture that fails changes no word."""
+    png = d / "slices.png"
+    try:
+        if png.is_file():
+            return str(png)
+        with tempfile.TemporaryDirectory() as t:
+            p, c = pathlib.Path(t) / "record.json", record["couette"]
+            p.write_text(json.dumps({**record, "couette": {**c, "averaging_window_s": [0.0, c["simulated_time_s"]]}}))      # film_pictures takes its time from there: here the time of the stop
+            shutil.rmtree(d / "watch", ignore_errors=True)
+            judges.film_pictures(p, d / "watch")
+        return run.slices(d)
+    except Exception as e:
+        return f"failed: {type(e).__name__} {e}"
 
 
 def judge(out):
     s, full, control = run.load_set(), load(out / "full/result.json"), load(out / "control/result.json")
-    run.need(full is not None and "options" in full, 4, f"{out / 'full/result.json'} is missing or is no run with options: run.py judge comes first")
+    run.need(full is not None and "options" in full, 4, f"{out / 'full/result.json'} is missing, cannot be read or is no run with options: run.py judge comes first")
     run.need(full["options"]["asked"] == WITH, 4, f"the run asked for {full['options']['asked']}, RULES.md for {WITH}")
     reference = load(REFERENCE)
     old = dict(reference["cases"])
     same = control is not None and control["sha256"]["binary"] == full["sha256"]["binary"] and "options" not in control
     told = {c["case"]: c for c in control["cases"]} if same else {}
     old[CONTROL] = entry(told[CONTROL]) if CONTROL in told else {"status": "missing", "why": "the control run without options", "values": {}}
-    by, cases = {c["case"]: c for c in full["cases"]}, []
+    by, cases, pictures = {c["case"]: c for c in full["cases"]}, [], {}
     for n in run.names(s, "full"):
         d = out / "full" / n
-        cases.append(judge_case(s, n, old[n], by.get(n), load(d / "leg.json"), load(d / "record.json"), full["options"]["cases"].get(n, {})))
-    word = worst([c["word"] for c in cases])
+        record = load(d / "record.json")
+        cases.append(judge_case(s, n, old[n], by.get(n), load(d / "leg.json"), record, full["options"]["cases"].get(n, {})))
+        if n.startswith("film") and record is not None and by.get(n, {}).get("status") == "stopped":
+            pictures[n] = film_slices(d, record)
+    stands, program = program_of(out, full["revision"]["binary"])
+    word = worst([c["word"] for c in cases]) if stands else OPEN
     mixed = load(out / "full/mixed_2mm/record.json")
     cost, why = cost_of_mixed_oil(by.get("mixed_2mm"), mixed, s)
     rates = load(out / "rates.json") or {}
     sorts = {n: ((load(out / "full" / n / "record.json") or {}).get("scene") or {}).get("cell_order", {}).get("reorders_since_start_or_resume") for n in SORTED}
-    result = {"note": f"{run.NOTE}; rules: validation/runs/M1-118/full_set_options/RULES.md", "program": full["revision"]["binary"], "options": WITH, "word": word, "cases": cases,
-              "cost_of_mixed_oil": {"gpu_hours_per_simulated_second": cost, "why": why, "to_compare": COST}, "rates": rates, "sorts": sorts, "result_of_the_set_sha256": run.sha256(out / "full/result.json")}
+    result = {"note": f"{run.NOTE}; rules: validation/runs/M1-118/full_set_options/RULES.md", "program": full["revision"]["binary"], "program_text": program, "options": WITH, "word": word, "cases": cases,
+              "cost_of_mixed_oil": {"gpu_hours_per_simulated_second": cost, "why": why, "to_compare": COST}, "rates": rates, "sorts": sorts, "pictures": pictures,
+              "at_work": {when: at_work(out / f"leases_at_the_{when}.txt", full.get("lease")) for when in ("start", "end")}, "result_of_the_set_sha256": run.sha256(out / "full/result.json")}
+    table = text(s, result, by, old)                                                         # before anything is written: a crash leaves no answer behind
+    (out / "table.md").write_text(table)
     (out / "result.json").write_text(json.dumps(result, indent=1) + "\n")
-    (out / "table.md").write_text(text(s, result, by, old))
-    print((out / "table.md").read_text())
+    print(table)
     return {NO: 0, YES: 1, OPEN: 3}[word]
 
 
@@ -248,7 +329,9 @@ def text(s, result, by, old):
         count = result["sorts"].get(n)
         loss.append([f"`{n}`", "not recorded" if count is None else count, *([f"{q['first_quarter']:.1f}", f"{q['last_quarter']:.1f}", f"{q['from_step']} to {q['to_step']}"] if q else ["-", "-", "too few times"])])
     return "\n".join([f"# Sort, reach test and half maps together: does an answer of the small set change? {result['word']}\n",
-        f"{run.NOTE}. Rules: validation/runs/M1-118/full_set_options/RULES.md. Program `{result['program']}`. All three options run together in `splash_4mm` and `mixed_2mm` only.\n",
+        f"{run.NOTE}. Rules: validation/runs/M1-118/full_set_options/RULES.md. {result['program_text']}.\n",
+        f"All three options are on together in `splash_4mm` and `mixed_2mm` only. Times the sort moved the particles there: {', '.join(f'`{n}` ' + ('not recorded' if result['sorts'][n] is None else str(result['sorts'][n])) for n in ('splash_4mm', 'mixed_2mm'))}.\n",
+        at_work_text(result["at_work"]) + " Speed decides nothing in this check.\n",
         f"**Proposed next:** {FOLLOWS[result['word']]}. The planner decides.\n",
         run.table(["case", "options on", "changed?", "why"], rows, 4),
         "## Figures\n", run.table(["case", "figure", "reference", "with options", "limit", "changed?"], figures, 2),
@@ -256,7 +339,8 @@ def text(s, result, by, old):
         + f". To compare: {', '.join(f'{k} {v:g}' for k, v in COST.items())}. Decision 0033 asks for 2000 steps twice, so this is an indication.\n",
         "Million fluid-particle-steps per second. The reference comes from another lease and an older program: an indication too.\n", run.table(["case", "reference", "with options", "ratio"], speed),
         "## Early and late\n", run.table(["case", "sorts", "steps/s, first quarter", "steps/s, last quarter", "steps covered"], loss),
-        "What is lost between two sorts cannot be read from this: the tanks do not record their sorts and their liquid changes, the splash is short, and the mixed case has 400 steps.\n"])
+        "What is lost between two sorts cannot be read from this: the tanks do not record their sorts and their liquid changes, the splash is short, and the mixed case has 400 steps.\n",
+        *(["## Pictures of the films that stopped\n", "\n".join(f"- `{n}`: {p}" for n, p in result["pictures"].items()) + "\n"] if result["pictures"] else [])])
 
 
 def main(argv):
@@ -274,6 +358,9 @@ def main(argv):
     except run.Refused as e:
         print(f"REFUSED: {e}", file=sys.stderr)
         return e.code
+    except Exception:                                                                        # Python would end with 1, and that is an answer
+        traceback.print_exc()
+        return 5
     print(__doc__, file=sys.stderr)
     return 2
 

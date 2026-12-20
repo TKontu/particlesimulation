@@ -5,9 +5,11 @@
 #   queue_full_set.sh [--dry-run] [OUT [PROGRAM]]      OUT: a folder outside the repository that does not exist yet (default: the data folder)
 #
 # PROGRAM: a release program built from a commit without local changes. Without it the program is built from this checkout, before the card is leased.
-# --dry-run prints the commands and writes nothing. Whatever was run is judged, also after a stop. Nothing else of this project may run meanwhile.
+# --dry-run prints the commands and writes nothing. Whatever was run is judged, also after a stop. Beside the card part, one card check of this project
+# may run on the other RTX A2000, with few CPU threads; no build and no test suite of this project.
 # Exit: 0 no answer changed, 1 an answer changed, 3 cannot be told (OUT/table.md); 2 wrong call or OUT exists, 4 wrong program, case, state or curves,
-# 7 wrong card or no lease, otherwise the code of the step that failed (124 or 137: the card part ran into its time limit).
+# 5 a step or a judge failed with a code that is none of its own (a crash, a full disk), 7 wrong card or no lease, otherwise the code of the step that
+# failed (124 or 137: the card part ran into its time limit).
 set -u
 SELF=$(readlink -f "${BASH_SOURCE[0]}")
 HERE=$(dirname "$SELF")
@@ -24,7 +26,7 @@ say() { echo "$(date -u +%FT%TZ) $*"; }
 DRY=0 PART=all
 [ "${1:-}" = --dry-run ] && { DRY=1; shift; }
 case "${1:-}" in --host|--card|--judging) PART=$1; shift ;; esac   # the parts under a lease; only this script calls them
-[ $# -le 2 ] && [[ "${1:-}" != -* ]] || { sed -n '5,10p' "$SELF" >&2; exit 2; }
+[ $# -le 2 ] && [[ "${1:-}" != -* ]] || { sed -n '5,13p' "$SELF" >&2; exit 2; }
 OUT=$(readlink -m "${1:-/work/particlesimulation-data/validation/runs/M1-118/full_set_options}")
 BIN=${2:+$(readlink -f "$2")}
 P=$OUT/program
@@ -43,21 +45,30 @@ do_() {
   KID=
   return $rc
 }
-step() { do_ "$@"; local rc=$?; [ $rc -eq 0 ] || { say "STOP: exit $rc from: $*"; exit $rc; }; }
+code() { case $1 in 1|3) echo 5 ;; *) echo "$1" ;; esac; }   # 1 and 3 are answers: only the last judge may give them
+step() { do_ "$@"; local rc=$?; [ $rc -eq 0 ] || { say "STOP: exit $rc from: $*"; exit "$(code $rc)"; }; }
 
 host() {
-  if [ -z "$BIN" ]; then
+  local from=given head
+  [ -n "$BIN" ] || from=built
+  head=$(git -C "$ROOT" rev-parse HEAD) || exit 4
+  [ $DRY = 1 ] || echo "$from $head" > "$OUT/checkout.txt"   # the judge compares it with the revision in the program
+  if [ $from = built ]; then
     step cargo build --release --locked --manifest-path "$ROOT/Cargo.toml"
     BIN=$ROOT/target/release/particlesimulation
   fi
   step cp "$BIN" "$P"
-  step "${RUN[@]}" check --group full --binary "$P" "${WITH[@]}"
+  if [ $DRY = 1 ]; then step "${RUN[@]}" check --group full --binary "$P" "${WITH[@]}"; else
+    step "${RUN[@]}" check --group full --binary "$P" "${WITH[@]}" > "$OUT/check.txt"
+    cat "$OUT/check.txt"
+    [ $from = given ] || grep -q "^program $head;" "$OUT/check.txt" || { say "REFUSED: the program was built from another revision than $head; see $OUT/check.txt"; exit 4; }
+  fi
   step "${RUN[@]}" wall-read --out "$OUT/wall_read.log"
 }
 FULL=("${RUN[@]}" full --binary "$P" --out "$OUT/full" --judge-later "${WITH[@]}")
 CONTROL=("${RUN[@]}" cases --group files --only blob_flight --binary "$P" --out "$OUT/control" --judge-later)   # it has no recorded answer
 card() {
-  "$GQ" status > "$OUT/leases_at_the_start.txt" 2>&1    # who else was at work: the speed counts only if nothing of this project was
+  "$GQ" status > "$OUT/leases_at_the_start.txt" 2>&1    # who else was at work: the table names other leases of this project
   step "${CONTROL[@]}"
   step "${FULL[@]}"
   "$GQ" status > "$OUT/leases_at_the_end.txt" 2>&1
@@ -69,7 +80,7 @@ judging() {
     [ $DRY = 1 ] || [ -f "$OUT/$d/run.json" ] || continue
     if [ $d = full ]; then do_ "${RUN[@]}" judge "$OUT/full" --wall-read "$OUT/wall_read.log"; else do_ "${RUN[@]}" judge "$OUT/control"; fi
     rc=$?
-    [ $rc -le 1 ] || { say "STOP: exit $rc from the judge of $OUT/$d"; exit $rc; }   # 1: something is wrong in the set, as before: the rules say whether it is new
+    [ $rc -le 1 ] || { say "STOP: exit $rc from the judge of $OUT/$d"; exit "$(code $rc)"; }   # 1: something is wrong in the set, as before: the rules say whether it is new
   done
   do_ "${ANSWER[@]}" judge "$OUT"
 }
@@ -90,7 +101,7 @@ if [ ! -f "$CURVES" ]; then
 fi
 HOST=("$GQ" run -c cpu:4 -e 12m -n "M1-118 full set with options: build, host check, wall_read" -- bash "$SELF" --host "$OUT" ${BIN:+"$BIN"})
 # One lease of less than two hours. The recorded runs of the same cases took 65 min; 110 min end a run that hangs.
-CARD=("$GQ" run -c gpu.a2000 -c cpu:2 -e 80m -n "M1-118 full small set with sort, reach test, half maps; speed is measured, whole card" -- timeout -k 60 110m bash "$SELF" --card "$OUT")
+CARD=("$GQ" run -c gpu.a2000 -c cpu:2 -e 80m -n "M1-118 full small set with sort, reach test, half maps; whole card. Beside it at most one other card check of this project, no builds or suites" -- timeout -k 60 110m bash "$SELF" --card "$OUT")
 JUDGING=("$GQ" run -c cpu:2 -e 15m -n "M1-118 full set with options: judging" -- bash "$SELF" --judging "$OUT")
 
 [ $DRY = 0 ] || echo "# on the host, before the card is leased"
@@ -104,7 +115,7 @@ if [ $DRY = 1 ]; then
   for m in CONTROL FULL; do
     declare -n c=$m
     echo "## ${c[*]}"
-    "${c[@]}" --dry-run || exit $?
+    "${c[@]}" --dry-run || exit "$(code $?)"
   done
   echo "# on the host, after the card is free"
   do_ "${JUDGING[@]}"
@@ -116,8 +127,9 @@ say "queueing for a whole RTX A2000; log: $OUT/card.log"
 do_ "${CARD[@]}" > "$OUT/card.log" 2>&1; RAN=$?
 [ $RAN -ne 7 ] || { say "STOP: no lease or a wrong card; see $OUT/card.log"; exit 7; }
 [ $RAN -eq 0 ] && say "the runs are done, the card is free" || say "STOP: exit $RAN from the card part; what was run is judged"
-[ -f "$OUT/full/run.json" ] || { say "nothing to judge; see $OUT/card.log"; exit $RAN; }
+[ -f "$OUT/full/run.json" ] || { say "nothing to judge; see $OUT/card.log"; [ $RAN -ne 0 ] || RAN=5; exit "$(code $RAN)"; }
 do_ "${JUDGING[@]}"; RC=$?
-say "done, answer $RC (0 no, 1 yes, 3 cannot be told); table: $OUT/table.md"
-[ $RAN -eq 0 ] || exit $RAN
+[ -f "$OUT/result.json" ] || { say "STOP: exit $RC from the judging, and no answer was written"; [ $RC -ne 0 ] || RC=5; exit "$(code $RC)"; }
+say "done, answer $RC (0 no, 1 yes, 3 cannot be told, anything else: no answer); table: $OUT/table.md"
+[ $RAN -eq 0 ] || exit "$(code $RAN)"
 exit $RC
