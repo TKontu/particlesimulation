@@ -31,8 +31,8 @@ const USAGE: &str = "usage: particlesimulation run <case.json> [--out <record.js
   Tank drain (M1-011): a case with a \"tank_drain\" block (emitters, outlets, gauges, ledger); --end-time, --frames <dir>
   Scene (M1-063): --save-every <s> saves the state every <s> simulated seconds beside the --out record (the last two are kept);
   --resume <state file> goes on from one: same case and code revision, --end-time may be later; --allow-other-revision
-  --reorder-every <N> sets wcsph.reorder_every (M1-115, with circulation): particles put in cell order in memory every N steps,
-  first in the first step; 0 = off (default); a resumed run may have another N than the run before
+  --reorder-every <N> sets wcsph.reorder_every (M1-115, with circulation): every N steps, first in the first step, particles whose order
+  in memory is lost are put in cell order; 0 = off (default); a resumed run may have another N than the run before
   Performance (M1-007, every solver case): --precision f64|f32 overrides wcsph.precision, --guard-interval <N>
   wcsph.guard_interval_steps (guard readback every N steps); records carry a \"performance\" block
   --neighbour-pool <K> sets wcsph.neighbour_pool_entries: K pool entries per particle, 0 for the stored list

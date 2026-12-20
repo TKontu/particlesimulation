@@ -20,7 +20,7 @@ pub const GPU_STAGES: [&str; 17] = [
     "wall_kinematics",     // and the emitters of the pool
     "neighbour_hash",      // cell hash + cell-table clear
     "neighbour_sort",      // CUB radix sort of (cell, id)
-    "cell_order",          // particles moved into cell order; in a record only when it ran (M1-115)
+    "cell_order",          // look at the order in memory and, where it is lost, the move into cell order; in a record only when it ran (M1-115)
     "neighbour_list",      // cell bounds + fixed-radius traversal
     "density_reset",       // only on the steps with a reset; with its own kernel sums, map sums and surface flags
     "rate_inputs",         // kernel sums, tension switch, ghost velocity, wall pressure, mirror points, copies of the step start: what the case uses
@@ -43,7 +43,7 @@ pub const FORMER_STAGES: [(&str, &[Stage]); 2] = [
     ("integration", &[Stage::Integrate, Stage::MapSums, Stage::Shift, Stage::ShiftProjection, Stage::MapGuard]),
 ];
 
-/// Most marks of one timed step. A step of the locked M1-035 scheme has 17, one more with a reorder; only a per-body split that outgrows its list launches again.
+/// Most marks of one timed step. A step of the locked M1-035 scheme has 17, one more with a look at the order in memory; only a per-body split that outgrows its list launches again.
 pub const MAX_MARKS: usize = 32;
 
 /// Stages marked in one timed step, until its event times are read.
@@ -330,12 +330,12 @@ mod tests {
         assert_eq!(total(&p, "shift"), 0.0);
     }
 
-    /// M1-115: a reorder every 1000 steps from the first step on, beside the resets; a run without the option says nothing about it.
+    /// M1-115: a look at the order in memory every 1000 steps from the first step on, beside the resets; a run without the option says nothing about it.
     #[test]
     fn the_cell_order_is_a_stage_only_where_it_ran() {
         let mut r = Run::new();
         for done in 0..2000u64 {
-            let (reset, reorder) = (done % 100 == 0, crate::cell_order::reorder_due(1000, (done > 0).then_some(if done > 1000 { 1000 } else { 0 }), done));
+            let (reset, reorder) = (done % 100 == 0, crate::cell_order::look_due(1000, (done > 0).then_some(if done > 1000 { 1000 } else { 0 }), done));
             let marks = [(Stage::NeighbourSort, 1.0), (Stage::CellOrder, 12.0), (Stage::NeighbourList, 2.0)];
             r.step((done + 1) % 50 == 0, reset || reorder, if reorder { &marks } else { &[(Stage::NeighbourSort, 1.0), (Stage::NeighbourList, 2.0)] });
         }

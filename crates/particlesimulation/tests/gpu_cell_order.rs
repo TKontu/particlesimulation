@@ -1,8 +1,9 @@
-//! M1-115: the particle state in cell order (`wcsph.reorder_every`). Only the places in memory change: every particle keeps its id and, bit for bit,
+//! M1-115: the particle state in cell order (`wcsph.reorder_every`). Moved only where the order in memory is lost; then only the places in memory change: every particle keeps its id and, bit for bit,
 //! its values; the next step and its loads are the same within rounding; the ledger closes; runs are resumed with and without it. Needs a CUDA
 //! device (`--features gpu`). Ordinal 0 = first visible device.
 #![cfg(feature = "gpu")]
 use particlesimulation::case::CaseFile;
+use particlesimulation::cell_order::{order_seen, OrderSeen, IN_ORDER_FROM};
 use particlesimulation::collector::Collector;
 use particlesimulation::saved_state::{SavedState, Saver};
 use particlesimulation::scene::{build_solver, circulate, run_with, Continuation, SceneCase};
@@ -74,6 +75,56 @@ fn cell(s: &Solver, v: &[u64; 8]) -> u64 {
     c[0] + d[0] as u64 * (c[1] + d[1] as u64 * c[2])
 }
 
+/// Put every particle in the place of another one, drawn at random: the order in memory is lost, and the oil is the same.
+fn mix(gpu: &Gpu, s: &mut Solver) {
+    let removed = s.removed_flags(gpu).unwrap();
+    let live: Vec<usize> = (0..removed.len()).filter(|i| removed[*i] == 0).collect();
+    let (mut to, mut r) = (live.clone(), 115u64);
+    for i in (1..to.len()).rev() { r = r.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); to.swap(i, ((r >> 33) % (i as u64 + 1)) as usize); }
+    fn put<T: Copy>(v: &mut [T], live: &[usize], to: &[usize]) { let old = v.to_vec(); for (i, j) in live.iter().zip(to) { v[*j] = old[*i]; } }
+    if let Some(mut g) = s.guard_state(gpu).unwrap() {
+        let at = g.len() - removed.len();
+        put(&mut g[at..], &live, &to);
+        s.restore_guard(gpu, &g).unwrap();
+    }
+    let c = s.carried().unwrap();
+    for b in c.fluid { let mut v = gpu.stream.clone_dtoh(&*b).unwrap(); put(&mut v, &live, &to); gpu.stream.memcpy_htod(&v, b).unwrap(); }
+    let pool = c.pool.unwrap();
+    let mut v = gpu.stream.clone_dtoh(&pool.ids).unwrap();
+    put(&mut v, &live, &to);
+    gpu.stream.memcpy_htod(&v, &mut pool.ids).unwrap();
+}
+
+/// What the host counts in the present places.
+fn seen(gpu: &Gpu, s: &mut Solver) -> OrderSeen {
+    let q = slots(gpu, s);
+    order_seen(&q.v.iter().map(|v| cell(s, v) as u32).collect::<Vec<_>>(), &q.removed, s.search.grid_dims())
+}
+
+/// The solver looks in every step: at its start lattice, at cell order, and at oil in places drawn at random. It moves only the last, and counts what
+/// the host counts.
+#[test]
+fn gpu_good_order_is_left_alone_and_lost_order_is_moved() {
+    let gpu = Gpu::new(0).unwrap();
+    for c in [small(Precision::F64, 1), mapped(Precision::F32, 1)] {
+        let (mut s, _, _) = build_solver(&gpu, &c).unwrap();
+        for (k, name) in ["start lattice", "cell order", "mixed"].into_iter().enumerate() {
+            if k == 1 { s.put_in_cell_order(&gpu).unwrap(); }
+            if k == 2 { mix(&gpu, &mut s); }
+            let (want, before, done) = (seen(&gpu, &mut s), slots(&gpu, &mut s).ids, s.cell_order.as_ref().unwrap().done);
+            s.step(&gpu).unwrap();
+            let order = s.cell_order.as_ref().unwrap();
+            let l = *order.looks.rows.last().unwrap();
+            println!("{name}: {l:?}");
+            assert_eq!((l.step, OrderSeen { pairs: l.pairs, near: l.near }), (k as u64, want), "{name}");
+            assert_eq!((l.moved, order.done - done), (k == 2, u64::from(k == 2)), "{name}: {l:?}");
+            assert_eq!(slots(&gpu, &mut s).ids != before, k == 2, "{name}");
+        }
+        s.step(&gpu).unwrap();
+        assert!(!s.cell_order.as_ref().unwrap().looks.rows[3].moved, "put in order by the step before");
+    }
+}
+
 #[test]
 fn gpu_one_reorder_moves_every_particle_whole() {
     let gpu = Gpu::new(0).unwrap();
@@ -85,7 +136,8 @@ fn gpu_one_reorder_moves_every_particle_whole() {
         u[high] = [0.0, 2.0, 0.0];
         s.set_velocities(&gpu, &u).unwrap();
         steps(&gpu, &c, &mut s, d.steps);
-        assert_eq!(s.cell_order.as_ref().unwrap().done, 1, "the first step, and none after it");
+        assert_eq!(s.cell_order.as_ref().unwrap().looks.count, 1, "in the first step, and not again");
+        mix(&gpu, &mut s);
         // Another number of uses for every slot, and a speed record that names a particle.
         if let Some(mut g) = s.guard_state(&gpu).unwrap() {
             let at = g.len() - s.n_fluid as usize;
@@ -142,7 +194,18 @@ fn states(dir: &Path, name: &str) -> Vec<PathBuf> {
     v
 }
 
-/// One step from one state, with and without a reorder in it. The lists hold the same particles in the same order, so equality to the last bit is
+/// A state saved in the middle of a run, and the same oil saved with its order in memory lost.
+fn saved_mixed(gpu: &Gpu, c: &SceneCase, d: &Path) -> PathBuf {
+    part(gpu, c, d, "run", Some(0.033), None);
+    let state = SavedState::open(&states(d, "run")[0]).unwrap();
+    let (mut s, _, _) = build_solver(gpu, c).unwrap();
+    state.restore(gpu, &mut s).unwrap();
+    mix(gpu, &mut s);
+    Saver::new(&d.join("mixed.json"), 1.0, None).unwrap().save(gpu, c, &mut s, &state.host, &[], &[]);
+    states(d, "mixed").remove(0)
+}
+
+/// One step from one state whose order in memory is lost, with and without a reorder in it. The lists hold the same particles in the same order, so equality to the last bit is
 /// expected; what is required is rounding.
 #[test]
 fn gpu_the_step_with_the_reorder_is_the_step_without_it() {
@@ -156,6 +219,7 @@ fn gpu_the_step_with_the_reorder_is_the_step_without_it() {
             for every in [0, 1000] {
                 let (mut s, _, _) = build_solver(&gpu, &case(precision, every)).unwrap();
                 state.restore(&gpu, &mut s).unwrap();
+                mix(&gpu, &mut s);
                 s.record_loads = true;
                 s.step(&gpu).unwrap();
                 assert_eq!(s.cell_order.as_ref().map(|c| c.done), (every > 0).then_some(1));
@@ -186,14 +250,17 @@ fn gpu_the_step_with_the_reorder_is_the_step_without_it() {
     }
 }
 
-/// A run with window, return and a reorder every 50 steps: ledger closed on every step, ids unique, nothing lost, and the record says what was done.
+/// The second half of a run with window and return, from a state whose order in memory is lost, with a look every 50 steps: ledger closed on every step, ids
+/// unique, nothing lost, and the record says what was done.
 #[test]
 fn gpu_a_run_with_reorders_keeps_its_books() {
     let gpu = Gpu::new(0).unwrap();
     for precision in [Precision::F32, Precision::F64] {
         let (off, on) = (small(precision, 0), small(precision, 50));
         let d = dir(&format!("books{precision:?}"));
-        let (a, b) = (part(&gpu, &off, &d, "off", None, None), part(&gpu, &on, &d, "on", None, None));
+        let mixed = saved_mixed(&gpu, &off, &d);
+        let k0 = SavedState::open(&mixed).unwrap().header.step;
+        let (a, b) = (part(&gpu, &off, &d, "off", None, Some(&mixed)), part(&gpu, &on, &d, "on", None, Some(&mixed)));
         let (l, m) = (&a["circulation"]["ledger"], &b["circulation"]["ledger"]);
         assert!(m["drained"].as_u64().unwrap() > 50 && m["emitted"].as_u64().unwrap() > 0, "the window must count and return: {m}");
         assert_eq!((&m["max_abs_residual"], &m["steps_not_closing"], &m["steps_checked"]), (&json!(0), &json!(0), &b["steps"]), "{m}");
@@ -201,8 +268,35 @@ fn gpu_a_run_with_reorders_keeps_its_books() {
         println!("{precision:?}: drained and returned {} {} without, {} {} with reorders", l["drained"], l["emitted"], m["drained"], m["emitted"]);
         assert!(a.get("cell_order").is_none(), "off: the record is as before");
         let k = &b["cell_order"];
-        assert_eq!((&k["intervals"], &k["reorders_since_start_or_resume"]), (&json!([{"from_step": 0, "every": 50}]), &json!(b["steps"].as_u64().unwrap().div_ceil(50))), "{k}");
+        let (rows, looks) = (k["looks"]["rows"].as_array().unwrap(), (b["steps"].as_u64().unwrap() - k0).div_ceil(50));
+        assert_eq!((&k["intervals"], &k["looks"]["count"]), (&json!([{"from_step": k0, "every": 50}]), &json!(looks)), "{k}");
+        assert!(looks < 100 && rows.len() as u64 == looks && rows[0]["moved"] == true && rows[0]["step"] == k0, "{k}");
+        assert_eq!(k["reorders_since_start_or_resume"], rows.iter().filter(|r| r["moved"] == true).count() as u64);
+        for r in rows { assert_eq!(r["moved"] == true, r["near"].as_u64().unwrap() * IN_ORDER_FROM[1] < r["pairs"].as_u64().unwrap() * IN_ORDER_FROM[0], "{r}"); }
+        println!("{}", k["looks"]);
         println!("extra device memory: {} bytes for {} slots", k["extra_device_bytes"], a["initial_state"]["fluid_particles"]);
+        std::fs::remove_dir_all(d).unwrap();
+    }
+}
+
+/// Oil that stays in order is looked at and never moved, and every number of the run is that of the run without the option.
+#[test]
+fn gpu_a_run_that_never_moves_is_the_run_without_the_option() {
+    let gpu = Gpu::new(0).unwrap();
+    for case in [small as fn(Precision, u32) -> SceneCase, mapped] {
+        let d = dir(&format!("still{}", case(Precision::F32, 0).wcsph.exact_wall_map));
+        let [mut a, mut b] = [("off", 0), ("on", 20)].map(|(name, every)| {
+            let mut c = case(Precision::F32, every);
+            c.wcsph.end_time_s = 0.02;
+            part(&gpu, &c, &d, name, Some(1.0), None)
+        });
+        let k = b.as_object_mut().unwrap().remove("cell_order").unwrap();
+        println!("{k}");
+        assert!(k["looks"]["count"].as_u64().unwrap() >= 5 && k["reorders_since_start_or_resume"] == 0, "{k}");
+        assert!(a["final_state_fnv1a64"].is_string() && a["final_state_fnv1a64"] == b["final_state_fnv1a64"]);
+        // The rest of the record, apart from times, memory and names of files. What the wall guard adds on the card comes in no fixed order (RULES.md), and the loads contain it.
+        for r in [&mut a, &mut b] { for q in ["elapsed_s", "device_memory", "saved_states", "performance", "wall_map_guard", "body_loads", "history"] { r.as_object_mut().unwrap().remove(q); } }
+        assert_eq!(a, b);
         std::fs::remove_dir_all(d).unwrap();
     }
 }
@@ -220,12 +314,12 @@ fn gpu_a_run_goes_on_with_and_without_the_cell_order() {
     assert_eq!(same["final_state_fnv1a64"], whole["final_state_fnv1a64"]);
     let n = whole["steps"].as_u64().unwrap();
     let with = part(&gpu, &on, &d, "with", Some(1.0), Some(&file));
-    let done = (n - k).div_ceil(50);
-    assert_eq!((&with["cell_order"]["intervals"], &with["cell_order"]["reorders_since_start_or_resume"]), (&json!([{"from_step": k, "every": 50}]), &json!(done)));
+    assert_eq!((&with["cell_order"]["intervals"], &with["cell_order"]["looks"]["count"]), (&json!([{"from_step": k, "every": 50}]), &json!((n - k).div_ceil(50))));
     let last = states(&d, "with").remove(0);
     assert_eq!(SavedState::open(&last).unwrap().header.step, n - 1);
     let back = part(&gpu, &off, &d, "back", None, Some(&last));
     assert_eq!((&back["cell_order"]["intervals"], &back["cell_order"]["reorders_since_start_or_resume"]), (&json!([{"from_step": k, "every": 50}, {"from_step": n - 1, "every": 0}]), &json!(0)));
+    assert!(back["cell_order"].get("looks").is_none(), "off: no look");
     for r in [&with, &back] { assert_eq!((&r["circulation"]["ledger"]["max_abs_residual"], &r["circulation"]["ledger"]["steps_checked"]), (&json!(0), &json!(n))); }
     std::fs::remove_dir_all(d).unwrap();
 }

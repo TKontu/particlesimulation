@@ -1,12 +1,12 @@
 # Particle state in cell order: rules of the check (M1-115, decision 0032)
 
-LLM-built (R26/A61 executor), not expert-reviewed. Written before any run; **nothing here has run on a GPU yet**. A later change needs a dated note at the end.
+LLM-built (R26/A61 and A68 executors), not expert-reviewed. Written before any run. The first version of the option was [rejected for speed alone](#second-version-sorted-only-where-the-order-is-lost-2026-12-20); **the present one has not been through this check yet**. A later change needs a dated note at the end.
 
 ## What it answers
 
-May the solver put the particles in cell order in memory every N steps (`--reorder-every N`)? Only if the answers stay the same within the tolerances of the small set, and long-mixed oil gets faster without a loss elsewhere. The option stays off by default whatever the answer is: a "kept" lets the planner decide about the default.
+May the solver look every N steps at the order of the particles in memory, and put them in cell order where it is lost (`--reorder-every N`)? Only if the answers stay the same within the tolerances of the small set, and long-mixed oil gets faster without a loss elsewhere. The option stays off by default whatever the answer is: a "kept" lets the planner decide about the default.
 
-`run_cell_order_check.sh` does everything in one `gq` lease on one RTX A2000. Both programs are built on the CPU before the card is leased.
+`run_cell_order_check.sh` does everything, in two `gq` leases one after the other: the GPU tests on an RTX A2000 that others may use too, because nothing in them is timed, and every timed run on an RTX A2000 alone. The word needs both. Both programs are built on the CPU before a card is leased.
 
 - **old**: the parent `95b726e`, the `main` last merged into this branch (until 2026-12-20: `1f8c9cb`, the revision this work started from). It has the finer stage marks of PR #276.
 - **new**: the head of this branch.
@@ -15,7 +15,7 @@ May the solver put the particles in cell order in memory every N steps (`--reord
 
 | run | program | what |
 | --- | --- | --- |
-| GPU tests | new | `cargo test --workspace --features gpu`; the five of `gpu_cell_order.rs` must be among those that passed |
+| GPU tests | new | `cargo test --workspace --features gpu`; the seven of `gpu_cell_order.rs` must be among those that passed |
 | `speed` | old, new, old, new | `run.py speed --reorder-every 1000`: `ring_2mm`, `splash_4mm`, `mixed_2mm`, `fresh_2mm`. The new program gets the option in the three scenes. The ring has no particle ids, so there it runs without |
 | `off/splash_4mm` | new, without the option | compared with the first old run of `speed/splash_4mm` |
 | `long/every_1000`, `every_200`, `every_5000` | new | mixed oil, 2000 steps from the saved 3.0 s state |
@@ -28,11 +28,11 @@ No limit and no tolerance is new or looser: they are those of `validation/metric
 
 | question | rule |
 | --- | --- |
-| **GPU tests** | none fails, and the five tests of the cell order ran |
+| **GPU tests** | none fails, and the seven tests of the cell order ran |
 | **option off: same results** | `ring_2mm` and `splash_4mm`: every field of the record and every CSV file are identical to the old program, apart from times, memory, paths and revision (`same_run` of `run.py`). One exception: figures with the force of the wall guard, [below](#sums-in-any-order) |
 | **option on: same answers** | `splash_4mm`: torque within 2 %, oil put back by the wall guard within 0.1 points. `mixed_2mm`: torque within 2 %. No figure of the quick subset fails new, or worse than before |
 | **no new failure** | no run of the new program stops or is refused where the old one ran to its end, and none of the long runs stops |
-| **the option was on** | the record of every new run in a scene names the interval 1000, and that of every old run names none |
+| **the option was on** | the record of every new run in a scene names the interval 1000 and its looks at the order, and that of every old run names none. `mixed_2mm`: both new runs moved their particles at the first look |
 | **gain** | `mixed_2mm`: new over old at least 1.05 in both pairs |
 | **no loss** | every case: mean of new over old at least 0.98 |
 
@@ -65,9 +65,10 @@ Figures that contain what the wall guard adds on the card count as equal if they
 
 ## Reported beside the word, without a rule
 
-- **Target of decision 0032:** 2.8 million particle-steps per second on mixed oil over 2000 steps, the time for the reorders included. The three long runs are set beside it.
+- **Looks:** for every new run in a scene how often it looked, how often it moved the particles, and the lowest measure it saw. Expected: `fresh_2mm` and `splash_4mm` never move.
+- **Target of decision 0032:** 2.8 million particle-steps per second on mixed oil over 2000 steps, the time for looks and moves included. The three long runs are set beside it.
 - **Interval:** speed of the three long runs. Each is one run, so a difference below 2 % means nothing. Another interval than 1000 needs a check of its own.
-- **Cost:** seconds per reorder from the stage `cell_order`, and the extra device memory from the records.
+- **Cost:** seconds per look, its move included, from the stage `cell_order`, and the extra device memory from the records.
 
 ## What to expect
 
@@ -102,6 +103,27 @@ The first attempt (head `5a6159c`) ended with "rejected" after its GPU tests, be
 - **Torque tolerance of `splash_4mm`: 5 % instead of 2 %.** Ten runs of one program that differ only in memory order gave it, by a rule fixed before those runs ([NOTES](../../M1-118/drift_draws/NOTES.md)).
 - The old program is the `main` that is merged here, so that both sides have the same case files and the same record fields.
 
+## Second version: sorted only where the order is lost (2026-12-20)
+
+Written by the executor of R26/A68 before any run of the new program.
+
+**First result, head `4317e9a`: rejected, for speed alone.** 289 GPU tests passed, the option off was identical to the old program, all answers lay inside the tolerances.
+
+| case | new over old | limit |
+| --- | ---: | ---: |
+| `mixed_2mm` | 2.900 | at least 1.05 |
+| `splash_4mm` | **0.968** | at least 0.98 |
+| `fresh_2mm` | **0.946** | at least 0.98 |
+
+- **Where the loss was:** in the pair loops, not in the move. `fresh_2mm`: `second_density_rate` +28 %, `shift` +5 %; `splash_4mm`: `shift` +8.5 %. All moves of a run together took under 1 ms.
+- **Likely reason, not proven:** oil still on its start lattice has a better order than cell order, because the k-th neighbours of particles side by side also lie side by side.
+- **What changed:** every N steps the solver now counts how many particles that follow each other in memory lie in the same cell or in two that touch. It moves them only if that share is below 0.95. Measure and threshold were fixed on the host from saved states: [CALIBRATION.md](CALIBRATION.md).
+- **No limit, tolerance or case changed.** The loss rule stays 0.98, the gain rule 1.05.
+- **One rule is new:** `mixed_2mm` must have moved its particles at its first look. Without it a program that never moves anything would pass "the option was on". A record without looks gives "cannot be told".
+- **The long runs say less than before.** Sorted oil keeps a share above 0.95 for roughly 9 000 steps (estimate), so in 2000 steps each of the three moves once, at its start, and they differ only in the number of looks. What the loss of order costs between two sorts is not measured here.
+- **Two leases instead of one:** the first check held a card alone for 96 minutes, 58 of them GPU tests. Those now run in a lease of 3 GB and 4 threads.
+- **The old program is still `95b726e`.** `main` has since changed records and one figure script, no program.
+
 ## Expected card time
 
-90 to 110 minutes, estimated: GPU tests 37 min (stage check of PR #276) and about 8 for the new ones (490 s measured, first attempt), `speed` 26.8 (estimates in `cases.json`), the off run 2.3, the long runs 15 to 29 at 2.4 to 1.2 million particle-steps per second.
+Estimates from the check of `4317e9a`: GPU tests 60 to 90 min on a part of a card, with 4 threads instead of all; timed runs about 40 min on a card alone.

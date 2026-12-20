@@ -5,6 +5,17 @@
 // What lies in slot from[r] goes to slot to[r]. Slots without a particle (removed != 0) and wall particles (slot >= n_fluid) are in neither
 // list, so nothing here reads or writes them: a parked position is computed from its slot number (pool.cu, park) and stays right.
 
+// How much of the order in memory is left: seen[0] += 1 for two slots in a row that both hold a particle, seen[1] += 1 if those lie in one cell or
+// in two that touch. keys: cell of every slot, cx + nx (cy + ny cz), from ps_cell_hash. Host oracle: order_seen in cell_order.rs.
+extern "C" __global__ void ps_order_seen(const unsigned int *keys, const unsigned int *removed, unsigned int n_fluid, unsigned int nx, unsigned int ny, unsigned int *seen) {
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i + 1 >= n_fluid || removed[i] != 0 || removed[i + 1] != 0) return;
+    unsigned int a = keys[i], b = keys[i + 1];
+    int dx = (int)(a % nx) - (int)(b % nx), dy = (int)(a / nx % ny) - (int)(b / nx % ny), dz = (int)(a / nx / ny) - (int)(b / nx / ny);
+    atomicAdd(&seen[0], 1u);
+    if (abs(dx) <= 1 && abs(dy) <= 1 && abs(dz) <= 1) atomicAdd(&seen[1], 1u);
+}
+
 #define RANK unsigned int r = blockIdx.x * blockDim.x + threadIdx.x; if (r >= n || r >= *live) return
 
 // New slot of every particle, by its old one; entries of other slots are not written.

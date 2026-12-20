@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Host tests of the cell-order check: the made-up state of the Rust test, the whole launcher with stand-ins for gq, cargo, card and program, and the word. LLM-built (R26/A61)."""
+"""Host tests of the cell-order check: the made-up state of the Rust test, the whole launcher with stand-ins for gq, cargo, card and program, and the word. LLM-built (R26/A61, A68)."""
 import contextlib, io, json, os, pathlib, re, shutil, subprocess, sys, unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 sys.path[:0] = [str(HERE), str(ROOT / "validation/metrics/small_set")]
 import check_cell_order as c  # noqa: E402
+import order_threshold  # noqa: E402
 import test_small_set as t  # noqa: E402
 
-TESTS = "".join(f"test {n} ... ok\n" for n in c.OWN_TESTS) + "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured\n"
+TESTS = "".join(f"test {n} ... ok\n" for n in c.OWN_TESTS) + f"test result: ok. {len(c.OWN_TESTS)} passed; 0 failed; 0 ignored; 0 measured\n"
 CARGO = f"""
 import os, pathlib, shutil
 open(os.environ["GQ_LOG"], "a").write(f"{{pathlib.Path.cwd().name}} {{os.environ.get('CUDA_VISIBLE_DEVICES', 'no card')}} cargo {{' '.join(sys.argv[1:])}}\\n")
@@ -33,7 +34,10 @@ code = t.program(a, cfg)
 if every:
     p = pathlib.Path(opt["--out"])
     r = json.loads(p.read_text())
-    r["scene"]["cell_order"] = dict(intervals=[dict(from_step=0, every=every)], reorders_since_start_or_resume=2, extra_device_bytes=1000)
+    moved = "mixed_2mm" in a[1]
+    row = dict(step=0, pairs=1000, near=414 if moved else 990, near_share=0.414 if moved else 0.99, moved=moved)
+    r["scene"]["cell_order"] = dict(intervals=[dict(from_step=0, every=every)], reorders_since_start_or_resume=int(moved), extra_device_bytes=1000,
+                                    looks=dict(count=2, lowest_near_share=row["near_share"], rows=[row, row | dict(step=every, near=990, near_share=0.99, moved=False)]))
     p.write_text(json.dumps(r))
 sys.exit(code)
 """
@@ -44,6 +48,18 @@ class State(unittest.TestCase):
         """cell_order.rs compares with small_state.json; that file is what reorder_state.py makes of the state today."""
         said = subprocess.run([sys.executable, str(HERE / "small_state.py")], check=True, capture_output=True, text=True).stdout
         self.assertEqual(json.loads(said), json.loads((HERE / "small_state.json").read_text()))
+
+
+    def test_the_threshold_is_the_one_of_the_calibration(self):
+        """IN_ORDER_FROM in cell_order.rs, and what the states and frames say about it: good order above it, lost order far below."""
+        q = json.loads((HERE / "order_threshold.json").read_text())
+        n, d = order_threshold.threshold()
+        self.assertEqual(q["moved_below"], n / d)
+        share = {x["state"]: x["near_share"] for x in q["states"]}
+        self.assertTrue(all(v >= n / d for k, v in share.items() if k.startswith(("fresh_2mm", "splash_4mm", "mixed_2mm"))))
+        self.assertTrue(all(v < 0.5 for k, v in share.items() if k.startswith("base_")))
+        self.assertTrue(all(x["near_share_in_cell_order"] >= n / d for x in q["states"]))
+        self.assertTrue(all(v >= n / d for k, v in q["sorting_begins_to_pay"].items() if k != "basis"))
 
 
 class Check(unittest.TestCase):
@@ -85,11 +101,13 @@ class Check(unittest.TestCase):
         r = self.first
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("every 1000 steps: kept", r.stdout)
+        self.assertIn("| `mixed_2mm B1` | 2 | 1 | 0.4140 |", r.stdout)
         q = json.loads((self.done / "result.json").read_text())
         self.assertEqual((q["word"], q["parity_exact"], q["rules_broken"] + q["cannot_be_told"]), ("kept", {"ring_2mm": "identical", "splash_4mm": "identical"}, []))
         self.assertEqual({k: (round(v["psps"] / 1e6, 3), round(v["over_target"], 2), v["reorders"], v["extra_device_bytes"]) for k, v in q["long"].items()},
-                         {"1000": (3.0, 1.07, 2, 1000), "200": (2.5, 0.89, 2, 1000), "5000": (2.0, 0.71, 2, 1000)})
-        self.assertEqual([x.split(" -n ")[0] for x in self.log if x.startswith("run ")], ["run -c cpu:8 -e 20m", "run -c gpu.a2000 -e 120m"])
+                         {"1000": (3.0, 1.07, 1, 1000), "200": (2.5, 0.89, 1, 1000), "5000": (2.0, 0.71, 1, 1000)})
+        self.assertEqual({k: (v["looks"], v["moves"]) for k, v in q["order"].items()}, {f"{n} {b}": (2, int(n == "mixed_2mm")) for n in ("splash_4mm", "mixed_2mm", "fresh_2mm") for b in ("B1", "B2")})
+        self.assertEqual([x.split(" -n ")[0] for x in self.log if x.startswith("run ")], ["run -c cpu:4 -e 12m", "run -c gpu.a2000:3GB -c cpu:4 -e 90m", "run -c gpu.a2000 -c cpu:2 -e 50m"])
         self.assertEqual([x for x in self.log if " cargo " in x], ["parent no card cargo build --release --locked", "head no card cargo build --release --locked",
                          "head no card cargo test --workspace --features gpu --locked --no-run", "head 2 cargo test --workspace --features gpu --locked --no-fail-fast"])
         self.assertEqual(self.call(self.done).returncode, 2)                                  # never over an earlier result
@@ -98,7 +116,7 @@ class Check(unittest.TestCase):
         out = self.c.tmp / "dry"
         before = sorted(self.c.tmp.rglob("*"))
         r = self.call("--dry-run", out)
-        self.assertEqual((r.returncode, r.stdout.count("record.json"), r.stdout.count("-c gpu.a2000")), (0, 16 + 4, 1), r.stdout + r.stderr)
+        self.assertEqual((r.returncode, r.stdout.count("record.json"), r.stdout.count("-c gpu.a2000:3GB "), r.stdout.count("-c gpu.a2000 ")), (0, 16 + 4, 1, 1), r.stdout + r.stderr)
         self.assertEqual(sorted(self.c.tmp.rglob("*")), before)
         self.assertEqual(self.call("--wrong").returncode, 2)
 
@@ -163,6 +181,11 @@ class Check(unittest.TestCase):
         self.is_(1, "tolerances of the small set: outside", *[(f"speed/mixed_2mm/{q}", ("scene", "body_loads", "bodies", 0, "series"), more) for q in ("B1", "B2")])
         self.is_(1, "ran with the interval 200, not 1000", ("speed/mixed_2mm/B1", ("scene", "cell_order", "intervals"), [{"from_step": 0, "every": 200}]))
         self.is_(1, "splash_4mm without the option against the old program: different", ("off/splash_4mm", ("scene", "extra"), 1))
+        looks = ("scene", "cell_order", "looks")
+        self.is_(1, "mixed_2mm B2 did not move its particles at the first look", ("speed/mixed_2mm/B2", (*looks, "rows", 0, "moved"), False))
+        self.is_(3, "mixed_2mm B1: the record names no look", ("speed/mixed_2mm/B1", looks, None))
+        self.is_(3, "fresh_2mm B1: the record names no look", ("speed/fresh_2mm/B1", looks, None))
+        self.is_(0, "", ("speed/splash_4mm/B1", (*looks, "rows", 0, "moved"), True))             # reported, not judged: its speed is
         guard = ("scene", "wall_map_guard", "totals", 1, "impulse_n_s")                      # added in any order on the card: equal within 1e-12
         self.is_(0, "", ("off/splash_4mm", guard, lambda v: [x * (1 + 9e-13) for x in v]))
         self.is_(1, "splash_4mm without the option against the old program: different", ("off/splash_4mm", guard, lambda v: [x * (1 + 1.1e-12) for x in v]))

@@ -969,8 +969,9 @@ pub fn run_timed(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: 
     if !intervals.is_empty() {
         let c = solver.cell_order.as_ref();
         result["cell_order"] = json!({
-            "definition": "particles moved in memory into the order of the grid cells (M1-115): in the first step after a start or a resume, then `every` steps after the last time; every 0: off from that step on",
+            "definition": "particles moved in memory into the order of the grid cells where their order is lost (M1-115): looked at in the first step after a start or a resume, then `every` steps after the last look; every 0: off from that step on",
             "intervals": intervals, "reorders_since_start_or_resume": c.map_or(0, |c| c.done), "extra_device_bytes": c.map_or(0, |c| c.extra_bytes())});
+        if let Some(c) = c { result["cell_order"]["looks"] = c.looks.report(); }
     }
     if let Some(s) = &saver { result["saved_states"] = s.report(d.dt_s, nf as u64); }
     if !resumes.is_empty() { result["resumes"] = json!(resumes); }

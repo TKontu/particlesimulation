@@ -263,8 +263,8 @@ pub struct WcsphParams {
     /// been run with it and a recorded scheme decision (M1-032) settles particle regularisation.
     #[serde(skip_serializing_if = "DensityFollowsShift::is_none")]
     pub density_follows_shift: DensityFollowsShift,
-    /// Put the particle state in cell order in memory every this many steps (M1-115, decision 0032), see [`crate::cell_order`]; 0 = off. The first step after a
-    /// start or a resume does it, and the count begins there. A particle keeps its id and its values, so only the order of sums changes: rounding,
+    /// Look every this many steps how far the order of the particles in memory is lost, and put them in cell order if it is (M1-115, decision 0032), see
+    /// [`crate::cell_order`]; 0 = off. The first step after a start or a resume does it, and the count begins there. A particle keeps its id and its values, so only the order of sums changes: rounding,
     /// not physics. Only for cases with a particle pool. Not part of the case a saved state belongs to: a run may go on with another interval. Absent
     /// (0, default) keeps every earlier case unchanged. Production callers: [`Solver::step`], [`Solver::attach_pool`]. Remove the option, or make one
     /// interval the only one, when the check in validation/runs/M1-115/cell_order has said kept or rejected.
@@ -1678,8 +1678,8 @@ impl Solver {
         self.force_guard = false;
         let reset = density_reset_due(self.prm.density_reset_interval_steps, self.steps_done);
         cell_order::check(self.prm.reorder_every, self.cell_order.is_some())?;
-        let reorder = cell_order::reorder_due(self.prm.reorder_every, self.cell_order.as_ref().and_then(|c| c.last), self.steps_done);
-        self.timers.begin(&s, guard, reset || reorder)?;
+        let look = cell_order::look_due(self.prm.reorder_every, self.cell_order.as_ref().and_then(|c| c.last), self.steps_done);
+        self.timers.begin(&s, guard, reset || look)?;
         for (bi, b) in self.bodies.iter().enumerate() {
             let (k0, k1) = self.body_spans[bi];
             if k1 <= k0 { continue; }
@@ -1714,8 +1714,9 @@ impl Solver {
         self.search.wall_lists = if wall_kernels { WallLists::FluidOnly(n) } else { WallLists::Skip(n) };
         self.search.build_time_s = self.time_s;
         self.search.sort_timed(gpu, &self.particles, Some(&mut self.timers))?;
-        if reorder {
-            self.launch_cell_order(gpu)?;
+        if look {
+            let lost = self.cell_order.as_mut().map_or(Ok(false), |c| c.look(gpu, &self.search, n, &self.removed, self.steps_done))?;
+            if lost { self.launch_cell_order(gpu)?; }
             self.timers.mark(&s, Stage::CellOrder)?;
         }
         self.search.list_timed(gpu, &self.particles, Some(&mut self.timers))?;
@@ -1852,7 +1853,6 @@ impl Solver {
     /// ranges the accelerations and the density rate hold values of the step before, which nothing reads.
     fn launch_cell_order(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
         let (Some(order), Some(pool)) = (self.cell_order.as_mut(), self.pool.as_mut()) else { return Ok(()) };
-        order.last = Some(self.steps_done);
         let p = &mut self.particles;
         order.run(gpu, &mut self.search, p.count, self.n_fluid, &self.removed, cell_order::Moved {
             fluid: [&mut p.x, &mut p.y, &mut p.z, &mut self.vx, &mut self.vy, &mut self.vz, &mut self.rho], ids: &mut pool.ids,

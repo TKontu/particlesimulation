@@ -119,7 +119,7 @@ pub struct NeighbourSearch {
     pub period_z: f64,
     pub(crate) dims: [u32; 3],
     end_bit: i32,
-    /// Hash output, used up by the sort; then free until the next build (scratch of `cell_order::CellOrder::run`).
+    /// Hash output, which the sort leaves as it is (read by `cell_order::CellOrder::look`); then free until the next build (scratch of `CellOrder::run`).
     pub(crate) keys: CudaSlice<u32>,
     pub(crate) vals: CudaSlice<u32>,
     sorted_keys: CudaSlice<u32>,

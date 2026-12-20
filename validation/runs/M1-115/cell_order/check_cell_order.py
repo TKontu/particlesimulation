@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The runs of the cell-order check that run.py speed does not make, and the word by RULES.md. LLM-built (R26/A61), not expert-reviewed.
+"""The runs of the cell-order check that run.py speed does not make, and the word by RULES.md. LLM-built (R26/A61, A68), not expert-reviewed.
 
   check_cell_order.py runs OUT [--dry-run]     inside the lease, after run.py speed wrote OUT/speed: the splash without the option, mixed oil over 2000 steps
   check_cell_order.py judge OUT                no card: writes OUT/result.json and OUT/table.md. Exit 0 kept, 1 rejected, 3 cannot be told
@@ -17,7 +17,8 @@ LONG_STEPS, LONG_END = 2000, 3.013626                                           
 TARGET = 2.8e6                                                                               # decision 0032, mixed oil
 GAIN_CASE = "mixed_2mm"
 OWN_TESTS = ("gpu_one_reorder_moves_every_particle_whole", "gpu_the_step_with_the_reorder_is_the_step_without_it", "gpu_a_run_with_reorders_keeps_its_books",
-             "gpu_a_run_goes_on_with_and_without_the_cell_order", "gpu_it_is_refused_beside_a_collector_and_without_a_pool")
+             "gpu_a_run_goes_on_with_and_without_the_cell_order", "gpu_it_is_refused_beside_a_collector_and_without_a_pool",
+             "gpu_good_order_is_left_alone_and_lost_order_is_moved", "gpu_a_run_that_never_moves_is_the_run_without_the_option")
 
 
 def long_set(s):
@@ -50,6 +51,13 @@ def intervals(leg):
     """The interval in force at the end of a run; 0 if it was off all the time."""
     c = leg["record"]["scene"].get("cell_order")
     return c["intervals"][-1]["every"] if c else 0
+
+
+def order(leg):
+    """What a run saw of its order in memory and did about it; None if its record does not say."""
+    c = leg["record"]["scene"].get("cell_order") or {}
+    q = c.get("looks")
+    return q and {"looks": q["count"], "moves": c["reorders_since_start_or_resume"], "lowest_near_share": q["lowest_near_share"], "first": q["rows"][0] if q["rows"] else None}
 
 
 def exact(diff, own):
@@ -86,7 +94,7 @@ def judge(out):
     else:
         rule(True if r.get("new_options") == ["--reorder-every", str(EVERY)] else None, f"the speed runs were made with {r.get('new_options')}")
         rule({"inside": True, "outside": False}.get(r["parity_within_tolerance"]), f"answers against the tolerances of the small set: {r['parity_within_tolerance']}")
-        result["speed"], result["parity_exact"], result["parity_differences"] = {}, {}, {}
+        result["speed"], result["order"], result["parity_exact"], result["parity_differences"] = {}, {}, {}, {}
         for c in r["cases"]:
             n = c["case"]
             bad = {q: c["legs"][q] for q in ("B1", "B2") if c["legs"][q]["status"] in ("stopped", "refused")}
@@ -102,8 +110,14 @@ def judge(out):
                     rule(min(p["ratio"] for p in c["pairs"]) >= s["speed_rule"]["gain_on_one_case"], f"{n} gained too little: {', '.join(f'''{p['ratio']:.3f}''' for p in c['pairs'])}")
             for q, leg in c["legs"].items():
                 if leg["status"] == "done" and s["cases"][n]["block"] == "scene":
-                    got, want = intervals(run.read_leg(s, n, out / "speed" / n / q)), EVERY if q[0] == "B" else 0
+                    ran = run.read_leg(s, n, out / "speed" / n / q)
+                    got, want = intervals(ran), EVERY if q[0] == "B" else 0
                     rule(got == want, f"{n} {q} ran with the interval {got}, not {want}")
+                    if q[0] == "B":
+                        result["order"][f"{n} {q}"] = o = order(ran)
+                        rule(True if o and o["first"] else None, f"{n} {q}: the record names no look at the order in memory")
+                        if n == GAIN_CASE and o and o["first"]:
+                            rule(o["first"]["moved"] is True, f"{n} {q} did not move its particles at the first look")
         for n in s["parity"]["exact"]:
             c = next(c for c in r["cases"] if c["case"] == n)
             same = c.get("same")
@@ -127,23 +141,25 @@ def judge(out):
         leg = run.read_leg(q, GAIN_CASE, out / f"long/every_{every}")
         rule({"done": True, "missing": None}.get(leg["status"], False), f"2000 steps of mixed oil with {every}: {leg['status']}: {leg['why']}")
         why, v = run.speed_problem(q, leg), leg.get("speed")
-        order = (v or {}).get("stages", {}).get("cell_order")
+        stage = (v or {}).get("stages", {}).get("cell_order")
         block = leg["record"]["scene"].get("cell_order", {}) if v else {}
-        n = block.get("reorders_since_start_or_resume")
-        result["long"][str(every)] = p = {"psps": None if why else v["psps"], "over_target": None if why else v["psps"] / TARGET, "why_not": why, "reorders": n,
-                                          "seconds_per_reorder": order["seconds"] / n if order and order["seconds"] is not None and n else None, "extra_device_bytes": block.get("extra_device_bytes"),
+        n, looks = block.get("reorders_since_start_or_resume"), (block.get("looks") or {}).get("count")
+        result["long"][str(every)] = p = {"psps": None if why else v["psps"], "over_target": None if why else v["psps"] / TARGET, "why_not": why, "looks": looks, "reorders": n,
+                                          "seconds_per_look": stage["seconds"] / looks if stage and stage["seconds"] is not None and looks else None, "extra_device_bytes": block.get("extra_device_bytes"),
                                           "peak_memory_mib": (v or {}).get("peak_memory_mib"), "clock_mhz": (leg.get("clock") or {}).get("mhz")}
-        rows.append([every, run.million(p["psps"]), "-" if why else f"{p['over_target']:.2f}", run.show(n), run.show(p["seconds_per_reorder"]), run.show(p["extra_device_bytes"]), run.show(p["clock_mhz"]), why or "yes"])
+        rows.append([every, run.million(p["psps"]), "-" if why else f"{p['over_target']:.2f}", run.show(looks), run.show(n), run.show(p["seconds_per_look"]), run.show(p["extra_device_bytes"]), run.show(p["clock_mhz"]), why or "yes"])
 
     word, code = ("rejected", 1) if broken else ("cannot be told", 3) if open_ else ("kept", 0)
     result |= {"word": word, "rules_broken": broken, "cannot_be_told": open_, "target_psps": TARGET}
     ratios = [[f"`{n}`", run.million((c["psps"] or {}).get("A")), run.million((c["psps"] or {}).get("B")), " / ".join(f"{p:.3f}" for p in c["pairs"]) or "-"] for n, c in result.get("speed", {}).items()]
-    text = "\n".join([f"# Particles in cell order every {EVERY} steps: {word}\n\n{run.NOTE}. Rules: validation/runs/M1-115/cell_order/RULES.md.\n",
+    looks = [[f"`{n}`", o["looks"], o["moves"], f"{o['lowest_near_share']:.4f}"] for n, o in result.get("order", {}).items() if o and o["first"]]
+    text = "\n".join([f"# Particles in cell order where their order is lost, looked at every {EVERY} steps: {word}\n\n{run.NOTE}. Rules: validation/runs/M1-115/cell_order/RULES.md.\n",
                       *[f"- broken: {w}" for w in broken], *[f"- cannot be told: {w}" for w in open_], "\n## Old (A) and new (B)\n",
                       run.table(["case", "A, million", "B, million", "B1/A1 / B2/A2"], ratios), "Million fluid-particle-steps per second. Every figure and tolerance: speed/table.md.\n",
                       f"Without the option against the old program: {', '.join(f'`{k}` {v}' for k, v in result.get('parity_exact', {}).items()) or 'not known'}.\n", run.any_order_text(s),
-                      f"## Mixed oil over {LONG_STEPS} steps, the reorders included\n",
-                      run.table(["every", "million", "of the target 2.8", "reorders", "seconds per reorder", "extra device memory [bytes]", "mean clock [MHz]", "time usable"], rows),
+                      "## Looks at the order in memory\n", run.table(["run", "looks", "moves", "lowest share in order"], looks),
+                      f"## Mixed oil over {LONG_STEPS} steps, looks and moves included\n",
+                      run.table(["every", "million", "of the target 2.8", "looks", "moves", "seconds per look, with its move", "extra device memory [bytes]", "mean clock [MHz]", "time usable"], rows),
                       "One run each: a difference below 2 % means nothing.\n"])
     (out / "result.json").write_text(json.dumps(result, indent=1) + "\n")
     (out / "table.md").write_text(text)

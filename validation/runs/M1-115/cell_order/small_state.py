@@ -9,6 +9,7 @@ import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "order_test"))
 import reorder_state as r
+from order_threshold import seen
 
 N, DIMS = 40, [3, 2, 2]
 
@@ -39,16 +40,16 @@ def as_lists(s):
 def fixture():
     s = state()
     s.uses = lambda: s.host[0][2:].view("<f8").astype(int)
-    before = as_lists(s)
+    before, near = as_lists(s), seen(s)
     src = r.order(s)
     r.apply(s, src)
-    return {"grid_dims": DIMS, "free_slots": s.top, "taken_from": src.tolist(), "before": before, "after": as_lists(s)}
+    return {"grid_dims": DIMS, "free_slots": s.top, "taken_from": src.tolist(), "order_seen": {"before": near, "after": seen(s)}, "before": before, "after": as_lists(s)}
 
 
 def text():
     f = fixture()
     row = lambda d: ",\n  ".join(f"{json.dumps(k)}: {json.dumps(v)}" for k, v in d.items())
-    return "{" + f'"grid_dims": {f["grid_dims"]}, "free_slots": {f["free_slots"]},\n "taken_from": {f["taken_from"]},\n "before": {{\n  {row(f["before"])}}},\n "after": {{\n  {row(f["after"])}}}' + "}\n"
+    return "{" + f'"grid_dims": {f["grid_dims"]}, "free_slots": {f["free_slots"]},\n "taken_from": {f["taken_from"]},\n "order_seen": {json.dumps(f["order_seen"])},\n "before": {{\n  {row(f["before"])}}},\n "after": {{\n  {row(f["after"])}}}' + "}\n"
 
 
 if __name__ == "__main__":
