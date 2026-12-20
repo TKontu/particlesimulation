@@ -1,0 +1,171 @@
+{
+ "note": "LLM-built, not expert-reviewed",
+ "mode": "film sound speed",
+ "revision": "3dba429f6cc1100000b8e2174f4cccb185549ebc",
+ "sha256": {
+  "program": "25cca6b31be96ae002d5ec8b7cea8e0c31de97fea9b697b13762ba4f055acb44",
+  "cases/sound_05_080.json": "2b064cc8f7929511950f0628fde380d7c2b4ffb31b2b1572ef11583c5f67ef62",
+  "cases/sound_20_080.json": "67f61aaf235a9607650204a4e7e99b44b5cd70858f710dcfd1d357442f208a93",
+  "cases/sound_05_079.json": "8f6a81c98b597f2dd35249523c20e77d30c0e1ca1aceda2fdd3f88b7ddeb13d1",
+  "cases/sound_20_079.json": "cd46f4052419d09b5badacf2559f6654c548b2c5fdb0492ce9cb5d20a1b7757f",
+  "cases/sound_05_081.json": "24db55716163bfc67c365cd41859ae07d878118dbc33bfbf83a23ad25af14285",
+  "cases/sound_20_081.json": "4ef9625477dee7640917b9907fdc87f9b39dfcff76cdba828838781450cb1ff5"
+ },
+ "answer": {
+  "word": "for the evening-out",
+  "why": [],
+  "ratios": {
+   "0.8": [
+    1.5651861176047477,
+    1.5651861176047477
+   ],
+   "0.79": [
+    1.6414225170444077,
+    1.6414225170444077
+   ],
+   "0.81": [
+    1.5931968066643527,
+    1.5931968066643527
+   ]
+  }
+ },
+ "first_oil_at_10_m_s": {
+  "0.8": 0.30891,
+  "0.79": 0.30297,
+  "0.81": 0.32376
+ },
+ "runs": {
+  "sound_05_080": {
+   "thrown_off": 410,
+   "first_thrown_off_s": 0.2441176470588235,
+   "particles": 12294,
+   "end_s": 0.3492647058823529,
+   "stopped_by_the_program": "step 4750, t = 0.3493 s: max |u| = 1.507082468610367 m/s exceeds 0.3 c0 = 1.5 m/s at step 4750; first exceeding particle 6063 at step 4741: sound speed assumption broken",
+   "lost": 312,
+   "torque_per_length_n": [
+    0.0748160854577456,
+    0.03996270339576587
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "dt_s": 7.352941176470588e-05,
+   "share": 0.03326826094029608,
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "8fbdb84c1a4e105f6278e47fbd54122da5f535bb9f86d3da7772ad331345ef1d",
+    "run.log": "4263cc3120853df2a8f80807ed314b09a61063644fbb88abaae2cad1e4708558"
+   }
+  },
+  "sound_20_080": {
+   "thrown_off": 399,
+   "first_thrown_off_s": 0.382089552238806,
+   "particles": 12294,
+   "end_s": 0.6,
+   "stopped_by_the_program": null,
+   "lost": 347,
+   "torque_per_length_n": [
+    0.05194234443975762,
+    0.03614418393091786
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "dt_s": 1.8656716417910448e-05,
+   "share": 0.032454856027330406,
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "5f56e25e70818c5a6812a1647dc1c7598b7472271698ec3478101c0a82efdc34",
+    "run.log": "c92efe5d43bdead5bacfd31fdcec63d72ce9a4ec4e4a1dbd772ca5127fec141f"
+   }
+  },
+  "sound_05_079": {
+   "thrown_off": 394,
+   "first_thrown_off_s": 0.23823529411764705,
+   "particles": 12130,
+   "end_s": 0.3441176470588235,
+   "stopped_by_the_program": "step 4680, t = 0.3441 s: max |u| = 1.5080318355856435 m/s exceeds 0.3 c0 = 1.5 m/s at step 4680; first exceeding particle 2348 at step 4669: sound speed assumption broken",
+   "lost": 294,
+   "torque_per_length_n": [
+    0.07192194049518269,
+    0.03792505165348001
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "dt_s": 7.352941176470588e-05,
+   "share": 0.0314921681780709,
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "aaed903a8d6a0e54949525ff45934dd1b6ecb61a014e0b3df75c3feb4badad17",
+    "run.log": "bd8926d87a14c896b566db92190f9942063c5c3eb008d3e5a60dbf846f95d1fa"
+   }
+  },
+  "sound_20_079": {
+   "thrown_off": 377,
+   "first_thrown_off_s": 0.39104477611940297,
+   "particles": 12130,
+   "end_s": 0.6,
+   "stopped_by_the_program": null,
+   "lost": 335,
+   "torque_per_length_n": [
+    0.04967165259829336,
+    0.032577602809711
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "dt_s": 1.8656716417910448e-05,
+   "share": 0.031079967023907668,
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "37374b7599eb2b8c0488d4788a487e74e5c99acfbbceffdab83769380ac8584d",
+    "run.log": "356a08d325d6cb11b07246d7b6a0fb81f866bd9097f8a21df0f3ffc156632e45"
+   }
+  },
+  "sound_05_081": {
+   "thrown_off": 419,
+   "first_thrown_off_s": 0.2529411764705882,
+   "particles": 12460,
+   "end_s": 0.35882352941176465,
+   "stopped_by_the_program": "step 4880, t = 0.3588 s: max |u| = 1.5040002251208842 m/s exceeds 0.3 c0 = 1.5 m/s at step 4880; first exceeding particle 12368 at step 4875: sound speed assumption broken",
+   "lost": 345,
+   "torque_per_length_n": [
+    0.07786010093180773,
+    0.04208891012687962
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "dt_s": 7.352941176470588e-05,
+   "share": 0.033547351524879615,
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "a2edcc2eb902d0cb831524bfe0b0b6d61c852eae509d9420046e7a55138ebacc",
+    "run.log": "1a8ca7afd5852107543bbd04758f35f8d42e69515063561da6982f9d54411e14"
+   }
+  },
+  "sound_20_081": {
+   "thrown_off": 378,
+   "first_thrown_off_s": 0.40298507462686567,
+   "particles": 12460,
+   "end_s": 0.6,
+   "stopped_by_the_program": null,
+   "lost": 347,
+   "torque_per_length_n": [
+    0.054372038311329446,
+    0.03799714702599353
+   ],
+   "guard_uses": 0,
+   "status": "done",
+   "why": "",
+   "dt_s": 1.8656716417910448e-05,
+   "share": 0.030337078651685393,
+   "sha256": {
+    "end.txt": "0c6868c2c44f053619cef1cc383e1d530743b574ca192ace9168a9ccf46a86e3",
+    "record.json": "ecd5a9c54a60ce612c8af71719e3cff2a414f22074b54f5e6361d26f4a3d3261",
+    "run.log": "8b169bab37df1622b8117d46e343c11b9b3aed771871e2559fdf121bec472b2a"
+   }
+  }
+ }
+}
