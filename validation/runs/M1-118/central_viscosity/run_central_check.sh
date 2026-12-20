@@ -48,7 +48,7 @@ build() {
 card() {  # a failed test or a stopped run is an answer, so nothing here ends the rest
   try "$OUT/runs.log" timeout -k 60 45m python3 "$CHECK" runs "$OUT"; local rc=$?
   [ $rc -ne 7 ] || exit 7
-  try "$OUT/gpu_tests.log" timeout -k 30 60m env -C "$TREE" cargo test --workspace --features gpu --locked --no-fail-fast; rc=$?
+  try "$OUT/gpu_tests.log" python3 "$CHECK" watch "$OUT/gpu_tests_card" timeout -k 30 60m env -C "$TREE" cargo test --workspace --features gpu --locked --no-fail-fast; rc=$?
   [ $DRY = 1 ] || echo $rc > "$OUT/gpu_tests.exit"
 }
 

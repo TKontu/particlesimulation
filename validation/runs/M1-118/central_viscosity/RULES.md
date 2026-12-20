@@ -46,33 +46,50 @@ Calculated by the desk study, not seen in a run. The margins are its own; that o
 - `couette_050`: torque error at most 3 %, profile error at most 3 % of the wall speed ([cases.json](../../../metrics/small_set/cases.json), unchanged).
 - `splash_4mm`: every limit of the case, unchanged.
 - `couette_100` has no limit, only its prediction.
+- A missed limit rejects. A missed prediction alone does not: it leaves the question open (see Changes).
 
 ## The words
 
 **Rejected**, if one of these is seen. A missing run does not take it back.
 
-1. `couette_050` misses a limit or one of its three predictions. Inside the limit but off the prediction counts too: then the desk study is wrong.
+1. `couette_050` misses one of its two limits.
 2. The program stops `couette_050` or `couette_100` itself (a speed too high or not finite).
 3. A check of `splash_4mm` passes without the form and fails with it, or the program stops only the run with the form.
-4. A GPU test fails.
+4. A GPU test fails, and the tests had the card for themselves.
 
 **Kept**, if nothing above is seen and all of this holds:
 
 1. `couette_050` meets both limits and its three predictions.
 2. `couette_100` meets its prediction.
 3. Both splash runs went to their end, and no check that passes without the form fails with it.
-4. Every GPU test passed, and the tests of this change ran: `gpu_rates_and_loads_are_those_of_the_host` (kernel against host, corners included) and the four of `gpu_wall_reach.rs`.
+4. Every GPU test passed with nothing else on the card, and the tests of this change ran: `gpu_rates_and_loads_are_those_of_the_host` (kernel against host, corners included) and the four of `gpu_wall_reach.rs`.
 
-**Cannot be told**, in every other case: a run is missing, refused, cut off or shared the card; another revision or another case; `couette_100` misses its prediction while `couette_050` meets all of its own.
+**Cannot be told**, in every other case:
+
+- A run is missing, refused, cut off or shared the card, or was made by another revision or from another case.
+- `couette_050` lies inside both limits but misses a prediction (torque, inner against outer, profile). The reason is named.
+- `couette_100` misses its prediction.
+- The GPU tests shared the card, or that is not known. A failed test then counts as open too, not as a rejection.
 
 **What the words do**
 
 - **Kept:** the option stays in the program, still off by default. The next step is the rest of the small set with it (`film_thin`, `ring_2mm`, `two_rollers`, `tank_h40`). Only that can make it part of the scheme.
 - **Rejected:** the option and its kernels are taken out, or the named fault is repaired and the check is run again as a new series.
-- **Cannot be told:** the missing part is run again.
+- **Cannot be told:** a missing part is run again. A missed prediction is explained first; the planner then decides.
+
+Who is on the card is logged every five seconds, in the runs and in the GPU tests.
 
 ## What this check cannot show
 
 - **That the form is exact.** At 0.25 mm the desk study expects 2.5 % too little torque.
 - **Edges and corners.** The ring has none. The GPU tests compare kernel and host there, not with an exact flow.
 - **Other flows.** One ring, one Reynolds number, one short splash.
+
+## Changes
+
+**2026-12-20, after a review (planner's decision), before any run on a card.** No limit and no margin was changed.
+
+- **A missed prediction no longer rejects.** Before, `couette_050` inside both limits but off a prediction gave "rejected". Now it gives "cannot be told". The desk study itself calculates +0.83 % torque error and 1.53 % profile error for particles that are moved and
+  evened out ([NOTES](../shear_torque/NOTES.md), section 3, central form). The scheme shifts particles. A result between the arrangements of the desk study must not throw the form out.
+- This replaces the sentence of shear_torque/NOTES.md, section 5, that drops the form when run 1 misses its prediction.
+- **The GPU tests log who is on the card,** as the runs do. On a shared card, or if that is not known, they cannot reject or keep the form.

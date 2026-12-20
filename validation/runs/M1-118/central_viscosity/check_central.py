@@ -3,11 +3,12 @@
 
   check_central.py prepare PROGRAM OUT        no card: the four case files to OUT/cases, each read by the program
   check_central.py runs OUT [--dry-run]       in a gq lease on GPU 2 or 4: the four runs, one after the other
+  check_central.py watch DIR COMMAND...       in that lease: the GPU tests, with a log of who is on the card in DIR; the exit code is that of COMMAND
   check_central.py judge OUT                  no card: OUT/result.json and OUT/table.md
 run_central_check.sh calls them in turn.
 
 Exit: 0 kept, 1 rejected, 3 cannot be told; 2 wrong call, 4 wrong program or case, 7 no lease or wrong card."""
-import copy, json, math, os, pathlib, re, subprocess, sys
+import contextlib, copy, json, math, os, pathlib, re, signal, subprocess, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
@@ -96,7 +97,62 @@ def legs(out, dry):
     return 0
 
 
+def children(pid):
+    """The processes a process has started and that still run."""
+    out = set()
+    with contextlib.suppress(OSError):                                                       # it has just ended
+        for t in pathlib.Path(f"/proc/{pid}/task").iterdir():
+            with contextlib.suppress(OSError):
+                out |= {int(p) for p in (t / "children").read_text().split()}
+    return out
+
+
+def watch(d, command):
+    """Run the GPU tests and log who is on the card, every five seconds as for the runs. The tests are many programs one after the other, so their own
+    processes are noted too, ten times a second: whoever else is in the log shared the card."""
+    card = os.environ.get("CUDA_VISIBLE_DEVICES", "")
+    need(card.isdigit(), 7, f"CUDA_VISIBLE_DEVICES is '{card}': exactly one card")
+    d.mkdir()
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))                                  # the finally below ends what was started
+    own, started, ran = set(), [], False
+    with open(d / "apps.csv", "w") as f:
+        try:
+            started.append(subprocess.Popen(run.loggers(card, d)[1][0], stdout=f, stderr=subprocess.DEVNULL))
+            started.append(main := subprocess.Popen(command))
+            while main.poll() is None:
+                new = {main.pid}
+                while new:
+                    own |= new
+                    new = set().union(*map(children, new)) - new
+                with contextlib.suppress(subprocess.TimeoutExpired):
+                    main.wait(0.1)
+            ran = started[0].poll() is None
+        finally:
+            for p in reversed(started):
+                if p.poll() is None:
+                    p.terminate()
+                    try:
+                        p.wait(40)                                                           # timeout(1) in the command gives the tests 30 s
+                    except subprocess.TimeoutExpired:
+                        p.kill()
+                        p.wait()
+    (d / "own.json").write_text(json.dumps({"logger_ran": ran, "pids": sorted(own)}) + "\n")
+    return main.returncode if main.returncode >= 0 else 128 - main.returncode
+
+
 # ---- reading
+
+def alone(d):
+    """Whether the GPU tests had the card for themselves; None if that is not known."""
+    try:
+        own, text = json.loads((d / "own.json").read_text()), (d / "apps.csv").read_text()
+    except (OSError, ValueError):
+        return None
+    seen = {x.split(",")[-1].strip() for x in text.splitlines() if "," in x}
+    if seen - {str(p) for p in own["pids"]}:
+        return False
+    return True if seen and own["logger_ran"] else None
+
 
 def near(value, prediction):
     return value is not None and math.isfinite(value) and abs(value - prediction[0]) <= prediction[1]
@@ -152,7 +208,7 @@ def answer(rows, tests):
     if ring["counts"]:
         bad += [f"couette_050 misses a limit: {k} = {v['value']:.2f}" for k, v in ring["checks"].items() if v["word"].startswith("fails")]
         open_ += [f"couette_050 {k}: {v['why']}" for k, v in ring["checks"].items() if v["word"] == "cannot be told"]
-        bad += [f"couette_050 misses a prediction: {k}" for k, ok in said["couette_050"].items() if not ok]
+        open_ += [f"couette_050 misses a prediction: {k}" for k, ok in said["couette_050"].items() if not ok]
     if coarse["counts"]:
         open_ += [f"couette_100 misses its prediction: {k}" for k, ok in said["couette_100"].items() if not ok]
     if central["stopped_itself"] and locked["counts"]:
@@ -170,8 +226,10 @@ def answer(rows, tests):
     if tests is None:
         open_.append("the GPU tests did not run to their end")
     else:
+        if tests["alone"] is not True:
+            open_.append("another process was on the card during the GPU tests" if tests["alone"] is False else "not known whether the card was shared during the GPU tests")
         if tests["failed"]:
-            bad.append(f"{tests['failed']} GPU tests failed")
+            (bad if tests["alone"] is True else open_).append(f"{tests['failed']} GPU tests failed")
         if not tests["whole"]:
             open_.append("the GPU tests did not run to their end")
         if tests["missing"]:
@@ -186,7 +244,7 @@ def gpu_tests(out):
         return None
     t, text = compare_stage_check.gpu_tests(log), log.read_text()
     code = end.read_text().strip() if end.exists() else None
-    return {**t, "exit": code, "whole": code in ("0", "101") and t["gpu_named_tests_passed"] > 0 and (code == "0" or t["failed"] > 0),
+    return {**t, "exit": code, "alone": alone(out / "gpu_tests_card"), "whole": code in ("0", "101") and t["gpu_named_tests_passed"] > 0 and (code == "0" or t["failed"] > 0),
             "missing": [n for n in OWN_TESTS if not re.search(rf"(?m)^test (\S+::)?{n} \.\.\. ok", text)]}
 
 
@@ -216,7 +274,7 @@ def judge(out):
     text.append(run.table(["splash", "without the form", "with it"], [[k, cell("splash_locked", k), cell("splash_central", k)] for k in checks]))
     if change:
         text.append(f"Splash torque with the form: {change['change_pct']:+.1f} %. Expected 0 to +{RISE_PCT[1]} %, with {DRIFT_POINTS:g} points of drift each way: {'inside' if change['as_expected'] else '**outside**'}. Reported, decides nothing.\n")
-    text.append(f"GPU tests: {tests['passed']} passed, {tests['failed']} failed, {tests['ignored']} ignored.\n" if tests else "GPU tests: not run.\n")
+    text.append(f"GPU tests: {tests['passed']} passed, {tests['failed']} failed, {tests['ignored']} ignored. Alone on the card: {({True: 'yes', False: '**no**', None: '**not known**'})[tests['alone']]}.\n" if tests else "GPU tests: not run.\n")
     (out / "table.md").write_text("\n".join(text))
     print("\n".join(text))
     return WORDS[a["word"]]
@@ -228,6 +286,8 @@ def main(a):
             return prepare(pathlib.Path(a[1]).resolve(), pathlib.Path(a[2]).resolve())
         if a[:1] == ["runs"] and len(a) in (2, 3) and a[2:] in ([], ["--dry-run"]):
             return legs(pathlib.Path(a[1]).resolve(), len(a) == 3)
+        if len(a) > 2 and a[0] == "watch":
+            return watch(pathlib.Path(a[1]).resolve(), a[2:])
         if len(a) == 2 and a[0] == "judge":
             return judge(pathlib.Path(a[1]).resolve())
         raise run.Refused(2, __doc__)

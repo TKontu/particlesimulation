@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Host tests of the card check of the central viscosity form: the launcher once from call to word with stand-ins for gq, cargo, card and program, then the word
 after changes to what it wrote. MADE-UP records. LLM-built (R26/A73), not expert-reviewed. usage: python3 test_central_check.py"""
-import contextlib, copy, io, json, os, pathlib, shutil, subprocess, sys, unittest
+import contextlib, copy, io, json, os, pathlib, shutil, subprocess, sys, time, unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
@@ -41,7 +41,34 @@ if sys.argv[1] == "build":
     os.makedirs("target/release")
     shutil.copy(os.environ["STAND_IN"], "target/release/particlesimulation")
 elif "--no-run" not in sys.argv:
-    print({TESTS!r})
+    import time
+    mine, seen = pathlib.Path(os.environ["GQ_LOG"]).with_name("test_pid"), pathlib.Path.cwd().parents[1] / "gpu_tests_card/apps.csv"
+    mine.write_text(str(os.getpid()))
+    end = time.time() + 20
+    while not os.environ.get("SMI_BLIND") and str(os.getpid()) not in seen.read_text() and time.time() < end: time.sleep(0.05)
+    time.sleep(0.3)
+    mine.unlink()
+    text = {TESTS!r}
+    print(text.replace("0 failed", "1 failed") if os.environ.get("GPU_TESTS_FAIL") else text)
+    sys.exit(101 if os.environ.get("GPU_TESTS_FAIL") else 0)
+"""
+# As that of test_small_set.py, and for the GPU tests it names the process of the test program, and with SMI_FOREIGN another one.
+SMI = """
+import os, pathlib, sys, time
+a = " ".join(sys.argv)
+if "--query-gpu=name" in a: print("NVIDIA RTX A2000 12GB")
+elif "--query-compute-apps=pid" in a: print("")
+elif "gpu_tests_card" in os.readlink("/proc/self/fd/1"):
+    if os.environ.get("SMI_BLIND"): sys.exit("no answer")
+    mine = pathlib.Path(os.environ["GQ_LOG"]).with_name("test_pid")
+    while not (mine.exists() and mine.read_text()): time.sleep(0.02)
+    if os.environ.get("SMI_FOREIGN"): print("2026/12/20 07:00:00.1, 1", flush=True)
+    print(f"2026/12/20 07:00:00.1, {mine.read_text()}", flush=True)
+    time.sleep(600)
+else:
+    from test_small_set import smi_lines
+    print("2026/12/20 07:00:00.1, 77" if "compute-apps" in a else smi_lines(time.time() - 400, time.time() + 60), end="\\n", flush=True)
+    time.sleep(600)
 """
 
 
@@ -112,6 +139,7 @@ class Check(unittest.TestCase):
         git("commit", "-q", "-m", "head")
         cls.script = runs / "M1-118" / HERE.name / "run_central_check.sh"
         q.tool("cargo", CARGO)
+        q.tool("nvidia-smi", SMI)
         cls.program = q.tool("program_central", f"sys.path.insert(0, {str(HERE)!r})\nimport test_central_check\nsys.exit(test_central_check.program(sys.argv[1:], {git('rev-parse', 'HEAD')!r}))\n")
         cls.done = q.tmp / "check/out"
         cls.first = cls.call(cls.done)
@@ -132,6 +160,31 @@ class Check(unittest.TestCase):
         self.assertEqual([x.split(" -n ")[0] for x in log if x.startswith("run ")][:2], ["run -c cpu:8 -e 20m", "run -c gpu.a2000 -e 50m"])
         self.assertEqual([x for x in log if " cargo " in x][:3], ["no card cargo build --release --locked", "no card cargo test --workspace --features gpu --locked --no-run", "2 cargo test --workspace --features gpu --locked --no-fail-fast"])
         self.assertEqual(self.call(self.done).returncode, 2)                                   # never over an earlier result
+
+    def test_who_is_on_the_card_during_the_gpu_tests(self):
+        own = json.loads((self.done / "gpu_tests_card/own.json").read_text())
+        self.assertEqual((own["logger_ran"], len(own["pids"]) >= 2, c.alone(self.done / "gpu_tests_card")), (True, True, True), own)     # timeout(1) and the tests below it
+        for env, code, why in ((dict(SMI_FOREIGN="1", GPU_TESTS_FAIL="1"), 3, "another process was on the card during the GPU tests"), (dict(SMI_BLIND="1"), 3, "not known whether the card was shared"),
+                               (dict(GPU_TESTS_FAIL="1"), 1, "1 GPU tests failed")):
+            with self.subTest(env=env):
+                out = self.q.tmp / "_".join(env)
+                r = self.call(out, **env)
+                self.assertEqual((r.returncode, why in r.stdout), (code, True), r.stdout + r.stderr)
+                self.assertEqual((out / "gpu_tests.exit").read_text().strip(), "101" if "GPU_TESTS_FAIL" in env else "0")
+
+    def test_the_watch_ends_what_it_started(self):
+        d, pid = self.q.tmp / "ended", self.q.tmp / "ended.pid"
+        env = {**os.environ, "PATH": f"{self.q.bin}:{os.environ['PATH']}", "GQ_LOG": str(self.q.tmp / "ended.log"), "CUDA_VISIBLE_DEVICES": "2"}
+        p = subprocess.Popen([sys.executable, str(HERE / "check_central.py"), "watch", str(d), "timeout", "60", "sh", "-c", f"echo $$ > {pid}; exec sleep 60"], env=env)
+        end = time.time() + 20
+        while not (pid.exists() and pid.read_text().strip()) and time.time() < end:
+            time.sleep(0.05)
+        p.terminate()
+        self.assertEqual(p.wait(30), 143)
+        end = time.time() + 10
+        while (gone := not pathlib.Path(f"/proc/{pid.read_text().strip()}").exists()) is False and time.time() < end:
+            time.sleep(0.05)
+        self.assertTrue(gone)
 
     def test_dry_run_writes_nothing(self):
         before = sorted(self.q.tmp.rglob("*"))
@@ -196,14 +249,18 @@ class Check(unittest.TestCase):
 
         self.is_("kept", "")
         self.is_("kept", "", ring("couette_050", 0.0019))                                      # margin 1.0 about -0.8
-        self.is_("rejected", "misses a prediction: torque", ring("couette_050", 0.0021))       # inside the limit, off the prediction
+        for torque in (0.0021, -0.0181, 0.0083, 0.0299, -0.0299):                              # inside the limit, off the prediction, from both sides
+            self.is_("cannot be told", "couette_050 misses a prediction: torque", ring("couette_050", torque))
+        for torque in (0.0301, -0.0301):
+            self.is_("rejected", "misses a limit: torque_error_pct", ring("couette_050", torque))
         self.is_("rejected", "misses a limit: torque_error_pct", ring("couette_050", -0.377))
         self.is_("kept", "", ring("couette_050", profile=0.0249))
-        self.is_("rejected", "largest profile error", ring("couette_050", profile=0.0251))
-        self.is_("rejected", "largest profile error", ring("couette_050", profile=-0.0204))    # the other sign
-        self.is_("rejected", "largest profile error", ring("couette_050", profile=0.0204, at=0.013))
+        for profile, at in ((0.0251, None), (0.0149, None), (0.0299, None), (-0.0204, None), (0.0204, 0.013)):      # the last two: the other sign, another place
+            self.is_("cannot be told", "couette_050 misses a prediction: largest profile error", ring("couette_050", profile=profile, at=at))
+        self.is_("rejected", "misses a limit: profile_error_pct", ring("couette_050", profile=-0.0301))
         self.is_("rejected", "misses a limit: profile_error_pct", ring("couette_050", profile=0.031))
-        self.is_("rejected", "inner and outer torque", ring("couette_050", ratio=1.0011))
+        for ratio in (1.0011, 0.9989):
+            self.is_("cannot be told", "inner and outer torque", ring("couette_050", ratio=ratio))
         self.is_("cannot be told", "couette_100 misses its prediction", ring("couette_100", -0.02))
         self.is_("rejected", "misses a limit", ring("couette_050", -0.377), ring("couette_100", -0.02))
         for name in ("couette_050", "couette_100"):
@@ -217,6 +274,14 @@ class Check(unittest.TestCase):
         self.is_("kept", "", record("splash_central", fails), record("splash_locked", fails))  # it failed before too
         self.is_("rejected", "1 GPU tests failed", tests(TESTS.replace("0 failed", "1 failed"), "101"))
         self.is_("rejected", "1 GPU tests failed", tests(TESTS.replace("0 failed", "1 failed"), "101"), gone("couette_100"))
+        card = lambda name, text: lambda out: (out / "gpu_tests_card" / name).write_text(text) if text is not None else (out / "gpu_tests_card" / name).unlink()
+        failed, shared = tests(TESTS.replace("0 failed", "1 failed"), "101"), card("apps.csv", "x, 4242\n")
+        self.is_("cannot be told", "another process was on the card during the GPU tests", shared)
+        self.is_("cannot be told", "another process was on the card during the GPU tests | 1 GPU tests failed", shared, failed)
+        self.is_("rejected", "misses a limit", shared, failed, ring("couette_050", -0.377))    # what the rings say still counts
+        for unknown in (card("apps.csv", ""), card("apps.csv", None), card("own.json", None), lambda out: shutil.rmtree(out / "gpu_tests_card")):
+            self.is_("cannot be told", "not known whether the card was shared during the GPU tests", unknown)
+            self.is_("cannot be told", "1 GPU tests failed", unknown, failed)
         self.is_("cannot be told", "the GPU tests did not run to their end", tests(TESTS, "124"))
         self.is_("cannot be told", "the GPU tests did not run to their end", lambda out: (out / "gpu_tests.log").unlink())
         self.is_("cannot be told", c.OWN_TESTS[1], tests(TESTS.replace(f"test gpu::{c.OWN_TESTS[1]} ... ok\n", "")))
