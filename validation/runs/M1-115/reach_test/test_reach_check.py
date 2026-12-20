@@ -287,6 +287,9 @@ class Check(unittest.TestCase):
         self.is_(1, "neither mixed_2mm nor fresh_2mm gained 1.05", *both("mixed_2mm", 1.07), *both("fresh_2mm", 1.04))
         self.is_(3, "speed of mixed_2mm", ("speed/mixed_2mm/B1", time_, slower(1.05)))         # the two runs of B differ too much
         self.is_(3, "speed of mixed_2mm", remove="speed/mixed_2mm/B2")
+        ring = ("couette", "performance", "wall_time_s")                                     # its speed is reported, not judged; a missing run still leaves it open
+        self.is_(0, "", ("speed/ring_2mm/B1", ring, slower(1.08)))
+        self.is_(3, "speed of ring_2mm", remove="speed/ring_2mm/B2")
 
     def test_word_of_the_case_hash(self):
         """It may differ only with the option on, and only because the option alone was added to the case file."""

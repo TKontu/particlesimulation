@@ -66,7 +66,7 @@ Counted on the host from two saved states of `base_2mm` (2.95 s and 3.00 s; abou
 2. With the option, all four cases give the answers of the old program, in the first run and in the second. The packet asks for ring and splash; the claim is "no bit changes", so the other two must hold as well.
 3. Without the option, ring and splash give the answers of the old program.
 4. `mixed_2mm` or `fresh_2mm` is at least 1.05 times as fast in both pairs.
-5. No case is below 0.98 of the old speed.
+5. No case is below 0.98 of the old speed. The speed of `ring_2mm` is reported, not judged.
 
 **Rejected**, if one of them is broken. One different number is enough: the option is then wrong, however fast it is.
 
@@ -78,6 +78,7 @@ After "kept" the planner decides whether the option becomes the only way. After 
 
 - **2026-12-20, before any run (review of PR #288).** Two faults of the check script corrected, no limit changed. It would have called every scene different because of the hash of the case file, and the ring because its record writes the options twice. And it compared only the first of the two runs with the option.
 - **2026-12-20, `scene.body_loads.sum_check`.** It stays exact in the program, so a difference there alone gives "rejected" or "cannot be told"; the planner reads a difference in `sum_check` alone as identical, as decided for PR #287.
+- **2026-12-20, before any run (after merging `main` with PR #291 and #300).** The speed of `ring_2mm` is no longer judged (`speed_rule.not_judged` of cases.json): one program differs from itself by up to 8 % there. The judge of this check read that as "cannot be told"; it now takes it as `check_cell_order.py` does. The answers of the ring are judged as before.
 
 ## Repeat
 
