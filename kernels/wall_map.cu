@@ -3,10 +3,20 @@
 // crates/particlesimulation/src/wall_map.rs (WallMap::read, wall_rates, wall_load, WallMap::distance, guard).
 // Values per node, lengths in spacings: S, G (3), L, M, d, T (xx, xy, xz, yy, yz, zz; M1-087), S_lat (M1-103). Nodes `step` apart; a grid with one node along an axis does not change along it.
 // R = float: node values, interpolated fields and the terms in FP32; the place in the grid, density offsets and loads in FP64, as in wcsph.cu.
+// Compiled twice (build.rs): as it stands for maps in single precision, and with PS_MAP_HALF for maps of IEEE half floats (M1-115 step 4, opt-in
+// wcsph.wall_map_half, wall_map/half.rs). A half float is turned into single precision where it is read, exactly; everything after that is the same.
+#ifdef PS_MAP_HALF
+#include <cuda_fp16.h>
+typedef __half map_value;
+#define PS_MAP_NUMBER(v) __half2float(v)
+#else
+typedef float map_value;
+#define PS_MAP_NUMBER(v) (v)
+#endif
 #define PS_SHARED 0xffffffffu
 #define PS_MAP_FIELDS 14
 
-#define PS_MAP_PARAMS const float *map, unsigned int nx, unsigned int ny, unsigned int nz, double mx, double my, double mz, double step, double dp, \
+#define PS_MAP_PARAMS const map_value *map, unsigned int nx, unsigned int ny, unsigned int nz, double mx, double my, double mz, double step, double dp, \
     double r00, double r01, double r02, double r10, double r11, double r12, double r20, double r21, double r22, double ox, double oy, double oz
 #define PS_MAP_ARGS map, nx, ny, nz, mx, my, mz, step, dp, r00, r01, r02, r10, r11, r12, r20, r21, r22, ox, oy, oz
 
@@ -23,7 +33,7 @@ __device__ __forceinline__ void grid_place(double v, double o, double step, unsi
 }
 
 // Distance to the wall in the rest frame without slope (in spacings), used by direct GPU S_lat (M1-107).
-__device__ __forceinline__ double map_distance_only(double a, double b, double c, const float *map, unsigned int nx, unsigned int ny, unsigned int nz, double mx, double my, double mz,
+__device__ __forceinline__ double map_distance_only(double a, double b, double c, const map_value *map, unsigned int nx, unsigned int ny, unsigned int nz, double mx, double my, double mz,
                                                     double step) {
     unsigned int i, j, k;
     double fx, fy, fz, d = 0.0;
@@ -34,14 +44,14 @@ __device__ __forceinline__ double map_distance_only(double a, double b, double c
         const int bx = q & 1, by = (q >> 1) & 1, bz = q >> 2;
         if ((bx && nx == 1) || (by && ny == 1) || (bz && nz == 1)) continue;
         const double wx = bx ? fx : 1.0 - fx, wy = by ? fy : 1.0 - fy, wz = bz ? fz : 1.0 - fz;
-        const double v = map[PS_MAP_FIELDS * ((size_t)(i + bx) + (size_t)nx * ((size_t)(j + by) + (size_t)ny * (size_t)(k + bz))) + 6];
+        const double v = PS_MAP_NUMBER(map[PS_MAP_FIELDS * ((size_t)(i + bx) + (size_t)nx * ((size_t)(j + by) + (size_t)ny * (size_t)(k + bz))) + 6]);
         d += wx * wy * wz * v;
     }
     return d;
 }
 
 // Distance to the wall and its slope in the cell of a place (a, b, c) of the rest frame, both without units.
-__device__ __forceinline__ double map_distance(double a, double b, double c, const float *map, unsigned int nx, unsigned int ny, unsigned int nz, double mx, double my, double mz,
+__device__ __forceinline__ double map_distance(double a, double b, double c, const map_value *map, unsigned int nx, unsigned int ny, unsigned int nz, double mx, double my, double mz,
                                                double step, double dp, double *sx, double *sy, double *sz) {
     unsigned int i, j, k;
     double fx, fy, fz, d = 0.0;
@@ -53,7 +63,7 @@ __device__ __forceinline__ double map_distance(double a, double b, double c, con
         const int bx = q & 1, by = (q >> 1) & 1, bz = q >> 2;
         if ((bx && nx == 1) || (by && ny == 1) || (bz && nz == 1)) continue;
         const double wx = bx ? fx : 1.0 - fx, wy = by ? fy : 1.0 - fy, wz = bz ? fz : 1.0 - fz;
-        const double v = map[PS_MAP_FIELDS * ((size_t)(i + bx) + (size_t)nx * ((size_t)(j + by) + (size_t)ny * (size_t)(k + bz))) + 6];
+        const double v = PS_MAP_NUMBER(map[PS_MAP_FIELDS * ((size_t)(i + bx) + (size_t)nx * ((size_t)(j + by) + (size_t)ny * (size_t)(k + bz))) + 6]);
         d += wx * wy * wz * v;
         if (nx > 1) *sx += (bx ? v : -v) * wy * wz;
         if (ny > 1) *sy += (by ? v : -v) * wz * wx;
@@ -80,8 +90,8 @@ __device__ __forceinline__ WallAt<R> map_read(double x, double y, double z, PS_M
         const int bx = q & 1, by = (q >> 1) & 1, bz = q >> 2;
         if ((bx && nx == 1) || (by && ny == 1) || (bz && nz == 1)) continue;
         const R w = (R)((bx ? fx : 1.0 - fx) * (by ? fy : 1.0 - fy) * (bz ? fz : 1.0 - fz));
-        const float *n = map + PS_MAP_FIELDS * ((size_t)(i + bx) + (size_t)nx * ((size_t)(j + by) + (size_t)ny * (size_t)(k + bz)));
-        for (int e = 0; e < N; ++e) v[e] += w * (R)n[e];
+        const map_value *n = map + PS_MAP_FIELDS * ((size_t)(i + bx) + (size_t)nx * ((size_t)(j + by) + (size_t)ny * (size_t)(k + bz)));
+        for (int e = 0; e < N; ++e) v[e] += w * (R)PS_MAP_NUMBER(n[e]);
     }
     const R u = (R)(1.0 / dp);
     const R gx = v[1] * u, gy = v[2] * u, gz = v[3] * u;

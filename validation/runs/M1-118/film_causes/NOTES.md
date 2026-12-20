@@ -1,6 +1,34 @@
-# Why the thin film comes off: before the runs
+# Why the thin film comes off: result, and what was known before the runs
 
-LLM-built (R26/A71), not expert-reviewed. No run of the series has been made. [RULES.md](RULES.md) says what is run and how it is read.
+LLM-built (R26/A71; result by the R26 planner), not expert-reviewed. [RULES.md](RULES.md), fixed before the runs, says what is run and how it is read.
+
+## Result: all 123 runs are whole, all three answers are "cannot be told"
+
+Program of `3dba429`, one RTX A2000 shared with other work, 2026-12-20, lane `m1-118-film-causes`, gq `657379d8f4`. Every figure: [table.md](table.md), [summary.json](summary.json). The full `result.json` (117 kB, with the SHA-256 of every raw file) lies with the raw output in the data folder, `validation/runs/M1-118/film_causes`; its own SHA-256 is in summary.json. No run at 0.5 mm was made, because no set was chosen.
+
+| part | word by the rules | what was seen |
+| --- | --- | --- |
+| a combination of the five options | **cannot be told** | the film comes off in 96 of 96 runs, 76 to 112 of about 768 particles, first at 0.73 to 0.83 s |
+| the spacing | **cannot be told** | finer is not better: first oil at 0.29 s (2 mm) and 0.31 to 0.32 s (1 mm) instead of 0.73 to 0.79 s (4 mm) |
+| growth as in theory | **cannot be told** | the film broke at 0.3 s, so only two states lie before the break; the rules ask for three |
+| control: wall suction off | worse, as expected | first oil at 0.19 s, 292 to 299 particles |
+
+- **No set of these five options is a way out.** The corner push changes neither the number thrown off nor the first time in any of the 48 pairs of runs, so 16 of the 32 sets are really different.
+- **A finer spacing is no way out either**, down to 0.5 mm.
+
+## Read afterwards: it lets go suddenly
+
+This part was read after the judge had spoken and changes no word above ([look_closer.py](look_closer.py), [release.json](release.json)).
+
+![One layer of oil under the cylinder at 0.2, 0.3 and 0.4 s, spacing 1 mm, and the fastest particle in time at three spacings](slices_film.png)
+
+- **At 2 and 1 mm the film turns steadily with the wall for 0.25 to 0.29 s,** then the fastest particle gains 9.76 to 9.78 m/s every second. That is free fall: nothing holds it any more.
+- **At 1 mm a row of oil leaves under the cylinder,** over about 50 mm. What stays there is at most about 1.6 mm thick.
+- **Waves are still very small when it lets go.** From 0.1 to 0.2 s the unevenness grows by 0.9 to 1.0 per second, about 0.6 of the theory (1.6), so the early growth fits it. But at 0.2 s it is only 3 to 4 % of the thickness, and RULES.md asks for a third at the break. From 0.2 to 0.3 s it grows by 5 to 9 per second, when the oil is already leaving. This speaks against growth as in theory as the only cause. It is no proof: two states, one layer of ten.
+
+**Not known:** which force lets the row go. **Next:** a desk study of what holds the outermost row (R26/A74), before another series on a card.
+
+# Before the runs
 
 ## Start
 

@@ -225,6 +225,13 @@ pub struct WcsphParams {
     /// the liquid out alone (M1-032).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub wall_map_guard: bool,
+    /// Store the numbers of the wall maps as IEEE half floats on the device (M1-115 step 4, decision 0032): half the memory of the maps, rounded to nearest even on
+    /// the host before the upload ([`crate::wall_map::half`]). It changes the walls by the rounding (at most 2.5e-4 in S, validation/runs/M1-115/f16_read_accuracy),
+    /// so it is part of the case: a saved state goes on only with the setting it was made with. Needs `exact_wall_map`; a map with a value beyond 65504 is
+    /// refused. Default off. Production callers: [`DeviceMaps::new`], [`crate::wall_map::check_settings`]. Remove the option, and make half floats the only
+    /// storage or drop them, when validation/runs/M1-115/half_map has said kept or rejected.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub wall_map_half: bool,
     /// Wall-only inward Riemann damping at exact-wall maps (M1-099): when `riemann_dissipation_limiter` is `true`, use full acoustic
     /// dissipation (`beta = 1`) for inward wall approach (`du > 0`) and zero (`beta = 0`) for outward motion (`du <= 0`) in
     /// `ps_wall_map_rates`, leaving fluid-fluid pairs unchanged. Needs `exact_wall_map`. Production callers: [`Solver::launch_map_rates`],
@@ -685,6 +692,7 @@ impl Default for WcsphParams {
             wall_no_penetration: false,
             exact_wall_map: false,
             wall_map_guard: false,
+            wall_map_half: false,
             wall_map_inward_damping: false,
             wall_map_ksum_lattice: false,
             wall_map_corner_exact_normal: false,
@@ -1296,11 +1304,27 @@ struct BodySplit {
     used: usize,
 }
 
+/// The numbers of one map on the device: single precision, or half floats with [`WcsphParams::wall_map_half`]. Each form has its own module of kernels.
+enum MapData { Single(CudaSlice<f32>), Half(CudaSlice<u16>) }
+
+impl MapData {
+    /// `half`: the map has been rounded ([`WallMap::round_to_half`]). The host then holds both forms of this one map until the upload is done.
+    fn upload(s: &std::sync::Arc<cudarc::driver::CudaStream>, m: &WallMap, half: bool) -> Result<Self, DynErr> {
+        Ok(if half { MapData::Half(s.clone_htod(&m.to_halves())?) } else { MapData::Single(s.clone_htod(&m.data)?) })
+    }
+    fn bytes(&self) -> u64 { match self { MapData::Single(v) => v.num_bytes() as u64, MapData::Half(v) => v.num_bytes() as u64 } }
+}
+
+// SAFETY: passes on the argument of the slice inside, a device pointer in both forms; DeviceMaps::new loads the kernels that read this form.
+unsafe impl<'a, 'b: 'a> PushKernelArg<&'b MapData> for cudarc::driver::LaunchArgs<'a> {
+    fn arg(&mut self, d: &'b MapData) -> &mut Self { match d { MapData::Single(v) => self.arg(v), MapData::Half(v) => self.arg(v) } }
+}
+
 /// The exact-wall maps on the device (M1-080); present with [`WcsphParams::exact_wall_map`].
 struct DeviceMaps {
     /// The maps without their values, which lie in `data`.
     maps: Vec<WallMap>,
-    data: Vec<CudaSlice<f32>>,
+    data: Vec<MapData>,
     /// Per map what its blocks hold; empty without [`WcsphParams::wall_map_reach_test`].
     reach: Vec<DeviceReach>,
     /// S and G of all bodies at the liquid, 4 rows (one entry if no option reads them).
@@ -1336,14 +1360,16 @@ struct MapGuard {
 
 impl DeviceMaps {
     fn new(gpu: &Gpu, mut maps: Vec<WallMap>, nf: usize, groups: usize, prm: &WcsphParams) -> Result<Self, DynErr> {
+        // First of all, so that whatever is made from the maps below is made from the values the device reads.
+        if prm.wall_map_half { for m in &mut maps { m.round_to_half()?; } }
         let s = &gpu.stream;
-        let module = gpu.ctx.load_module(Ptx::from_src(WALL_MAP_PTX))?;
+        let module = gpu.ctx.load_module(Ptx::from_src(if prm.wall_map_half { crate::wall_map::half::WALL_MAP_HALF_PTX } else { WALL_MAP_PTX }))?;
         // The test needs the values of the maps, which are dropped from the host below.
         let reach = if prm.wall_map_reach_test {
             maps.iter().map(|m| { let r = ReachMap::build(m); Ok(DeviceReach { bits: s.clone_htod(&r.bits)?, dims: r.dims, shift: r.shift }) }).collect::<Result<Vec<_>, DynErr>>()?
         } else { Vec::new() };
         let kernel = |name: &str| module.load_function(&if reach.is_empty() { name.to_string() } else { format!("{name}_reach") });
-        let data = maps.iter_mut().map(|m| { let d = s.clone_htod(&m.data); m.data = Vec::new(); d }).collect::<Result<_, _>>()?;
+        let data = maps.iter_mut().map(|m| { let d = MapData::upload(s, m, prm.wall_map_half); m.data = Vec::new(); d }).collect::<Result<_, _>>()?;
         let sums = prm.particle_shifting > 0.0 || prm.density_reset_interval_steps > 0 || prm.no_suction_below_kernel_sum > 0.0;
         let central = maps.iter_mut().map(|m| std::mem::take(&mut m.central)).filter(|c| !c.is_empty()).map(|c| s.clone_htod(&c)).collect::<Result<Vec<_>, _>>()?;
         Ok(Self { maps, data, sums: s.alloc_zeros(if sums { 4 * nf } else { 1 })?,
@@ -2073,6 +2099,18 @@ impl Solver {
 
     /// The exact-wall maps of this run for its record (M1-080); None without the option. Production callers: the run records of scene, couette, dam break and tank.
     pub fn wall_map_report(&self) -> Option<serde_json::Value> {
+        let mut v = self.wall_map_sizes()?;
+        if self.prm.wall_map_half { // the bytes that lie on the device
+            let bytes: Vec<u64> = self.wall_maps.as_ref()?.data.iter().map(MapData::bytes).collect();
+            for (map, b) in v["maps"].as_array_mut()?.iter_mut().zip(&bytes) { map["bytes"] = (*b).into(); }
+            v["bytes"] = bytes.iter().sum::<u64>().into();
+            v["stored_as"] = "IEEE half floats, rounded to nearest even (M1-115)".into();
+        }
+        Some(v)
+    }
+
+    /// The record of the maps in single precision; [`Solver::wall_map_report`] puts the sizes of half floats in.
+    fn wall_map_sizes(&self) -> Option<serde_json::Value> {
         let m = self.wall_maps.as_ref()?;
         let bytes = |m: &WallMap| m.dims.iter().map(|d| *d as u64).product::<u64>() * crate::wall_map::FIELDS as u64 * 4;
         let mut v = serde_json::json!({"model": crate::wall_map::WALL_MODEL, "maps": m.maps.iter().map(|m| serde_json::json!({"wall_group": m.group, "nodes": m.dims, "node_distance_m": m.step, "bytes": bytes(m)})).collect::<Vec<_>>(),
