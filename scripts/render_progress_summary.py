@@ -3,7 +3,7 @@
 
 Reads canonical 2 mm splash validation summaries (M1-081, M1-085, M1-097, M1-100,
 M1-101, M1-108, M1-109) and numbered backlog items (backlog/items/M*.md + todo.md) to compute:
-  1. The North Star of decision 0032: checks passed in the small case set and speed on mixed oil,
+  1. The North Star of decisions 0032 and 0033: checks passed in the small case set and cost of mixed oil,
      from the newest accepted run of that set (M1-118). The 2 mm splash gates (M1-109), the last
      accepted state of the scheme before it, are still printed and shown as a table on the page.
   2. Backlog scope & burn-down: total added, burned down (done/closed/stopped),
@@ -38,6 +38,7 @@ import numpy as np
 SMALL_SET_RUNS = ["validation/runs/M1-118/first_run/summary.json", "validation/runs/M1-118/file_cases_first_run/summary.json",
                   "validation/runs/M1-118/film_cases_first_run/summary.json", "validation/runs/M1-118/known_cases_first_run/summary.json",
                   "validation/runs/M1-118/jet_fall_cases_first_run/summary.json"]
+MIXED_OIL_COST = "validation/runs/M1-115/cell_order_result/summary.json"  # the measure of decision 0033
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -232,7 +233,7 @@ def compute_backlog_timeline(
 
 
 def load_small_set(repo_root: Path) -> dict[str, Any]:
-    """The North Star of decision 0032 from the newest runs of the small set: checks and speed on mixed oil."""
+    """The North Star of decisions 0032 and 0033 from the newest runs: checks of the small set and cost of mixed oil."""
     runs = [load_json(repo_root / p) for p in SMALL_SET_RUNS]
     names = [c for r in runs for c in r["cases"]]
     if len(names) != len(set(names)):
@@ -242,7 +243,8 @@ def load_small_set(repo_root: Path) -> dict[str, Any]:
         for word, n in r["checks"]["by_word"].items():
             words[word] = words.get(word, 0) + n
     checks = {"in_the_set": runs[0]["checks"]["in_the_set"], "run": sum(r["checks"]["run"] for r in runs), "by_word": words}
-    return {"runs": [{k: r[k] for k in ("run", "date", "program")} for r in runs], "checks": checks, "mixed_oil_million_per_s": runs[0]["mixed_oil_million_per_s"]}
+    return {"runs": [{k: r[k] for k in ("run", "date", "program")} for r in runs], "checks": checks, "mixed_oil_million_per_s": runs[0]["mixed_oil_million_per_s"],
+            "mixed_oil_gpu_hours_per_s": load_json(repo_root / MIXED_OIL_COST)["gpu_hours_per_simulated_second_of_mixed_oil"]}
 
 
 def load_north_star(repo_root: Path) -> dict[str, Any]:
@@ -419,7 +421,7 @@ def render_figure(
     for ax in (ax1, ax2, ax3):
         ax.set_facecolor("#ffffff")
 
-    # --- Panel (a): the North Star of decision 0032: checks of the small set, and speed on mixed oil ---
+    # --- Panel (a): the North Star of decisions 0032 and 0033: checks of the small set, and cost of mixed oil ---
     ink, muted = "#1f2328", "#4b5563"
     words = small["checks"]["by_word"]
     total = small["checks"]["in_the_set"]
@@ -447,18 +449,19 @@ def render_figure(
     ax1.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.0, 0.1), ncol=2, fontsize=7.4, frameon=False, borderpad=0, handlelength=1.1, columnspacing=1.2)
     ax1.set_title(f"(a) Small set: {words.get('passes', 0)} of {total} checks pass", fontsize=9.1, fontweight="bold", color="#111827", pad=6)
 
-    rates = small["mixed_oil_million_per_s"]
-    now = float(np.mean(rates["runs"]))
-    ax3.barh([0], [now], height=0.42, color="#257de0", zorder=3)
-    ax3.text(now + 0.05, 0, f"{now:.2f} today", va="center", ha="left", fontsize=8.2, fontweight="bold", color=ink)
-    ax3.axvline(rates["target"], color=ink, linestyle="--", linewidth=1.3, zorder=2)
-    ax3.text(rates["target"] - 0.05, 0.52, f"target {rates['target']:g}", va="center", ha="right", fontsize=7.8, color=ink)
-    ax3.set_xlim(0, rates["target"] * 1.1)
-    ax3.set_ylim(-0.45, 0.7)
+    cost = small["mixed_oil_gpu_hours_per_s"]
+    bars = [("today, by default", cost["without_the_option"], "#257de0"), ("with sorting, an option", cost["with_it_2000_steps"], "#0aac23")]
+    for y, (name, hours, fill) in zip((0.5, 0.0), bars):
+        ax3.barh([y], [hours], height=0.36, color=fill, zorder=3)
+        ax3.text(hours + 0.15, y, f"{hours:.1f} {name}", va="center", ha="left", fontsize=7.8, fontweight="bold", color=ink)
+    ax3.axvline(cost["target"], color=ink, linestyle="--", linewidth=1.3, zorder=4)
+    ax3.text(cost["target"] + 0.1, 0.83, f"target {cost['target']:g}", va="center", ha="left", fontsize=7.8, color=ink)
+    ax3.set_xlim(0, 20)
+    ax3.set_ylim(-0.3, 1.0)
     ax3.set_yticks([])
-    ax3.set_xlabel("Million particle-steps per second, one RTX A2000", fontsize=8.0, color=ink)
+    ax3.set_xlabel("GPU-hours on one RTX A2000", fontsize=8.0, color=ink)
     ax3.tick_params(axis="x", labelsize=7.4, colors=muted)
-    ax3.set_title("Speed on mixed oil", fontsize=8.8, fontweight="bold", color="#111827", pad=5)
+    ax3.set_title("Cost of one simulated second of mixed oil", fontsize=8.8, fontweight="bold", color="#111827", pad=5)
     ax3.grid(axis="x", linewidth=0.6, color="#e7e7e7", zorder=0)
     for side in ("top", "right", "left"):
         ax3.spines[side].set_visible(False)
@@ -567,7 +570,7 @@ def render_figure(
     fig.text(
         0.5,
         0.015,
-        "First runs of the small set, 20 Dec 2026 (LLM-built, not expert-reviewed) · Dashed line = target of decision 0032 · Backlog = numbered M0/M1 items",
+        "First runs of the small set, 20 Dec 2026 (LLM-built, not expert-reviewed) · Dashed line = target of decision 0033 · Backlog = numbered M0/M1 items",
         ha="center",
         va="bottom",
         fontsize=7.6,
