@@ -536,6 +536,21 @@
    "formula": "(still_time+ring_time+splash_time+mixed_time+tank_time+edges_time+couette_time+film_time+jet32_est+dam_high+drain_time+emitter_time+fall_time+roller_time+blob_time+fresh_time+17*startup_s)/3600",
    "basis": "all 17 device runs, dam break at the jet rate"
   },
+  "full_run": {
+   "quote": "106 min",
+   "formula": "(still_time+ring_time+splash_time+mixed_time+tank_time+edges_time+couette_time+film_time+jet32_est+dam_high+drain_time+emitter_time+fall_time+roller_time+blob_time+16*startup_s+20)/60",
+   "basis": "run.py full: 16 device runs without fresh_2mm, dam break at the jet rate, 20 s for film_thin"
+  },
+  "jet32_states": {
+   "quote": "0.43 GB",
+   "formula": "321*(28*jet32_slots+16)/1000000000",
+   "basis": "321 states of jet_032, 28 bytes per particle"
+  },
+  "fall_states": {
+   "quote": "0.21 GB",
+   "formula": "401*(28*fall_slots+16)/1000000000",
+   "basis": "401 states of fall_4mm, 28 bytes per particle"
+  },
   "longest": {
    "quote": "27.6 min",
    "formula": "fall_time/60",

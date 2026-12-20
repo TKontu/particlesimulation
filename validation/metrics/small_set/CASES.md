@@ -175,6 +175,10 @@ Calculated figures of this section: [film_theory.py](film_theory.py).
 - **Limits:** force 1 within 0.05, clumps below 5 %, at most 4 particles behind the plate ([M1-092 rules](../../runs/M1-092/RULES.md)).
 - **Today:** the long jet with map, guard and exact-normal shift, but without density reset, gave 1.0151 [jet_force] with half range 0.0013 [jet_force_hr] ([M1-106](../../runs/M1-106/summary.json)). The short jet with an older scheme gave 1.0254 [jet32_force]. Locked scheme: never run.
 - **Lost by shortening:** late creep of liquid through the plate, which grew over the whole 0.96 s in the older run with wall particles (M1-052, compared in M1-087).
+- **As built** (R26/A62): the short jet of M1-047 with the locked options, without its older option `wall_pressure_non_negative` (as in `dam_5mm`). Two options of its own: speed guard 10 m/s and the Courant number that goes with it. Deflected liquid reached 5.84 m/s in M1-047, above the usual 5 m/s. The time step is the same as with the usual two.
+- **Force:** it has a value only if mean and half range lie on one side of the limit, the rule of M1-047. Otherwise, or when the jet is not level, nothing passes.
+- **Behind the plate, counted at 321 times, not on every step.** All liquid is written every 1 ms (0.43 GB [jet32_states]), the times at which M1-047 counted; about 29 steps lie between two of them. A particle that passes the plate and is back before the next time is missed. The M1-092 limit was counted on every step, so a pass here says less. Liquid less than 0.0001 spacings beyond the plate is not counted: single precision cannot tell it from liquid at the plate.
+- **Clumps** are read over 0.10-0.32 s. The long jet was read to 0.96 s, and there they grew: the guarded run of M1-092 without shifting at walls has 17.7 % over the whole run and 13.4 % up to 0.32 s.
 - **Cost:** estimated 348 s [jet32_est]. Recorded with the older scheme on a shared card: 886 s [jet32_time].
 
 ### 13. `dam_5mm`: first impact
@@ -208,12 +212,14 @@ Calculated figures of this section: [film_theory.py](film_theory.py).
 ### 16. `fall_4mm`: density drift and folded surface
 
 - **Isolates:** whether the density a particle carries still fits the distance to its neighbours after a splash has folded the surface under ([M1-090](../../../backlog/items/M1-090.md), [M1-093](../../../backlog/items/M1-093.md)).
-- **Setup:** cube of oil dropped into a box, 4 mm, 18 496 [fall_slots] particles, 146 667 [fall_steps] steps, 2.0 s.
+- **Setup:** 64 cubes of oil, each 16 mm wide, fall at 3 m/s (and 1 m/s sideways) onto a bath 64 mm deep in a closed box 300 x 300 mm, periodic slab of 48 mm. 4 mm spacing, 18 496 [fall_slots] particles (14 400 in the bath), 146 667 [fall_steps] steps, 2.0 s.
 - **Reference:** exact property, not a flow: the two densities must agree. The flow itself has no reference.
 - **Limits:** excess of folded oil over 1.5-2.0 s below 3.0 percentage points, clumps below 5 %, oil at most 0.5 spacings in a wall ([M1-096](../../runs/M1-096/RULES.md)).
 - **Today:** -0.0002 pp [fall_gap] with a two-sided reset every 35 steps at full strength and another shift option; 5.70 pp [fall_gap_before] without ([M1-096](../../runs/M1-096/NOTES.md)). Locked scheme (every 100 steps at 0.02): never run.
-- **To build:** the case ran in its own program with wall particles. It needs a run with the map, and the density comparison in the analysis.
-- **Cost:** recorded 1 654 s [fall_time] on a shared card: the longest case.
+- **As built** (R26/A62): the release program starts the same 18 496 particles, byte for byte the first state of the stored run, with the locked options and the wall map. One option of its own: `wall_velocity: mirror`, because the map refuses the recorded `extrapolated`. All oil is written every 5 ms (401 times, 0.21 GB [fall_states]).
+- **Judged by the script of M1-096.** It needs every one of the 401 states, since it follows which oil was ever at the surface. It also reads wall particles, which a run with the map does not have. They lie out of reach of all oil that is judged: the stored run gives the same figures without them.
+- **Cannot be told** when one of the two groups (folded oil, oil never at the surface) has fewer than 50 particles in a state of the window (M1-093 rules).
+- **Cost:** recorded 1 654 s [fall_time] on a shared card: the longest case. That run summed over 11 232 wall particles as well; a run with the map has none, but reads the map instead. So the time is uncertain, and expected to stay below 30 min.
 
 ### 17. `two_rollers`: several bodies
 
@@ -240,6 +246,8 @@ Calculated figures of this section: [film_theory.py](film_theory.py).
 | M1-087, M1-095, M1-096, M1-047 | shared card: rough size only |
 | M1-033 | the record itself calls the speeds not clean |
 | M1-013 | RTX 3090: not comparable |
+
+**Everything in one plan** (`run.py full`): 16 runs, 106 min [full_run], the first impact at its upper estimate. `fresh_2mm` is for speed only and not in it.
 
 Rates used for the estimates, in fluid-particle-steps per second: fresh 3.60 million [rate_fresh], mixed 1.22 million [rate_mixed], long jet 1.30 million [rate_jet].
 

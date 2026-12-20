@@ -1,6 +1,6 @@
 # The small set: commands
 
-LLM-built (R26/A57 to R26/A60, item M1-118), not expert-reviewed. **Nothing here has run on a GPU yet.** Built so far: of [PROPOSAL.md](PROPOSAL.md) build step 1 (quick subset, speed comparison, rounding drift), five of the six [cases of step 2](#cases-from-files), the two [film cases of step 3](#thin-film-on-a-turning-wall), and the three [cases of step 4](#known-failures-first-impact-drain-inflow). What each case is and where its limit comes from: [CASES.md](CASES.md). Cases, limits and known failures as data: [cases.json](cases.json).
+LLM-built (R26/A57 to R26/A62, item M1-118), not expert-reviewed. Every case of [PROPOSAL.md](PROPOSAL.md) is built: step 1 (quick subset, speed comparison, rounding drift), the [cases from files](#cases-from-files), the two [film cases](#thin-film-on-a-turning-wall), the three [known failures](#known-failures-first-impact-drain-inflow), and the [steady jet and the falling cubes](#steady-jet-and-falling-cubes). **Nothing here has run on a GPU yet.** What each case is and where its limit comes from: [CASES.md](CASES.md). Cases, limits and known failures as data: [cases.json](cases.json).
 
 ## Commands
 
@@ -18,7 +18,7 @@ python3 validation/metrics/small_set/run.py judge OUT2
 - `--judge-later` frees the card before the judging. Without it the same command also judges and prints, but the host test `wall_read` then holds the lease for about 2.5 min more.
 - `--dry-run` prints every command and writes nothing. `run.py check --binary BIN` tests program, case files, particle counts and state without a card.
 - Answers are in `OUT/table.md` and `OUT/result.json`, pictures of the oil in `OUT/CASE/slices.png` (not for ring, still tank and Couette, which keep no places of the oil).
-- `run.py full` is refused until the later build steps add its cases (`jet_032`, `fall_4mm`); it names them.
+- `run.py full` runs [everything in one plan](#the-full-set).
 
 **For an M1-115 step run both:** `quick` on the new program for the limits, `speed` for the gain and the parity. The speed mode saves no states during a run, so it cannot judge the pressure scatter.
 
@@ -43,8 +43,6 @@ python3 validation/metrics/small_set/run.py judge OUT3
 | `couette_050` | speed profile, torque | `couette.acceptance` |
 | `blob_flight` | centre against the parabola, each particle against its place | `frames/frame_t*.csv`: x and y of the **first of ten layers** |
 | `two_rollers` | torque of each body over 0.1-0.3 s, sum over the bodies | `scene.body_loads`: `series`, `sum_check` |
-
-**`jet_032` is left out.** Its force could be read from the wall gauges, but two of its three limits cannot be judged: `write_frame` in `crates/particlesimulation/src/dam_break.rs` (line 340) leaves out every particle beyond the first layer, and its rows have no z. Clumps need all three coordinates of all liquid, particles behind the plate need all layers. The figures of M1-092 came from a separate watch program. Frames with all layers and z would be enough.
 
 **Failures of the first run.** None is entered as known beforehand.
 
@@ -100,6 +98,51 @@ python3 validation/metrics/small_set/run.py judge OUT5
 - **Integrity first:** a run with an open ledger, a lost particle, a head that does not reach the end of the band, or less than 88 ms after the arrival is "stopped" or "cannot be told". The program ends `dam_5mm` by itself when a particle passes 8 m/s; the older scheme reached 5.4 m/s in the nominal draw.
 - **Speed of the tank cases:** counted with the mean number of particles in the tank, from the samples, not with the pool. Empty places still cost time, so compare it only with the same case.
 
+## Steady jet and falling cubes
+
+Two cases, about 34 min on the card (estimate). Force and clumps of the jet come from the scripts of [M1-055](../../runs/M1-055/reading.py) and [M1-092](../../runs/M1-092/analyse.py), the density comparison from that of [M1-096](../../runs/M1-096/analyse.py).
+
+```sh
+# everything: build, host check, one lease of 40 min (ended by force after 70), judging after the card is free
+bash validation/metrics/small_set/queue_jet_fall_cases.sh OUT6
+# the same by hand, or only one of them with --only CASE
+gq run -c gpu.a2000 -e 40m -n "small set jet_fall" -- python3 validation/metrics/small_set/run.py cases --group jet_fall --binary BIN --out OUT6 --judge-later
+python3 validation/metrics/small_set/run.py judge OUT6
+```
+
+| case | particles, steps | figures | states | time |
+| --- | --- | --- | --- | ---: |
+| `jet_032` | 48 000, 9 387 | force on the plate, clumps, liquid behind the plate **at 321 saved times** | every 1 ms, 0.43 GB | 6 min |
+| `fall_4mm` | 18 496, 146 667 | excess of folded oil and clumps over 1.5-2.0 s, oil in a wall | every 5 ms, 0.21 GB | 28 min |
+
+- **Liquid behind the plate is not counted on every step here,** as it was in M1-092. Between two saved times lie about 29 steps. What passes the plate and is back before the next time is missed.
+  - In the stored runs of M1-092 and M1-087 that would have hidden nothing: without the guard the liquid stayed behind, and the same most (379 up to 0.32 s) shows every 1 ms as on every step. With the guard it was 0 throughout.
+  - The guard itself works on every step. How often it put liquid back is `guard_uses` under `more` in `result.json`. It is reported, not judged.
+- **A force near its limit "cannot be told":** mean and half range must lie on one side. A jet that is not level gives no figure at all; the reason names what was seen behind the plate.
+- **A missing or short state, a lost particle or an early stop never passes.** `fall_4mm` needs all 401 states, because its script follows which oil was ever at the surface.
+- **Judging `fall_4mm` takes 3 to 6 min on the host,** after the card is free.
+- **Neither is entered as known.** The locked scheme has run in neither. `fall_4mm` passed with a reset every 35 steps at full strength; the locked scheme resets every 100 steps at 0.02, so a miss is possible.
+- **Time of `fall_4mm`:** the recorded 27.6 min, on a shared card and with wall particles. If the first run takes more than 30 min, shorten nothing; raise the estimate, and `full` then needs two leases.
+
+**New in the case file of `dam_break`,** both absent in every other case:
+
+- `state_times_s`: at the first step at or after each time all liquid goes to `record_states/state_NNNN.bin` beside the record: two f64 (number, time), then seven f32 per particle (x, y, z, velocity, pressure). The record counts them under `saved_states`; their time is taken out of the speed.
+- `falling_cubes`: the field of cubes of M1-093, with the same fixed offsets. The column is then the bath.
+
+## The full set
+
+```sh
+# the quick subset and all four groups, 16 runs, about 106 min on the card; ended by force after 119
+gq run -c gpu.a2000 -e 110m -n "small set full" -- timeout -k 60 119m python3 validation/metrics/small_set/run.py full --binary BIN --out OUT7 --judge-later
+python3 validation/metrics/small_set/run.py judge OUT7
+```
+
+- **One plan, one table:** by the estimates it fits into one lease of less than 2 hours, with `dam_5mm` at its upper estimate. The margin is 14 min. If a first run shows that it does not fit, run the groups one by one; the figures are the same.
+- `run.py check --group full --binary BIN` tests everything without a card first. It also needs the curves for `dam_5mm`.
+- **The two tank cases still do not test the locked scheme,** and the table says so beside them.
+- **It writes no candidate for the accepted record.** That comes from `quick` alone.
+- `fresh_2mm` is not in it: it has no figure, only a speed, and that is for `speed`.
+
 ## First run
 
 Once, by the coordinator. First copy the 3.0 s state to its place:
@@ -140,10 +183,12 @@ Times are estimates: the recorded times of CASES.md plus 10 s start-up per run. 
 | `film_thin` | torque, oil lost | thickness and oil thrown off: reported only |
 | `dam_5mm` | front speed; pressure limits, which one draw can only fail | the impulse by the paper's own definition: reported only |
 | `drain_n10`, `emitter_n10` | the rules of M1-033 | **the locked scheme** |
+| `jet_032` | force, clumps, liquid behind the plate at 321 times | liquid behind the plate between those times; creep after 0.32 s |
+| `fall_4mm` | folded oil against oil never at the surface, clumps, oil in a wall | the flow: no reference |
 | `fresh_2mm` | speed only, in speed mode | accuracy |
 
-- **No second definition.** The figures come from the scripts of M1-108, M1-109, M1-031, M1-033 and the order test. [judges.py](judges.py) only puts the output of the release program into the form they read.
-- **Own options.** `ring_2mm` differs from the locked scheme in three options. `couette_050` sets two the scheme file does not name, because its committed case asks for values the wall map refuses. The two film cases set the speed guard to 3 m/s, which the scheme file does not name either: a drop that falls off would end the run at the usual 1 m/s. The table names all of these.
+- **No second definition.** The figures come from the scripts of M1-108, M1-109, M1-031, M1-033, M1-055, M1-092, M1-096 and the order test. [judges.py](judges.py) only puts the output of the release program into the form they read.
+- **Own options.** `ring_2mm` differs from the locked scheme in three options. `couette_050` sets two the scheme file does not name, because its committed case asks for values the wall map refuses. The two film cases set the speed guard to 3 m/s, which the scheme file does not name either: a drop that falls off would end the run at the usual 1 m/s. `jet_032` sets that guard too, with the Courant number that goes with it, and `fall_4mm` the form of the wall velocity the map accepts. The table names all of these.
 - **Words** are those of the proposal: passes; passes, was failing; fails, known; fails, known and worse; fails, new; cannot be told; stopped; missing; refused. A run beside another process on the card, or on another card type, never passes.
 - **Accepted record:** `accepted.json` in this folder. **It does not exist yet**, so the torque of `mixed_2mm` "cannot be told" in the first run, and the command says so and ends with 1. After a run without a new failure `OUT/accepted_candidate.json` holds what it would contain. Only the reviewer of a merge puts it in place.
 - **A limit or a known failure changes** in `cases.json`, with a written reason. The command refuses a known failure whose limit is not the limit of its case.
@@ -172,4 +217,4 @@ Times are estimates: the recorded times of CASES.md plus 10 s start-up per run. 
 python3 validation/metrics/small_set/test_small_set.py
 ```
 
-The tests that repeat recorded figures (65.34 Pa, 0.0843 %, 0.1447 N m, 0.0049 %, D = 0.9075 of M1-109 and 47.05 Pa of M1-108) read the data folder and are skipped where it is absent. Tank (1.247 %, 0.32 mm/s, M1-096) and Couette (-35.5 %, M1-002) are checked on records in git. So are the drain (0.71879) and one draw of the dam break (peak 2490.6 mb, later pressure 1.8098, impulse 6.0847 mb s), on their histories. The emitter history in git holds every fifth sample and gives 0.025 % and 0.015 % at the planes; the recorded 0.029 % comes out of the whole record, which lies only in the run folder. **Tested on made-up data only:** the limits of `blob_flight`, `two_rollers`, `film_roll` and `film_thin`, and the guard at the box; no such run exists.
+The tests that repeat recorded figures (65.34 Pa, 0.0843 %, 0.1447 N m, 0.0049 %, D = 0.9075 of M1-109 and 47.05 Pa of M1-108) read the data folder and are skipped where it is absent. Tank (1.247 %, 0.32 mm/s, M1-096) and Couette (-35.5 %, M1-002) are checked on records in git. So are the drain (0.71879) and one draw of the dam break (peak 2490.6 mb, later pressure 1.8098, impulse 6.0847 mb s), on their histories. The emitter history in git holds every fifth sample and gives 0.025 % and 0.015 % at the planes; the recorded 0.029 % comes out of the whole record, which lies only in the run folder. The jets of M1-092 and M1-087 (force 1.022 and 1.029, clumps 17.71 % and 0) are read whole, and again cut to 0.32 s in the form of the new case. The falling cubes of M1-096 (-0.0002 points, 0.3156 spacings) are read without their wall particles; that test takes 3 to 6 min and runs only with `SMALL_SET_SLOW=1`. **Tested on made-up data only:** the limits of `blob_flight`, `two_rollers`, `film_roll` and `film_thin`, the guard at the box, and liquid behind the plate.
