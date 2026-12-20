@@ -105,6 +105,8 @@ A run that the program stops itself (a speed too high or not finite, a film that
 | stops | goes to the end | every check met: ready. Otherwise cannot be told, because there is nothing to compare with |
 | stops | stops | the two film cases, see below. Any other case: cannot be told |
 
+**Several orders:** a run that stops misses every check of its case. The torque of the splash then has no interval and cannot be told.
+
 **The film cases** stop today: `film_thin` at 1.11 s, `film_roll` at 0.77 s, both after oil came off. [The evening-out of density](../film_sound_speed/NOTES.md) does that, not the viscosity. If both runs of a pair stop:
 
 - **not ready** if the first oil or the stop comes earlier than without the form by more than the factor 1.12;
@@ -138,3 +140,7 @@ A run that the program stops itself (a speed too high or not finite, a film that
 - **Water and first impact** (`jet_032`, `dam_5mm`), **oil mixed for long** (`mixed_2mm`), 2 mm splashes, gears, real oil films.
 - **The size of a small loss** in the cases with one pair. "Ready" there means that no limit was crossed, not that nothing changed. Every figure stands in the table with and without the form.
 - The orders in memory start at 5 and 3.3 ms, so chance before that is not in the scatter.
+
+## Changes
+
+**2026-12-20, while the script was written, before any run:** the line on several orders under "Runs that stop early" was added. It was missing. No limit and no margin changed.
