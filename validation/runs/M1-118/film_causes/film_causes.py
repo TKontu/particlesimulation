@@ -123,10 +123,12 @@ def opened(out):
 
 
 def left(out):
-    """Planned runs that are not whole. Once all are, the runs at 0.5 mm that the rule chooses."""
+    """Planned runs that are not whole, and the runs at 0.5 mm that the rule chooses, once every run it reads is whole."""
     meta = opened(out)
-    todo = [n for n in PLANNED if not series2.whole(out, n)]
-    return todo or [n for n in chosen({n: read(out, n, meta["revision"]) for n in PLANNED if RUNS[n][0] == "thin"}) if not series2.whole(out, n)]
+    todo, read_by_the_rule = [n for n in PLANNED if not series2.whole(out, n)], [n for n in PLANNED if RUNS[n][0] == "thin"]
+    if {*todo}.isdisjoint(read_by_the_rule):
+        todo += [n for n in chosen({n: read(out, n, meta["revision"]) for n in read_by_the_rule}) if not series2.whole(out, n)]
+    return todo
 
 
 def runs(out, dry):

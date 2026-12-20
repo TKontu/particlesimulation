@@ -271,6 +271,11 @@ os.execvp(cmd[0], cmd)
         r = self.start("--go-on", self.out, **more)                                            # nothing is left: no lease, the same answer
         self.assertEqual((r.returncode, self.log.read_text().count("gpu.a2000:1GB"), self.words()[0]), (0, 1, q), r.stdout + r.stderr)
         self.assertEqual(self.start(self.out, self.program).returncode, 2)                     # never over an earlier result
+        for n in ("grow_079_100ms", "fine_SRD"):
+            (self.out / n / "end.txt").write_text("over the time limit of 1 s\n")
+        self.assertEqual(f.left(self.out), ["grow_079_100ms", "fine_SRD"])                     # a growth run without an end does not hold up those at 0.5 mm
+        (self.out / "thin_CS_079/end.txt").unlink()
+        self.assertEqual(f.left(self.out), ["thin_CS_079", "grow_079_100ms"])                  # a run the rule reads does
 
     def test_refusals(self):
         self.assertEqual([self.start(*a).returncode for a in ((), ("--go-on", self.out), ("--go-on", self.out, self.program), (f.run.ROOT / "out_of_place", self.program), (self.out, self.tmp / "none"))], [2, 2, 2, 2, 4])
