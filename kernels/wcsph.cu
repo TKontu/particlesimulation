@@ -605,7 +605,19 @@ extern "C" __global__ void ps_wcsph_integrate(
 // along n = -G/|G| (both inward and outward), keeping tangential shifting active.
 // MAP (M1-080): walls from the exact-wall map; wall_sums holds S and G of all bodies (ps_wall_map_sums). They enter Gamma, gG and gC; the tensile term is
 // left out for the wall, and "a wall within 2h" is S > 0. Without it the code is the one before.
-template <bool MAP>
+// R (M1-115, opt-in `shift_single_precision`): the precision of the pair sums Gamma, gG and gC. Entry points *_f32; with R = double the code is the one before.
+// In double for every R: the difference of two positions (single precision cannot tell neighbours apart far from the origin), whether a wall particle lies within 2h
+// for wall_mode 1 (it decides between a whole shift and none, and on a lattice the distance is 2h itself), and everything after the sums, once per particle: the
+// comparison with surf_lo and surf_hi, the part along the surface, the wall modes 2 and 3, and the cap.
+template <typename R>
+__device__ __forceinline__ R wendland_w_t(R r, R h, R alpha) {
+    R q = r / h;
+    if (q >= R(2)) return R(0);
+    R t = R(1) - R(0.5) * q;
+    return alpha * t * t * t * t * (R(2) * q + R(1));
+}
+
+template <typename R, bool MAP>
 __device__ __forceinline__ void particle_shift_impl(
     const double *x, const double *y, const double *z, const double *vx, const double *vy, const double *vz,
     const double *rho, unsigned int n_fluid, const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb,
@@ -617,15 +629,16 @@ __device__ __forceinline__ void particle_shift_impl(
     sx[i] = 0.0; sy[i] = 0.0; sz[i] = 0.0;
     if (removed[i]) return;
     double xi = x[i], yi = y[i], zi = z[i];
-    double gam = mass / rho[i] * alpha;  // V_i W(0), W(0) = alpha
-    double ggx = 0.0, ggy = 0.0, ggz = 0.0, gcx = 0.0, gcy = 0.0, gcz = 0.0;
+    const R hr = (R)h, ar = (R)alpha, mr = (R)mass, vwr = (R)wall_volume, w_dpr = (R)w_dp;
+    R sum = (R)(mass / rho[i] * alpha);  // Gamma, from V_i W(0), W(0) = alpha
+    R sgx = R(0), sgy = R(0), sgz = R(0), scx = R(0), scy = R(0), scz = R(0);  // gG, gC
     double ws = 0.0, wgx = 0.0, wgy = 0.0, wgz = 0.0;
     if (MAP) {
         ws = wall_sums[i];
         if (wall_mode == 1 && ws > 0.0) return;
-        gam += ws;
+        sum += (R)ws;
         wgx = wall_sums[(size_t)n_fluid + i]; wgy = wall_sums[(size_t)2 * n_fluid + i]; wgz = wall_sums[(size_t)3 * n_fluid + i];
-        ggx = gcx = wgx; ggy = gcy = wgy; ggz = gcz = wgz;
+        sgx = scx = (R)wgx; sgy = scy = (R)wgy; sgz = scz = (R)wgz;
     }
     unsigned int c = counts[i];
     if (c > max_nb) c = max_nb;
@@ -633,21 +646,28 @@ __device__ __forceinline__ void particle_shift_impl(
     for (unsigned int k = 0; k < c; ++k) {
         unsigned int j = ids[k];
         if (j < n_fluid && removed[j]) continue;
-        double dx = x[j] - xi, dy = y[j] - yi, dz = z[j] - zi;
-        if (period_z > 0.0) dz -= period_z * rint(dz / period_z);
-        double r = sqrt(dx * dx + dy * dy + dz * dz);
-        if (r <= 1e-12 * h || r >= 2.0 * h) continue;
+        double dxd = x[j] - xi, dyd = y[j] - yi, dzd = z[j] - zi;
+        if (period_z > 0.0) dzd -= period_z * rint(dzd / period_z);
+        if (sizeof(R) < sizeof(double) && wall_mode == 1 && j >= n_fluid) {
+            const double rd = sqrt(dxd * dxd + dyd * dyd + dzd * dzd);
+            if (rd <= 1e-12 * h || rd >= 2.0 * h) continue;
+            return;  // as below
+        }
+        const R dx = (R)dxd, dy = (R)dyd, dz = (R)dzd;
+        R r = sqrt(dx * dx + dy * dy + dz * dz);
+        if (r <= R(1e-12) * hr || r >= R(2) * hr) continue;
         if (wall_mode == 1 && j >= n_fluid) return;  // the shift was set to 0 above
-        double Vj = j < n_fluid ? mass / rho[j] : wall_volume;
-        double W = wendland_w(r, h, alpha);
-        double dw = wendland_dw_t<double>(r, h, alpha);
-        gam += Vj * W;
+        R Vj = j < n_fluid ? mr / (R)rho[j] : vwr;
+        R W = wendland_w_t<R>(r, hr, ar);
+        R dw = wendland_dw_t<R>(r, hr, ar);
+        sum += Vj * W;
         // grad_i W_ij = dW/dr (r_i - r_j)/r = -dw e, e = (r_j - r_i)/r
-        double g = -Vj * dw / r;
-        double q = W / w_dp, t = 1.0 + 0.2 * q * q * q * q;
-        ggx += g * dx; ggy += g * dy; ggz += g * dz;
-        gcx += g * t * dx; gcy += g * t * dy; gcz += g * t * dz;
+        R g = -Vj * dw / r;
+        R q = W / w_dpr, t = R(1) + R(0.2) * q * q * q * q;
+        sgx += g * dx; sgy += g * dy; sgz += g * dz;
+        scx += g * t * dx; scy += g * t * dy; scz += g * t * dz;
     }
+    const double gam = sum, ggx = sgx, ggy = sgy, ggz = sgz, gcx = scx, gcy = scy, gcz = scz;
     if (gam < surf_lo) return;
     double u = sqrt(vx[i] * vx[i] + vy[i] * vy[i] + vz[i] * vz[i]);
     double D = coef * h * u * dt;
@@ -680,8 +700,10 @@ __device__ __forceinline__ void particle_shift_impl(
     const unsigned int *removed, double *sx, double *sy, double *sz
 #define PS_SHIFT_ARGS x, y, z, vx, vy, vz, rho, n_fluid, counts, list, offsets, pooled, max_nb, h, alpha, mass, wall_volume, period_z, \
     coef, dt, w_dp, surf_lo, surf_hi, max_shift, wall_mode, removed, sx, sy, sz
-extern "C" __global__ void ps_particle_shift(PS_SHIFT_PARAMS) { particle_shift_impl<false>(PS_SHIFT_ARGS, nullptr); }
-extern "C" __global__ void ps_particle_shift_map(PS_SHIFT_PARAMS, const double *wall_sums) { particle_shift_impl<true>(PS_SHIFT_ARGS, wall_sums); }
+extern "C" __global__ void ps_particle_shift(PS_SHIFT_PARAMS) { particle_shift_impl<double, false>(PS_SHIFT_ARGS, nullptr); }
+extern "C" __global__ void ps_particle_shift_map(PS_SHIFT_PARAMS, const double *wall_sums) { particle_shift_impl<double, true>(PS_SHIFT_ARGS, wall_sums); }
+extern "C" __global__ void ps_particle_shift_f32(PS_SHIFT_PARAMS) { particle_shift_impl<float, false>(PS_SHIFT_ARGS, nullptr); }
+extern "C" __global__ void ps_particle_shift_map_f32(PS_SHIFT_PARAMS, const double *wall_sums) { particle_shift_impl<float, true>(PS_SHIFT_ARGS, wall_sums); }
 
 extern "C" __global__ void ps_apply_shift(double *x, double *y, double *z, const double *sx, const double *sy, const double *sz,
                                           unsigned int n_fluid, double period_z) {

@@ -103,6 +103,13 @@ pub struct WcsphParams {
     /// every earlier case unchanged. Remove the option, or make it the default, when a recorded scheme decision
     /// (M1-015 proposal) settles particle regularisation.
     pub particle_shifting: f64,
+    /// The pair sums of the particle shift in single precision (M1-115, milestone 2 of decision 0033; `ps_particle_shift_f32`, `ps_particle_shift_map_f32`). Differences of
+    /// positions, the surface test, the wall rules, the projection at walls and the cap stay in double precision (kernels/wcsph.cu says why). It changes every shift by its
+    /// rounding (validation/runs/M1-115/shift_f32/HOST_STUDY.md), so it is part of the case: a saved state goes on only with the setting it was made with. Needs
+    /// `particle_shifting` and `precision` f32; refused with `density_follows_shift`. Default off. Production callers: [`Solver::from_particles_with_maps`], [`validate_run_controls`].
+    /// Remove the option, and make single precision the only form at `precision` f32 or drop it, when validation/runs/M1-115/shift_f32 has said kept or rejected.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub shift_single_precision: bool,
     /// No shifting next to a wall (M1-072, after the mode NoBound of DualSPHysics 5.4): a liquid particle with a fixed or moving wall particle
     /// within 2h is not shifted; all other liquid is shifted as before ([`shift_displacement_off_walls`], `ps_particle_shift`). Shifting moves a
     /// particle and leaves its velocity, so beside a wall it can hold a particle in place while suction goes on adding speed (M1-068). Refused without
@@ -673,6 +680,7 @@ impl Default for WcsphParams {
             guard_interval_steps: 1,
             density_diffusion_delta: 0.0,
             particle_shifting: 0.0,
+            shift_single_precision: false,
             no_shift_at_walls: false,
             shift_tangent_at_walls: false,
             shift_wall_tangent_symmetric: false,
@@ -1033,6 +1041,11 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     if prm.shift_wall_tangent_exact_normal && prm.shift_tangent_at_walls { return Err("wcsph.shift_wall_tangent_exact_normal and shift_tangent_at_walls are mutually exclusive".into()); }
     if prm.shift_wall_tangent_exact_normal && prm.shift_wall_tangent_symmetric { return Err("wcsph.shift_wall_tangent_exact_normal and shift_wall_tangent_symmetric are mutually exclusive".into()); }
     if !prm.density_follows_shift.is_none() && prm.particle_shifting == 0.0 { return Err("wcsph.density_follows_shift needs particle_shifting (there is no shift to follow)".into()); }
+    if prm.shift_single_precision {
+        if prm.particle_shifting == 0.0 { return Err("wcsph.shift_single_precision needs particle_shifting (there is no shift to calculate)".into()); }
+        if prm.precision != Precision::F32 { return Err("wcsph.shift_single_precision needs precision f32 (with f64 everything is asked for in double precision)".into()); }
+        if !prm.density_follows_shift.is_none() { return Err("wcsph.shift_single_precision cannot be combined with density_follows_shift: no GPU test covers the pair (M1-115)".into()); }
+    }
     if !(prm.speed_guard_fraction > 0.0 && prm.speed_guard_fraction <= 0.3) {
         return Err(format!("wcsph.speed_guard_fraction must be in (0, 0.3] (got {})", prm.speed_guard_fraction));
     }
@@ -1606,7 +1619,12 @@ impl Solver {
             f_switch: module.load_function("ps_tension_switch")?,
             f_int: module.load_function("ps_wcsph_integrate")?,
             f_kin: module.load_function("ps_wall_kinematics")?,
-            f_shift: module.load_function(if prm.exact_wall_map { "ps_particle_shift_map" } else { "ps_particle_shift" })?,
+            f_shift: module.load_function(match (prm.exact_wall_map, prm.shift_single_precision) {
+                (true, false) => "ps_particle_shift_map",
+                (false, false) => "ps_particle_shift",
+                (true, true) => "ps_particle_shift_map_f32",
+                (false, true) => "ps_particle_shift_f32",
+            })?,
             f_apply_shift: module.load_function("ps_apply_shift")?,
             f_density_shift: module.load_function(if prm.exact_wall_map { "ps_density_follows_shift_map" } else { "ps_density_follows_shift" })?,
             f_apply_density_shift: module.load_function("ps_apply_density_shift")?,
