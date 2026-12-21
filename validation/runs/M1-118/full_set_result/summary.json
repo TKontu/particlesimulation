@@ -1,0 +1,549 @@
+{
+ "note": "LLM-built, not expert-reviewed; rules: validation/runs/M1-118/full_set_options/RULES.md",
+ "program": "e54c535b23d745929c07ec6c581497616d3ac74a",
+ "program_text": "Program `e54c535b23d745929c07ec6c581497616d3ac74a`, built by the launcher from this revision",
+ "options": {
+  "reorder_every": 1000,
+  "wall_map_reach_test": true,
+  "wall_map_half": true
+ },
+ "word": "cannot be told",
+ "cases": [
+  {
+   "case": "rest_4mm",
+   "figures": {
+    "sump_scatter_pa": {
+     "reference": 69.26,
+     "value": 69.13,
+     "word": "no",
+     "why": ""
+    },
+    "housing_guard_uses": {
+     "reference": 0,
+     "value": 0,
+     "word": "no",
+     "why": ""
+    },
+    "program_checks": {
+     "reference": true,
+     "value": true,
+     "word": "no",
+     "why": ""
+    }
+   },
+   "why": [],
+   "options": [
+    "wall_map_reach_test",
+    "wall_map_half"
+   ],
+   "word": "no"
+  },
+  {
+   "case": "ring_2mm",
+   "figures": {
+    "drag_D_14ms": {
+     "reference": 0.9075,
+     "value": 0.9075,
+     "word": "no",
+     "why": ""
+    },
+    "deepest_oil_in_wall_spacings": {
+     "reference": -0.321462,
+     "value": -0.321631,
+     "word": "no",
+     "why": ""
+    },
+    "oil_inside_gap": {
+     "reference": true,
+     "value": true,
+     "word": "no",
+     "why": ""
+    }
+   },
+   "why": [],
+   "options": [
+    "wall_map_reach_test",
+    "wall_map_half"
+   ],
+   "word": "no"
+  },
+  {
+   "case": "splash_4mm",
+   "figures": {
+    "sump_scatter_pa": {
+     "reference": 93.19,
+     "value": 93.16,
+     "word": "no",
+     "why": ""
+    },
+    "runaways": {
+     "reference": 0,
+     "value": 0,
+     "word": "no",
+     "why": ""
+    },
+    "torque_nm": {
+     "reference": 0.1447,
+     "value": 0.1406,
+     "word": "no",
+     "why": ""
+    },
+    "late_bath_spread_pct": {
+     "reference": 0.005,
+     "value": 0.0049,
+     "word": "no",
+     "why": ""
+    },
+    "put_back_pct": {
+     "reference": 0.0843,
+     "value": 0.0747,
+     "word": "no",
+     "why": ""
+    },
+    "ledger_closes": {
+     "reference": true,
+     "value": true,
+     "word": "no",
+     "why": ""
+    },
+    "program_checks": {
+     "reference": true,
+     "value": true,
+     "word": "no",
+     "why": ""
+    }
+   },
+   "why": [],
+   "options": [
+    "reorder_every",
+    "wall_map_reach_test",
+    "wall_map_half"
+   ],
+   "word": "no"
+  },
+  {
+   "case": "mixed_2mm",
+   "figures": {
+    "ledger_closes": {
+     "reference": true,
+     "value": true,
+     "word": "no",
+     "why": ""
+    },
+    "runaways": {
+     "reference": 1,
+     "value": 1,
+     "word": "no",
+     "why": ""
+    },
+    "torque_nm": {
+     "reference": 0.11936,
+     "value": 0.11936,
+     "word": "no",
+     "why": ""
+    },
+    "program_checks": {
+     "reference": true,
+     "value": true,
+     "word": "no",
+     "why": ""
+    }
+   },
+   "why": [],
+   "options": [
+    "reorder_every",
+    "wall_map_reach_test",
+    "wall_map_half"
+   ],
+   "word": "no"
+  },
+  {
+   "case": "tank_h40",
+   "figures": {
+    "worst_pressure_error_pct": {
+     "reference": 1.7351657792862538,
+     "value": 1.575068946773734,
+     "word": "no",
+     "why": ""
+    },
+    "fastest_mm_s": {
+     "reference": 295.4467073483833,
+     "value": 84.78657860738046,
+     "word": "no",
+     "why": "inside the 30.91 to 315.8 of eight orders in memory; one run cannot show less"
+    },
+    "none_lost": {
+     "reference": true,
+     "value": true,
+     "word": "no",
+     "why": ""
+    }
+   },
+   "why": [
+    "fastest_mm_s: inside the 30.91 to 315.8 of eight orders in memory; one run cannot show less"
+   ],
+   "options": [
+    "wall_map_reach_test",
+    "wall_map_half"
+   ],
+   "word": "no"
+  },
+  {
+   "case": "rest_edges_4mm",
+   "figures": {
+    "sump_scatter_pa": {
+     "reference": 100.95,
+     "value": 101.04,
+     "word": "no",
+     "why": ""
+    },
+    "housing_guard_uses": {
+     "reference": 0,
+     "value": 0,
+     "word": "no",
+     "why": ""
+    },
+    "box_guard_uses": {
+     "reference": 0,
+     "value": 0,
+     "word": "no",
+     "why": ""
+    },
+    "program_checks": {
+     "reference": true,
+     "value": true,
+     "word": "no",
+     "why": ""
+    }
+   },
+   "why": [],
+   "options": [
+    "wall_map_reach_test",
+    "wall_map_half"
+   ],
+   "word": "no"
+  },
+  {
+   "case": "couette_050",
+   "figures": {
+    "profile_error_pct": {
+     "reference": 0.7441426184569798,
+     "value": 0.7441527664982824,
+     "word": "no",
+     "why": ""
+    },
+    "torque_error_pct": {
+     "reference": 37.707471416859875,
+     "value": 37.707645353241375,
+     "word": "no",
+     "why": ""
+    }
+   },
+   "why": [],
+   "options": [
+    "wall_map_reach_test",
+    "wall_map_half"
+   ],
+   "word": "no"
+  },
+  {
+   "case": "blob_flight",
+   "figures": {
+    "centre_off_parabola_spacings": {
+     "reference": 0.06487315617624106,
+     "value": 0.06487315617624106,
+     "word": "no",
+     "why": ""
+    },
+    "worst_place_off_spacings": {
+     "reference": 1.6845640196466658,
+     "value": 1.6845640196466658,
+     "word": "cannot be told",
+     "why": "outside its limit in the reference, and the rules give no scatter for it"
+    }
+   },
+   "why": [
+    "worst_place_off_spacings: outside its limit in the reference, and the rules give no scatter for it"
+   ],
+   "options": [
+    "wall_map_reach_test",
+    "wall_map_half"
+   ],
+   "word": "cannot be told"
+  },
+  {
+   "case": "two_rollers",
+   "figures": {
+    "torque_difference_pct": {
+     "reference": 0.0069399285203480335,
+     "value": 0.01452473023236599,
+     "word": "no",
+     "why": ""
+    },
+    "bodies_add_up": {
+     "reference": true,
+     "value": true,
+     "word": "no",
+     "why": ""
+    },
+    "program_checks": {
+     "reference": true,
+     "value": true,
+     "word": "no",
+     "why": ""
+    }
+   },
+   "why": [],
+   "options": [
+    "wall_map_reach_test",
+    "wall_map_half"
+   ],
+   "word": "no"
+  },
+  {
+   "case": "film_roll",
+   "figures": {},
+   "why": [
+    "never a pass; stopped by the same guard at 0.7723 s, reference 0.7713 s (+0.1 %)"
+   ],
+   "options": [
+    "wall_map_reach_test",
+    "wall_map_half"
+   ],
+   "stopped": {
+    "why": "step 41600, t = 0.7723 s: max |u| = 3.0049808491421106 m/s exceeds 0.3 c0 = 3 m/s at step 41600; first exceeding particle 24256 at step 41573: sound speed assumption broken",
+    "guard": "the speed guard",
+    "time_s": 0.7723
+   },
+   "word": "no"
+  },
+  {
+   "case": "film_thin",
+   "figures": {},
+   "why": [
+    "never a pass; stopped by the same guard at 1.1062 s, reference 1.1062 s (+0.0 %)"
+   ],
+   "options": [
+    "wall_map_reach_test",
+    "wall_map_half"
+   ],
+   "stopped": {
+    "why": "step 7449, t = 1.1062 s: max |u| = 3.003609154550327 m/s exceeds 0.3 c0 = 3 m/s at step 7449; first exceeding particle 744 at step 7447: sound speed assumption broken",
+    "guard": "the speed guard",
+    "time_s": 1.1062
+   },
+   "word": "no"
+  },
+  {
+   "case": "dam_5mm",
+   "figures": {
+    "front_speed": {
+     "reference": 1.787064123200822,
+     "value": 1.7854944946696196,
+     "word": "no",
+     "why": ""
+    },
+    "area_peak_mb": {
+     "reference": 360.3938,
+     "value": 339.55230000000006,
+     "word": "no",
+     "why": ""
+    },
+    "later_over_measured": {
+     "reference": 1.8887398425731825,
+     "value": 1.871395943107585,
+     "word": "no",
+     "why": ""
+    },
+    "impulse_88ms_mb_s": {
+     "reference": 8.138042565797491,
+     "value": 8.034195942691674,
+     "word": "no",
+     "why": ""
+    }
+   },
+   "why": [],
+   "options": [
+    "wall_map_reach_test",
+    "wall_map_half"
+   ],
+   "word": "no"
+  },
+  {
+   "case": "drain_n10",
+   "figures": {
+    "cd": {
+     "reference": 0.7187907006776837,
+     "value": 0.7188899231233309,
+     "word": "no",
+     "why": ""
+    },
+    "cd_spread_pct": {
+     "reference": 1.0234714885057592,
+     "value": 1.0825449013569863,
+     "word": "no",
+     "why": ""
+    }
+   },
+   "why": [],
+   "options": [
+    "reorder_every"
+   ],
+   "word": "no"
+  },
+  {
+   "case": "emitter_n10",
+   "figures": {
+    "plane_20mm_error_pct": {
+     "reference": 0.028527522858401433,
+     "value": 0.028527522858401433,
+     "word": "no",
+     "why": ""
+    },
+    "plane_floor_error_pct": {
+     "reference": 0.028527522858401433,
+     "value": 0.01251975690155227,
+     "word": "no",
+     "why": ""
+    },
+    "sink_error_pct": {
+     "reference": 0.008517815412356633,
+     "value": 0.008517815412356633,
+     "word": "no",
+     "why": ""
+    }
+   },
+   "why": [],
+   "options": [
+    "reorder_every"
+   ],
+   "word": "no"
+  },
+  {
+   "case": "jet_032",
+   "figures": {
+    "force_over_momentum_flux": {
+     "reference": 1.5988437473697186,
+     "value": 1.604030803422755,
+     "word": "no",
+     "why": ""
+    },
+    "clumps_pct": {
+     "reference": 0.002206,
+     "value": 0.002939,
+     "word": "no",
+     "why": ""
+    },
+    "most_behind_plate_at_a_saved_time": {
+     "reference": 0,
+     "value": 0,
+     "word": "no",
+     "why": ""
+    }
+   },
+   "why": [],
+   "options": [
+    "wall_map_reach_test",
+    "wall_map_half"
+   ],
+   "word": "no"
+  },
+  {
+   "case": "fall_4mm",
+   "figures": {
+    "folded_excess_points": {
+     "reference": 1.631,
+     "value": 1.558,
+     "word": "no",
+     "why": ""
+    },
+    "clumps_pct": {
+     "reference": 0.0,
+     "value": 0.0,
+     "word": "no",
+     "why": ""
+    },
+    "deepest_oil_in_wall_spacings": {
+     "reference": 0.0,
+     "value": 2.98e-06,
+     "word": "no",
+     "why": ""
+    }
+   },
+   "why": [],
+   "options": [
+    "wall_map_reach_test",
+    "wall_map_half"
+   ],
+   "word": "no"
+  }
+ ],
+ "cost_of_mixed_oil": {
+  "gpu_hours_per_simulated_second": 3.4705599289164324,
+  "why": "",
+  "to_compare": {
+   "without options": 11.7,
+   "with the sort": 4.1,
+   "first milestone": 5.0,
+   "target": 1.15
+  }
+ },
+ "rates": {
+  "splash_4mm": {
+   "from_step": 367,
+   "to_step": 10999,
+   "first_quarter": 86.75847097135339,
+   "last_quarter": 90.13750452846834
+  },
+  "mixed_2mm": null,
+  "drain_n10": {
+   "from_step": 0,
+   "to_step": 24640,
+   "first_quarter": 71.22631559174103,
+   "last_quarter": 119.17536347559395
+  },
+  "emitter_n10": {
+   "from_step": 0,
+   "to_step": 53387,
+   "first_quarter": 854.6914655417987,
+   "last_quarter": 902.3027041876691
+  }
+ },
+ "sorts": {
+  "splash_4mm": 0,
+  "mixed_2mm": 1,
+  "drain_n10": null,
+  "emitter_n10": null
+ },
+ "pictures": {
+  "film_roll": "/work/particlesimulation-data/validation/runs/M1-118/full_set_options/full/film_roll/slices.png",
+  "film_thin": "/work/particlesimulation-data/validation/runs/M1-118/full_set_options/full/film_thin/slices.png"
+ },
+ "at_work": {
+  "start": [
+   [
+    "d6311fbfe3",
+    "cpu:4",
+    "M1-118 central set: host tests (A79)"
+   ],
+   [
+    "4554316c52",
+    "cpu:2",
+    "M1-118 records: small-set host tests on the combined state"
+   ],
+   [
+    "3fc122197c",
+    "cpu:4",
+    "M1-115 shift f32: host study, release program"
+   ]
+  ],
+  "end": [
+   [
+    "448d515b13",
+    "gpu.a2000:1GB",
+    "M1-118 central viscosity form, rest of the small set, part 2 of 4: 12 runs; no time judged, may share the card"
+   ]
+  ]
+ },
+ "result_of_the_set_sha256": "6466763ae1e80a6928c39667458ef08abd7002f5f5275108a2f30a97fcf1fb8f"
+}

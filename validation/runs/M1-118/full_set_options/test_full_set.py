@@ -392,7 +392,13 @@ sys.exit(int(os.environ.get("CARD_ENDS", code)) if card else code)
         self.assertLess(at("full_set.py rates"), at("run.py judge"))
         self.assertEqual((r.stdout.count("gpu.a2000"), r.stdout.count("-c gpu.a2000 -c cpu:2 -e 80m"), r.stdout.count("timeout -k 60 110m")), (1, 1, 1))
         self.assertEqual(r.stdout.count("record.json"), 17)                                   # 16 cases and the control run
-        self.assertIn("/work/particlesimulation-data/validation/runs/M1-118/full_set_options/full", self.call("--dry-run").stdout)
+        default = self.call("--dry-run")
+        self.assertEqual((default.returncode, self.log.exists()), (0, False), default.stderr)
+        self.assertIn("/work/particlesimulation-data/validation/runs/M1-118/full_set_options/full", default.stdout)
+        there = self.out()
+        there.mkdir()
+        r = self.call("--dry-run", there)
+        self.assertEqual((r.returncode, list(there.iterdir()), self.log.exists()), (0, [], False), r.stderr)
 
     def test_refusals(self):
         there = self.out()

@@ -94,7 +94,7 @@ if [ $PART != all ]; then
 fi
 
 unset GQ_LEASE CUDA_VISIBLE_DEVICES                     # only gq may set them
-[ ! -e "$OUT" ] || { say "REFUSED: $OUT exists; nothing is written over"; exit 2; }
+[ $DRY = 1 ] || [ ! -e "$OUT" ] || { say "REFUSED: $OUT exists; nothing is written over"; exit 2; }
 case "$OUT/" in "$ROOT"/*) say "REFUSED: $OUT lies in the repository; raw output stays outside git"; exit 2 ;; esac
 [ $DRY = 1 ] || [ -n "$BIN" ] || [ -z "$(git -C "$ROOT" status --porcelain --untracked-files=no)" ] || { say "REFUSED: $ROOT has uncommitted changes"; exit 4; }
 if [ ! -f "$CURVES" ]; then
