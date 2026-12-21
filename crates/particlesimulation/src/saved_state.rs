@@ -454,6 +454,22 @@ mod tests {
         }
     }
 
+    /// M1-115: the shift in single precision changes every shift by its rounding, so the setting is part of the case, in both directions.
+    #[test]
+    fn a_state_goes_on_only_with_the_precision_of_the_shift_it_was_made_with() {
+        let (mut off, mut on) = (case(), case());
+        for c in [&mut off, &mut on] { (c.wcsph.particle_shifting, c.wcsph.precision) = (2.0, crate::wcsph::Precision::F32); }
+        on.wcsph.shift_single_precision = true;
+        for (saved, other) in [(&off, &on), (&on, &off)] {
+            let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
+            assert_eq!(h.case["wcsph"].get("shift_single_precision").is_some(), saved.wcsph.shift_single_precision, "the state names the option, and only when it is on");
+            let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
+            s.check(saved, true).unwrap();
+            let e = text(s.check(other, true));
+            assert!(e.contains("another case") && e.ends_with("different: wcsph.shift_single_precision"), "{e}");
+        }
+    }
+
     #[test]
     fn rows_come_back_bit_for_bit_and_damage_is_refused() {
         let d = dir("damage");
