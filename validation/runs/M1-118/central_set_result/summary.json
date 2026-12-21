@@ -1,0 +1,2260 @@
+{
+ "note": "LLM-built, not expert-reviewed",
+ "mode": "central set",
+ "revision": "2ca19a5dcc728768ce3f832c75f10c928419ae7c",
+ "sha256": {
+  "program": "4daaf95353c65afd279d88118de9821997527fecf9de2828fd882101882a2010",
+  "cases/entries.json": "279ccb3aefe3fbc178a7e88e745abf517e019747a6b3ed2517e899532f2d341b",
+  "cases/ring_2mm_without.json": "feed7317b0b3ad6957291ccc4d678012fc89369c071d798919f31a6d138b4423",
+  "cases/ring_2mm_with.json": "319e543f0eedb5ca1e8914659647304ae4d73fa814f8c6c9ffe8bfbf504b7935",
+  "cases/two_rollers_without.json": "48fdfb7dee5ad69d3241b5f473ebccf3ba2a07fd392d0242140dbe7cd8252eed",
+  "cases/two_rollers_with.json": "cf209d0cb7d1ca7462a2b40727a925a8631e7800e5f998bb096ecb21aaa4c48b",
+  "cases/film_thin_without.json": "981f58feb800107ed1b8302279c59e5c76ac45eae5c64ad5af58679ef661f896",
+  "cases/film_thin_with.json": "20cabb425be400bfaab9b937ebab2c528c0247be0ef7acaeb4931c649f3e3d2a",
+  "cases/tank_h40_without.json": "36e1630db2f244642663790d627fa356da3508dde93035015fb97f57cd062617",
+  "cases/tank_h40_with.json": "b0648719c689c11f92ab14a1cc569066e15ed0a8d01585b9d3679120a64aa0e0",
+  "cases/rest_4mm_without.json": "8908d43f6b499323d1cffef1869476e36ac655097be0dbe68882afb1c8051c96",
+  "cases/rest_4mm_with.json": "4364dab06931c1021a901dd227ab33ca357543bfedc52ada509d9a67b053f56c",
+  "cases/blob_flight_without.json": "531cc6ab61a060833aaefd90c859b25a6d76f89e8755e37a17ea4cd0f89375a4",
+  "cases/blob_flight_with.json": "5b0c9936144b2d96c29bf8bc6925b5f32f47498e0a5ce9f56934a0989a92cf5f",
+  "cases/rest_edges_4mm_without.json": "5708b9e553b5bee7d2e2224cb3febac27967512a93d8da03e4027a0456f446b9",
+  "cases/rest_edges_4mm_with.json": "dad238db0430cdb17e96f427002ee48450e4cfb34e234fcfcfcb25a5e03090be",
+  "cases/rest_edges_4mm_without_1.json": "5708b9e553b5bee7d2e2224cb3febac27967512a93d8da03e4027a0456f446b9",
+  "cases/rest_edges_4mm_with_1.json": "dad238db0430cdb17e96f427002ee48450e4cfb34e234fcfcfcb25a5e03090be",
+  "cases/rest_edges_4mm_without_2.json": "5708b9e553b5bee7d2e2224cb3febac27967512a93d8da03e4027a0456f446b9",
+  "cases/rest_edges_4mm_with_2.json": "dad238db0430cdb17e96f427002ee48450e4cfb34e234fcfcfcb25a5e03090be",
+  "cases/rest_edges_4mm_without_3.json": "5708b9e553b5bee7d2e2224cb3febac27967512a93d8da03e4027a0456f446b9",
+  "cases/rest_edges_4mm_with_3.json": "dad238db0430cdb17e96f427002ee48450e4cfb34e234fcfcfcb25a5e03090be",
+  "cases/splash_4mm_without_1.json": "eec50199dea5ae236e8f9239d80b27a358719884b3a313aec859cdff2b8cba63",
+  "cases/splash_4mm_with_1.json": "95dddd4e0c3dbea063e9c49908ec0605000e2bb2ec24d6d721a908002510c12e",
+  "cases/splash_4mm_without_2.json": "eec50199dea5ae236e8f9239d80b27a358719884b3a313aec859cdff2b8cba63",
+  "cases/splash_4mm_with_2.json": "95dddd4e0c3dbea063e9c49908ec0605000e2bb2ec24d6d721a908002510c12e",
+  "cases/splash_4mm_without_3.json": "eec50199dea5ae236e8f9239d80b27a358719884b3a313aec859cdff2b8cba63",
+  "cases/splash_4mm_with_3.json": "95dddd4e0c3dbea063e9c49908ec0605000e2bb2ec24d6d721a908002510c12e",
+  "cases/splash_4mm_without_4.json": "eec50199dea5ae236e8f9239d80b27a358719884b3a313aec859cdff2b8cba63",
+  "cases/splash_4mm_with_4.json": "95dddd4e0c3dbea063e9c49908ec0605000e2bb2ec24d6d721a908002510c12e",
+  "cases/splash_4mm_without_5.json": "eec50199dea5ae236e8f9239d80b27a358719884b3a313aec859cdff2b8cba63",
+  "cases/splash_4mm_with_5.json": "95dddd4e0c3dbea063e9c49908ec0605000e2bb2ec24d6d721a908002510c12e",
+  "cases/splash_4mm_without_6.json": "eec50199dea5ae236e8f9239d80b27a358719884b3a313aec859cdff2b8cba63",
+  "cases/splash_4mm_with_6.json": "95dddd4e0c3dbea063e9c49908ec0605000e2bb2ec24d6d721a908002510c12e",
+  "cases/film_roll_without.json": "842007f41fd962ec12559e5876ccede494a42f1e4ca6129406d2bd1576e7243e",
+  "cases/film_roll_with.json": "918ce8e8b2e46353a00ad3aba9df420fffba99c54dd73e56de98f01b3581952c",
+  "cases/fall_4mm_without.json": "03a5ccdbbfee9d1bb449cd6b45ed5c56fcef5739967dfd73008e79408628af5d",
+  "cases/fall_4mm_with.json": "a78571a03e1608dc671ed9dfe91b3f7bdf0d06617d7841cdfa043d030ff26026",
+  "start/splash_4mm_without_1.bin": "4da1bd5fb03fdae691dc2cddc67f7909e1289fd334e510e8d0d93270add63202",
+  "start/splash_4mm_with_1.bin": "cb94bb3346808572119d77cfa2e731c3e016d0c806115dd1b78638f7f0774bb4",
+  "start/splash_4mm_without_2.bin": "c947a84b2bf912e4569ba9fa28de28b62540927896c9d1b456c01b82534d8700",
+  "start/splash_4mm_with_2.bin": "2bf9c84e1af964f1b3276a0186e897bf64b30696d3b3fca491d96b0bcc1e888f",
+  "start/splash_4mm_without_3.bin": "49a63ae828182c95aade1a38119013a35e3b67e7af1b9516e2b2fb6237e196cf",
+  "start/splash_4mm_with_3.bin": "d23e49c8a1b7468b995e6a13e45c8935642de262776b195dc0e69fc76a9eb279",
+  "start/splash_4mm_without_4.bin": "a134b063964f1290a39b8906545a46bff9c44b94ef03efc6b417554d9c7a5c2f",
+  "start/splash_4mm_with_4.bin": "dc3aea0243b7ebdf7e20c6e5e4b4c842047e086c8a6cff484cb767a93c25781d",
+  "start/splash_4mm_without_5.bin": "085881237321faaff4391ff7e8e2ff83b566407fbd88b1a86399e62af2b50997",
+  "start/splash_4mm_with_5.bin": "2881b802940e8932b1969973a5a296e9f4dde68fc985abea5e9159e014796bd1",
+  "start/splash_4mm_without_6.bin": "a723cf56b2f0c8c3e5a3e2ace8131cfedf8f8fa84025ccc6bacf066e8de64520",
+  "start/splash_4mm_with_6.bin": "ac0b07a65fe8224eb44fa02ec67662e347ddb814cd285f1d331788c016f0f396"
+ },
+ "first_check": {
+  "folder": "/work/particlesimulation-data/validation/runs/M1-118/central_viscosity/run1",
+  "sha256": {
+   "couette_050/record.json": "4fc330b5b5eb53ea160f152935f94ebfddd8b7bc40cd7cfdf2ff9665abf33fb6",
+   "couette_050/leg.json": "c03c2c62d184b5b08bedfed958a5d346b8628c57177f8e83393ce576560ebd34",
+   "splash_locked/record.json": "aabbdb121d3c34b0f684bbbb1718b2bde273e28cd194d1a578078c1f8a001137",
+   "splash_locked/leg.json": "df22c2c5f9ffa3601395a49cde0038c48a7459673e93d3441d278ba55728a4d1",
+   "splash_central/record.json": "0fbcdab0576898b2116e66f9330e2083beaf9fe46e8361dd1926f1674f84c0a2",
+   "splash_central/leg.json": "a699c6ece5d885d6daf98c480658590d7b97137519f975e7aafe32889b7063b9"
+  }
+ },
+ "solver_of_this_checkout_is_the_same": true,
+ "answer": {
+  "word": "cannot be told",
+  "why": [
+   "film_thin: torque_error_pct: misses the limit; there is no value without the form to compare with",
+   "splash_4mm: torque, with over without: a rise larger than the missing moment explains (7.6 %): the cause comes first",
+   "film_roll: torque_error_pct: misses the limit; there is no value without the form to compare with",
+   "film_roll: thrown_off: misses the limit; there is no value without the form to compare with",
+   "film_roll: lost: misses the limit; there is no value without the form to compare with"
+  ],
+  "without_an_answer": []
+ },
+ "cases": [
+  {
+   "case": "couette_050",
+   "runs": [
+    "/work/particlesimulation-data/validation/runs/M1-118/central_viscosity/run1/couette_050"
+   ],
+   "checks": {
+    "profile_error_pct": {
+     "limit": {
+      "at_most": 3
+     },
+     "unit": "% of wall speed",
+     "without": [],
+     "with": [
+      1.9684713272481118
+     ],
+     "word": "ready",
+     "why": ""
+    },
+    "torque_error_pct": {
+     "limit": {
+      "at_most": 3
+     },
+     "unit": "%",
+     "without": [],
+     "with": [
+      0.9068314553829735
+     ],
+     "word": "ready",
+     "why": ""
+    }
+   },
+   "word": "ready",
+   "why": []
+  },
+  {
+   "case": "ring_2mm",
+   "runs": [
+    "ring_2mm_without",
+    "ring_2mm_with"
+   ],
+   "checks": {
+    "drag_D_14ms": {
+     "limit": {
+      "range": [
+       0.75,
+       1.25
+      ]
+     },
+     "unit": "of exact",
+     "without": [
+      0.9075
+     ],
+     "with": [
+      1.0996
+     ],
+     "word": "ready",
+     "why": ""
+    },
+    "deepest_oil_in_wall_spacings": {
+     "limit": {
+      "at_most": 0.5
+     },
+     "unit": "spacings",
+     "without": [
+      -0.321462
+     ],
+     "with": [
+      -0.054952
+     ],
+     "word": "ready",
+     "why": ""
+    },
+    "oil_inside_gap": {
+     "limit": {
+      "equals": true
+     },
+     "unit": "",
+     "without": [
+      true
+     ],
+     "with": [
+      true
+     ],
+     "word": "ready",
+     "why": ""
+    }
+   },
+   "word": "ready",
+   "why": []
+  },
+  {
+   "case": "two_rollers",
+   "runs": [
+    "two_rollers_without",
+    "two_rollers_with"
+   ],
+   "checks": {
+    "torque_difference_pct": {
+     "limit": {
+      "at_most": 2
+     },
+     "unit": "%",
+     "without": [
+      0.0069399285203480335
+     ],
+     "with": [
+      0.022242167489306176
+     ],
+     "word": "ready",
+     "why": ""
+    },
+    "bodies_add_up": {
+     "limit": {
+      "equals": true
+     },
+     "unit": "",
+     "without": [
+      true
+     ],
+     "with": [
+      true
+     ],
+     "word": "ready",
+     "why": ""
+    },
+    "program_checks": {
+     "limit": {
+      "equals": true
+     },
+     "unit": "",
+     "without": [
+      true
+     ],
+     "with": [
+      true
+     ],
+     "word": "ready",
+     "why": ""
+    }
+   },
+   "word": "ready",
+   "why": []
+  },
+  {
+   "case": "film_thin",
+   "runs": [
+    "film_thin_without",
+    "film_thin_with"
+   ],
+   "checks": {
+    "torque_error_pct": {
+     "limit": {
+      "at_most": 10
+     },
+     "unit": "%",
+     "without": [
+      "stopped"
+     ],
+     "with": [
+      130.84462707600005
+     ],
+     "word": "cannot be told",
+     "why": "misses the limit; there is no value without the form to compare with"
+    },
+    "lost": {
+     "limit": {
+      "at_most": 0
+     },
+     "unit": "particles",
+     "without": [
+      "stopped"
+     ],
+     "with": [
+      0
+     ],
+     "word": "ready",
+     "why": "goes to the end only with the form"
+    }
+   },
+   "word": "cannot be told",
+   "why": [
+    "torque_error_pct: misses the limit; there is no value without the form to compare with"
+   ]
+  },
+  {
+   "case": "tank_h40",
+   "runs": [
+    "tank_h40_without",
+    "tank_h40_with"
+   ],
+   "checks": {
+    "worst_pressure_error_pct": {
+     "limit": {
+      "at_most": 2
+     },
+     "unit": "%",
+     "without": [
+      1.7351657792862538
+     ],
+     "with": [
+      1.923672418011821
+     ],
+     "word": "ready",
+     "why": ""
+    },
+    "fastest_mm_s": {
+     "limit": {
+      "at_most": 9.9
+     },
+     "unit": "mm/s",
+     "without": [
+      295.4467073483833
+     ],
+     "with": [
+      72.8382389587061
+     ],
+     "word": "ready",
+     "why": "no worse than eight orders in memory without the form"
+    },
+    "none_lost": {
+     "limit": {
+      "equals": true
+     },
+     "unit": "",
+     "without": [
+      true
+     ],
+     "with": [
+      true
+     ],
+     "word": "ready",
+     "why": ""
+    }
+   },
+   "word": "ready",
+   "why": [
+    "fastest_mm_s: no worse than eight orders in memory without the form"
+   ]
+  },
+  {
+   "case": "rest_4mm",
+   "runs": [
+    "rest_4mm_without",
+    "rest_4mm_with"
+   ],
+   "checks": {
+    "sump_scatter_pa": {
+     "limit": {
+      "below": 100
+     },
+     "unit": "Pa",
+     "without": [
+      69.26
+     ],
+     "with": [
+      69.24
+     ],
+     "word": "ready",
+     "why": ""
+    },
+    "housing_guard_uses": {
+     "limit": {
+      "at_most": 0
+     },
+     "unit": "",
+     "without": [
+      0
+     ],
+     "with": [
+      0
+     ],
+     "word": "ready",
+     "why": ""
+    },
+    "program_checks": {
+     "limit": {
+      "equals": true
+     },
+     "unit": "",
+     "without": [
+      true
+     ],
+     "with": [
+      true
+     ],
+     "word": "ready",
+     "why": ""
+    }
+   },
+   "word": "ready",
+   "why": []
+  },
+  {
+   "case": "blob_flight",
+   "runs": [
+    "blob_flight_without",
+    "blob_flight_with"
+   ],
+   "checks": {
+    "centre_off_parabola_spacings": {
+     "limit": {
+      "at_most": 0.1
+     },
+     "unit": "spacings",
+     "without": [
+      0.06487315617624106
+     ],
+     "with": [
+      0.06420275903924061
+     ],
+     "word": "ready",
+     "why": ""
+    },
+    "worst_place_off_spacings": {
+     "limit": {
+      "at_most": 1
+     },
+     "unit": "spacings",
+     "without": [
+      1.6845640196466658
+     ],
+     "with": [
+      1.5119198106650258
+     ],
+     "word": "ready",
+     "why": "misses the limit as before, no worse"
+    }
+   },
+   "word": "ready",
+   "why": [
+    "worst_place_off_spacings: misses the limit as before, no worse"
+   ]
+  },
+  {
+   "case": "rest_edges_4mm",
+   "runs": [
+    "rest_edges_4mm_without",
+    "rest_edges_4mm_with",
+    "rest_edges_4mm_without_1",
+    "rest_edges_4mm_with_1",
+    "rest_edges_4mm_without_2",
+    "rest_edges_4mm_with_2",
+    "rest_edges_4mm_without_3",
+    "rest_edges_4mm_with_3"
+   ],
+   "checks": {
+    "sump_scatter_pa": {
+     "limit": {
+      "below": 100
+     },
+     "unit": "Pa",
+     "without": [
+      100.95,
+      101.0,
+      100.98,
+      100.97
+     ],
+     "with": [
+      99.59,
+      99.59,
+      99.59,
+      99.6
+     ],
+     "word": "ready",
+     "why": "4 of 4 miss the limit without the form, none with it"
+    },
+    "housing_guard_uses": {
+     "limit": {
+      "at_most": 0
+     },
+     "unit": "",
+     "without": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "with": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "word": "ready",
+     "why": ""
+    },
+    "box_guard_uses": {
+     "limit": {
+      "at_most": 0
+     },
+     "unit": "",
+     "without": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "with": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "word": "ready",
+     "why": ""
+    },
+    "program_checks": {
+     "limit": {
+      "equals": true
+     },
+     "unit": "",
+     "without": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "with": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "word": "ready",
+     "why": ""
+    }
+   },
+   "word": "ready",
+   "why": [
+    "sump_scatter_pa: 4 of 4 miss the limit without the form, none with it"
+   ]
+  },
+  {
+   "case": "splash_4mm",
+   "runs": [
+    "splash_4mm_without_1",
+    "splash_4mm_with_1",
+    "splash_4mm_without_2",
+    "splash_4mm_with_2",
+    "splash_4mm_without_3",
+    "splash_4mm_with_3",
+    "splash_4mm_without_4",
+    "splash_4mm_with_4",
+    "splash_4mm_without_5",
+    "splash_4mm_with_5",
+    "splash_4mm_without_6",
+    "splash_4mm_with_6"
+   ],
+   "checks": {
+    "sump_scatter_pa": {
+     "limit": {
+      "below": 124
+     },
+     "unit": "Pa",
+     "without": [
+      93.18,
+      93.18,
+      93.18,
+      93.19,
+      93.18,
+      93.18
+     ],
+     "with": [
+      92.96,
+      92.96,
+      92.96,
+      92.96,
+      92.96,
+      92.96
+     ],
+     "word": "ready",
+     "why": ""
+    },
+    "runaways": {
+     "limit": {
+      "at_most": 0
+     },
+     "unit": "particles",
+     "without": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "with": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "word": "ready",
+     "why": ""
+    },
+    "torque_nm": {
+     "limit": {
+      "range": [
+       0.1,
+       0.2
+      ]
+     },
+     "unit": "N m",
+     "without": [
+      0.1414,
+      0.1414,
+      0.1445,
+      0.1447,
+      0.1413,
+      0.1445
+     ],
+     "with": [
+      0.1618,
+      0.1619,
+      0.1618,
+      0.1617,
+      0.1617,
+      0.1618
+     ],
+     "word": "ready",
+     "why": ""
+    },
+    "late_bath_spread_pct": {
+     "limit": {
+      "below": 0.5
+     },
+     "unit": "%",
+     "without": [
+      0.0049,
+      0.0049,
+      0.0049,
+      0.005,
+      0.005,
+      0.0049
+     ],
+     "with": [
+      0.0053,
+      0.0054,
+      0.0052,
+      0.0055,
+      0.0054,
+      0.0055
+     ],
+     "word": "ready",
+     "why": ""
+    },
+    "put_back_pct": {
+     "limit": {
+      "below": 0.161
+     },
+     "unit": "% of liquid",
+     "without": [
+      0.0771,
+      0.0867,
+      0.0819,
+      0.0843,
+      0.0819,
+      0.0819
+     ],
+     "with": [
+      0.0747,
+      0.0699,
+      0.065,
+      0.0771,
+      0.0747,
+      0.0795
+     ],
+     "word": "ready",
+     "why": ""
+    },
+    "ledger_closes": {
+     "limit": {
+      "equals": true
+     },
+     "unit": "",
+     "without": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "with": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "word": "ready",
+     "why": ""
+    },
+    "program_checks": {
+     "limit": {
+      "equals": true
+     },
+     "unit": "",
+     "without": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "with": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "word": "ready",
+     "why": ""
+    }
+   },
+   "torque_change": {
+    "word": "cannot be told",
+    "why": "a rise larger than the missing moment explains (7.6 %): the cause comes first",
+    "without_nm": [
+     0.1414,
+     0.1414,
+     0.1445,
+     0.1447,
+     0.1413,
+     0.1445
+    ],
+    "with_nm": [
+     0.1618,
+     0.1619,
+     0.1618,
+     0.1617,
+     0.1617,
+     0.1618
+    ],
+    "change_pct": 13.161576124970864,
+    "low_pct": 11.87222170418693,
+    "high_pct": 14.450930545754796,
+    "spread_without_pct": 1.2272881565190021,
+    "spread_with_pct": 0.04652967874991232
+   },
+   "word": "cannot be told",
+   "why": [
+    "torque, with over without: a rise larger than the missing moment explains (7.6 %): the cause comes first"
+   ]
+  },
+  {
+   "case": "film_roll",
+   "runs": [
+    "film_roll_without",
+    "film_roll_with"
+   ],
+   "checks": {
+    "torque_error_pct": {
+     "limit": {
+      "at_most": 10
+     },
+     "unit": "%",
+     "without": [
+      "stopped"
+     ],
+     "with": [
+      11.847505096212121
+     ],
+     "word": "cannot be told",
+     "why": "misses the limit; there is no value without the form to compare with"
+    },
+    "rising_over_falling": {
+     "limit": {
+      "range": [
+       1.107,
+       1.353
+      ]
+     },
+     "unit": "",
+     "without": [
+      "stopped"
+     ],
+     "with": [
+      1.2025871301885216
+     ],
+     "word": "ready",
+     "why": "goes to the end only with the form"
+    },
+    "thrown_off": {
+     "limit": {
+      "at_most": 0
+     },
+     "unit": "particles",
+     "without": [
+      "stopped"
+     ],
+     "with": [
+      795
+     ],
+     "word": "cannot be told",
+     "why": "misses the limit; there is no value without the form to compare with"
+    },
+    "lost": {
+     "limit": {
+      "at_most": 0
+     },
+     "unit": "particles",
+     "without": [
+      "stopped"
+     ],
+     "with": [
+      678
+     ],
+     "word": "cannot be told",
+     "why": "misses the limit; there is no value without the form to compare with"
+    }
+   },
+   "word": "cannot be told",
+   "why": [
+    "torque_error_pct: misses the limit; there is no value without the form to compare with",
+    "thrown_off: misses the limit; there is no value without the form to compare with",
+    "lost: misses the limit; there is no value without the form to compare with"
+   ]
+  },
+  {
+   "case": "fall_4mm",
+   "runs": [
+    "fall_4mm_without",
+    "fall_4mm_with"
+   ],
+   "checks": {
+    "folded_excess_points": {
+     "limit": {
+      "below": 3
+     },
+     "unit": "percentage points",
+     "without": [
+      1.631
+     ],
+     "with": [
+      1.204
+     ],
+     "word": "ready",
+     "why": ""
+    },
+    "clumps_pct": {
+     "limit": {
+      "below": 5
+     },
+     "unit": "%",
+     "without": [
+      0.0
+     ],
+     "with": [
+      0.0
+     ],
+     "word": "ready",
+     "why": ""
+    },
+    "deepest_oil_in_wall_spacings": {
+     "limit": {
+      "at_most": 0.5
+     },
+     "unit": "spacings",
+     "without": [
+      0.0
+     ],
+     "with": [
+      2.98e-06
+     ],
+     "word": "ready",
+     "why": ""
+    }
+   },
+   "word": "ready",
+   "why": []
+  }
+ ],
+ "first_pair_torque_nm": [
+  0.1447,
+  0.1618
+ ],
+ "scatter_of_the_tank": {
+  "worst_pressure_error_pct": [
+   1.7351657792862538,
+   1.9199961391027653,
+   1.6070727745447606,
+   1.658684915773838,
+   1.708859389130283,
+   1.5755306189465412,
+   2.0032037733856005,
+   1.7074868186149144
+  ],
+  "fastest_mm_s": [
+   295.4467073483833,
+   288.0293755762893,
+   30.905705875480862,
+   43.55805065285865,
+   70.74775695854755,
+   139.71921295643176,
+   315.80945856594985,
+   73.448867288041
+  ]
+ },
+ "runs": {
+  "ring_2mm_without": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "drag_D_14ms": 0.9075,
+    "deepest_oil_in_wall_spacings": -0.321462,
+    "oil_inside_gap": true
+   },
+   "peak_memory_mib": 34.0,
+   "sha256": {
+    "record.json": "6e88e515c90f0afd26f449b11bf135fecbeaffd1e5203d61d666fef329dfac22",
+    "run.log": "55179cfc589b6dfbcbeb6879348aca66a67a487fd961d6dd6dc2d8b7806f92d2"
+   }
+  },
+  "ring_2mm_with": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "drag_D_14ms": 1.0996,
+    "deepest_oil_in_wall_spacings": -0.054952,
+    "oil_inside_gap": true
+   },
+   "peak_memory_mib": 34.0,
+   "sha256": {
+    "record.json": "1c4d7c455a80db5ebe383eefa38167b1030659243f97284b06ac29d6c4f64d6b",
+    "run.log": "86e53671c49049226cf345baec506d6bf9befd473a020e50d93f241262e017ff"
+   }
+  },
+  "two_rollers_without": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "torque_difference_pct": 0.0069399285203480335,
+    "bodies_add_up": true,
+    "torques_nm": [
+     -0.0035812367879272788,
+     0.0035814853318248898
+    ],
+    "program_checks": true
+   },
+   "peak_memory_mib": 130.0,
+   "sha256": {
+    "record.json": "e969f7200bf5bbec657f22a132ada489d8dde99b4900a1d5a2fd01a0da568fc1",
+    "run.log": "330114b04aaf0e760d7f0d2581693498baf50756a9da3e938b22093c3cce3f42"
+   }
+  },
+  "two_rollers_with": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "torque_difference_pct": 0.022242167489306176,
+    "bodies_add_up": true,
+    "torques_nm": [
+     -0.004517451492511331,
+     0.004516446825114021
+    ],
+    "program_checks": true
+   },
+   "peak_memory_mib": 130.0,
+   "sha256": {
+    "record.json": "0a054ac66eb9dc9a6c2b25cb95010bb545e81a43b16ba707c1fb7f101b769ad2",
+    "run.log": "192427f564570e14e14146eabd8bc33d127c5c776c096039ac804948cb99240f"
+   }
+  },
+  "film_thin_without": {
+   "status": "stopped",
+   "why": "step 7449, t = 1.1062 s: max |u| = 3.003953294973 m/s exceeds 0.3 c0 = 3 m/s at step 7449; first exceeding particle 744 at step 7447: sound speed assumption broken",
+   "reason": "the speed guard",
+   "at_s": 1.1062433170963526,
+   "first_off_s": 0.7921468456694785,
+   "values": {},
+   "sha256": {
+    "record.json": "7eed4bc9815815e42b9efa059dcb38d93a2bf8953cba65d555dfd755a5797a66",
+    "run.log": "de3171a4e06d0ddbff844f9ffccddcb257f14ae25828aff163d6ca4bd0fc0a40"
+   }
+  },
+  "film_thin_with": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "torque_error_pct": 130.84462707600005,
+    "rising_over_falling": 1.4705704250938598,
+    "thrown_off": 0,
+    "lost": 0,
+    "torque_error_with_sign_pct": 130.84462707600005,
+    "torque_over_weight_moment": 0.9853584508018642,
+    "first_thrown_off_s": null,
+    "first_outside_the_domain_s": null,
+    "guard_uses": 0,
+    "thickness_mm": {
+     "rising": 2.752577656726418,
+     "top": 2.0643482339698678,
+     "falling": 1.8717754755272829
+    },
+    "steady_film_mm": {
+     "rising": 2.7470688776056305,
+     "top": 2.408126085257231,
+     "falling": 2.2274362885636263
+    }
+   },
+   "peak_memory_mib": 34.0,
+   "sha256": {
+    "record.json": "aacbd58140a3407d9d6835fa7759dbdb4d8a9f8337cbc175c49e0b9c021d2522",
+    "run.log": "a36e060847021958957c5bae39f611bc3536d30bd020637b75863c2951bbd12f"
+   }
+  },
+  "tank_h40_without": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "worst_pressure_error_pct": 1.7351657792862538,
+    "fastest_mm_s": 295.4467073483833,
+    "none_lost": true
+   },
+   "peak_memory_mib": 34.0,
+   "sha256": {
+    "record.json": "5f4191c049f56e28c33a61401c5a2e4f17bde9400de723aced676f6b3d093642",
+    "run.log": "072eed16f4798cb7ca1bc2236915a7d7674baf2594c9e45ce20bcca86d527232"
+   }
+  },
+  "tank_h40_with": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "worst_pressure_error_pct": 1.923672418011821,
+    "fastest_mm_s": 72.8382389587061,
+    "none_lost": true
+   },
+   "peak_memory_mib": 34.0,
+   "sha256": {
+    "record.json": "2a4d70ae5fa45027375145e8b717ad5d797ef67baff7eae0abd5bdf122ec2920",
+    "run.log": "ac306e39fa63ea82b2b209a9b1f40494b612afc694be8a3fcf225664ba2c3da3"
+   }
+  },
+  "rest_4mm_without": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 69.26,
+    "housing_guard_uses": 0,
+    "program_checks": true
+   },
+   "peak_memory_mib": 162.0,
+   "sha256": {
+    "record.json": "f0d53c8dcc0d1735c3368da164566e12460090c5b4cd74cba73965b068e7643f",
+    "run.log": "d20a7cf990b2ee059f9522bd29b1c537dede65799f0c713a366a3f5cd3ae0a2c"
+   }
+  },
+  "rest_4mm_with": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 69.24,
+    "housing_guard_uses": 0,
+    "program_checks": true
+   },
+   "peak_memory_mib": 226.0,
+   "sha256": {
+    "record.json": "23751927d193d559d78b9637b613f5a2f5561d68e5794a1a1bcc2021a21d88d0",
+    "run.log": "bbaa86f5a7a5dce51ee3257961c1f98223f4a787ee5c30919e147ecda8345b82"
+   }
+  },
+  "blob_flight_without": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "centre_off_parabola_spacings": 0.06487315617624106,
+    "worst_place_off_spacings": 1.6845640196466658,
+    "centre_worst_at_s": 0.3,
+    "worst_place_off_at_s": 0.3,
+    "particles_beyond_one_spacing_at_the_end": 97,
+    "rms_place_off_at_the_end_spacings": 0.4351073743832061,
+    "place_off_over_time": [
+     [
+      0.0,
+      0.0,
+      0
+     ],
+     [
+      0.015000000000000001,
+      0.7968545896694582,
+      0
+     ],
+     [
+      0.030000000000000002,
+      0.7925164246537063,
+      0
+     ],
+     [
+      0.045,
+      0.7848938563269888,
+      0
+     ],
+     [
+      0.060000000000000005,
+      0.9490490983312077,
+      0
+     ],
+     [
+      0.075,
+      0.9508850421715488,
+      0
+     ],
+     [
+      0.09,
+      0.9551832805695454,
+      0
+     ],
+     [
+      0.10500000000000001,
+      0.9804633568211525,
+      0
+     ],
+     [
+      0.12000000000000001,
+      1.0020858417019758,
+      1
+     ],
+     [
+      0.135,
+      1.0161145600014865,
+      7
+     ],
+     [
+      0.15,
+      1.066910716638659,
+      16
+     ],
+     [
+      0.165,
+      1.096478674763596,
+      26
+     ],
+     [
+      0.18,
+      1.1094634293427683,
+      39
+     ],
+     [
+      0.195,
+      1.342155981312985,
+      47
+     ],
+     [
+      0.21000000000000002,
+      1.3876518309547023,
+      62
+     ],
+     [
+      0.225,
+      1.4227420892231943,
+      73
+     ],
+     [
+      0.24000000000000002,
+      1.448055481416218,
+      80
+     ],
+     [
+      0.255,
+      1.5534102399149836,
+      86
+     ],
+     [
+      0.27,
+      1.6321573204313637,
+      89
+     ],
+     [
+      0.28500000000000003,
+      1.6642444948782487,
+      89
+     ],
+     [
+      0.3,
+      1.6845640196466658,
+      97
+     ]
+    ],
+    "largest_step_of_a_row_between_two_times_spacings": 0.7968545896694582,
+    "particles_judged": 8000,
+    "times": 21,
+    "block_spacings": {
+     "columns": [
+      "t_s",
+      "length",
+      "height"
+     ],
+     "start": [
+      39.00000303983688,
+      18.999993801116943
+     ],
+     "end": [
+      39.57866430282593,
+      19.454213976860046
+     ],
+     "over_time": [
+      [
+       0.0,
+       39.00000303983688,
+       18.999993801116943
+      ],
+      [
+       0.015000000000000001,
+       39.00737762451172,
+       19.003725051879883
+      ],
+      [
+       0.030000000000000002,
+       39.14921283721924,
+       19.093656539916992
+      ],
+      [
+       0.045,
+       39.42866623401642,
+       19.232308864593506
+      ],
+      [
+       0.060000000000000005,
+       39.346277713775635,
+       19.221198558807373
+      ],
+      [
+       0.075,
+       39.198970794677734,
+       19.116544723510742
+      ],
+      [
+       0.09,
+       39.103615283966064,
+       19.05817985534668
+      ],
+      [
+       0.10500000000000001,
+       39.036983251571655,
+       19.031643867492676
+      ],
+      [
+       0.12000000000000001,
+       39.0356719493866,
+       19.03780698776245
+      ],
+      [
+       0.135,
+       39.13504481315613,
+       19.17012929916382
+      ],
+      [
+       0.15,
+       39.270609617233276,
+       19.338053464889526
+      ],
+      [
+       0.165,
+       39.31155204772949,
+       19.41397190093994
+      ],
+      [
+       0.18,
+       39.338839054107666,
+       19.45701837539673
+      ],
+      [
+       0.195,
+       39.35989737510681,
+       19.467902183532715
+      ],
+      [
+       0.21000000000000002,
+       39.38703536987305,
+       19.464367628097534
+      ],
+      [
+       0.225,
+       39.431166648864746,
+       19.456970691680908
+      ],
+      [
+       0.24000000000000002,
+       39.47169780731201,
+       19.4488525390625
+      ],
+      [
+       0.255,
+       39.50998783111572,
+       19.437241554260254
+      ],
+      [
+       0.27,
+       39.54198360443115,
+       19.430020451545715
+      ],
+      [
+       0.28500000000000003,
+       39.56261873245239,
+       19.437706470489502
+      ],
+      [
+       0.3,
+       39.57866430282593,
+       19.454213976860046
+      ]
+     ]
+    },
+    "pressure_pa": {
+     "lowest": -1292.9306640625,
+     "highest": 1431.7694091796875,
+     "columns": [
+      "t_s",
+      "lowest",
+      "mean",
+      "highest"
+     ],
+     "over_time": [
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.015000000000000001,
+       -41.18240737915039,
+       233.9636496795416,
+       471.89141845703125
+      ],
+      [
+       0.030000000000000002,
+       -0.46516603231430054,
+       209.44542172205414,
+       562.262939453125
+      ],
+      [
+       0.045,
+       -1183.4141845703125,
+       -481.6206940408749,
+       36.44609069824219
+      ],
+      [
+       0.060000000000000005,
+       29.925167083740234,
+       527.3555698661804,
+       1431.7694091796875
+      ],
+      [
+       0.075,
+       -735.155517578125,
+       -271.3537875008583,
+       -9.676650047302246
+      ],
+      [
+       0.09,
+       -30.90513038635254,
+       176.8625834178366,
+       305.7024230957031
+      ],
+      [
+       0.10500000000000001,
+       4.457638263702393,
+       279.39693589699266,
+       736.8574829101562
+      ],
+      [
+       0.12000000000000001,
+       -1292.9306640625,
+       -524.4089225060669,
+       13.07750415802002
+      ],
+      [
+       0.135,
+       17.78830909729004,
+       541.065133733511,
+       1412.3631591796875
+      ],
+      [
+       0.15,
+       -667.0794067382812,
+       -253.90274416863917,
+       -8.13007640838623
+      ],
+      [
+       0.165,
+       -31.304658889770508,
+       153.67125115467516,
+       284.6319274902344
+      ],
+      [
+       0.18,
+       2.618190050125122,
+       267.3716487470567,
+       721.3941650390625
+      ],
+      [
+       0.195,
+       -1271.731689453125,
+       -501.90006692184613,
+       14.91149616241455
+      ],
+      [
+       0.21000000000000002,
+       15.05729866027832,
+       509.7112652156353,
+       1349.48046875
+      ],
+      [
+       0.225,
+       -629.048095703125,
+       -234.72173534232377,
+       -6.995527744293213
+      ],
+      [
+       0.24000000000000002,
+       -25.00613021850586,
+       144.35210433192765,
+       265.0333557128906
+      ],
+      [
+       0.255,
+       1.6608796119689941,
+       233.4864291255474,
+       625.1039428710938
+      ],
+      [
+       0.27,
+       -1112.5941162109375,
+       -439.02059274479535,
+       7.936732292175293
+      ],
+      [
+       0.28500000000000003,
+       14.56742000579834,
+       442.94071752154827,
+       1168.9998779296875
+      ],
+      [
+       0.3,
+       -562.8991088867188,
+       -212.62406545042992,
+       -6.405432224273682
+      ]
+     ]
+    }
+   },
+   "peak_memory_mib": 34.0,
+   "sha256": {
+    "record.json": "d969d70dfbef662231b0acaf3406bb280be92865aa1fcc90caec9199c0f06ecb",
+    "run.log": "fe5f32980aa57bdec1bf8111ba853392eb1657ce74448952990330f615731f0d"
+   }
+  },
+  "blob_flight_with": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "centre_off_parabola_spacings": 0.06420275903924061,
+    "worst_place_off_spacings": 1.5119198106650258,
+    "centre_worst_at_s": 0.3,
+    "worst_place_off_at_s": 0.3,
+    "particles_beyond_one_spacing_at_the_end": 86,
+    "rms_place_off_at_the_end_spacings": 0.42549665690836846,
+    "place_off_over_time": [
+     [
+      0.0,
+      0.0,
+      0
+     ],
+     [
+      0.015000000000000001,
+      0.7968371350951008,
+      0
+     ],
+     [
+      0.030000000000000002,
+      0.7920851386813621,
+      0
+     ],
+     [
+      0.045,
+      0.7846484896036556,
+      0
+     ],
+     [
+      0.060000000000000005,
+      0.9497392216747249,
+      0
+     ],
+     [
+      0.075,
+      0.9513924849236457,
+      0
+     ],
+     [
+      0.09,
+      0.9554767782523884,
+      0
+     ],
+     [
+      0.10500000000000001,
+      0.9774082987596164,
+      0
+     ],
+     [
+      0.12000000000000001,
+      1.0035977217176206,
+      2
+     ],
+     [
+      0.135,
+      1.016024656869683,
+      5
+     ],
+     [
+      0.15,
+      1.0292276126648439,
+      10
+     ],
+     [
+      0.165,
+      1.2010641620900255,
+      23
+     ],
+     [
+      0.18,
+      1.2754789394782322,
+      36
+     ],
+     [
+      0.195,
+      1.3020074358588496,
+      54
+     ],
+     [
+      0.21000000000000002,
+      1.3082525926468442,
+      63
+     ],
+     [
+      0.225,
+      1.309752511642538,
+      69
+     ],
+     [
+      0.24000000000000002,
+      1.3075278899386868,
+      77
+     ],
+     [
+      0.255,
+      1.437745717878558,
+      77
+     ],
+     [
+      0.27,
+      1.4795179991602159,
+      80
+     ],
+     [
+      0.28500000000000003,
+      1.5040715667181515,
+      82
+     ],
+     [
+      0.3,
+      1.5119198106650258,
+      86
+     ]
+    ],
+    "largest_step_of_a_row_between_two_times_spacings": 0.7968371350951008,
+    "particles_judged": 8000,
+    "times": 21,
+    "block_spacings": {
+     "columns": [
+      "t_s",
+      "length",
+      "height"
+     ],
+     "start": [
+      39.00000303983688,
+      18.999993801116943
+     ],
+     "end": [
+      39.3450140953064,
+      19.2954421043396
+     ],
+     "over_time": [
+      [
+       0.0,
+       39.00000303983688,
+       18.999993801116943
+      ],
+      [
+       0.015000000000000001,
+       39.00775611400604,
+       19.003868103027344
+      ],
+      [
+       0.030000000000000002,
+       39.15891945362091,
+       19.09850835800171
+      ],
+      [
+       0.045,
+       39.43227231502533,
+       19.233596324920654
+      ],
+      [
+       0.060000000000000005,
+       39.34977650642395,
+       19.22389268875122
+      ],
+      [
+       0.075,
+       39.20314908027649,
+       19.11792755126953
+      ],
+      [
+       0.09,
+       39.10972476005554,
+       19.05883550643921
+      ],
+      [
+       0.10500000000000001,
+       39.04416561126709,
+       19.03280019760132
+      ],
+      [
+       0.12000000000000001,
+       39.02037739753723,
+       19.051456451416016
+      ],
+      [
+       0.135,
+       39.069968461990356,
+       19.067656993865967
+      ],
+      [
+       0.15,
+       39.136719703674316,
+       19.07079815864563
+      ],
+      [
+       0.165,
+       39.17998671531677,
+       19.090014696121216
+      ],
+      [
+       0.18,
+       39.21300768852234,
+       19.106876850128174
+      ],
+      [
+       0.195,
+       39.23514485359192,
+       19.17928457260132
+      ],
+      [
+       0.21000000000000002,
+       39.256370067596436,
+       19.268101453781128
+      ],
+      [
+       0.225,
+       39.27638530731201,
+       19.340437650680542
+      ],
+      [
+       0.24000000000000002,
+       39.289212226867676,
+       19.36245560646057
+      ],
+      [
+       0.255,
+       39.302074909210205,
+       19.282114505767822
+      ],
+      [
+       0.27,
+       39.31299448013306,
+       19.270285964012146
+      ],
+      [
+       0.28500000000000003,
+       39.325642585754395,
+       19.284647703170776
+      ],
+      [
+       0.3,
+       39.3450140953064,
+       19.2954421043396
+      ]
+     ]
+    },
+    "pressure_pa": {
+     "lowest": -1312.9033203125,
+     "highest": 1433.0142822265625,
+     "columns": [
+      "t_s",
+      "lowest",
+      "mean",
+      "highest"
+     ],
+     "over_time": [
+      [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.015000000000000001,
+       -40.83941650390625,
+       233.9201897215247,
+       471.4891357421875
+      ],
+      [
+       0.030000000000000002,
+       -0.5378198623657227,
+       209.30465501653495,
+       561.9459838867188
+      ],
+      [
+       0.045,
+       -1182.3251953125,
+       -481.3251962042153,
+       35.968135833740234
+      ],
+      [
+       0.060000000000000005,
+       29.879581451416016,
+       526.8739878997802,
+       1430.110107421875
+      ],
+      [
+       0.075,
+       -734.550048828125,
+       -271.2174436500072,
+       -9.601375579833984
+      ],
+      [
+       0.09,
+       -30.59848403930664,
+       176.63672306640447,
+       305.0473937988281
+      ],
+      [
+       0.10500000000000001,
+       4.300186634063721,
+       279.4793287997842,
+       737.34521484375
+      ],
+      [
+       0.12000000000000001,
+       -1312.9033203125,
+       -531.7576770364451,
+       12.446221351623535
+      ],
+      [
+       0.135,
+       18.291738510131836,
+       550.0227013828754,
+       1433.0142822265625
+      ],
+      [
+       0.15,
+       -662.9700927734375,
+       -250.5597176862955,
+       -8.018951416015625
+      ],
+      [
+       0.165,
+       -30.686798095703125,
+       152.5776903176678,
+       277.0702209472656
+      ],
+      [
+       0.18,
+       2.4258289337158203,
+       265.27238586157563,
+       713.5933837890625
+      ],
+      [
+       0.195,
+       -1279.0433349609375,
+       -504.2392592495829,
+       6.072476387023926
+      ],
+      [
+       0.21000000000000002,
+       17.37674331665039,
+       507.39753290867804,
+       1339.0286865234375
+      ],
+      [
+       0.225,
+       -614.5718383789062,
+       -231.4239367314577,
+       -7.3810811042785645
+      ],
+      [
+       0.24000000000000002,
+       -24.855575561523438,
+       141.67904724399372,
+       251.17552185058594
+      ],
+      [
+       0.255,
+       1.5245829820632935,
+       234.49145876193046,
+       631.3344116210938
+      ],
+      [
+       0.27,
+       -1112.74560546875,
+       -440.4782077938905,
+       3.249716281890869
+      ],
+      [
+       0.28500000000000003,
+       15.00936508178711,
+       441.6229115871191,
+       1172.876708984375
+      ],
+      [
+       0.3,
+       -557.5841064453125,
+       -211.22987423866988,
+       -6.7202372550964355
+      ]
+     ]
+    }
+   },
+   "peak_memory_mib": 34.0,
+   "sha256": {
+    "record.json": "1a95f56653b5ec052ada81cf9c1bf09855848c70873603d234842153fcc02451",
+    "run.log": "6e10dc8aa57b6e32911ac599b6ec9e8addd03d5070434dc8a915b12321e51766"
+   }
+  },
+  "rest_edges_4mm_without": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 100.95,
+    "housing_guard_uses": 0,
+    "box_guard_uses": 0,
+    "program_checks": true
+   },
+   "peak_memory_mib": 162.0,
+   "sha256": {
+    "record.json": "6f1bb97a8a481193ee7d2fcfbee3a26b1d547f1d8f2163edafb3c4ae1429ee80",
+    "run.log": "a2f077c4eded8fedf2d867c8524fa5112829846c2bd07905bc1bc5dd0b934490"
+   }
+  },
+  "rest_edges_4mm_with": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 99.59,
+    "housing_guard_uses": 0,
+    "box_guard_uses": 0,
+    "program_checks": true
+   },
+   "peak_memory_mib": 226.0,
+   "sha256": {
+    "record.json": "c4ce5ef682fe5f842f4a7b1b8d2db0d96919f77ecc7f4b1663801a8d921095f6",
+    "run.log": "c8522bc7fa94d57314e7d45a236f726a6aec1165827eaedfc20a07ccb5ff1d02"
+   }
+  },
+  "rest_edges_4mm_without_1": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 101.0,
+    "housing_guard_uses": 0,
+    "box_guard_uses": 0,
+    "program_checks": true
+   },
+   "peak_memory_mib": 162.0,
+   "sha256": {
+    "record.json": "e1ae9041c251dfd0b1f9b65a5df24ff70c5a2380c88fa97af27bf6d71351c365",
+    "run.log": "b8fd81e1cc821d745f2c92caa19e82edaf8f84a355385da1ad97007536996c07"
+   }
+  },
+  "rest_edges_4mm_with_1": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 99.59,
+    "housing_guard_uses": 0,
+    "box_guard_uses": 0,
+    "program_checks": true
+   },
+   "peak_memory_mib": 226.0,
+   "sha256": {
+    "record.json": "d9110768121e1577c793c8c902cdf36fb85789afb015943b98ae8a610d8e1efd",
+    "run.log": "3b1f9345670b33bead9a412142c156b3e25048e9e338864618f5fae9fc01321c"
+   }
+  },
+  "rest_edges_4mm_without_2": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 100.98,
+    "housing_guard_uses": 0,
+    "box_guard_uses": 0,
+    "program_checks": true
+   },
+   "peak_memory_mib": 162.0,
+   "sha256": {
+    "record.json": "2f30dcc9d62d55739a3fb9dcef78e30cacf5162fd8266faed44d7ed39dc83222",
+    "run.log": "c0dc5fc15bcdce284a9ba3da4fa036b47c4def0c78915a82913b4c6a6a806d1b"
+   }
+  },
+  "rest_edges_4mm_with_2": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 99.59,
+    "housing_guard_uses": 0,
+    "box_guard_uses": 0,
+    "program_checks": true
+   },
+   "peak_memory_mib": 226.0,
+   "sha256": {
+    "record.json": "fdad061c88cd0cc800263a7b55d1fc05bc2a06a2617502a4e765dc41e692893d",
+    "run.log": "6b3ef21548f6b94e9ba1cbcc72487f0e4dd6918315b9a3b203bf3d9d50a81da3"
+   }
+  },
+  "rest_edges_4mm_without_3": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 100.97,
+    "housing_guard_uses": 0,
+    "box_guard_uses": 0,
+    "program_checks": true
+   },
+   "peak_memory_mib": 162.0,
+   "sha256": {
+    "record.json": "7636ac1c4cab15a8d38f0df107197e453923287d989162ce5e73b7e58fd5cb0a",
+    "run.log": "87b8e77ea39b28183089ca9d4489a9bdc1d545381242a94a235c6233b1aa1c64"
+   }
+  },
+  "rest_edges_4mm_with_3": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 99.6,
+    "housing_guard_uses": 0,
+    "box_guard_uses": 0,
+    "program_checks": true
+   },
+   "peak_memory_mib": 226.0,
+   "sha256": {
+    "record.json": "d705a40f9b6fd2c4c47457e3a8fc5da565e6313f86e5103f5e8cb39c495df8ce",
+    "run.log": "5f1f733bb0ebdb615911c1aa1094324a53da7cc036cb52adab2edb74fdc4e57a"
+   }
+  },
+  "splash_4mm_without_1": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 93.18,
+    "runaways": 0,
+    "torque_nm": 0.1414,
+    "late_bath_spread_pct": 0.0049,
+    "put_back_pct": 0.0771,
+    "ledger_closes": true,
+    "program_checks": true
+   },
+   "peak_memory_mib": 194.0,
+   "sha256": {
+    "record.json": "adcea89ecef1ae674084312c0ef46db1fb4c754e27647c3f26148ea7ae9e0dd6",
+    "run.log": "dc7b1256553433fa4cc34414371fe0d274b4e58830168c11e93c25ef36ac7d84"
+   }
+  },
+  "splash_4mm_with_1": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 92.96,
+    "runaways": 0,
+    "torque_nm": 0.1618,
+    "late_bath_spread_pct": 0.0053,
+    "put_back_pct": 0.0747,
+    "ledger_closes": true,
+    "program_checks": true
+   },
+   "peak_memory_mib": 258.0,
+   "sha256": {
+    "record.json": "953692e380858486e7cd9c552c9be799d006e6d71e4262abe00f58f44449b702",
+    "run.log": "8af20865e7ad005c7bb5c14005162d06a5452796ef5e55619bec98ea9d2f31d3"
+   }
+  },
+  "splash_4mm_without_2": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 93.18,
+    "runaways": 0,
+    "torque_nm": 0.1414,
+    "late_bath_spread_pct": 0.0049,
+    "put_back_pct": 0.0867,
+    "ledger_closes": true,
+    "program_checks": true
+   },
+   "peak_memory_mib": 194.0,
+   "sha256": {
+    "record.json": "275572ffc69003d62d0e4778c4cec1dda60f8bacff16a6e3ef504281beac494e",
+    "run.log": "017b6d32367aa7e7862a2167021c49a5bdd8f5cbf04af58af54cdaad1387153a"
+   }
+  },
+  "splash_4mm_with_2": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 92.96,
+    "runaways": 0,
+    "torque_nm": 0.1619,
+    "late_bath_spread_pct": 0.0054,
+    "put_back_pct": 0.0699,
+    "ledger_closes": true,
+    "program_checks": true
+   },
+   "peak_memory_mib": 258.0,
+   "sha256": {
+    "record.json": "8aa7160d64e8dda794fa9fda438345eab700694dddf2a25df0e871f6cc3c3f1c",
+    "run.log": "7f861b5552adef4980adf904a9edaee6422ee6fafde0f5f3e07ef688c0ccf5e7"
+   }
+  },
+  "splash_4mm_without_3": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 93.18,
+    "runaways": 0,
+    "torque_nm": 0.1445,
+    "late_bath_spread_pct": 0.0049,
+    "put_back_pct": 0.0819,
+    "ledger_closes": true,
+    "program_checks": true
+   },
+   "peak_memory_mib": 194.0,
+   "sha256": {
+    "record.json": "2c09d839c452f0767a16ce4ebea2dc18cc2bf655723ba401ecab29fab659e427",
+    "run.log": "63fe461e8b0122d28c9b68850bbbbfaf6a83276bd5fa6ab69d346cd75dcaf556"
+   }
+  },
+  "splash_4mm_with_3": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 92.96,
+    "runaways": 0,
+    "torque_nm": 0.1618,
+    "late_bath_spread_pct": 0.0052,
+    "put_back_pct": 0.065,
+    "ledger_closes": true,
+    "program_checks": true
+   },
+   "peak_memory_mib": 258.0,
+   "sha256": {
+    "record.json": "a969777b8e14a63bfd97308b34c628f7eb4f2f61d6e8fb1b5e233a3bf7fd0db9",
+    "run.log": "5c0d8aecd856dcfa8022fd7d516f768579095b0c4477b50d21570e50708874e8"
+   }
+  },
+  "splash_4mm_without_4": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 93.19,
+    "runaways": 0,
+    "torque_nm": 0.1447,
+    "late_bath_spread_pct": 0.005,
+    "put_back_pct": 0.0843,
+    "ledger_closes": true,
+    "program_checks": true
+   },
+   "peak_memory_mib": 194.0,
+   "sha256": {
+    "record.json": "a2af5a42ec0490b5cfa16f3b14b80000bcc2a1e8bf83ede5eb2e9ac595e6efb6",
+    "run.log": "fb7090066c177e5994538ae5da513382cd8f3422cf2d9991103099cb80674a6e"
+   }
+  },
+  "splash_4mm_with_4": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 92.96,
+    "runaways": 0,
+    "torque_nm": 0.1617,
+    "late_bath_spread_pct": 0.0055,
+    "put_back_pct": 0.0771,
+    "ledger_closes": true,
+    "program_checks": true
+   },
+   "peak_memory_mib": 258.0,
+   "sha256": {
+    "record.json": "b7c7dc1693a801adb7660648fc81cfb5af6a499ed54ed4b6df6ad1e6d8ecc5e6",
+    "run.log": "e878316a6e847d61f80bf7aa999480c6b7a36bb3510cac46cbb7c4b8bf0eb719"
+   }
+  },
+  "splash_4mm_without_5": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 93.18,
+    "runaways": 0,
+    "torque_nm": 0.1413,
+    "late_bath_spread_pct": 0.005,
+    "put_back_pct": 0.0819,
+    "ledger_closes": true,
+    "program_checks": true
+   },
+   "peak_memory_mib": 194.0,
+   "sha256": {
+    "record.json": "852180034f620962e629398289ff6bc464a1a5a941bc4ea3fa551ac3cd6f375c",
+    "run.log": "8eb41a984ed940753f17d6b89ad9929e1bb0bc71dcdb43960a98438a5102fc04"
+   }
+  },
+  "splash_4mm_with_5": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 92.96,
+    "runaways": 0,
+    "torque_nm": 0.1617,
+    "late_bath_spread_pct": 0.0054,
+    "put_back_pct": 0.0747,
+    "ledger_closes": true,
+    "program_checks": true
+   },
+   "peak_memory_mib": 258.0,
+   "sha256": {
+    "record.json": "ce0cd3ce5af62914d7f62246f56302c5b06ec4ae45a562228f40f664a1d3a7fb",
+    "run.log": "978e0608f90e4259a161226c89cf6cfc4641bc4165ab6f34d7355583c40f6b89"
+   }
+  },
+  "splash_4mm_without_6": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 93.18,
+    "runaways": 0,
+    "torque_nm": 0.1445,
+    "late_bath_spread_pct": 0.0049,
+    "put_back_pct": 0.0819,
+    "ledger_closes": true,
+    "program_checks": true
+   },
+   "peak_memory_mib": 194.0,
+   "sha256": {
+    "record.json": "311a3c10bc01a03b7e3332c9b603fa7d2334bd93f718e0c247bdb84752bc561d",
+    "run.log": "e570b00f162949711d88f68721cacebe3c067f89ea36f60b56dea9deced0263b"
+   }
+  },
+  "splash_4mm_with_6": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "sump_scatter_pa": 92.96,
+    "runaways": 0,
+    "torque_nm": 0.1618,
+    "late_bath_spread_pct": 0.0055,
+    "put_back_pct": 0.0795,
+    "ledger_closes": true,
+    "program_checks": true
+   },
+   "peak_memory_mib": 258.0,
+   "sha256": {
+    "record.json": "1c3b8090f01f5bb6314997d742198131a6685ed73eabc1bb4b8d2496093fd3a0",
+    "run.log": "0aa1878b2cf23089e5ddd625c3a59d06b0102a5331836c711c059d10d30ded54"
+   }
+  },
+  "film_roll_without": {
+   "status": "stopped",
+   "why": "step 41550, t = 0.7713 s: max |u| = 3.0012779548236215 m/s exceeds 0.3 c0 = 3 m/s at step 41550; first exceeding particle 4587 at step 41543: sound speed assumption broken",
+   "reason": "the speed guard",
+   "at_s": 0.7713413728576944,
+   "first_off_s": 0.43039177829922476,
+   "values": {},
+   "sha256": {
+    "record.json": "fa382501fb8c7aa712c90b11ec774cd05064d843dc52de884869e8acac6f305a",
+    "run.log": "9dfd4c56a376b03c7059728997198785f52a1bb50ca145c63d37ede4a9a16c05"
+   }
+  },
+  "film_roll_with": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "torque_error_pct": 11.847505096212121,
+    "rising_over_falling": 1.2025871301885216,
+    "thrown_off": 795,
+    "lost": 678,
+    "torque_error_with_sign_pct": -11.847505096212121,
+    "torque_over_weight_moment": 0.9057077888619431,
+    "first_thrown_off_s": 0.9303175871030162,
+    "first_outside_the_domain_s": 1.0815736480329399,
+    "guard_uses": 0,
+    "thickness_mm": {
+     "rising": 2.6824755353828973,
+     "top": 2.4237090452189154,
+     "falling": 2.230587263113637
+    },
+    "steady_film_mm": {
+     "rising": 2.7470688776056305,
+     "top": 2.408126085257231,
+     "falling": 2.2274362885636263
+    }
+   },
+   "peak_memory_mib": 98.0,
+   "sha256": {
+    "record.json": "b34b4dd4eaef4df3824d646636f53a77ee7377b26c2c55620293a131e6745edd",
+    "run.log": "a148bdd92e70b7cce74916a673e8258be9c621c4177a1d3e4b36a52e895571d3"
+   }
+  },
+  "fall_4mm_without": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "folded_excess_points": 1.631,
+    "clumps_pct": 0.0,
+    "deepest_oil_in_wall_spacings": 0.0,
+    "fewest_folded": 4153,
+    "fewest_never_at_surface": 2482,
+    "folded_excess_smallest_that_counts": 1.543,
+    "states_in_window": 101,
+    "early_folded_excess_points": 3.01,
+    "guard_uses": 7367
+   },
+   "peak_memory_mib": 34.0,
+   "sha256": {
+    "record.json": "a06236e050b51b208da61ed4be48471ac004cd23f16d59625905705da8807c62",
+    "run.log": "e62de4c2b378453ecf9ad2e0e6c04876fe667df252a115ec4f4069fb769dfabc"
+   }
+  },
+  "fall_4mm_with": {
+   "status": "done",
+   "why": "",
+   "values": {
+    "folded_excess_points": 1.204,
+    "clumps_pct": 0.0,
+    "deepest_oil_in_wall_spacings": 2.98e-06,
+    "fewest_folded": 3884,
+    "fewest_never_at_surface": 2668,
+    "folded_excess_smallest_that_counts": 1.329,
+    "states_in_window": 101,
+    "early_folded_excess_points": 3.451,
+    "guard_uses": 24487
+   },
+   "peak_memory_mib": 34.0,
+   "sha256": {
+    "record.json": "60469dd076b2c763900e2b9f324f9cb02a9b22ba68af11366ecabb08d284dd0b",
+    "run.log": "27b9c3c056280e9c7c67173ccf8e9418d1426f68ce8233b22a7a7401032a2595"
+   }
+  }
+ },
+ "slices": {
+  "two_rollers_without": "/work/particlesimulation-data/validation/runs/M1-118/central_set/run1/two_rollers_without/slices.png",
+  "two_rollers_with": "/work/particlesimulation-data/validation/runs/M1-118/central_set/run1/two_rollers_with/slices.png",
+  "film_thin_without": "/work/particlesimulation-data/validation/runs/M1-118/central_set/run1/film_thin_without/slices.png",
+  "film_thin_with": "/work/particlesimulation-data/validation/runs/M1-118/central_set/run1/film_thin_with/slices.png",
+  "rest_4mm_without": "/work/particlesimulation-data/validation/runs/M1-118/central_set/run1/rest_4mm_without/slices.png",
+  "rest_4mm_with": "/work/particlesimulation-data/validation/runs/M1-118/central_set/run1/rest_4mm_with/slices.png",
+  "blob_flight_without": "/work/particlesimulation-data/validation/runs/M1-118/central_set/run1/blob_flight_without/slices.png",
+  "blob_flight_with": "/work/particlesimulation-data/validation/runs/M1-118/central_set/run1/blob_flight_with/slices.png",
+  "rest_edges_4mm_without": "/work/particlesimulation-data/validation/runs/M1-118/central_set/run1/rest_edges_4mm_without/slices.png",
+  "rest_edges_4mm_with": "/work/particlesimulation-data/validation/runs/M1-118/central_set/run1/rest_edges_4mm_with/slices.png",
+  "splash_4mm_without_1": "/work/particlesimulation-data/validation/runs/M1-118/central_set/run1/splash_4mm_without_1/slices.png",
+  "splash_4mm_with_1": "/work/particlesimulation-data/validation/runs/M1-118/central_set/run1/splash_4mm_with_1/slices.png",
+  "film_roll_without": "/work/particlesimulation-data/validation/runs/M1-118/central_set/run1/film_roll_without/slices.png",
+  "film_roll_with": "/work/particlesimulation-data/validation/runs/M1-118/central_set/run1/film_roll_with/slices.png",
+  "fall_4mm_without": "/work/particlesimulation-data/validation/runs/M1-118/central_set/run1/fall_4mm_without/slices.png",
+  "fall_4mm_with": "/work/particlesimulation-data/validation/runs/M1-118/central_set/run1/fall_4mm_with/slices.png"
+ }
+}
