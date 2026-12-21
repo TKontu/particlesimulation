@@ -38,7 +38,7 @@
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
     <section id="progress-summary" aria-label="Project progress summary">
       <h2>Progress summary <small>&middot; <time datetime="2026-12-20">20 Dec 2026</time></small></h2>
-      <p><strong>North Star since 19&nbsp;Dec&nbsp;2026 &mdash; a faster solver, shown on small test cases</strong> (operator rulings <code>small-cases-first</code> and <code>performance-first</code>; <a href="#r26-small-cases-and-speed-first">what changed</a>). The measure is how many checks of the small cases pass, and what a simulated second of mixed oil costs. <strong>Now:</strong> 35 of 55 checks pass, 11 fail (each now listed with its reason), 6 belong to runs that stopped early and 3 have no answer; one simulated second of mixed oil costs 11.7 GPU-hours on one RTX A2000, or <a href="#r26-sorting-kept">4.1 with sorting</a>, which is merged as an option; <a href="#r26-reach-test-kept">skipping useless wall reads</a> takes off another 8&nbsp;%; the target is 1.15 (operator, 20&nbsp;Dec). <strong>Faults found by the small cases</strong> (M1-118): a thin film <a href="#r26-film-comes-off">falls off the underside of a turning wall</a>, <a href="#r26-film-sound-speed">most likely because the solver smooths away the suction that holds it</a> (tested at 1&nbsp;mm, no fix yet); still water keeps moving, <a href="#r26-causes-of-the-misses">mainly because of the corner push</a>; the pressure read at a wall is a third too high, in the first layer only; and the torque in steady shear is 38&nbsp;% too low, <a href="#r26-steady-shear-torque">because of the viscosity formula</a> (fix being built). <strong>Last accepted state of the scheme:</strong> 8&nbsp;/&nbsp;8 gates of the 2&nbsp;mm splash case pass at 1.0&nbsp;s (<a href="#r26-m1-109-gentle-reset-1s-clearance">M1-109</a>, table below). <strong>On hold:</strong> the comparison with the measured collector flow (M1-035), no run left. The finest run, 1.5&nbsp;mm, <a href="#r26-m1-035-step2-15mm">is steady and collects 36&nbsp;% of the measured flow</a>; the 3 and 2&nbsp;mm runs <a href="#r26-m1-035-step2-3mm-2mm">are not steady</a>, so the rules give no verdict. The FZG gearbox (M1-036), the 3D housing and the target casing wait until the speed target is met and the thin-film fault is fixed or explained.</p>
+      <p><strong>North Star since 19&nbsp;Dec&nbsp;2026 &mdash; a faster solver, shown on small test cases</strong> (operator rulings <code>small-cases-first</code> and <code>performance-first</code>; <a href="#r26-small-cases-and-speed-first">what changed</a>). The measure is how many checks of the small cases pass, and what a simulated second of mixed oil costs. <strong>Now:</strong> 35 of 55 checks pass, 11 fail (each now listed with its reason), 6 belong to runs that stopped early and 3 have no answer; one simulated second of mixed oil costs 11.7 GPU-hours on one RTX A2000, or <a href="#r26-sorting-kept">4.1 with sorting</a>, which is merged as an option; <a href="#r26-full-set-options">with all three speed options about 3.5</a> (a short run); the target is 1.15 (operator, 20&nbsp;Dec). <strong>Faults found by the small cases</strong> (M1-118): a thin film <a href="#r26-film-comes-off">falls off the underside of a turning wall</a>, <a href="#r26-film-sound-speed">most likely because the solver smooths away the suction that holds it</a> (<a href="#r26-film-holds-longer">a first fix doubles the time it holds</a>, no cure); still water keeps moving, <a href="#r26-causes-of-the-misses">mainly because of the corner push</a>; the pressure read at a wall is a third too high, in the first layer only; and the torque in steady shear is 38&nbsp;% too low, <a href="#r26-steady-shear-torque">because of the viscosity formula</a> (<a href="#r26-central-viscosity-kept">right within 1&nbsp;% with another formula</a>, merged as an option). <strong>Last accepted state of the scheme:</strong> 8&nbsp;/&nbsp;8 gates of the 2&nbsp;mm splash case pass at 1.0&nbsp;s (<a href="#r26-m1-109-gentle-reset-1s-clearance">M1-109</a>, table below). <strong>On hold:</strong> the comparison with the measured collector flow (M1-035), no run left. The finest run, 1.5&nbsp;mm, <a href="#r26-m1-035-step2-15mm">is steady and collects 36&nbsp;% of the measured flow</a>; the 3 and 2&nbsp;mm runs <a href="#r26-m1-035-step2-3mm-2mm">are not steady</a>, so the rules give no verdict. The FZG gearbox (M1-036), the 3D housing and the target casing wait until the speed target is met and the thin-film fault is fixed or explained.</p>
       <div class="stat-strip" aria-label="Backlog scope and burn-down">
         <div class="stat-card"><span class="k">Total backlog</span><span class="v">121</span><span class="s">M0-001&ndash;M1-119</span></div>
         <div class="stat-card"><span class="k">Added (latest)</span><span class="v">+1</span><span class="s">121 cumulative</span></div>
@@ -66,6 +66,84 @@
         <figcaption>Generated by <code>scripts/render_progress_summary.py</code> from canonical <code>validation/runs/M1-*/summary.json</code> and <code>backlog/items/</code>.</figcaption>
       </figure>
     </section>
+    <article id="r26-shift-single-precision-built">
+      <small><time datetime="2026-12-20">20 Dec 2026</time> · Particle shift in single precision (M1-115, R26/A78, PR #319, not merged), head <code>b6709e5</code>, host only · <a href="#r26-shift-single-precision-built">Entry link</a></small>
+      <h2>The next speed step is built, but <strong>not yet run on a card. The loop pauses here</strong></h2>
+      <p>What changed since <a href="#r26-full-set-options">the full set with the speed options</a>: the particle shift, the most expensive part of a step, can now add up its pairs in single precision. It is off by default. No simulation was run, so there are no pictures and <strong>no measured gain</strong>.</p>
+      <ul>
+        <li><strong>Accuracy, calculated on the host for one step of mixed oil:</strong> the worst difference is 0.0002 of a particle spacing. The shift itself may be up to 0.05.</li>
+        <li><strong>Two independent reviews:</strong> no fault in the solver. The card check needs a correction first: it could never have said &ldquo;kept&rdquo;, because one small case misses its limit without the option too.</li>
+      </ul>
+      <p><strong>Still running:</strong> the small cases with the new viscosity formula. The loop starts no new work until the operator restarts it.</p>
+      <p><strong>Next check:</strong> finish the viscosity cases, correct this check, then measure. It has to be at least 1.3 times as fast on mixed oil.</p>
+      <p>LLM-built, not expert-reviewed. Records: <a href="https://github.com/TKontu/particlesimulation/pull/319">pull request with both reviews</a>.</p>
+    </article>
+    <article id="r26-full-set-options">
+      <small><time datetime="2026-12-20">20 Dec 2026</time> · Full small set with sorting, reach test and half-size wall maps (M1-118 and M1-115, R26/A77, PR #315), program <code>e54c535</code>, one RTX A2000, 62 minutes · <a href="#r26-full-set-options">Entry link</a></small>
+      <h2>With all three speed options on, <strong>15 of 16 small cases give the same answer. For one the rules give no word</strong></h2>
+      <p>What changed since <a href="#r26-half-map-kept">the check of the wall maps</a>: the three options have now run through the whole set, switched on wherever the program allows them.</p>
+      <table class="gate-table">
+        <thead>
+          <tr><th>Cost of one simulated second of mixed oil</th><th>GPU-hours</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Without options</td><td>11.7</td></tr>
+          <tr><td>With sorting</td><td>4.1</td></tr>
+          <tr><td>With all three</td><td><strong>3.5</strong></td></tr>
+          <tr><td>First milestone</td><td>5.0</td></tr>
+          <tr><td>Target</td><td>1.15</td></tr>
+        </tbody>
+      </table>
+      <p><small>The figure for all three comes from 400 steps in one run. The target asks for 2000 steps twice, so it is an indication.</small></p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/fb4bee05e013b211912d2914f8e5d8b731fba839/validation/runs/M1-118/full_set_result/slices_mixed.png" alt="Two 2D slices of mixed oil around the turning disk after 400 steps, coloured by speed: left without options, right with all three; no difference to be seen" style="max-width:100%;width:920px">
+      <p><strong>The open case:</strong> a block of oil in free flight. Its farthest particle ends 1.7 spacings off its path, where 1 is allowed. It does so with and without the options, and the two runs are identical bit for bit. So the options are not the cause, but the miss itself is new and unexplained.</p>
+      <p><strong>What follows:</strong> skipping useless wall reads becomes the normal way. Half-size maps and sorting stay options until one more test each.</p>
+      <p><strong>Not fixed by this:</strong> the thin film still falls off, and the known misses stay as they were.</p>
+      <p><strong>Next check:</strong> the other small cases with the new viscosity formula (running), then a faster particle shift.</p>
+      <p>LLM-built, not expert-reviewed. Records: <a href="https://github.com/TKontu/particlesimulation/blob/fb4bee05e013b211912d2914f8e5d8b731fba839/validation/runs/M1-118/full_set_result/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/fb4bee05e013b211912d2914f8e5d8b731fba839/validation/runs/M1-118/full_set_result/table.md">all figures</a>.</p>
+    </article>
+    <article id="r26-film-holds-longer">
+      <small><time datetime="2026-12-20">20 Dec 2026</time> · Film without smoothing under suction (M1-118, R26/A76, PR #314, not merged), program <code>fb71686</code>, 24 short runs, one RTX A2000 · <a href="#r26-film-holds-longer">Entry link</a></small>
+      <h2>The first fix makes the thin film <strong>hold twice as long, but it still falls off. The fix is not adopted yet</strong></h2>
+      <p>What changed since <a href="#r26-film-sound-speed">the test of the cause</a>: an option now stops the smoothing where the oil is under suction, and it has run on the card.</p>
+      <table class="gate-table">
+        <thead>
+          <tr><th>Particle spacing</th><th>First oil off, before</th><th>With the option</th><th>Times later</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1&nbsp;mm</td><td>0.31 to 0.32&nbsp;s</td><td>0.65 to 0.74&nbsp;s</td><td><strong>2.1 to 2.3</strong></td></tr>
+          <tr><td>2&nbsp;mm</td><td>0.29&nbsp;s</td><td>0.58 to 0.64&nbsp;s</td><td><strong>2.0 to 2.2</strong></td></tr>
+          <tr><td>4&nbsp;mm</td><td>0.73 to 0.79&nbsp;s</td><td>0.76 to 0.81&nbsp;s</td><td>1.0 to 1.1</td></tr>
+        </tbody>
+      </table>
+      <p>Three starts each. The rules asked for 1.5 times at 1 and 2&nbsp;mm. A film that holds would lose no oil by 1.25&nbsp;s.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/9913a76b9f00c39a2d69cb09cfff41dca83b5b2a/validation/runs/M1-118/suction_evening_result/film.png" alt="Left: time of the first oil off the film, with and without the option, at 4, 2 and 1 mm. Middle and right: 2D slices of the 1 mm film on the turning cylinder when the program stopped it, at 0.57 s without and 0.91 s with the option; both show a few drops falling off" style="max-width:100%;width:920px">
+      <p><strong>Why it is not adopted:</strong> splash, mixed oil and still water stayed inside their limits. But the jet on a plate was not steady with the option, so two of its checks have no answer. By the rules that is &ldquo;cannot be told&rdquo;, not a pass.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/9913a76b9f00c39a2d69cb09cfff41dca83b5b2a/validation/runs/M1-118/suction_evening_result/slices_splash.png" alt="Two 2D slices of the oil around the turning disk in the 4 mm splash case at 0.15 s, coloured by speed, without and with the option: much the same, with a little more oil standing off the left of the disk with it" style="max-width:100%;width:920px">
+      <p><strong>What it tells us:</strong> the smoothing is one cause of the fault, and at least one more is left.</p>
+      <p><strong>Next check:</strong> settle the jet with rules written first, then look for the second cause.</p>
+      <p>LLM-built, not expert-reviewed. Records: <a href="https://github.com/TKontu/particlesimulation/blob/9913a76b9f00c39a2d69cb09cfff41dca83b5b2a/validation/runs/M1-118/suction_evening_result/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/9913a76b9f00c39a2d69cb09cfff41dca83b5b2a/validation/runs/M1-118/suction_evening_result/table.md">all figures</a>.</p>
+    </article>
+    <article id="r26-central-viscosity-kept">
+      <small><time datetime="2026-12-20">20 Dec 2026</time> · Central viscosity form (M1-118, R26/A73, PR #312), program <code>2ca19a5</code>, one RTX A2000 · <a href="#r26-central-viscosity-kept">Entry link</a></small>
+      <h2>The torque in steady shear is now <strong>right within 1&nbsp;%, instead of 38&nbsp;% too low</strong></h2>
+      <p>What changed since <a href="#r26-steady-shear-torque">the calculation of the cause</a>: the other viscosity formula is built as an option, has run on the card and is kept by the rules fixed beforehand.</p>
+      <table class="gate-table">
+        <thead>
+          <tr><th>Oil between two cylinders, 0.5&nbsp;mm</th><th>Before</th><th>With the option</th><th>Calculated</th><th>Limit</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Torque error</td><td>&minus;37.7&nbsp;%</td><td><strong>&minus;0.9&nbsp;%</strong></td><td>&minus;0.8&nbsp;%</td><td>3&nbsp;%</td></tr>
+          <tr><td>Largest speed error</td><td>0.7&nbsp;%</td><td>2.0&nbsp;%</td><td>2.0&nbsp;%</td><td>3&nbsp;%</td></tr>
+        </tbody>
+      </table>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/9913a76b9f00c39a2d69cb09cfff41dca83b5b2a/validation/runs/M1-118/central_viscosity_result/torque_and_profile.png" alt="Left: torque error on the inner cylinder, -37.7 % before, -0.9 % with the option at 0.5 mm and +2.1 % at 1.0 mm, limit 3 %. Right: speed error between the cylinders with the option, inside the limit everywhere" style="max-width:100%;width:920px">
+      <p><strong>Partly luck:</strong> two errors of opposite sign nearly cancel at this spacing. The speed error got larger, but stays inside its limit.</p>
+      <p><strong>In the splash case</strong> the torque rose from 0.145 to 0.162&nbsp;N&thinsp;m, 11.8&nbsp;%. That is one pair of runs and can be partly chance. All checks of the case pass both ways.</p>
+      <img src="https://raw.githubusercontent.com/TKontu/particlesimulation/9913a76b9f00c39a2d69cb09cfff41dca83b5b2a/validation/runs/M1-118/central_viscosity_result/slices_splash.png" alt="Two 2D slices of the oil around the turning disk in the 4 mm splash case at 0.15 s, coloured by speed: with the old formula a thin film and little spray, with the new one more drops to the left of the disk" style="max-width:100%;width:920px">
+      <p><strong>Next check:</strong> the other small cases in which viscosity matters, and enough splash runs to tell the rise of the torque from chance. Until then the option is off by default.</p>
+      <p>LLM-built, not expert-reviewed. Records: <a href="https://github.com/TKontu/particlesimulation/blob/9913a76b9f00c39a2d69cb09cfff41dca83b5b2a/validation/runs/M1-118/central_viscosity_result/NOTES.md">notes</a>, <a href="https://github.com/TKontu/particlesimulation/blob/9913a76b9f00c39a2d69cb09cfff41dca83b5b2a/validation/runs/M1-118/central_viscosity_result/table.md">all figures</a>.</p>
+    </article>
     <article id="r26-half-map-kept">
       <small><time datetime="2026-12-20">20 Dec 2026</time> · Wall maps in half precision (M1-115 step 4, R26/A65, PR #292), program <code>84c0abb</code>, one RTX A2000 · <a href="#r26-half-map-kept">Entry link</a></small>
       <h2>The wall maps now fit in <strong>half the memory, at the same speed, with every answer inside its tolerance</strong></h2>

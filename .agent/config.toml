@@ -21,11 +21,18 @@ merge_authority = """planner, through python3 scripts/merge_guard.py only, at th
 (.agent/config.toml, .claude/*, scripts/merge_guard.py) stay with the operator (TKontu); keep such
 changes in their own small PR so code and records PRs are not held behind them"""
 
+[supervisor]
+agent = "agy"
+lane_harnesses = ["agy"]
+
+[supervisor.harness_commands]
+agy = 'python3 scripts/loop_models.py run agy --role increment -- -p --dangerously-skip-permissions "{task}"'
+
 # Models by role (scripts/loop_models.py). The loop names a model at every launch and refuses any
 # other, so nothing inherits the user's own default. The first of a list is the default.
 # planner: rounds. increment: implementation, fixes, reviews. watch: CI polling, small chores.
-# consult: one deliberate question through the fable-consult agent, when the loop is badly stuck or
-# a critical question is open (operator ruling, 2026-12-19); never a round, a lane or a review.
+# consult: one deliberate question, when the loop is badly stuck or a critical question is open
+# (operator ruling, 2026-12-19); never a round, a lane or a review.
 [supervisor.models.claude]
 planner = "claude-opus-5-5"
 increment = ["claude-opus-5-5", "claude-sonnet-5-5"]
@@ -33,9 +40,9 @@ watch = ["claude-haiku-5-5", "claude-sonnet-5-5"]
 consult = "claude-fable-5-2"
 
 [supervisor.models.agy]
-planner = "claude-opus-5-5-high"
-increment = ["claude-opus-5-5-medium", "claude-sonnet-5-5-medium"]
-watch = "claude-sonnet-5-5-low"
+planner = "gemini-4-neon-high"
+increment = ["gemini-4-neon-medium", "gemini-4-neon-low", "gemini-helium-medium"]
+watch = ["gemini-4-neon-low", "gemini-helium-low"]
 consult = "gemini-4-carbon-high"
 
 # Codex has no watch model yet: name one here before using it for that role.
