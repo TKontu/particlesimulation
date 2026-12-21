@@ -23,8 +23,8 @@ def real_form(state, guard=True):
     h = json.loads(state[20:20 + n])
     h["case"]["wcsph"]["wall_map_guard"] = guard
     text = lambda v: json.dumps(v, separators=(",", ":"), sort_keys=True).encode()
-    case = text(h["case"])
-    head = b'{"case":' + case + b',"case_fnv1a64":"%016x",' % t.fnv(case) + text({k: v for k, v in h.items() if k != "case"})[1:]
+    h["case_fnv1a64"] = f"{t.fnv(text(h['case'])):016x}"
+    head = text(h)
     b = state[:12] + struct.pack("<Q", len(head)) + head + state[20 + n:-8]
     return b + struct.pack("<Q", t.fnv(b))
 
