@@ -7,14 +7,19 @@ Default: the order in which the solver's own neighbour search visits the particl
 
 Only slots with a particle in the bath change places among themselves. An empty slot stays where it is, because its parked position is
 computed from its slot number (kernels/pool.cu, park): moved, it could later lie exactly on another parked slot. The free stack therefore
-needs no change, but is mapped like every other slot number. Layout and file:line of every array: NOTES.md."""
+needs no change, but is mapped like every other slot number. Layout and file:line of every array: NOTES.md.
+
+A scene without circulation has no particle pool (scene.rs, build of the solver; saved_state.rs, visit): its state ends after last_umax, every slot is in use
+and no array names the particles. There a particle is known by its place in the input. --shuffle and --identity only: the cell order needs the solver's
+grid, and only the parked places of empty slots prove that."""
 import argparse, ctypes, hashlib, json, math, os, pathlib, struct, subprocess, sys, tempfile
 
 import numpy as np
 
 MAGIC, FORMAT, NONE = b"PSSTATE\0", 2, 0xFFFFFFFF
 FLUID = ["x", "y", "z", "vx", "vy", "vz", "rho"]                                             # Solver::carried
-AFTER = ["removed", "max_u2", "non_finite", "first_over", "last_umax", "ids", "cnt", "led", "free_stack", "schedules", "excluded_rows"]   # visit
+AFTER = ["removed", "max_u2", "non_finite", "first_over", "last_umax"]                       # visit
+POOL = ["ids", "cnt", "led", "free_stack", "schedules", "excluded_rows"]                     # visit, only with circulation
 PER_SLOT = [*FLUID, "removed", "ids"]                                                        # and the guard's uses per particle, in a host array
 SIZE = {"removed": 4, "non_finite": 4, "first_over": 4, "free_stack": 4}                    # bytes per value; the others have 8
 FNV = "unsigned long long f(const unsigned char *b, unsigned long long n, unsigned long long h) { while (n--) h = (h ^ *b++) * 0x100000001b3ULL; return h; }"
@@ -60,9 +65,12 @@ class State:
             arrays.append(np.frombuffer(b, f"<u{size}", count, at + 12))
             at += 12 + size * count
         k = self.header["host_arrays"]
-        need(len(arrays) == k + len(FLUID) + len(AFTER), f"{len(arrays)} arrays: not a state of a scene with circulation")
-        self.host, self.a = arrays[:k], dict(zip(FLUID + AFTER, arrays[k:]))
+        self.pool = self.header["case"].get("circulation") is not None
+        names = FLUID + AFTER + (POOL if self.pool else [])
+        need(len(arrays) == k + len(names), f"{len(arrays)} arrays: a state of a scene {'with' if self.pool else 'without'} circulation and {k} host arrays has {k + len(names)}")
+        self.host, self.a = arrays[:k], dict(zip(names, arrays[k:]))
         self.n = n = len(self.a["x"])
+        self.place = np.arange(n, dtype="<u8")                                               # place in the input; moved along, never written
         # The guard's uses per particle (M1-087) lie in the last host array but one, after 9 sums per wall group (Solver::guard_state).
         prm = self.header["case"]["wcsph"]
         self.sums = 9 * (len(self.header["case"]["bodies"]) + 1) if prm.get("wall_map_guard") else None
@@ -73,8 +81,12 @@ class State:
             need(name not in [*PER_SLOT, "free_stack"] or len(v) == n, f"{name}: {len(v)} values for {n} slots")
         for k, v in enumerate(self.host):
             need((k == len(self.host) - 2 and self.sums is not None) or len(v) < n, f"host array {k} has a value per slot that this tool does not know")
-        a = self.a
-        need([len(a[q]) for q in ("cnt", "led", "first_over")] == [8, 16, 2], "counters, ledger or speed record of another length")
+        a, self.grid = self.a, None
+        need(len(a["first_over"]) == 2, "speed record of another length")
+        if not self.pool:
+            need(not a["removed"].any(), "a particle is marked as taken out in a scene without circulation")
+            return
+        need([len(a[q]) for q in ("cnt", "led")] == [8, 16], "counters or ledger of another length")
         self.top = int(a["cnt"][0])
         free = a["free_stack"][:self.top]
         need(self.top <= n and len(np.unique(free)) == self.top and (free < n).all() and (a["removed"][free] != 0).all(), "the free stack names a slot twice or one in use")
@@ -84,6 +96,10 @@ class State:
 
     def uses(self):
         return self.host[-2][self.sums:] if self.sums is not None else np.zeros(self.n, "<u8")
+
+    def names(self):
+        """What a particle is known by: its id, or without a pool its place in the input."""
+        return self.a["ids"] if self.pool else self.place
 
     def parts(self):
         out = [self.head]
@@ -106,6 +122,7 @@ def grid(case):
 
 def keys(s):
     """ps_cell_hash: cx + nx (cy + ny cz), the first and last cell of an axis taking what lies outside."""
+    need(s.grid is not None, "no cell order for a scene without circulation: nothing in its state proves the grid (--shuffle and --identity only)")
     c = [np.clip(np.floor((s.a[q].view("<f8") - o) / s.grid["cell"]), 0, n - 1).astype(np.int64) for q, o, n in zip("xyz", s.grid["origin"], s.grid["dims"])]
     return c[0] + s.grid["dims"][0] * (c[1] + s.grid["dims"][1] * c[2])
 
@@ -133,27 +150,34 @@ def apply(s, src):
     new = np.empty(s.n, "<u4")
     new[src] = np.arange(s.n, dtype="<u4")                                                   # new place of each old slot
     for q in PER_SLOT:
-        s.a[q] = s.a[q][src]
+        if q in s.a:
+            s.a[q] = s.a[q][src]
+    if "ids" not in s.a:
+        s.place = s.place[src]
     if s.sums is not None:
         s.host[-2] = np.concatenate([s.host[-2][:s.sums], s.host[-2][s.sums:][src]])
-    free = s.a["free_stack"].copy()
-    free[:s.top] = new[free[:s.top]]                                                         # above the top lie used-up entries no step reads
-    s.a["free_stack"] = free
+    if "free_stack" in s.a:
+        free = s.a["free_stack"].copy()
+        free[:s.top] = new[free[:s.top]]                                                     # above the top lie used-up entries no step reads
+        s.a["free_stack"] = free
     if s.a["first_over"][0] != NONE:
         s.a["first_over"] = np.array([new[s.a["first_over"][0]], s.a["first_over"][1]], "<u4")
 
 
 def fingerprint(s):
-    """Digest of everything the state says, with particles named by id and not by slot: equal for two orders of one state."""
+    """Digest of everything the state says, with particles named by id and not by slot: equal for two orders of one state.
+    Without a pool they are named by their place in the input: equal before and after `apply`, not for a file that is read again."""
     h = lambda v: hashlib.sha256(v.tobytes()).hexdigest()
-    by_id, ids, over = np.argsort(s.a["ids"], kind="stable"), s.a["ids"], s.a["first_over"]
-    out = {q: h(s.a[q][by_id]) for q in PER_SLOT} | {"guard_uses": h(s.uses()[by_id])}
-    out["free_stack"] = h(ids[s.a["free_stack"][:s.top]]) + h(s.a["free_stack"][s.top:])     # the same particles in the same order
+    by_id, ids, over = np.argsort(s.names(), kind="stable"), s.names(), s.a["first_over"]
+    out = {q: h(s.a[q][by_id]) for q in PER_SLOT if q in s.a} | {"guard_uses": h(s.uses()[by_id])}
+    if s.pool:
+        out["free_stack"] = h(ids[s.a["free_stack"][:s.top]]) + h(s.a["free_stack"][s.top:])  # the same particles in the same order
     out["first_over"] = [int(ids[over[0]]) if over[0] != NONE else None, int(over[1])]
     out |= {q: h(v) for q, v in s.a.items() if q not in out}
     out["header"] = hashlib.sha256(s.head).hexdigest()
     out["host"] = [h(v[:s.sums]) if s.sums is not None and k == len(s.host) - 2 else h(v) for k, v in enumerate(s.host)]
-    out["empty_slots_in_place"] = h(np.flatnonzero(s.a["removed"])) if parked_in_place(s) else "moved"
+    if s.pool:
+        out["empty_slots_in_place"] = h(np.flatnonzero(s.a["removed"])) if parked_in_place(s) else "moved"
     return out
 
 
@@ -164,7 +188,9 @@ def visited(s):
 
 
 def in_a_row(s):
-    """Share of the particles whose successor in memory lies in the same cell."""
+    """Share of the particles whose successor in memory lies in the same cell; None without a grid."""
+    if s.grid is None:
+        return None
     k = keys(s)[s.a["removed"] == 0]
     return float((k[1:] == k[:-1]).mean())
 
@@ -184,8 +210,9 @@ def main(argv=None):
         sha_in = hashlib.sha256(b).hexdigest()
         s = State(b)
         del b
-        before, row, src = fingerprint(s), in_a_row(s), order(s, how, o.shuffle or 0)
+        before, rows, src = fingerprint(s), [in_a_row(s)], order(s, how, o.shuffle or 0)
         apply(s, src)
+        rows.append(in_a_row(s))
         wrong = [q for q, v in fingerprint(s).items() if v != before[q]]
         need(not wrong, f"the new state is not the same particles: {wrong}")
         parts = s.parts()
@@ -198,7 +225,7 @@ def main(argv=None):
         print(f"REFUSED {o.input}: {e}", file=sys.stderr)
         return 1
     print(json.dumps(dict(order=how, input_sha256=sha_in, output_sha256=hashlib.sha256(b"".join(parts)).hexdigest(), slots=s.n, empty_slots=int((s.a["removed"] != 0).sum()),
-                          particles_moved=int((src != np.arange(s.n)).sum()), next_in_memory_in_same_cell=[round(row, 4), round(in_a_row(s), 4)])))
+                          particles_moved=int((src != np.arange(s.n)).sum()), next_in_memory_in_same_cell=[v if v is None else round(v, 4) for v in rows])))
     return 0
 
 
