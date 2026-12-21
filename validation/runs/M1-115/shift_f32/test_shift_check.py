@@ -144,7 +144,9 @@ class Tests(unittest.TestCase):
         fails = lambda n, why="assertion failed": TESTS.replace(f"test {n} ... ok", f"test {n} ... FAILED").replace("ok. 4 passed; 0", "FAILED. 3 passed; 1") + f"\nfailures:\n\n---- {n} stdout ----\n{why}\n\nfailures:\n    {n}\n"
         own = c.OWN_TESTS[0]
         for text, ended, code in ((TESTS, 0, 0), (fails(own), 101, 1), (fails("gpu_other"), 101, 3), (None, 0, 3), (TESTS.replace(f"test {own} ... ok\n", ""), 0, 3), (TESTS, 124, 3),
-                                  (TESTS, 101, 70), (TESTS[:60], 134, 70), (fails(own), 0, 70), (fails(own), 137, 70), (fails(own, "DriverError(CUDA_ERROR_OUT_OF_MEMORY)"), 101, 70), (TESTS, "", 70)):
+                                  (TESTS, 101, 70), (TESTS[:60], 134, 70), (fails(own), 0, 70), (fails(own), 137, 70), (fails(own, "DriverError(CUDA_ERROR_OUT_OF_MEMORY)"), 101, 70),
+                                  (fails(own, "CUB SortPairs returned cudaError 2"), 101, 70), (fails("gpu_other", "cell order: CUB DeviceSelect returned cudaError 2"), 101, 70),
+                                  (fails(own, "CUDA error in neighbour search: out of memory"), 101, 70), (TESTS, "", 70)):
             self.assertEqual(self.says(text, ended), code, (text, ended))
 
     def test_the_tests_of_the_option_exist(self):
@@ -434,6 +436,80 @@ class Check(unittest.TestCase):
             rows = p.read_text().splitlines()
             p.write_text("\n".join([rows[0], *(",".join([q.split(",")[0], "9.0", *q.split(",")[2:]]) for q in rows[1:])]) + "\n")
         self.assertIn("9000", self.is_(0, "kept", fast))                                      # reported, and no word
+
+    def test_blob_flight_word_carried_by_centre_only(self):
+        import numpy as np
+
+        def move_last(d, shift_fn):
+            def change(out):
+                rec = json.loads((out / d / "record.json").read_text())
+                dp = rec["case"]["spacing_m"]
+                p = sorted((out / d / "record_states").glob("state_*.bin"))[-1]
+                raw = p.read_bytes()
+                n_p, time_s = struct.unpack("<dd", raw[:16])
+                a = np.frombuffer(raw[16:], dtype="<f4").reshape(int(n_p), 7).copy()
+                shift_fn(a, dp)
+                p.write_bytes(struct.pack("<dd", n_p, time_s) + a.tobytes())
+            return change
+
+        def spread_two(a, dp):
+            a[0, 0] += 1.7 * dp
+            a[1, 0] -= 1.7 * dp
+
+        def shift_all(a, dp):
+            a[:, 0] += 0.2 * dp
+
+        # Both A and B miss worst_place_off_spacings (1.7 > 1) while centre_off_parabola_spacings passes (<= 0.1): still kept, and both values reported.
+        out = self.copy()
+        move_last("limits/A/blob_flight", spread_two)(out)
+        move_last("limits/B/blob_flight", spread_two)(out)
+        got, text = self.judge(out)
+        self.assertEqual(got, 0, text)
+        self.assertIn("kept", text)
+        self.assertIn("worst_place_off_spacings", text)
+        lim = json.loads((out / "result.json").read_text())["limits"]["blob_flight"]["worst_place_off_spacings"]
+        self.assertGreater(lim["A"], 1.5)
+        self.assertGreater(lim["B"], 1.5)
+        # centre_off_parabola_spacings carries the word: B misses while A passes -> rejected; both miss -> cannot be told.
+        self.is_(1, "blob_flight centre_off_parabola_spacings with the option: fails, new", move_last("limits/B/blob_flight", shift_all))
+        self.is_(3, "blob_flight centre_off_parabola_spacings with the option: fails, new", move_last("limits/A/blob_flight", shift_all), move_last("limits/B/blob_flight", shift_all))
+
+    def test_card_error_and_wrong_steps_are_faults_not_own_stop(self):
+        # CUB sort cudaError 2 written into circulation.stopped (with record_written and exit 1) must be a fault (70), never rejected (1).
+        self.is_(70, "fault: speed/mixed_2mm/B1",
+                 ("speed/mixed_2mm/B1", ("scene", "circulation", "stopped"), "CUB SortPairs returned cudaError 2"),
+                 lambda out: self.leg(out, "speed/mixed_2mm/B1", exit=1))
+        # Wrong step count (100 fewer steps than asked) with record_written and exit 0 must be a fault (70), never rejected (1).
+        self.is_(70, "fault: speed/mixed_2mm/B1",
+                 ("speed/mixed_2mm/B1", ("scene", "steps_done"), lambda v: v - 100))
+        # cudaError 2 in tank_h40 result.json stopped field must be a fault (70), never rejected (1).
+        self.is_(70, "fault: tank/B_order_2",
+                 ("tank/B_order_2", ("stopped",), "cell order: CUB DeviceSelect returned cudaError 2", "result.json"),
+                 lambda out: (out / "tank/B_order_2/end.txt").write_text("exit 1\n"))
+        # A faulted speed run is not settled, so --resume repeats it rather than keeping it.
+        out = self.copy()
+        self.record(out, "speed/mixed_2mm/B1", ("scene", "circulation", "stopped"), "CUB SortPairs returned cudaError 2")
+        self.leg(out, "speed/mixed_2mm/B1", exit=1)
+        s = json.loads((self.c.repo / "validation/metrics/small_set/cases.json").read_text())
+        meta = json.loads((out / "run.json").read_text())
+        self.assertFalse(c.settled(s, out, meta, "speed/mixed_2mm"))
+
+    def test_recorded_cases_must_match_apart_from_option(self):
+        self.is_(3, "wall_map_half", ("speed/mixed_2mm/B1", ("case", "wcsph", "wall_map_half"), True))
+        self.is_(3, "wall_map_half", ("limits/B/rest_4mm", ("case", "wcsph", "wall_map_half"), True))
+        self.is_(3, "wall_map_half", ("limits/B/ring_2mm", ("case", "wcsph", "wall_map_half"), True))
+        self.is_(3, "wall_map_half", ("limits/B/ring_2mm", ("couette", "params", "wall_map_half"), True))
+        self.is_(3, "wall_map_half", ("limits/B/blob_flight", ("case", "wcsph", "wall_map_half"), True))
+        self.is_(3, "wall_map_half", ("tank/B_order_0", ("case", "wcsph", "wall_map_half"), True, "result.json"))
+
+    def test_saved_states_errors_are_a_fault(self):
+        self.is_(70, "states could not be saved", ("limits/B/rest_4mm", ("scene", "saved_states", "errors"), ["No space left on device (os error 28)"]))
+        self.is_(70, "states could not be saved", ("speed/mixed_2mm/B1", ("scene", "saved_states", "errors"), ["No space left on device (os error 28)"]))
+        out = self.copy()
+        self.record(out, "limits/B/rest_4mm", ("scene", "saved_states", "errors"), ["No space left on device (os error 28)"])
+        s = json.loads((self.c.repo / "validation/metrics/small_set/cases.json").read_text())
+        meta = json.loads((out / "run.json").read_text())
+        self.assertFalse(c.settled(s, out, meta, "limits/B/rest_4mm"))
 
 
 if __name__ == "__main__":

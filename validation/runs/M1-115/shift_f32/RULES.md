@@ -33,7 +33,7 @@ There is no run of the parent program. With the option off, the machine code (PT
 | `mixed_2mm` | A B A B | gain; torque tolerance; limits |
 | `fresh_2mm`, `splash_4mm` | A B A B each | no loss; torque and put-back tolerance |
 | `rest_4mm`, `ring_2mm`, `splash_4mm` | A, B, with the saved states of the quick part | limits and tolerances |
-| `blob_flight` | A, B | a free surface all round, where the shift acts with no wall near: limits |
+| `blob_flight` | A, B | a free surface all round, where the shift acts with no wall near: `centre_off_parabola_spacings` carries the word, `worst_place_off_spacings` is reported |
 | `tank_h40` | A, B in each of three orders of the particles in memory (0, 1, 2) | still water: see below |
 
 `mixed_2mm` saves the same states in both parts, so its limits are read from A1 and B1 and it is not run again. `wall_read` reads the wall map on the host; the option does not touch that.
@@ -58,14 +58,14 @@ Limits, tolerances and the speed rule are those of [cases.json](../../../metrics
 2. `mixed_2mm`: B1/A1 and B2/A2 are both at least **1.3**.
 3. `fresh_2mm` and `splash_4mm`: the mean of the two pairs is at least `speed_rule.loss_on_any_case` (0.98).
 4. Every parity tolerance holds: B1 against A1, B2 against A2, and in the quick part.
-5. No figure of the quick part or of `blob_flight` misses its limit with B while it keeps it with A.
+5. No figure of the quick part, nor `centre_off_parabola_spacings` of `blob_flight`, misses its limit with B while it keeps it with A (`worst_place_off_spacings` of `blob_flight` misses its limit of 1 without the option too, 1.6846, so it is reported with both A and B values and carries no word).
 6. `tank_h40` as above.
 
-**Rejected**, if one of them is broken by runs that count. For the gain: both pairs below 1.3. A program that stops itself with B (its speed guard, a number that is not finite) while the same run with A is whole is broken too.
+**Rejected**, if one of them is broken by runs that count. For the gain: both pairs below 1.3. A program that a guard of the solver stops with B (the guards listed in [full_set_options](../../M1-118/full_set_options/RULES.md), section 4: speed guard, non-finite particles, too much oil taken out for its speed, too many neighbours, exhausted neighbour or particle pool) while the same run with A is whole is broken too.
 
-**Cannot be told**, if nothing is broken but something has no answer: one pair on each side of 1.3; a run is missing, over its time limit, or shared its card (or that is not known); the two runs of one side differ by more than `noise_limit`; the clock log is thin; a figure misses its limit with A as well; a record does not show the option, the reach test, the cell order or the program it should have, on A or on B; or B has the same last state as A, which means the option did nothing.
+**Cannot be told**, if nothing is broken but something has no answer: one pair on each side of 1.3; a run is missing, over its time limit, or shared its card (or that is not known); the two runs of one side differ by more than `noise_limit`; the clock log is thin; a figure that carries a word misses its limit with A as well; a record does not show the option, the reach test, the cell order or the program it should have, on A or on B; the recorded cases of A and B differ in anything apart from `shift_single_precision`; or B has the same last state as A, which means the option did nothing.
 
-**No word at all**, exit 70: a crash, an error of the driver or of the card, a record that cannot be read, a failed step, or an error in the judge. This goes before every word, also before a rule that is broken. It is repeated, not read.
+**No word at all**, exit 70: a crash, an error of the driver or of the card (also `cudaError` in a run or in the GPU tests), a record that cannot be read, a failed step, states that could not be saved (`saved_states.errors`), an unlisted stop or wrong step count, or an error in the judge. This goes before every word, also before a rule that is broken. It is repeated, not read.
 
 A missing, stopped or shared run never counts as a pass.
 
@@ -96,6 +96,14 @@ Kept: the planner decides whether the option joins the locked scheme; then the d
 2026-12-20, while the script was written, before any run on a card:
 
 1. `rest_4mm` runs without `--reorder-every`, on both sides. The first text asked for it in every scene; the program has that control only where there is a particle pool, and would have refused the run on the card. Nothing that is judged changed.
+
+2026-12-21, after review of PR #319, before any run on a card:
+
+1. `blob_flight`: `centre_off_parabola_spacings` (limit 0.1) carries the word; `worst_place_off_spacings` misses its limit of 1 without the option too (1.6846), so it is reported with both A and B values and carries no word. No limit changed.
+2. Stops of the program: only the solver guards listed in `full_set_options/full_set.py` count as a stop by the program (`own stop`); any other stop (such as `cudaError 2` from CUB sort or a wrong step count) is a fault (exit 70) and is repeated by `--resume`.
+3. GPU tests: `cudaError`, `CUDA error` and `no CUDA-capable device` are treated as driver/card faults (exit 70), not as a rejection or open word.
+4. Recorded cases of A and B are compared apart from `shift_single_precision` (and output paths); any unintended difference (such as `wall_map_half` on one side only) gives "cannot be told".
+5. States that could not be saved (`saved_states.errors`) are a fault (exit 70), never a pass.
 
 ## Repeat
 

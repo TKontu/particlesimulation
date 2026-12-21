@@ -8,14 +8,14 @@
 run_shift_check.sh calls them in turn. A: the locked scheme. B: the same with the option. Both with the reach test, and with the oil in cell order.
 
 Exit: 0 kept, 1 rejected, 3 cannot be told; 2 wrong call, 4 wrong program, case or state, 7 no lease or wrong card; 70 fault: no word."""
-import json, os, pathlib, re, shutil, signal, struct, subprocess, sys, traceback
+import copy, json, os, pathlib, re, shutil, signal, struct, subprocess, sys, traceback
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-sys.path[:0] = [str(ROOT / "validation" / p) for p in ("metrics/small_set", "runs/M1-115/order_test", "runs/M1-115/stage_marks", "runs/M1-118/central_viscosity", "runs/M1-118/still_water")]
+sys.path[:0] = [str(ROOT / "validation" / p) for p in ("metrics/small_set", "runs/M1-115/order_test", "runs/M1-115/stage_marks", "runs/M1-118/central_viscosity", "runs/M1-118/full_set_options", "runs/M1-118/still_water")]
 import run                                                                                   # before the two below, which would look for it in their own checkout
 from run import need
-import check_central, still_water
+import check_central, full_set, still_water
 from compare_stage_check import gpu_tests
 from reorder_state import checksum
 
@@ -23,6 +23,7 @@ OPTION, REACH, EVERY = "shift_single_precision", "wall_map_reach_test", 1000
 GAIN = 1.3                                                                                   # decision 0033; every other limit is that of cases.json
 SPEED, LIMITS, ORDERS = ("mixed_2mm", "fresh_2mm", "splash_4mm"), ("rest_4mm", "ring_2mm", "splash_4mm", "blob_flight"), (0, 1, 2)
 TANK, TANK_LIMIT_PCT = "tank_h40", 2.0
+REPORTED_ONLY = {("blob_flight", "worst_place_off_spacings")}                                # RULES.md Changes 2026-12-21: misses limit 1 without the option too; reported, carries no word
 OWN_TESTS = ("gpu_single_precision_shift_is_close_to_the_rule_for_every_rule_at_walls", "gpu_shift_of_the_locked_scheme_stays_along_the_wall_with_the_option",
              "gpu_scene_with_the_locked_scheme_runs_with_the_shift_in_single_precision")
 KEPT, REJECTED, OPEN, FAULT = 0, 1, 3, 70
@@ -170,7 +171,7 @@ def tests(out):
     said = [re.search(rf"(?ms)^---- {re.escape(t)} stdout ----$(.*?)(?=^---- |^failures:|\Z)", text) for t in failed]
     if code == "124":
         return OPEN, "the GPU tests ran into their time limit", n
-    if any(q and re.search(r"CUDA_ERROR|DriverError|NVML", q[1]) for q in said):
+    if any(q and re.search(r"CUDA_ERROR|DriverError|NVML|cudaError|CUDA error|no CUDA-capable device", q[1]) for q in said):
         return FAULT, f"GPU tests ended with an error of the driver or the card: {', '.join(failed)}", n
     if (code == "0") != (n["failed"] == 0) or n["failed"] != len(failed) or (failed and code != "101"):
         return FAULT, f"the GPU tests ended with {code}, count {n['failed']} failures and name {len(failed)}: a test program crashed, or the log is cut", n
@@ -196,6 +197,27 @@ def had(rec, block):
     return rec[block]["params"] if block == "couette" else rec["case"]["wcsph"]
 
 
+def case_without_option(case):
+    """A recorded case dict without the option under test (or output paths), so A and B can be compared."""
+    q = copy.deepcopy(case)
+    if isinstance(q, dict):
+        w = q.get("wcsph")
+        if isinstance(w, dict):
+            w.pop(OPTION, None)
+        for k in list(q):
+            if k.endswith("_path") or k in ("output_dir", "out"):
+                q.pop(k, None)
+    return q
+
+
+def params_without_option(params):
+    """A recorded couette params dict without the option under test."""
+    q = copy.deepcopy(params)
+    if isinstance(q, dict):
+        q.pop(OPTION, None)
+    return q
+
+
 def read(s, out, meta, leg):
     """One run: what it is (whole, own stop, late, missing, fault), why, and for a whole one why it does not count."""
     _, n, d, side, *_ = leg
@@ -206,13 +228,20 @@ def read(s, out, meta, leg):
         raw, v = json.loads((d / "leg.json").read_text()), run.read_leg(s, n, d)
         q |= {"why": v["why"], "leg": v}
         if v["status"] == "stopped":
-            # The program ends itself with a reason of its own, in its log or in a record it still writes. Everything else is a crash.
-            own = any(t in v["why"] for t in check_central.STOPPED_ITSELF) or raw["record_written"] is not None and raw["exit"] in (0, 1) and not re.search("CUDA|cannot be read", v["why"])
+            # Only the solver guards listed in full_set.py count as a stop by the program; everything else (card errors, wrong step count, crashes) is a fault.
+            own = full_set.stop_of(v["why"])[0] is not None
             return q | {"is": "late" if raw["timed_out"] else "own stop" if own else "fault"}
         if v["status"] != "done":
             return q | {"is": "fault"}                                                       # prepare had every case read by this program
         rec, block = v["record"], s["cases"][n]["block"]
+        save_errors = (rec[block].get("saved_states") or {}).get("errors")
+        if save_errors:
+            detail = f"({len(save_errors)}): {save_errors[0]}" if isinstance(save_errors, list) else f": {save_errors}"
+            return q | {"is": "fault", "why": f"states could not be saved {detail}"}
         w, every = had(rec, block), ((rec.get("scene") or {}).get("cell_order") or {}).get("intervals") or []
+        q["recorded_case"] = rec.get("case")
+        if block == "couette":
+            q["recorded_params"] = (rec.get("couette") or {}).get("params")
         q["unfit"] = [t for t, bad in (
             ("another process was on the card, or that is not known", v["alone"] is not True), (f"ran on {v['device']}", v["device"] != s["device"]), (f"made by {v['revision']}, not {meta['revision']}", v["revision"] != meta["revision"]),
             (f"its record says {'no ' if side == 'B' else ''}{OPTION}", w.get(OPTION, False) is not (side == "B")), (f"its record says no {REACH}", w.get(REACH, False) is not True),
@@ -231,10 +260,16 @@ def read_tank(out, meta, name, side, order):
         v = still_water.read_run(out / "tank", name, meta["revision"], order)
         q |= {"why": v["why"], "leg": v}
         if v["status"] == "stopped":
-            own = any(t in v["why"] for t in check_central.STOPPED_ITSELF)
-            return q | {"is": "own stop" if own else "late" if "over the time limit" in v["why"] else "fault"}
+            if (d / "result.json").exists():
+                stopped = json.loads((d / "result.json").read_text()).get("stopped") or ""
+                own = full_set.stop_of(stopped)[0] is not None
+            else:
+                own = full_set.stop_of(v["why"].split(": ", 1)[-1])[0] is not None
+            return q | {"is": "late" if "over the time limit" in v["why"] else "own stop" if own else "fault"}
         if v["status"] == "done":
-            on = json.loads((d / "result.json").read_text())["case"]["wcsph"].get(OPTION, False)
+            rec = json.loads((d / "result.json").read_text())
+            on = rec["case"]["wcsph"].get(OPTION, False)
+            q["recorded_case"] = rec["case"]
             q["unfit"] = [t for t, bad in (("another process was on the card, or that is not known", check_central.alone(d / "card") is not True), (f"its record says {OPTION} = {on}", on is not (side == "B"))) if bad]
         else:
             q["unfit"] = [v["why"]]                                                          # of another program, case or order
@@ -404,6 +439,23 @@ def judge_runs(s, out, meta, result, rule, faults):
         for w in q["unfit"]:
             rule(None, f"{at}: {w}")
 
+    # 2b. The recorded cases of A and B must match apart from the option under test.
+    for at, q in all_.items():
+        if q["side"] == "B":
+            a = all_[partner(at)]
+            if counts(a) and counts(q):
+                diff = run.differences(case_without_option(a.get("recorded_case")), case_without_option(q.get("recorded_case")))
+                if "recorded_params" in a or "recorded_params" in q:
+                    diff += [f"/params{p}" for p in run.differences(params_without_option(a.get("recorded_params")), params_without_option(q.get("recorded_params")))]
+                if diff:
+                    rule(None, f"{at} and {partner(at)}: recorded cases differ apart from {OPTION}: {', '.join(diff)}")
+    for n in SPEED:
+        a1, a2 = rows[f"speed/{n}/A1"], rows[f"speed/{n}/A2"]
+        if counts(a1) and counts(a2):
+            diff = run.differences(case_without_option(a1.get("recorded_case")), case_without_option(a2.get("recorded_case")))
+            if diff:
+                rule(None, f"{a1['at']} and {a2['at']}: recorded cases differ: {', '.join(diff)}")
+
     # 3. The option did something: the last states of A and B differ.
     result["last_state"] = {}
     for n in SPEED:
@@ -448,6 +500,8 @@ def judge_runs(s, out, meta, result, rule, faults):
         faults += [f"{d.relative_to(out)}: {q['why']}" for d, q in zip(dirs, (old, new)) if q["why"]]
         result["limits"][n] = {k: {"A": values.get(k), "B": v["value"], "limit": v["limit"], "word_A": old["checks"][k]["word"], "word": v["word"]} for k, v in new["checks"].items()}
         for k, v in new["checks"].items():
+            if (n, k) in REPORTED_ONLY:
+                continue
             if v["word"] in run.BAD:
                 fails = v["word"].startswith("fails")
                 rule(False if fails and not old["checks"][k]["word"].startswith("fails") else None, f"{n} {k} with the option: {v['word']} ({run.show(v['value'])}; without it {run.show(values.get(k))})")
