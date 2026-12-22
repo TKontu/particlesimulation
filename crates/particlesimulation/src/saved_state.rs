@@ -470,6 +470,35 @@ mod tests {
         }
     }
 
+    /// M1-118: `wall_map_corner_convex_only` and `riemann_dissipation_min_beta` change physics, so both are part of the case hash in both directions.
+    #[test]
+    fn a_state_goes_on_only_with_the_tank_h40_cure_settings_it_was_made_with() {
+        let base = || {
+            let mut c = case();
+            c.wcsph.exact_wall_map = true;
+            c.wcsph.wall_map_corner_exact_normal = true;
+            c.wcsph.riemann_dissipation_limiter = true;
+            c
+        };
+        let off = base();
+        let mut convex = base();
+        convex.wcsph.wall_map_corner_convex_only = true;
+        let mut floor = base();
+        floor.wcsph.riemann_dissipation_min_beta = 0.05;
+
+        for (other, field) in [(&convex, "wall_map_corner_convex_only"), (&floor, "riemann_dissipation_min_beta")] {
+            assert_ne!(case_hash(&off).unwrap(), case_hash(other).unwrap(), "{field} must change case_hash");
+            for (saved, resumed) in [(&off, other), (other, &off)] {
+                let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
+                assert_eq!(h.case["wcsph"].get(field).is_some(), std::ptr::eq(saved, other), "{field} present iff non-default");
+                let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
+                s.check(saved, true).unwrap();
+                let e = text(s.check(resumed, true));
+                assert!(e.contains("another case") && e.ends_with(&format!("different: wcsph.{field}")), "{e}");
+            }
+        }
+    }
+
     /// M1-115 Tier-1 Step 2: `listless_float4` changes rounding by ~1e-6, so it is part of the case hash in both directions.
     #[test]
     fn a_state_goes_on_only_with_the_listless_float4_setting_it_was_made_with() {

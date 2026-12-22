@@ -155,7 +155,7 @@ __device__ __forceinline__ void listless_rates_impl(
     float h, float inv_h, float dw_coef, float rho0_f, float c0, float inv_c0, float c02,
     float mu, float gx, float gy, float gz,
     double gx_d, double gy_d, double gz_d,
-    int limiter, int visc_form, int pfloor_on, float pfloor,
+    int limiter, float beta_min, int visc_form, int pfloor_on, float pfloor,
     float delta_hc2, float rho0_inv_c02,
     double * __restrict__ ax, double * __restrict__ ay, double * __restrict__ az,
     double * __restrict__ drho) {
@@ -258,7 +258,7 @@ __device__ __forceinline__ void listless_rates_impl(
                                     const float Vj = vj.w;
                                     const float rbar = 0.5f * (ri + rj);
                                     const float du = uL - uR;
-                                    const float beta = limiter ? fminf(3.0f * fmaxf(du, 0.0f) * inv_c0, 1.0f) : 1.0f;
+                                    const float beta = limiter ? fmaxf(beta_min, fminf(3.0f * fmaxf(du, 0.0f) * inv_c0, 1.0f)) : 1.0f;
                                     const float pstar = (rj * pim + ri * pjm) / (ri + rj) + 0.5f * beta * rbar * c0 * du;
                                     const float vdw = Vj * dw;
                                     const float fp = pstar * vdw;
@@ -313,14 +313,14 @@ __device__ __forceinline__ void listless_rates_impl(
     float h, float inv_h, float dw_coef, float rho0_f, float c0, float inv_c0, float c02, \
     float mu, float gx, float gy, float gz, \
     double gx_d, double gy_d, double gz_d, \
-    int limiter, int visc_form, int pfloor_on, float pfloor, \
+    int limiter, float beta_min, int visc_form, int pfloor_on, float pfloor, \
     float delta_hc2, float rho0_inv_c02, \
     double * __restrict__ ax, double * __restrict__ ay, double * __restrict__ az, \
     double * __restrict__ drho
 #define PS_LL_RATES_ARGS \
     pos_drho_s, vel_vol_s, sorted_vals, cell_start, cell_end, nonempty_cells, n_nonempty, \
     nx, ny, nz, cell_f, cell_z_f, periodic_z, h, inv_h, dw_coef, rho0_f, c0, inv_c0, c02, \
-    mu, gx, gy, gz, gx_d, gy_d, gz_d, limiter, visc_form, pfloor_on, pfloor, \
+    mu, gx, gy, gz, gx_d, gy_d, gz_d, limiter, beta_min, visc_form, pfloor_on, pfloor, \
     delta_hc2, rho0_inv_c02, ax, ay, az, drho
 
 extern "C" __global__ __launch_bounds__(PS_LL_BLOCK_SIZE, 8)

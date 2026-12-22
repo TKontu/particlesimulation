@@ -29,6 +29,7 @@ pub const WCSPH_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/wcsph.ptx"))
 fn default_one() -> f64 { 1.0 }
 fn is_one(v: &f64) -> bool { *v == 1.0 }
 fn is_zero(v: &u32) -> bool { *v == 0 }
+fn is_zero_f64(v: &f64) -> bool { *v == 0.0 }
 
 /// Liquid, solver and run controls of a case (`"wcsph"` block). Every field has a default.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -68,6 +69,14 @@ pub struct WcsphParams {
     /// Zhang et al. low-dissipation limiter on the Riemann pressure dissipation (false: full
     /// acoustic dissipation, beta = 1; see kernels/wcsph.cu and validation/runs/M1-001/NOTES.md).
     pub riemann_dissipation_limiter: bool,
+    /// Opt-in low-speed fluid-fluid Riemann dissipation floor `beta_min` in `[0, 1]` (M1-118):
+    /// when `riemann_dissipation_limiter` is `true`, clamps fluid-fluid `beta = max(beta_min, min(3 * max(du, 0) / c0, 1))`
+    /// in `kernels/wcsph.cu` and `kernels/listless.cu` while leaving `kernels/wall_map.cu` untouched.
+    /// Default `0.0` leaves baseline behavior unchanged. Production callers: [`validate_run_controls`],
+    /// [`Solver::launch_rates_once`]. Removal condition: once promoted into the locked scheme after full
+    /// small-set verification (or removed if rejected).
+    #[serde(default, skip_serializing_if = "is_zero_f64")]
+    pub riemann_dissipation_min_beta: f64,
     /// No-slip ghost velocity rule at dummy wall particles (see [`WallVelocity`]). `mirror` keeps the
     /// M1-001 rule. Remove the option when the SDF ghost wall model (geometry_architecture.md)
     /// replaces dummy particles.
@@ -270,6 +279,15 @@ pub struct WcsphParams {
     /// Lifecycle: remove or promote when M1-035 settles the scheme in M1-032.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub wall_map_corner_exact_normal: bool,
+    /// Opt-in half-space convexity gate on `wall_map_corner_exact_normal` (M1-118):
+    /// in `ps_wall_map_rates`, skips the exact-normal corner replacement unless `w.s < 0.95 * S_flat(w.d / reach)`
+    /// (exact closed-form 3D Wendland C2 flat half-space integral), blocking concave inner corners (`S > S_flat`)
+    /// while preserving convex outer corners (`S < S_flat`, e.g. M1-106 `collector_tank`) with zero extra map memory.
+    /// Needs `exact_wall_map` and `wall_map_corner_exact_normal`. Default `false`.
+    /// Production callers: [`crate::wall_map::check_settings`], [`Solver::launch_map_rates`].
+    /// Removal condition: once promoted into the locked scheme after full small-set verification (or removed if rejected).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub wall_map_corner_convex_only: bool,
     /// Skip reads of the wall map that cannot change any number (M1-115, decision 0032): a byte per block of cells, built from the finished map, tells the
     /// five map kernels where they would do nothing ([`crate::wall_map::reach`]). Every result is the same bit for bit, so it is no part of the case a saved
     /// state belongs to. Needs `exact_wall_map`. Default off. Production callers: [`DeviceMaps::new`], [`crate::wall_map::check_settings`].
@@ -680,6 +698,7 @@ impl Default for WcsphParams {
             neighbour_pool_entries: None,
             hydrostatic_init: true,
             riemann_dissipation_limiter: false,
+            riemann_dissipation_min_beta: 0.0,
             wall_velocity: WallVelocity::Mirror,
             viscosity_form: ViscosityForm::Morris,
             viscous_cfl: 0.125,
@@ -713,6 +732,7 @@ impl Default for WcsphParams {
             wall_map_inward_damping: false,
             wall_map_ksum_lattice: false,
             wall_map_corner_exact_normal: false,
+            wall_map_corner_convex_only: false,
             wall_map_reach_test: false,
             scheme_profile: None,
             tension_control: false,
@@ -1094,6 +1114,13 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     // Without the limiter a sliding wall does not push, and the missing drag would hide that the oil itself is far too viscous (M1-051).
     if prm.wall_dissipation_normal_only && !prm.riemann_dissipation_limiter {
         return Err("wcsph.wall_dissipation_normal_only needs riemann_dissipation_limiter".into());
+    }
+    let bmin = prm.riemann_dissipation_min_beta;
+    if !(bmin.is_finite() && (0.0..=1.0).contains(&bmin)) {
+        return Err(format!("wcsph.riemann_dissipation_min_beta must be finite and in [0, 1] (got {bmin})"));
+    }
+    if bmin > 0.0 && !prm.riemann_dissipation_limiter {
+        return Err("wcsph.riemann_dissipation_min_beta > 0 needs riemann_dissipation_limiter (without it beta is already 1)".into());
     }
     crate::wall_map::check_settings(prm)?;
     if prm.tension_control && prm.scheme_profile.is_some() { return Err("wcsph.tension_control is not a term of scheme_profile; leave one of them out".into()); }
@@ -2153,7 +2180,7 @@ impl Solver {
         let Some(m) = &self.wall_maps else { return Ok(()) };
         let (n, p, prm) = (self.n_fluid, &self.particles, &self.prm);
         let flag = |b: bool| -> i32 { b.into() };
-        let (limiter, wall_inward_damping, corner_exact_normal, clamp, pfloor_on, vdens) = (flag(prm.riemann_dissipation_limiter), flag(prm.wall_map_inward_damping), flag(prm.wall_map_corner_exact_normal), flag(prm.wall_pressure_non_negative), flag(prm.tensile_pressure_floor_pa.is_some()), flag(prm.wall_density_prescribed_velocity));
+        let (limiter, wall_inward_damping, corner_exact_normal, corner_convex_only, clamp, pfloor_on, vdens) = (flag(prm.riemann_dissipation_limiter), flag(prm.wall_map_inward_damping), flag(prm.wall_map_corner_exact_normal), flag(prm.wall_map_corner_convex_only), flag(prm.wall_pressure_non_negative), flag(prm.tensile_pressure_floor_pa.is_some()), flag(prm.wall_density_prescribed_velocity));
         let pfloor = prm.tensile_pressure_floor_pa.unwrap_or(0.0);
         let (density_only, loads, by_body) = (flag(pass == RatesPass::DensityRate), flag(self.record_loads), flag(pass == RatesPass::ByBody));
         for (k, (map, data)) in m.maps.iter().zip(&m.data).enumerate() {
@@ -2169,7 +2196,7 @@ impl Solver {
                     .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
                 for v in r.iter().flatten() { b.arg(v); }
                 b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&w[0]).arg(&w[1]).arg(&w[2]).arg(&map.group)
-                    .arg(&gx).arg(&gy).arg(&gz).arg(&al[0]).arg(&al[1]).arg(&al[2]).arg(&self.d.support_m).arg(&self.d.particle_mass_kg).arg(&self.rho0).arg(&self.d.c0_m_s).arg(&prm.viscosity_pa_s).arg(&limiter).arg(&wall_inward_damping).arg(&corner_exact_normal).arg(&clamp).arg(&pfloor_on).arg(&pfloor).arg(&vdens)
+                    .arg(&gx).arg(&gy).arg(&gz).arg(&al[0]).arg(&al[1]).arg(&al[2]).arg(&self.d.support_m).arg(&self.d.particle_mass_kg).arg(&self.rho0).arg(&self.d.c0_m_s).arg(&prm.viscosity_pa_s).arg(&limiter).arg(&wall_inward_damping).arg(&corner_exact_normal).arg(&corner_convex_only).arg(&clamp).arg(&pfloor_on).arg(&pfloor).arg(&vdens)
                     .arg(&self.ksum).arg(&prm.no_suction_below_kernel_sum).arg(&density_only).arg(&loads).arg(&by_body)
                     .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
                 let (cap, null) = (self.body_split.as_ref().map_or(0, |x| x.cap as u32), 0u64);
@@ -2647,6 +2674,7 @@ impl Solver {
             let [gx_d, gy_d, gz_d] = self.gravity;
             let (gx, gy, gz) = (gx_d as f32, gy_d as f32, gz_d as f32);
             let limiter: i32 = self.prm.riemann_dissipation_limiter.into();
+            let beta_min = self.prm.riemann_dissipation_min_beta as f32;
             let visc_form: i32 = match self.prm.viscosity_form { ViscosityForm::Morris => 0, ViscosityForm::MonaghanCentral => 1 };
             let pfloor_on: i32 = self.prm.tensile_pressure_floor_pa.is_some().into();
             let pfloor = self.prm.tensile_pressure_floor_pa.unwrap_or(0.0) as f32;
@@ -2681,7 +2709,7 @@ impl Solver {
                         .arg(&hf).arg(&inv_h).arg(&dw_coef).arg(&rho0_f).arg(&c0).arg(&inv_c0).arg(&c02)
                         .arg(&mu).arg(&gx).arg(&gy).arg(&gz)
                         .arg(&gx_d).arg(&gy_d).arg(&gz_d)
-                        .arg(&limiter).arg(&visc_form).arg(&pfloor_on).arg(&pfloor)
+                        .arg(&limiter).arg(&beta_min).arg(&visc_form).arg(&pfloor_on).arg(&pfloor)
                         .arg(&delta_hc2).arg(&rho0_inv_c02)
                         .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho);
                     b.launch(wcfg)?;
@@ -2696,6 +2724,7 @@ impl Solver {
         let max_nb = self.search.max_neighbours;
         let pooled: i32 = self.search.pool_entries().is_some().into();
         let limiter: i32 = self.prm.riemann_dissipation_limiter.into();
+        let beta_min = self.prm.riemann_dissipation_min_beta;
         let visc_form: i32 = match self.prm.viscosity_form { ViscosityForm::Morris => 0, ViscosityForm::MonaghanCentral => 1 };
         let loads: i32 = self.record_loads.into();
         let wall_mode: i32 = match self.prm.wall_velocity { WallVelocity::Mirror => 0, WallVelocity::Shepard => 1, WallVelocity::Extrapolated => 2, WallVelocity::MirrorPoint => 1 }; // the profile kernels do not read it
@@ -2716,7 +2745,7 @@ impl Solver {
             let mut b = s.launch_builder(match pass { RatesPass::All => &self.f_rates, RatesPass::ByBody => &self.f_rates_bodies, RatesPass::DensityRate => &self.f_density_rate });
             b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho)
                 .arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb)
-                .arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&rho0).arg(&c0).arg(&mu).arg(&gx).arg(&gy).arg(&gz).arg(&limiter).arg(&visc_form)
+                .arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&rho0).arg(&c0).arg(&mu).arg(&gx).arg(&gy).arg(&gz).arg(&limiter).arg(&beta_min).arg(&visc_form)
                 .arg(&self.wvx).arg(&self.wvy).arg(&self.wvz).arg(&self.wall_group)
                 .arg(&self.gvx).arg(&self.gvy).arg(&self.gvz).arg(&wall_mode)
                 .arg(&self.wnx).arg(&self.wny).arg(&self.wnz).arg(&self.wdepth).arg(&d_floor)
