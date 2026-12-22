@@ -256,8 +256,9 @@ __device__ __forceinline__ void listless_rates_impl(
                             const float ex = ddx * inv_r;
                             const float ey = ddy * inv_r;
                             const float ez = ddz * inv_r;
-                            const float uL = vi.x * ex + vi.y * ey + vi.z * ez;
-                            const float uR = vj.x * ex + vj.y * ey + vj.z * ez;
+                            const float dvx = vi.x - vj.x;
+                            const float dvy = vi.y - vj.y;
+                            const float dvz = vi.z - vj.z;
                             const float rj = rho0_f + pj.w;
                             const float p_j = c02 * pj.w;
                             float pjm = (pfloor_on && p_j < pfloor) ? pfloor : p_j;
@@ -266,15 +267,13 @@ __device__ __forceinline__ void listless_rates_impl(
                             }
                             const float Vj = vj.w;
                             const float rbar = 0.5f * (ri + rj);
-                            const float du = uL - uR;
+                            const float du = SKIP_DENSITY
+                                ? (dvx * ex + dvy * ey + dvz * ez)
+                                : ((vi.x * ex + vi.y * ey + vi.z * ez) - (vj.x * ex + vj.y * ey + vj.z * ez));
                             float beta_low = beta_min;
                             if (inv_vcut2 > 0.0f) {
-                                const float dvx = vi.x - vj.x;
-                                const float dvy = vi.y - vj.y;
-                                const float dvz = vi.z - vj.z;
-                                const float vrel2 = dvx * dvx + dvy * dvy + dvz * dvz;
-                                const float q2 = vrel2 * inv_vcut2;
-                                beta_low = (q2 > 1e8f) ? 0.0f : (beta_min / (1.0f + q2 * q2));
+                                const float q2 = (dvx * dvx + dvy * dvy + dvz * dvz) * inv_vcut2;
+                                beta_low = __fdividef(beta_min, 1.0f + q2 * q2);
                             }
                             const float beta = limiter ? fmaxf(beta_low, fminf(3.0f * fmaxf(du, 0.0f) * inv_c0, 1.0f)) : 1.0f;
                             const float pstar = (rj * pim + ri * pjm) / (ri + rj) + 0.5f * beta * rbar * c0 * du;
@@ -288,9 +287,9 @@ __device__ __forceinline__ void listless_rates_impl(
                                 fy += ft * ey;
                                 fz += ft * ez;
                             } else {
-                                fx += fp * ex + fv * (vi.x - vj.x);
-                                fy += fp * ey + fv * (vi.y - vj.y);
-                                fz += fp * ez + fv * (vi.z - vj.z);
+                                fx += fp * ex + fv * dvx;
+                                fy += fp * ey + fv * dvy;
+                                fz += fp * ez + fv * dvz;
                             }
                             if (!SKIP_DENSITY) {
                                 const float gdx = gx * ddx + gy * ddy + gz * ddz;

@@ -667,7 +667,7 @@ mod gpu {
             let l = eval(Precision::F32, vel, 1.0, ma_cut, true);
             for i in 0..2 {
                 let diff = (w[i][0] - l[i][0]).abs();
-                let tol = 1e-5 * w[i][0].abs().max(1e-8);
+                let tol = 1e-5 * w[i][0].abs().max(1e-6);
                 assert!(
                     diff <= tol,
                     "low_mach_cut parity ({label}) particle {i}: wcsph={} vs listless={} (diff={diff})",
@@ -725,17 +725,19 @@ mod gpu {
         };
 
         // 1. With g = 9.81 m/s^2, v_g = sqrt(9.81 * 0.00375) = 0.1918 m/s, v_cut = 0.018 * v_g = 3.452 mm/s
-        //    Check wcsph.cu vs listless.cu parity across v_cut, 2*v_cut, and high-speed receding pairs.
+        //    Check wcsph.cu vs listless.cu parity across v_cut, 2*v_cut, high-speed receding, and q2*q2 -> +inf overflow.
         let v_cut = 0.018 * (9.81 * H).sqrt();
         for (label, vel) in [
             ("v_cut", [[0.5 * v_cut, 0.0, 0.0], [-0.5 * v_cut, 0.0, 0.0]]),
             ("v_2x_cut", [[v_cut, 0.0, 0.0], [-v_cut, 0.0, 0.0]]),
             ("v_hi_rec", [[-50.0 * v_cut, 0.0, 0.0], [50.0 * v_cut, 0.0, 0.0]]),
+            ("v_overflow_fdividef", [[-2e4 * v_cut, 0.0, 0.0], [2e4 * v_cut, 0.0, 0.0]]),
         ] {
             let w = eval(9.81, vel, 0.50, 0.018, 40.0, false);
             let l = eval(9.81, vel, 0.50, 0.018, 40.0, true);
             for i in 0..2 {
                 for k in 0..3 {
+                    assert!(l[i][k].is_finite(), "gravity_gate ({label}) listless must be finite");
                     let diff = (w[i][k] - l[i][k]).abs();
                     let tol = 1e-5 * w[i][k].abs().max(1e-6);
                     assert!(

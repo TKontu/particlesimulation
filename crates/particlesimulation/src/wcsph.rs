@@ -30,6 +30,8 @@ fn default_one() -> f64 { 1.0 }
 fn is_one(v: &f64) -> bool { *v == 1.0 }
 fn is_zero(v: &u32) -> bool { *v == 0 }
 fn is_zero_f64(v: &f64) -> bool { *v == 0.0 }
+fn default_wall_barrier_exponent() -> u32 { 2 }
+fn is_default_wall_barrier_exponent(v: &u32) -> bool { *v == 2 }
 
 /// Liquid, solver and run controls of a case (`"wcsph"` block). Every field has a default.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -280,6 +282,29 @@ pub struct WcsphParams {
     /// Removal condition: remove or promote once M1-118 settles the locked wall-pressure scheme.
     #[serde(default, skip_serializing_if = "is_zero_f64")]
     pub wall_density_ghost_impact_mach: f64,
+    /// Opt-in momentum-only short-range wall barrier reach [spacings] on `exact_wall_map` (M1-118 `B3_B1`):
+    /// active strictly for `w.d < wall_barrier_spacings * dp` (`<= 0.48 dp`, so exact `0.0` at hydrostatic rest `0.50 dp`),
+    /// leaving `drho/dt` untouched and preserving exact Newton 3rd-law load conservation.
+    /// Default `0.0` (off; omitted from JSON). Refused unless `exact_wall_map && wall_density_prescribed_velocity`.
+    /// Production callers: [`validate_run_controls`], [`Solver::launch_map_rates`], [`crate::wall_map::wall_rates`].
+    /// Removal condition: remove or promote once M1-118 settles the locked wall-pressure scheme.
+    #[serde(default, skip_serializing_if = "is_zero_f64")]
+    pub wall_barrier_spacings: f64,
+    /// Opt-in dimensionless stiffness `k` for `B3_B1` momentum-only wall barrier (`dp_bar = k * rho0 * c0^2 * s^p`).
+    /// Default `0.0` (off; omitted from JSON). Refused if `> 0.0 && wall_barrier_spacings == 0.0`.
+    /// Production callers: [`validate_run_controls`], [`Solver::launch_map_rates`], [`crate::wall_map::wall_rates`].
+    #[serde(default, skip_serializing_if = "is_zero_f64")]
+    pub wall_barrier_stiffness: f64,
+    /// Opt-in power-law exponent `p` (`2` or `3`) for `B3_B1` momentum-only wall barrier.
+    /// Default `2` (omitted from JSON when `2`). Refused if `!= 2 && wall_barrier_spacings == 0.0`.
+    /// Production callers: [`validate_run_controls`], [`Solver::launch_map_rates`], [`crate::wall_map::wall_rates`].
+    #[serde(default = "default_wall_barrier_exponent", skip_serializing_if = "is_default_wall_barrier_exponent")]
+    pub wall_barrier_exponent: u32,
+    /// Opt-in approaching-only normal damping `beta_b` for `B3_B1` wall barrier (`+ beta_b * rho_i * c0 * max(u_in, 0) * s^2`).
+    /// Default `0.0` (off; omitted from JSON). Refused if `> 0.0 && wall_barrier_spacings == 0.0`.
+    /// Production callers: [`validate_run_controls`], [`Solver::launch_map_rates`], [`crate::wall_map::wall_rates`].
+    #[serde(default, skip_serializing_if = "is_zero_f64")]
+    pub wall_barrier_damping: f64,
     /// Dissipation at walls (M1-056): for wall pairs the dissipation part of p* (and its limiter) sees only the motion along the
     /// wall's normal ([`wall_approach_speed`]), so a wall that slides past the liquid neither pushes nor drags it by that term;
     /// sliding is left to the viscosity. Needs `riemann_dissipation_limiter` and wall normals (couette; scene without gears).
@@ -784,6 +809,10 @@ impl Default for WcsphParams {
             wall_density_ghost_within_spacings: 0.0,
             wall_density_ghost_ramp_spacings: 0.0,
             wall_density_ghost_impact_mach: 0.0,
+            wall_barrier_spacings: 0.0,
+            wall_barrier_stiffness: 0.0,
+            wall_barrier_exponent: 2,
+            wall_barrier_damping: 0.0,
             wall_dissipation_normal_only: false,
             wall_no_penetration: false,
             exact_wall_map: false,
@@ -1173,6 +1202,34 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     }
     if vmach > 0.0 && !(near > 0.0 && prm.exact_wall_map) {
         return Err("wcsph.wall_density_ghost_impact_mach > 0 needs wall_density_ghost_within_spacings > 0 and exact_wall_map".into());
+    }
+    let bar_r = prm.wall_barrier_spacings;
+    if !(bar_r.is_finite() && (0.0..=0.48).contains(&bar_r)) {
+        return Err(format!("wcsph.wall_barrier_spacings must be finite and in [0, 0.48] (got {bar_r})"));
+    }
+    if bar_r > 0.0 && !(prm.exact_wall_map && prm.wall_density_prescribed_velocity) {
+        return Err("wcsph.wall_barrier_spacings > 0 needs exact_wall_map and wall_density_prescribed_velocity".into());
+    }
+    let bar_k = prm.wall_barrier_stiffness;
+    if !(bar_k.is_finite() && bar_k >= 0.0) {
+        return Err(format!("wcsph.wall_barrier_stiffness must be finite and >= 0 (got {bar_k})"));
+    }
+    if bar_k > 0.0 && bar_r == 0.0 {
+        return Err("wcsph.wall_barrier_stiffness > 0 needs wall_barrier_spacings > 0".into());
+    }
+    let bar_p = prm.wall_barrier_exponent;
+    if bar_p != 2 && bar_p != 3 {
+        return Err(format!("wcsph.wall_barrier_exponent must be 2 or 3 (got {bar_p})"));
+    }
+    if bar_p != 2 && bar_r == 0.0 {
+        return Err("wcsph.wall_barrier_exponent != 2 needs wall_barrier_spacings > 0".into());
+    }
+    let bar_damp = prm.wall_barrier_damping;
+    if !(bar_damp.is_finite() && bar_damp >= 0.0) {
+        return Err(format!("wcsph.wall_barrier_damping must be finite and >= 0 (got {bar_damp})"));
+    }
+    if bar_damp > 0.0 && bar_r == 0.0 {
+        return Err("wcsph.wall_barrier_damping > 0 needs wall_barrier_spacings > 0".into());
     }
     if prm.density_reset_two_sided && prm.density_reset_interval_steps == 0 {
         return Err("wcsph.density_reset_two_sided needs density_reset_interval_steps > 0".into());
@@ -2352,6 +2409,10 @@ impl Solver {
             let wall_vnear = prm.wall_density_ghost_within_spacings * map.spacing;
             let wall_vramp = prm.wall_density_ghost_ramp_spacings * map.spacing;
             let wall_vmach = prm.wall_density_ghost_impact_mach;
+            let wall_bar_r = prm.wall_barrier_spacings * map.spacing;
+            let wall_bar_k = prm.wall_barrier_stiffness;
+            let wall_bar_p = prm.wall_barrier_exponent as i32;
+            let wall_bar_damp = prm.wall_barrier_damping;
             // M1-087: the weight of the liquid beside the wall, p_w = p_i + rho (g - a_w).(y - x).
             let ([gx, gy, gz], al) = (self.gravity, map.group.checked_sub(1).map_or([0.0; 3], |k| self.bodies[k as usize].angular_acceleration(self.time_s)));
             // SAFETY: argument order/types match ps_wall_map_rates; fluid buffers hold >= n_fluid entries, wall_load 12 rows of them, the map FIELDS numbers
@@ -2363,7 +2424,7 @@ impl Solver {
                     .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
                 for v in r.iter().flatten() { b.arg(v); }
                 b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&w[0]).arg(&w[1]).arg(&w[2]).arg(&map.group)
-                    .arg(&gx).arg(&gy).arg(&gz).arg(&al[0]).arg(&al[1]).arg(&al[2]).arg(&self.d.support_m).arg(&self.d.particle_mass_kg).arg(&self.rho0).arg(&self.d.c0_m_s).arg(&prm.viscosity_pa_s).arg(&limiter).arg(&wall_inward_damping).arg(&corner_exact_normal).arg(&corner_convex_only).arg(&clamp).arg(&pfloor_on).arg(&pfloor).arg(&vdens).arg(&wall_vnear).arg(&wall_vramp).arg(&wall_vmach)
+                    .arg(&gx).arg(&gy).arg(&gz).arg(&al[0]).arg(&al[1]).arg(&al[2]).arg(&self.d.support_m).arg(&self.d.particle_mass_kg).arg(&self.rho0).arg(&self.d.c0_m_s).arg(&prm.viscosity_pa_s).arg(&limiter).arg(&wall_inward_damping).arg(&corner_exact_normal).arg(&corner_convex_only).arg(&clamp).arg(&pfloor_on).arg(&pfloor).arg(&vdens).arg(&wall_vnear).arg(&wall_vramp).arg(&wall_vmach).arg(&wall_bar_r).arg(&wall_bar_k).arg(&wall_bar_p).arg(&wall_bar_damp)
                     .arg(&self.ksum).arg(&prm.no_suction_below_kernel_sum).arg(&density_only).arg(&loads).arg(&by_body)
                     .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
                 let (cap, null) = (self.body_split.as_ref().map_or(0, |x| x.cap as u32), 0u64);

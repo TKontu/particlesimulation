@@ -30,6 +30,8 @@ use crate::Gpu;
 
 type DynErr = Box<dyn std::error::Error>;
 
+fn is_false(v: &bool) -> bool { !*v }
+
 /// Open window in one face of a fixed box body: a rectangle in the face, `normal` pointing into the body. The wall
 /// particles behind it are left out, and liquid crossing it inwards is counted and taken out of the bath.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -93,6 +95,11 @@ pub struct SceneCase {
     pub max_particles: u64,
     /// History samples (loads, max |u|) every this many steps.
     pub sample_every_steps: u64,
+    /// Opt-in step-averaged `body_loads` across every step in each `sample_every_steps` interval (M1-118).
+    /// Default `false` (omitted from JSON; zero behavior or hash change when `false`).
+    /// Production caller: [`run_with`].
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub step_average_body_loads: bool,
     /// Solver controls: gravity_m_s2 acts along −y; end_time_s is the run end.
     pub wcsph: WcsphParams,
 }
@@ -676,6 +683,65 @@ impl SumCheck {
     }
 }
 
+/// Step-by-step load accumulator for opt-in `step_average_body_loads` (M1-118).
+struct StepLoadAccum {
+    count: u64,
+    moving_force: [f64; 3],
+    moving_moment: [f64; 3],
+    stationary_force: [f64; 3],
+    body_force: Vec<[f64; 3]>,
+    body_torque: Vec<f64>,
+    body_moment: Vec<[f64; 3]>,
+}
+
+impl StepLoadAccum {
+    fn new(n_bodies: usize) -> Self {
+        Self {
+            count: 0,
+            moving_force: [0.0; 3],
+            moving_moment: [0.0; 3],
+            stationary_force: [0.0; 3],
+            body_force: vec![[0.0; 3]; n_bodies],
+            body_torque: vec![0.0; n_bodies],
+            body_moment: vec![[0.0; 3]; n_bodies],
+        }
+    }
+    fn add(&mut self, l: &crate::wcsph::BodyLoads, motions: &[RotatingBody]) {
+        self.count += 1;
+        for q in 0..3 {
+            self.moving_force[q] += l.moving_total.force_n[q];
+            self.moving_moment[q] += l.moving_total.moment_origin_nm[q];
+            self.stationary_force[q] += l.stationary.force_n[q];
+        }
+        for (idx, (b, m)) in l.bodies.iter().zip(motions).enumerate() {
+            for q in 0..3 {
+                self.body_force[idx][q] += b.force_n[q];
+                self.body_moment[idx][q] += b.moment_origin_nm[q];
+            }
+            self.body_torque[idx] += b.torque_about(m.origin_m, m.unit_axis());
+        }
+    }
+    fn flush_into(&mut self, t_start: f64, umax: f64, log: &mut RunLog) {
+        let inv = 1.0 / self.count.max(1) as f64;
+        let [a, b, c] = self.moving_force.map(|v| v * inv);
+        let [p, q, r] = self.stationary_force.map(|v| v * inv);
+        log.history.extend([t_start, umax, a, b, c, p, q, r]);
+        log.total_moment.extend(self.moving_moment.map(|v| v * inv));
+        for (idx, rows) in log.bodies.iter_mut().enumerate() {
+            let f = self.body_force[idx].map(|v| v * inv);
+            let o = self.body_moment[idx].map(|v| v * inv);
+            rows.extend([t_start, f[0], f[1], f[2], self.body_torque[idx] * inv, o[0], o[1], o[2]]);
+            self.body_force[idx] = [0.0; 3];
+            self.body_moment[idx] = [0.0; 3];
+            self.body_torque[idx] = 0.0;
+        }
+        self.count = 0;
+        self.moving_force = [0.0; 3];
+        self.moving_moment = [0.0; 3];
+        self.stationary_force = [0.0; 3];
+    }
+}
+
 /// What the run loop collects for the record; saved and restored with the state (M1-063). Rows lie one after another.
 struct RunLog {
     /// [t, max |u|, force on the moving bodies (3), on the housing (3)]
@@ -805,11 +871,12 @@ pub fn run_timed(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: 
         if let Some(c) = &case.circulation { log.flow.extend(circulate(gpu, c, &mut solver)?); }
     }
     let mut stopped: Option<String> = None;
+    let mut step_loads = StepLoadAccum::new(case.bodies.len());
     let (first_step, loop_start) = (solver.steps_done, std::time::Instant::now());
     while solver.steps_done < d.steps {
         let k = solver.steps_done + 1;
         let sample = k % case.sample_every_steps == 0 || k == d.steps;
-        solver.record_loads = sample;
+        solver.record_loads = sample || case.step_average_body_loads;
         let t_start = solver.time_s;
         let umax = match solver.step(gpu) {
             Ok(u) => u,
@@ -819,17 +886,29 @@ pub fn run_timed(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: 
         };
         let t_io = std::time::Instant::now();
         log.umax_all = log.umax_all.max(umax);
-        if sample {
+        if case.step_average_body_loads {
             let l = solver.wall_loads_by_body(gpu)?;
-            let ([a, b, c], [p, q, r]) = (l.moving_total.force_n, l.stationary.force_n);
-            log.history.extend([t_start, umax, a, b, c, p, q, r]);
-            log.total_moment.extend(l.moving_total.moment_origin_nm);
-            for ((b, m), rows) in l.bodies.iter().zip(&motions).zip(&mut log.bodies) {
-                let (f, o) = (b.force_n, b.moment_origin_nm);
-                rows.extend([t_start, f[0], f[1], f[2], b.torque_about(m.origin_m, m.unit_axis()), o[0], o[1], o[2]]);
-            }
+            step_loads.add(&l, &motions);
             log.sum_check[0].add(l.bodies.iter().map(|b| b.force_n), l.moving_total.force_n);
             log.sum_check[1].add(l.bodies.iter().map(|b| b.moment_origin_nm), l.moving_total.moment_origin_nm);
+            log.shared_max = log.shared_max.max(solver.shared_contacts().map_or(0, |s| s.0));
+        }
+        if sample {
+            if case.step_average_body_loads {
+                step_loads.flush_into(t_start, umax, &mut log);
+            } else {
+                let l = solver.wall_loads_by_body(gpu)?;
+                let ([a, b, c], [p, q, r]) = (l.moving_total.force_n, l.stationary.force_n);
+                log.history.extend([t_start, umax, a, b, c, p, q, r]);
+                log.total_moment.extend(l.moving_total.moment_origin_nm);
+                for ((b, m), rows) in l.bodies.iter().zip(&motions).zip(&mut log.bodies) {
+                    let (f, o) = (b.force_n, b.moment_origin_nm);
+                    rows.extend([t_start, f[0], f[1], f[2], b.torque_about(m.origin_m, m.unit_axis()), o[0], o[1], o[2]]);
+                }
+                log.sum_check[0].add(l.bodies.iter().map(|b| b.force_n), l.moving_total.force_n);
+                log.sum_check[1].add(l.bodies.iter().map(|b| b.moment_origin_nm), l.moving_total.moment_origin_nm);
+                log.shared_max = log.shared_max.max(solver.shared_contacts().map_or(0, |s| s.0));
+            }
             if let Some(sums) = solver.no_penetration_sums(gpu)? { log.no_pen.push(solver.time_s); log.no_pen.extend(sums); }
             if let Some(t) = solver.guard_totals(gpu)? { log.guard.push(solver.time_s); log.guard.extend(t.iter().map(|g| g.uses as f64)); }
             if let Some(q) = solver.tension_totals(gpu)? {
@@ -837,7 +916,6 @@ pub fn run_timed(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: 
                 for l in [q.oil_pairs_net, q.walls[0], q.walls[1]] { log.tension.extend(l.force_n.iter().chain(&l.moment_origin_nm)); }
                 log.tension.push(q.oil_pairs_size_n);
             }
-            log.shared_max = log.shared_max.max(solver.shared_contacts().map_or(0, |s| s.0));
             mem_min = mem_min.min(gpu.ctx.mem_get_info()?.0);
         }
         if let Some(c) = &case.circulation {
@@ -939,6 +1017,9 @@ pub fn run_timed(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: 
             },
         },
     });
+    if case.step_average_body_loads {
+        result["body_loads"]["step_averaged"] = json!(true);
+    }
     if let Some(t) = solver.no_penetration_totals(gpu)? {
         result["no_penetration"] = json!({
             "definition": "correction of liquid closing within a quarter spacing of a wall surface: mirrored faces, impulse on the wall, its moment about the global origin and the energy given to the liquid, summed from the start and each against the same steps without it; not contained in body_loads, to be added to them",
@@ -1258,6 +1339,7 @@ mod tests {
             clearance_spacings: 0.5,
             max_particles: 500_000,
             sample_every_steps: 200,
+            step_average_body_loads: false,
             wcsph: WcsphParams {
                 h_ratio: 1.5,
                 viscosity_pa_s: 864.0 * 95e-6,

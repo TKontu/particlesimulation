@@ -173,11 +173,11 @@ __device__ __forceinline__ void body_record(unsigned int i, unsigned int group, 
 
 #define PS_WALL_RATES_PARAMS const double *x, const double *y, const double *z, const double *vx, const double *vy, const double *vz, const double *rho, \
     const unsigned int *removed, unsigned int n_fluid, PS_MAP_PARAMS, double wx, double wy, double wz, unsigned int group, \
-    double gx, double gy, double gz, double alx, double aly, double alz, double reach, double mass, double rho0, double c0, double mu, int limiter, int wall_inward_damping, int corner_exact_normal, int corner_convex_only, int wall_pclamp, int pfloor_on, double pfloor, int wall_vdens, double wall_vnear, double wall_vramp, double wall_vmach, const double *ksum, double floor_below, \
+    double gx, double gy, double gz, double alx, double aly, double alz, double reach, double mass, double rho0, double c0, double mu, int limiter, int wall_inward_damping, int corner_exact_normal, int corner_convex_only, int wall_pclamp, int pfloor_on, double pfloor, int wall_vdens, double wall_vnear, double wall_vramp, double wall_vmach, double wall_bar_r, double wall_bar_k, int wall_bar_p, double wall_bar_damp, const double *ksum, double floor_below, \
     int density_only, int loads, int by_body, double *ax, double *ay, double *az, double *drho, double *wall_load, \
     unsigned int *body_owner, unsigned int shared_cap, unsigned int *shared_count, unsigned int *shared_key, double *shared_load
 #define PS_WALL_RATES_ARGS x, y, z, vx, vy, vz, rho, removed, n_fluid, PS_MAP_ARGS, wx, wy, wz, group, gx, gy, gz, alx, aly, alz, reach, mass, rho0, c0, mu, limiter, wall_inward_damping, corner_exact_normal, corner_convex_only, wall_pclamp, pfloor_on, pfloor, \
-    wall_vdens, wall_vnear, wall_vramp, wall_vmach, ksum, floor_below, density_only, loads, by_body, ax, ay, az, drho, wall_load, body_owner, shared_cap, shared_count, shared_key, shared_load
+    wall_vdens, wall_vnear, wall_vramp, wall_vmach, wall_bar_r, wall_bar_k, wall_bar_p, wall_bar_damp, ksum, floor_below, density_only, loads, by_body, ax, ay, az, drho, wall_load, body_owner, shared_cap, shared_count, shared_key, shared_load
 
 // density_only = 1: second pass of the update order (M1-060), writes drho alone.
 // by_body = 1: the per-body split of M1-018 (body_owner, shared records); the rates kernel before it has set every owner to 0.
@@ -219,7 +219,14 @@ __device__ __forceinline__ void wall_map_rates_impl(PS_WALL_RATES_PARAMS, const 
     const R beta = limiter
         ? (wall_inward_damping ? (du > R(0) ? R(1) : R(0)) : fmin(R(3) * fmax(du, R(0)) / c, R(1)))
         : R(1);
-    const R push = -(a + b + beta * ri * c * du) / ri;
+    R dp_bar = R(0);
+    if (wall_bar_r > 0.0 && w.d < (R)wall_bar_r) {
+        const R sb = R(1) - fmax(w.d, R(0)) / (R)wall_bar_r;
+        const R sb2 = sb * sb;
+        dp_bar = (R)wall_bar_k * (R)rho0 * c * c * ((wall_bar_p == 3) ? (sb2 * sb) : sb2);
+        if (u_in > R(0) && wall_bar_damp > 0.0) dp_bar += (R)wall_bar_damp * ri * c * u_in * sb2;
+    }
+    const R push = -(a + b + R(2) * dp_bar + beta * ri * c * du) / ri;
     const R k = R(4) * (R)mu / ri, ux = (R)wx, uy = (R)wy, uz = (R)wz;
     R pgx = w.gx, pgy = w.gy, pgz = w.gz;
     if (corner_exact_normal && size > R(0) && push < R(0)) {
