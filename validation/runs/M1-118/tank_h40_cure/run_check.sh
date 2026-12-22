@@ -55,21 +55,29 @@ run_gpu_stages() {
     "$watch" "$OUT/cases/sweep_beta_005.json" "$OUT/sweep_beta_005" 0
   fi
 
-  # Pick chosen beta_min per RULES.md (smallest passing value with >10% margin below 9.9 mm/s, i.e. <= 8.9 mm/s)
+  # Pick chosen beta_min per RULES.md (smallest passing value with >10% margin below 9.9 mm/s, i.e. <= 8.91 mm/s)
   local chosen_beta
   chosen_beta="$(python3 - "$OUT" <<'PY'
-import json, pathlib, sys
+import csv, json, pathlib, sys
 out = pathlib.Path(sys.argv[1])
-def ok(tag, margin=9.9):
+def ok(tag, end_lim=9.9, mean_lim=9.9):
     p = out / f"sweep_beta_{tag}/result.json"
+    hp = out / f"sweep_beta_{tag}/history.csv"
     if not p.is_file(): return False
     r = json.loads(p.read_text())
-    return r["end_fastest_mm_s"] <= margin and r.get("late_mean_fastest_mm_s", 0.0) <= margin and r["worst_pressure_error_pct"] <= 2.0 and r["inside_tank"] == 16000
-if ok("002", 8.91):
+    end_mm = 1000.0 * float(r["fastest_at_end_m_s"])
+    p_err = 100.0 * max(abs(float(s["relative_error"])) for s in r["pressure_samples"])
+    late_mean = end_mm
+    if hp.is_file():
+        rows = list(csv.DictReader(hp.open()))
+        late = [1000.0 * float(q["fastest_m_s"]) for q in rows if float(q["t_s"]) > 1.0]
+        if late: late_mean = sum(late) / len(late)
+    return end_mm <= end_lim and late_mean <= mean_lim and p_err <= 2.0 and int(r["inside_tank"]) == 16000
+if ok("002", 8.91, 9.9):
     print("0.02")
-elif ok("005", 9.9):
+elif ok("005", 9.9, 9.9):
     print("0.05")
-elif ok("002", 9.9):
+elif ok("002", 9.9, 9.9):
     print("0.02")
 else:
     print("0.05")

@@ -154,7 +154,11 @@ def prepare_cases(out: pathlib.Path, beta_min: float, stage: str = "all") -> Non
         write_case(
             "confirm_no_corner_no_lim",
             "tank_h40",
-            {"wall_map_corner_exact_normal": False, "riemann_dissipation_limiter": False},
+            {
+                "wall_map_corner_exact_normal": False,
+                "riemann_dissipation_limiter": False,
+                "wall_dissipation_normal_only": False,
+            },
         )
 
     if stage in ("all", "sweep"):
@@ -199,11 +203,19 @@ def judge_tank_watch_run(run_dir: pathlib.Path) -> dict[str, Any]:
     if not res_path.is_file():
         return {"status": "missing", "passed": False}
     r = json.loads(res_path.read_text())
-    fastest = float(r["end_fastest_mm_s"])
-    late_mean = float(r.get("late_mean_fastest_mm_s", fastest))
-    late_max = float(r.get("late_max_fastest_mm_s", fastest))
-    p_err = float(r["worst_pressure_error_pct"])
+    fastest = 1000.0 * float(r["fastest_at_end_m_s"])
+    p_samples = r.get("pressure_samples") or []
+    p_err = 100.0 * max(abs(float(s["relative_error"])) for s in p_samples) if p_samples else float("nan")
     inside = int(r["inside_tank"])
+    late_mean, late_max, end_rms = fastest, fastest, float("nan")
+    if hist_path.is_file():
+        ts, vmax, vrms = _read_history_csv_full(hist_path)
+        late = vmax[ts > 1.0]
+        if len(late) > 0:
+            late_mean = float(np.mean(late))
+            late_max = float(np.max(late))
+        if len(vrms) > 0:
+            end_rms = float(vrms[-1])
     passed = (fastest <= LIMIT_TANK_FASTEST_MM_S) and (p_err <= LIMIT_TANK_PRESSURE_PCT) and (inside == TANK_PARTICLES)
     out = {
         "status": "done",
@@ -213,9 +225,10 @@ def judge_tank_watch_run(run_dir: pathlib.Path) -> dict[str, Any]:
         "end_fastest_mm_s": round(fastest, 4),
         "late_mean_fastest_mm_s": round(late_mean, 4),
         "late_max_fastest_mm_s": round(late_max, 4),
+        "end_rms_mm_s": None if math.isnan(end_rms) else round(end_rms, 4),
         "worst_pressure_error_pct": round(p_err, 4),
         "inside_tank": inside,
-        "elapsed_s": round(float(r.get("elapsed_s", 0.0)), 2),
+        "guard_uses": int((r.get("wall_map_guard") or {}).get("uses", 0)),
         "result_sha256": sha256_file(res_path),
     }
     if hist_path.is_file():
@@ -464,12 +477,13 @@ def _read_watch_state(path: pathlib.Path) -> tuple[float, np.ndarray]:
     return t, arr
 
 
-def _read_history_csv(path: pathlib.Path) -> tuple[np.ndarray, np.ndarray]:
-    ts, vmax = [], []
+def _read_history_csv_full(path: pathlib.Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    ts, vmax, vrms = [], [], []
     with path.open() as f:
         header = f.readline().strip().split(",")
-        t_idx = header.index("time_s")
+        t_idx = header.index("t_s") if "t_s" in header else header.index("time_s")
         v_idx = header.index("fastest_m_s") if "fastest_m_s" in header else header.index("fastest_mm_s")
+        r_idx = header.index("rms_m_s") if "rms_m_s" in header else -1
         scale = 1000.0 if "fastest_m_s" in header else 1.0
         for line in f:
             parts = line.strip().split(",")
@@ -477,7 +491,14 @@ def _read_history_csv(path: pathlib.Path) -> tuple[np.ndarray, np.ndarray]:
                 continue
             ts.append(float(parts[t_idx]))
             vmax.append(float(parts[v_idx]) * scale)
-    return np.array(ts), np.array(vmax)
+            if r_idx >= 0 and len(parts) > r_idx:
+                vrms.append(float(parts[r_idx]) * 1000.0)
+    return np.array(ts), np.array(vmax), np.array(vrms)
+
+
+def _read_history_csv(path: pathlib.Path) -> tuple[np.ndarray, np.ndarray]:
+    ts, vmax, _ = _read_history_csv_full(path)
+    return ts, vmax
 
 
 def render_slices(out: pathlib.Path, png_path: pathlib.Path, chosen_beta_min: float) -> None:

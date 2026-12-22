@@ -77,29 +77,35 @@ class TestTankH40CureAnalyse(unittest.TestCase):
     def test_evaluate_tank_watch_limits(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
+            (d / "history.csv").write_text(
+                "t_s,fastest_m_s,rms_m_s\n0.5,0.002,0.0005\n1.25,0.0038,0.0006\n1.5,0.0042,0.00065\n"
+            )
             (d / "result.json").write_text(
                 json.dumps(
                     {
                         "order_seed": 2,
                         "code_revision": "abc1234",
-                        "end_fastest_mm_s": 4.2,
-                        "late_mean_fastest_mm_s": 3.8,
-                        "late_max_fastest_mm_s": 5.1,
-                        "worst_pressure_error_pct": 1.12,
+                        "fastest_at_end_m_s": 0.0042,
+                        "pressure_samples": [
+                            {"depth_fraction": 0.25, "relative_error": 0.004},
+                            {"depth_fraction": 0.50, "relative_error": -0.0112},
+                            {"depth_fraction": 0.75, "relative_error": -0.006},
+                        ],
                         "inside_tank": 16000,
-                        "elapsed_s": 140.0,
                     }
                 )
             )
             r = analyse.judge_tank_watch_run(d)
             self.assertTrue(r["passed"])
+            self.assertAlmostEqual(r["end_fastest_mm_s"], 4.2, places=3)
+            self.assertAlmostEqual(r["worst_pressure_error_pct"], 1.12, places=3)
             # Exceeding 9.9 mm/s fails
             (d / "result.json").write_text(
                 json.dumps(
                     {
                         "order_seed": 2,
-                        "end_fastest_mm_s": 9.95,
-                        "worst_pressure_error_pct": 1.12,
+                        "fastest_at_end_m_s": 0.00995,
+                        "pressure_samples": [{"depth_fraction": 0.5, "relative_error": -0.0112}],
                         "inside_tank": 16000,
                     }
                 )
@@ -110,8 +116,8 @@ class TestTankH40CureAnalyse(unittest.TestCase):
                 json.dumps(
                     {
                         "order_seed": 2,
-                        "end_fastest_mm_s": 2.0,
-                        "worst_pressure_error_pct": 1.12,
+                        "fastest_at_end_m_s": 0.002,
+                        "pressure_samples": [{"depth_fraction": 0.5, "relative_error": -0.0112}],
                         "inside_tank": 15999,
                     }
                 )
