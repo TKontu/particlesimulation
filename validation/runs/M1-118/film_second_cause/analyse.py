@@ -1408,7 +1408,10 @@ def render_slices_figure(
     ax.set_aspect("equal")
     ax.set_xlabel("x + offset (mm)")
     ax.set_ylabel("y (mm)")
-    ax.set_title("B: tank_h40 mid-z (z=25mm) 2D slices at t = 1.50 s (Cause-2 bulk motion)")
+    ax.set_title(
+        "B: tank_h40 mid-z (z=25mm) 2D slices\nt = 1.50 s (Cause-2 bulk motion)",
+        fontsize=10.5,
+    )
     ax.grid(True, alpha=0.2)
 
     # Panel D (bottom-right): Pair-wise |v_rel|/c0 separation & low-Mach quartic gate
