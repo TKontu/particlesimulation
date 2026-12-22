@@ -551,9 +551,11 @@ mod gpu {
                 }
 
                 // (iii) Exact Newton 3rd-law action-reaction load conservation: f_wall + sum(m * a_fluid) == 0
+                // (In F32, ax adds (double)(px + fx) while wall_load adds -m*(double)px + -m*(double)fx -> 1 ULP F32.)
                 let f_scale = len(&sum_fluid_force).max(1e-12);
+                let f_tol = if precision == Precision::F64 { 1e-12 } else { 1e-6 };
                 for q in 0..3 {
-                    assert!((f_wall[q] + sum_fluid_force[q]).abs() < 1e-12 * f_scale,
+                    assert!((f_wall[q] + sum_fluid_force[q]).abs() < f_tol * f_scale,
                         "{precision:?} {label} Newton 3rd law q={q}: wall={} fluid={}", f_wall[q], sum_fluid_force[q]);
                 }
             }

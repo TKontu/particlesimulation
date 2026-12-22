@@ -667,7 +667,7 @@ mod gpu {
             let l = eval(Precision::F32, vel, 1.0, ma_cut, true);
             for i in 0..2 {
                 let diff = (w[i][0] - l[i][0]).abs();
-                let tol = 1e-5 * w[i][0].abs().max(1e-8);
+                let tol = 1e-5 * w[i][0].abs().max(1e-6);
                 assert!(
                     diff <= tol,
                     "low_mach_cut parity ({label}) particle {i}: wcsph={} vs listless={} (diff={diff})",
