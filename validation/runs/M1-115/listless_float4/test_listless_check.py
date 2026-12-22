@@ -161,6 +161,19 @@ class TestListlessCheck(unittest.TestCase):
         self.assertEqual(eval_tank([1.5]*5, [1.5]*5, [25.0]*5, [45.0]*5), ([], []))
         self.assertEqual(eval_tank([1.5]*5, [1.5]*5, [25.0]*5, [46.0]*5), (["fastest scatter rejected"], []))
 
+    def test_gpu_h_per_s_reads_scene_speed(self):
+        q = {
+            "is": "whole",
+            "unfit": [],
+            "leg": {
+                "record": {"scene": {"dt_s": 6.818181818181818e-6}},
+                "speed": {"steps": 400, "loop_s": 8.352414284},
+            },
+        }
+        val = cl.gpu_h_per_s(q)
+        self.assertIsNotNone(val)
+        self.assertAlmostEqual(val, 0.8507, places=3)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -482,12 +482,13 @@ def gpu_h_per_s(q):
     rec = q["leg"]["record"]
     sc = rec.get("scene") or {}
     dt = sc.get("dt_s")
-    steps = rec.get("steps") or sc.get("steps")
-    wall_s = q["leg"]["speed"].get("wall_s")
-    if dt and steps and wall_s:
+    sp = q["leg"]["speed"]
+    steps = sp.get("steps")
+    loop_s = sp.get("loop_s")
+    if dt and steps and loop_s:
         sim_s = steps * dt
         if sim_s > 0:
-            return (wall_s / 3600.0) / sim_s
+            return (loop_s / 3600.0) / sim_s
     return None
 
 
@@ -587,8 +588,8 @@ def judge_runs(s, out, meta, result, rule, faults):
     for k in ("1", "2"):
         a, b = rows[f"speed/mixed_2mm/A{k}"], rows[f"speed/mixed_2mm/B{k}"]
         if counts(a) and counts(b):
-            pa = a["leg"]["record"].get("performance") or {}
-            pb = b["leg"]["record"].get("performance") or {}
+            pa = (a["leg"]["record"].get("scene") or {}).get("performance") or a["leg"]["record"].get("performance") or {}
+            pb = (b["leg"]["record"].get("scene") or {}).get("performance") or b["leg"]["record"].get("performance") or {}
             nl_b = pb.get("neighbour_lists") or {}
             is_ll = nl_b.get("layout") == "listless_float4" and nl_b.get("entries") == 0
             rule(is_ll, f"mixed_2mm B{k} performance.neighbour_lists is not listless with 0 entries: {nl_b}")
