@@ -508,7 +508,15 @@ def verify_pr360_archives(pr360_raw: pathlib.Path, pr360_result_path: pathlib.Pa
                     "final_state_file": expected["final_state_file"],
                     "final_state_sha256": expected["final_state_bin"],
                 }
-    return {"all_ok": all_ok, "verified_runs": checked, "ref_runs": ref["runs"]}
+    ref_runs_by_id: dict[str, dict[str, Any]] = {}
+    for r in ref["runs"]:
+        ref_runs_by_id[r["id"]] = {
+            "torque_nm": float(r["torque"]["mean_abs_nm"]),
+            "power_w": float(r["power_w"]),
+            "oil_carried": float(r["oil_carried"]["mean"]),
+            "wall_map_guard_uses": int(r["wall_map_guard_uses_total"]),
+        }
+    return {"all_ok": all_ok, "verified_runs": checked, "ref_runs": ref_runs_by_id}
 
 
 def analyze_fzg_run(out_dir: pathlib.Path, op_key: str, dp_mm: float) -> tuple[dict[str, Any], dict[str, str]]:
