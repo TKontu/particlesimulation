@@ -349,7 +349,6 @@ def prepare(binary: pathlib.Path, out_dir: pathlib.Path) -> dict[str, Any]:
             if cname == "mixed_2mm_listless":
                 updates.update(
                     {
-                        "wall_map_reach_test": True,
                         "shift_single_precision": True,
                         "listless_float4": True,
                     }
