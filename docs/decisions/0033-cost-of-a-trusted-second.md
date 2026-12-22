@@ -124,3 +124,12 @@ The target of point 3 is met, **and** the film stays on the wall (`film_roll` an
 - **Question 1:** three repeats per churning point? I recommend yes, because the scatter of FZG results is not known. Without repeats, 60 hours need only 3.5 times.
 - **Question 2:** should the torque in steady shear (`couette_050`, 38 % too low, limit 3 %) join the foundation? I recommend yes, because FZG is judged on torque. It is a known failure and not in your ruling.
 - **If unanswered:** decision 0032 stays in force. The planner works on the foundation, then milestone 2. No candidate of point 8 and no FZG run starts.
+
+## Amendment, 2026-12-21 (operator ruling `ambitious-speed-out-of-box`)
+
+- **Date:** 2026-12-21T21:11Z
+- **Source:** Operator instruction via `loop-manager-particlesimulation` (ref `ambitious-speed-out-of-box`).
+
+1. **No automatic fallback to 2.3 GPU-h/s (5x):** stay ambitious on the speed target. Do not settle early or adopt the 5x fallback in point 9 if a candidate of point 8 misses; keep aiming for at most **1.15 GPU-hours per simulated second** of mixed oil (and beyond if feasible).
+2. **Out-of-the-box and cross-domain approaches:** do not limit optimization to incremental WCSPH tweaks. Actively consider ideas from other domains — real-time graphics (XPBD, MPM, FLIP), molecular dynamics (cell-list, Verlet, multi-time-stepping), DEM / GPU warp-level algorithms, hybrid / reduced-order or multi-resolution schemes, and adaptive / asynchronous stepping — when ranking speed options in [M1-115](../../backlog/items/M1-115.md) and the method comparison in [M1-119](../../backlog/items/M1-119.md).
+3. **Consultation:** bounded advisory `gemini-4-carbon-high` consultation is authorized when required or when standard ideas run out (1-line justification recorded per policy).
