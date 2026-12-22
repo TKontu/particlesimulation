@@ -628,29 +628,31 @@ def analyze_small_set_runs(out_dir: pathlib.Path) -> tuple[dict[str, Any], dict[
             judges.bridge(rec, states, watch)
             vals = judges.splash(rec, watch, spec_all["splash_4mm"])
         stopped = rec.get("scene", {}).get("stopped_early")
-        tq = float(vals["disk_torque_nm"])
+        prog_ok = bool(rec.get("scene", {}).get("acceptance", {}).get("pass", True))
+        tq = float(vals["torque_nm"])
         tq_delta_pct = 100.0 * (tq - BASELINE_SPLASH_TORQUE_NM) / BASELINE_SPLASH_TORQUE_NM
         pb = float(vals["put_back_pct"])
+        pb_delta_pp = pb - 0.0843
         sc = float(vals["sump_scatter_pa"])
+        late_spread = float(vals["late_bath_spread_pct"])
         runaways = int(vals.get("runaways", 0))
-        all_9 = bool(vals.get("checks_passed", 0) == 9) if "checks_passed" in vals else bool(vals.get("m109_passed", True))
-        # Check exact 9/9 from vals["checks"] if present
-        if "checks" in vals and isinstance(vals["checks"], dict):
-            n_pass = sum(1 for v in vals["checks"].values() if v)
-            n_tot = len(vals["checks"])
-            all_9 = (n_pass == n_tot and n_tot == 9)
-        else:
-            n_pass = int(vals.get("m109_passed_count", 9 if all_9 else 0))
-            n_tot = 9
+        ledger_ok = bool(vals.get("ledger_closes", False))
+        checks = {
+            "sump_scatter_lt_100": sc < LIMIT_SPLASH_SUMP_SCATTER_PA,
+            "runaways_le_0": runaways <= 0,
+            "torque_in_range": 0.1 <= tq <= 0.2,
+            "torque_within_5pct": abs(tq_delta_pct) <= LIMIT_SPLASH_TORQUE_PCT,
+            "late_bath_spread_lt_0_5": late_spread < 0.5,
+            "put_back_le_0_161": pb <= LIMIT_SPLASH_PUT_BACK_PCT,
+            "put_back_within_0_10pp": abs(pb_delta_pp) <= 0.10,
+            "ledger_closes": ledger_ok,
+            "program_checks": prog_ok,
+        }
+        n_pass = sum(1 for v in checks.values() if v)
+        n_tot = len(checks)
+        all_9 = n_pass == n_tot
         healthy = stopped is None
-        passed = (
-            healthy
-            and all_9
-            and abs(tq_delta_pct) <= LIMIT_SPLASH_TORQUE_PCT
-            and pb <= LIMIT_SPLASH_PUT_BACK_PCT
-            and sc < LIMIT_SPLASH_SUMP_SCATTER_PA
-            and runaways == 0
-        )
+        passed = healthy and all_9
         results["splash_4mm"] = {
             "status": "done",
             "healthy": healthy,
@@ -658,11 +660,14 @@ def analyze_small_set_runs(out_dir: pathlib.Path) -> tuple[dict[str, Any], dict[
             "stopped_early": stopped,
             "m109_checks_passed": n_pass,
             "m109_checks_total": n_tot,
+            "checks": checks,
             "disk_torque_nm": round(tq, 6),
             "torque_delta_pct": round(tq_delta_pct, 3),
             "put_back_pct": round(pb, 5),
             "sump_scatter_pa": round(sc, 3),
+            "late_bath_spread_pct": round(late_spread, 5),
             "runaways": runaways,
+            "ledger_closes": ledger_ok,
             "wall_map_guard_uses": int((rec.get("scene", {}).get("wall_map_guard") or {}).get("uses", 0)),
         }
         hashes["splash_4mm"] = {"record_json": sha256_file(sp_rec_p)}
@@ -735,7 +740,7 @@ def analyze_small_set_runs(out_dir: pathlib.Path) -> tuple[dict[str, Any], dict[
         rec = json.loads(mrec_p.read_text(encoding="utf-8"))
         vals = judges.mixed(rec, spec_all["mixed_2mm"])
         stopped = rec.get("scene", {}).get("stopped_early")
-        tq = float(vals["disk_torque_nm"])
+        tq = float(vals["torque_nm"])
         tq_delta_pct = 100.0 * (tq - BASELINE_MIXED_TORQUE_NM) / BASELINE_MIXED_TORQUE_NM
         runaways = int(vals.get("runaways", 0))
         ledger_ok = bool(vals.get("ledger_closes", False))
