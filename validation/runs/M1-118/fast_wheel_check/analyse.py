@@ -221,13 +221,16 @@ def prepare(binary: pathlib.Path, out_dir: pathlib.Path) -> int:
             continue
         rec = json.loads(rec_path.read_text(encoding="utf-8"))
         sc = rec["scene"]
-        init = sc["initial_state"]
+        init = sc.get("initial_state", sc)
         inside = int(init["fluid_inside_bodies"])
         nf = int(init["fluid_particles"])
         mass = float(init["realised_mass_kg"])
-        dt_s = float(sc["derived"]["dt_s"])
-        steps = int(sc["derived"]["steps"])
-        wm_est = estimate_wall_map_bytes(entry["dp_mm"] * 1e-3, entry["variant"] == "monaghan_central")
+        dp_m = entry["dp_mm"] * 1e-3
+        h_m = 1.5 * dp_m
+        dt_ac = 0.25 * h_m / (1.1 * float(entry["c0_m_s"]))
+        steps = int(math.ceil(float(entry["end_time_s"]) / dt_ac))
+        dt_s = float(entry["end_time_s"]) / steps
+        wm_est = estimate_wall_map_bytes(dp_m, entry["variant"] == "monaghan_central")
         ok = (inside == 0) and (nf > 0) and (wm_est["total_bytes_est"] < (1 << 30))
         if not ok:
             all_ok = False
