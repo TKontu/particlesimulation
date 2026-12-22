@@ -191,12 +191,12 @@ fn gpu_scene_records_the_correction_and_resumes() {
     std::fs::create_dir_all(&d).unwrap();
     let free = gpu.ctx.mem_get_info().unwrap().0;
     let save = Some(Saver::new(&d.join("a.json"), 0.021, None).unwrap());
-    let (whole, _) = run_with(&gpu, &c, free, None, Continuation { save, resume: None }).unwrap();
+    let (whole, _) = run_with(&gpu, &c, free, None, Continuation { save, resume: None, ..Default::default() }).unwrap();
     let file = std::fs::read_dir(&d).unwrap().map(|e| e.unwrap().path()).find(|p| p.to_str().unwrap().contains("state_")).unwrap();
     let state = SavedState::open(&file).unwrap();
     state.check(&c, true).unwrap();
     let save = Some(Saver::new(&d.join("b.json"), 1.0, None).unwrap());
-    let (on, _) = run_with(&gpu, &c, free, None, Continuation { save, resume: Some(state) }).unwrap();
+    let (on, _) = run_with(&gpu, &c, free, None, Continuation { save, resume: Some(state), ..Default::default() }).unwrap();
     std::fs::remove_dir_all(d).unwrap();
     assert_eq!(on["final_state_fnv1a64"], whole["final_state_fnv1a64"]);
     let (a, b) = (&whole["no_penetration"], &on["no_penetration"]);

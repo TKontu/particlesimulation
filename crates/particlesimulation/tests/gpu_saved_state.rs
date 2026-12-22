@@ -42,7 +42,7 @@ fn part(gpu: &Gpu, c: &SceneCase, dir: &Path, name: &str, every_s: Option<f64>, 
     let save = every_s.map(|t| Saver::new(&dir.join(format!("{name}.json")), t, None).unwrap());
     let frames = c.circulation.is_some().then(|| dir.join(name));
     let free = gpu.ctx.mem_get_info().unwrap().0;
-    let (r, pass) = run_with(gpu, c, free, frames.as_deref(), Continuation { save, resume }).unwrap();
+    let (r, pass) = run_with(gpu, c, free, frames.as_deref(), Continuation { save, resume, ..Default::default() }).unwrap();
     assert!(pass, "{}", r["acceptance"]);
     r
 }

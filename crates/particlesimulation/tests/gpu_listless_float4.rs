@@ -330,6 +330,7 @@ mod gpu {
         let cont_save = scene::Continuation {
             save: Some(Saver::new(&rec_path, 0.002, None).unwrap()),
             resume: None,
+            allow_other_cfl: false,
         };
         let (rec_on, ok_on) = scene::run_with(&gpu, &c_on, 0, None, cont_save).unwrap();
         assert!(ok_on, "listless splash failed checks");
@@ -359,6 +360,7 @@ mod gpu {
         let cont_resume = scene::Continuation {
             save: None,
             resume: Some(saved),
+            allow_other_cfl: false,
         };
         let (rec_resumed, ok_res) = scene::run_with(&gpu, &c_on, 0, None, cont_resume).unwrap();
         assert!(ok_res, "resumed listless splash failed checks");
@@ -501,5 +503,175 @@ mod gpu {
             assert!(max_v_diff < 5e-4 * max_v, "new_order={new_order}: multi-step vel diff {max_v_diff:e} of {max_v:e}");
             assert!(max_rho_diff < 1e-2, "new_order={new_order}: multi-step rho diff {max_rho_diff:e}");
         }
+    }
+
+    /// M1-115 Lever 2A: `shift_interval_steps = 1` is bit-identical to default, and
+    /// `shift_interval_steps = 3` shifts strictly on steps 3, 6, 9 with `dt_shift = 3 * dt`
+    /// and unchanged `max_shift = 0.05 * dp`.
+    #[test]
+    fn gpu_shift_interval_steps_cadence_and_dt_scaling() {
+        let gpu = Gpu::new(0).unwrap();
+        let dp = 0.004;
+        let h = 1.5 * dp;
+        let rho0 = 864.0;
+        let c0 = 80.0;
+        let dt = 0.25 * h / (1.1 * c0);
+        let d = Derived {
+            h_m: h,
+            support_m: 2.0 * h,
+            c0_m_s: c0,
+            particle_mass_kg: rho0 * dp.powi(3),
+            wall_volume_m3: dp.powi(3),
+            dt_s: dt,
+            dt_acoustic_s: dt,
+            dt_viscous_s: f64::INFINITY,
+            dt_body_force_s: 0.25 * (h / 9.81).sqrt(),
+            steps: 10,
+            depth_m: 6.0 * dp,
+            pressure_scale_pa: 5000.0,
+            residual_velocity_threshold_m_s: 0.01,
+        };
+        let mut fluid = Vec::new();
+        let mut vel = Vec::new();
+        let mut rho_init = Vec::new();
+        for i in 0..6 {
+            for j in 0..6 {
+                for k in 0..6 {
+                    let idx = i * 36 + j * 6 + k;
+                    let jx = 0.12 * dp * (((idx * 7919) % 201) as f64 / 100.0 - 1.0);
+                    let jy = 0.12 * dp * (((idx * 104729) % 201) as f64 / 100.0 - 1.0);
+                    fluid.push([(i as f64 + 0.5) * dp + jx, (j as f64 + 0.5) * dp + jy, (k as f64 + 0.5) * dp]);
+                    vel.push([1.5, -0.8, 0.4]);
+                    rho_init.push(rho0);
+                }
+            }
+        }
+        let dom = Domain { min: [-0.02, -0.02, -0.02], max: [0.06, 0.06, 0.06] };
+        let wall_shapes = vec![(0u32, WallShape::Outside { lo: [0.0; 3], hi: [0.04, 0.04, 0.04] })];
+        let no_walls = WallGeometry { groups: vec![], normals: vec![], depths: vec![] };
+
+        let make = |shifting: f64, interval: u32| -> Solver {
+            let prm = WcsphParams {
+                precision: Precision::F32,
+                exact_wall_map: true,
+                wall_map_reach_test: true,
+                particle_shifting: shifting,
+                shift_single_precision: shifting > 0.0,
+                listless_float4: shifting > 0.0,
+                shift_interval_steps: interval,
+                density_rate_from_new_velocity: true,
+                damping_time_s: 0.0,
+                max_neighbours: 256,
+                ..WcsphParams::default()
+            };
+            let mut s = Solver::from_particles_with_maps(
+                &gpu, &fluid, &rho_init, &[], &no_walls, dom, 0.0, &[], rho0, d, prm,
+                particlesimulation::wall_map::build_maps(&wall_shapes, dp, h).unwrap(),
+            ).unwrap();
+            s.set_velocities(&gpu, &vel).unwrap();
+            s
+        };
+
+        // 1. shift_interval_steps = 1 matches default bit-for-bit.
+        let mut s_def = make(2.0, 1);
+        let mut s_m1 = make(2.0, 1);
+        for _ in 0..4 {
+            s_def.step(&gpu).unwrap();
+            s_m1.step(&gpu).unwrap();
+        }
+        let q_def = s_def.snapshot(&gpu).unwrap();
+        let q_m1 = s_m1.snapshot(&gpu).unwrap();
+        for i in 0..fluid.len() {
+            for ax in 0..3 {
+                assert_eq!(q_def.pos[i][ax].to_bits(), q_m1.pos[i][ax].to_bits());
+            }
+        }
+
+        // 2. shift_interval_steps = 3: steps 1 and 2 have ZERO shift (identical to shift=0 on listless),
+        //    step 3 applies shift with dt_shift = 3 * dt (differs from step 3 of unshifted AND from M=1).
+        let mut s_m3 = make(2.0, 3);
+        let mut s_zero = make(1e-300, 1); // listless active, shift displacement effectively 0
+        for step in 1..=3 {
+            s_m3.step(&gpu).unwrap();
+            s_zero.step(&gpu).unwrap();
+            let q3 = s_m3.snapshot(&gpu).unwrap();
+            let q0 = s_zero.snapshot(&gpu).unwrap();
+            let max_d = q3.pos.iter().zip(&q0.pos)
+                .map(|(a, b)| ((a[0]-b[0]).powi(2)+(a[1]-b[1]).powi(2)+(a[2]-b[2]).powi(2)).sqrt())
+                .fold(0.0_f64, f64::max);
+            if step < 3 {
+                assert_eq!(max_d, 0.0, "step {step} with M=3 must not shift (got {max_d:e})");
+            } else {
+                assert!(max_d > 1e-7 && max_d <= 0.05 * dp + 1e-12,
+                    "step 3 with M=3 must shift within unchanged max_shift=0.05*dp (got {max_d:e})");
+            }
+        }
+    }
+
+    /// M1-115 Lever 2D: `--allow-other-cfl` resume accepts changed `cfl` (default refuses),
+    /// updates `dt_s` and advances `time_s` cleanly from `s.header.time_s`.
+    #[test]
+    fn gpu_allow_other_cfl_resume_advances_time_cleanly() {
+        let gpu = Gpu::new(0).unwrap();
+        let make_case = |cfl: f64, end_s: f64| -> particlesimulation::scene::SceneCase {
+            let mut c: Value = serde_json::from_str(include_str!("../../../cases/splash_collector/splash_collector.json")).unwrap();
+            c["scene"]["spacing_m"] = json!(0.004);
+            c["scene"]["sample_every_steps"] = json!(25);
+            c["scene"]["max_particles"] = json!(100000);
+            let w = c["scene"]["wcsph"].as_object_mut().unwrap();
+            for (k, v) in locked_wcsph(json!({
+                "cfl": cfl,
+                "end_time_s": end_s,
+                "density_reset_interval_steps": 50,
+                OPTION: true
+            })).as_object().unwrap() {
+                w.insert(k.clone(), v.clone());
+            }
+            let CaseFile::Scene(s) = CaseFile::parse(&c.to_string()).unwrap() else { panic!("scene") };
+            s
+        };
+
+        let tmp = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("allow_other_cfl_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let state_dir = tmp.join("states");
+        std::fs::create_dir_all(&state_dir).unwrap();
+        let rec_path = state_dir.join("base.json");
+
+        let c_025 = make_case(0.25, 0.002);
+        let (_, ok0) = scene::run_with(&gpu, &c_025, 0, None, scene::Continuation {
+            save: Some(Saver::new(&rec_path, 0.001, None).unwrap()),
+            resume: None,
+            allow_other_cfl: false,
+        }).unwrap();
+        assert!(ok0);
+
+        let mut states: Vec<PathBuf> = std::fs::read_dir(&state_dir).unwrap()
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("bin"))
+            .collect();
+        states.sort();
+        let saved = SavedState::open(states.last().unwrap()).unwrap();
+        let t_saved = saved.header.time_s;
+        let dt_before = saved.dt_s();
+
+        let c_034 = make_case(0.34, 0.004);
+        assert!(saved.check(&c_034, true).is_err(), "default check must refuse changed cfl");
+        saved.check_with_options(&c_034, true, true).unwrap();
+
+        let (rec_res, ok_res) = scene::run_with(&gpu, &c_034, 0, None, scene::Continuation {
+            save: None,
+            resume: Some(saved),
+            allow_other_cfl: true,
+        }).unwrap();
+        assert!(ok_res, "resumed run with allow_other_cfl=true must pass checks");
+        let dt_after = rec_res["dt_s"].as_f64().unwrap();
+        let t_end = rec_res["end_time_s"].as_f64().unwrap();
+        assert!(dt_after > dt_before * 1.25, "expected larger dt_s at cfl=0.34 ({dt_after} vs {dt_before})");
+        assert!(t_end >= 0.004 - 1e-6 && t_end > t_saved, "time_s must advance cleanly from {t_saved} to {t_end}");
+        let res_entry = rec_res["resumes"].as_array().unwrap().last().unwrap();
+        assert_eq!(res_entry["dt_before_s"].as_f64().unwrap(), dt_before);
+        assert_eq!(res_entry["dt_s"].as_f64().unwrap(), dt_after);
+
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 }

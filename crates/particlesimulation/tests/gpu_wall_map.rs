@@ -610,4 +610,148 @@ mod gpu {
         }
         assert_eq!(start, s1.len());
     }
+
+    /// M1-115 Lever 2C-2: 100,000-point host/GPU bit-identical parity test for FP32 reach-block
+    /// pre-reject in `kernels/wall_map.cu::nothing_to_read`. Covers points on/near every reach-block
+    /// boundary (`0`, `1`, `1 + m*(1<<bshift)`, `n-2`, `n-1`), rotated bodies, single-node (`n == 1`)
+    /// axis, far outside, and active interior blocks, for both `wall_map_half = false` and `true`.
+    #[test]
+    fn gpu_reach_pre_reject_100k_points_bit_identical() {
+        let gpu = Gpu::new(0).unwrap();
+        // Mix of stationary housing (with nz == 1 single-node axis via infinite z), rotated box, and rotated cylinder.
+        let wall_shapes = vec![
+            (0u32, WallShape::Outside { lo: [0.0, 0.0, f64::NEG_INFINITY], hi: [0.08, 0.06, f64::INFINITY] }),
+            (1u32, WallShape::Box { lo: [0.02, 0.015, 0.01], hi: [0.045, 0.038, 0.032], hole: None }),
+            (2u32, WallShape::Cylinder { centre: [0.06, 0.04, 0.02], radius: 0.012, half_length: 0.01 }),
+        ];
+        let wall_bodies = vec![
+            RotatingBody { origin_m: [0.032, 0.026, 0.021], axis: [0.3, -0.5, 0.8], omega_rad_s: 110.0, ramp_s: 0.0 },
+            RotatingBody { origin_m: [0.06, 0.04, 0.02], axis: [-0.2, 0.7, 0.65], omega_rad_s: -95.0, ramp_s: 0.0 },
+        ];
+        let maps = build_maps(&wall_shapes, DP, H).unwrap();
+        assert_eq!(maps[0].dims[2], 1, "housing must exercise n == 1 axis");
+
+        // Build 100,000 test points: boundary-straddling points for every map + rotated frame + far outside + bulk.
+        let n_pts = 100_000usize;
+        let mut pos = Vec::with_capacity(n_pts);
+        let mut vel = Vec::with_capacity(n_pts);
+        let mut rho = Vec::with_capacity(n_pts);
+
+        // 1. Deliberate boundary points in each map's rest frame, rotated back to global frame at t = 0.015 s.
+        let t_pose = 0.015;
+        let eps_offsets = [-0.06, -0.0501, -0.0499, -1e-4, -1e-7, 0.0, 1e-7, 1e-4, 0.0499, 0.0501, 0.06];
+        let bshift = 2u32;
+        for (mi, m) in maps.iter().enumerate() {
+            let (r, o) = if m.group == 0 {
+                ([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], [0.0; 3])
+            } else {
+                let b = &wall_bodies[m.group as usize - 1];
+                (b.rotation_matrix(t_pose), b.origin_m)
+            };
+            // Collect critical q values along each axis: 0, 1, 1 + k*(1<<bshift), n-2, n-1, plus outside -5, n+5.
+            let mut qs: [Vec<f64>; 3] = [vec![], vec![], vec![]];
+            for ax in 0..3 {
+                let n = m.dims[ax];
+                if n == 1 {
+                    qs[ax].extend([-10.0, 0.0, 0.5, 10.0]);
+                } else {
+                    let mut crit = vec![0.0, 1.0, (n - 2) as f64, (n - 1) as f64];
+                    let mut b = 1u32 + (1u32 << bshift);
+                    while b + 2 < n {
+                        crit.push(b as f64);
+                        b += 1u32 << bshift;
+                    }
+                    for &c in &crit {
+                        for &off in &eps_offsets {
+                            qs[ax].push(c + off);
+                        }
+                    }
+                    qs[ax].extend([-12.5, -1.5, (n as f64) + 1.5, (n as f64) + 12.5]);
+                }
+            }
+            // Sample deterministic combinations up to ~20,000 points per map.
+            let quota = 20_000usize;
+            for idx in 0..quota {
+                let qx = qs[0][(idx * 17 + mi * 7) % qs[0].len()];
+                let qy = qs[1][(idx * 31 + mi * 13) % qs[1].len()];
+                let qz = qs[2][(idx * 53 + mi * 29) % qs[2].len()];
+                let p_rest = [
+                    m.origin[0] + qx * m.step,
+                    m.origin[1] + qy * m.step,
+                    m.origin[2] + qz * m.step,
+                ];
+                // Global p = o + R * (p_rest - o)
+                let rel = [p_rest[0] - o[0], p_rest[1] - o[1], p_rest[2] - o[2]];
+                let p_glob = std::array::from_fn(|row| o[row] + r[row][0] * rel[0] + r[row][1] * rel[1] + r[row][2] * rel[2]);
+                pos.push(p_glob);
+            }
+        }
+        // 2. Fill remainder to 100,000 with quasi-random points spanning inside, near, and far outside all maps.
+        let mut idx = 1usize;
+        while pos.len() < n_pts {
+            let u = |k: usize| ([0.8191725134, 0.6710436067, 0.5497004779][k] * idx as f64).fract();
+            pos.push([-0.04 + 0.16 * u(0), -0.03 + 0.12 * u(1), -0.02 + 0.08 * u(2)]);
+            idx += 1;
+        }
+        assert_eq!(pos.len(), n_pts);
+        for i in 0..n_pts {
+            let f = ((i * 7919) % 1000) as f64 / 1000.0 - 0.5;
+            vel.push([2.0 * f, -1.5 * f, 1.0 * f]);
+            rho.push(RHO0 * (1.0 + 0.004 * f));
+        }
+
+        // Test all 100,000 points in 4 batches of 25,000 (bounding local neighbour density while testing
+        // all 100k points for BOTH wall_map_half = false and true, reach = true vs false).
+        let dom = Domain { min: [-0.10, -0.10, -0.10], max: [0.20, 0.20, 0.20] };
+        let dt = 1e-6;
+        let d = derived(dt);
+        let batch_size = 25_000usize;
+
+        for half in [false, true] {
+            for bstart in (0..n_pts).step_by(batch_size) {
+                let bend = (bstart + batch_size).min(n_pts);
+                let bp = &pos[bstart..bend];
+                let bv = &vel[bstart..bend];
+                let br = &rho[bstart..bend];
+                let run_one = |reach: bool| -> (Vec<[f64; 3]>, Vec<[f64; 3]>, Vec<f64>) {
+                    let prm = WcsphParams {
+                        precision: Precision::F32,
+                        exact_wall_map: true,
+                        wall_map_half: half,
+                        wall_map_reach_test: reach,
+                        wall_map_guard: true,
+                        particle_shifting: 2.0,
+                        shift_single_precision: true,
+                        shift_wall_tangent_exact_normal: true,
+                        density_rate_from_new_velocity: true,
+                        damping_time_s: 0.0,
+                        max_neighbours: 1024,
+                        ..WcsphParams::default()
+                    };
+                    let mut s = Solver::from_particles_with_maps(
+                        &gpu, bp, br, &[], &no_walls(), dom, 0.0, &wall_bodies, RHO0, d, prm,
+                        maps.clone(),
+                    ).unwrap();
+                    s.set_velocities(&gpu, bv).unwrap();
+                    s.time_s = t_pose;
+                    s.time_offset_s = t_pose;
+                    s.step(&gpu).unwrap();
+                    let snap = s.snapshot(&gpu).unwrap();
+                    (snap.pos, snap.vel, snap.rho)
+                };
+                let (p0, v0, r0) = run_one(false);
+                let (p1, v1, r1) = run_one(true);
+                for i in 0..bp.len() {
+                    for ax in 0..3 {
+                        assert_eq!(p0[i][ax].to_bits(), p1[i][ax].to_bits(),
+                            "wall_map_half={half}: pos[{}][{ax}] mismatch ({} vs {})", bstart + i, p0[i][ax], p1[i][ax]);
+                        assert_eq!(v0[i][ax].to_bits(), v1[i][ax].to_bits(),
+                            "wall_map_half={half}: vel[{}][{ax}] mismatch ({} vs {})", bstart + i, v0[i][ax], v1[i][ax]);
+                    }
+                    assert_eq!(r0[i].to_bits(), r1[i].to_bits(),
+                        "wall_map_half={half}: rho[{}] mismatch ({} vs {})", bstart + i, r0[i], r1[i]);
+                }
+            }
+        }
+    }
 }
