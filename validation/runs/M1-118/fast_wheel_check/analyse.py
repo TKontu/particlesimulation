@@ -623,6 +623,21 @@ def format_summary_md(runs: list[dict[str, Any]], verdict_obj: dict[str, Any], o
     def fmt_pct(v: float | None) -> str:
         return f"{v:+.2f}%" if v is not None else "n/a"
 
+    runs_map = {(r["op"], float(r["dp_mm"]), r["variant"]): r for r in runs if r.get("present")}
+
+    def guard_of(op: str, dp_mm: float, var: str) -> int:
+        r = runs_map.get((op, dp_mm, var))
+        return int(r["wall_map_guard_uses_total"]) if r else 0
+
+    g_op11_base = guard_of("op11", 1.0, "locked_baseline")
+    g_op11_nws = guard_of("op11", 1.0, "no_wall_suction")
+    g_op11_mc = guard_of("op11", 1.0, "monaghan_central")
+    g_op03_base = guard_of("op03", 1.0, "locked_baseline")
+    g_op03_nws = guard_of("op03", 1.0, "no_wall_suction")
+    r_op11_g = (g_op11_base / g_op11_nws) if g_op11_nws > 0 else float("inf")
+    r_op03_g = (g_op03_base / g_op03_nws) if g_op03_nws > 0 else float("inf")
+    r_mc_g = (g_op11_mc / g_op11_base) if g_op11_base > 0 else float("inf")
+
     lines = [
         "# M1-118 Decision 0033 §7 Small Fast-Wheel Sensitivity Check — Summary (R26/A94)",
         "",
@@ -647,6 +662,13 @@ def format_summary_md(runs: list[dict[str, Any]], verdict_obj: dict[str, Any], o
         f"`OP-03`: `2 mm -> 1 mm` `Δtorque = {fmt_pct(mc03_2['delta_torque_pct'])} -> {fmt_pct(mc03_1['delta_torque_pct'])}`, "
         f"`Δoil_carried = {fmt_pct(mc03_2['delta_oil_carried_pct'])} -> {fmt_pct(mc03_1['delta_oil_carried_pct'])}`.",
         f"- **Run health:** `all_healthy = {verdict_obj['all_healthy']}` (`0` early stops, `0` runaways, all `12/12` runs reached `end_time_s` with `>= 11` steady-window saved states).",
+        "",
+        "## Physical Findings",
+        "",
+        f"- **Wall suction dominates smooth-cylinder churning even at `624.4 g` (`OP-11`):** Removing wall suction (`wall_pressure_non_negative = true`) shifts `OP-11` steady torque by **`{fmt_pct(op11_2['delta_torque_pct'])}` (`2 mm`) / `{fmt_pct(op11_1['delta_torque_pct'])}` (`1 mm`)** and `oil_carried` by **`{fmt_pct(op11_2['delta_oil_carried_pct'])}` (`2 mm`) / `{fmt_pct(op11_1['delta_oil_carried_pct'])}` (`1 mm`)**, while cutting `1 mm` `wall_map_guard` uses **`{r_op11_g:.1f}x`** (`{g_op11_base:,} -> {g_op11_nws:,}`). With `tensile_pressure_floor_pa = -100 kPa`, artificial wall suction glues an unphysical oil film onto the spinning smooth cylinder against `624 g` centrifugal acceleration (visible around the top rim in `slices_fast_wheel.png`).",
+        f"- **`OP-03` (`11.0 g`) oil-distribution speed is also suction-sensitive:** `no_wall_suction` shifts `oil_carried` by **`{fmt_pct(op03_2['delta_oil_carried_pct'])}` (`2 mm`) / `{fmt_pct(op03_1['delta_oil_carried_pct'])}` (`1 mm`)** and cuts `1 mm` `wall_map_guard` uses **`{r_op03_g:.1f}x`** (`{g_op03_base:,} -> {g_op03_nws:,}`), while `1 mm` steady torque shifts `{fmt_pct(op03_1['delta_torque_pct'])}` (`{fmt_pct(op03_2['delta_torque_pct'])}` at `2 mm`).",
+        f"- **`monaghan_central` torque offset across `2 mm -> 1 mm`:** `OP-11` `Δtorque` moves from **`{fmt_pct(mc11_2['delta_torque_pct'])}` (`2 mm`) to `{fmt_pct(mc11_1['delta_torque_pct'])}` (`1 mm`)** (`{r_mc_g:.2f}x` `1 mm` guard uses: `{g_op11_mc:,}` vs `{g_op11_base:,}`); `OP-03` moves `{fmt_pct(mc03_2['delta_torque_pct'])} -> {fmt_pct(mc03_1['delta_torque_pct'])}`. Both `OP-11` and `OP-03` `oil_carried` remain close to `locked_baseline` (`{fmt_pct(mc11_1['delta_oil_carried_pct'])}` and `{fmt_pct(mc03_1['delta_oil_carried_pct'])}` at `1 mm`).",
+        "- **Implication for Decision 0033 §7:** On a smooth cylinder, the \"explained\" path fails because `locked_baseline`'s `-100 kPa` wall suction actively alters both torque and carried oil by ~45–65% even at `624 g`. Separating smooth-wall suction pickup from toothed-gear pumping (FZG involute teeth) and deciding whether `wall_pressure_non_negative = true` (or a physical wall-suction cutoff) should govern FZG churning is the key next decision.",
         "",
         "![2D spatial mid-z particle slices and torque/oil_carried time series](slices_fast_wheel.png)",
         "",
