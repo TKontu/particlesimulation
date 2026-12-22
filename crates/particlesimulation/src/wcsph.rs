@@ -77,6 +77,14 @@ pub struct WcsphParams {
     /// small-set verification (or removed if rejected).
     #[serde(default, skip_serializing_if = "is_zero_f64")]
     pub riemann_dissipation_min_beta: f64,
+    /// Opt-in Galilean-invariant low-Mach quartic gate `Ma_cut` in `[0, 1]` on `riemann_dissipation_min_beta` (M1-118):
+    /// when `> 0.0`, modulates fluid-fluid `beta_low = beta_min / (1 + (|v_rel| / (c0 * Ma_cut))^4)` (with `q2 > 1e8`
+    /// overflow guard -> `0`) before `beta = max(beta_limiter, beta_low)` in `kernels/wcsph.cu` and `kernels/listless.cu`
+    /// while leaving `kernels/wall_map.cu` untouched. Default `0.0` keeps constant `beta_min` (and leaves `beta_min == 0`
+    /// baseline bit-identical). Production callers: [`validate_run_controls`], [`Solver::launch_rates_once`].
+    /// Removal condition: remove or promote once M1-118 settles the locked scheme.
+    #[serde(default, skip_serializing_if = "is_zero_f64")]
+    pub riemann_dissipation_low_mach_cut: f64,
     /// No-slip ghost velocity rule at dummy wall particles (see [`WallVelocity`]). `mirror` keeps the
     /// M1-001 rule. Remove the option when the SDF ghost wall model (geometry_architecture.md)
     /// replaces dummy particles.
@@ -709,6 +717,7 @@ impl Default for WcsphParams {
             hydrostatic_init: true,
             riemann_dissipation_limiter: false,
             riemann_dissipation_min_beta: 0.0,
+            riemann_dissipation_low_mach_cut: 0.0,
             wall_velocity: WallVelocity::Mirror,
             viscosity_form: ViscosityForm::Morris,
             viscous_cfl: 0.125,
@@ -1147,6 +1156,13 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     }
     if bmin > 0.0 && !prm.riemann_dissipation_limiter {
         return Err("wcsph.riemann_dissipation_min_beta > 0 needs riemann_dissipation_limiter (without it beta is already 1)".into());
+    }
+    let lmc = prm.riemann_dissipation_low_mach_cut;
+    if !(lmc.is_finite() && (0.0..=1.0).contains(&lmc)) {
+        return Err(format!("wcsph.riemann_dissipation_low_mach_cut must be finite and in [0, 1] (got {lmc})"));
+    }
+    if lmc > 0.0 && !(prm.riemann_dissipation_limiter && bmin > 0.0) {
+        return Err("wcsph.riemann_dissipation_low_mach_cut > 0 needs riemann_dissipation_limiter and riemann_dissipation_min_beta > 0".into());
     }
     crate::wall_map::check_settings(prm)?;
     if prm.tension_control && prm.scheme_profile.is_some() { return Err("wcsph.tension_control is not a term of scheme_profile; leave one of them out".into()); }
@@ -2704,6 +2720,12 @@ impl Solver {
             let (gx, gy, gz) = (gx_d as f32, gy_d as f32, gz_d as f32);
             let limiter: i32 = self.prm.riemann_dissipation_limiter.into();
             let beta_min = self.prm.riemann_dissipation_min_beta as f32;
+            let inv_vcut2 = if self.prm.riemann_dissipation_low_mach_cut > 0.0 {
+                let vc = self.d.c0_m_s * self.prm.riemann_dissipation_low_mach_cut;
+                (1.0 / (vc * vc)) as f32
+            } else {
+                0.0f32
+            };
             let visc_form: i32 = match self.prm.viscosity_form { ViscosityForm::Morris => 0, ViscosityForm::MonaghanCentral => 1 };
             let pfloor_on: i32 = self.prm.tensile_pressure_floor_pa.is_some().into();
             let pfloor = self.prm.tensile_pressure_floor_pa.unwrap_or(0.0) as f32;
@@ -2738,7 +2760,7 @@ impl Solver {
                         .arg(&hf).arg(&inv_h).arg(&dw_coef).arg(&rho0_f).arg(&c0).arg(&inv_c0).arg(&c02)
                         .arg(&mu).arg(&gx).arg(&gy).arg(&gz)
                         .arg(&gx_d).arg(&gy_d).arg(&gz_d)
-                        .arg(&limiter).arg(&beta_min).arg(&visc_form).arg(&pfloor_on).arg(&pfloor)
+                        .arg(&limiter).arg(&beta_min).arg(&inv_vcut2).arg(&visc_form).arg(&pfloor_on).arg(&pfloor)
                         .arg(&delta_hc2).arg(&rho0_inv_c02)
                         .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho);
                     b.launch(wcfg)?;
@@ -2754,6 +2776,12 @@ impl Solver {
         let pooled: i32 = self.search.pool_entries().is_some().into();
         let limiter: i32 = self.prm.riemann_dissipation_limiter.into();
         let beta_min = self.prm.riemann_dissipation_min_beta;
+        let inv_vcut2 = if self.prm.riemann_dissipation_low_mach_cut > 0.0 {
+            let vc = self.d.c0_m_s * self.prm.riemann_dissipation_low_mach_cut;
+            1.0 / (vc * vc)
+        } else {
+            0.0
+        };
         let visc_form: i32 = match self.prm.viscosity_form { ViscosityForm::Morris => 0, ViscosityForm::MonaghanCentral => 1 };
         let loads: i32 = self.record_loads.into();
         let wall_mode: i32 = match self.prm.wall_velocity { WallVelocity::Mirror => 0, WallVelocity::Shepard => 1, WallVelocity::Extrapolated => 2, WallVelocity::MirrorPoint => 1 }; // the profile kernels do not read it
@@ -2774,7 +2802,7 @@ impl Solver {
             let mut b = s.launch_builder(match pass { RatesPass::All => &self.f_rates, RatesPass::ByBody => &self.f_rates_bodies, RatesPass::DensityRate => &self.f_density_rate });
             b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho)
                 .arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb)
-                .arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&rho0).arg(&c0).arg(&mu).arg(&gx).arg(&gy).arg(&gz).arg(&limiter).arg(&beta_min).arg(&visc_form)
+                .arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&rho0).arg(&c0).arg(&mu).arg(&gx).arg(&gy).arg(&gz).arg(&limiter).arg(&beta_min).arg(&inv_vcut2).arg(&visc_form)
                 .arg(&self.wvx).arg(&self.wvy).arg(&self.wvz).arg(&self.wall_group)
                 .arg(&self.gvx).arg(&self.gvy).arg(&self.gvz).arg(&wall_mode)
                 .arg(&self.wnx).arg(&self.wny).arg(&self.wnz).arg(&self.wdepth).arg(&d_floor)
