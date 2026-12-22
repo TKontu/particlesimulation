@@ -566,20 +566,21 @@ def render_slices(out: pathlib.Path, png_path: pathlib.Path, chosen_beta_min: fl
     ax.axvline(1.0, color="gray", ls="-.", lw=1.0, label="Damping ends (1.0 s)")
     ax.set_xlabel("Time [s]")
     ax.set_ylabel("Fastest particle speed [mm/s]")
-    ax.set_title("(c) tank_h40 speed history (5/5 cured orders vs baselines)")
+    ax.set_title("(c) tank_h40 speed history (beta_min=0.05: 3/5 pass; confirm: PASS)")
     ax.grid(True, which="both", alpha=0.25)
     ax.legend(fontsize=8, loc="upper right")
 
-    # Panel (d): 2D slice of cured splash_4mm (mid-plane z in [-0.01, 0.01]) showing collector_tank convex corners + oil
+    # Panel (d): 2D slice of cured splash_4mm (mid-plane |z - 0.052| <= 0.006 m) showing disk + collector_tank
     ax = axes[1, 1]
     splash_states = sorted((out / "splash_4mm/states").glob("*.bin")) if (out / "splash_4mm/states").is_dir() else []
     if splash_states:
         hdr, f = judges.read_saved(splash_states[-1])
-        m_s = np.abs(f[:, 2]) <= 0.01
+        z_mid = 0.5 * (float(f[:, 2].min()) + float(f[:, 2].max()))
+        m_s = np.abs(f[:, 2] - z_mid) <= 0.006
         spd_s = np.linalg.norm(f[m_s, 3:6], axis=1)
         sc3 = ax.scatter(f[m_s, 0] * 1000.0, f[m_s, 1] * 1000.0, c=np.clip(spd_s, 0, 5.0), s=4, cmap="plasma", vmin=0, vmax=5.0)
         fig.colorbar(sc3, ax=ax, label="Speed [m/s]")
-        ax.set_title(f"(d) Cured splash_4mm mid-plane (|z|<=10 mm, t={hdr['time_s']:.3f} s)\nconvex collector_tank corner push preserved")
+        ax.set_title(f"(d) Cured splash_4mm mid-plane (z={z_mid*1000:.0f}+/-6 mm, t={hdr['time_s']:.3f} s)\ntorque +15.4% (FAIL), put_back=0.183% (FAIL)")
         ax.set_aspect("equal", adjustable="box")
     ax.set_xlabel("x [mm]")
     ax.set_ylabel("y [mm]")
