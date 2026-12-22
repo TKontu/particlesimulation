@@ -734,8 +734,9 @@ def render_slices(out: pathlib.Path, report_dir: pathlib.Path, result: dict[str,
             ax.axvline(1.61, color="black", lw=2.0, label="plate x=1.61 m")
             fig.colorbar(sc, ax=ax, label="p [kPa]")
             ax.set_title(
-                f"{cid.upper()} jet_032 t={t_s:.2f}s (cl={jres.get('clamped_force', 0):.4f}, "
-                f"sg={jres.get('signed_force', 0):.4f}, std={jres.get('std_t_signed', 0):.4f})"
+                f"{cid.upper()} jet_032 t={t_s:.2f}s\ncl={jres.get('clamped_force', 0):.4f}, "
+                f"sg={jres.get('signed_force', 0):.4f}, std={jres.get('std_t_signed', 0):.4f}",
+                fontsize=10,
             )
             ax.set_xlabel("x [m]")
             ax.set_ylabel("y - y_axis [m]")
@@ -792,8 +793,9 @@ def render_slices(out: pathlib.Path, report_dir: pathlib.Path, result: dict[str,
             fig.colorbar(sc, ax=ax, label="speed [m/s]")
             sm = sres.get("metrics", {})
             ax.set_title(
-                f"{cid.upper()} splash_4mm t=0.15s (T={sm.get('torque_nm', 0):.4f} N m "
-                f"[{sres.get('torque_delta_pct', 0):+.1f}%], pb={sm.get('put_back_pct', 0):.3f}%, g={sres.get('guard_uses', 0):,})"
+                f"{cid.upper()} splash_4mm t=0.15s\nT={sm.get('torque_nm', 0):.4f} N m "
+                f"({sres.get('torque_delta_pct', 0):+.1f}%), pb={sm.get('put_back_pct', 0):.3f}%, g={sres.get('guard_uses', 0):,}",
+                fontsize=10,
             )
             ax.set_xlabel("x [m]")
             ax.set_ylabel("y [m]")
