@@ -15,20 +15,24 @@ fn host_defaults_and_serde_omission() {
     let d = WcsphParams::default();
     assert!(!d.wall_map_corner_convex_only);
     assert_eq!(d.riemann_dissipation_min_beta, 0.0);
+    assert_eq!(d.riemann_dissipation_low_mach_cut, 0.0);
     let s = serde_json::to_string(&d).unwrap();
     assert!(!s.contains("wall_map_corner_convex_only"), "default omits wall_map_corner_convex_only");
     assert!(!s.contains("riemann_dissipation_min_beta"), "default omits riemann_dissipation_min_beta");
+    assert!(!s.contains("riemann_dissipation_low_mach_cut"), "default omits riemann_dissipation_low_mach_cut");
 
     let j: WcsphParams = serde_json::from_str(
-        r#"{"exact_wall_map": true, "wall_map_corner_exact_normal": true, "wall_map_corner_convex_only": true, "riemann_dissipation_limiter": true, "riemann_dissipation_min_beta": 0.05}"#,
+        r#"{"exact_wall_map": true, "wall_map_corner_exact_normal": true, "wall_map_corner_convex_only": true, "riemann_dissipation_limiter": true, "riemann_dissipation_min_beta": 1.0, "riemann_dissipation_low_mach_cut": 0.0002}"#,
     )
     .unwrap();
     assert!(j.wall_map_corner_convex_only);
-    assert_eq!(j.riemann_dissipation_min_beta, 0.05);
+    assert_eq!(j.riemann_dissipation_min_beta, 1.0);
+    assert_eq!(j.riemann_dissipation_low_mach_cut, 2e-4);
     validate_run_controls(&j).unwrap();
     let v = serde_json::to_value(&j).unwrap();
     assert_eq!(v["wall_map_corner_convex_only"], true);
-    assert_eq!(v["riemann_dissipation_min_beta"], 0.05);
+    assert_eq!(v["riemann_dissipation_min_beta"], 1.0);
+    assert_eq!(v["riemann_dissipation_low_mach_cut"], 2e-4);
 }
 
 #[test]
@@ -93,6 +97,48 @@ fn host_validation_refusals() {
     validate_run_controls(&WcsphParams {
         riemann_dissipation_limiter: true,
         riemann_dissipation_min_beta: 1.0,
+        ..Default::default()
+    })
+    .unwrap();
+
+    // riemann_dissipation_low_mach_cut range and limiter + min_beta > 0 requirements
+    for bad in [-1e-4, 1.01, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let e = validate_run_controls(&WcsphParams {
+            riemann_dissipation_limiter: true,
+            riemann_dissipation_min_beta: 1.0,
+            riemann_dissipation_low_mach_cut: bad,
+            ..Default::default()
+        })
+        .unwrap_err();
+        assert!(e.contains("riemann_dissipation_low_mach_cut"), "bad={bad}: {e}");
+    }
+    let e = validate_run_controls(&WcsphParams {
+        riemann_dissipation_limiter: false,
+        riemann_dissipation_min_beta: 0.0,
+        riemann_dissipation_low_mach_cut: 2e-4,
+        ..Default::default()
+    })
+    .unwrap_err();
+    assert!(e.contains("riemann_dissipation_low_mach_cut"), "{e}");
+    let e = validate_run_controls(&WcsphParams {
+        riemann_dissipation_limiter: true,
+        riemann_dissipation_min_beta: 0.0,
+        riemann_dissipation_low_mach_cut: 2e-4,
+        ..Default::default()
+    })
+    .unwrap_err();
+    assert!(e.contains("riemann_dissipation_low_mach_cut"), "{e}");
+    validate_run_controls(&WcsphParams {
+        riemann_dissipation_limiter: true,
+        riemann_dissipation_min_beta: 1.0,
+        riemann_dissipation_low_mach_cut: 2e-4,
+        ..Default::default()
+    })
+    .unwrap();
+    validate_run_controls(&WcsphParams {
+        riemann_dissipation_limiter: true,
+        riemann_dissipation_min_beta: 1.0,
+        riemann_dissipation_low_mach_cut: 1.0,
         ..Default::default()
     })
     .unwrap();
@@ -350,6 +396,126 @@ mod gpu {
                 assert!(
                     diff <= tol,
                     "beta_min={label} particle {i}: wcsph={} vs listless={} (diff={diff})",
+                    w[i][0],
+                    l[i][0]
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn gpu_low_mach_quartic_gate_values_galilean_and_listless_parity() {
+        let gpu = Gpu::new(0).expect("GPU required");
+        let pos = [[0.020, 0.025, 0.025], [0.020 + DP, 0.025, 0.025]];
+        let rho = [RHO0, RHO0];
+        let tank = WallShape::Outside { lo: [0.0; 3], hi: [0.05; 3] };
+        let dom = Domain { min: [-0.01; 3], max: [0.06; 3] };
+        let ma_cut = 2e-4;
+        let v_cut = C0 * ma_cut; // 0.004 m/s
+
+        let eval = |prec: Precision, vel: [[f64; 3]; 2], beta_min: f64, low_mach_cut: f64, listless: bool| -> Vec<[f64; 3]> {
+            let prm = WcsphParams {
+                exact_wall_map: true,
+                wall_map_reach_test: listless,
+                particle_shifting: if listless { 2.0 } else { 0.0 },
+                precision: prec,
+                shift_single_precision: listless,
+                listless_float4: listless,
+                viscosity_pa_s: 0.0,
+                gravity_m_s2: 0.0,
+                riemann_dissipation_limiter: true,
+                riemann_dissipation_min_beta: beta_min,
+                riemann_dissipation_low_mach_cut: low_mach_cut,
+                ..Default::default()
+            };
+            validate_run_controls(&prm).unwrap();
+            let maps = build_maps(&[(0, tank.clone())], DP, H).unwrap();
+            let none = WallGeometry { normals: vec![], depths: vec![], groups: vec![] };
+            let mut solver = Solver::from_particles_with_maps(
+                &gpu,
+                &pos,
+                &rho,
+                &[],
+                &none,
+                dom,
+                0.0,
+                &[],
+                RHO0,
+                derived(),
+                prm,
+                maps,
+            )
+            .unwrap();
+            solver.set_velocities(&gpu, &vel).unwrap();
+            solver.rates_preview(&gpu).unwrap()
+        };
+
+        for prec in [Precision::F64, Precision::F32] {
+            // 1. Exact |v_rel| = 0: zero acceleration, finite
+            let a_rest = eval(prec, [[0.0; 3], [0.0; 3]], 1.0, ma_cut, false);
+            assert!(a_rest[0].iter().all(|v| v.is_finite() && *v == 0.0), "{prec:?} rest: {a_rest:?}");
+
+            // 2. Tiny |v_rel| = 0.01 * v_cut -> q^4 = 1e-8 -> beta_low ~= beta_min = 1.0
+            let v_tiny = 0.01 * v_cut;
+            let vel_tiny = [[0.5 * v_tiny, 0.0, 0.0], [-0.5 * v_tiny, 0.0, 0.0]];
+            let a_tiny_gated = eval(prec, vel_tiny, 1.0, ma_cut, false);
+            let a_tiny_const = eval(prec, vel_tiny, 1.0, 0.0, false);
+            let r_tiny = a_tiny_gated[0][0] / a_tiny_const[0][0];
+            assert!(
+                (r_tiny - 1.0).abs() < 1e-5,
+                "{prec:?} |v_rel|<<v_cut should give beta_low ~= beta_min: ratio={r_tiny}"
+            );
+
+            // 3. Exact |v_rel| = v_cut -> q2 = 1 -> beta_low = 0.5 * beta_min (while beta_limiter = 3*2e-4 = 6e-4 << 0.5)
+            let vel_cut = [[0.5 * v_cut, 0.0, 0.0], [-0.5 * v_cut, 0.0, 0.0]];
+            let a_cut_gated = eval(prec, vel_cut, 1.0, ma_cut, false);
+            let a_cut_const = eval(prec, vel_cut, 1.0, 0.0, false);
+            let r_cut = a_cut_gated[0][0] / a_cut_const[0][0];
+            assert!(
+                (r_cut - 0.5).abs() < 1e-5,
+                "{prec:?} |v_rel|=c0*ma_cut should give beta_low = 0.5*beta_min: ratio={r_cut}"
+            );
+
+            // 4. Galilean invariance: adding a large uniform frame velocity [10, -5, 3] m/s leaves beta_low and accel unchanged
+            let shift = [10.0, -5.0, 3.0];
+            let vel_cut_gal = [
+                [vel_cut[0][0] + shift[0], shift[1], shift[2]],
+                [vel_cut[1][0] + shift[0], shift[1], shift[2]],
+            ];
+            let a_cut_gal = eval(prec, vel_cut_gal, 1.0, ma_cut, false);
+            let gal_tol = if prec == Precision::F32 { 1e-3 } else { 1e-10 };
+            assert!(
+                (a_cut_gal[0][0] - a_cut_gated[0][0]).abs() <= gal_tol * a_cut_gated[0][0].abs(),
+                "{prec:?} Galilean invariance broken: gated={} vs shifted={}",
+                a_cut_gated[0][0],
+                a_cut_gal[0][0]
+            );
+
+            // 5. High |v_rel| = 2e4 * v_cut (q2 = 4e8 > 1e8 overflow guard) receding pair (du < 0 -> beta_limiter = 0):
+            //    beta_low must be 0.0 with zero NaN/Inf.
+            let v_hi = 2e4 * v_cut; // 80 m/s
+            let vel_hi_rec = [[-0.5 * v_hi, 0.0, 0.0], [0.5 * v_hi, 0.0, 0.0]];
+            let a_hi = eval(prec, vel_hi_rec, 1.0, ma_cut, false);
+            assert!(
+                a_hi[0].iter().all(|v| v.is_finite() && *v == 0.0),
+                "{prec:?} high |v_rel| receding pair should have beta_low=0 and zero NaN/Inf: {a_hi:?}"
+            );
+        }
+
+        // 6. Exact wcsph.cu vs listless.cu (listless_float4) parity at |v_rel| = v_cut and high |v_rel|
+        for (label, vel) in [
+            ("v_cut", [[0.5 * v_cut, 0.0, 0.0], [-0.5 * v_cut, 0.0, 0.0]]),
+            ("v_2x_cut", [[v_cut, 0.0, 0.0], [-v_cut, 0.0, 0.0]]),
+            ("v_hi_rec", [[-1e4 * v_cut, 0.0, 0.0], [1e4 * v_cut, 0.0, 0.0]]),
+        ] {
+            let w = eval(Precision::F32, vel, 1.0, ma_cut, false);
+            let l = eval(Precision::F32, vel, 1.0, ma_cut, true);
+            for i in 0..2 {
+                let diff = (w[i][0] - l[i][0]).abs();
+                let tol = 1e-5 * w[i][0].abs().max(1e-8);
+                assert!(
+                    diff <= tol,
+                    "low_mach_cut parity ({label}) particle {i}: wcsph={} vs listless={} (diff={diff})",
                     w[i][0],
                     l[i][0]
                 );
