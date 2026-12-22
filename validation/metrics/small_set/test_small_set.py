@@ -187,9 +187,15 @@ def refusal(block, case, q):
     if block == "dam_break" and not w.get("gravity_m_s2", G) > 0:
         return "dam_break.wcsph.gravity_m_s2 must be finite and > 0 (got 0)"
     if block == "dam_break" and not w.get("exact_wall_map"):
-        for k in ("wall_map_half", "wall_map_reach_test"):
+        for k in ("listless_float4", "wall_map_half", "wall_map_reach_test"):
             if w.get(k):
                 return f"wcsph.{k} needs exact_wall_map: made up"
+    if block == "dam_break" and w.get("shift_single_precision") and not w.get("particle_shifting", 0):
+        return "wcsph.shift_single_precision needs particle_shifting (there is no shift to calculate)"
+    if block == "dam_break" and w.get("listless_float4"):
+        for req in ("wall_map_reach_test", "shift_single_precision"):
+            if not w.get(req):
+                return f"wcsph.listless_float4 needs {req} = true"
     return None
 
 
@@ -304,9 +310,10 @@ def program(argv, cfg):
     first, before, resumes = 0, 0.0, []
     if "--resume" in opt:
         head, _ = judges.read_saved(pathlib.Path(opt["--resume"]))
-        if bool(head["case"]["wcsph"].get("wall_map_half")) != bool(case["wcsph"].get("wall_map_half")):
-            print(f"error: {opt['--resume']} belongs to another case; different: wcsph.wall_map_half", file=sys.stderr)
-            return 1
+        for opt_k in run.STATE_OPTIONS:
+            if bool(head["case"]["wcsph"].get(opt_k)) != bool(case["wcsph"].get(opt_k)):
+                print(f"error: {opt['--resume']} belongs to another case; different: wcsph.{opt_k}", file=sys.stderr)
+                return 1
         if os.environ.get("CUDA_VISIBLE_DEVICES") == "":
             print('error: DriverError(CUDA_ERROR_NO_DEVICE, "no CUDA-capable device is detected")', file=sys.stderr)
             return 1
@@ -416,6 +423,8 @@ class Set(Folders):
         for group in ("file", "film", "jet_fall", "known"):
             cases = json.loads((judges.ROOT / f"validation/runs/M1-118/{group}_cases_first_run/summary.json").read_text())["cases"]
             seen.update({(n, c): v["value"] for n, case in cases.items() for c, v in case["checks"].items() if v["word"].startswith("fails")})
+        blob = json.loads((judges.ROOT / "validation/runs/M1-118/blob_flight_cause/summary.json").read_text())
+        seen[("blob_flight", "worst_place_off_spacings")] = blob["judge_reproduction"]["morris"]["judges_flight"]["worst_place_off_spacings"]
         self.assertEqual({(k["case"], k["check"]) for k in s["known_failures"]}, set(seen))
         self.assertEqual(len(s["known_failures"]), len(seen))
         for (n, c), value in seen.items():
@@ -845,7 +854,7 @@ class FileCases(Folders):
         files = run.names(self.s, "files")
         self.assertEqual(files, ["tank_h40", "rest_edges_4mm", "couette_050", "blob_flight", "two_rollers"])
         self.assertEqual([(k["case"], k["check"]) for k in run.load_set()["known_failures"] if k["case"] in files],     # the misses of the first run
-                         [("tank_h40", "fastest_mm_s"), ("rest_edges_4mm", "sump_scatter_pa"), ("couette_050", "torque_error_pct")])
+                         [("tank_h40", "fastest_mm_s"), ("rest_edges_4mm", "sump_scatter_pa"), ("couette_050", "torque_error_pct"), ("blob_flight", "worst_place_off_spacings")])
         self.assertFalse({*files} & {*self.s["later"]})
         self.assertLess(sum(self.s["cases"][n]["time_limit_s"] + 10 for n in files), 45 * 60)  # they end a hanging run before the launcher does
         self.assertEqual(run.names(self.s, "quick"), ["rest_4mm", "ring_2mm", "splash_4mm", "mixed_2mm"])
@@ -1705,6 +1714,31 @@ for v in ([0.02364, 0.04, 0, 0, 0.1, 0], [0.02, 0.04, 0, 0, 0.2311, 0]): print(j
         table = (out / "table.md").read_text()
         self.assertIn("| `rest_4mm` | off | on | on |", table)
         self.assertIn("- `reorder_every` is off in `rest_4mm`, `ring_2mm`", table)
+
+    def test_options_shift_f32_and_listless_float4(self):
+        """--with accepts shift_single_precision and listless_float4 and rewrites the resumed start state header."""
+        with_ll = ("--with", "wall_map_reach_test", "wall_map_half", "shift_single_precision", "listless_float4")
+        r = self.call("check", "--group", "full", "--binary", self.good, *with_ll, lease=False)
+        if not CURVES.exists():
+            self.skipTest("the dam-break curves are absent")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("the mixed case goes on from its state with wall_map_half, shift_single_precision, listless_float4", r.stdout)
+        self.assertIn("mixed_2mm: wall_map_reach_test, wall_map_half, shift_single_precision, listless_float4", r.stdout)
+        self.assertIn("drain_n10: shift_single_precision; off:", r.stdout)
+        out = self.out()
+        r = self.call("full", "--binary", self.good, "--out", out, *with_ll)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)                               # 1: one draw of the dam break
+        q = json.loads((out / "result.json").read_text())
+        self.assertEqual(q["options"]["asked"], {"wall_map_reach_test": True, "wall_map_half": True, "shift_single_precision": True, "listless_float4": True})
+        self.assertTrue(all(q["options"]["cases"]["mixed_2mm"][k]["on"] for k in ("wall_map_reach_test", "wall_map_half", "shift_single_precision", "listless_float4")))
+        self.assertTrue(q["options"]["cases"]["drain_n10"]["shift_single_precision"]["on"])
+        self.assertTrue(all(not q["options"]["cases"]["drain_n10"][k]["on"] for k in ("wall_map_reach_test", "wall_map_half", "listless_float4")))
+        head, oil = judges.read_saved(out / "start_options.bin")
+        for k in ("wall_map_half", "shift_single_precision", "listless_float4"):
+            self.assertTrue(head["case"]["wcsph"][k], k)
+        self.assertTrue(np.array_equal(oil, judges.read_saved(self.state)[1]))
+        self.assertEqual(run.sha256(out / "start_options.bin"), q["state_options_sha256"])
+        self.assertEqual(json.loads((out / "mixed_2mm/leg.json").read_text())["state"], str(out / "start_options.bin"))
 
     def test_launcher_of_the_known_cases(self):
         out = self.out()

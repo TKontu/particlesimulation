@@ -21,7 +21,7 @@
 quick, speed, drift, cases and full run inside one gq lease of one RTX A2000; README.md has the commands. Cases, limits and known failures: cases.json.
 Exit: 0 done and nothing new is wrong; 1 done, but a figure fails new or worse, or a run is stopped, missing, refused or cannot be told;
 2 wrong call or OUT exists; 4 wrong program, scheme, case or state; 7 no lease, wrong card or another process on it."""
-import argparse, concurrent.futures, contextlib, datetime, hashlib, io, json, math, os, pathlib, re, shutil, signal, subprocess, sys, tempfile, threading, time
+import argparse, concurrent.futures, contextlib, datetime, hashlib, io, json, math, os, pathlib, re, shutil, signal, struct, subprocess, sys, tempfile, threading, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -36,7 +36,8 @@ BAD = WORDS[:6]
 GROUPS = ("files", "film", "known", "jet_fall")                                               # what `cases` can run: a word in "sets" of cases.json
 NO_CARD = "no CUDA-capable device"                                                           # what the program says when a case is fine and no card is there
 REVISION_CASE = "rest_4mm"                                                                   # read, never run, when no case of a group is a scene: only scenes tell the revision without a card
-OPTIONS = ("reorder_every", "wall_map_reach_test", "wall_map_half")                            # what --with takes: opt-ins of M1-115 that claim to change rounding at most. Goes when they are the only way
+OPTIONS = ("reorder_every", "wall_map_reach_test", "wall_map_half", "shift_single_precision", "listless_float4") # what --with takes: opt-ins of M1-115 that claim to change rounding at most. Goes when they are the only way
+STATE_OPTIONS = ("wall_map_half", "shift_single_precision", "listless_float4")                 # options of --with that are part of case_fnv1a64 in a saved state header
 CONTROLS_CASE = "blob_flight"                                                                # dam_break checks the solver's controls before it asks for a card; tanks and scenes do not
 HALF_MAP_CHECK = "validation/runs/M1-115/half_map/check_half_map.py"
 POLL_S = 0.1                                                                                 # the program keeps only its last two saved states
@@ -212,7 +213,7 @@ def option(text):
     """One word of --with: NAME, or reorder_every=N."""
     name, _, value = text.partition("=")
     if name not in OPTIONS or (name == "reorder_every") != bool(value) or value and not (value.isdigit() and int(value) > 0):
-        raise argparse.ArgumentTypeError(f"'{text}': it takes reorder_every=N, wall_map_reach_test and wall_map_half")
+        raise argparse.ArgumentTypeError(f"'{text}': it takes reorder_every=N, {', '.join(OPTIONS[1:])}")
     return name, int(value) if value else True
 
 
@@ -252,7 +253,8 @@ def where_options_go(program, paths, s, asked):
         def one(name):
             on, off = dict(asked), {}
             while why := ask(name, on):                                                      # the program names what it refuses: that one goes, and the rest is asked again
-                k = next((k for k in on if re.search(rf"\b{k}\b", why)), None)
+                hits = [(m.start(), k) for k in on if (m := re.search(rf"\b{k}\b", why))]
+                k = min(hits)[1] if hits else None
                 need(k is not None, 4, f"{program} refuses case {name} with {options_text(on) or 'no option'} and names none of them: {why}")
                 need("unknown field" not in why, 4, f"{program} does not know {k}: {why}")
                 off[k] = why
@@ -271,18 +273,69 @@ def write_options(paths, s, asked, taken):
         paths[n].write_text(json.dumps(case, indent=1) + "\n")
 
 
+def _insert_wcsph_bools(case_text, opts):
+    """Insert boolean keys into the sorted compact JSON `wcsph` object of `case_text` without altering any other bytes."""
+    dec = json.JSONDecoder()
+    wpos = case_text.index('"wcsph":{') + len('"wcsph":{')
+    pos, keys = wpos, []
+    while case_text[pos] != "}":
+        k, next_pos = dec.raw_decode(case_text, pos)
+        need(case_text[next_pos] == ":", 4, "unexpected wcsph JSON in start state")
+        _, val_end = dec.raw_decode(case_text, next_pos + 1)
+        keys.append((k, pos))
+        pos = val_end + (1 if case_text[val_end] == "," else 0)
+    end_brace = pos
+    out = case_text
+    for opt in sorted(opts, reverse=True):
+        need(not any(k == opt for k, _ in keys), 4, f"the start state already has {opt}")
+        spot = next((p for k, p in keys if k > opt), None)
+        if spot is not None:
+            out = out[:spot] + f'"{opt}":true,' + out[spot:]
+        else:
+            prefix = "," if keys else ""
+            out = out[:end_brace] + f'{prefix}"{opt}":true' + out[end_brace:]
+    return out
+
+
+def state_with_options(old, opts):
+    """Copy a saved state with exact liquid bits and extra boolean wcsph options in its header, updating case_fnv1a64 and checksum."""
+    checksum = judges.tool(REORDER).checksum
+    need(old[:8] == b"PSSTATE\0" and struct.unpack("<I", old[8:12])[0] == 2, 4, "the start state has another format")
+    need(struct.unpack("<Q", old[-8:])[0] == checksum(old[:-8]), 4, "the start state is damaged")
+    n = struct.unpack("<Q", old[12:20])[0]
+    head, rest = old[20:20 + n], old[20 + n:-8]
+    hash_ = json.loads(head)["case_fnv1a64"].encode()
+    at = head.index(b'"case":') + 7
+    tail = head[at:].decode()
+    _, end = json.JSONDecoder().raw_decode(tail)
+    case_text = tail[:end]
+    case = case_text.encode()
+    need(f"{checksum(case):016x}".encode() == hash_, 4, "the hash in the start state is not that of its case")
+    new = _insert_wcsph_bools(case_text, opts).encode()
+    need(head.count(hash_) == 1, 4, "the hash stands more than once in the header of the start state")
+    head = (head[:at] + new + head[at + len(case):]).replace(hash_, f"{checksum(new):016x}".encode())
+    out = old[:12] + struct.pack("<Q", len(head)) + head + rest
+    return out + struct.pack("<Q", checksum(out))
+
+
 def half_state(state, out):
     """The start state for a run with half maps: the same liquid, the option in its header. The program refuses the state as it is."""
-    sys.modules.setdefault("run", sys.modules[__name__])                                     # that script imports this one: the same module, so the same Refused
-    out.write_bytes(judges.tool(HALF_MAP_CHECK).state_with_option(state.read_bytes()))
+    out.write_bytes(state_with_options(state.read_bytes(), ("wall_map_half",)))
+
+
+def resume_state_options(taken, s):
+    """The STATE_OPTIONS active on any resumed case, in canonical order."""
+    return [k for k in STATE_OPTIONS if any(q.get(k, {}).get("on") and s["cases"][n].get("resume") for n, q in taken.items())]
 
 
 def start_state(state, taken, s, folder):
-    """The start state of the resumed case: as it is, or the copy for half maps where that option is on."""
-    half = any(q.get("wall_map_half", {}).get("on") and s["cases"][n].get("resume") for n, q in taken.items())
-    if half:
-        half_state(state, folder / "start_half.bin")
-    return folder / "start_half.bin" if half else state
+    """The start state of the resumed case: as it is, or a rewritten copy with active STATE_OPTIONS in its header."""
+    active = resume_state_options(taken, s)
+    if not active:
+        return state
+    dest = folder / ("start_half.bin" if active == ["wall_map_half"] else "start_options.bin")
+    dest.write_bytes(state_with_options(state.read_bytes(), active))
+    return dest
 
 
 def goes_on(program, paths, s, state):
@@ -960,9 +1013,11 @@ def print_plan(s, o, out, state):
         print(f"#   {n}: {s['cases'][n]['file']}.json of {' '.join(s['cases'][n]['make'])}" + ("; unchanged, wall particles and older scheme, locked scheme not tested" if "scheme_not_tested" in s["cases"][n] else ""))
     if getattr(o, "options", None):
         print_options(s, o, wanted)
-        if "wall_map_half" in dict(o.options) and any(s["cases"][n].get("resume") for n in wanted):
-            print(f"# start_half.bin: the liquid of {state}, with wall_map_half in its header")
-            state = out / "start_half.bin"
+        state_opts = [k for k in STATE_OPTIONS if k in dict(o.options)]
+        if state_opts and any(s["cases"][n].get("resume") for n in wanted):
+            fname = "start_half.bin" if state_opts == ["wall_map_half"] else "start_options.bin"
+            print(f"# {fname}: the liquid of {state}, with {', '.join(state_opts)} in its header")
+            state = out / fname
     programs = {k: out / f"program_{k}" for k in (("against", "binary") if o.mode == "speed" else ("binary",))}
     for k, p in programs.items():
         print("cp", getattr(o, k), p)
@@ -1033,7 +1088,8 @@ def run_mode(o):
         before, state = state, start_state(state, taken, s, out)
         goes_on(programs["binary"], chosen, s, state)
         if state != before:
-            meta["state_half_sha256"] = sha256(state)
+            key = "state_half_sha256" if state.name == "start_half.bin" else "state_options_sha256"
+            meta[key] = sha256(state)
     (out / "run.json").write_text(json.dumps(meta, indent=1) + "\n")
     if o.mode == "drift":
         for n, d, program, start, save in drift_legs(s, o.quick.absolute(), programs["binary"], out, state):
@@ -1072,7 +1128,7 @@ def check(o):
                 state = (o.state or pathlib.Path(s["state"]["path"])).absolute()
                 start = start_state(state, taken, s, pathlib.Path(t))
                 goes_on(o.binary, chosen, s, start)
-                lines.append("the mixed case goes on from its state" + (" with half maps" if start != state else ""))
+                lines.append("the mixed case goes on from its state" + ("" if start == state else " with half maps" if start.name == "start_half.bin" else f" with {', '.join(resume_state_options(taken, s))}"))
     scenes = ", ".join(f"{n} {s['cases'][n]['particles']}" for n in wanted if s["cases"][n]["block"] == "scene")
     if o.group:
         others = ", ".join(n for n in wanted if s["cases"][n]["block"] != "scene")
