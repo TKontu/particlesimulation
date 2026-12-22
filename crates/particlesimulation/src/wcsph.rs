@@ -365,6 +365,15 @@ pub struct WcsphParams {
     /// been run with it and a recorded scheme decision (M1-032) settles particle regularisation.
     #[serde(skip_serializing_if = "DensityFollowsShift::is_none")]
     pub density_follows_shift: DensityFollowsShift,
+    /// No evening-out of density between two liquid particles under suction (M1-118, decision 0033): if p_i + p_j < 0, the density rate of the pair has neither the
+    /// pressure jump nor the density diffusion; the motion term stays ([`liquid_pair_density_rate`], kernels `ps_wcsph_*_no_evening`). The outermost row of a hanging
+    /// film is held by its own suction alone, and these two terms remove it (validation/runs/M1-118/film_release). Forces, wall terms and reset stay as they are. The
+    /// rule reads the raw pressures, also beside a pressure floor, by their density differences rho - rho0, so that both sides of a pair decide alike. It changes
+    /// numbers, so it is part of the case a saved state belongs to. Refused with `scheme_profile` and `tension_control`. Default off keeps every earlier case unchanged. Production callers: [`Solver::from_particles_with_maps`] (choice of the
+    /// kernels), [`validate_run_controls`]. Remove the option and its kernels, or make it the only form, when validation/runs/M1-118/suction_evening has said rejected or
+    /// kept and, if kept, the whole small set has judged it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub no_evening_under_suction: bool,
     /// Look every this many steps how far the order of the particles in memory is lost, and put them in cell order if it is (M1-115, decision 0032), see
     /// [`crate::cell_order`]; 0 = off. The first step after a start or a resume does it, and the count begins there. A particle keeps its id and its values, so only the order of sums changes: rounding,
     /// not physics. Only for cases with a particle pool. Not part of the case a saved state belongs to: a run may go on with another interval. Absent
@@ -797,6 +806,7 @@ impl Default for WcsphParams {
             scheme_profile: None,
             tension_control: false,
             density_follows_shift: DensityFollowsShift::None,
+            no_evening_under_suction: false,
             reorder_every: 0,
         }
     }
@@ -947,6 +957,22 @@ pub fn wall_pair_density_rate(rho_i: f64, u_i: [f64; 3], u_w: [f64; 3], r_ij: [f
     let (ul, ur) = (dot(u_i), dot(u_w));
     let ustar = 0.5 * (ul + ur) + 0.5 * dp_jump / (rho_i * c0);
     2.0 * rho_i * v_wall * (ul - ustar) * -wendland_dw(r, h)
+}
+
+/// Density rate liquid particle i gains from one liquid neighbour j (host oracle of `ps_wcsph_rates` and `ps_wcsph_density_rate`; for tests, no production caller):
+/// 2 rho_i V_j (u_L - u*)(-dW/dr) with u* = (u_L + u_R)/2 + dP/(2 rho_bar c0) and dP = p_i - p_j + rho_bar g.r_ij, and the density diffusion. With
+/// [`WcsphParams::no_evening_under_suction`] dP and the diffusion are left out where p_i + p_j < 0, decided on rho - rho0 as in the kernel. `rho`, `u`: of i and j; `r_ij` = r_j - r_i.
+pub fn liquid_pair_density_rate(prm: &WcsphParams, d: &Derived, rho0: f64, g: [f64; 3], rho: [f64; 2], u: [[f64; 3]; 2], r_ij: [f64; 3]) -> f64 {
+    let dot = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let (r, c0, bar) = (dot(r_ij, r_ij).sqrt(), d.c0_m_s, 0.5 * (rho[0] + rho[1]));
+    if r >= 2.0 * d.h_m { return 0.0; }
+    let [p, q] = rho.map(|v| eos_pressure(v, rho0, c0));
+    let weight = -wendland_dw(r, d.h_m) * d.particle_mass_kg / rho[1];
+    let motion = rho[0] * dot(std::array::from_fn(|k| u[0][k] - u[1][k]), r_ij) / r;
+    if prm.no_evening_under_suction && (rho[0] - rho0) + (rho[1] - rho0) < 0.0 { return weight * motion; }
+    let jump = rho[0] / (bar * c0) * (p - q + bar * dot(g, r_ij));
+    let diffusion = 2.0 * prm.density_diffusion_delta * d.h_m * c0 * (rho[1] - rho[0] - rho0 * dot(g, r_ij) / (c0 * c0)) / r;
+    weight * (motion - jump + diffusion)
 }
 
 /// Addition to a run record's `wall_model` text: empty unless the density rate uses the prescribed wall velocity.
@@ -1236,6 +1262,11 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     }
     crate::wall_map::check_settings(prm)?;
     if prm.tension_control && prm.scheme_profile.is_some() { return Err("wcsph.tension_control is not a term of scheme_profile; leave one of them out".into()); }
+    if prm.no_evening_under_suction {
+        let no = |what: &str, why: &str| Err(format!("wcsph.no_evening_under_suction cannot be combined with {what}: {why}"));
+        if prm.scheme_profile.is_some() { return no("scheme_profile", "the density rate of its kernels has no pressure jump, and the profile decides its terms as a whole"); }
+        if prm.tension_control { return no("tension_control", "the rates kernels of that option have no form without the evening-out"); }
+    }
     match prm.scheme_profile {
         Some(p) => {
             let v = serde_json::to_value(prm).map_err(|e| e.to_string())?;
@@ -1849,7 +1880,7 @@ impl Solver {
         let s = &gpu.stream;
         let module = gpu.ctx.load_module(Ptx::from_src(WCSPH_PTX))?;
         let f32 = if prm.precision == Precision::F32 { "_f32" } else { "" };
-        let form = if prm.scheme_profile.is_some() { "_profile" } else { "" }; // M1-074
+        let form = if prm.scheme_profile.is_some() { "_profile" } else if prm.no_evening_under_suction { "_no_evening" } else { "" }; // M1-074, M1-118; never both
         let rates_name = |f: &str| format!("{f}{}{f32}", if prm.tension_control { "_tension" } else { form }); // M1-078
         let flags = if prm.tension_control { nf } else { 1 };
         let surf_flags = if prm.tension_control || prm.density_reset_two_sided { nf } else { 1 };

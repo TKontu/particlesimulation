@@ -668,6 +668,21 @@ mod tests {
         assert_eq!(back.cell_order, [crate::cell_order::Part { from_step: 440_000, every: 1000 }]);
     }
 
+    /// M1-118: without the evening-out under suction the densities are others, so the setting is part of the case, in both directions.
+    #[test]
+    fn a_state_goes_on_only_with_the_evening_under_suction_it_was_made_with() {
+        let (off, mut on) = (case(), case());
+        on.wcsph.no_evening_under_suction = true;
+        for (saved, other) in [(&off, &on), (&on, &off)] {
+            let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
+            assert_eq!(h.case["wcsph"].get("no_evening_under_suction").is_some(), saved.wcsph.no_evening_under_suction, "the state names the option, and only when it is on");
+            let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
+            s.check(saved, true).unwrap();
+            let e = text(s.check(other, true));
+            assert!(e.contains("another case") && e.ends_with("different: wcsph.no_evening_under_suction"), "{e}");
+        }
+    }
+
     #[test]
     fn states_of_another_run_are_not_touched() {
         let d = dir("names");
