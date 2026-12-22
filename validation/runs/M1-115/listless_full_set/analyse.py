@@ -117,7 +117,7 @@ def parse_mixed2000_repeat(s, d):
     scene = rec["scene"]
     before = judges.order_test().state_head(pathlib.Path(leg["state"]))[1]
     sp = judges.speed(rec, before)
-    sim_s = sp["simulated_s"]
+    sim_s = sp["steps"] * scene["dt_s"]
     gpu_h_per_sim_s = (sp["loop_s"] / 3600.0) / sim_s if sim_s > 0 else None
 
     pids = {x.split(",")[-1].strip() for x in (d / "apps.csv").read_text().splitlines() if "," in x} if (d / "apps.csv").exists() else set()
