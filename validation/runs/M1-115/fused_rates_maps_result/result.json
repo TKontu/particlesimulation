@@ -1,0 +1,118 @@
+{
+ "note": "LLM-built, not expert-reviewed; rules: validation/runs/M1-115/fused_rates_maps/RULES.md",
+ "option": "wcsph.fused_rates_maps",
+ "both_sides": [
+  "wcsph.wall_map_reach_test",
+  "wcsph.shift_single_precision",
+  "--reorder-every 1000 in mixed_2mm, fresh_2mm, splash_4mm"
+ ],
+ "ptxas": {
+  "kernel": "ps_wcsph_rates_f32_fast",
+  "arch": "sm_86",
+  "stack_bytes": 0,
+  "spill_stores": 0,
+  "spill_loads": 0,
+  "registers": 56
+ },
+ "gpu_tests": {
+  "passed": 340,
+  "failed": 0,
+  "ignored": 3,
+  "gpu_named_tests_passed": 129,
+  "pass": true,
+  "exit": "0"
+ },
+ "revision": "d9e5cb0e7c38d5f22cf00c114d3a2233ce84898e",
+ "parity": {
+  "mixed_2mm pair 1": {
+   "identical": true,
+   "differences": [],
+   "final_state_fnv1a64": [
+    "6349a3de4bba0979",
+    "6349a3de4bba0979"
+   ],
+   "state_match": true
+  },
+  "mixed_2mm pair 2": {
+   "identical": true,
+   "differences": [],
+   "final_state_fnv1a64": [
+    "6349a3de4bba0979",
+    "6349a3de4bba0979"
+   ],
+   "state_match": true
+  }
+ },
+ "speed": {
+  "mixed_2mm": {
+   "pairs": [
+    0.9960034295451761,
+    0.9994528238584135
+   ],
+   "psps": {
+    "A": 6271904.920132738,
+    "B": 6257555.697767023
+   },
+   "why": [],
+   "repeats_differ_by": {
+    "A": 0.01836502843646337,
+    "B": 0.014965395475226906
+   },
+   "fluid_rates_s": {
+    "A1": 5.7914564960278,
+    "B1": 4.196116644029434,
+    "A2": 5.652042858990338,
+    "B2": 4.266737226110238
+   },
+   "map_total_s": {
+    "A1": 2.9107121284191426,
+    "B1": 2.6675938569582427,
+    "A2": 3.013456729742197,
+    "B2": 2.685715704697829
+   }
+  },
+  "fresh_2mm": {
+   "pairs": [],
+   "psps": null,
+   "why": null,
+   "repeats_differ_by": null,
+   "fluid_rates_s": {
+    "A1": null,
+    "B1": null,
+    "A2": null,
+    "B2": null
+   },
+   "map_total_s": {
+    "A1": null,
+    "B1": null,
+    "A2": null,
+    "B2": null
+   }
+  },
+  "splash_4mm": {
+   "pairs": [],
+   "psps": null,
+   "why": null,
+   "repeats_differ_by": null,
+   "fluid_rates_s": {
+    "A1": null,
+    "B1": null,
+    "A2": null,
+    "B2": null
+   },
+   "map_total_s": {
+    "A1": null,
+    "B1": null,
+    "A2": null,
+    "B2": null
+   }
+  }
+ },
+ "word": "rejected",
+ "exit": 1,
+ "faults": [],
+ "rules_broken": [
+  "mixed_2mm gained 0.996 and 0.999, 1.1 is asked in both pairs"
+ ],
+ "cannot_be_told": []
+}
