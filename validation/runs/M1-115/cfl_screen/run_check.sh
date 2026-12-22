@@ -97,11 +97,11 @@ run_gpu_stage1() {
     fi
   done
 
-  # Run fall_4mm for every Stage 1 core-passing cfl > 0.25
+  # Run fall_4mm for Stage 1 core-passing cfl > 0.25 (plus cfl_034 and cfl_041 diagnostics)
   local fall_tags
   fall_tags="$(python3 "$HERE/analyse.py" list-fall-candidates "$OUT")"
   echo "==> Stage 1 core-passing candidates for fall_4mm: ${fall_tags:-none}"
-  for tag in $fall_tags; do
+  for tag in $fall_tags cfl_041 cfl_034; do
     local fdir="$OUT/stage1/$tag/fall_4mm"
     if [ ! -f "$fdir/record.json" ]; then
       echo "==> [Stage 1 / $tag] fall_4mm..."
@@ -204,11 +204,14 @@ export OUT HERE
 echo "==> Leasing RTX A2000 via gq for Stage 1 fast equal-accuracy screen..."
 gq run -c gpu.a2000 -c cpu:2 -e 25m -n "M1-115 A109 Stage 1 cfl screen" -- bash -c 'run_gpu_stage1'
 
-echo "==> Preparing Stage 2 warm-card interleaved mixed_2mm cases & patched PSSTATE v2 files..."
-python3 "$HERE/analyse.py" prepare-stage2 "$OUT"
-
-echo "==> Leasing ONE RTX A2000 via gq for Stage 2 warm-card interleaved mixed_2mm..."
-gq run -c gpu.a2000 -c cpu:2 -e 15m -n "M1-115 A109 Stage 2 warm mixed_2mm cfl screen" -- bash -c 'run_gpu_stage2'
+if [ ! -f "$OUT/stage2/A_025_2/record.json" ]; then
+  echo "==> Preparing Stage 2 warm-card interleaved mixed_2mm cases & patched PSSTATE v2 files..."
+  python3 "$HERE/analyse.py" prepare-stage2 "$OUT"
+  echo "==> Leasing ONE RTX A2000 via gq for Stage 2 warm-card interleaved mixed_2mm..."
+  gq run -c gpu.a2000 -c cpu:2 -e 15m -n "M1-115 A109 Stage 2 warm mixed_2mm cfl screen" -- bash -c 'run_gpu_stage2'
+else
+  echo "==> Stage 2 warm-card results already present in $OUT/stage2; reusing without re-running."
+fi
 
 echo "==> Judging results and rendering 2D spatial slice + GPU-h/s figure..."
 python3 "$HERE/analyse.py" judge "$OUT" --repo-out "$HERE" --render-slices
