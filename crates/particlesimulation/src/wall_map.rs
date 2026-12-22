@@ -771,7 +771,11 @@ pub fn check_settings(prm: &WcsphParams) -> Result<(), String> {
         if prm.wall_map_inward_damping { return Err("wcsph.wall_map_inward_damping needs exact_wall_map: it acts in the wall-map rates kernel".into()); }
         if prm.wall_map_corner_exact_normal { return Err("wcsph.wall_map_corner_exact_normal needs exact_wall_map: it acts in the wall-map rates kernel".into()); }
         if prm.wall_map_reach_test { return Err("wcsph.wall_map_reach_test needs exact_wall_map: it skips reads of the map".into()); }
+        if prm.fused_rates_maps { return Err("wcsph.fused_rates_maps needs exact_wall_map and wall_map_reach_test".into()); }
         return Ok(());
+    }
+    if prm.fused_rates_maps && !prm.wall_map_reach_test {
+        return Err("wcsph.fused_rates_maps needs wall_map_reach_test".into());
     }
     let no = |what: &str, why: &str| Err(format!("wcsph.exact_wall_map cannot be combined with {what}: {why}"));
     if prm.scheme_profile.is_some() { return no("scheme_profile", "its walls are wall particles with mirror points"); }

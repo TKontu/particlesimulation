@@ -115,8 +115,8 @@ fn unix_s() -> u64 { std::time::SystemTime::now().duration_since(std::time::UNIX
 pub fn case_hash(case: &SceneCase) -> Result<String, DynErr> { Ok(fnv1a64(without_end(case)?.to_string().as_bytes())) }
 
 fn without_end(case: &SceneCase) -> Result<Value, DynErr> {
-    // The reach test of the wall maps (M1-115) changes no number: a run may go on with or without it.
-    let case = &SceneCase { wcsph: crate::wcsph::WcsphParams { wall_map_reach_test: false, ..case.wcsph.clone() }, ..case.clone() };
+    // The reach test and fused rates/maps (M1-115) change no particle state bit: a run may go on with or without them.
+    let case = &SceneCase { wcsph: crate::wcsph::WcsphParams { wall_map_reach_test: false, fused_rates_maps: false, ..case.wcsph.clone() }, ..case.clone() };
     let mut v = serde_json::to_value(case)?;
     let w = v["wcsph"].as_object_mut().ok_or("case without wcsph")?;
     w.remove("end_time_s");

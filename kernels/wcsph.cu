@@ -152,7 +152,9 @@ __device__ __forceinline__ R wendland_dw_t(R r, R h, R alpha) {
 // DENSITY_ONLY (M1-060): the second pass of the opt-in update order; writes drho and nothing else.
 // PROFILE (M1-074): the DualSPHysics-like profile, see ps_wall_mirror_point. Entry points *_profile; without it the code is the one before.
 // TENSION (M1-078): the tension control, see surface_flag_impl. Entry points *_tension; without it the code is the one before.
-template <typename R, bool BODIES, bool DENSITY_ONLY = false, bool PROFILE = false, bool TENSION = false>
+// SKIP_DENSITY / NO_WALL_PARTICLES (M1-115, opt-in fused_rates_maps): specialized Pass-1 fluid-only rates kernel when
+// density_rate_from_new_velocity && exact_wall_map: skips dead Pass-1 drho and wall-particle/wall_load code so L[12] is not allocated.
+template <typename R, bool BODIES, bool DENSITY_ONLY = false, bool PROFILE = false, bool TENSION = false, bool SKIP_DENSITY = false, bool NO_WALL_PARTICLES = false>
 __device__ __forceinline__ void wcsph_rates_impl(
     const double *x, const double *y, const double *z,
     const double *vx, const double *vy, const double *vz, const double *rho,
@@ -183,7 +185,7 @@ __device__ __forceinline__ void wcsph_rates_impl(
     const bool sw = TENSION && switched[i];
     double T[TENSION ? 18 : 1] = {};  // oil pairs, wall group 0, moving walls: force and moment
     R fx = R(0), fy = R(0), fz = R(0), dr = R(0);
-    double L[12] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};  // F0, M0, F1, M1
+    double L[NO_WALL_PARTICLES ? 1 : 12] = {};  // F0, M0, F1, M1
     unsigned int c = counts[i];
     if (c > max_nb) c = max_nb;  // reached only on overflow, which the host guard turns into an error
     const unsigned int *ids = neighbour_ids(list, offsets, pooled, max_nb, i);
@@ -206,14 +208,14 @@ __device__ __forceinline__ void wcsph_rates_impl(
         if (dw == R(0)) continue;
         R ex = dx / r, ey = dy / r, ez = dz / r;
         R uL = ui * ex + vi * ey + wi * ez;
-        R rj, pj, uR, uRd, Vj, uj, vj, wj;  // uRd: u_R of the density rate
-        R gdx = gx * dx + gy * dy + gz * dz;  // g.(r_j - r_i)
-        if (j < n_fluid) {
+        R rj, pj, uR, uRd = R(0), Vj, uj, vj, wj;  // uRd: u_R of the density rate
+        R gdx = SKIP_DENSITY && NO_WALL_PARTICLES ? R(0) : (gx * dx + gy * dy + gz * dz);  // g.(r_j - r_i)
+        if (NO_WALL_PARTICLES || j < n_fluid) {
             rj = (R)rho[j];
             pj = c02 * (R)(rho[j] - rho0);
             uj = (R)vx[j]; vj = (R)vy[j]; wj = (R)vz[j];
             uR = uj * ex + vj * ey + wj * ez;
-            uRd = uR;
+            if (!SKIP_DENSITY) uRd = uR;
             Vj = mass / rj;
         } else if (PROFILE) {  // pw = density of the wall particle from its mirror point, 0 = switched off; gv = its no-slip velocity
             unsigned int w = j - n_fluid;
@@ -257,7 +259,7 @@ __device__ __forceinline__ void wcsph_rates_impl(
         }
         R rbar = R(0.5) * (ri + rj);
         R du = uL - uR;
-        if (wall_dnormal && j >= n_fluid) {  // M1-056: ((u_i - u_j).n)(n.e), only the motion along the wall's normal
+        if (!NO_WALL_PARTICLES && wall_dnormal && j >= n_fluid) {  // M1-056: ((u_i - u_j).n)(n.e), only the motion along the wall's normal
             unsigned int w = j - n_fluid;
             R nx = (R)wnx[w], ny = (R)wny[w], nz = (R)wnz[w];
             du = ((ui - uj) * nx + (vi - vj) * ny + (wi - wj) * nz) * (nx * ex + ny * ey + nz * ez);
@@ -270,7 +272,7 @@ __device__ __forceinline__ void wcsph_rates_impl(
         if (pfloor_on) { const R pf = (R)pfloor_d; if (pim < pf) pim = pf; if (pjm < pf) pjm = pf; }
         if (floor_below > 0.0) {  // M1-068: each liquid particle by its own sum, so both sides of a pair see the same two pressures
             if (thin && pim < R(0)) pim = R(0);
-            if (j < n_fluid && ksum[j] < floor_below && pjm < R(0)) pjm = R(0);
+            if ((NO_WALL_PARTICLES || j < n_fluid) && ksum[j] < floor_below && pjm < R(0)) pjm = R(0);
         }
         R pstar = PROFILE ? (rj * pim + ri * pjm) / (ri + rj) : (rj * pim + ri * pjm) / (ri + rj) + R(0.5) * beta * rbar * c0 * du;
         if (TENSION && sw) {  // M1-078: p_j - p_i
@@ -294,7 +296,7 @@ __device__ __forceinline__ void wcsph_rates_impl(
             pax = fp * ex + fv * (ui - uj); pay = fp * ey + fv * (vi - vj); paz = fp * ez + fv * (wi - wj);
         }
         fx += pax; fy += pay; fz += paz;
-        if (!DENSITY_ONLY && loads && j >= n_fluid) {
+        if (!NO_WALL_PARTICLES && !DENSITY_ONLY && loads && j >= n_fluid) {
             double *g = L + 6 * (wall_group[j - n_fluid] ? 1 : 0);
             double Fx = -mass_d * (double)pax, Fy = -mass_d * (double)pay, Fz = -mass_d * (double)paz;
             double X = x[j], Y = y[j], Z = z[j];
@@ -308,23 +310,25 @@ __device__ __forceinline__ void wcsph_rates_impl(
                 }
             }
         }
-        R dP = (pi - pj) + rbar * gdx;
-        R ustar = PROFILE ? R(0.5) * (uL + uRd) : R(0.5) * (uL + uRd) + R(0.5) * dP / (rbar * c0);
-        dr += R(2) * ri * Vj * (uL - ustar) * (-dw);
-        // delta-SPH density diffusion (Molteni & Colagrossi 2009), fluid pairs only, with the hydrostatic density
-        // difference removed (rho0 g.(r_j - r_i) / c0^2) so a fluid at rest does not drift (M1-012, opt-in).
-        if (delta > 0.0 && j < n_fluid) {
-            R psi = (rj - ri) - (R)rho0 * gdx / c02;
-            dr += (R)delta * h * c0 * R(2) * psi * Vj * (-dw) / r;
+        if (!SKIP_DENSITY) {
+            R dP = (pi - pj) + rbar * gdx;
+            R ustar = PROFILE ? R(0.5) * (uL + uRd) : R(0.5) * (uL + uRd) + R(0.5) * dP / (rbar * c0);
+            dr += R(2) * ri * Vj * (uL - ustar) * (-dw);
+            // delta-SPH density diffusion (Molteni & Colagrossi 2009), fluid pairs only, with the hydrostatic density
+            // difference removed (rho0 g.(r_j - r_i) / c0^2) so a fluid at rest does not drift (M1-012, opt-in).
+            if (delta > 0.0 && (NO_WALL_PARTICLES || j < n_fluid)) {
+                R psi = (rj - ri) - (R)rho0 * gdx / c02;
+                dr += (R)delta * h * c0 * R(2) * psi * Vj * (-dw) / r;
+            }
         }
     }
     if (!BODIES || !cur) {
-        drho[i] = (double)dr;
+        if (!SKIP_DENSITY) drho[i] = (double)dr;
         if (DENSITY_ONLY) return;
         ax[i] = (double)fx + gx_d;
         ay[i] = (double)fy + gy_d;
         az[i] = (double)fz + gz_d;
-        if (loads) for (int q = 0; q < 12; ++q) wall_load[(size_t)q * n_fluid + i] = L[q];
+        if (!NO_WALL_PARTICLES && loads) for (int q = 0; q < 12; ++q) wall_load[(size_t)q * n_fluid + i] = L[q];
         if (TENSION && sw && loads) {
             atomicAdd(tension, 1.0);
             for (int q = 0; q < 18; ++q) if (T[q] != 0.0) atomicAdd(tension + 1 + q, T[q]);
@@ -368,6 +372,28 @@ __device__ __forceinline__ void wcsph_rates_impl(
 
 extern "C" __global__ void ps_wcsph_rates(PS_RATES_PARAMS) { wcsph_rates_impl<double, false>(PS_RATES_ARGS, nullptr, 0, nullptr, nullptr, nullptr); }
 extern "C" __global__ void ps_wcsph_rates_f32(PS_RATES_PARAMS) { wcsph_rates_impl<float, false>(PS_RATES_ARGS, nullptr, 0, nullptr, nullptr, nullptr); }
+
+// M1-115 (opt-in wcsph.fused_rates_maps): specialized Pass-1 fluid-only rates when density_rate_from_new_velocity && exact_wall_map.
+// Skips dead Pass-1 drho and omits double L[12] (0 bytes stack frame, <= 64 registers on sm_86).
+#define PS_RATES_FAST_PARAMS \
+    const double *x, const double *y, const double *z, \
+    const double *vx, const double *vy, const double *vz, const double *rho, \
+    unsigned int n_fluid, \
+    const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb, \
+    double h, double alpha, double mass, double rho0, double c0, double mu, \
+    double gx, double gy, double gz, int limiter, int visc_form, \
+    double period_z, int pfloor_on, double pfloor, const double *ksum, double floor_below, \
+    double *ax, double *ay, double *az
+#define PS_RATES_FAST_ARGS x, y, z, vx, vy, vz, rho, n_fluid, counts, list, offsets, pooled, max_nb, h, alpha, mass, 0.0, rho0, c0, mu, \
+    gx, gy, gz, limiter, visc_form, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, nullptr, nullptr, nullptr, nullptr, 0.0, \
+    period_z, 0, 0, nullptr, nullptr, nullptr, 0.0, 0, 0, nullptr, pfloor_on, pfloor, 0, 0.0, 0, ksum, floor_below, ax, ay, az, nullptr, nullptr, \
+    nullptr, 0, nullptr, nullptr, nullptr
+extern "C" __global__ void ps_wcsph_rates_f64_fast(PS_RATES_FAST_PARAMS) {
+    wcsph_rates_impl<double, false, false, false, false, true, true>(PS_RATES_FAST_ARGS);
+}
+extern "C" __global__ void ps_wcsph_rates_f32_fast(PS_RATES_FAST_PARAMS) {
+    wcsph_rates_impl<float, false, false, false, false, true, true>(PS_RATES_FAST_ARGS);
+}
 
 // M1-060, opt-in update order, after SPHinXsys (Apache-2.0, commit 64d6069f, fluid_integration.hpp: first half updates
 // the velocity, second half takes the density rate from it; Zhang, Rezavand, Hu, arXiv 1905.12302, eqs. 13-15). Written independently. Sequence:

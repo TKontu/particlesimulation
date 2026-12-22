@@ -534,3 +534,391 @@ extern "C" __global__ void ps_wall_map_project_shift_reach(PS_WALL_SHIFT_PARAMS,
     if (nothing_to_read(x, y, z, removed, n_fluid, PS_MAP_ARGS, PS_REACH_ARGS, PS_REACH_SLOPE)) return;
     wall_map_project_shift_impl(PS_WALL_SHIFT_ARGS);
 }
+
+// =================================================================================================
+// Multi-body wall-map fusion (M1-115, opt-in wcsph.fused_rates_maps; requires exact_wall_map +
+// wall_map_reach_test). One BodyMapDesc per body uploaded once per step (start pose in [0..n_maps),
+// end pose in [n_maps..2*n_maps)), iterating bodies 0..n_maps in exact original order so particle
+// states (x, y, z, vx, vy, vz, rho) are bit-identical to the unfused per-body launches.
+// =================================================================================================
+#define PS_MAX_BODY_MAPS 64
+
+struct BodyMapDesc {
+    const map_value *map;
+    const float *central;
+    const unsigned char *reach_bits;
+    unsigned int nx, ny, nz;
+    unsigned int bnx, bny, bnz;
+    unsigned int bshift;
+    unsigned int group;
+    double mx, my, mz;
+    double step, dp;
+    double r00, r01, r02;
+    double r10, r11, r12;
+    double r20, r21, r22;
+    double ox, oy, oz;
+    double wx, wy, wz;
+    double alx, aly, alz;
+};
+
+#define PS_DESC_MAP_ARGS(d) (d).map, (d).nx, (d).ny, (d).nz, (d).mx, (d).my, (d).mz, (d).step, (d).dp, \
+    (d).r00, (d).r01, (d).r02, (d).r10, (d).r11, (d).r12, (d).r20, (d).r21, (d).r22, (d).ox, (d).oy, (d).oz
+
+__device__ __forceinline__ bool desc_nothing_to_read(double xi, double yi, double zi, const BodyMapDesc &d, unsigned int bit) {
+    const double a = xi - d.ox, b = yi - d.oy, c = zi - d.oz;
+    unsigned int i, j, k;
+    double fx, fy, fz;
+    grid_place(d.ox + d.r00 * a + d.r10 * b + d.r20 * c, d.mx, d.step, d.nx, &i, &fx);
+    grid_place(d.oy + d.r01 * a + d.r11 * b + d.r21 * c, d.my, d.step, d.ny, &j, &fy);
+    grid_place(d.oz + d.r02 * a + d.r12 * b + d.r22 * c, d.mz, d.step, d.nz, &k, &fz);
+    return !(d.reach_bits[reach_block(i, d.nx, d.bnx, d.bshift) + (size_t)d.bnx * (reach_block(j, d.ny, d.bny, d.bshift) + (size_t)d.bny * reach_block(k, d.nz, d.bnz, d.bshift))] & bit);
+}
+
+#define PS_WALL_RATES_MULTI_PARAMS \
+    const double *x, const double *y, const double *z, const double *vx, const double *vy, const double *vz, const double *rho, \
+    const unsigned int *removed, unsigned int n_fluid, const BodyMapDesc *descs, unsigned int n_maps, \
+    double gx, double gy, double gz, double reach, double mass, double rho0, double c0, double mu, \
+    int limiter, int wall_inward_damping, int corner_exact_normal, int wall_pclamp, int pfloor_on, double pfloor, \
+    int wall_vdens, const double *ksum, double floor_below, int density_only, int loads, int by_body, \
+    double *ax, double *ay, double *az, double *drho, double *wall_load, \
+    unsigned int *body_owner, unsigned int shared_cap, unsigned int *shared_count, unsigned int *shared_key, double *shared_load
+#define PS_WALL_RATES_MULTI_ARGS \
+    x, y, z, vx, vy, vz, rho, removed, n_fluid, descs, n_maps, gx, gy, gz, reach, mass, rho0, c0, mu, \
+    limiter, wall_inward_damping, corner_exact_normal, wall_pclamp, pfloor_on, pfloor, wall_vdens, ksum, floor_below, \
+    density_only, loads, by_body, ax, ay, az, drho, wall_load, body_owner, shared_cap, shared_count, shared_key, shared_load
+
+template <typename R, bool CENTRAL, bool SKIP_DENSITY>
+__device__ __forceinline__ void wall_map_rates_multi_impl(PS_WALL_RATES_MULTI_PARAMS) {
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n_fluid || removed[i]) return;
+    const double xi = x[i], yi = y[i], zi = z[i];
+    bool loaded = false;
+    double vxi = 0.0, vyi = 0.0, vzi = 0.0, rhoi = 0.0;
+    R ri = R(0), p = R(0);
+    const R c = (R)c0;
+    bool thin = false;
+    double axi = 0.0, ayi = 0.0, azi = 0.0, drhoi = 0.0;
+
+    for (unsigned int m = 0; m < n_maps; ++m) {
+        const BodyMapDesc &d = descs[m];
+        if (desc_nothing_to_read(xi, yi, zi, d, PS_REACH_FIELDS)) continue;
+        const WallAt<R> w = map_read<R, 13>(xi, yi, zi, PS_DESC_MAP_ARGS(d));
+        if (!(w.l > R(0))) continue;
+        if (!loaded) {
+            vxi = vx[i]; vyi = vy[i]; vzi = vz[i]; rhoi = rho[i];
+            ri = (R)rhoi;
+            p = c * c * (R)(rhoi - rho0);
+            thin = floor_below > 0.0 && ksum[i] < floor_below;
+            if (!SKIP_DENSITY) drhoi = drho[i];
+            if (!density_only) { axi = ax[i]; ayi = ay[i]; azi = az[i]; }
+            loaded = true;
+        }
+        const double bx = xi - d.ox, by = yi - d.oy, bz = zi - d.oz;
+        const R rx = (R)(vxi - (d.wy * bz - d.wz * by));
+        const R ry = (R)(vyi - (d.wz * bx - d.wx * bz));
+        const R rz = (R)(vzi - (d.wx * by - d.wy * bx));
+        const double vwx = d.wy * bz - d.wz * by, vwy = d.wz * bx - d.wx * bz, vwz = d.wx * by - d.wy * bx;
+        const R bgx = (R)(gx - (d.aly * bz - d.alz * by + d.wy * vwz - d.wz * vwy));
+        const R bgy = (R)(gy - (d.alz * bx - d.alx * bz + d.wz * vwx - d.wx * vwz));
+        const R bgz = (R)(gz - (d.alx * by - d.aly * bx + d.wx * vwy - d.wy * vwx));
+        R cx, cy, cz;
+        tensor_times<R>(w.t, bgx, bgy, bgz, d.r00, d.r01, d.r02, d.r10, d.r11, d.r12, d.r20, d.r21, d.r22, &cx, &cy, &cz);
+        const R size2 = w.gx * w.gx + w.gy * w.gy + w.gz * w.gz, size = sqrt(size2);
+        const R most = sqrt(bgx * bgx + bgy * bgy + bgz * bgz) * (R)reach;
+        const R pm = p + (size > R(0) ? ri * fmin(fmax((w.gx * cx + w.gy * cy + w.gz * cz) / size2, -most), most) : R(0));
+        const R pw = (wall_pclamp || thin) && pm < R(0) ? R(0) : pm;
+        const R into = rx * w.gx + ry * w.gy + rz * w.gz;
+        if (!SKIP_DENSITY) {
+            drhoi += (double)((wall_vdens ? R(1) : R(2)) * ri * into - (pm - pw) / c * w.m);
+        }
+        if (density_only) continue;
+        R a = p, b = pw;
+        if (pfloor_on) { const R f = (R)pfloor; a = fmax(a, f); b = fmax(b, f); }
+        if (thin) { a = fmax(a, R(0)); b = fmax(b, R(0)); }
+        const R on = b > pm ? R(0) : R(1);
+        if (on != R(0)) b = p;
+        const R du = size > R(0) ? R(2) * into / size : R(0);
+        const R beta = limiter
+            ? (wall_inward_damping ? (du > R(0) ? R(1) : R(0)) : fmin(R(3) * fmax(du, R(0)) / c, R(1)))
+            : R(1);
+        const R push = -(a + b + beta * ri * c * du) / ri;
+        const R k = R(4) * (R)mu / ri, ux = (R)d.wx, uy = (R)d.wy, uz = (R)d.wz;
+        R pgx = w.gx, pgy = w.gy, pgz = w.gz;
+        if (corner_exact_normal && size > R(0) && push < R(0)) {
+            const double a0 = d.ox + d.r00 * bx + d.r10 * by + d.r20 * bz;
+            const double b0 = d.oy + d.r01 * bx + d.r11 * by + d.r21 * bz;
+            const double c0_r = d.oz + d.r02 * bx + d.r12 * by + d.r22 * bz;
+            double dgx, dgy, dgz;
+            map_distance(a0, b0, c0_r, d.map, d.nx, d.ny, d.nz, d.mx, d.my, d.mz, d.step, d.dp, &dgx, &dgy, &dgz);
+            const double gnorm = sqrt(dgx * dgx + dgy * dgy + dgz * dgz);
+            if (gnorm > 1e-12) {
+                const double inv_g = 1.0 / gnorm;
+                const R nx_e = (R)((d.r00 * dgx + d.r01 * dgy + d.r02 * dgz) * inv_g);
+                const R ny_e = (R)((d.r10 * dgx + d.r11 * dgy + d.r12 * dgz) * inv_g);
+                const R nz_e = (R)((d.r20 * dgx + d.r21 * dgy + d.r22 * dgz) * inv_g);
+                const R cos_theta = -(w.gx * nx_e + w.gy * ny_e + w.gz * nz_e) / size;
+                if (cos_theta < R(0.98)) {
+                    const R inv_cos = R(1) / fmax(cos_theta, R(0.5));
+                    const R scale = -size * inv_cos;
+                    pgx = scale * nx_e;
+                    pgy = scale * ny_e;
+                    pgz = scale * nz_e;
+                }
+            }
+        }
+        const R px = push * pgx - on * cx, py = push * pgy - on * cy, pz = push * pgz - on * cz;
+        R fx, fy, fz;
+        if (CENTRAL) {
+            R t[PS_CENTRAL_FIELDS], qx, qy, qz;
+            central_read<R>(d.central, xi, yi, zi, PS_DESC_MAP_ARGS(d), t);
+            tensor_times<R>(t, rx, ry, rz, d.r00, d.r01, d.r02, d.r10, d.r11, d.r12, d.r20, d.r21, d.r22, &qx, &qy, &qz);
+            const R k5 = R(5) * k;
+            fx = -k5 * qx; fy = -k5 * qy; fz = -k5 * qz;
+        } else {
+            fx = -k * (w.l * rx - (uy * w.gz - uz * w.gy));
+            fy = -k * (w.l * ry - (uz * w.gx - ux * w.gz));
+            fz = -k * (w.l * rz - (ux * w.gy - uy * w.gx));
+        }
+        axi += (double)(px + fx); ayi += (double)(py + fy); azi += (double)(pz + fz);
+        if (!loads) continue;
+        const double e = !CENTRAL && size > R(0) ? (double)(w.d / size) : 0.0;
+        const double sx = xi + e * (double)w.gx, sy = yi + e * (double)w.gy, sz = zi + e * (double)w.gz;
+        const double Px = -mass * (double)px, Py = -mass * (double)py, Pz = -mass * (double)pz;
+        const double Fx = -mass * (double)fx, Fy = -mass * (double)fy, Fz = -mass * (double)fz;
+        const double f[6] = {Px + Fx, Py + Fy, Pz + Fz,
+            yi * Pz - zi * Py + sy * Fz - sz * Fy,
+            zi * Px - xi * Pz + sz * Fx - sx * Fz,
+            xi * Py - yi * Px + sx * Fy - sy * Fx};
+        double *row = wall_load + (d.group ? (size_t)6 * n_fluid : 0) + i;
+        if (by_body && d.group) {
+            const unsigned int own = body_owner[i];
+            if (own == 0) body_owner[i] = d.group;
+            else if (own != d.group) {
+                if (own != PS_SHARED) {
+                    double g[6];
+                    for (int q = 0; q < 6; ++q) g[q] = row[(size_t)q * n_fluid];
+                    body_record(i, own, g, shared_cap, shared_count, shared_key, shared_load);
+                    body_owner[i] = PS_SHARED;
+                }
+                body_record(i, d.group, f, shared_cap, shared_count, shared_key, shared_load);
+            }
+        }
+        for (int q = 0; q < 6; ++q) row[(size_t)q * n_fluid] += f[q];
+    }
+    if (loaded) {
+        if (!SKIP_DENSITY) drho[i] = drhoi;
+        if (!density_only) { ax[i] = axi; ay[i] = ayi; az[i] = azi; }
+    }
+}
+
+extern "C" __global__ void ps_wall_map_rates_multi(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<double, false, false>(PS_WALL_RATES_MULTI_ARGS); }
+extern "C" __global__ void ps_wall_map_rates_multi_f32(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<float, false, false>(PS_WALL_RATES_MULTI_ARGS); }
+extern "C" __global__ void ps_wall_map_rates_multi_nodens(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<double, false, true>(PS_WALL_RATES_MULTI_ARGS); }
+extern "C" __global__ void ps_wall_map_rates_multi_f32_nodens(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<float, false, true>(PS_WALL_RATES_MULTI_ARGS); }
+extern "C" __global__ void ps_wall_map_rates_central_multi(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<double, true, false>(PS_WALL_RATES_MULTI_ARGS); }
+extern "C" __global__ void ps_wall_map_rates_central_multi_f32(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<float, true, false>(PS_WALL_RATES_MULTI_ARGS); }
+extern "C" __global__ void ps_wall_map_rates_central_multi_nodens(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<double, true, true>(PS_WALL_RATES_MULTI_ARGS); }
+extern "C" __global__ void ps_wall_map_rates_central_multi_f32_nodens(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<float, true, true>(PS_WALL_RATES_MULTI_ARGS); }
+
+// Helpers matching kernels/wcsph.cu for the fused map_sums + particle_shift kernel.
+__device__ __forceinline__ const unsigned int *wm_neighbour_ids(const unsigned int *list, const unsigned int *offsets, int pooled,
+                                                                unsigned int max_nb, unsigned int i) {
+    return list + (pooled ? (size_t)offsets[i] : (size_t)i * max_nb);
+}
+template <typename R>
+__device__ __forceinline__ R wm_wendland_w_t(R r, R h, R alpha) {
+    R q = r / h;
+    if (q >= R(2)) return R(0);
+    R t = R(1) - R(0.5) * q;
+    return alpha * t * t * t * t * (R(2) * q + R(1));
+}
+template <typename R>
+__device__ __forceinline__ R wm_wendland_dw_t(R r, R h, R alpha) {
+    R q = r / h;
+    if (q >= R(2)) return R(0);
+    R t = R(1) - R(0.5) * q;
+    return alpha / h * (R(-5) * q) * t * t * t;
+}
+
+// Fused map_sums (!use_lat) + ps_particle_shift_map[_f32]: accumulates wall S and G across all bodies in registers,
+// eliminating m.sums memset/write/read and n_maps launches while remaining bit-exact.
+#define PS_SHIFT_MULTI_PARAMS \
+    const double *x, const double *y, const double *z, const double *vx, const double *vy, const double *vz, \
+    const double *rho, unsigned int n_fluid, const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb, \
+    double h, double alpha, double mass, double wall_volume, double period_z, \
+    double coef, double dt, double w_dp, double surf_lo, double surf_hi, double max_shift, int wall_mode, \
+    const unsigned int *removed, double *sx, double *sy, double *sz, const BodyMapDesc *descs, unsigned int n_maps
+#define PS_SHIFT_MULTI_ARGS \
+    x, y, z, vx, vy, vz, rho, n_fluid, counts, list, offsets, pooled, max_nb, h, alpha, mass, wall_volume, period_z, \
+    coef, dt, w_dp, surf_lo, surf_hi, max_shift, wall_mode, removed, sx, sy, sz, descs, n_maps
+
+template <typename R>
+__device__ __forceinline__ void particle_shift_map_multi_impl(PS_SHIFT_MULTI_PARAMS) {
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n_fluid) return;
+    sx[i] = 0.0; sy[i] = 0.0; sz[i] = 0.0;
+    if (removed[i]) return;
+    double xi = x[i], yi = y[i], zi = z[i];
+    double ws = 0.0, wgx = 0.0, wgy = 0.0, wgz = 0.0;
+    for (unsigned int m = 0; m < n_maps; ++m) {
+        const BodyMapDesc &d = descs[m];
+        if (desc_nothing_to_read(xi, yi, zi, d, PS_REACH_FIELDS)) continue;
+        const WallAt<double> w = map_read<double, 7>(xi, yi, zi, PS_DESC_MAP_ARGS(d));
+        ws += w.s; wgx += w.gx; wgy += w.gy; wgz += w.gz;
+    }
+    if (wall_mode == 1 && ws > 0.0) return;
+    const R hr = (R)h, ar = (R)alpha, mr = (R)mass, vwr = (R)wall_volume, w_dpr = (R)w_dp;
+    R sum = (R)(mass / rho[i] * alpha) + (R)ws;
+    R sgx = (R)wgx, sgy = (R)wgy, sgz = (R)wgz;
+    R scx = (R)wgx, scy = (R)wgy, scz = (R)wgz;
+    unsigned int c = counts[i];
+    if (c > max_nb) c = max_nb;
+    const unsigned int *ids = wm_neighbour_ids(list, offsets, pooled, max_nb, i);
+    for (unsigned int k = 0; k < c; ++k) {
+        unsigned int j = ids[k];
+        if (j < n_fluid && removed[j]) continue;
+        double dxd = x[j] - xi, dyd = y[j] - yi, dzd = z[j] - zi;
+        if (period_z > 0.0) dzd -= period_z * rint(dzd / period_z);
+        if (sizeof(R) < sizeof(double) && wall_mode == 1 && j >= n_fluid) {
+            const double rd = sqrt(dxd * dxd + dyd * dyd + dzd * dzd);
+            if (rd <= 1e-12 * h || rd >= 2.0 * h) continue;
+            return;
+        }
+        const R dx = (R)dxd, dy = (R)dyd, dz = (R)dzd;
+        R r = sqrt(dx * dx + dy * dy + dz * dz);
+        if (r <= R(1e-12) * hr || r >= R(2) * hr) continue;
+        if (wall_mode == 1 && j >= n_fluid) return;
+        R Vj = j < n_fluid ? mr / (R)rho[j] : vwr;
+        R W = wm_wendland_w_t<R>(r, hr, ar);
+        R dw = wm_wendland_dw_t<R>(r, hr, ar);
+        sum += Vj * W;
+        R g = -Vj * dw / r;
+        R q = W / w_dpr, t = R(1) + R(0.2) * q * q * q * q;
+        sgx += g * dx; sgy += g * dy; sgz += g * dz;
+        scx += g * t * dx; scy += g * t * dy; scz += g * t * dz;
+    }
+    const double gam = sum, ggx = sgx, ggy = sgy, ggz = sgz, gcx = scx, gcy = scy, gcz = scz;
+    if (gam < surf_lo) return;
+    double u = sqrt(vx[i] * vx[i] + vy[i] * vy[i] + vz[i] * vz[i]);
+    double D = coef * h * u * dt;
+    double ex = -D * gcx, ey = -D * gcy, ez = -D * gcz;
+    if (gam < surf_hi) {
+        double gn = sqrt(ggx * ggx + ggy * ggy + ggz * ggz);
+        if (gn > 0.0) {
+            double nx = -ggx / gn, ny = -ggy / gn, nz = -ggz / gn;
+            double d = ex * nx + ey * ny + ez * nz;
+            ex -= d * nx; ey -= d * ny; ez -= d * nz;
+        } else { return; }
+    }
+    if ((wall_mode == 2 || wall_mode == 3) && ws > 0.0) {
+        double wn = sqrt(wgx * wgx + wgy * wgy + wgz * wgz);
+        if (wn > 1e-12 / h) {
+            double nx = -wgx / wn, ny = -wgy / wn, nz = -wgz / wn;
+            double dn = ex * nx + ey * ny + ez * nz;
+            if (wall_mode == 3 || dn < 0.0) { ex -= dn * nx; ey -= dn * ny; ez -= dn * nz; }
+        }
+    }
+    double m = sqrt(ex * ex + ey * ey + ez * ez);
+    if (m > max_shift) { double f = max_shift / m; ex *= f; ey *= f; ez *= f; }
+    sx[i] = ex; sy[i] = ey; sz[i] = ez;
+}
+
+extern "C" __global__ void ps_particle_shift_map_multi(PS_SHIFT_MULTI_PARAMS) { particle_shift_map_multi_impl<double>(PS_SHIFT_MULTI_ARGS); }
+extern "C" __global__ void ps_particle_shift_map_multi_f32(PS_SHIFT_MULTI_PARAMS) { particle_shift_map_multi_impl<float>(PS_SHIFT_MULTI_ARGS); }
+
+// Fused shift_projection (descs[0..n_maps], start-of-step pose) + ps_apply_shift + map_guard (descs[n_maps..2*n_maps], end-of-step pose).
+// Exact double-precision trilinear interpolation, exact body order 0..n_maps, eliminating 2*n_maps + 1 launches and intermediate DRAM round-trips.
+extern "C" __global__ void ps_finish_shift_and_guard_multi(
+    double *x, double *y, double *z, double *vx, double *vy, double *vz,
+    const double *sx, const double *sy, const double *sz,
+    const unsigned int *removed, unsigned int n_fluid,
+    const BodyMapDesc *descs, unsigned int n_maps,
+    int do_project_shift, int do_apply_shift, int do_guard,
+    double reach_dp, double period_z, double mass, double dt,
+    double *totals, double *now, unsigned int *touched) {
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n_fluid) return;
+    const bool rem = removed[i] != 0u;
+    if (rem) {
+        if (do_apply_shift && period_z > 0.0) {
+            double zi = z[i] + sz[i];
+            z[i] = zi - period_z * floor(zi / period_z);
+        }
+        return;
+    }
+    double xi = x[i], yi = y[i], zi = z[i];
+    if (do_apply_shift) {
+        double sxi = sx[i], syi = sy[i], szi = sz[i];
+        if (do_project_shift) {
+            for (unsigned int m = 0; m < n_maps; ++m) {
+                const BodyMapDesc &d = descs[m];
+                if (desc_nothing_to_read(xi, yi, zi, d, PS_REACH_SLOPE)) continue;
+                const double px = xi - d.ox, py = yi - d.oy, pz = zi - d.oz;
+                const double a0 = d.ox + d.r00 * px + d.r10 * py + d.r20 * pz;
+                const double b0 = d.oy + d.r01 * px + d.r11 * py + d.r21 * pz;
+                const double c0 = d.oz + d.r02 * px + d.r12 * py + d.r22 * pz;
+                double gx, gy, gz;
+                const double dist = map_distance(a0, b0, c0, d.map, d.nx, d.ny, d.nz, d.mx, d.my, d.mz, d.step, d.dp, &gx, &gy, &gz);
+                if (!(dist < reach_dp)) continue;
+                const double gnorm = sqrt(gx * gx + gy * gy + gz * gz);
+                if (!(gnorm > 1e-12)) continue;
+                const double inv = 1.0 / gnorm;
+                const double nx_g = (d.r00 * gx + d.r01 * gy + d.r02 * gz) * inv;
+                const double ny_g = (d.r10 * gx + d.r11 * gy + d.r12 * gz) * inv;
+                const double nz_g = (d.r20 * gx + d.r21 * gy + d.r22 * gz) * inv;
+                const double dn = sxi * nx_g + syi * ny_g + szi * nz_g;
+                sxi -= dn * nx_g;
+                syi -= dn * ny_g;
+                szi -= dn * nz_g;
+            }
+        }
+        xi += sxi; yi += syi; zi += szi;
+        if (period_z > 0.0) zi -= period_z * floor(zi / period_z);
+    }
+    bool guard_hit = false;
+    double u = 0.0, v = 0.0, w = 0.0;
+    unsigned int touched_add = 0u;
+    if (do_guard) {
+        const BodyMapDesc *descs_end = descs + n_maps;
+        for (unsigned int m = 0; m < n_maps; ++m) {
+            const BodyMapDesc &d = descs_end[m];
+            if (desc_nothing_to_read(xi, yi, zi, d, PS_REACH_BEHIND)) continue;
+            const double px = xi - d.ox, py = yi - d.oy, pz = zi - d.oz;
+            const double a0 = d.ox + d.r00 * px + d.r10 * py + d.r20 * pz;
+            const double b0 = d.oy + d.r01 * px + d.r11 * py + d.r21 * pz;
+            const double c0 = d.oz + d.r02 * px + d.r12 * py + d.r22 * pz;
+            double a = a0, b = b0, c = c0;
+            for (int t = 0; t < 4; ++t) {
+                double dgx, dgy, dgz;
+                const double dist = map_distance(a, b, c, d.map, d.nx, d.ny, d.nz, d.mx, d.my, d.mz, d.step, d.dp, &dgx, &dgy, &dgz);
+                const double size = sqrt(dgx * dgx + dgy * dgy + dgz * dgz);
+                if (!(dist < 0.0) || size < 1e-6) break;
+                const double go = (PS_GUARD_MARGIN - dist) * d.dp / size;
+                a += go * dgx; b += go * dgy; c += go * dgz;
+            }
+            const double da = a - a0, db = b - b0, dc = c - c0, way = sqrt(da * da + db * db + dc * dc);
+            if (!(way > 0.0)) continue;
+            if (!guard_hit) {
+                u = vx[i]; v = vy[i]; w = vz[i];
+                guard_hit = true;
+            }
+            const double n0 = (d.r00 * da + d.r01 * db + d.r02 * dc) / way;
+            const double n1 = (d.r10 * da + d.r11 * db + d.r12 * dc) / way;
+            const double n2 = (d.r20 * da + d.r21 * db + d.r22 * dc) / way;
+            const double X = xi + way * n0, Y = yi + way * n1, Z = zi + way * n2;
+            const double qx = X - d.ox, qy = Y - d.oy, qz = Z - d.oz;
+            const double into = fmin((u - (d.wy * qz - d.wz * qy)) * n0 + (v - (d.wz * qx - d.wx * qz)) * n1 + (w - (d.wx * qy - d.wy * qx)) * n2, 0.0);
+            const double un = u - into * n0, vn = v - into * n1, wn = w - into * n2;
+            xi = X; yi = Y; zi = Z;
+            const double Jx = mass * into * n0, Jy = mass * into * n1, Jz = mass * into * n2;
+            const double f[9] = {1.0, Jx, Jy, Jz, Y * Jz - Z * Jy, Z * Jx - X * Jz, X * Jy - Y * Jx,
+                0.5 * mass * (un * un + vn * vn + wn * wn - u * u - v * v - w * w), way};
+            u = un; v = vn; w = wn;
+            for (int q = 0; q < 9; ++q) atomicAdd(totals + 9 * (size_t)d.group + q, f[q]);
+            for (int q = 0; q < 6; ++q) atomicAdd(now + 6 * (size_t)d.group + q, f[1 + q] / dt);
+            touched_add += 1u;
+        }
+    }
+    if (do_apply_shift || guard_hit) { x[i] = xi; y[i] = yi; z[i] = zi; }
+    if (guard_hit) { vx[i] = u; vy[i] = v; vz[i] = w; touched[i] += touched_add; }
+}

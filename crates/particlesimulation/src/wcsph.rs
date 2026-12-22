@@ -12,7 +12,7 @@
 use serde::{Deserialize, Serialize};
 use std::f64::consts::PI;
 
-use cudarc::driver::{CudaFunction, CudaSlice, LaunchArgs, LaunchConfig, PushKernelArg};
+use cudarc::driver::{CudaFunction, CudaSlice, DevicePtr, LaunchArgs, LaunchConfig, PushKernelArg};
 use cudarc::nvrtc::Ptx;
 
 use crate::cell_order::{self, CellOrder};
@@ -268,6 +268,17 @@ pub struct WcsphParams {
     /// Remove the option, and make the test the only way or drop it, when validation/runs/M1-115/reach_test has said kept or rejected.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub wall_map_reach_test: bool,
+    /// Fused fluid-rates and multi-body wall-map passes (M1-115, decision 0033): uses specialized Pass-1 fluid-only
+    /// rates (`ps_wcsph_rates_f32_fast` / `ps_wcsph_rates_f64_fast`, 0 B stack, <= 64 regs on sm_86) when
+    /// `density_rate_from_new_velocity && exact_wall_map`, and fuses the per-body wall-map rates, map_sums+shift,
+    /// and shift_projection+apply_shift+map_guard launches into multi-body kernels. Every particle state bit
+    /// (`x, y, z, vx, vy, vz, rho`) is identical to the unfused path, so saved states resume directly with or without
+    /// it. Needs `exact_wall_map` and `wall_map_reach_test`. Default off. Production callers: [`DeviceMaps::new`],
+    /// [`Solver::step`], [`Solver::launch_rates_once`], [`Solver::launch_map_rates`], [`Solver::launch_shift`],
+    /// [`crate::wall_map::check_settings`]. Remove the option once kept and promoted as default/only path after full
+    /// small-set verification.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub fused_rates_maps: bool,
     /// A whole scheme under one name (M1-074, decision 0013), see [`SchemeProfile`]. The case file gives the name alone: [`expand_profile`] fills in every
     /// term, and a case that also gives one of them another value is refused. Absent (default) leaves every case as it is. Remove it, or make it the
     /// default, when the splash runs of M1-074 and a recorded scheme decision (M1-032) have settled the scheme.
@@ -705,6 +716,7 @@ impl Default for WcsphParams {
             wall_map_ksum_lattice: false,
             wall_map_corner_exact_normal: false,
             wall_map_reach_test: false,
+            fused_rates_maps: false,
             scheme_profile: None,
             tension_control: false,
             density_follows_shift: DensityFollowsShift::None,
@@ -1208,6 +1220,7 @@ pub struct Solver {
     waz: CudaSlice<f64>,
     f_ghost: CudaFunction,
     f_rates: CudaFunction,
+    f_rates_fast: CudaFunction,
     f_rates_bodies: CudaFunction,
     f_density_rate: CudaFunction,
     f_kick: CudaFunction,
@@ -1320,12 +1333,73 @@ struct BodySplit {
 /// The numbers of one map on the device: single precision, or half floats with [`WcsphParams::wall_map_half`]. Each form has its own module of kernels.
 enum MapData { Single(CudaSlice<f32>), Half(CudaSlice<u16>) }
 
+/// Maximum number of wall-map bodies supported by `wcsph.fused_rates_maps` (matches `PS_MAX_BODY_MAPS` in `kernels/wall_map.cu`).
+const MAX_FUSED_MAPS: usize = 64;
+
+/// Per-body descriptor uploaded once per step for multi-body fused wall-map kernels (matches `struct BodyMapDesc` in `kernels/wall_map.cu`).
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct BodyMapDesc {
+    map: u64,
+    central: u64,
+    reach_bits: u64,
+    nx: u32,
+    ny: u32,
+    nz: u32,
+    bnx: u32,
+    bny: u32,
+    bnz: u32,
+    bshift: u32,
+    group: u32,
+    mx: f64,
+    my: f64,
+    mz: f64,
+    step: f64,
+    dp: f64,
+    r00: f64,
+    r01: f64,
+    r02: f64,
+    r10: f64,
+    r11: f64,
+    r12: f64,
+    r20: f64,
+    r21: f64,
+    r22: f64,
+    ox: f64,
+    oy: f64,
+    oz: f64,
+    wx: f64,
+    wy: f64,
+    wz: f64,
+    alx: f64,
+    aly: f64,
+    alz: f64,
+}
+const _: () = assert!(std::mem::size_of::<BodyMapDesc>() == 240);
+
+/// Device buffers and multi-body kernels for `wcsph.fused_rates_maps` (M1-115).
+struct FusedDeviceMaps {
+    /// `[0..n_maps]`: start-of-step poses; `[n_maps..2*n_maps]`: end-of-step poses.
+    descs_host: Vec<BodyMapDesc>,
+    descs_dev: CudaSlice<u8>,
+    f_rates_multi: CudaFunction,
+    f_rates_multi_nodens: CudaFunction,
+    f_shift_multi: CudaFunction,
+    f_finish_shift_guard: CudaFunction,
+}
+
 impl MapData {
     /// `half`: the map has been rounded ([`WallMap::round_to_half`]). The host then holds both forms of this one map until the upload is done.
     fn upload(s: &std::sync::Arc<cudarc::driver::CudaStream>, m: &WallMap, half: bool) -> Result<Self, DynErr> {
         Ok(if half { MapData::Half(s.clone_htod(&m.to_halves())?) } else { MapData::Single(s.clone_htod(&m.data)?) })
     }
     fn bytes(&self) -> u64 { match self { MapData::Single(v) => v.num_bytes() as u64, MapData::Half(v) => v.num_bytes() as u64 } }
+    fn device_ptr_u64(&self, s: &std::sync::Arc<cudarc::driver::CudaStream>) -> u64 {
+        match self {
+            MapData::Single(v) => v.device_ptr(s).0,
+            MapData::Half(v) => v.device_ptr(s).0,
+        }
+    }
 }
 
 // SAFETY: passes on the argument of the slice inside, a device pointer in both forms; DeviceMaps::new loads the kernels that read this form.
@@ -1352,6 +1426,7 @@ struct DeviceMaps {
     f_kernel_sum: CudaFunction,
     f_project_shift: CudaFunction,
     guard: Option<MapGuard>,
+    fused: Option<FusedDeviceMaps>,
 }
 
 /// One [`ReachMap`] on the device.
@@ -1382,9 +1457,53 @@ impl DeviceMaps {
             maps.iter().map(|m| { let r = ReachMap::build(m); Ok(DeviceReach { bits: s.clone_htod(&r.bits)?, dims: r.dims, shift: r.shift }) }).collect::<Result<Vec<_>, DynErr>>()?
         } else { Vec::new() };
         let kernel = |name: &str| module.load_function(&if reach.is_empty() { name.to_string() } else { format!("{name}_reach") });
-        let data = maps.iter_mut().map(|m| { let d = MapData::upload(s, m, prm.wall_map_half); m.data = Vec::new(); d }).collect::<Result<_, _>>()?;
+        let data: Vec<MapData> = maps.iter_mut().map(|m| { let d = MapData::upload(s, m, prm.wall_map_half); m.data = Vec::new(); d }).collect::<Result<_, _>>()?;
         let sums = prm.particle_shifting > 0.0 || prm.density_reset_interval_steps > 0 || prm.no_suction_below_kernel_sum > 0.0;
         let central = maps.iter_mut().map(|m| std::mem::take(&mut m.central)).filter(|c| !c.is_empty()).map(|c| s.clone_htod(&c)).collect::<Result<Vec<_>, _>>()?;
+        let fused = if prm.fused_rates_maps {
+            if maps.len() > MAX_FUSED_MAPS {
+                return Err(format!("wcsph.fused_rates_maps supports at most {MAX_FUSED_MAPS} wall-map bodies (got {})", maps.len()).into());
+            }
+            let n_maps = maps.len();
+            let mut descs_host = Vec::with_capacity(2 * n_maps);
+            for _pass in 0..2 {
+                for (k, map) in maps.iter().enumerate() {
+                    let r = &reach[k];
+                    descs_host.push(BodyMapDesc {
+                        map: data[k].device_ptr_u64(s),
+                        central: central.get(k).map_or(0u64, |c| c.device_ptr(s).0),
+                        reach_bits: r.bits.device_ptr(s).0,
+                        nx: map.dims[0], ny: map.dims[1], nz: map.dims[2],
+                        bnx: r.dims[0], bny: r.dims[1], bnz: r.dims[2],
+                        bshift: r.shift, group: map.group,
+                        mx: map.origin[0], my: map.origin[1], mz: map.origin[2],
+                        step: map.step, dp: map.spacing,
+                        r00: 1.0, r01: 0.0, r02: 0.0,
+                        r10: 0.0, r11: 1.0, r12: 0.0,
+                        r20: 0.0, r21: 0.0, r22: 1.0,
+                        ox: 0.0, oy: 0.0, oz: 0.0,
+                        wx: 0.0, wy: 0.0, wz: 0.0,
+                        alx: 0.0, aly: 0.0, alz: 0.0,
+                    });
+                }
+            }
+            let descs_dev = s.alloc_zeros((2 * n_maps * std::mem::size_of::<BodyMapDesc>()).max(1))?;
+            let (rates_name, nodens_name) = match (prm.precision, prm.viscosity_form) {
+                (Precision::F64, ViscosityForm::Morris) => ("ps_wall_map_rates_multi", "ps_wall_map_rates_multi_nodens"),
+                (Precision::F32, ViscosityForm::Morris) => ("ps_wall_map_rates_multi_f32", "ps_wall_map_rates_multi_f32_nodens"),
+                (Precision::F64, ViscosityForm::MonaghanCentral) => ("ps_wall_map_rates_central_multi", "ps_wall_map_rates_central_multi_nodens"),
+                (Precision::F32, ViscosityForm::MonaghanCentral) => ("ps_wall_map_rates_central_multi_f32", "ps_wall_map_rates_central_multi_f32_nodens"),
+            };
+            let shift_name = if prm.shift_single_precision { "ps_particle_shift_map_multi_f32" } else { "ps_particle_shift_map_multi" };
+            Some(FusedDeviceMaps {
+                descs_host,
+                descs_dev,
+                f_rates_multi: module.load_function(rates_name)?,
+                f_rates_multi_nodens: module.load_function(nodens_name)?,
+                f_shift_multi: module.load_function(shift_name)?,
+                f_finish_shift_guard: module.load_function("ps_finish_shift_and_guard_multi")?,
+            })
+        } else { None };
         Ok(Self { maps, data, sums: s.alloc_zeros(if sums { 4 * nf } else { 1 })?,
             surface_sums: s.alloc_zeros(if prm.density_reset_two_sided { 9 * nf } else { 1 })?,
             f_rates: kernel(match (prm.precision, prm.viscosity_form) {
@@ -1399,7 +1518,7 @@ impl DeviceMaps {
             f_project_shift: kernel("ps_wall_map_project_shift")?,
             guard: if prm.wall_map_guard {
                 Some(MapGuard { f: kernel("ps_wall_map_guard")?, totals: s.alloc_zeros(9 * groups)?, now: s.alloc_zeros(6 * groups)?, touched: s.alloc_zeros(nf)? })
-            } else { None }, reach, central })
+            } else { None }, fused, reach, central })
     }
 }
 
@@ -1605,6 +1724,7 @@ impl Solver {
             wax: s.alloc_zeros(nw)?, way: s.alloc_zeros(nw)?, waz: s.alloc_zeros(nw)?,
             f_ghost: module.load_function("ps_wall_ghost_velocity")?,
             f_rates: module.load_function(&rates_name("ps_wcsph_rates"))?,
+            f_rates_fast: module.load_function(match prm.precision { Precision::F64 => "ps_wcsph_rates_f64_fast", Precision::F32 => "ps_wcsph_rates_f32_fast" })?,
             f_rates_bodies: module.load_function(&rates_name("ps_wcsph_rates_bodies"))?,
             f_density_rate: module.load_function(&format!("ps_wcsph_density_rate{form}{f32}"))?,
             f_no_pen: module.load_function("ps_wall_no_penetration")?,
@@ -1829,6 +1949,7 @@ impl Solver {
             if let Some(pool) = self.pool.as_mut() { pool.save_step_start(gpu, &self.particles.x, &self.particles.y, &self.particles.z)?; }
         }
         self.timers.mark(&s, Stage::RateInputs)?;
+        self.upload_map_descs(gpu)?;
         self.launch_rates(gpu)?;
         self.launch_no_penetration(gpu)?;
         if self.no_pen.is_some() { self.timers.mark(&s, Stage::FluidRates)?; }
@@ -1866,19 +1987,35 @@ impl Solver {
             pool.exclude(gpu, self.steps_done + 1, u2_limit, &mut p.x, &mut p.y, &mut p.z, &mut self.vx, &mut self.vy, &mut self.vz, &mut self.removed)?;
         }
         self.timers.mark(&s, Stage::Integrate)?;
-        if self.prm.particle_shifting > 0.0 {
-            self.launch_shift(gpu)?;
-            self.launch_density_follows_shift(gpu)?;
-            let p = &mut self.particles;
-            // SAFETY: argument order/types match ps_apply_shift; shift buffers (ax/ay/az) hold n_fluid entries.
-            unsafe {
-                let mut b = s.launch_builder(&self.f_apply_shift);
-                b.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&self.ax).arg(&self.ay).arg(&self.az).arg(&n).arg(&self.period_z);
-                b.launch(cfg(n))?;
+        let fused_shift_guard = self.prm.fused_rates_maps
+            && self.wall_maps.as_ref().is_some_and(|m| m.fused.is_some())
+            && self.prm.density_follows_shift.is_none();
+        if fused_shift_guard {
+            if self.prm.particle_shifting > 0.0 {
+                self.launch_shift_multi(gpu)?;
+                self.timers.mark(&s, Stage::Shift)?;
             }
-            self.timers.mark(&s, Stage::Shift)?;
+            let do_shift = self.prm.particle_shifting > 0.0;
+            let do_guard = self.wall_maps.as_ref().is_some_and(|m| m.guard.is_some());
+            if do_shift || do_guard {
+                self.launch_finish_shift_and_guard(gpu, do_shift && self.prm.shift_wall_tangent_exact_normal, do_shift, do_guard)?;
+                self.timers.mark(&s, if do_guard { Stage::MapGuard } else { Stage::Shift })?;
+            }
+        } else {
+            if self.prm.particle_shifting > 0.0 {
+                self.launch_shift(gpu)?;
+                self.launch_density_follows_shift(gpu)?;
+                let p = &mut self.particles;
+                // SAFETY: argument order/types match ps_apply_shift; shift buffers (ax/ay/az) hold n_fluid entries.
+                unsafe {
+                    let mut b = s.launch_builder(&self.f_apply_shift);
+                    b.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&self.ax).arg(&self.ay).arg(&self.az).arg(&n).arg(&self.period_z);
+                    b.launch(cfg(n))?;
+                }
+                self.timers.mark(&s, Stage::Shift)?;
+            }
+            self.launch_map_guard(gpu)?;
         }
-        self.launch_map_guard(gpu)?;
         let p = &mut self.particles;
         if collect {
             let c = self.collector.as_mut().expect("collector");
@@ -1979,7 +2116,61 @@ impl Solver {
         }
     }
 
+    /// Whether the specialized Pass-1 fluid-only rates kernel (`ps_wcsph_rates_*_fast`) applies (M1-115).
+    fn use_fast_fluid_rates(&self) -> bool {
+        self.prm.fused_rates_maps
+            && self.prm.density_rate_from_new_velocity
+            && self.prm.exact_wall_map
+            && self.n_wall() == 0
+            && !self.prm.tension_control
+            && self.prm.scheme_profile.is_none()
+    }
+
+    /// Update and upload per-body map descriptors (start-of-step pose in `[0..n_maps)`, end-of-step pose in `[n_maps..2*n_maps)`)
+    /// once per step for `wcsph.fused_rates_maps` (M1-115). No-op when the option is off.
+    fn upload_map_descs(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        let Some(mut m) = self.wall_maps.take() else { return Ok(()) };
+        let res = (|| -> Result<(), DynErr> {
+            let Some(fused) = m.fused.as_mut() else { return Ok(()) };
+            let n_maps = m.maps.len();
+            if n_maps == 0 { return Ok(()); }
+            let t_end = (self.steps_done + 1) as f64 * self.d.dt_s;
+            for (k, map) in m.maps.iter().enumerate() {
+                let (r, o, w) = self.map_pose(map.group);
+                let al = map.group.checked_sub(1).map_or([0.0; 3], |idx| self.bodies[idx as usize].angular_acceleration(self.time_s));
+                let d0 = &mut fused.descs_host[k];
+                d0.r00 = r[0][0]; d0.r01 = r[0][1]; d0.r02 = r[0][2];
+                d0.r10 = r[1][0]; d0.r11 = r[1][1]; d0.r12 = r[1][2];
+                d0.r20 = r[2][0]; d0.r21 = r[2][1]; d0.r22 = r[2][2];
+                d0.ox = o[0]; d0.oy = o[1]; d0.oz = o[2];
+                d0.wx = w[0]; d0.wy = w[1]; d0.wz = w[2];
+                d0.alx = al[0]; d0.aly = al[1]; d0.alz = al[2];
+
+                let (re, oe, we) = self.map_pose_at(map.group, t_end);
+                let d1 = &mut fused.descs_host[n_maps + k];
+                d1.r00 = re[0][0]; d1.r01 = re[0][1]; d1.r02 = re[0][2];
+                d1.r10 = re[1][0]; d1.r11 = re[1][1]; d1.r12 = re[1][2];
+                d1.r20 = re[2][0]; d1.r21 = re[2][1]; d1.r22 = re[2][2];
+                d1.ox = oe[0]; d1.oy = oe[1]; d1.oz = oe[2];
+                d1.wx = we[0]; d1.wy = we[1]; d1.wz = we[2];
+                d1.alx = 0.0; d1.aly = 0.0; d1.alz = 0.0;
+            }
+            // SAFETY: BodyMapDesc is #[repr(C)] with 240 bytes and no padding; slice covers the full initialized Vec.
+            let bytes = unsafe {
+                std::slice::from_raw_parts(
+                    fused.descs_host.as_ptr() as *const u8,
+                    fused.descs_host.len() * std::mem::size_of::<BodyMapDesc>(),
+                )
+            };
+            gpu.stream.memcpy_htod(bytes, &mut fused.descs_dev)?;
+            Ok(())
+        })();
+        self.wall_maps = Some(m);
+        res
+    }
+
     /// What the walls without wall particles add to the rates just computed (`ps_wall_map_rates`, M1-080): one launch per body; none without the option.
+    /// With `wcsph.fused_rates_maps`, runs one multi-body launch (`ps_wall_map_rates_multi*`) over `0..n_maps`.
     fn launch_map_rates(&mut self, gpu: &Gpu, pass: RatesPass) -> Result<(), DynErr> {
         let Some(m) = &self.wall_maps else { return Ok(()) };
         let (n, p, prm) = (self.n_fluid, &self.particles, &self.prm);
@@ -1987,6 +2178,34 @@ impl Solver {
         let (limiter, wall_inward_damping, corner_exact_normal, clamp, pfloor_on, vdens) = (flag(prm.riemann_dissipation_limiter), flag(prm.wall_map_inward_damping), flag(prm.wall_map_corner_exact_normal), flag(prm.wall_pressure_non_negative), flag(prm.tensile_pressure_floor_pa.is_some()), flag(prm.wall_density_prescribed_velocity));
         let pfloor = prm.tensile_pressure_floor_pa.unwrap_or(0.0);
         let (density_only, loads, by_body) = (flag(pass == RatesPass::DensityRate), flag(self.record_loads), flag(pass == RatesPass::ByBody));
+        if let Some(fused) = &m.fused {
+            let n_maps = m.maps.len() as u32;
+            let [gx, gy, gz] = self.gravity;
+            let f = if pass != RatesPass::DensityRate && prm.density_rate_from_new_velocity {
+                &fused.f_rates_multi_nodens
+            } else {
+                &fused.f_rates_multi
+            };
+            // SAFETY: argument order/types match ps_wall_map_rates_multi*; descs_dev holds 2*n_maps BodyMapDesc structs
+            // with start-of-step poses in [0..n_maps); fluid buffers hold >= n_fluid entries.
+            unsafe {
+                let mut b = gpu.stream.launch_builder(f);
+                b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho).arg(&self.removed).arg(&n)
+                    .arg(&fused.descs_dev).arg(&n_maps)
+                    .arg(&gx).arg(&gy).arg(&gz).arg(&self.d.support_m).arg(&self.d.particle_mass_kg).arg(&self.rho0).arg(&self.d.c0_m_s).arg(&prm.viscosity_pa_s)
+                    .arg(&limiter).arg(&wall_inward_damping).arg(&corner_exact_normal).arg(&clamp).arg(&pfloor_on).arg(&pfloor).arg(&vdens)
+                    .arg(&self.ksum).arg(&prm.no_suction_below_kernel_sum).arg(&density_only).arg(&loads).arg(&by_body)
+                    .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
+                let (cap, null) = (self.body_split.as_ref().map_or(0, |x| x.cap as u32), 0u64);
+                match self.body_split.as_mut() {
+                    Some(x) => { b.arg(&mut x.owner).arg(&cap).arg(&mut x.count).arg(&mut x.key).arg(&mut x.load); }
+                    None => { b.arg(&null).arg(&cap).arg(&null).arg(&null).arg(&null); }
+                }
+                b.launch(cfg(n))?;
+            }
+            self.timers.mark(&gpu.stream, Stage::MapRates)?;
+            return Ok(());
+        }
         for (k, (map, data)) in m.maps.iter().zip(&m.data).enumerate() {
             let (r, o, w) = self.map_pose(map.group);
             // M1-087: the weight of the liquid beside the wall, p_w = p_i + rho (g - a_w).(y - x).
@@ -2402,6 +2621,28 @@ impl Solver {
         let wall_dnormal: i32 = self.prm.wall_dissipation_normal_only.into();
         let floor_below = self.prm.no_suction_below_kernel_sum;
         if loads != 0 && self.prm.tension_control && pass != RatesPass::DensityRate { s.memset_zeros(&mut self.tension)?; }
+        if pass != RatesPass::DensityRate && self.use_fast_fluid_rates() {
+            // Specialized Pass-1 fluid-only rates (M1-115): skips dead Pass-1 drho and wall_load writes in the kernel.
+            // On load steps, zero wall_load (and body_owner for ByBody) before ps_wall_map_rates_multi adds into them.
+            if loads != 0 {
+                s.memset_zeros(&mut self.wall_load)?;
+                if pass == RatesPass::ByBody {
+                    if let Some(x) = self.body_split.as_mut() { s.memset_zeros(&mut x.owner)?; }
+                }
+            }
+            let p = &self.particles;
+            // SAFETY: argument order/types match PS_RATES_FAST_PARAMS in kernels/wcsph.cu; n_wall == 0.
+            unsafe {
+                let mut b = s.launch_builder(&self.f_rates_fast);
+                b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho)
+                    .arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb)
+                    .arg(&h).arg(&alpha).arg(&m).arg(&rho0).arg(&c0).arg(&mu).arg(&gx).arg(&gy).arg(&gz).arg(&limiter).arg(&visc_form)
+                    .arg(&self.period_z).arg(&pfloor_on).arg(&pfloor).arg(&self.ksum).arg(&floor_below)
+                    .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
+                b.launch(cfg(n))?;
+            }
+            return Ok(());
+        }
         let p = &self.particles;
         // SAFETY: argument order/types match kernels/wcsph.cu; ksum holds n_fluid entries if floor_below > 0 and is not read otherwise; fluid buffers hold >= n_fluid entries,
         // positions and neighbour lists hold >= count (fluid + wall) entries.
@@ -2443,6 +2684,7 @@ impl Solver {
         self.launch_tension_switch(gpu)?;
         if self.prm.wall_pressure == WallPressure::Adami && self.n_wall() > 0 { self.launch_wall_pressure(gpu)?; }
         self.launch_mirror_point(gpu)?;
+        self.upload_map_descs(gpu)?;
         self.launch_rates(gpu)?;
         let s = &gpu.stream;
         let (a, b, c) = (s.clone_dtoh(&self.ax)?, s.clone_dtoh(&self.ay)?, s.clone_dtoh(&self.az)?);
@@ -2454,6 +2696,71 @@ impl Solver {
         let mut v = gpu.stream.clone_dtoh(&self.drho)?;
         v.truncate(self.n_fluid as usize);
         Ok(v)
+    }
+
+    /// Fused map_sums (!use_lat) + particle_shift_map[_f32] in one launch (`ps_particle_shift_map_multi*`, M1-115).
+    fn launch_shift_multi(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        let m = self.wall_maps.as_ref().expect("wall maps");
+        let fused = m.fused.as_ref().expect("fused maps");
+        let n_maps = m.maps.len() as u32;
+        let s = &gpu.stream;
+        let n = self.n_fluid;
+        let (h, mass, vw) = (self.d.h_m, self.d.particle_mass_kg, self.d.wall_volume_m3);
+        let alpha = wendland_alpha(h);
+        let dp = vw.cbrt();
+        let w_dp = wendland(dp, h);
+        let max_shift = SHIFT_MAX_FRACTION * dp;
+        let wall_mode: i32 = if self.prm.no_shift_at_walls { 1 } else if self.prm.shift_tangent_at_walls { 2 } else if self.prm.shift_wall_tangent_symmetric { 3 } else { 0 };
+        let max_nb = self.search.max_neighbours;
+        let pooled: i32 = self.search.pool_entries().is_some().into();
+        let p = &self.particles;
+        // SAFETY: argument order/types match ps_particle_shift_map_multi*; descs_dev holds start-of-step poses in [0..n_maps).
+        unsafe {
+            let mut b = s.launch_builder(&fused.f_shift_multi);
+            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho).arg(&n)
+                .arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb).arg(&h).arg(&alpha).arg(&mass).arg(&vw).arg(&self.period_z)
+                .arg(&self.prm.particle_shifting).arg(&self.d.dt_s).arg(&w_dp).arg(&SHIFT_SURFACE_LO).arg(&SHIFT_SURFACE_HI).arg(&max_shift).arg(&wall_mode)
+                .arg(&self.removed).arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az)
+                .arg(&fused.descs_dev).arg(&n_maps);
+            b.launch(cfg(n))?;
+        }
+        Ok(())
+    }
+
+    /// Fused shift_projection + apply_shift + map_guard in one launch (`ps_finish_shift_and_guard_multi`, M1-115).
+    fn launch_finish_shift_and_guard(&mut self, gpu: &Gpu, do_project_shift: bool, do_apply_shift: bool, do_guard: bool) -> Result<(), DynErr> {
+        let Some(mut wm) = self.wall_maps.take() else { return Ok(()) };
+        let res = (|| -> Result<(), DynErr> {
+            let fused = wm.fused.as_ref().expect("fused maps");
+            let n_maps = wm.maps.len() as u32;
+            let (n, dt) = (self.n_fluid, self.d.dt_s);
+            let dp = self.d.wall_volume_m3.cbrt();
+            let reach_dp = 2.0 * self.d.h_m / dp;
+            let (proj_flag, apply_flag, guard_flag): (i32, i32, i32) = (do_project_shift.into(), do_apply_shift.into(), do_guard.into());
+            if do_guard {
+                if let Some(g) = wm.guard.as_mut() { gpu.stream.memset_zeros(&mut g.now)?; }
+            }
+            let p = &mut self.particles;
+            let null = 0u64;
+            // SAFETY: argument order/types match ps_finish_shift_and_guard_multi; descs_dev holds start poses in [0..n_maps)
+            // and end poses in [n_maps..2*n_maps); guard buffers are accessed only when guard_flag != 0.
+            unsafe {
+                let mut b = gpu.stream.launch_builder(&fused.f_finish_shift_guard);
+                b.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz)
+                    .arg(&self.ax).arg(&self.ay).arg(&self.az).arg(&self.removed).arg(&n)
+                    .arg(&fused.descs_dev).arg(&n_maps)
+                    .arg(&proj_flag).arg(&apply_flag).arg(&guard_flag)
+                    .arg(&reach_dp).arg(&self.period_z).arg(&self.d.particle_mass_kg).arg(&dt);
+                match wm.guard.as_mut() {
+                    Some(g) => { b.arg(&mut g.totals).arg(&mut g.now).arg(&mut g.touched); }
+                    None => { b.arg(&null).arg(&null).arg(&null); }
+                }
+                b.launch(cfg(n))?;
+            }
+            Ok(())
+        })();
+        self.wall_maps = Some(wm);
+        res
     }
 
     /// Particle shift of every fluid particle from the current positions, velocities and the last neighbour
@@ -2611,6 +2918,7 @@ impl Solver {
     /// neighbour lists, runs `ps_particle_shift` and reads back. Does not move particles or advance time.
     pub fn shift_preview(&mut self, gpu: &Gpu) -> Result<Vec<[f64; 3]>, DynErr> {
         self.search.update(gpu, &self.particles)?;
+        self.upload_map_descs(gpu)?;
         self.launch_shift(gpu)?;
         let s = &gpu.stream;
         let (a, b, c) = (s.clone_dtoh(&self.ax)?, s.clone_dtoh(&self.ay)?, s.clone_dtoh(&self.az)?);
