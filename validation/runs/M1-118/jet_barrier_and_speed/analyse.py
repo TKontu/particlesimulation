@@ -12,11 +12,13 @@ import hashlib
 import importlib.util
 import json
 import math
+import os
 import pathlib
 import struct
 import subprocess
 import sys
 import tempfile
+import time
 from typing import Any
 
 import numpy as np
@@ -301,13 +303,32 @@ def prepare_stage2b(out: pathlib.Path, candidate: str) -> None:
 
 def run_scene_cmd(prog: pathlib.Path, case_json: pathlib.Path, run_dir: pathlib.Path, save_every: float | None, resume: pathlib.Path | None) -> None:
     run_dir.mkdir(parents=True, exist_ok=True)
+    states_dir = run_dir / "states"
+    states_dir.mkdir(exist_ok=True)
     cmd = [str(prog), "run", str(case_json), "--out", str(run_dir / "record.json")]
     if save_every is not None:
-        (run_dir / "states").mkdir(parents=True, exist_ok=True)
-        cmd += ["--save-dir", str(run_dir / "states"), "--save-every", str(save_every)]
+        cmd += ["--save-every", str(save_every)]
     if resume is not None:
         cmd += ["--resume", str(resume), "--allow-other-revision"]
-    subprocess.run(cmd, check=True)
+    proc = subprocess.Popen(cmd)
+    while proc.poll() is None:
+        for p in run_dir.glob("record.state_*.bin"):
+            dst = states_dir / p.name
+            if not dst.exists():
+                try:
+                    os.link(p, dst)
+                except OSError:
+                    pass
+        time.sleep(0.1)
+    for p in run_dir.glob("record.state_*.bin"):
+        dst = states_dir / p.name
+        if not dst.exists():
+            try:
+                os.link(p, dst)
+            except OSError:
+                pass
+    if proc.returncode != 0:
+        raise subprocess.CalledProcessError(proc.returncode, cmd)
 
 
 def shuffle_rest_edges_state(out: pathlib.Path, candidate: str, seed: int) -> pathlib.Path:
@@ -321,20 +342,29 @@ def shuffle_rest_edges_state(out: pathlib.Path, candidate: str, seed: int) -> pa
     return dst
 
 
+def _load_record(run_dir: pathlib.Path) -> dict[str, Any] | None:
+    p = run_dir / "record.json"
+    if not p.is_file():
+        return None
+    return json.loads(p.read_text())
+
+
 def evaluate_jet(s: dict[str, Any], run_dir: pathlib.Path) -> dict[str, Any]:
-    if not (run_dir / "record.json").is_file():
+    rec = _load_record(run_dir)
+    if rec is None:
         return {"status": "missing", "passed": False}
-    leg = small_run.read_leg(s, "jet_032", run_dir)
-    if leg["status"] != "done":
-        return {"status": leg["status"], "why": leg.get("why", ""), "passed": False}
-    rec = leg["record"]
     db = rec["dam_break"]
-    m_judge = judges.jet(run_dir, s["cases"]["jet_032"], rec)
+    m_judge = judges.jet(run_dir / "record.json", s["cases"]["jet_032"])
     jc = load_jet_cause()
-    st_res = jc.analyse_jet_run(run_dir, "jet")
-    clamped_mean = float(st_res["clamped_mean"])
-    signed_mean = float(st_res["signed_mean"])
-    std_t = float(st_res["std_t_signed"])
+    probes_csv = run_dir / "record_probes.csv"
+    wall_probes = [f"w{k}" for k in range(-40, 40)]
+    t, p_mat = jc.load_probes_csv(probes_csv, wall_probes)
+    w = (t >= 0.15) & (t <= 0.30)
+    f_signed = (p_mat[w].sum(axis=1) * 0.01) / 781.648
+    f_clamped = (np.maximum(p_mat[w], 0.0).sum(axis=1) * 0.01) / 781.648
+    clamped_mean = float(np.mean(f_clamped))
+    signed_mean = float(np.mean(f_signed))
+    std_t = float(np.std(f_signed))
     judge_f = m_judge.get("force_over_momentum_flux")
     clumps = float(m_judge.get("clumps_pct", 100.0))
     behind = int(m_judge.get("most_behind_plate_at_a_saved_time", 999))
@@ -388,14 +418,11 @@ def _torque_series_stats(rec: dict[str, Any]) -> dict[str, Any]:
 
 
 def evaluate_splash(s: dict[str, Any], run_dir: pathlib.Path) -> dict[str, Any]:
-    if not (run_dir / "record.json").is_file():
+    rec = _load_record(run_dir)
+    if rec is None:
         return {"status": "missing", "passed": False}
-    leg = small_run.read_leg(s, "splash_4mm", run_dir)
-    if leg["status"] != "done":
-        return {"status": leg["status"], "why": leg.get("why", ""), "passed": False}
-    rec = leg["record"]
     sc = rec["scene"]
-    m = small_run.figures(s, "splash_4mm", run_dir, leg)
+    m = small_run.figures(s, "splash_4mm", run_dir, {"record": rec})
     torque_delta_pct = 100.0 * (m["torque_nm"] - BASE_SPLASH_TORQUE) / BASE_SPLASH_TORQUE
     checks = {
         "sump_scatter_pa": m["sump_scatter_pa"] < 100.0,
@@ -412,17 +439,9 @@ def evaluate_splash(s: dict[str, Any], run_dir: pathlib.Path) -> dict[str, Any]:
     canonical_pass = 0
     for chk_name, spec_chk in case_checks.items():
         val = m.get(chk_name)
-        ok = False
-        if isinstance(spec_chk, dict):
-            if "exact" in spec_chk:
-                ok = val == spec_chk["exact"]
-            elif "max" in spec_chk:
-                ok = val is not None and val <= spec_chk["max"]
-            elif "min" in spec_chk and "max" in spec_chk:
-                ok = val is not None and spec_chk["min"] <= val <= spec_chk["max"]
-            elif "band" in spec_chk:
-                ok = val is not None and spec_chk["band"][0] <= val <= spec_chk["band"][1]
-        if ok:
+        lim = spec_chk.get("limit") if isinstance(spec_chk, dict) else None
+        w = small_run.word(lim, val, None, None) if lim is not None else ""
+        if w.startswith("passes"):
             canonical_pass += 1
     guard = sc.get("wall_map_guard", {})
     return {
@@ -440,14 +459,11 @@ def evaluate_splash(s: dict[str, Any], run_dir: pathlib.Path) -> dict[str, Any]:
 
 
 def evaluate_ring(s: dict[str, Any], run_dir: pathlib.Path) -> dict[str, Any]:
-    if not (run_dir / "record.json").is_file():
+    rec = _load_record(run_dir)
+    if rec is None:
         return {"status": "missing", "passed": False}
-    leg = small_run.read_leg(s, "ring_2mm", run_dir)
-    if leg["status"] != "done":
-        return {"status": leg["status"], "why": leg.get("why", ""), "passed": False}
-    rec = leg["record"]
     c = rec["couette"]
-    m = small_run.figures(s, "ring_2mm", run_dir, leg)
+    m = small_run.figures(s, "ring_2mm", run_dir, {"record": rec})
     rho_range = c.get("final_density_range_kg_m3", [None, None])
     rho_max = float(rho_range[1]) if rho_range and rho_range[1] is not None else None
     guard_uses = int(c.get("wall_map_guard", {}).get("uses", 0))
@@ -469,12 +485,10 @@ def evaluate_ring(s: dict[str, Any], run_dir: pathlib.Path) -> dict[str, Any]:
 
 
 def evaluate_fall(s: dict[str, Any], run_dir: pathlib.Path) -> dict[str, Any]:
-    if not (run_dir / "record.json").is_file():
+    rec = _load_record(run_dir)
+    if rec is None:
         return {"status": "missing", "passed": False}
-    leg = small_run.read_leg(s, "fall_4mm", run_dir)
-    if leg["status"] != "done":
-        return {"status": leg["status"], "why": leg.get("why", ""), "passed": False}
-    m = small_run.figures(s, "fall_4mm", run_dir, leg)
+    m = small_run.figures(s, "fall_4mm", run_dir, {"record": rec})
     checks = {
         "folded_excess_points": m["folded_excess_points"] < 3.0,
         "clumps_zero": m["clumps_pct"] == 0.0,
@@ -545,13 +559,11 @@ def evaluate_tank_order(run_dir: pathlib.Path) -> dict[str, Any]:
 
 
 def evaluate_rest_edges_order(s: dict[str, Any], run_dir: pathlib.Path) -> dict[str, Any]:
-    if not (run_dir / "record.json").is_file():
+    rec = _load_record(run_dir)
+    if rec is None:
         return {"status": "missing", "passed": False}
-    leg = small_run.read_leg(s, "rest_edges_4mm", run_dir)
-    if leg["status"] != "done":
-        return {"status": leg["status"], "why": leg.get("why", ""), "passed": False}
-    m = small_run.figures(s, "rest_edges_4mm", run_dir, leg)
-    guard = int(leg["record"]["scene"].get("wall_map_guard", {}).get("uses", 0))
+    m = small_run.figures(s, "rest_edges_4mm", run_dir, {"record": rec})
+    guard = int(rec["scene"].get("wall_map_guard", {}).get("uses", 0))
     passed = m["sump_scatter_pa"] < 100.0 and guard == 0 and bool(m["program_checks"])
     return {
         "status": "done",
@@ -602,33 +614,41 @@ def evaluate_stage2a(s: dict[str, Any], out: pathlib.Path, cand_id: str, jet_std
 
 
 def _parse_part2b_run(run_dir: pathlib.Path, state_elapsed_s: float) -> dict[str, Any]:
-    rec_path = run_dir / "record.json"
-    if not rec_path.is_file():
+    rec = _load_record(run_dir)
+    if rec is None:
         return {"status": "missing"}
-    rec = json.loads(rec_path.read_text())
     sc = rec["scene"]
+    perf = sc["performance"]
+    spec = small_run.load_set()["cases"]["mixed_2mm"]
     spd = judges.speed(rec, state_elapsed_s)
-    spec = small_run.load_set()
-    leg = small_run.read_leg(spec, "mixed_2mm", run_dir)
-    figs = small_run.figures(spec, "mixed_2mm", run_dir, leg)
+    figs = judges.mixed(rec, spec)
+    prog_ok = sc.get("acceptance", {}).get("pass") is True
 
-    st = sc["step_times"]
-    steps = int(st["steps"])
+    steps = int(spd["steps"])
     dt_s = float(sc["dt_s"])
     sim_dt_s = steps * dt_s
     loop_s = float(spd["loop_s"])
-    wall_s = float(spd["wall_time_s"])
+    wall_s = float(perf["wall_time_s"])
     psps = float(spd["psps"])
     gpu_h_per_s = (loop_s / 3600.0) / sim_dt_s
     gross_gpu_h_per_s = (wall_s / 3600.0) / sim_dt_s
-    vram_mib = float(sc["performance"]["peak_device_memory_mib"])
+    vram_mib = float(spd["peak_memory_mib"])
 
+    raw_stages = perf.get("stages") or {}
     stages_s: dict[str, float] = {}
     stages_ms: dict[str, float] = {}
     for k in KEY_STAGES:
-        v = float(st["stages_s"].get(k, 0.0))
-        stages_s[k] = round(v, 6)
-        stages_ms[k] = round(1000.0 * v / steps, 6)
+        st = raw_stages.get(k) or {}
+        if "total_s_estimate" in st:
+            stages_s[k] = round(float(st["total_s_estimate"]), 6)
+            stages_ms[k] = round(float(st["mean_ms_per_step"]), 6)
+        elif "total_s" in st:
+            v = float(st["total_s"])
+            stages_s[k] = round(v, 6)
+            stages_ms[k] = round(1000.0 * v / steps, 6) if steps > 0 else 0.0
+        else:
+            stages_s[k] = 0.0
+            stages_ms[k] = 0.0
 
     tel = {}
     tel_path = run_dir / "telemetry.json"
@@ -642,7 +662,7 @@ def _parse_part2b_run(run_dir: pathlib.Path, state_elapsed_s: float) -> dict[str
         "sim_dt_s": round(sim_dt_s, 9),
         "loop_s": round(loop_s, 6),
         "wall_time_s": round(wall_s, 6),
-        "gpu_stage_sum_s": round(float(st["gpu_stage_sum_s"]), 6),
+        "gpu_stage_sum_s": round(float(perf.get("gpu_stage_sum_s_estimate", 0.0)), 6),
         "psps": round(psps, 2),
         "m_psps": round(psps / 1e6, 4),
         "gpu_h_per_s": round(gpu_h_per_s, 5),
@@ -651,7 +671,7 @@ def _parse_part2b_run(run_dir: pathlib.Path, state_elapsed_s: float) -> dict[str
         "torque_nm": round(float(figs["torque_nm"]), 6),
         "runaways": int(figs["runaways"]),
         "ledger_closes": bool(figs["ledger_closes"]),
-        "program_checks": bool(figs["program_checks"]),
+        "program_checks": prog_ok,
         "stages_s": stages_s,
         "stages_ms_per_step": stages_ms,
         "telemetry": tel,
@@ -771,46 +791,30 @@ def collect_raw_manifest(out: pathlib.Path) -> dict[str, dict[str, Any]]:
     return manifest
 
 
-def _load_psstate_positions_speed(path: pathlib.Path) -> tuple[np.ndarray, np.ndarray]:
-    b = path.read_bytes()
-    hlen = struct.unpack("<Q", b[12:20])[0]
-    hdr = json.loads(b[20 : 20 + hlen])
-    off = 20 + hlen
-    # PSSTATE v2: host arrays, then device arrays (x, y, z, vx, vy, vz, rho, ...)
-    # Read array table from header
-    arrs: dict[str, np.ndarray] = {}
-    for entry in hdr.get("host_arrays", []):
-        nbytes = int(entry["bytes"])
-        off += nbytes
-    for entry in hdr.get("arrays", []):
-        name = entry["name"]
-        dtype = {"f64": np.float64, "f32": np.float32, "u32": np.uint32, "u64": np.uint64}.get(entry["dtype"], np.float64)
-        count = int(entry["len"])
-        nbytes = count * np.dtype(dtype).itemsize
-        if name in ("x", "y", "z", "vx", "vy", "vz", "removed"):
-            arrs[name] = np.frombuffer(b[off : off + nbytes], dtype=dtype).copy()
-        off += nbytes
-    nf = int(hdr.get("n_fluid", len(arrs.get("x", []))))
-    x = arrs["x"][:nf]
-    y = arrs["y"][:nf]
-    z = arrs["z"][:nf]
-    vx = arrs["vx"][:nf]
-    vy = arrs["vy"][:nf]
-    vz = arrs["vz"][:nf]
-    mask = np.ones(nf, dtype=bool)
-    if "removed" in arrs:
-        mask &= arrs["removed"][:nf] == 0
-    pos = np.column_stack([x[mask], y[mask], z[mask]])
-    spd = np.sqrt(vx[mask] ** 2 + vy[mask] ** 2 + vz[mask] ** 2)
-    return pos, spd
-
-
 def _find_last_state(run_dir: pathlib.Path) -> pathlib.Path | None:
-    for pat in ("states/*.bin", "*.bin"):
+    for pat in ("watch/state_*.bin", "record_states/*.bin", "states/*.bin", "record.state_*.bin", "*.bin", "frames/*.csv", "states/*.csv", "*.csv"):
         found = sorted(run_dir.glob(pat))
         if found:
             return found[-1]
     return None
+
+
+def _load_positions_speed(path: pathlib.Path) -> tuple[np.ndarray, np.ndarray]:
+    if path.suffix == ".csv":
+        data = np.loadtxt(path, delimiter=",", skiprows=1)
+        if data.ndim == 1:
+            data = data[None, :]
+        pos = data[:, 0:3]
+        spd = np.sqrt(data[:, 3] ** 2 + data[:, 4] ** 2 + data[:, 5] ** 2)
+        return pos, spd
+    raw = path.read_bytes()
+    if raw[:8] == b"PSSTATE\0":
+        _, arr = judges.read_saved(path)
+    else:
+        arr = np.frombuffer(raw[16:], "<f4").reshape(-1, 7).astype(np.float64)
+    pos = arr[:, 0:3]
+    spd = np.sqrt(arr[:, 3] ** 2 + arr[:, 4] ** 2 + arr[:, 5] ** 2)
+    return pos, spd
 
 
 def render_slices(out: pathlib.Path, result: dict[str, Any], png_path: pathlib.Path) -> None:
@@ -831,7 +835,7 @@ def render_slices(out: pathlib.Path, result: dict[str, Any], png_path: pathlib.P
     j_rec = s1_dir / "jet_032/record.json"
     j_st = _find_last_state(s1_dir / "jet_032")
     if j_st is not None:
-        pos, spd = _load_psstate_positions_speed(j_st)
+        pos, spd = _load_positions_speed(j_st)
         zm = float(np.median(pos[:, 2]))
         sel = np.abs(pos[:, 2] - zm) < 0.015
         sc = ax.scatter(pos[sel, 0] * 1e3, pos[sel, 1] * 1e3, c=spd[sel], s=4, cmap="viridis", vmin=0, vmax=2.5)
@@ -847,7 +851,7 @@ def render_slices(out: pathlib.Path, result: dict[str, Any], png_path: pathlib.P
     ax = axes[0, 1]
     sp_st = _find_last_state(s1_dir / "splash_4mm")
     if sp_st is not None:
-        pos, spd = _load_psstate_positions_speed(sp_st)
+        pos, spd = _load_positions_speed(sp_st)
         zm = float(np.median(pos[:, 2]))
         sel = np.abs(pos[:, 2] - zm) < 0.008
         sc = ax.scatter(pos[sel, 0] * 1e3, pos[sel, 1] * 1e3, c=spd[sel], s=4, cmap="plasma", vmin=0, vmax=1.5)
@@ -864,7 +868,7 @@ def render_slices(out: pathlib.Path, result: dict[str, Any], png_path: pathlib.P
     tk_st = _find_last_state(s2a_dir / "tank_order_0") if s2a_dir.is_dir() else None
     fl_st = _find_last_state(s1_dir / "fall_4mm")
     if tk_st is not None:
-        pos, spd = _load_psstate_positions_speed(tk_st)
+        pos, spd = _load_positions_speed(tk_st)
         ym = float(np.median(pos[:, 1]))
         sel = np.abs(pos[:, 1] - ym) < 0.006
         sc = ax.scatter(pos[sel, 0] * 1e3, pos[sel, 2] * 1e3, c=spd[sel] * 1e3, s=4, cmap="cividis", vmin=0, vmax=10.0)
@@ -874,7 +878,7 @@ def render_slices(out: pathlib.Path, result: dict[str, Any], png_path: pathlib.P
         ax.set_ylabel("z [mm]")
         ax.set_aspect("equal", adjustable="box")
     elif fl_st is not None:
-        pos, spd = _load_psstate_positions_speed(fl_st)
+        pos, spd = _load_positions_speed(fl_st)
         zm = float(np.median(pos[:, 2]))
         sel = np.abs(pos[:, 2] - zm) < 0.008
         sc = ax.scatter(pos[sel, 0] * 1e3, pos[sel, 1] * 1e3, c=spd[sel], s=4, cmap="viridis")
@@ -890,7 +894,7 @@ def render_slices(out: pathlib.Path, result: dict[str, Any], png_path: pathlib.P
     ax = axes[1, 0]
     mx_st = _find_last_state(out / "stage2b/B2")
     if mx_st is not None:
-        pos, spd = _load_psstate_positions_speed(mx_st)
+        pos, spd = _load_positions_speed(mx_st)
         zm = float(np.median(pos[:, 2]))
         sel = np.abs(pos[:, 2] - zm) < 0.004
         sc = ax.scatter(pos[sel, 0] * 1e3, pos[sel, 1] * 1e3, c=spd[sel], s=2, cmap="turbo", vmin=0, vmax=2.0)

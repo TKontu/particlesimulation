@@ -44,9 +44,9 @@ run_stage1_candidate() {
 
   if [ ! -f "$cdir/jet_032/record.json" ]; then
     echo "==> [Stage 1 / $cand] jet_032..."
-    mkdir -p "$cdir/jet_032/states"
+    mkdir -p "$cdir/jet_032"
     "$prog" run "$OUT/cases/${cand}_jet_032.json" --out "$cdir/jet_032/record.json" \
-      --save-dir "$cdir/jet_032/states" --save-every 0.05
+      --frames "$cdir/jet_032/frames"
   fi
 
   if [ ! -f "$cdir/splash_4mm/record.json" ]; then
@@ -62,9 +62,9 @@ run_stage1_candidate() {
 
   if [ ! -f "$cdir/fall_4mm/record.json" ]; then
     echo "==> [Stage 1 / $cand] fall_4mm..."
-    mkdir -p "$cdir/fall_4mm/states"
+    mkdir -p "$cdir/fall_4mm"
     "$prog" run "$OUT/cases/${cand}_fall_4mm.json" --out "$cdir/fall_4mm/record.json" \
-      --save-dir "$cdir/fall_4mm/states" --save-every 0.1
+      --frames "$cdir/fall_4mm/frames"
   fi
 }
 
@@ -113,9 +113,9 @@ run_gpu_stage2a() {
 
   if [ ! -f "$d/jet_032_listless/record.json" ]; then
     echo "==> [Stage 2a / $cand] jet_032 (listless_float4=true)..."
-    mkdir -p "$d/jet_032_listless/states"
+    mkdir -p "$d/jet_032_listless"
     "$prog" run "$OUT/cases/s2a_${cand}_jet_032_listless.json" --out "$d/jet_032_listless/record.json" \
-      --save-dir "$d/jet_032_listless/states" --save-every 0.05
+      --frames "$d/jet_032_listless/frames"
   fi
 
   if [ ! -f "$d/splash_4mm_instant/record.json" ]; then
@@ -176,7 +176,6 @@ PY
       --resume "$state_bin" \
       --allow-other-revision \
       --end-time 3.0136 \
-      --save-dir "$rdir/states" \
       --save-every 1
     after="$(query_smi)"
     echo "==> [Stage 2b / $name] done (after: $after)"
