@@ -58,7 +58,7 @@ build() {
     return 0
   fi
   local ptx
-  ptx=$(ls -t "$TREE"/target/release/build/particlesimulation-*/out/wcsph.ptx 2>/dev/null | head -n 1)
+  ptx=$(find "$TREE/target/release/build" -name wcsph.ptx -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -n 1 | cut -d' ' -f2-)
   [ -n "$ptx" ] || { say "FAULT: wcsph.ptx not found under $TREE/target/release/build"; exit $FAULT; }
   step "$OUT/build/ptxas.log" ptxas -v --gpu-name=sm_86 "$ptx" -o "$OUT/build/wcsph.cubin"
   rm -f "$OUT/build/wcsph.cubin"
