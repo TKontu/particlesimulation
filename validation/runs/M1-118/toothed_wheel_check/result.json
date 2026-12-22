@@ -1,0 +1,3072 @@
+{
+  "assignment": "R26/A95",
+  "decision": "0033-section-7",
+  "item": "M1-118-toothed-wheel-check",
+  "limits": {
+    "min_baseline_oil_carried": 0.005,
+    "min_steady_states": 11,
+    "oil_carried_delta_pct": 10.0,
+    "runaways_pct": 0.1,
+    "torque_delta_pct": 5.0
+  },
+  "liu_2018_full_rig_wheel_cfd_w": 88.7,
+  "raw_output_dir": "/work/particlesimulation-data/validation/runs/M1-118/toothed_wheel_check/run1",
+  "runs": [
+    {
+      "acceptance_pass": true,
+      "code_revision": "35816777c9d900e8e8fca5fa497f508ddb9d2b4f",
+      "device": "NVIDIA RTX A2000 12GB",
+      "dp_mm": 2.0,
+      "dt_s": 4.0105879521937915e-06,
+      "early_stop": false,
+      "elapsed_s": 39.495053227,
+      "end_time_s": 0.049999999999999996,
+      "fluid_particles": 26502,
+      "fzg_label": "OP-11",
+      "guard_speed_m_s": 17.0,
+      "healthy": true,
+      "id": "toothed_wheel_op11_2mm_locked_baseline",
+      "max_speed_m_s": 28.532687631211587,
+      "oil_carried": {
+        "final": 0.11067089276281035,
+        "max": 0.11067089276281035,
+        "mean": 0.09311132607487599,
+        "min": 0.06905139234774733,
+        "series": [
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000000499.bin",
+            "oil_carried": 0.0,
+            "step": 499,
+            "time_s": 0.002001283388144702
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000000998.bin",
+            "oil_carried": 0.0,
+            "step": 998,
+            "time_s": 0.004002566776289404
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000001497.bin",
+            "oil_carried": 0.0,
+            "step": 1497,
+            "time_s": 0.006003850164434106
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000001996.bin",
+            "oil_carried": 0.0006037280205267527,
+            "step": 1996,
+            "time_s": 0.008005133552578808
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000002495.bin",
+            "oil_carried": 0.005282620179609086,
+            "step": 2495,
+            "time_s": 0.01000641694072351
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000002994.bin",
+            "oil_carried": 0.011697230397705833,
+            "step": 2994,
+            "time_s": 0.012007700328868212
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000003493.bin",
+            "oil_carried": 0.019507961663270696,
+            "step": 3493,
+            "time_s": 0.014008983717012913
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000003992.bin",
+            "oil_carried": 0.028639347973737832,
+            "step": 3992,
+            "time_s": 0.016010267105157617
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000004491.bin",
+            "oil_carried": 0.03690287525469776,
+            "step": 4491,
+            "time_s": 0.018011550493302317
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000004990.bin",
+            "oil_carried": 0.04335521847407743,
+            "step": 4990,
+            "time_s": 0.02001283388144702
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000005489.bin",
+            "oil_carried": 0.04776997962417931,
+            "step": 5489,
+            "time_s": 0.02201411726959172
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000005988.bin",
+            "oil_carried": 0.053429929816617615,
+            "step": 5988,
+            "time_s": 0.024015400657736424
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000006487.bin",
+            "oil_carried": 0.05814655497698287,
+            "step": 6487,
+            "time_s": 0.026016684045881127
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000006986.bin",
+            "oil_carried": 0.06312731114632858,
+            "step": 6986,
+            "time_s": 0.028017967434025827
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000007485.bin",
+            "oil_carried": 0.06905139234774733,
+            "step": 7485,
+            "time_s": 0.03001925082217053
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000007984.bin",
+            "oil_carried": 0.0761829295902196,
+            "step": 7984,
+            "time_s": 0.032020534210315234
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000008483.bin",
+            "oil_carried": 0.08248434080446759,
+            "step": 8483,
+            "time_s": 0.03402181759845993
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000008982.bin",
+            "oil_carried": 0.0873141649686816,
+            "step": 8982,
+            "time_s": 0.036023100986604634
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000009481.bin",
+            "oil_carried": 0.0908988000905592,
+            "step": 9481,
+            "time_s": 0.03802438437474934
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000009980.bin",
+            "oil_carried": 0.09493623122783186,
+            "step": 9980,
+            "time_s": 0.04002566776289404
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000010479.bin",
+            "oil_carried": 0.09848313334842654,
+            "step": 10479,
+            "time_s": 0.042026951151038744
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000010978.bin",
+            "oil_carried": 0.10187910346388952,
+            "step": 10978,
+            "time_s": 0.04402823453918344
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000011477.bin",
+            "oil_carried": 0.10444494755112822,
+            "step": 11477,
+            "time_s": 0.046029517927328144
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000011976.bin",
+            "oil_carried": 0.10787865066787412,
+            "step": 11976,
+            "time_s": 0.04803080131547285
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000012466.bin",
+            "oil_carried": 0.11067089276281035,
+            "step": 12466,
+            "time_s": 0.0499959894120478
+          }
+        ],
+        "std": 0.012723671313987158,
+        "steady_samples": 11,
+        "total_states": 25
+      },
+      "omega_rad_s": 286.3038104971498,
+      "op": "op11",
+      "particle_steps_per_s": 8365615.615226678,
+      "peak_device_memory_mib": 130.0,
+      "power_w": 21.484816955375543,
+      "present": true,
+      "runaways": 0,
+      "runaways_pct": 0.0,
+      "sha256": {
+        "final_state_bin": "97bd4290c022a2120d7e4b224d1288b2d0cabff9f67612a9c457727ccd4f1e48",
+        "final_state_file": "record.state_0000012466.bin",
+        "record_json": "c58e65d089ee87a38df51818218c16a06fdf8a8354afb3e15a60294ce3ddf60d"
+      },
+      "stage": 2,
+      "steps": 12467,
+      "steps_per_s": 315.6597847417809,
+      "torque": {
+        "max_abs_nm": 0.1934825276576899,
+        "mean_abs_nm": 0.07504202238198791,
+        "mean_signed_nm": -0.07434195257775084,
+        "min_abs_nm": 0.00043626787272595113,
+        "samples": 101,
+        "std_abs_nm": 0.04313947503233616
+      },
+      "variant": "locked_baseline",
+      "wall_map_bytes": 115592400,
+      "wall_map_gib": 0.10765381157398224,
+      "wall_map_guard_impulse_norm_n_s_by_group": [
+        0.0004630702997722242,
+        0.004035644324859218
+      ],
+      "wall_map_guard_impulse_norm_n_s_total": 0.004498714624631442,
+      "wall_map_guard_moment_z_nm_s_by_group": [
+        -1.0193587837661597e-06,
+        -0.00034283366688415664
+      ],
+      "wall_map_guard_uses_by_group": [
+        12478,
+        42019
+      ],
+      "wall_map_guard_uses_total": 54497
+    },
+    {
+      "acceptance_pass": true,
+      "code_revision": "35816777c9d900e8e8fca5fa497f508ddb9d2b4f",
+      "device": "NVIDIA RTX A2000 12GB",
+      "dp_mm": 2.0,
+      "dt_s": 4.0105879521937915e-06,
+      "early_stop": false,
+      "elapsed_s": 43.994409121,
+      "end_time_s": 0.049999999999999996,
+      "fluid_particles": 26502,
+      "fzg_label": "OP-11",
+      "guard_speed_m_s": 17.0,
+      "healthy": true,
+      "id": "toothed_wheel_op11_2mm_no_wall_suction",
+      "max_speed_m_s": 27.409266529442704,
+      "oil_carried": {
+        "final": 0.1049354765678062,
+        "max": 0.1049354765678062,
+        "mean": 0.08246718944024808,
+        "min": 0.05463738585767112,
+        "series": [
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000000499.bin",
+            "oil_carried": 0.0,
+            "step": 499,
+            "time_s": 0.002001283388144702
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000000998.bin",
+            "oil_carried": 0.0,
+            "step": 998,
+            "time_s": 0.004002566776289404
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000001497.bin",
+            "oil_carried": 0.0,
+            "step": 1497,
+            "time_s": 0.006003850164434106
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000001996.bin",
+            "oil_carried": 0.00018866500641461021,
+            "step": 1996,
+            "time_s": 0.008005133552578808
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000002495.bin",
+            "oil_carried": 0.002377179080824089,
+            "step": 2495,
+            "time_s": 0.01000641694072351
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000002994.bin",
+            "oil_carried": 0.004565693155233567,
+            "step": 2994,
+            "time_s": 0.012007700328868212
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000003493.bin",
+            "oil_carried": 0.008188061278394084,
+            "step": 3493,
+            "time_s": 0.014008983717012913
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000003992.bin",
+            "oil_carried": 0.013961210474681155,
+            "step": 3992,
+            "time_s": 0.016010267105157617
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000004491.bin",
+            "oil_carried": 0.01988529167609992,
+            "step": 4491,
+            "time_s": 0.018011550493302317
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000004990.bin",
+            "oil_carried": 0.02505471285186024,
+            "step": 4990,
+            "time_s": 0.02001283388144702
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000005489.bin",
+            "oil_carried": 0.029846804014791336,
+            "step": 5489,
+            "time_s": 0.02201411726959172
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000005988.bin",
+            "oil_carried": 0.0354312882046638,
+            "step": 5988,
+            "time_s": 0.024015400657736424
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000006487.bin",
+            "oil_carried": 0.04146856840993133,
+            "step": 6487,
+            "time_s": 0.026016684045881127
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000006986.bin",
+            "oil_carried": 0.04807184363444268,
+            "step": 6986,
+            "time_s": 0.028017967434025827
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000007485.bin",
+            "oil_carried": 0.05463738585767112,
+            "step": 7485,
+            "time_s": 0.03001925082217053
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000007984.bin",
+            "oil_carried": 0.060901064070636175,
+            "step": 7984,
+            "time_s": 0.032020534210315234
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000008483.bin",
+            "oil_carried": 0.06690061127462078,
+            "step": 8483,
+            "time_s": 0.03402181759845993
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000008982.bin",
+            "oil_carried": 0.07316428948758584,
+            "step": 8982,
+            "time_s": 0.036023100986604634
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000009481.bin",
+            "oil_carried": 0.0787487736774583,
+            "step": 9481,
+            "time_s": 0.03802438437474934
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000009980.bin",
+            "oil_carried": 0.08478605388272584,
+            "step": 9980,
+            "time_s": 0.04002566776289404
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000010479.bin",
+            "oil_carried": 0.08961587804693985,
+            "step": 10479,
+            "time_s": 0.042026951151038744
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000010978.bin",
+            "oil_carried": 0.09387970719191005,
+            "step": 10978,
+            "time_s": 0.04402823453918344
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000011477.bin",
+            "oil_carried": 0.09791713832918271,
+            "step": 11477,
+            "time_s": 0.046029517927328144
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000011976.bin",
+            "oil_carried": 0.10165270545619198,
+            "step": 11976,
+            "time_s": 0.04803080131547285
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000012466.bin",
+            "oil_carried": 0.1049354765678062,
+            "step": 12466,
+            "time_s": 0.0499959894120478
+          }
+        ],
+        "std": 0.016182538188510426,
+        "steady_samples": 11,
+        "total_states": 25
+      },
+      "omega_rad_s": 286.3038104971498,
+      "op": "op11",
+      "particle_steps_per_s": 7510055.041114051,
+      "peak_device_memory_mib": 130.0,
+      "power_w": 8.986840275361255,
+      "present": true,
+      "runaways": 0,
+      "runaways_pct": 0.0,
+      "sha256": {
+        "final_state_bin": "53b1c6866ea648d7ef36412ebb2c8c963735416cb094828585cc6da9632eb4e1",
+        "final_state_file": "record.state_0000012466.bin",
+        "record_json": "d7e0257a5bb31411e3fbe5a1c3266659dc9959689af93c8a662d92dbc3ba66c0"
+      },
+      "stage": 2,
+      "steps": 12467,
+      "steps_per_s": 283.37691650117165,
+      "torque": {
+        "max_abs_nm": 0.146597842626173,
+        "mean_abs_nm": 0.031389174526724364,
+        "mean_signed_nm": -0.031389174526724364,
+        "min_abs_nm": 0.0013103118397772527,
+        "samples": 101,
+        "std_abs_nm": 0.02520100998391819
+      },
+      "variant": "no_wall_suction",
+      "wall_map_bytes": 115592400,
+      "wall_map_gib": 0.10765381157398224,
+      "wall_map_guard_impulse_norm_n_s_by_group": [
+        1.7203252195634918e-05,
+        0.0023353064948087397
+      ],
+      "wall_map_guard_impulse_norm_n_s_total": 0.0023525097470043746,
+      "wall_map_guard_moment_z_nm_s_by_group": [
+        0.0,
+        -0.0002329624140149384
+      ],
+      "wall_map_guard_uses_by_group": [
+        1122,
+        24841
+      ],
+      "wall_map_guard_uses_total": 25963
+    },
+    {
+      "acceptance_pass": true,
+      "code_revision": "35816777c9d900e8e8fca5fa497f508ddb9d2b4f",
+      "device": "NVIDIA RTX A2000 12GB",
+      "dp_mm": 2.0,
+      "dt_s": 4.0105879521937915e-06,
+      "early_stop": false,
+      "elapsed_s": 51.757537628,
+      "end_time_s": 0.049999999999999996,
+      "fluid_particles": 26502,
+      "fzg_label": "OP-11",
+      "guard_speed_m_s": 17.0,
+      "healthy": true,
+      "id": "toothed_wheel_op11_2mm_monaghan_central",
+      "max_speed_m_s": 29.276559704908006,
+      "oil_carried": {
+        "final": 0.10489774356652327,
+        "max": 0.10489774356652327,
+        "mean": 0.08549955063425745,
+        "min": 0.06342917515659195,
+        "series": [
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000000499.bin",
+            "oil_carried": 0.0,
+            "step": 499,
+            "time_s": 0.002001283388144702
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000000998.bin",
+            "oil_carried": 0.0,
+            "step": 998,
+            "time_s": 0.004002566776289404
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000001497.bin",
+            "oil_carried": 0.0,
+            "step": 1497,
+            "time_s": 0.006003850164434106
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000001996.bin",
+            "oil_carried": 0.0006037280205267527,
+            "step": 1996,
+            "time_s": 0.008005133552578808
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000002495.bin",
+            "oil_carried": 0.00535808618217493,
+            "step": 2495,
+            "time_s": 0.01000641694072351
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000002994.bin",
+            "oil_carried": 0.01162176439513999,
+            "step": 2994,
+            "time_s": 0.012007700328868212
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000003493.bin",
+            "oil_carried": 0.020187155686363294,
+            "step": 3493,
+            "time_s": 0.014008983717012913
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000003992.bin",
+            "oil_carried": 0.02954494000452796,
+            "step": 3992,
+            "time_s": 0.016010267105157617
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000004491.bin",
+            "oil_carried": 0.0373179382688099,
+            "step": 4491,
+            "time_s": 0.018011550493302317
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000004990.bin",
+            "oil_carried": 0.04335521847407743,
+            "step": 4990,
+            "time_s": 0.02001283388144702
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000005489.bin",
+            "oil_carried": 0.04788317862802807,
+            "step": 5489,
+            "time_s": 0.02201411726959172
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000005988.bin",
+            "oil_carried": 0.05229793977812995,
+            "step": 5988,
+            "time_s": 0.024015400657736424
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000006487.bin",
+            "oil_carried": 0.055882574900007545,
+            "step": 6487,
+            "time_s": 0.026016684045881127
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000006986.bin",
+            "oil_carried": 0.05976907403214852,
+            "step": 6986,
+            "time_s": 0.028017967434025827
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000007485.bin",
+            "oil_carried": 0.06342917515659195,
+            "step": 7485,
+            "time_s": 0.03001925082217053
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000007984.bin",
+            "oil_carried": 0.06844766432722059,
+            "step": 7984,
+            "time_s": 0.032020534210315234
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000008483.bin",
+            "oil_carried": 0.07320202248886877,
+            "step": 8483,
+            "time_s": 0.03402181759845993
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000008982.bin",
+            "oil_carried": 0.07727718662742435,
+            "step": 8982,
+            "time_s": 0.036023100986604634
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000009481.bin",
+            "oil_carried": 0.08176741378009207,
+            "step": 9481,
+            "time_s": 0.03802438437474934
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000009980.bin",
+            "oil_carried": 0.08569164591351595,
+            "step": 9980,
+            "time_s": 0.04002566776289404
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000010479.bin",
+            "oil_carried": 0.09052147007772998,
+            "step": 10479,
+            "time_s": 0.042026951151038744
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000010978.bin",
+            "oil_carried": 0.09501169723039771,
+            "step": 10978,
+            "time_s": 0.04402823453918344
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000011477.bin",
+            "oil_carried": 0.09829446834201193,
+            "step": 11477,
+            "time_s": 0.046029517927328144
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000011976.bin",
+            "oil_carried": 0.10195456946645536,
+            "step": 11976,
+            "time_s": 0.04803080131547285
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000012466.bin",
+            "oil_carried": 0.10489774356652327,
+            "step": 12466,
+            "time_s": 0.0499959894120478
+          }
+        ],
+        "std": 0.013270399649774438,
+        "steady_samples": 11,
+        "total_states": 25
+      },
+      "omega_rad_s": 286.3038104971498,
+      "op": "op11",
+      "particle_steps_per_s": 6383619.645407138,
+      "peak_device_memory_mib": 194.0,
+      "power_w": 22.962329917637554,
+      "present": true,
+      "runaways": 0,
+      "runaways_pct": 0.0,
+      "sha256": {
+        "final_state_bin": "7f499f493799dac9c941ea7834a1109a55969bb4fb0a69d8cd9d685859a738ad",
+        "final_state_file": "record.state_0000012466.bin",
+        "record_json": "5e8824201cffb73d5bf43dc1a634b7b8dd8fc833ea910b7752d96ba9398bdd06"
+      },
+      "stage": 2,
+      "steps": 12467,
+      "steps_per_s": 240.87312826983393,
+      "torque": {
+        "max_abs_nm": 0.25658442623536537,
+        "mean_abs_nm": 0.08020266959690411,
+        "mean_signed_nm": -0.07765896694209595,
+        "min_abs_nm": 0.00021525142928412178,
+        "samples": 101,
+        "std_abs_nm": 0.0420378122559948
+      },
+      "variant": "monaghan_central",
+      "wall_map_bytes": 115592400,
+      "wall_map_gib": 0.10765381157398224,
+      "wall_map_guard_impulse_norm_n_s_by_group": [
+        9.04269285001559e-05,
+        0.004769235537267522
+      ],
+      "wall_map_guard_impulse_norm_n_s_total": 0.004859662465767679,
+      "wall_map_guard_moment_z_nm_s_by_group": [
+        0.0,
+        -0.0006699060715995191
+      ],
+      "wall_map_guard_uses_by_group": [
+        4098,
+        65977
+      ],
+      "wall_map_guard_uses_total": 70075
+    },
+    {
+      "acceptance_pass": true,
+      "code_revision": "35816777c9d900e8e8fca5fa497f508ddb9d2b4f",
+      "device": "NVIDIA RTX A2000 12GB",
+      "dp_mm": 2.0,
+      "dt_s": 2.96428042092782e-05,
+      "early_stop": false,
+      "elapsed_s": 28.523668144,
+      "end_time_s": 0.2,
+      "fluid_particles": 26502,
+      "fzg_label": "OP-03",
+      "guard_speed_m_s": 2.3000000000000003,
+      "healthy": true,
+      "id": "toothed_wheel_op03_2mm_locked_baseline",
+      "max_speed_m_s": 3.5124329466471576,
+      "oil_carried": {
+        "final": 0.06935325635801072,
+        "max": 0.06935325635801072,
+        "mean": 0.06118234644383614,
+        "min": 0.04852463964983775,
+        "series": [
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000000270.bin",
+            "oil_carried": 0.0,
+            "step": 270,
+            "time_s": 0.008003557136505114
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000000540.bin",
+            "oil_carried": 0.0,
+            "step": 540,
+            "time_s": 0.01600711427301023
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000000810.bin",
+            "oil_carried": 0.0,
+            "step": 810,
+            "time_s": 0.024010671409515343
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000001080.bin",
+            "oil_carried": 0.0,
+            "step": 1080,
+            "time_s": 0.03201422854602046
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000001350.bin",
+            "oil_carried": 0.0015470530525998037,
+            "step": 1350,
+            "time_s": 0.04001778568252557
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000001620.bin",
+            "oil_carried": 0.004829824164214022,
+            "step": 1620,
+            "time_s": 0.048021342819030685
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000001890.bin",
+            "oil_carried": 0.009659648328428043,
+            "step": 1890,
+            "time_s": 0.0560248999555358
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000002160.bin",
+            "oil_carried": 0.015432797524715117,
+            "step": 2160,
+            "time_s": 0.06402845709204091
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000002430.bin",
+            "oil_carried": 0.02128141272356803,
+            "step": 2430,
+            "time_s": 0.07203201422854602
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000002700.bin",
+            "oil_carried": 0.027167760923703873,
+            "step": 2700,
+            "time_s": 0.08003557136505114
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000002970.bin",
+            "oil_carried": 0.032940910119990945,
+            "step": 2970,
+            "time_s": 0.08803912850155625
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000003240.bin",
+            "oil_carried": 0.038449928307297564,
+            "step": 3240,
+            "time_s": 0.09604268563806137
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000003510.bin",
+            "oil_carried": 0.04305335446381405,
+            "step": 3510,
+            "time_s": 0.10404624277456648
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000003780.bin",
+            "oil_carried": 0.04580786355746736,
+            "step": 3780,
+            "time_s": 0.1120497999110716
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000004050.bin",
+            "oil_carried": 0.04852463964983775,
+            "step": 4050,
+            "time_s": 0.1200533570475767
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000004320.bin",
+            "oil_carried": 0.05109048373707645,
+            "step": 4320,
+            "time_s": 0.12805691418408183
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000004590.bin",
+            "oil_carried": 0.05395819183457852,
+            "step": 4590,
+            "time_s": 0.13606047132058693
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000004860.bin",
+            "oil_carried": 0.05705229793977813,
+            "step": 4860,
+            "time_s": 0.14406402845709204
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000005130.bin",
+            "oil_carried": 0.0605992000603728,
+            "step": 5130,
+            "time_s": 0.15206758559359718
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000005400.bin",
+            "oil_carried": 0.06290091313863104,
+            "step": 5400,
+            "time_s": 0.16007114273010228
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000005670.bin",
+            "oil_carried": 0.06490076220662591,
+            "step": 5670,
+            "time_s": 0.1680746998666074
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000005940.bin",
+            "oil_carried": 0.0669383442759037,
+            "step": 5940,
+            "time_s": 0.1760782570031125
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000006210.bin",
+            "oil_carried": 0.0684853973285035,
+            "step": 6210,
+            "time_s": 0.18408181413961763
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000006480.bin",
+            "oil_carried": 0.06920232435287903,
+            "step": 6480,
+            "time_s": 0.19208537127612274
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000006746.bin",
+            "oil_carried": 0.06935325635801072,
+            "step": 6746,
+            "time_s": 0.19997035719579073
+          }
+        ],
+        "std": 0.007173049113091927,
+        "steady_samples": 11,
+        "total_states": 25
+      },
+      "omega_rad_s": 37.69911184307752,
+      "op": "op03",
+      "particle_steps_per_s": 6268793.799496394,
+      "peak_device_memory_mib": 130.0,
+      "power_w": 0.456197086340022,
+      "present": true,
+      "runaways": 0,
+      "runaways_pct": 0.0,
+      "sha256": {
+        "final_state_bin": "2ac2a0d2fed9c9ac3911f971d59d8b9aabe8ef4cfe003821369cd09f3b2de516",
+        "final_state_file": "record.state_0000006746.bin",
+        "record_json": "041e5c8c0e8ce4cafb9f0aa38397f78d56b8f18d434ee1084393f422fc3ff284"
+      },
+      "stage": 2,
+      "steps": 6747,
+      "steps_per_s": 236.54040447877117,
+      "torque": {
+        "max_abs_nm": 0.0140837880173986,
+        "mean_abs_nm": 0.012101003552522444,
+        "mean_signed_nm": -0.012101003552522444,
+        "min_abs_nm": 0.010098147053790408,
+        "samples": 68,
+        "std_abs_nm": 0.0007979357429187623
+      },
+      "variant": "locked_baseline",
+      "wall_map_bytes": 115592400,
+      "wall_map_gib": 0.10765381157398224,
+      "wall_map_guard_impulse_norm_n_s_by_group": [
+        0.0,
+        0.0016740502265701284
+      ],
+      "wall_map_guard_impulse_norm_n_s_total": 0.0016740502265701284,
+      "wall_map_guard_moment_z_nm_s_by_group": [
+        0.0,
+        -0.00021104672696326863
+      ],
+      "wall_map_guard_uses_by_group": [
+        0,
+        166566
+      ],
+      "wall_map_guard_uses_total": 166566
+    },
+    {
+      "acceptance_pass": true,
+      "code_revision": "35816777c9d900e8e8fca5fa497f508ddb9d2b4f",
+      "device": "NVIDIA RTX A2000 12GB",
+      "dp_mm": 2.0,
+      "dt_s": 2.96428042092782e-05,
+      "early_stop": false,
+      "elapsed_s": 24.963551284,
+      "end_time_s": 0.2,
+      "fluid_particles": 26502,
+      "fzg_label": "OP-03",
+      "guard_speed_m_s": 2.3000000000000003,
+      "healthy": true,
+      "id": "toothed_wheel_op03_2mm_no_wall_suction",
+      "max_speed_m_s": 3.176412398043916,
+      "oil_carried": {
+        "final": 0.04471360652026262,
+        "max": 0.04471360652026262,
+        "mean": 0.03724247226624406,
+        "min": 0.027280959927552636,
+        "series": [
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000000270.bin",
+            "oil_carried": 0.0,
+            "step": 270,
+            "time_s": 0.008003557136505114
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000000540.bin",
+            "oil_carried": 0.0,
+            "step": 540,
+            "time_s": 0.01600711427301023
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000000810.bin",
+            "oil_carried": 0.0,
+            "step": 810,
+            "time_s": 0.024010671409515343
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000001080.bin",
+            "oil_carried": 0.0,
+            "step": 1080,
+            "time_s": 0.03201422854602046
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000001350.bin",
+            "oil_carried": 0.000792393026941363,
+            "step": 1350,
+            "time_s": 0.04001778568252557
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000001620.bin",
+            "oil_carried": 0.002301713078258245,
+            "step": 1620,
+            "time_s": 0.048021342819030685
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000001890.bin",
+            "oil_carried": 0.004339295147536035,
+            "step": 1890,
+            "time_s": 0.0560248999555358
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000002160.bin",
+            "oil_carried": 0.007584333257867331,
+            "step": 2160,
+            "time_s": 0.06402845709204091
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000002430.bin",
+            "oil_carried": 0.011206701381027848,
+            "step": 2430,
+            "time_s": 0.07203201422854602
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000002700.bin",
+            "oil_carried": 0.015093200513168818,
+            "step": 2700,
+            "time_s": 0.08003557136505114
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000002970.bin",
+            "oil_carried": 0.01867783563504641,
+            "step": 2970,
+            "time_s": 0.08803912850155625
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000003240.bin",
+            "oil_carried": 0.021885140744094787,
+            "step": 3240,
+            "time_s": 0.09604268563806137
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000003510.bin",
+            "oil_carried": 0.024149120821070107,
+            "step": 3510,
+            "time_s": 0.10404624277456648
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000003780.bin",
+            "oil_carried": 0.02603577088521621,
+            "step": 3780,
+            "time_s": 0.1120497999110716
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000004050.bin",
+            "oil_carried": 0.027280959927552636,
+            "step": 4050,
+            "time_s": 0.1200533570475767
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000004320.bin",
+            "oil_carried": 0.029280808995547507,
+            "step": 4320,
+            "time_s": 0.12805691418408183
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000004590.bin",
+            "oil_carried": 0.031091993057127763,
+            "step": 4590,
+            "time_s": 0.13606047132058693
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000004860.bin",
+            "oil_carried": 0.03316730812768848,
+            "step": 4860,
+            "time_s": 0.14406402845709204
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000005130.bin",
+            "oil_carried": 0.03626141423288808,
+            "step": 5130,
+            "time_s": 0.15206758559359718
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000005400.bin",
+            "oil_carried": 0.038449928307297564,
+            "step": 5400,
+            "time_s": 0.16007114273010228
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000005670.bin",
+            "oil_carried": 0.04037431137272659,
+            "step": 5670,
+            "time_s": 0.1680746998666074
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000005940.bin",
+            "oil_carried": 0.04226096143687269,
+            "step": 5940,
+            "time_s": 0.1760782570031125
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000006210.bin",
+            "oil_carried": 0.042977888461248205,
+            "step": 6210,
+            "time_s": 0.18408181413961763
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000006480.bin",
+            "oil_carried": 0.04380801448947249,
+            "step": 6480,
+            "time_s": 0.19208537127612274
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000006746.bin",
+            "oil_carried": 0.04471360652026262,
+            "step": 6746,
+            "time_s": 0.19997035719579073
+          }
+        ],
+        "std": 0.005925970827443159,
+        "steady_samples": 11,
+        "total_states": 25
+      },
+      "omega_rad_s": 37.69911184307752,
+      "op": "op03",
+      "particle_steps_per_s": 7162802.758540402,
+      "peak_device_memory_mib": 130.0,
+      "power_w": 0.3689404710155391,
+      "present": true,
+      "runaways": 0,
+      "runaways_pct": 0.0,
+      "sha256": {
+        "final_state_bin": "2adbcec010cd8e43222e38dafb03c5525587b957fe7cdf3914817f32698bd8e4",
+        "final_state_file": "record.state_0000006746.bin",
+        "record_json": "759fc61c22143633f8dcd87c17862856a59fce78dc9ecec027573da2d4746da5"
+      },
+      "stage": 2,
+      "steps": 6747,
+      "steps_per_s": 270.27404567732253,
+      "torque": {
+        "max_abs_nm": 0.01190684114897798,
+        "mean_abs_nm": 0.009786449944795866,
+        "mean_signed_nm": -0.009786449944795866,
+        "min_abs_nm": 0.007999354318245146,
+        "samples": 68,
+        "std_abs_nm": 0.0008339961770573265
+      },
+      "variant": "no_wall_suction",
+      "wall_map_bytes": 115592400,
+      "wall_map_gib": 0.10765381157398224,
+      "wall_map_guard_impulse_norm_n_s_by_group": [
+        0.0,
+        0.00041745630815012447
+      ],
+      "wall_map_guard_impulse_norm_n_s_total": 0.00041745630815012447,
+      "wall_map_guard_moment_z_nm_s_by_group": [
+        0.0,
+        -1.5928492027828332e-05
+      ],
+      "wall_map_guard_uses_by_group": [
+        0,
+        17875
+      ],
+      "wall_map_guard_uses_total": 17875
+    },
+    {
+      "acceptance_pass": true,
+      "code_revision": "35816777c9d900e8e8fca5fa497f508ddb9d2b4f",
+      "device": "NVIDIA RTX A2000 12GB",
+      "dp_mm": 2.0,
+      "dt_s": 2.96428042092782e-05,
+      "early_stop": false,
+      "elapsed_s": 25.752297331,
+      "end_time_s": 0.2,
+      "fluid_particles": 26502,
+      "fzg_label": "OP-03",
+      "guard_speed_m_s": 2.3000000000000003,
+      "healthy": true,
+      "id": "toothed_wheel_op03_2mm_monaghan_central",
+      "max_speed_m_s": 3.265171328663359,
+      "oil_carried": {
+        "final": 0.06595728624254774,
+        "max": 0.06595728624254774,
+        "mean": 0.05816713661404627,
+        "min": 0.04671345558825749,
+        "series": [
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000000270.bin",
+            "oil_carried": 0.0,
+            "step": 270,
+            "time_s": 0.008003557136505114
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000000540.bin",
+            "oil_carried": 0.0,
+            "step": 540,
+            "time_s": 0.01600711427301023
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000000810.bin",
+            "oil_carried": 0.0,
+            "step": 810,
+            "time_s": 0.024010671409515343
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000001080.bin",
+            "oil_carried": 0.0,
+            "step": 1080,
+            "time_s": 0.03201422854602046
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000001350.bin",
+            "oil_carried": 0.0016225190551656479,
+            "step": 1350,
+            "time_s": 0.04001778568252557
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000001620.bin",
+            "oil_carried": 0.00535808618217493,
+            "step": 1620,
+            "time_s": 0.048021342819030685
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000001890.bin",
+            "oil_carried": 0.010640706361784016,
+            "step": 1890,
+            "time_s": 0.0560248999555358
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000002160.bin",
+            "oil_carried": 0.016300656554222324,
+            "step": 2160,
+            "time_s": 0.06402845709204091
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000002430.bin",
+            "oil_carried": 0.02233793675948985,
+            "step": 2430,
+            "time_s": 0.07203201422854602
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000002700.bin",
+            "oil_carried": 0.0284129499660403,
+            "step": 2700,
+            "time_s": 0.08003557136505114
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000002970.bin",
+            "oil_carried": 0.03369557014564938,
+            "step": 2970,
+            "time_s": 0.08803912850155625
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000003240.bin",
+            "oil_carried": 0.03863859331371217,
+            "step": 3240,
+            "time_s": 0.09604268563806137
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000003510.bin",
+            "oil_carried": 0.04214776243302392,
+            "step": 3510,
+            "time_s": 0.10404624277456648
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000003780.bin",
+            "oil_carried": 0.04392121349332126,
+            "step": 3780,
+            "time_s": 0.1120497999110716
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000004050.bin",
+            "oil_carried": 0.04671345558825749,
+            "step": 4050,
+            "time_s": 0.1200533570475767
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000004320.bin",
+            "oil_carried": 0.049769828692174174,
+            "step": 4320,
+            "time_s": 0.12805691418408183
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000004590.bin",
+            "oil_carried": 0.05259980378839333,
+            "step": 4590,
+            "time_s": 0.13606047132058693
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000004860.bin",
+            "oil_carried": 0.05542977888461248,
+            "step": 4860,
+            "time_s": 0.14406402845709204
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000005130.bin",
+            "oil_carried": 0.05739189495132443,
+            "step": 5130,
+            "time_s": 0.15206758559359718
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000005400.bin",
+            "oil_carried": 0.05958040902573391,
+            "step": 5400,
+            "time_s": 0.16007114273010228
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000005670.bin",
+            "oil_carried": 0.06108972907705079,
+            "step": 5670,
+            "time_s": 0.1680746998666074
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000005940.bin",
+            "oil_carried": 0.06271224813221643,
+            "step": 5940,
+            "time_s": 0.1760782570031125
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000006210.bin",
+            "oil_carried": 0.06354237416044071,
+            "step": 6210,
+            "time_s": 0.18408181413961763
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000006480.bin",
+            "oil_carried": 0.0650516942117576,
+            "step": 6480,
+            "time_s": 0.19208537127612274
+          },
+          {
+            "active_particles": 26502,
+            "file": "record.state_0000006746.bin",
+            "oil_carried": 0.06595728624254774,
+            "step": 6746,
+            "time_s": 0.19997035719579073
+          }
+        ],
+        "std": 0.006097425527512853,
+        "steady_samples": 11,
+        "total_states": 25
+      },
+      "omega_rad_s": 37.69911184307752,
+      "op": "op03",
+      "particle_steps_per_s": 6943419.132737101,
+      "peak_device_memory_mib": 194.0,
+      "power_w": 0.45332899116923364,
+      "present": true,
+      "runaways": 0,
+      "runaways_pct": 0.0,
+      "sha256": {
+        "final_state_bin": "3c1c6947237ad0efd9af7c81cf61a90fcaa9344050af6971613c7beaa2ee6f2a",
+        "final_state_file": "record.state_0000006746.bin",
+        "record_json": "c025c183286f551f705bd5fe0c08d96ac438454db75cdc94ec988869bfe64219"
+      },
+      "stage": 2,
+      "steps": 6747,
+      "steps_per_s": 261.9960430434345,
+      "torque": {
+        "max_abs_nm": 0.01370636722621638,
+        "mean_abs_nm": 0.01202492496524095,
+        "mean_signed_nm": -0.01202492496524095,
+        "min_abs_nm": 0.010231111222170255,
+        "samples": 68,
+        "std_abs_nm": 0.0007907201192027586
+      },
+      "variant": "monaghan_central",
+      "wall_map_bytes": 115592400,
+      "wall_map_gib": 0.10765381157398224,
+      "wall_map_guard_impulse_norm_n_s_by_group": [
+        3.7102633208997648e-06,
+        0.001358676942784196
+      ],
+      "wall_map_guard_impulse_norm_n_s_total": 0.0013623872061050957,
+      "wall_map_guard_moment_z_nm_s_by_group": [
+        1.148733713266459e-07,
+        -0.00015987627189372678
+      ],
+      "wall_map_guard_uses_by_group": [
+        262,
+        186148
+      ],
+      "wall_map_guard_uses_total": 186410
+    },
+    {
+      "acceptance_pass": true,
+      "code_revision": "35816777c9d900e8e8fca5fa497f508ddb9d2b4f",
+      "device": "NVIDIA RTX A2000 12GB",
+      "dp_mm": 1.0,
+      "dt_s": 2.0052939760968958e-06,
+      "early_stop": false,
+      "elapsed_s": 382.278146354,
+      "end_time_s": 0.049999999999999996,
+      "fluid_particles": 223336,
+      "fzg_label": "OP-11",
+      "guard_speed_m_s": 17.0,
+      "healthy": true,
+      "id": "toothed_wheel_op11_1mm_locked_baseline",
+      "max_speed_m_s": 27.849007791235007,
+      "oil_carried": {
+        "final": 0.08047068094709317,
+        "max": 0.08047068094709317,
+        "mean": 0.06514074187445251,
+        "min": 0.04875165669663646,
+        "series": [
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000000998.bin",
+            "oil_carried": 0.0,
+            "step": 998,
+            "time_s": 0.002001283388144702
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000001996.bin",
+            "oil_carried": 0.0,
+            "step": 1996,
+            "time_s": 0.004002566776289404
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000002994.bin",
+            "oil_carried": 0.0,
+            "step": 2994,
+            "time_s": 0.006003850164434106
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000003992.bin",
+            "oil_carried": 0.000935809721674965,
+            "step": 3992,
+            "time_s": 0.008005133552578808
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000004990.bin",
+            "oil_carried": 0.005534262277465344,
+            "step": 4990,
+            "time_s": 0.01000641694072351
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000005988.bin",
+            "oil_carried": 0.009855106207687073,
+            "step": 5988,
+            "time_s": 0.012007700328868212
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000006986.bin",
+            "oil_carried": 0.014843106350968943,
+            "step": 6986,
+            "time_s": 0.014008983717012913
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000007984.bin",
+            "oil_carried": 0.01931618726940574,
+            "step": 7984,
+            "time_s": 0.016010267105157617
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000008982.bin",
+            "oil_carried": 0.023744492603073396,
+            "step": 8982,
+            "time_s": 0.018011550493302317
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000009980.bin",
+            "oil_carried": 0.0278280259340187,
+            "step": 9980,
+            "time_s": 0.02001283388144702
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000010978.bin",
+            "oil_carried": 0.03182648565390264,
+            "step": 10978,
+            "time_s": 0.02201411726959172
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000011976.bin",
+            "oil_carried": 0.03588315363398646,
+            "step": 11976,
+            "time_s": 0.024015400657736424
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000012974.bin",
+            "oil_carried": 0.04043235304653079,
+            "step": 12974,
+            "time_s": 0.026016684045881127
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000013972.bin",
+            "oil_carried": 0.04461439266396819,
+            "step": 13972,
+            "time_s": 0.028017967434025827
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000014970.bin",
+            "oil_carried": 0.04875165669663646,
+            "step": 14970,
+            "time_s": 0.03001925082217053
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000015968.bin",
+            "oil_carried": 0.05257101407744385,
+            "step": 15968,
+            "time_s": 0.032020534210315234
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000016966.bin",
+            "oil_carried": 0.05577694594691407,
+            "step": 16966,
+            "time_s": 0.03402181759845993
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000017964.bin",
+            "oil_carried": 0.05887989397141526,
+            "step": 17964,
+            "time_s": 0.036023100986604634
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000018962.bin",
+            "oil_carried": 0.06175896407207078,
+            "step": 18962,
+            "time_s": 0.03802438437474934
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000019960.bin",
+            "oil_carried": 0.0646380341727263,
+            "step": 19960,
+            "time_s": 0.04002566776289404
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000020958.bin",
+            "oil_carried": 0.06826933409750331,
+            "step": 20958,
+            "time_s": 0.042026951151038744
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000021956.bin",
+            "oil_carried": 0.07196331984095712,
+            "step": 21956,
+            "time_s": 0.04402823453918344
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000022954.bin",
+            "oil_carried": 0.07531253358168857,
+            "step": 22954,
+            "time_s": 0.046029517927328144
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000023952.bin",
+            "oil_carried": 0.07815578321452878,
+            "step": 23952,
+            "time_s": 0.04803080131547285
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000024933.bin",
+            "oil_carried": 0.08047068094709317,
+            "step": 24933,
+            "time_s": 0.0499979947060239
+          }
+        ],
+        "std": 0.010132609533892152,
+        "steady_samples": 11,
+        "total_states": 25
+      },
+      "omega_rad_s": 286.3038104971498,
+      "op": "op11",
+      "particle_steps_per_s": 14567036.79535808,
+      "peak_device_memory_mib": 738.0,
+      "power_w": 4.951249902192607,
+      "present": true,
+      "runaways": 0,
+      "runaways_pct": 0.0,
+      "sha256": {
+        "final_state_bin": "900e27f83de172ee25a0c5215487420ddfb295d137611376def1702710f446b3",
+        "final_state_file": "record.state_0000024933.bin",
+        "record_json": "24de73fc4d5c8983ebfa2b776c9880b0c965c4bdd4bc16c01db2e40c12aed85e"
+      },
+      "stage": 3,
+      "steps": 24934,
+      "steps_per_s": 65.22475908656948,
+      "torque": {
+        "max_abs_nm": 0.0608460038075986,
+        "mean_abs_nm": 0.017293691947707756,
+        "mean_signed_nm": -0.01669038140263476,
+        "min_abs_nm": 0.0021510118295731614,
+        "samples": 101,
+        "std_abs_nm": 0.012925310092516941
+      },
+      "variant": "locked_baseline",
+      "wall_map_bytes": 681758672,
+      "wall_map_gib": 0.6349372416734695,
+      "wall_map_guard_impulse_norm_n_s_by_group": [
+        6.416271470981398e-05,
+        0.001882570910412911
+      ],
+      "wall_map_guard_impulse_norm_n_s_total": 0.0019467336251227248,
+      "wall_map_guard_moment_z_nm_s_by_group": [
+        -8.217210015536008e-07,
+        -0.00019040021868132873
+      ],
+      "wall_map_guard_uses_by_group": [
+        24232,
+        327916
+      ],
+      "wall_map_guard_uses_total": 352148
+    },
+    {
+      "acceptance_pass": true,
+      "code_revision": "35816777c9d900e8e8fca5fa497f508ddb9d2b4f",
+      "device": "NVIDIA RTX A2000 12GB",
+      "dp_mm": 1.0,
+      "dt_s": 2.0052939760968958e-06,
+      "early_stop": false,
+      "elapsed_s": 375.834599305,
+      "end_time_s": 0.049999999999999996,
+      "fluid_particles": 223336,
+      "fzg_label": "OP-11",
+      "guard_speed_m_s": 17.0,
+      "healthy": true,
+      "id": "toothed_wheel_op11_1mm_no_wall_suction",
+      "max_speed_m_s": 30.969571541979466,
+      "oil_carried": {
+        "final": 0.08023784790629365,
+        "max": 0.08023784790629365,
+        "mean": 0.06263656553354587,
+        "min": 0.043177096392878894,
+        "series": [
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000000998.bin",
+            "oil_carried": 0.0,
+            "step": 998,
+            "time_s": 0.002001283388144702
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000001996.bin",
+            "oil_carried": 0.0,
+            "step": 1996,
+            "time_s": 0.004002566776289404
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000002994.bin",
+            "oil_carried": 0.0,
+            "step": 2994,
+            "time_s": 0.006003850164434106
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000003992.bin",
+            "oil_carried": 0.0005910377189526096,
+            "step": 3992,
+            "time_s": 0.008005133552578808
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000004990.bin",
+            "oil_carried": 0.0027581760217788446,
+            "step": 4990,
+            "time_s": 0.01000641694072351
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000005988.bin",
+            "oil_carried": 0.005749185084357201,
+            "step": 5988,
+            "time_s": 0.012007700328868212
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000006986.bin",
+            "oil_carried": 0.008883476018196798,
+            "step": 6986,
+            "time_s": 0.014008983717012913
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000007984.bin",
+            "oil_carried": 0.012452090124297023,
+            "step": 7984,
+            "time_s": 0.016010267105157617
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000008982.bin",
+            "oil_carried": 0.016262492388150588,
+            "step": 8982,
+            "time_s": 0.018011550493302317
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000009980.bin",
+            "oil_carried": 0.020287817458896015,
+            "step": 9980,
+            "time_s": 0.02001283388144702
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000010978.bin",
+            "oil_carried": 0.025087760146147508,
+            "step": 10978,
+            "time_s": 0.02201411726959172
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000011976.bin",
+            "oil_carried": 0.02974889852061468,
+            "step": 11976,
+            "time_s": 0.024015400657736424
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000012974.bin",
+            "oil_carried": 0.03441899201203568,
+            "step": 12974,
+            "time_s": 0.026016684045881127
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000013972.bin",
+            "oil_carried": 0.03889655048894938,
+            "step": 13972,
+            "time_s": 0.028017967434025827
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000014970.bin",
+            "oil_carried": 0.043177096392878894,
+            "step": 14970,
+            "time_s": 0.03001925082217053
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000015968.bin",
+            "oil_carried": 0.047421821828993085,
+            "step": 15968,
+            "time_s": 0.032020534210315234
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000016966.bin",
+            "oil_carried": 0.05177400866855321,
+            "step": 16966,
+            "time_s": 0.03402181759845993
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000017964.bin",
+            "oil_carried": 0.05592470537665222,
+            "step": 17964,
+            "time_s": 0.036023100986604634
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000018962.bin",
+            "oil_carried": 0.059726152523551956,
+            "step": 18962,
+            "time_s": 0.03802438437474934
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000019960.bin",
+            "oil_carried": 0.06334849733137515,
+            "step": 19960,
+            "time_s": 0.04002566776289404
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000020958.bin",
+            "oil_carried": 0.06665741304581438,
+            "step": 20958,
+            "time_s": 0.042026951151038744
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000021956.bin",
+            "oil_carried": 0.07006483504674571,
+            "step": 21956,
+            "time_s": 0.04402823453918344
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000022954.bin",
+            "oil_carried": 0.07363344915284593,
+            "step": 22954,
+            "time_s": 0.046029517927328144
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000023952.bin",
+            "oil_carried": 0.07703639359530036,
+            "step": 23952,
+            "time_s": 0.04803080131547285
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000024933.bin",
+            "oil_carried": 0.08023784790629365,
+            "step": 24933,
+            "time_s": 0.0499979947060239
+          }
+        ],
+        "std": 0.011644815334042914,
+        "steady_samples": 11,
+        "total_states": 25
+      },
+      "omega_rad_s": 286.3038104971498,
+      "op": "op11",
+      "particle_steps_per_s": 14816783.325158633,
+      "peak_device_memory_mib": 738.0,
+      "power_w": 3.6234788902359885,
+      "present": true,
+      "runaways": 0,
+      "runaways_pct": 0.0,
+      "sha256": {
+        "final_state_bin": "a055cad4a6871db3a1b0abc8f6d24189162d3e9f763fe57c1704dd87382698a1",
+        "final_state_file": "record.state_0000024933.bin",
+        "record_json": "43e19070bf46eafed1910b9c21ae71be4d342790746380f52377f0a23c547cfb"
+      },
+      "stage": 3,
+      "steps": 24934,
+      "steps_per_s": 66.34301377815773,
+      "torque": {
+        "max_abs_nm": 0.037249505663734014,
+        "mean_abs_nm": 0.012656062397297574,
+        "mean_signed_nm": -0.012656062397297574,
+        "min_abs_nm": 0.005229472542467735,
+        "samples": 101,
+        "std_abs_nm": 0.005158152814871758
+      },
+      "variant": "no_wall_suction",
+      "wall_map_bytes": 681758672,
+      "wall_map_gib": 0.6349372416734695,
+      "wall_map_guard_impulse_norm_n_s_by_group": [
+        1.793038962765584e-05,
+        0.0010320884354259134
+      ],
+      "wall_map_guard_impulse_norm_n_s_total": 0.0010500188250535693,
+      "wall_map_guard_moment_z_nm_s_by_group": [
+        -7.12656013881302e-08,
+        -6.02429324149494e-05
+      ],
+      "wall_map_guard_uses_by_group": [
+        11190,
+        39130
+      ],
+      "wall_map_guard_uses_total": 50320
+    },
+    {
+      "acceptance_pass": true,
+      "code_revision": "35816777c9d900e8e8fca5fa497f508ddb9d2b4f",
+      "device": "NVIDIA RTX A2000 12GB",
+      "dp_mm": 1.0,
+      "dt_s": 2.0052939760968958e-06,
+      "early_stop": false,
+      "elapsed_s": 381.185017293,
+      "end_time_s": 0.049999999999999996,
+      "fluid_particles": 223336,
+      "fzg_label": "OP-11",
+      "guard_speed_m_s": 17.0,
+      "healthy": true,
+      "id": "toothed_wheel_op11_1mm_monaghan_central",
+      "max_speed_m_s": 30.389402880829476,
+      "oil_carried": {
+        "final": 0.07036483146469893,
+        "max": 0.07036483146469893,
+        "mean": 0.058736612100154025,
+        "min": 0.04551438191782785,
+        "series": [
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000000998.bin",
+            "oil_carried": 0.0,
+            "step": 998,
+            "time_s": 0.002001283388144702
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000001996.bin",
+            "oil_carried": 0.0,
+            "step": 1996,
+            "time_s": 0.004002566776289404
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000002994.bin",
+            "oil_carried": 0.0,
+            "step": 2994,
+            "time_s": 0.006003850164434106
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000003992.bin",
+            "oil_carried": 0.000935809721674965,
+            "step": 3992,
+            "time_s": 0.008005133552578808
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000004990.bin",
+            "oil_carried": 0.005395457964681018,
+            "step": 4990,
+            "time_s": 0.01000641694072351
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000005988.bin",
+            "oil_carried": 0.010096894365440413,
+            "step": 5988,
+            "time_s": 0.012007700328868212
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000006986.bin",
+            "oil_carried": 0.014740122505999929,
+            "step": 6986,
+            "time_s": 0.014008983717012913
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000007984.bin",
+            "oil_carried": 0.01878783536912992,
+            "step": 7984,
+            "time_s": 0.016010267105157617
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000008982.bin",
+            "oil_carried": 0.02291614428484436,
+            "step": 8982,
+            "time_s": 0.018011550493302317
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000009980.bin",
+            "oil_carried": 0.02691012644625139,
+            "step": 9980,
+            "time_s": 0.02001283388144702
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000010978.bin",
+            "oil_carried": 0.030971271984812122,
+            "step": 10978,
+            "time_s": 0.02201411726959172
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000011976.bin",
+            "oil_carried": 0.03486674785972705,
+            "step": 11976,
+            "time_s": 0.024015400657736424
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000012974.bin",
+            "oil_carried": 0.03876670129311889,
+            "step": 12974,
+            "time_s": 0.026016684045881127
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000013972.bin",
+            "oil_carried": 0.04231292760683455,
+            "step": 13972,
+            "time_s": 0.028017967434025827
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000014970.bin",
+            "oil_carried": 0.04551438191782785,
+            "step": 14970,
+            "time_s": 0.03001925082217053
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000015968.bin",
+            "oil_carried": 0.04849195830497546,
+            "step": 15968,
+            "time_s": 0.032020534210315234
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000016966.bin",
+            "oil_carried": 0.051406848873446286,
+            "step": 16966,
+            "time_s": 0.03402181759845993
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000017964.bin",
+            "oil_carried": 0.05406651860873303,
+            "step": 17964,
+            "time_s": 0.036023100986604634
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000018962.bin",
+            "oil_carried": 0.05677096392878891,
+            "step": 18962,
+            "time_s": 0.03802438437474934
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000019960.bin",
+            "oil_carried": 0.05931421714367589,
+            "step": 19960,
+            "time_s": 0.04002566776289404
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000020958.bin",
+            "oil_carried": 0.061579861732994234,
+            "step": 20958,
+            "time_s": 0.042026951151038744
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000021956.bin",
+            "oil_carried": 0.06398878819357381,
+            "step": 21956,
+            "time_s": 0.04402823453918344
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000022954.bin",
+            "oil_carried": 0.06618279184726153,
+            "step": 22954,
+            "time_s": 0.046029517927328144
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000023952.bin",
+            "oil_carried": 0.06842157108571838,
+            "step": 23952,
+            "time_s": 0.04803080131547285
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000024933.bin",
+            "oil_carried": 0.07036483146469893,
+            "step": 24933,
+            "time_s": 0.0499979947060239
+          }
+        ],
+        "std": 0.007860383035050449,
+        "steady_samples": 11,
+        "total_states": 25
+      },
+      "omega_rad_s": 286.3038104971498,
+      "op": "op11",
+      "particle_steps_per_s": 14608810.869708497,
+      "peak_device_memory_mib": 1026.0,
+      "power_w": 8.045636625521544,
+      "present": true,
+      "runaways": 0,
+      "runaways_pct": 0.0,
+      "sha256": {
+        "final_state_bin": "23fcdca37e757969938dc3eed1d17c2a459d6e4828bf7471aa24d40f87934b94",
+        "final_state_file": "record.state_0000024933.bin",
+        "record_json": "3f5882db587aabf5d18c6ed79e83dacb60c609326ca7b989927d921b21b61253"
+      },
+      "stage": 3,
+      "steps": 24934,
+      "steps_per_s": 65.41180494729241,
+      "torque": {
+        "max_abs_nm": 0.07290052565922955,
+        "mean_abs_nm": 0.02810174482676555,
+        "mean_signed_nm": -0.028029032289112677,
+        "min_abs_nm": 0.0033559795098985143,
+        "samples": 101,
+        "std_abs_nm": 0.014963508520680123
+      },
+      "variant": "monaghan_central",
+      "wall_map_bytes": 681758672,
+      "wall_map_gib": 0.6349372416734695,
+      "wall_map_guard_impulse_norm_n_s_by_group": [
+        2.873611737220854e-05,
+        0.0017927366358736054
+      ],
+      "wall_map_guard_impulse_norm_n_s_total": 0.001821472753245814,
+      "wall_map_guard_moment_z_nm_s_by_group": [
+        9.406780644259184e-07,
+        -0.00021063816869372002
+      ],
+      "wall_map_guard_uses_by_group": [
+        6428,
+        359918
+      ],
+      "wall_map_guard_uses_total": 366346
+    },
+    {
+      "acceptance_pass": true,
+      "code_revision": "35816777c9d900e8e8fca5fa497f508ddb9d2b4f",
+      "device": "NVIDIA RTX A2000 12GB",
+      "dp_mm": 1.0,
+      "dt_s": 1.48214021046391e-05,
+      "early_stop": false,
+      "elapsed_s": 218.538400418,
+      "end_time_s": 0.2,
+      "fluid_particles": 223336,
+      "fzg_label": "OP-03",
+      "guard_speed_m_s": 2.3000000000000003,
+      "healthy": true,
+      "id": "toothed_wheel_op03_1mm_locked_baseline",
+      "max_speed_m_s": 3.3317457664204615,
+      "oil_carried": {
+        "final": 0.054026220582440804,
+        "max": 0.054026220582440804,
+        "mean": 0.04689469108102915,
+        "min": 0.03649210158684672,
+        "series": [
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000000540.bin",
+            "oil_carried": 0.0,
+            "step": 540,
+            "time_s": 0.008003557136505114
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000001080.bin",
+            "oil_carried": 0.0,
+            "step": 1080,
+            "time_s": 0.01600711427301023
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000001620.bin",
+            "oil_carried": 0.0,
+            "step": 1620,
+            "time_s": 0.024010671409515343
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000002160.bin",
+            "oil_carried": 0.0002014901314611169,
+            "step": 2160,
+            "time_s": 0.03201422854602046
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000002700.bin",
+            "oil_carried": 0.002194003653687717,
+            "step": 2700,
+            "time_s": 0.04001778568252557
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000003240.bin",
+            "oil_carried": 0.005158147365404592,
+            "step": 3240,
+            "time_s": 0.048021342819030685
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000003780.bin",
+            "oil_carried": 0.008601389834151233,
+            "step": 3780,
+            "time_s": 0.0560248999555358
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000004320.bin",
+            "oil_carried": 0.012707310957481104,
+            "step": 4320,
+            "time_s": 0.06402845709204091
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000004860.bin",
+            "oil_carried": 0.017462478059963465,
+            "step": 4860,
+            "time_s": 0.07203201422854602
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000005400.bin",
+            "oil_carried": 0.02167138302826235,
+            "step": 5400,
+            "time_s": 0.08003557136505114
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000005940.bin",
+            "oil_carried": 0.02572805100834617,
+            "step": 5940,
+            "time_s": 0.08803912850155625
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000006480.bin",
+            "oil_carried": 0.030071282730952466,
+            "step": 6480,
+            "time_s": 0.09604268563806137
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000007020.bin",
+            "oil_carried": 0.03278020560948526,
+            "step": 7020,
+            "time_s": 0.10404624277456648
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000007560.bin",
+            "oil_carried": 0.03473689866389655,
+            "step": 7560,
+            "time_s": 0.1120497999110716
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000008100.bin",
+            "oil_carried": 0.03649210158684672,
+            "step": 8100,
+            "time_s": 0.1200533570475767
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000008640.bin",
+            "oil_carried": 0.03862341942185765,
+            "step": 8640,
+            "time_s": 0.12805691418408183
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000009180.bin",
+            "oil_carried": 0.041336819858867356,
+            "step": 9180,
+            "time_s": 0.13606047132058693
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000009720.bin",
+            "oil_carried": 0.043929326217000395,
+            "step": 9720,
+            "time_s": 0.14406402845709204
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000010260.bin",
+            "oil_carried": 0.046275566858903175,
+            "step": 10260,
+            "time_s": 0.15206758559359718
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000010800.bin",
+            "oil_carried": 0.0483397213167604,
+            "step": 10800,
+            "time_s": 0.16007114273010228
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000011340.bin",
+            "oil_carried": 0.04971880932764982,
+            "step": 11340,
+            "time_s": 0.1680746998666074
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000011880.bin",
+            "oil_carried": 0.05112028513092381,
+            "step": 11880,
+            "time_s": 0.1760782570031125
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000012420.bin",
+            "oil_carried": 0.05247250779095175,
+            "step": 12420,
+            "time_s": 0.18408181413961763
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000012960.bin",
+            "oil_carried": 0.053506823799118815,
+            "step": 12960,
+            "time_s": 0.19208537127612274
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000013493.bin",
+            "oil_carried": 0.054026220582440804,
+            "step": 13493,
+            "time_s": 0.19998517859789539
+          }
+        ],
+        "std": 0.005802075583427557,
+        "steady_samples": 11,
+        "total_states": 25
+      },
+      "omega_rad_s": 37.69911184307752,
+      "op": "op03",
+      "particle_steps_per_s": 13790235.392204214,
+      "peak_device_memory_mib": 738.0,
+      "power_w": 0.5543625795728739,
+      "present": true,
+      "runaways": 0,
+      "runaways_pct": 0.0,
+      "sha256": {
+        "final_state_bin": "f1470753c1ce274e7c10472e13577131a7b65fc0fe035690a01a095b1be3240e",
+        "final_state_file": "record.state_0000013493.bin",
+        "record_json": "ea62ee1ac3ac74093f14a06477fba730c9a6261562739b28099f0d795a964780"
+      },
+      "stage": 3,
+      "steps": 13494,
+      "steps_per_s": 61.74658537899942,
+      "torque": {
+        "max_abs_nm": 0.017337918222050008,
+        "mean_abs_nm": 0.014704924134032843,
+        "mean_signed_nm": -0.014704924134032843,
+        "min_abs_nm": 0.012208369221850531,
+        "samples": 68,
+        "std_abs_nm": 0.0011543502902146355
+      },
+      "variant": "locked_baseline",
+      "wall_map_bytes": 681758672,
+      "wall_map_gib": 0.6349372416734695,
+      "wall_map_guard_impulse_norm_n_s_by_group": [
+        3.393941618739687e-06,
+        0.0001520524692840073
+      ],
+      "wall_map_guard_impulse_norm_n_s_total": 0.000155446410902747,
+      "wall_map_guard_moment_z_nm_s_by_group": [
+        -2.5584263250135477e-08,
+        -1.2988215204228015e-05
+      ],
+      "wall_map_guard_uses_by_group": [
+        9522,
+        618778
+      ],
+      "wall_map_guard_uses_total": 628300
+    },
+    {
+      "acceptance_pass": true,
+      "code_revision": "35816777c9d900e8e8fca5fa497f508ddb9d2b4f",
+      "device": "NVIDIA RTX A2000 12GB",
+      "dp_mm": 1.0,
+      "dt_s": 1.48214021046391e-05,
+      "early_stop": false,
+      "elapsed_s": 216.690155668,
+      "end_time_s": 0.2,
+      "fluid_particles": 223336,
+      "fzg_label": "OP-03",
+      "guard_speed_m_s": 2.3000000000000003,
+      "healthy": true,
+      "id": "toothed_wheel_op03_1mm_no_wall_suction",
+      "max_speed_m_s": 3.56697753752544,
+      "oil_carried": {
+        "final": 0.04574721495862736,
+        "max": 0.04574721495862736,
+        "mean": 0.03730376082348,
+        "min": 0.025951928932191854,
+        "series": [
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000000540.bin",
+            "oil_carried": 0.0,
+            "step": 540,
+            "time_s": 0.008003557136505114
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000001080.bin",
+            "oil_carried": 0.0,
+            "step": 1080,
+            "time_s": 0.01600711427301023
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000001620.bin",
+            "oil_carried": 0.0,
+            "step": 1620,
+            "time_s": 0.024010671409515343
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000002160.bin",
+            "oil_carried": 0.00018357989755346204,
+            "step": 2160,
+            "time_s": 0.03201422854602046
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000002700.bin",
+            "oil_carried": 0.0013567002185048537,
+            "step": 2700,
+            "time_s": 0.04001778568252557
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000003240.bin",
+            "oil_carried": 0.0032059318694702154,
+            "step": 3240,
+            "time_s": 0.048021342819030685
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000003780.bin",
+            "oil_carried": 0.005592470537665222,
+            "step": 3780,
+            "time_s": 0.0560248999555358
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000004320.bin",
+            "oil_carried": 0.007911845828706522,
+            "step": 4320,
+            "time_s": 0.06402845709204091
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000004860.bin",
+            "oil_carried": 0.011507325285668231,
+            "step": 4860,
+            "time_s": 0.07203201422854602
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000005400.bin",
+            "oil_carried": 0.01523713149693735,
+            "step": 5400,
+            "time_s": 0.08003557136505114
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000005940.bin",
+            "oil_carried": 0.018210230325608052,
+            "step": 5940,
+            "time_s": 0.08803912850155625
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000006480.bin",
+            "oil_carried": 0.021460937779847405,
+            "step": 6480,
+            "time_s": 0.09604268563806137
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000007020.bin",
+            "oil_carried": 0.023359422574058816,
+            "step": 7020,
+            "time_s": 0.10404624277456648
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000007560.bin",
+            "oil_carried": 0.024442991725471933,
+            "step": 7560,
+            "time_s": 0.1120497999110716
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000008100.bin",
+            "oil_carried": 0.025951928932191854,
+            "step": 8100,
+            "time_s": 0.1200533570475767
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000008640.bin",
+            "oil_carried": 0.028629508901386252,
+            "step": 8640,
+            "time_s": 0.12805691418408183
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000009180.bin",
+            "oil_carried": 0.03136977468925744,
+            "step": 9180,
+            "time_s": 0.13606047132058693
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000009720.bin",
+            "oil_carried": 0.03385034208546764,
+            "step": 9720,
+            "time_s": 0.14406402845709204
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000010260.bin",
+            "oil_carried": 0.03615180714260128,
+            "step": 10260,
+            "time_s": 0.15206758559359718
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000010800.bin",
+            "oil_carried": 0.03818461869112011,
+            "step": 10800,
+            "time_s": 0.16007114273010228
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000011340.bin",
+            "oil_carried": 0.040221907798115845,
+            "step": 11340,
+            "time_s": 0.1680746998666074
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000011880.bin",
+            "oil_carried": 0.042030841422788984,
+            "step": 11880,
+            "time_s": 0.1760782570031125
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000012420.bin",
+            "oil_carried": 0.043535301071031984,
+            "step": 12420,
+            "time_s": 0.18408181413961763
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000012960.bin",
+            "oil_carried": 0.044668123365691155,
+            "step": 12960,
+            "time_s": 0.19208537127612274
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000013493.bin",
+            "oil_carried": 0.04574721495862736,
+            "step": 13493,
+            "time_s": 0.19998517859789539
+          }
+        ],
+        "std": 0.006385827019717873,
+        "steady_samples": 11,
+        "total_states": 25
+      },
+      "omega_rad_s": 37.69911184307752,
+      "op": "op03",
+      "particle_steps_per_s": 13907858.318295775,
+      "peak_device_memory_mib": 738.0,
+      "power_w": 0.47429192070613124,
+      "present": true,
+      "runaways": 0,
+      "runaways_pct": 0.0,
+      "sha256": {
+        "final_state_bin": "9371395de43d2d269e6a4da13df9db0eee6781c4c2a2914e91a936cb1b355964",
+        "final_state_file": "record.state_0000013493.bin",
+        "record_json": "50f5aa2e6890bd640af4b1952cff28fae5e2cfe63fb5d94b8b275d6257bef64d"
+      },
+      "stage": 3,
+      "steps": 13494,
+      "steps_per_s": 62.273248908800085,
+      "torque": {
+        "max_abs_nm": 0.014552864571424972,
+        "mean_abs_nm": 0.012580983941488343,
+        "mean_signed_nm": -0.012580983941488343,
+        "min_abs_nm": 0.010218789982176218,
+        "samples": 68,
+        "std_abs_nm": 0.0010557920125809004
+      },
+      "variant": "no_wall_suction",
+      "wall_map_bytes": 681758672,
+      "wall_map_gib": 0.6349372416734695,
+      "wall_map_guard_impulse_norm_n_s_by_group": [
+        2.4755337841027845e-07,
+        0.00017918910230960223
+      ],
+      "wall_map_guard_impulse_norm_n_s_total": 0.0001794366556880125,
+      "wall_map_guard_moment_z_nm_s_by_group": [
+        -8.810851401581282e-09,
+        -5.4518738542363074e-06
+      ],
+      "wall_map_guard_uses_by_group": [
+        265,
+        100422
+      ],
+      "wall_map_guard_uses_total": 100687
+    },
+    {
+      "acceptance_pass": true,
+      "code_revision": "35816777c9d900e8e8fca5fa497f508ddb9d2b4f",
+      "device": "NVIDIA RTX A2000 12GB",
+      "dp_mm": 1.0,
+      "dt_s": 1.48214021046391e-05,
+      "early_stop": false,
+      "elapsed_s": 216.978147451,
+      "end_time_s": 0.2,
+      "fluid_particles": 223336,
+      "fzg_label": "OP-03",
+      "guard_speed_m_s": 2.3000000000000003,
+      "healthy": true,
+      "id": "toothed_wheel_op03_1mm_monaghan_central",
+      "max_speed_m_s": 3.3810463487980695,
+      "oil_carried": {
+        "final": 0.05214116846366013,
+        "max": 0.05220833184081384,
+        "mean": 0.04680798926688528,
+        "min": 0.03777716086972096,
+        "series": [
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000000540.bin",
+            "oil_carried": 0.0,
+            "step": 540,
+            "time_s": 0.008003557136505114
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000001080.bin",
+            "oil_carried": 0.0,
+            "step": 1080,
+            "time_s": 0.01600711427301023
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000001620.bin",
+            "oil_carried": 0.0,
+            "step": 1620,
+            "time_s": 0.024010671409515343
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000002160.bin",
+            "oil_carried": 0.0002104452484149443,
+            "step": 2160,
+            "time_s": 0.03201422854602046
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000002700.bin",
+            "oil_carried": 0.002288032381702905,
+            "step": 2700,
+            "time_s": 0.04001778568252557
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000003240.bin",
+            "oil_carried": 0.00537307017229645,
+            "step": 3240,
+            "time_s": 0.048021342819030685
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000003780.bin",
+            "oil_carried": 0.009013325214027295,
+            "step": 3780,
+            "time_s": 0.0560248999555358
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000004320.bin",
+            "oil_carried": 0.013096858544972598,
+            "step": 4320,
+            "time_s": 0.06402845709204091
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000004860.bin",
+            "oil_carried": 0.01688935057491851,
+            "step": 4860,
+            "time_s": 0.07203201422854602
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000005400.bin",
+            "oil_carried": 0.02164899523587778,
+            "step": 5400,
+            "time_s": 0.08003557136505114
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000005940.bin",
+            "oil_carried": 0.026435505247698533,
+            "step": 5940,
+            "time_s": 0.08803912850155625
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000006480.bin",
+            "oil_carried": 0.030483218110828526,
+            "step": 6480,
+            "time_s": 0.09604268563806137
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000007020.bin",
+            "oil_carried": 0.033845864526990725,
+            "step": 7020,
+            "time_s": 0.10404624277456648
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000007560.bin",
+            "oil_carried": 0.03629956657233944,
+            "step": 7560,
+            "time_s": 0.1120497999110716
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000008100.bin",
+            "oil_carried": 0.03777716086972096,
+            "step": 8100,
+            "time_s": 0.1200533570475767
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000008640.bin",
+            "oil_carried": 0.039321918544256186,
+            "step": 8640,
+            "time_s": 0.12805691418408183
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000009180.bin",
+            "oil_carried": 0.041309954508005876,
+            "step": 9180,
+            "time_s": 0.13606047132058693
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000009720.bin",
+            "oil_carried": 0.04404126517892323,
+            "step": 9720,
+            "time_s": 0.14406402845709204
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000010260.bin",
+            "oil_carried": 0.04658899595228714,
+            "step": 10260,
+            "time_s": 0.15206758559359718
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000010800.bin",
+            "oil_carried": 0.048612852383852136,
+            "step": 10800,
+            "time_s": 0.16007114273010228
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000011340.bin",
+            "oil_carried": 0.05006358133037218,
+            "step": 11340,
+            "time_s": 0.1680746998666074
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000011880.bin",
+            "oil_carried": 0.051057599312247015,
+            "step": 11880,
+            "time_s": 0.1760782570031125
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000012420.bin",
+            "oil_carried": 0.05176505355159938,
+            "step": 12420,
+            "time_s": 0.18408181413961763
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000012960.bin",
+            "oil_carried": 0.05220833184081384,
+            "step": 12960,
+            "time_s": 0.19208537127612274
+          },
+          {
+            "active_particles": 223336,
+            "file": "record.state_0000013493.bin",
+            "oil_carried": 0.05214116846366013,
+            "step": 13493,
+            "time_s": 0.19998517859789539
+          }
+        ],
+        "std": 0.0051312129129633425,
+        "steady_samples": 11,
+        "total_states": 25
+      },
+      "omega_rad_s": 37.69911184307752,
+      "op": "op03",
+      "particle_steps_per_s": 13889398.630249528,
+      "peak_device_memory_mib": 1026.0,
+      "power_w": 0.5607167242590071,
+      "present": true,
+      "runaways": 0,
+      "runaways_pct": 0.0,
+      "sha256": {
+        "final_state_bin": "598754da7637913c56fffa0ed1755c67f2819a1dc8bb96e615e6cfaa3df72707",
+        "final_state_file": "record.state_0000013493.bin",
+        "record_json": "7a884ca8b2357fd5c9e7d34345dd6370330020fe4f882ea2930380453cc7bd4b"
+      },
+      "stage": 3,
+      "steps": 13494,
+      "steps_per_s": 62.19059457610743,
+      "torque": {
+        "max_abs_nm": 0.01740157306444498,
+        "mean_abs_nm": 0.014873473056686041,
+        "mean_signed_nm": -0.014873473056686041,
+        "min_abs_nm": 0.011963133613601698,
+        "samples": 68,
+        "std_abs_nm": 0.0012013783425022858
+      },
+      "variant": "monaghan_central",
+      "wall_map_bytes": 681758672,
+      "wall_map_gib": 0.6349372416734695,
+      "wall_map_guard_impulse_norm_n_s_by_group": [
+        9.806126979966337e-06,
+        0.0001812315193962572
+      ],
+      "wall_map_guard_impulse_norm_n_s_total": 0.00019103764637622354,
+      "wall_map_guard_moment_z_nm_s_by_group": [
+        -1.3643368288417485e-08,
+        9.483954921474491e-07
+      ],
+      "wall_map_guard_uses_by_group": [
+        18493,
+        754047
+      ],
+      "wall_map_guard_uses_total": 772540
+    }
+  ],
+  "smooth_cylinder_reference_pr344": {
+    "op03_1mm": {
+      "delta_oil_carried_pct": -60.67,
+      "delta_torque_pct": -4.38,
+      "guard_drop_x": 15.0
+    },
+    "op03_2mm": {
+      "delta_oil_carried_pct": -61.33,
+      "delta_torque_pct": -31.18
+    },
+    "op11_1mm": {
+      "delta_oil_carried_pct": -45.5,
+      "delta_torque_pct": -64.65,
+      "guard_drop_x": 46.3
+    },
+    "op11_2mm": {
+      "delta_oil_carried_pct": -55.29,
+      "delta_torque_pct": -58.42
+    }
+  },
+  "verdict": {
+    "all_healthy": true,
+    "comparisons": {
+      "op03_1mm": {
+        "baseline_oil_carried": 0.04689469108102915,
+        "baseline_oil_nontrivial": true,
+        "baseline_power_w": 0.5543625795728739,
+        "baseline_torque_nm": 0.014704924134032843,
+        "dp_mm": 1.0,
+        "monaghan_central": {
+          "delta_oil_carried_pct": -0.1848862038435442,
+          "delta_torque_pct": 1.1462073596361573,
+          "oil_carried": 0.04680798926688528,
+          "power_w": 0.5607167242590071,
+          "torque_nm": 0.014873473056686041
+        },
+        "no_wall_suction": {
+          "delta_oil_carried_pct": -20.45205978855266,
+          "delta_torque_pct": -14.443734446945477,
+          "oil_carried": 0.03730376082348,
+          "oil_carried_pass": false,
+          "pass": false,
+          "power_w": 0.47429192070613124,
+          "torque_nm": 0.012580983941488343,
+          "torque_pass": false
+        },
+        "op": "op03"
+      },
+      "op03_2mm": {
+        "baseline_oil_carried": 0.06118234644383614,
+        "baseline_oil_nontrivial": true,
+        "baseline_power_w": 0.456197086340022,
+        "baseline_torque_nm": 0.012101003552522444,
+        "dp_mm": 2.0,
+        "monaghan_central": {
+          "delta_oil_carried_pct": -4.9282350302758555,
+          "delta_torque_pct": -0.6286965122461622,
+          "oil_carried": 0.05816713661404627,
+          "power_w": 0.45332899116923364,
+          "torque_nm": 0.01202492496524095
+        },
+        "no_wall_suction": {
+          "delta_oil_carried_pct": -39.12872841444269,
+          "delta_torque_pct": -19.126955856848014,
+          "oil_carried": 0.03724247226624406,
+          "oil_carried_pass": false,
+          "pass": false,
+          "power_w": 0.3689404710155391,
+          "torque_nm": 0.009786449944795866,
+          "torque_pass": false
+        },
+        "op": "op03"
+      },
+      "op11_1mm": {
+        "baseline_oil_carried": 0.06514074187445251,
+        "baseline_oil_nontrivial": true,
+        "baseline_power_w": 4.951249902192607,
+        "baseline_torque_nm": 0.017293691947707756,
+        "dp_mm": 1.0,
+        "monaghan_central": {
+          "delta_oil_carried_pct": -9.831220201086039,
+          "delta_torque_pct": 62.49708224096348,
+          "oil_carried": 0.058736612100154025,
+          "power_w": 8.045636625521544,
+          "torque_nm": 0.02810174482676555
+        },
+        "no_wall_suction": {
+          "delta_oil_carried_pct": -3.844255175559733,
+          "delta_torque_pct": -26.81688539632447,
+          "oil_carried": 0.06263656553354587,
+          "oil_carried_pass": true,
+          "pass": false,
+          "power_w": 3.6234788902359885,
+          "torque_nm": 0.012656062397297574,
+          "torque_pass": false
+        },
+        "op": "op11"
+      },
+      "op11_2mm": {
+        "baseline_oil_carried": 0.09311132607487599,
+        "baseline_oil_nontrivial": true,
+        "baseline_power_w": 21.484816955375543,
+        "baseline_torque_nm": 0.07504202238198791,
+        "dp_mm": 2.0,
+        "monaghan_central": {
+          "delta_oil_carried_pct": -8.174918950781015,
+          "delta_torque_pct": 6.8770097754653445,
+          "oil_carried": 0.08549955063425745,
+          "power_w": 22.962329917637554,
+          "torque_nm": 0.08020266959690411
+        },
+        "no_wall_suction": {
+          "delta_oil_carried_pct": -11.43162393162392,
+          "delta_torque_pct": -58.171203906334746,
+          "oil_carried": 0.08246718944024808,
+          "oil_carried_pass": false,
+          "pass": false,
+          "power_w": 8.986840275361255,
+          "torque_nm": 0.031389174526724364,
+          "torque_pass": false
+        },
+        "op": "op11"
+      }
+    },
+    "monaghan_central_resolution": {
+      "op03": {
+        "delta_torque_1mm_pct": 1.1462073596361573,
+        "delta_torque_2mm_pct": -0.6286965122461622,
+        "shrinks_with_resolution": false
+      },
+      "op11": {
+        "delta_torque_1mm_pct": 62.49708224096348,
+        "delta_torque_2mm_pct": 6.8770097754653445,
+        "shrinks_with_resolution": false
+      }
+    },
+    "primary_op11_pass": false,
+    "secondary_op03_pass": false,
+    "verdict": "fail_op11_suction_sensitive"
+  }
+}
