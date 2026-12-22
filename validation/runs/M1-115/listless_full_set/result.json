@@ -1,0 +1,729 @@
+{
+ "note": "LLM-built (R26/A91), not expert-reviewed",
+ "rules": "validation/runs/M1-115/listless_full_set/RULES.md",
+ "raw_dir": "/work/particlesimulation-data/validation/runs/M1-115/listless_full_set/run1",
+ "verdict": "fail_accuracy",
+ "exit_code": 1,
+ "mixed_2000_meta": {
+  "note": "LLM-built (R26/A91), not expert-reviewed",
+  "card": "4",
+  "lease": "1183a28c6d",
+  "revision": "9e05035cd8a8aba48a34ab39bcf94dac6ef1c2e8",
+  "binary_sha256": "1be1916a556929ccdbf744c45077d73b02791a455b4fbeb1a48280dd97b357ad",
+  "scheme_sha256": "26bae4734f1002fc17e307d7bfd98619f2a03cce476225d4a52210eda7ceaf34",
+  "base_state_sha256": "d003dc9194e174e4f708683b40df479da46f65c2f9f020ffdba92bf3918b789a",
+  "resume_state": "start_options.bin",
+  "resume_state_sha256": "07259987d32a68a40c18680acf401944504b6463ca62d8742e9a7b2ba85a5731",
+  "end_time_s": 3.0136,
+  "save_every_s": 1,
+  "options": {
+   "asked": {
+    "reorder_every": 1000,
+    "wall_map_reach_test": true,
+    "wall_map_half": true,
+    "shift_single_precision": true,
+    "listless_float4": true
+   },
+   "cases": {
+    "mixed_2mm": {
+     "reorder_every": {
+      "on": true,
+      "why": ""
+     },
+     "wall_map_reach_test": {
+      "on": true,
+      "why": ""
+     },
+     "wall_map_half": {
+      "on": true,
+      "why": ""
+     },
+     "shift_single_precision": {
+      "on": true,
+      "why": ""
+     },
+     "listless_float4": {
+      "on": true,
+      "why": ""
+     }
+    }
+   }
+  }
+ },
+ "mixed_2000_repeats": {
+  "R1": {
+   "status": "done",
+   "revision": "9e05035cd8a8aba48a34ab39bcf94dac6ef1c2e8",
+   "device": "NVIDIA RTX A2000 12GB",
+   "pci": "00000000:09:0d.0",
+   "alone": true,
+   "clock": {
+    "mhz": 1483.1818181818182,
+    "samples": 44,
+    "power_w": 58.685227272727275,
+    "temperature_c": 60.56818181818182,
+    "enough": true
+   },
+   "steps": 1996,
+   "particles": 344068,
+   "simulated_s": 0.01360909090909091,
+   "loop_s": 42.615216032,
+   "saving_s": 1.124134312,
+   "psps": 16115364.227751616,
+   "m_psps": 16.115364227751616,
+   "gpu_h_per_sim_s": 0.8698273887627106,
+   "peak_memory_mib": 610.0,
+   "torque_nm": 0.11809,
+   "torque_rel_diff_pct": -1.0640080428954368,
+   "runaways": 1,
+   "ledger_closes": true,
+   "program_checks": true,
+   "neighbour_lists": {
+    "cell_edge_m": 0.00614166259765625,
+    "entries": 0,
+    "entries_per_particle": 0,
+    "layout": "listless_float4",
+    "max_neighbours": 256
+   },
+   "wall_map_stored_as": "IEEE half floats, rounded to nearest even (M1-115)",
+   "stages": {
+    "cell_order": {
+     "seconds": 0.000986560009419918,
+     "gpu": true
+    },
+    "collector": {
+     "seconds": 0.6221530686265132,
+     "gpu": true
+    },
+    "density_reset": {
+     "seconds": 0.8650356483459473,
+     "gpu": true
+    },
+    "fluid_rates": {
+     "seconds": 9.623546079430364,
+     "gpu": true
+    },
+    "guard_readback": {
+     "seconds": 12.683826276000001,
+     "gpu": false
+    },
+    "integrate": {
+     "seconds": 0.6690906112448114,
+     "gpu": true
+    },
+    "io": {
+     "seconds": 1.7685511049999953,
+     "gpu": false
+    },
+    "kick": {
+     "seconds": 0.37380302399983173,
+     "gpu": true
+    },
+    "map_guard": {
+     "seconds": 2.374947344451654,
+     "gpu": true
+    },
+    "map_rates": {
+     "seconds": 5.312531603179994,
+     "gpu": true
+    },
+    "map_sums": {
+     "seconds": 2.8636194558378127,
+     "gpu": true
+    },
+    "neighbour_hash": {
+     "seconds": 0.45487858127472836,
+     "gpu": true
+    },
+    "neighbour_list": {
+     "seconds": 0.003839649563243032,
+     "gpu": true
+    },
+    "neighbour_sort": {
+     "seconds": 0.15623614419092896,
+     "gpu": true
+    },
+    "rate_inputs": {
+     "seconds": 0.35387914923175434,
+     "gpu": true
+    },
+    "second_density_rate": {
+     "seconds": 8.234289248857342,
+     "gpu": true
+    },
+    "shift": {
+     "seconds": 7.235962559477716,
+     "gpu": true
+    },
+    "shift_projection": {
+     "seconds": 2.47639808908056,
+     "gpu": true
+    },
+    "wall_kinematics": {
+     "seconds": 0.005112901228350266,
+     "gpu": true
+    }
+   },
+   "validity_problems": [],
+   "accuracy_problems": []
+  },
+  "R2": {
+   "status": "done",
+   "revision": "9e05035cd8a8aba48a34ab39bcf94dac6ef1c2e8",
+   "device": "NVIDIA RTX A2000 12GB",
+   "pci": "00000000:09:0d.0",
+   "alone": true,
+   "clock": {
+    "mhz": 1464.888888888889,
+    "samples": 45,
+    "power_w": 58.86044444444444,
+    "temperature_c": 68.4888888888889,
+    "enough": true
+   },
+   "steps": 1996,
+   "particles": 344068,
+   "simulated_s": 0.01360909090909091,
+   "loop_s": 43.381202126000005,
+   "saving_s": 1.29453441,
+   "psps": 15830813.678360444,
+   "m_psps": 15.830813678360444,
+   "gpu_h_per_sim_s": 0.8854620785756699,
+   "peak_memory_mib": 610.0,
+   "torque_nm": 0.11809,
+   "torque_rel_diff_pct": -1.0640080428954368,
+   "runaways": 1,
+   "ledger_closes": true,
+   "program_checks": true,
+   "neighbour_lists": {
+    "cell_edge_m": 0.00614166259765625,
+    "entries": 0,
+    "entries_per_particle": 0,
+    "layout": "listless_float4",
+    "max_neighbours": 256
+   },
+   "wall_map_stored_as": "IEEE half floats, rounded to nearest even (M1-115)",
+   "stages": {
+    "cell_order": {
+     "seconds": 0.0009785599708557128,
+     "gpu": true
+    },
+    "collector": {
+     "seconds": 0.6339421691796818,
+     "gpu": true
+    },
+    "density_reset": {
+     "seconds": 0.8845109100341797,
+     "gpu": true
+    },
+    "fluid_rates": {
+     "seconds": 9.796803588387785,
+     "gpu": true
+    },
+    "guard_readback": {
+     "seconds": 12.927553767999997,
+     "gpu": false
+    },
+    "integrate": {
+     "seconds": 0.6808126999921487,
+     "gpu": true
+    },
+    "io": {
+     "seconds": 1.9438729180000018,
+     "gpu": false
+    },
+    "kick": {
+     "seconds": 0.37365643238337315,
+     "gpu": true
+    },
+    "map_guard": {
+     "seconds": 2.4189153546270776,
+     "gpu": true
+    },
+    "map_rates": {
+     "seconds": 5.4008111060877315,
+     "gpu": true
+    },
+    "map_sums": {
+     "seconds": 2.9125286422401175,
+     "gpu": true
+    },
+    "neighbour_hash": {
+     "seconds": 0.46301336231583456,
+     "gpu": true
+    },
+    "neighbour_list": {
+     "seconds": 0.003865826617475965,
+     "gpu": true
+    },
+    "neighbour_sort": {
+     "seconds": 0.157030878873145,
+     "gpu": true
+    },
+    "rate_inputs": {
+     "seconds": 0.3569355799003703,
+     "gpu": true
+    },
+    "second_density_rate": {
+     "seconds": 8.375385643693267,
+     "gpu": true
+    },
+    "shift": {
+     "seconds": 7.3622490317074005,
+     "gpu": true
+    },
+    "shift_projection": {
+     "seconds": 2.5180488938503576,
+     "gpu": true
+    },
+    "wall_kinematics": {
+     "seconds": 0.005466814946421406,
+     "gpu": true
+    }
+   },
+   "validity_problems": [],
+   "accuracy_problems": []
+  }
+ },
+ "mixed_2000_summary": {
+  "mean_gpu_h_per_sim_s": 0.8776447336691903,
+  "target_gpu_h_per_sim_s": 1.15,
+  "mean_m_psps": 15.973088953056031,
+  "repeat_diff_pct": 1.7657097001950506
+ },
+ "full_set_summary": {
+  "total_cases": 17,
+  "passes_checks": 37,
+  "passes_was_failing_checks": 0,
+  "fails_known_checks": 7,
+  "fails_new_checks": 0,
+  "fails_known_worse_checks": 5,
+  "cannot_be_told_checks": 0,
+  "cannot_be_told_single_draw_dam": 0,
+  "stopped_cases": [],
+  "known_film_stopped_cases": [
+   {
+    "case": "film_roll",
+    "why": "step 41700, t = 0.7741 s: max |u| = 3.002661935113925 m/s exceeds 0.3 c0 = 3 m/s at step 41700; first exceeding particle 43155 at step 41686: sound speed assumption broken"
+   },
+   {
+    "case": "film_thin",
+    "why": "step 7449, t = 1.1062 s: max |u| = 3.0036129046159057 m/s exceeds 0.3 c0 = 3 m/s at step 7449; first exceeding particle 744 at step 7447: sound speed assumption broken"
+   }
+  ],
+  "refused_or_missing_cases": []
+ },
+ "full_set_options": {
+  "asked": {
+   "reorder_every": 1000,
+   "wall_map_reach_test": true,
+   "wall_map_half": true,
+   "shift_single_precision": true,
+   "listless_float4": true
+  },
+  "cases": {
+   "rest_4mm": {
+    "reorder_every": {
+     "on": false,
+     "why": "wcsph.reorder_every (--reorder-every) needs a case with a particle pool (a scene with \"circulation\", a tank_drain): without one a particle is known by its place in memory"
+    },
+    "wall_map_reach_test": {
+     "on": true,
+     "why": ""
+    },
+    "wall_map_half": {
+     "on": true,
+     "why": ""
+    },
+    "shift_single_precision": {
+     "on": true,
+     "why": ""
+    },
+    "listless_float4": {
+     "on": true,
+     "why": ""
+    }
+   },
+   "ring_2mm": {
+    "reorder_every": {
+     "on": false,
+     "why": "wcsph.reorder_every (--reorder-every) needs a case with a particle pool (a scene with \"circulation\", a tank_drain): without one a particle is known by its place in memory"
+    },
+    "wall_map_reach_test": {
+     "on": true,
+     "why": ""
+    },
+    "wall_map_half": {
+     "on": true,
+     "why": ""
+    },
+    "shift_single_precision": {
+     "on": true,
+     "why": ""
+    },
+    "listless_float4": {
+     "on": true,
+     "why": ""
+    }
+   },
+   "splash_4mm": {
+    "reorder_every": {
+     "on": true,
+     "why": ""
+    },
+    "wall_map_reach_test": {
+     "on": true,
+     "why": ""
+    },
+    "wall_map_half": {
+     "on": true,
+     "why": ""
+    },
+    "shift_single_precision": {
+     "on": true,
+     "why": ""
+    },
+    "listless_float4": {
+     "on": true,
+     "why": ""
+    }
+   },
+   "mixed_2mm": {
+    "reorder_every": {
+     "on": true,
+     "why": ""
+    },
+    "wall_map_reach_test": {
+     "on": true,
+     "why": ""
+    },
+    "wall_map_half": {
+     "on": true,
+     "why": ""
+    },
+    "shift_single_precision": {
+     "on": true,
+     "why": ""
+    },
+    "listless_float4": {
+     "on": true,
+     "why": ""
+    }
+   },
+   "tank_h40": {
+    "reorder_every": {
+     "on": false,
+     "why": "wcsph.reorder_every (--reorder-every) needs a case with a particle pool (a scene with \"circulation\", a tank_drain): without one a particle is known by its place in memory"
+    },
+    "wall_map_reach_test": {
+     "on": true,
+     "why": ""
+    },
+    "wall_map_half": {
+     "on": true,
+     "why": ""
+    },
+    "shift_single_precision": {
+     "on": true,
+     "why": ""
+    },
+    "listless_float4": {
+     "on": true,
+     "why": ""
+    }
+   },
+   "rest_edges_4mm": {
+    "reorder_every": {
+     "on": false,
+     "why": "wcsph.reorder_every (--reorder-every) needs a case with a particle pool (a scene with \"circulation\", a tank_drain): without one a particle is known by its place in memory"
+    },
+    "wall_map_reach_test": {
+     "on": true,
+     "why": ""
+    },
+    "wall_map_half": {
+     "on": true,
+     "why": ""
+    },
+    "shift_single_precision": {
+     "on": true,
+     "why": ""
+    },
+    "listless_float4": {
+     "on": true,
+     "why": ""
+    }
+   },
+   "couette_050": {
+    "reorder_every": {
+     "on": false,
+     "why": "wcsph.reorder_every (--reorder-every) needs a case with a particle pool (a scene with \"circulation\", a tank_drain): without one a particle is known by its place in memory"
+    },
+    "wall_map_reach_test": {
+     "on": true,
+     "why": ""
+    },
+    "wall_map_half": {
+     "on": true,
+     "why": ""
+    },
+    "shift_single_precision": {
+     "on": true,
+     "why": ""
+    },
+    "listless_float4": {
+     "on": true,
+     "why": ""
+    }
+   },
+   "blob_flight": {
+    "reorder_every": {
+     "on": false,
+     "why": "wcsph.reorder_every (--reorder-every) needs a case with a particle pool (a scene with \"circulation\", a tank_drain): without one a particle is known by its place in memory"
+    },
+    "wall_map_reach_test": {
+     "on": true,
+     "why": ""
+    },
+    "wall_map_half": {
+     "on": true,
+     "why": ""
+    },
+    "shift_single_precision": {
+     "on": true,
+     "why": ""
+    },
+    "listless_float4": {
+     "on": true,
+     "why": ""
+    }
+   },
+   "two_rollers": {
+    "reorder_every": {
+     "on": false,
+     "why": "wcsph.reorder_every (--reorder-every) needs a case with a particle pool (a scene with \"circulation\", a tank_drain): without one a particle is known by its place in memory"
+    },
+    "wall_map_reach_test": {
+     "on": true,
+     "why": ""
+    },
+    "wall_map_half": {
+     "on": true,
+     "why": ""
+    },
+    "shift_single_precision": {
+     "on": true,
+     "why": ""
+    },
+    "listless_float4": {
+     "on": true,
+     "why": ""
+    }
+   },
+   "film_roll": {
+    "reorder_every": {
+     "on": false,
+     "why": "wcsph.reorder_every (--reorder-every) needs a case with a particle pool (a scene with \"circulation\", a tank_drain): without one a particle is known by its place in memory"
+    },
+    "wall_map_reach_test": {
+     "on": true,
+     "why": ""
+    },
+    "wall_map_half": {
+     "on": true,
+     "why": ""
+    },
+    "shift_single_precision": {
+     "on": true,
+     "why": ""
+    },
+    "listless_float4": {
+     "on": true,
+     "why": ""
+    }
+   },
+   "film_thin": {
+    "reorder_every": {
+     "on": false,
+     "why": "wcsph.reorder_every (--reorder-every) needs a case with a particle pool (a scene with \"circulation\", a tank_drain): without one a particle is known by its place in memory"
+    },
+    "wall_map_reach_test": {
+     "on": true,
+     "why": ""
+    },
+    "wall_map_half": {
+     "on": true,
+     "why": ""
+    },
+    "shift_single_precision": {
+     "on": true,
+     "why": ""
+    },
+    "listless_float4": {
+     "on": true,
+     "why": ""
+    }
+   },
+   "dam_5mm": {
+    "reorder_every": {
+     "on": false,
+     "why": "wcsph.reorder_every (--reorder-every) needs a case with a particle pool (a scene with \"circulation\", a tank_drain): without one a particle is known by its place in memory"
+    },
+    "wall_map_reach_test": {
+     "on": true,
+     "why": ""
+    },
+    "wall_map_half": {
+     "on": true,
+     "why": ""
+    },
+    "shift_single_precision": {
+     "on": true,
+     "why": ""
+    },
+    "listless_float4": {
+     "on": true,
+     "why": ""
+    }
+   },
+   "drain_n10": {
+    "reorder_every": {
+     "on": true,
+     "why": ""
+    },
+    "wall_map_reach_test": {
+     "on": false,
+     "why": "wcsph.wall_map_reach_test needs exact_wall_map: it skips reads of the map"
+    },
+    "wall_map_half": {
+     "on": false,
+     "why": "wcsph.wall_map_half needs exact_wall_map: it says how the numbers of the map are stored"
+    },
+    "shift_single_precision": {
+     "on": true,
+     "why": ""
+    },
+    "listless_float4": {
+     "on": false,
+     "why": "wcsph.listless_float4 needs exact_wall_map = true (no wall particles)"
+    }
+   },
+   "emitter_n10": {
+    "reorder_every": {
+     "on": true,
+     "why": ""
+    },
+    "wall_map_reach_test": {
+     "on": false,
+     "why": "wcsph.wall_map_reach_test needs exact_wall_map: it skips reads of the map"
+    },
+    "wall_map_half": {
+     "on": false,
+     "why": "wcsph.wall_map_half needs exact_wall_map: it says how the numbers of the map are stored"
+    },
+    "shift_single_precision": {
+     "on": true,
+     "why": ""
+    },
+    "listless_float4": {
+     "on": false,
+     "why": "wcsph.listless_float4 needs exact_wall_map = true (no wall particles)"
+    }
+   },
+   "jet_032": {
+    "reorder_every": {
+     "on": false,
+     "why": "wcsph.reorder_every (--reorder-every) needs a case with a particle pool (a scene with \"circulation\", a tank_drain): without one a particle is known by its place in memory"
+    },
+    "wall_map_reach_test": {
+     "on": true,
+     "why": ""
+    },
+    "wall_map_half": {
+     "on": true,
+     "why": ""
+    },
+    "shift_single_precision": {
+     "on": true,
+     "why": ""
+    },
+    "listless_float4": {
+     "on": true,
+     "why": ""
+    }
+   },
+   "fall_4mm": {
+    "reorder_every": {
+     "on": false,
+     "why": "wcsph.reorder_every (--reorder-every) needs a case with a particle pool (a scene with \"circulation\", a tank_drain): without one a particle is known by its place in memory"
+    },
+    "wall_map_reach_test": {
+     "on": true,
+     "why": ""
+    },
+    "wall_map_half": {
+     "on": true,
+     "why": ""
+    },
+    "shift_single_precision": {
+     "on": true,
+     "why": ""
+    },
+    "listless_float4": {
+     "on": true,
+     "why": ""
+    }
+   }
+  }
+ },
+ "full_set_words": {
+  "fails, known and worse": 5,
+  "fails, known": 7,
+  "passes": 37,
+  "film_roll": "stopped",
+  "film_thin": "stopped"
+ },
+ "accuracy_failures": [
+  "full_set/rest_edges_4mm.sump_scatter_pa: fails, known and worse (101.02)",
+  "full_set/couette_050.torque_error_pct: fails, known and worse (37.70764098759372)",
+  "full_set/dam_5mm.later_over_measured: fails, known and worse (1.9040946302385255)",
+  "full_set/dam_5mm.impulse_88ms_mb_s: fails, known and worse (8.159289482905116)",
+  "full_set/jet_032.force_over_momentum_flux: fails, known and worse (1.6048002578279892)"
+ ],
+ "speed_failures": [],
+ "open_reasons": [],
+ "raw_sha256": {
+  "wall_read.log": {
+   "bytes": 53489,
+   "sha256": "30b75aa6a8616ac4741a5a677d8e7e49211df5784fa2b030fc87ec7559c14ef5"
+  },
+  "check_full.log": {
+   "bytes": 4880,
+   "sha256": "2ed7bd7115ee446f539d438e8d62e2ece8864fbb18b58c685eab4e6de2b505df"
+  },
+  "mixed_2000/run.json": {
+   "bytes": 1134,
+   "sha256": "8b75a15b331862082a0a16426d2d43f72066852dbe4133ee7b2ca8bcf799df82"
+  },
+  "mixed_2000/R1/record.json": {
+   "bytes": 6359734,
+   "sha256": "0e4358cce2af29c3978e3b423f2bd619fdc4647645066c0d69a6415c111cf898"
+  },
+  "mixed_2000/R2/record.json": {
+   "bytes": 6359736,
+   "sha256": "477e6124ffc3b00a651d092f31e87dfbd5d64d9c74398ee71d6565ffc4fe311f"
+  },
+  "full_set/run.json": {
+   "bytes": 8836,
+   "sha256": "83f45b489263e749ecd7423c8dcc0ef8f24cbe25de3d5a04a0bd359e8497dac1"
+  },
+  "full_set/result.json": {
+   "bytes": 66196,
+   "sha256": "2ff50435fc397365f2c3d6444be66c6cebcf0058297e6ee9cc00ff7c34167b03"
+  },
+  "full_set/table.md": {
+   "bytes": 25602,
+   "sha256": "e85e790c0ad03bc4275756225288497342dd28cda3480cc2cc36e98aed6854c2"
+  }
+ },
+ "slices_png": "slices_listless_full_set.png"
+}
