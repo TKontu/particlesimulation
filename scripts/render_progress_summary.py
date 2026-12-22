@@ -40,6 +40,7 @@ SMALL_SET_RUNS = ["validation/runs/M1-118/first_run/summary.json", "validation/r
                   "validation/runs/M1-118/jet_fall_cases_first_run/summary.json"]
 MIXED_OIL_COST = "validation/runs/M1-115/cell_order_result/summary.json"  # the measure of decision 0033
 SHIFT_F32_COST = "validation/runs/M1-115/shift_f32_result/summary.json"   # milestone 2 (opt-in, 400 steps)
+LISTLESS_FLOAT4_COST = "validation/runs/M1-115/listless_float4/result.json"  # tier-1 step 2 (opt-in, 400 steps)
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -248,6 +249,10 @@ def load_small_set(repo_root: Path) -> dict[str, Any]:
     shift_path = repo_root / SHIFT_F32_COST
     if shift_path.exists():
         cost["with_shift_f32_400_steps"] = load_json(shift_path)["gpu_hours_per_simulated_second_of_mixed_oil"]["B_f32_shift"]
+    listless_path = repo_root / LISTLESS_FLOAT4_COST
+    if listless_path.exists():
+        ll_gpu_h = load_json(listless_path)["speed"]["mixed_2mm"]["gpu_h_per_s"]
+        cost["with_listless_float4_400_steps"] = round(0.5 * (ll_gpu_h["B1"] + ll_gpu_h["B2"]), 3)
     return {"runs": [{k: r[k] for k in ("run", "date", "program")} for r in runs], "checks": checks, "mixed_oil_million_per_s": runs[0]["mixed_oil_million_per_s"],
             "mixed_oil_gpu_hours_per_s": cost}
 
@@ -461,14 +466,18 @@ def render_figure(
     ]
     if "with_shift_f32_400_steps" in cost:
         bars.append(("sort+reach+shift-f32 (opt-in)", cost["with_shift_f32_400_steps"], "#0aac23"))
-    ys = np.linspace(0.68, 0.0, len(bars))
+    if "with_listless_float4_400_steps" in cost:
+        bars.append(("listless-float4 (opt-in)", cost["with_listless_float4_400_steps"], "#15803d"))
+    ys = np.linspace(0.76, 0.0, len(bars))
+    bar_h = 0.20 if len(bars) >= 4 else 0.24
     for y, (name, hours, fill) in zip(ys, bars):
-        ax3.barh([y], [hours], height=0.24, color=fill, zorder=3)
-        ax3.text(hours + 0.18, y, f"{hours:.2f} {name}" if hours < 3.0 else f"{hours:.1f} {name}", va="center", ha="left", fontsize=7.5, fontweight="bold", color=ink)
+        ax3.barh([y], [hours], height=bar_h, color=fill, zorder=3)
+        tx = max(hours + 0.18, cost["target"] + 0.22) if hours < cost["target"] else hours + 0.18
+        ax3.text(tx, y, f"{hours:.2f} {name}" if hours < 3.0 else f"{hours:.1f} {name}", va="center", ha="left", fontsize=7.3, fontweight="bold", color=ink)
     ax3.axvline(cost["target"], color=ink, linestyle="--", linewidth=1.3, zorder=4)
-    ax3.text(cost["target"] + 0.12, 0.92, f"target {cost['target']:g}", va="center", ha="left", fontsize=7.6, color=ink)
+    ax3.text(cost["target"] + 0.15, 0.96, f"target {cost['target']:g}", va="center", ha="left", fontsize=7.5, color=ink)
     ax3.set_xlim(0, 22)
-    ax3.set_ylim(-0.24, 1.08)
+    ax3.set_ylim(-0.20, 1.12)
     ax3.set_yticks([])
     ax3.set_xlabel("GPU-hours on one RTX A2000", fontsize=8.0, color=ink)
     ax3.tick_params(axis="x", labelsize=7.4, colors=muted)
