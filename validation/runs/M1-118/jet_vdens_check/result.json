@@ -1,0 +1,1549 @@
+{
+  "code_revision": "f0e76b60a8a92b908f87c43163d44db81db1d791",
+  "note": "LLM-built (R26/A90), not expert-reviewed",
+  "program_sha256": "15cd587de8e0100b0abeb68378ef2858770fece44e4cf09afec70fadd357f71b",
+  "raw_dir": "/work/particlesimulation-data/validation/runs/M1-118/jet_vdens_check/run1",
+  "raw_sha256": {
+    "cases/dam_5mm.json": "d6f3cd3579e26e7c31b15fd63e46dd11ef91f22eb7cde156d4d8d315b6d04905",
+    "cases/fall_4mm.json": "a52ef3aeb4190c440b0dafe4a4a41ba2fc693832854bf4aeafebdb28d4fe2821",
+    "cases/jet_vdens_listless.json": "74c17f8f2861f761ac5e2e5e5afc9d4af98354e6efbc1e461427049ef5874088",
+    "cases/jet_vdens_locked.json": "2d1ac4b3fd1d6e11215280ab13cce84b9bb6882fb58ce2e9da97ee775999caa4",
+    "cases/jet_vdens_reset_off.json": "d5eac395cfe1bf8b6f3692592899e19a5ebc323c9813b1cca3c97eb693b336e3",
+    "cases/mixed_2mm.json": "c05d6000e5742a85e65c857facccb91000fabb37cb4cea89e37724bf1f2d35a0",
+    "cases/rest_4mm.json": "6610875b15c308b83033bdacd7d1cb758cc66ddbbd919952fddc8680ebe64d70",
+    "cases/ring_2mm.json": "45b7db35c162d06b7a954d741e47df2c182a05e6c2c9bee86876028944871aa2",
+    "cases/splash_4mm.json": "4a8addebcf0bcb09a18c13f8e0ed18c530c041406b477f87831ad5969cfc19fe",
+    "cases/tank_h40.json": "9f1c18ef207cd6369fba9525bfaa67dd57eb1aa590d479f7854de5249d0e4373",
+    "dam_5mm/record.json": "46c72263cce8a08ce39dc8c15bfc4913863f37971713338acd6d0bcde3f4fc6c",
+    "dam_5mm/record_probes.csv": "8ab56fa7d9e3c1f88da7f20f5052e314787c19802cd3ded24e81b2860286a1b4",
+    "fall_4mm/record.json": "f80d705eb5973ab5f65de53fe42524e5c27d8dcf293f04c8a909dbef6ea1ca6e",
+    "fall_4mm/record_probes.csv": "d10506bcfb04fb31b0dc4ebe2a69a39466e17a97f9f3dfbf065f85f9ae0d3cec",
+    "jet_vdens_listless/record.json": "5743e555a0db200e8f5ba55ed23d06e13b5d991ac3aad5dff630d383d215b6e5",
+    "jet_vdens_listless/record_probes.csv": "4b92c5bac246e884391e1f281102802a2f30b763857b794769b35126b12086eb",
+    "jet_vdens_locked/record.json": "7fd2dd676f61025e0ce5a78b0b2606b45f0ec517dd2212073d737ffa30a1fcc5",
+    "jet_vdens_locked/record_probes.csv": "5bda973c2505e4c7f14a2748b97b74854b3923a86b0b42b4f1b507dc0e6bdd08",
+    "jet_vdens_reset_off/record.json": "6c9726a9391983db7fc13a0255c2249b0db8729fd2955235eee561985eaf7eec",
+    "jet_vdens_reset_off/record_probes.csv": "e31fb581cb2b29d62d195dc2ab2786474c5d95610c5b0f4b5d526f47db7c25e0",
+    "program": "15cd587de8e0100b0abeb68378ef2858770fece44e4cf09afec70fadd357f71b",
+    "rest_4mm/record.json": "061093dc1a21c29ec6c91e9ee7380707482a1b2b82361c92720b997bf984dfb3",
+    "ring_2mm/record.json": "68600a558b949df930bd73dc1bb15ad10fbece9bbfe1a1132dff4b07fd4241ae",
+    "splash_4mm/record.json": "0ebf08b4ae4203b89a270cc9b5428a4d90197a7f783a7feb3234f0d77e2a5567",
+    "tank_h40/record.json": "25f87428464fece68c0fa9d45ee050d4befa4f5473e1a035ba34d6cd69ccbde3"
+  },
+  "scheme_sha256": "26bae4734f1002fc17e307d7bfd98619f2a03cce476225d4a52210eda7ceaf34",
+  "stage1": {
+    "jet_locked_baseline": {
+      "clamping_bias": 0.2765,
+      "clumps_pct": 0.002206,
+      "dom_freq_hz": 293.34,
+      "farthest_beyond_plate_spacings": 2.8610229296788248e-06,
+      "first_layer_occ_0_1dp": 0.7849,
+      "first_layer_p_mean_pa": 4920.2,
+      "first_layer_s_tot": 0.8812,
+      "force_half_range": 0.012391436052156202,
+      "force_mean": 1.5988437473697186,
+      "force_over_momentum_flux": 1.5988437473697186,
+      "force_over_momentum_flux_clamped": 1.5997,
+      "force_over_momentum_flux_signed": 1.3232,
+      "guard_ever_put_back": null,
+      "guard_moved_m": null,
+      "guard_uses": 7046,
+      "judge_error": null,
+      "lost_momentum_over_flux": 0.9995,
+      "most_behind_plate_at_a_saved_time": 0,
+      "neg_probe_fraction": 0.2912,
+      "neg_probe_fraction_core": 0.0,
+      "neg_probe_fraction_wing": 0.3882,
+      "phi_G_core": 0.7545,
+      "radial_profile": [
+        {
+          "mean_over_p_stag": 1.2875,
+          "mean_pa": 5032.01,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 378.11,
+          "y_abs_range_m": [
+            0.0,
+            0.02
+          ]
+        },
+        {
+          "mean_over_p_stag": 1.1958,
+          "mean_pa": 4673.3,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 370.73,
+          "y_abs_range_m": [
+            0.02,
+            0.05
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.8716,
+          "mean_pa": 3406.23,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 551.38,
+          "y_abs_range_m": [
+            0.05,
+            0.1
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.3809,
+          "mean_pa": 1488.84,
+          "neg_fraction": 0.092,
+          "temporal_std_pa": 876.1,
+          "y_abs_range_m": [
+            0.1,
+            0.15
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.0679,
+          "mean_pa": 265.42,
+          "neg_fraction": 0.4106,
+          "temporal_std_pa": 1078.88,
+          "y_abs_range_m": [
+            0.15,
+            0.25
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.0085,
+          "mean_pa": 33.39,
+          "neg_fraction": 0.472,
+          "temporal_std_pa": 1139.8,
+          "y_abs_range_m": [
+            0.25,
+            0.4
+          ]
+        }
+      ],
+      "run": "jet_locked",
+      "status": "done",
+      "std_t_F": 0.8116,
+      "wall_map_F_diss": 0.0095,
+      "wall_map_F_p": 0.997,
+      "why": ""
+    },
+    "jet_vdens_listless": {
+      "alone": true,
+      "clamping_bias": 0.1525,
+      "clock": {
+        "enough": true,
+        "mhz": 1714.8461538461538,
+        "power_w": 54.76346153846154,
+        "samples": 78,
+        "temperature_c": 77.28205128205128
+      },
+      "clumps_pct": 0.0,
+      "device": "NVIDIA RTX A2000 12GB",
+      "dom_freq_hz": 293.34,
+      "farthest_beyond_plate_spacings": 2.8610229296788248e-06,
+      "first_layer_occ_0_1dp": 0.9692,
+      "first_layer_p_mean_pa": 3670.6,
+      "first_layer_s_tot": 0.9975,
+      "force_half_range": null,
+      "force_mean": null,
+      "force_over_momentum_flux": null,
+      "force_over_momentum_flux_clamped": 1.1518,
+      "force_over_momentum_flux_signed": 0.9993,
+      "guard_ever_put_back": null,
+      "guard_moved_m": null,
+      "guard_uses": 899861,
+      "judge_error": "ValueError: the jet is not level (['clamped force not steady']), so nothing is judged; seen: 0 particles behind the plate, clumps 0 %",
+      "lost_momentum_over_flux": 1.0004,
+      "most_behind_plate_at_a_saved_time": 0,
+      "neg_probe_fraction": 0.2768,
+      "neg_probe_fraction_core": 0.0,
+      "neg_probe_fraction_wing": 0.369,
+      "phi_G_core": 0.9938,
+      "radial_profile": [
+        {
+          "mean_over_p_stag": 0.9824,
+          "mean_pa": 3839.52,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 228.88,
+          "y_abs_range_m": [
+            0.0,
+            0.02
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.9124,
+          "mean_pa": 3565.74,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 175.05,
+          "y_abs_range_m": [
+            0.02,
+            0.05
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.6617,
+          "mean_pa": 2586.01,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 231.52,
+          "y_abs_range_m": [
+            0.05,
+            0.1
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.2869,
+          "mean_pa": 1121.22,
+          "neg_fraction": 0.0336,
+          "temporal_std_pa": 445.67,
+          "y_abs_range_m": [
+            0.1,
+            0.15
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.0485,
+          "mean_pa": 189.43,
+          "neg_fraction": 0.3967,
+          "temporal_std_pa": 609.6,
+          "y_abs_range_m": [
+            0.15,
+            0.25
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.0042,
+          "mean_pa": 16.43,
+          "neg_fraction": 0.4624,
+          "temporal_std_pa": 670.66,
+          "y_abs_range_m": [
+            0.25,
+            0.4
+          ]
+        }
+      ],
+      "run": "jet_vdens_listless",
+      "speed": {
+        "loop_basis": "wall_time_s",
+        "loop_s": 48.988503628000004,
+        "not_covered_s": -25.679964286560093,
+        "particles": 48000,
+        "peak_memory_mib": 98.0,
+        "psps": 9197586.507673355,
+        "psps_by_basis": {
+          "wall_time_s": 9197586.507673355
+        },
+        "saving_s": 29.708564205999995,
+        "stages": {
+          "collector": {
+            "gpu": true,
+            "seconds": 0.01587135314899608
+          },
+          "density_reset": {
+            "gpu": true,
+            "seconds": 0.4150706241130829
+          },
+          "fluid_rates": {
+            "gpu": true,
+            "seconds": 8.5099644593216
+          },
+          "guard_readback": {
+            "gpu": false,
+            "seconds": 1.6199770030000005
+          },
+          "integrate": {
+            "gpu": true,
+            "seconds": 0.4048073822833162
+          },
+          "io": {
+            "gpu": false,
+            "seconds": 75.65414188100024
+          },
+          "kick": {
+            "gpu": true,
+            "seconds": 0.2183445525230305
+          },
+          "map_guard": {
+            "gpu": true,
+            "seconds": 0.6033649383486308
+          },
+          "map_rates": {
+            "gpu": true,
+            "seconds": 1.3865187554352698
+          },
+          "map_sums": {
+            "gpu": true,
+            "seconds": 0.8855618562278674
+          },
+          "neighbour_hash": {
+            "gpu": true,
+            "seconds": 0.38996607201126343
+          },
+          "neighbour_list": {
+            "gpu": true,
+            "seconds": 0.016297962333777293
+          },
+          "neighbour_sort": {
+            "gpu": true,
+            "seconds": 0.532369922799613
+          },
+          "rate_inputs": {
+            "gpu": true,
+            "seconds": 0.29341604996947546
+          },
+          "second_density_rate": {
+            "gpu": true,
+            "seconds": 7.522983073335696
+          },
+          "shift": {
+            "gpu": true,
+            "seconds": 6.901044925336038
+          },
+          "shift_projection": {
+            "gpu": true,
+            "seconds": 0.5921564606221075
+          },
+          "wall_kinematics": {
+            "gpu": true,
+            "seconds": 0.035151851750084846
+          }
+        },
+        "steps": 9387,
+        "wall_map_bytes": 71409240
+      },
+      "status": "done",
+      "std_t_F": 0.4379,
+      "wall_map_F_diss": 0.0189,
+      "wall_map_F_p": 0.9603,
+      "why": ""
+    },
+    "jet_vdens_locked": {
+      "alone": true,
+      "clamping_bias": 0.1586,
+      "clock": {
+        "enough": true,
+        "mhz": 1606.25,
+        "power_w": 57.29765957446808,
+        "samples": 188,
+        "temperature_c": 71.34574468085107
+      },
+      "clumps_pct": 0.0,
+      "device": "NVIDIA RTX A2000 12GB",
+      "dom_freq_hz": 293.34,
+      "farthest_beyond_plate_spacings": 2.8610229296788248e-06,
+      "first_layer_occ_0_1dp": 0.9726,
+      "first_layer_p_mean_pa": 3670.7,
+      "first_layer_s_tot": 0.9971,
+      "force_half_range": null,
+      "force_mean": null,
+      "force_over_momentum_flux": null,
+      "force_over_momentum_flux_clamped": 1.1583,
+      "force_over_momentum_flux_signed": 0.9997,
+      "guard_ever_put_back": null,
+      "guard_moved_m": null,
+      "guard_uses": 927847,
+      "judge_error": "ValueError: the jet is not level (['clamped force not steady']), so nothing is judged; seen: 0 particles behind the plate, clumps 0 %",
+      "lost_momentum_over_flux": 1.0002,
+      "most_behind_plate_at_a_saved_time": 0,
+      "neg_probe_fraction": 0.279,
+      "neg_probe_fraction_core": 0.0,
+      "neg_probe_fraction_wing": 0.372,
+      "phi_G_core": 0.993,
+      "radial_profile": [
+        {
+          "mean_over_p_stag": 0.9828,
+          "mean_pa": 3841.18,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 241.1,
+          "y_abs_range_m": [
+            0.0,
+            0.02
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.9123,
+          "mean_pa": 3565.48,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 180.51,
+          "y_abs_range_m": [
+            0.02,
+            0.05
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.6619,
+          "mean_pa": 2586.88,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 244.59,
+          "y_abs_range_m": [
+            0.05,
+            0.1
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.2871,
+          "mean_pa": 1122.09,
+          "neg_fraction": 0.0397,
+          "temporal_std_pa": 467.11,
+          "y_abs_range_m": [
+            0.1,
+            0.15
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.0487,
+          "mean_pa": 190.34,
+          "neg_fraction": 0.4008,
+          "temporal_std_pa": 631.07,
+          "y_abs_range_m": [
+            0.15,
+            0.25
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.0042,
+          "mean_pa": 16.36,
+          "neg_fraction": 0.4635,
+          "temporal_std_pa": 691.51,
+          "y_abs_range_m": [
+            0.25,
+            0.4
+          ]
+        }
+      ],
+      "run": "jet_vdens_locked",
+      "speed": {
+        "loop_basis": "wall_time_s",
+        "loop_s": 150.72401595300005,
+        "not_covered_s": -124.79457756016157,
+        "particles": 48000,
+        "peak_memory_mib": 130.0,
+        "psps": 2989410.7926403857,
+        "psps_by_basis": {
+          "wall_time_s": 2989410.7926403857
+        },
+        "saving_s": 37.18957723499996,
+        "stages": {
+          "collector": {
+            "gpu": true,
+            "seconds": 0.01613924880432178
+          },
+          "density_reset": {
+            "gpu": true,
+            "seconds": 0.6790498266220093
+          },
+          "fluid_rates": {
+            "gpu": true,
+            "seconds": 25.052663108403376
+          },
+          "guard_readback": {
+            "gpu": false,
+            "seconds": 6.581841809000004
+          },
+          "integrate": {
+            "gpu": true,
+            "seconds": 0.43288850058738065
+          },
+          "io": {
+            "gpu": false,
+            "seconds": 179.91396104899968
+          },
+          "kick": {
+            "gpu": true,
+            "seconds": 0.12343758488741723
+          },
+          "map_guard": {
+            "gpu": true,
+            "seconds": 1.134190861271932
+          },
+          "map_rates": {
+            "gpu": true,
+            "seconds": 1.5295856917347324
+          },
+          "map_sums": {
+            "gpu": true,
+            "seconds": 0.936022102316683
+          },
+          "neighbour_hash": {
+            "gpu": true,
+            "seconds": 0.4092636134378176
+          },
+          "neighbour_list": {
+            "gpu": true,
+            "seconds": 20.080642682984788
+          },
+          "neighbour_sort": {
+            "gpu": true,
+            "seconds": 0.5741280970169785
+          },
+          "rate_inputs": {
+            "gpu": true,
+            "seconds": 0.01666971416347363
+          },
+          "second_density_rate": {
+            "gpu": true,
+            "seconds": 17.815775051938093
+          },
+          "shift": {
+            "gpu": true,
+            "seconds": 63.166556259581455
+          },
+          "shift_projection": {
+            "gpu": true,
+            "seconds": 0.7941822777547813
+          },
+          "wall_kinematics": {
+            "gpu": true,
+            "seconds": 0.033015077656641495
+          }
+        },
+        "steps": 9387,
+        "wall_map_bytes": 71409240
+      },
+      "status": "done",
+      "std_t_F": 0.4536,
+      "wall_map_F_diss": 0.0191,
+      "wall_map_F_p": 0.9598,
+      "why": ""
+    },
+    "jet_vdens_reset_off": {
+      "alone": true,
+      "clamping_bias": 0.0008,
+      "clock": {
+        "enough": true,
+        "mhz": 1581.3575129533679,
+        "power_w": 57.64678756476684,
+        "samples": 193,
+        "temperature_c": 78.01554404145078
+      },
+      "clumps_pct": 0.0,
+      "device": "NVIDIA RTX A2000 12GB",
+      "dom_freq_hz": 6.67,
+      "farthest_beyond_plate_spacings": 2.8610229296788248e-06,
+      "first_layer_occ_0_1dp": 0.945,
+      "first_layer_p_mean_pa": 3749.0,
+      "first_layer_s_tot": 0.9846,
+      "force_half_range": 0.002161522404300009,
+      "force_mean": 1.0220384471162876,
+      "force_over_momentum_flux": 1.0220384471162876,
+      "force_over_momentum_flux_clamped": 1.0194,
+      "force_over_momentum_flux_signed": 1.0186,
+      "guard_ever_put_back": null,
+      "guard_moved_m": null,
+      "guard_uses": 1024706,
+      "judge_error": null,
+      "lost_momentum_over_flux": 1.001,
+      "most_behind_plate_at_a_saved_time": 0,
+      "neg_probe_fraction": 0.1838,
+      "neg_probe_fraction_core": 0.0,
+      "neg_probe_fraction_wing": 0.2451,
+      "phi_G_core": 0.9664,
+      "radial_profile": [
+        {
+          "mean_over_p_stag": 1.001,
+          "mean_pa": 3912.22,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 37.68,
+          "y_abs_range_m": [
+            0.0,
+            0.02
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.9304,
+          "mean_pa": 3636.31,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 34.29,
+          "y_abs_range_m": [
+            0.02,
+            0.05
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.6796,
+          "mean_pa": 2656.21,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 17.47,
+          "y_abs_range_m": [
+            0.05,
+            0.1
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.2983,
+          "mean_pa": 1165.76,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 15.82,
+          "y_abs_range_m": [
+            0.1,
+            0.15
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.0495,
+          "mean_pa": 193.64,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 10.96,
+          "y_abs_range_m": [
+            0.15,
+            0.25
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.0005,
+          "mean_pa": 2.03,
+          "neg_fraction": 0.4902,
+          "temporal_std_pa": 4.95,
+          "y_abs_range_m": [
+            0.25,
+            0.4
+          ]
+        }
+      ],
+      "run": "jet_vdens_reset_off",
+      "speed": {
+        "loop_basis": "wall_time_s",
+        "loop_s": 153.23655278199996,
+        "not_covered_s": -125.42986883098746,
+        "particles": 48000,
+        "peak_memory_mib": 130.0,
+        "psps": 2940395.041651754,
+        "psps_by_basis": {
+          "wall_time_s": 2940395.041651754
+        },
+        "saving_s": 39.964489469000036,
+        "stages": {
+          "collector": {
+            "gpu": true,
+            "seconds": 0.016490442434026358
+          },
+          "density_reset": {
+            "gpu": true,
+            "seconds": 0.0
+          },
+          "fluid_rates": {
+            "gpu": true,
+            "seconds": 25.3117938071327
+          },
+          "guard_readback": {
+            "gpu": false,
+            "seconds": 6.7105414650000075
+          },
+          "integrate": {
+            "gpu": true,
+            "seconds": 0.4397883857088679
+          },
+          "io": {
+            "gpu": false,
+            "seconds": 184.98251710200088
+          },
+          "kick": {
+            "gpu": true,
+            "seconds": 0.21535934698092257
+          },
+          "map_guard": {
+            "gpu": true,
+            "seconds": 1.1645286858173443
+          },
+          "map_rates": {
+            "gpu": true,
+            "seconds": 1.5734797827501328
+          },
+          "map_sums": {
+            "gpu": true,
+            "seconds": 0.9500378893095761
+          },
+          "neighbour_hash": {
+            "gpu": true,
+            "seconds": 0.4714590767566194
+          },
+          "neighbour_list": {
+            "gpu": true,
+            "seconds": 20.311079619688176
+          },
+          "neighbour_sort": {
+            "gpu": true,
+            "seconds": 0.561334616632609
+          },
+          "rate_inputs": {
+            "gpu": true,
+            "seconds": 0.01632491167634354
+          },
+          "second_density_rate": {
+            "gpu": true,
+            "seconds": 18.006897201607583
+          },
+          "shift": {
+            "gpu": true,
+            "seconds": 63.76321474853914
+          },
+          "shift_projection": {
+            "gpu": true,
+            "seconds": 0.8120792000694003
+          },
+          "wall_kinematics": {
+            "gpu": true,
+            "seconds": 0.03452626488312306
+          }
+        },
+        "steps": 9387,
+        "wall_map_bytes": 71409240
+      },
+      "status": "done",
+      "std_t_F": 0.0035,
+      "wall_map_F_diss": 0.019,
+      "wall_map_F_p": 0.9516,
+      "why": ""
+    }
+  },
+  "stage1_gate_reason": "Stage 1 FAILED gate (clamped=1.1583, |clamped-1|=0.1583 > 0.15)",
+  "stage1_passed": false,
+  "stage2": {
+    "diagnostic": {
+      "dam_5mm": {
+        "fig20_source": "/work/particlesimulation/validation/runs/M1-027/fig20_curves.csv",
+        "locked_baseline": {
+          "area_peak_mb": 360.3938,
+          "front_speed": 1.78707,
+          "impulse_88ms_mb_s": 8.13805,
+          "later_over_measured": 1.88874
+        },
+        "speed": {
+          "loop_basis": "wall_time_s",
+          "loop_s": 680.389928481,
+          "not_covered_s": -620.4347183872686,
+          "particles": 72000,
+          "peak_memory_mib": 98.0,
+          "psps": 2781416.832881363,
+          "psps_by_basis": {
+            "wall_time_s": 2781416.832881363
+          },
+          "saving_s": 0.0,
+          "stages": {
+            "collector": {
+              "gpu": true,
+              "seconds": 0.04879269804438358
+            },
+            "density_reset": {
+              "gpu": true,
+              "seconds": 3.514333598136902
+            },
+            "fluid_rates": {
+              "gpu": true,
+              "seconds": 123.40645833981144
+            },
+            "guard_readback": {
+              "gpu": false,
+              "seconds": 32.79137259999997
+            },
+            "integrate": {
+              "gpu": true,
+              "seconds": 2.0243016076487206
+            },
+            "io": {
+              "gpu": false,
+              "seconds": 643.3739460959989
+            },
+            "kick": {
+              "gpu": true,
+              "seconds": 0.5272033227313597
+            },
+            "map_guard": {
+              "gpu": true,
+              "seconds": 4.354973509922152
+            },
+            "map_rates": {
+              "gpu": true,
+              "seconds": 7.335313944303246
+            },
+            "map_sums": {
+              "gpu": true,
+              "seconds": 4.089969494654142
+            },
+            "neighbour_hash": {
+              "gpu": true,
+              "seconds": 1.7148137359676836
+            },
+            "neighbour_list": {
+              "gpu": true,
+              "seconds": 123.82611225158512
+            },
+            "neighbour_sort": {
+              "gpu": true,
+              "seconds": 1.2836394068131787
+            },
+            "rate_inputs": {
+              "gpu": true,
+              "seconds": 0.047652059040602456
+            },
+            "second_density_rate": {
+              "gpu": true,
+              "seconds": 84.88060960005747
+            },
+            "shift": {
+              "gpu": true,
+              "seconds": 296.66858747298835
+            },
+            "shift_projection": {
+              "gpu": true,
+              "seconds": 3.6322299924028427
+            },
+            "wall_kinematics": {
+              "gpu": true,
+              "seconds": 0.0957097381620744
+            }
+          },
+          "steps": 26284,
+          "wall_map_bytes": 9410520
+        },
+        "status": "done",
+        "values": {
+          "area_peak_mb": 297.3124,
+          "arrival_s": 0.41626339,
+          "front_speed": 1.7567942344187453,
+          "guard_uses": 31692,
+          "impulse_88ms_mb_s": 7.124644203363443,
+          "impulse_a_mb_s": 0.2865221943822759,
+          "later_over_measured": 1.7041772756339901,
+          "max_speed_m_s": 4.59889721202437,
+          "recorded_after_arrival_ms": 143.75437000000002
+        },
+        "why": null
+      },
+      "tank_h40": {
+        "locked_baseline": {
+          "fastest_mm_s": 295.44671,
+          "none_lost": true,
+          "worst_pressure_error_pct": 1.74
+        },
+        "speed": {
+          "loop_basis": "wall_time_s",
+          "loop_s": 115.756554307,
+          "not_covered_s": 2.029816849077576,
+          "particles": 16000,
+          "peak_memory_mib": 34.0,
+          "psps": 3407565.147057483,
+          "psps_by_basis": {
+            "wall_time_s": 3407565.147057483
+          },
+          "saving_s": 0.0,
+          "stages": {
+            "collector": {
+              "gpu": true,
+              "seconds": 0.04148300788202323
+            },
+            "density_reset": {
+              "gpu": true,
+              "seconds": 1.3866019220352173
+            },
+            "fluid_rates": {
+              "gpu": true,
+              "seconds": 19.318738887608053
+            },
+            "guard_readback": {
+              "gpu": false,
+              "seconds": 111.71775918399929
+            },
+            "integrate": {
+              "gpu": true,
+              "seconds": 0.40755715182051067
+            },
+            "io": {
+              "gpu": false,
+              "seconds": 0.013565297000000004
+            },
+            "kick": {
+              "gpu": true,
+              "seconds": 0.14568297934904695
+            },
+            "map_guard": {
+              "gpu": true,
+              "seconds": 1.4127300974689425
+            },
+            "map_rates": {
+              "gpu": true,
+              "seconds": 3.3053531367331743
+            },
+            "map_sums": {
+              "gpu": true,
+              "seconds": 1.3807773198187352
+            },
+            "neighbour_hash": {
+              "gpu": true,
+              "seconds": 0.5573775647729635
+            },
+            "neighbour_list": {
+              "gpu": true,
+              "seconds": 16.75478985005617
+            },
+            "neighbour_sort": {
+              "gpu": true,
+              "seconds": 1.0222663573101165
+            },
+            "rate_inputs": {
+              "gpu": true,
+              "seconds": 0.04180499187787064
+            },
+            "second_density_rate": {
+              "gpu": true,
+              "seconds": 10.524853886604308
+            },
+            "shift": {
+              "gpu": true,
+              "seconds": 55.998874622595025
+            },
+            "shift_projection": {
+              "gpu": true,
+              "seconds": 1.3584811205193401
+            },
+            "wall_kinematics": {
+              "gpu": true,
+              "seconds": 0.05579926447093021
+            }
+          },
+          "steps": 24653,
+          "wall_map_bytes": 2541000
+        },
+        "status": "done",
+        "values": {
+          "fastest_mm_s": 106.76455601688572,
+          "none_lost": true,
+          "worst_pressure_error_pct": 2.0273729987878206
+        }
+      }
+    },
+    "diagnostic_override": true,
+    "ran": true,
+    "regression": {
+      "fall_4mm": {
+        "checks": {
+          "clumps_pct": {
+            "accepted": null,
+            "limit": {
+              "below": 5
+            },
+            "passed": true,
+            "value": 0.0
+          },
+          "deepest_oil_in_wall_spacings": {
+            "accepted": null,
+            "limit": {
+              "at_most": 0.5
+            },
+            "passed": true,
+            "value": 2.98e-06
+          },
+          "folded_excess_points": {
+            "accepted": null,
+            "limit": {
+              "below": 3
+            },
+            "passed": true,
+            "value": 1.318
+          }
+        },
+        "passed": true,
+        "speed": {
+          "loop_basis": "wall_time_s",
+          "loop_s": 1049.821523466,
+          "not_covered_s": -59.976788210426506,
+          "particles": 18496,
+          "peak_memory_mib": 34.0,
+          "psps": 2584013.350234819,
+          "psps_by_basis": {
+            "wall_time_s": 2584013.350234819
+          },
+          "saving_s": 75.65054998499994,
+          "stages": {
+            "collector": {
+              "gpu": true,
+              "seconds": 0.2628784517287117
+            },
+            "density_reset": {
+              "gpu": true,
+              "seconds": 9.143488166093826
+            },
+            "fluid_rates": {
+              "gpu": true,
+              "seconds": 177.22407759996048
+            },
+            "guard_readback": {
+              "gpu": false,
+              "seconds": 791.854728993999
+            },
+            "integrate": {
+              "gpu": true,
+              "seconds": 3.2947563047264032
+            },
+            "io": {
+              "gpu": false,
+              "seconds": 75.74794232899986
+            },
+            "kick": {
+              "gpu": true,
+              "seconds": 0.9617164369363229
+            },
+            "map_guard": {
+              "gpu": true,
+              "seconds": 7.604636774940849
+            },
+            "map_rates": {
+              "gpu": true,
+              "seconds": 16.831437465650545
+            },
+            "map_sums": {
+              "gpu": true,
+              "seconds": 6.503909441019271
+            },
+            "neighbour_hash": {
+              "gpu": true,
+              "seconds": 3.148068223501551
+            },
+            "neighbour_list": {
+              "gpu": true,
+              "seconds": 313.1591649764101
+            },
+            "neighbour_sort": {
+              "gpu": true,
+              "seconds": 7.639124907876811
+            },
+            "rate_inputs": {
+              "gpu": true,
+              "seconds": 0.26578659738486776
+            },
+            "second_density_rate": {
+              "gpu": true,
+              "seconds": 123.56026940511069
+            },
+            "shift": {
+              "gpu": true,
+              "seconds": 433.4083073977113
+            },
+            "shift_projection": {
+              "gpu": true,
+              "seconds": 6.343976314359011
+            },
+            "wall_kinematics": {
+              "gpu": true,
+              "seconds": 0.349320869015729
+            }
+          },
+          "steps": 146667,
+          "wall_map_bytes": 1524600
+        },
+        "status": "done",
+        "values": {
+          "clumps_pct": 0.0,
+          "deepest_oil_in_wall_spacings": 2.98e-06,
+          "early_folded_excess_points": 3.11,
+          "fewest_folded": 4058,
+          "fewest_never_at_surface": 2594,
+          "folded_excess_points": 1.318,
+          "folded_excess_smallest_that_counts": 1.446,
+          "guard_uses": 422134,
+          "states_in_window": 101
+        }
+      },
+      "mixed_2mm": {
+        "passed": null,
+        "status": "refused_saved_state",
+        "why": "error: /work/particlesimulation-data/validation/metrics/small_set/states/base_2mm_3s.bin belongs to another case; different: wcsph.wall_density_prescribed_velocity"
+      },
+      "rest_4mm": {
+        "checks": {
+          "housing_guard_uses": {
+            "accepted": 0,
+            "limit": {
+              "at_most": 0
+            },
+            "passed": false,
+            "value": 25
+          },
+          "program_checks": {
+            "accepted": true,
+            "limit": {
+              "equals": true
+            },
+            "passed": true,
+            "value": true
+          },
+          "sump_scatter_pa": {
+            "accepted": 69.26,
+            "limit": {
+              "below": 100
+            },
+            "passed": true,
+            "value": 50.97
+          }
+        },
+        "passed": false,
+        "speed": {
+          "loop_basis": "wall_time_s",
+          "loop_s": 40.719382728999996,
+          "not_covered_s": -3.900204771127461,
+          "particles": 48412,
+          "peak_memory_mib": 162.0,
+          "psps": 4359761.668822326,
+          "psps_by_basis": {
+            "elapsed_s": 4359751.23845188,
+            "wall_time_s": 4359761.668822326
+          },
+          "saving_s": 2.95798553,
+          "stages": {
+            "collector": {
+              "gpu": true,
+              "seconds": 0.00633446167289334
+            },
+            "density_reset": {
+              "gpu": true,
+              "seconds": 0.3532813119888306
+            },
+            "fluid_rates": {
+              "gpu": true,
+              "seconds": 6.018953269816734
+            },
+            "guard_readback": {
+              "gpu": false,
+              "seconds": 23.509731636999998
+            },
+            "integrate": {
+              "gpu": true,
+              "seconds": 0.16400462664506055
+            },
+            "io": {
+              "gpu": false,
+              "seconds": 6.815050085000086
+            },
+            "kick": {
+              "gpu": true,
+              "seconds": 0.05265151274915751
+            },
+            "map_guard": {
+              "gpu": true,
+              "seconds": 1.0672035086520084
+            },
+            "map_rates": {
+              "gpu": true,
+              "seconds": 1.7363804039918893
+            },
+            "map_sums": {
+              "gpu": true,
+              "seconds": 1.0464103642044305
+            },
+            "neighbour_hash": {
+              "gpu": true,
+              "seconds": 0.16061645255737877
+            },
+            "neighbour_list": {
+              "gpu": true,
+              "seconds": 5.481702774918832
+            },
+            "neighbour_sort": {
+              "gpu": true,
+              "seconds": 0.1588774303781825
+            },
+            "rate_inputs": {
+              "gpu": true,
+              "seconds": 0.006596635655174871
+            },
+            "second_density_rate": {
+              "gpu": true,
+              "seconds": 4.157626900559073
+            },
+            "shift": {
+              "gpu": true,
+              "seconds": 19.407896271148008
+            },
+            "shift_projection": {
+              "gpu": true,
+              "seconds": 0.9350931907127032
+            },
+            "wall_kinematics": {
+              "gpu": true,
+              "seconds": 0.008893829477016462
+            }
+          },
+          "steps": 3667,
+          "wall_map_bytes": 118090784
+        },
+        "status": "done",
+        "values": {
+          "housing_guard_uses": 25,
+          "program_checks": true,
+          "sump_scatter_pa": 50.97
+        }
+      },
+      "ring_2mm": {
+        "checks": {
+          "deepest_oil_in_wall_spacings": {
+            "accepted": -0.321462,
+            "limit": {
+              "at_most": 0.5
+            },
+            "passed": true,
+            "value": 0.000719
+          },
+          "drag_D_14ms": {
+            "accepted": 0.9075,
+            "limit": {
+              "range": [
+                0.75,
+                1.25
+              ]
+            },
+            "passed": true,
+            "value": 0.9374
+          },
+          "oil_inside_gap": {
+            "accepted": true,
+            "limit": {
+              "equals": true
+            },
+            "passed": true,
+            "value": true
+          }
+        },
+        "passed": true,
+        "speed": {
+          "loop_basis": "wall_time_s",
+          "loop_s": 30.541657902,
+          "not_covered_s": 0.3410525412791241,
+          "particles": 26688,
+          "peak_memory_mib": 34.0,
+          "psps": 3538108.9116620542,
+          "psps_by_basis": {
+            "wall_time_s": 3538108.9116620542
+          },
+          "saving_s": 0.0,
+          "stages": {
+            "collector": {
+              "gpu": true,
+              "seconds": 0.006962271979544312
+            },
+            "density_reset": {
+              "gpu": true,
+              "seconds": 0.14506998443603517
+            },
+            "fluid_rates": {
+              "gpu": true,
+              "seconds": 5.724128193378449
+            },
+            "guard_readback": {
+              "gpu": false,
+              "seconds": 29.49677904199998
+            },
+            "integrate": {
+              "gpu": true,
+              "seconds": 0.11578502528928221
+            },
+            "io": {
+              "gpu": false,
+              "seconds": 0.3570971160000038
+            },
+            "kick": {
+              "gpu": true,
+              "seconds": 0.0
+            },
+            "map_guard": {
+              "gpu": true,
+              "seconds": 0.4591302122101188
+            },
+            "map_rates": {
+              "gpu": true,
+              "seconds": 0.6848773778378964
+            },
+            "map_sums": {
+              "gpu": true,
+              "seconds": 0.4267518655508757
+            },
+            "neighbour_hash": {
+              "gpu": true,
+              "seconds": 0.1181495678909123
+            },
+            "neighbour_list": {
+              "gpu": true,
+              "seconds": 5.435921821594238
+            },
+            "neighbour_sort": {
+              "gpu": true,
+              "seconds": 0.17225916472449898
+            },
+            "rate_inputs": {
+              "gpu": true,
+              "seconds": 0.00697475198097527
+            },
+            "second_density_rate": {
+              "gpu": true,
+              "seconds": 0.0
+            },
+            "shift": {
+              "gpu": true,
+              "seconds": 16.12410905797873
+            },
+            "shift_projection": {
+              "gpu": true,
+              "seconds": 0.4132675737515092
+            },
+            "wall_kinematics": {
+              "gpu": true,
+              "seconds": 0.010121376117807813
+            }
+          },
+          "steps": 4049,
+          "wall_map_bytes": 4200560
+        },
+        "status": "done",
+        "values": {
+          "deepest_oil_in_wall_spacings": 0.000719,
+          "drag_D_14ms": 0.9374,
+          "oil_inside_gap": true
+        }
+      },
+      "splash_4mm": {
+        "checks": {
+          "late_bath_spread_pct": {
+            "accepted": 0.005,
+            "limit": {
+              "below": 0.5
+            },
+            "passed": true,
+            "value": 0.0037
+          },
+          "ledger_closes": {
+            "accepted": true,
+            "limit": {
+              "equals": true
+            },
+            "passed": true,
+            "value": true
+          },
+          "parity_put_back_pp": {
+            "accepted": 0.0843,
+            "limit": {
+              "range": [
+                -0.1,
+                0.1
+              ]
+            },
+            "passed": false,
+            "value": 2.1079
+          },
+          "parity_torque_pct": {
+            "accepted": 0.1447,
+            "limit": {
+              "range": [
+                -5.0,
+                5.0
+              ]
+            },
+            "passed": false,
+            "value": 69.8
+          },
+          "program_checks": {
+            "accepted": true,
+            "limit": {
+              "equals": true
+            },
+            "passed": true,
+            "value": true
+          },
+          "put_back_pct": {
+            "accepted": 0.0843,
+            "limit": {
+              "below": 0.161
+            },
+            "passed": false,
+            "value": 2.1922
+          },
+          "runaways": {
+            "accepted": 0,
+            "limit": {
+              "at_most": 0
+            },
+            "passed": true,
+            "value": 0
+          },
+          "sump_scatter_pa": {
+            "accepted": 93.19,
+            "limit": {
+              "below": 124
+            },
+            "passed": true,
+            "value": 96.75
+          },
+          "torque_nm": {
+            "accepted": 0.1447,
+            "limit": {
+              "range": [
+                0.1,
+                0.2
+              ]
+            },
+            "passed": false,
+            "value": 0.2457
+          }
+        },
+        "passed": false,
+        "speed": {
+          "loop_basis": "wall_time_s",
+          "loop_s": 122.264489779,
+          "not_covered_s": -6.301185862294931,
+          "particles": 41510,
+          "peak_memory_mib": 194.0,
+          "psps": 3734608.4772884464,
+          "psps_by_basis": {
+            "elapsed_s": 3728545.505051303,
+            "wall_time_s": 3734608.4772884464
+          },
+          "saving_s": 5.429327212999999,
+          "stages": {
+            "collector": {
+              "gpu": true,
+              "seconds": 0.5780437262107928
+            },
+            "density_reset": {
+              "gpu": true,
+              "seconds": 1.6510978937149048
+            },
+            "fluid_rates": {
+              "gpu": true,
+              "seconds": 17.04289494926731
+            },
+            "guard_readback": {
+              "gpu": false,
+              "seconds": 1.6448401149999992
+            },
+            "integrate": {
+              "gpu": true,
+              "seconds": 0.5422026687612137
+            },
+            "io": {
+              "gpu": false,
+              "seconds": 11.663678804999991
+            },
+            "kick": {
+              "gpu": true,
+              "seconds": 0.3566773338864247
+            },
+            "map_guard": {
+              "gpu": true,
+              "seconds": 4.424014928936958
+            },
+            "map_rates": {
+              "gpu": true,
+              "seconds": 7.785431462526321
+            },
+            "map_sums": {
+              "gpu": true,
+              "seconds": 4.240102405349414
+            },
+            "neighbour_hash": {
+              "gpu": true,
+              "seconds": 0.39962560422718524
+            },
+            "neighbour_list": {
+              "gpu": true,
+              "seconds": 15.234546148777008
+            },
+            "neighbour_sort": {
+              "gpu": true,
+              "seconds": 0.48518612993260224
+            },
+            "rate_inputs": {
+              "gpu": true,
+              "seconds": 0.16527253175154327
+            },
+            "second_density_rate": {
+              "gpu": true,
+              "seconds": 11.981043195724487
+            },
+            "shift": {
+              "gpu": true,
+              "seconds": 53.486650666656594
+            },
+            "shift_projection": {
+              "gpu": true,
+              "seconds": 3.9296917368968325
+            },
+            "wall_kinematics": {
+              "gpu": true,
+              "seconds": 0.028842666675336658
+            }
+          },
+          "steps": 11000,
+          "wall_map_bytes": 152935720
+        },
+        "status": "done",
+        "values": {
+          "late_bath_spread_pct": 0.0037,
+          "ledger_closes": true,
+          "program_checks": true,
+          "put_back_pct": 2.1922,
+          "runaways": 0,
+          "sump_scatter_pa": 96.75,
+          "torque_nm": 0.2457
+        },
+        "wall_map_guard": {
+          "definition": "after each step liquid behind the surface of the wall map goes back onto it and loses the part of its velocity relative to the wall that points into it; sums since the start, per wall group (0 = not moving); the force and moment of a step are in the wall loads of that step",
+          "liquid_particles_ever_put_back": 910,
+          "most_uses_of_one_particle": 3144,
+          "share_of_liquid_per_step": 0.00044161538293072865,
+          "totals": [
+            {
+              "energy_j": -4.1502062623028064e-05,
+              "impulse_n_s": [
+                -0.00016095630985840025,
+                -0.0011862885698823344,
+                -8.248257345073687e-06
+              ],
+              "moment_origin_nm_s": [
+                6.398426241092822e-05,
+                -3.73160105913098e-06,
+                -0.00034230181936421953
+              ],
+              "moved_m": 0.0008066646814322238,
+              "uses": 8640
+            },
+            {
+              "energy_j": 0.006471437149605724,
+              "impulse_n_s": [
+                -0.03762116044929963,
+                0.034083978208817034,
+                0.002424649031451671
+              ],
+              "moment_origin_nm_s": [
+                -0.0014872783054450938,
+                -0.0023479036082817675,
+                0.009541707898934526
+              ],
+              "moved_m": 0.03312412349861722,
+              "uses": 188508
+            },
+            {
+              "energy_j": -3.331154544046643e-05,
+              "impulse_n_s": [
+                5.0728094507274144e-05,
+                5.016194229800338e-08,
+                -3.505981655288931e-05
+              ],
+              "moment_origin_nm_s": [
+                -9.555959086213564e-08,
+                1.3825230154648688e-05,
+                -4.193943344463975e-07
+              ],
+              "moved_m": 0.0002944499992058509,
+              "uses": 4498
+            }
+          ],
+          "uses": 201646,
+          "uses_per_step": 18.331454545454545,
+          "wall_groups": [
+            "housing",
+            "disk",
+            "collector_tank"
+          ]
+        }
+      }
+    },
+    "why": "Stage 1 FAILED gate (clamped=1.1583, |clamped-1|=0.1583 > 0.15)"
+  },
+  "stage2_gate_open": false,
+  "stage2_regression_passed": false,
+  "verdict": "stage1_failed"
+}
