@@ -39,6 +39,7 @@ SMALL_SET_RUNS = ["validation/runs/M1-118/first_run/summary.json", "validation/r
                   "validation/runs/M1-118/film_cases_first_run/summary.json", "validation/runs/M1-118/known_cases_first_run/summary.json",
                   "validation/runs/M1-118/jet_fall_cases_first_run/summary.json"]
 MIXED_OIL_COST = "validation/runs/M1-115/cell_order_result/summary.json"  # the measure of decision 0033
+SHIFT_F32_COST = "validation/runs/M1-115/shift_f32_result/summary.json"   # milestone 2 (opt-in, 400 steps)
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -243,8 +244,12 @@ def load_small_set(repo_root: Path) -> dict[str, Any]:
         for word, n in r["checks"]["by_word"].items():
             words[word] = words.get(word, 0) + n
     checks = {"in_the_set": runs[0]["checks"]["in_the_set"], "run": sum(r["checks"]["run"] for r in runs), "by_word": words}
+    cost = dict(load_json(repo_root / MIXED_OIL_COST)["gpu_hours_per_simulated_second_of_mixed_oil"])
+    shift_path = repo_root / SHIFT_F32_COST
+    if shift_path.exists():
+        cost["with_shift_f32_400_steps"] = load_json(shift_path)["gpu_hours_per_simulated_second_of_mixed_oil"]["B_f32_shift"]
     return {"runs": [{k: r[k] for k in ("run", "date", "program")} for r in runs], "checks": checks, "mixed_oil_million_per_s": runs[0]["mixed_oil_million_per_s"],
-            "mixed_oil_gpu_hours_per_s": load_json(repo_root / MIXED_OIL_COST)["gpu_hours_per_simulated_second_of_mixed_oil"]}
+            "mixed_oil_gpu_hours_per_s": cost}
 
 
 def load_north_star(repo_root: Path) -> dict[str, Any]:
@@ -450,14 +455,20 @@ def render_figure(
     ax1.set_title(f"(a) Small set: {words.get('passes', 0)} of {total} checks pass", fontsize=9.1, fontweight="bold", color="#111827", pad=6)
 
     cost = small["mixed_oil_gpu_hours_per_s"]
-    bars = [("today, by default", cost["without_the_option"], "#257de0"), ("with sorting, an option", cost["with_it_2000_steps"], "#0aac23")]
-    for y, (name, hours, fill) in zip((0.5, 0.0), bars):
-        ax3.barh([y], [hours], height=0.36, color=fill, zorder=3)
-        ax3.text(hours + 0.15, y, f"{hours:.1f} {name}", va="center", ha="left", fontsize=7.8, fontweight="bold", color=ink)
+    bars = [
+        ("today, by default", cost["without_the_option"], "#257de0"),
+        ("with sorting (opt-in)", cost["with_it_2000_steps"], "#0e7490"),
+    ]
+    if "with_shift_f32_400_steps" in cost:
+        bars.append(("sort+reach+shift-f32 (opt-in)", cost["with_shift_f32_400_steps"], "#0aac23"))
+    ys = np.linspace(0.68, 0.0, len(bars))
+    for y, (name, hours, fill) in zip(ys, bars):
+        ax3.barh([y], [hours], height=0.24, color=fill, zorder=3)
+        ax3.text(hours + 0.18, y, f"{hours:.2f} {name}" if hours < 3.0 else f"{hours:.1f} {name}", va="center", ha="left", fontsize=7.5, fontweight="bold", color=ink)
     ax3.axvline(cost["target"], color=ink, linestyle="--", linewidth=1.3, zorder=4)
-    ax3.text(cost["target"] + 0.1, 0.83, f"target {cost['target']:g}", va="center", ha="left", fontsize=7.8, color=ink)
-    ax3.set_xlim(0, 20)
-    ax3.set_ylim(-0.3, 1.0)
+    ax3.text(cost["target"] + 0.12, 0.92, f"target {cost['target']:g}", va="center", ha="left", fontsize=7.6, color=ink)
+    ax3.set_xlim(0, 22)
+    ax3.set_ylim(-0.24, 1.08)
     ax3.set_yticks([])
     ax3.set_xlabel("GPU-hours on one RTX A2000", fontsize=8.0, color=ink)
     ax3.tick_params(axis="x", labelsize=7.4, colors=muted)
