@@ -47,14 +47,14 @@ One binary, built once from the head to check.
 ### What `tank_h40` decides
 
 - **Early stop or lost particle:** carries the word in any of the 5 orders (neither occurs on baseline).
-- **Pressure error (`worst_pressure_error_pct`, limit `<= 2%`):** broken (**rejected**) if **B** misses the 2% limit in at least two more orders than **A** (or if **B** exceeds the largest of **A**'s 5 orders by more than `0.15` percentage points when **A** is near the limit). If **B** misses in one more order than **A** without breaking the margin, **cannot be told**.
+- **Pressure error (`worst_pressure_error_pct`, limit `<= 2%`):** broken (**rejected**) if **B** misses the 2% limit in at least two more orders than **A**, or if **B** exceeds 2% and exceeds `max(A)` across the 5 orders by more than `0.15` percentage points. If **B** misses in one more order than **A** without exceeding `max(A) + 0.15` pp, **cannot be told**.
 - **Fastest particle (`fastest_mm_s`):** if **A** passes `<= 9.9 mm/s` in all 5 orders, **B** must also pass in all 5 orders; if **A** still hits the known `wall_map_corner_exact_normal` failure (`cases.json` `known_failures`), `fastest_mm_s` is reported for all 5 orders and **B**'s worst of 5 orders must not exceed **A**'s worst of 5 orders plus recorded scatter (`20.4 mm/s`, decision 0033 point 2).
 
 ## Memory requirement
 
-`listless_float4` deletes the pooled neighbour list (`list`, `counts`, `offsets`) and adds only the compact per-step `float4` working arrays (`pos_drho_s` + `vel_vol_s` = `32 B/particle`). On `mixed_2mm` (`344,068` slots, pooled list ~`198` entries/particle * `4 B` ~= `260 MiB`, vs `32 B * 344,068` ~= `10.5 MiB` working arrays):
+`listless_float4` deletes the pooled neighbour list (`list`, `counts`, `offsets`) and adds only the compact per-step `float4` working arrays (`pos_drho_s` + `vel_vol_s` = `32 B/particle`). On `mixed_2mm` (`344,068` slots, `default_pool_entries(1.5) = 128` entries/particle * `4 B` = `168.0 MiB` pool plus ~`2.6 MiB` `counts`/`offsets` ~= `170.6 MiB`, vs `32 B * 344,068` ~= `10.5 MiB` working arrays, net ~`155–160 MiB`):
 
-- **Peak device memory** (`peak_device_memory_mib` in the run record) on `mixed_2mm` must drop by **at least the net deleted neighbour-list bytes** (`list_bytes - working_float4_bytes`, verified from the run record's allocator breakdown, with a floor of at least `>= 150 MiB` reduction on `mixed_2mm`).
+- **Listless confirmation & peak device memory:** `performance.neighbour_lists` in the run record must report the listless layout (`0` neighbour-list pool entries), and `performance.peak_device_memory_mib` (measured via `cuMemGetInfo`, which has driver/allocator granularity) on `mixed_2mm` must drop by at least **`>= 135 MiB`** relative to **A**.
 
 ## The words (verdicts)
 
@@ -65,7 +65,7 @@ Limits, tolerances, and `noise_limit` (`0.02`) are those of [cases.json](../../.
 1. Every GPU test passed, including the dedicated `listless_float4` tests.
 2. `mixed_2mm`: `B1/A1` and `B2/A2` are both **>= 1.50** (and repeat noise on each side `<= 0.02`).
 3. `fresh_2mm` and `splash_4mm`: mean of the two pairs is **>= 0.98** (`speed_rule.loss_on_any_case`).
-4. Peak device memory on `mixed_2mm` drops by at least the net deleted neighbour-list allocation (`>= 150 MiB`).
+4. `mixed_2mm` reports the listless neighbour layout (`0` pool entries in `performance.neighbour_lists`) and `performance.peak_device_memory_mib` drops by at least **`>= 135 MiB`** relative to **A**.
 5. Every parity tolerance holds: `B1` vs `A1`, `B2` vs `A2`, and the quick part (`mixed_2mm` torque within `±2%`, `splash_4mm` torque within `±5%` and put-back within `±0.1` pp).
 6. No quick-part limit, nor `blob_flight` `centre_off_parabola_spacings` (`<= 0.1`), misses with **B** while passing with **A**.
 7. `tank_h40` passes the 5-order pressure and stability rules above.

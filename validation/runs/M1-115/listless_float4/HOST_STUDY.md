@@ -3,7 +3,7 @@
 LLM-built (R26/A84), not expert-reviewed. Host CPU only; zero GPU usage, zero edits to `crates/` or `kernels/`. Pre-check for [M1-115](../../../../backlog/items/M1-115.md) Tier-1 Step 2 (cell-sorted dyadic-`cell` `float4` working arrays + warp-per-cell shared-memory 27-cell listless traversal).
 
 **Verdict: GO (with two mandatory kernel guardrails).**
-Cell-relative `float4` with a 10-bit dyadic cell edge (`cell >= 2h + 2 * 0.1 * c0 * dt`) reproduces the current `f64`-diff / `f32`-pair kernels (`ps_wcsph_rates_f32`, `ps_wcsph_density_rate_f32`, `ps_particle_shift_map_f32`) to **~1 part in 10^6** (p99 relative error `1.54e-6` in acceleration, `3.42e-6` in post-kick density rate, `4` surface-class flips out of `342,965` particles in shift), keeps distance rounding coordinate-invariant at **`<= 5.8e-7 dp`** even at `+1.0 m`, keeps `tank_h40` rest-lattice cancellation within **`3.7e-4 Pa` per spacing** (`0.0015%` of `rho0 g H`), and keeps **`98.7%`** of non-empty cells in `mixed_2mm` at **`<= 32` particles** (max `37`).
+Cell-relative `float4` with a 10-bit dyadic cell edge (`cell >= 2h + 2 * 0.1 * c0 * dt`) reproduces the current `f64`-diff / `f32`-pair kernels (`ps_wcsph_rates_f32`, `ps_wcsph_density_rate_f32`, `ps_particle_shift_map_f32`) to **~1 part in 10^6** (p99 relative error `1.54e-6` in acceleration, `3.42e-6` in post-kick density rate, `4` surface-class flips out of `342,965` particles in shift), keeps distance rounding coordinate-invariant at **`<= 5.9e-7 dp`** (`<= 5.7e-7 dp` at step start) even at `+1.0 m`, keeps `tank_h40` rest-lattice cancellation within **`3.7e-4 Pa` per spacing** (`0.0015%` of `rho0 g H`), and keeps **`98.7%`** of non-empty cells in `mixed_2mm` at **`<= 32` particles** (max `37`).
 
 ---
 
