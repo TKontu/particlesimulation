@@ -201,13 +201,27 @@ def solid_tank_depth_from_case(pos: np.ndarray, case_scene: dict[str, Any], dp: 
     return int(len(solid)), float(depth.max())
 
 
-def clumps_near_disk_pct_on_state(pos: np.ndarray, dp: float) -> float:
+def disk_geometry_from_case(case_scene: dict[str, Any]) -> tuple[tuple[float, float, float], float, float]:
+    """Extract (centre_m, radius_m, half_length_m) of the disk cylinder from SceneCase JSON."""
+    disk_body = [b for b in case_scene["bodies"] if b["label"] == "disk"][0]
+    cyl = disk_body["shape"]["cylinder"]
+    c = cyl["centre_m"]
+    return (float(c[0]), float(c[1]), float(c[2])), float(cyl["radius_m"]), 0.5 * float(cyl["length_m"])
+
+
+def clumps_near_disk_pct_on_state(
+    pos: np.ndarray,
+    dp: float,
+    disk_centre: tuple[float, float, float] = SPLASH_DISK_CENTRE,
+    disk_r: float = SPLASH_DISK_R,
+    disk_hl: float = SPLASH_DISK_HL,
+) -> float:
     """Percentage of particles within 2h (= 3 dp) of disk surface whose nearest neighbour is < 0.5 dp."""
-    cx, cy, cz = SPLASH_DISK_CENTRE
+    cx, cy, cz = disk_centre
     reach = 3.0 * dp
     r = np.hypot(pos[:, 0] - cx, pos[:, 1] - cy)
     az = np.abs(pos[:, 2] - cz)
-    dist = np.hypot(np.maximum(r - SPLASH_DISK_R, 0.0), np.maximum(az - SPLASH_DISK_HL, 0.0))
+    dist = np.hypot(np.maximum(r - disk_r, 0.0), np.maximum(az - disk_hl, 0.0))
     near_pos = pos[dist < reach]
     if len(near_pos) < 2:
         return 0.0
@@ -274,7 +288,9 @@ def analyse_guard_metrics(rec: dict[str, Any], is_2mm: bool) -> dict[str, Any]:
 
     # Disk axial guard moment impulse (origin & about disk centre)
     disk_idx = groups.index("disk") if "disk" in groups else 1
-    c_disk = np.array(SPLASH_DISK_CENTRE, dtype=np.float64)
+    case_scene = rec["case"].get("scene", rec["case"])
+    disk_centre, _, _ = disk_geometry_from_case(case_scene)
+    c_disk = np.array(disk_centre, dtype=np.float64)
     disk_m0 = np.array(totals[disk_idx]["moment_origin_nm_s"], dtype=np.float64)
     disk_j = guard_imp_vecs[disk_idx]
     disk_mc = disk_m0 - np.cross(c_disk, disk_j)
@@ -515,9 +531,10 @@ def evaluate_viscous_torque_on_psstate(
     t: float,
     fluid: np.ndarray,
     use_grid: bool = True,
+    disk_centre: tuple[float, float, float] = SPLASH_DISK_CENTRE,
 ) -> dict[str, float]:
     """Evaluate Morris and Monaghan-Central disk viscous torque on a PSSTATE [x,y,z,vx,vy,vz,rho] array."""
-    cx, cy, cz = SPLASH_DISK_CENTRE
+    cx, cy, cz = disk_centre
     R, HL = wall_map.R, wall_map.HL
     mass = SPLASH_RHO0 * wall_map.dp ** 3
     omega = SPLASH_OMEGA_MAX * min(t / SPLASH_RAMP_S, 1.0)
@@ -579,6 +596,7 @@ def decompose_pair_at_time(
     central_state_path: pathlib.Path,
     morris_disk_series: list[list[Any]],
     central_disk_series: list[list[Any]],
+    disk_centre: tuple[float, float, float] = SPLASH_DISK_CENTRE,
 ) -> dict[str, Any]:
     """Mirror PR #327's direct formula vs flow-feedback decomposition on a saved state pair."""
     hdr_m, fl_m = read_psstate(morris_state_path)
@@ -589,10 +607,10 @@ def decompose_pair_at_time(
     rec_T_m = -float(min(morris_disk_series, key=lambda r: abs(float(r[0]) - t_m))[2])
     rec_T_c = -float(min(central_disk_series, key=lambda r: abs(float(r[0]) - t_c))[2])
 
-    grid_m = evaluate_viscous_torque_on_psstate(wall_map, t_m, fl_m, use_grid=True)
-    grid_c = evaluate_viscous_torque_on_psstate(wall_map, t_c, fl_c, use_grid=True)
-    exact_m = evaluate_viscous_torque_on_psstate(wall_map, t_m, fl_m, use_grid=False)
-    exact_c = evaluate_viscous_torque_on_psstate(wall_map, t_c, fl_c, use_grid=False)
+    grid_m = evaluate_viscous_torque_on_psstate(wall_map, t_m, fl_m, use_grid=True, disk_centre=disk_centre)
+    grid_c = evaluate_viscous_torque_on_psstate(wall_map, t_c, fl_c, use_grid=True, disk_centre=disk_centre)
+    exact_m = evaluate_viscous_torque_on_psstate(wall_map, t_m, fl_m, use_grid=False, disk_centre=disk_centre)
+    exact_c = evaluate_viscous_torque_on_psstate(wall_map, t_c, fl_c, use_grid=False, disk_centre=disk_centre)
 
     base = grid_m["T_morris"]
     d_rot = -grid_m["T_morris_rot"]
@@ -876,15 +894,20 @@ def analyse_single_run(entry: dict[str, Any], out_dir: pathlib.Path) -> dict[str
     clumps_series: list[dict[str, float]] = []
     bath_series: list[dict[str, float]] = []
 
+    case_scene = rec["case"].get("scene", rec["case"])
+    disk_centre, disk_r, disk_hl = disk_geometry_from_case(case_scene)
+
     for sp in state_paths:
         hdr, fl = read_psstate(sp)
         t_s = float(hdr["time_s"])
-        scnt, sdp = solid_tank_depth_from_case(fl[:, :3], rec["case"]["scene"], dp_m)
+        scnt, sdp = solid_tank_depth_from_case(fl[:, :3], case_scene, dp_m)
         if sdp > solid_max_dp:
             solid_max_dp = sdp
             solid_max_count = scnt
         if t_s >= 0.10 - 1e-6:
-            cl = clumps_near_disk_pct_on_state(fl[:, :3], dp_m)
+            cl = clumps_near_disk_pct_on_state(
+                fl[:, :3], dp_m, disk_centre=disk_centre, disk_r=disk_r, disk_hl=disk_hl
+            )
             clumps_series.append({"t_s": round(t_s, 6), "clumps_near_disk_pct": cl})
             bs = bath_spread_pct_on_state(fl, SPLASH_RHO0)
             if bs is not None:
@@ -1008,6 +1031,8 @@ def render_slices_png(
 
     # Top row: 2D mid-z particle slices of splash_2mm_morris vs splash_2mm_central at t = 0.30 s
     dp2 = 0.002
+    rec_2m = json.loads((out_dir / "splash_2mm_morris/record.json").read_text(encoding="utf-8"))
+    disk_c2, disk_r2, _ = disk_geometry_from_case(rec_2m["case"].get("scene", rec_2m["case"]))
     sc = None
     for idx, (cid, label) in enumerate(
         (
@@ -1020,15 +1045,15 @@ def render_slices_png(
         hdr, fl = read_psstate(sp)
         t_s = float(hdr["time_s"])
         x, y, z, vx, vy, vz, _ = fl.T
-        m = np.abs(z - SPLASH_DISK_CENTRE[2]) <= 1.5 * dp2
+        m = np.abs(z - disk_c2[2]) <= 1.5 * dp2
         spd = np.sqrt(vx[m] ** 2 + vy[m] ** 2 + vz[m] ** 2)
 
         ax.add_patch(Rectangle((0, 0), 394, 266, fill=False, ec="#52514e", lw=1.2))
         ax.add_patch(Rectangle((264, 0), 80, 266, fc="#e2e1da", ec="#52514e", lw=1.0, zorder=1))
         ax.add_patch(
             Circle(
-                (SPLASH_DISK_CENTRE[0] * 1e3, SPLASH_DISK_CENTRE[1] * 1e3),
-                SPLASH_DISK_R * 1e3,
+                (disk_c2[0] * 1e3, disk_c2[1] * 1e3),
+                disk_r2 * 1e3,
                 fc="#e2e1da",
                 ec="#52514e",
                 lw=1.2,
@@ -1124,8 +1149,11 @@ def render_slices_png(
     ax.set_xticklabels([lbl for _, lbl in keys], fontsize=7.6)
     ax.set_ylabel("Contribution relative to T_morris (%)")
     ax.set_title("Exact CPU torque decomposition: 4 mm (0.15 s) vs 2 mm (0.30 s)")
+    lo_y = min(min(v4 + v2) - 4.0, -10.0)
+    hi_y = max(max(v4 + v2) * 1.28, 12.0)
+    ax.set_ylim(lo_y, hi_y)
     ax.grid(axis="y", alpha=0.28)
-    ax.legend(loc="upper right", fontsize=7.2)
+    ax.legend(loc="upper left", fontsize=7.2)
 
     verdict = result["verdict"]["verdict"]
     fig.suptitle(
@@ -1238,11 +1266,14 @@ def render_summary_md(result: dict[str, Any]) -> str:
         else "n/a"
     )
 
+    dev_raw = r2m["device"]
+    dev_name = dev_raw.get("name", str(dev_raw)) if isinstance(dev_raw, dict) else str(dev_raw)
+
     return "\n".join(
         [
             "# M1-118 `monaghan_central` Resolution Scaling (`splash_2mm` vs `splash_4mm`) — Summary (R26/A98)",
             "",
-            f"LLM-built (R26/A98), not expert-reviewed. Executed on `{r2m['device']}` at code revision "
+            f"LLM-built (R26/A98), not expert-reviewed. Executed on `{dev_name}` at code revision "
             f"`{r2m['code_revision']}` (total GPU wall time `{total_wall_min:.1f} min`, zero edits under "
             "`crates/`, `kernels/`, or `validation/metrics/`). Pre-committed rules: [RULES.md](RULES.md). "
             f"Raw outputs: `{result['raw_dir']}` (SHA-256 digests in [result.json](result.json)).",
@@ -1332,14 +1363,18 @@ def judge(out_dir: pathlib.Path, report_dir: pathlib.Path, do_render_slices: boo
     }
 
     # Exact CPU torque decomposition at 4 mm (0.15 s) and 2 mm (0.14 s & 0.30 s)
-    def disk_series_of(cid: str) -> list[list[Any]]:
+    def load_disk_info(cid: str) -> tuple[list[list[Any]], tuple[float, float, float], float, float]:
         rec = json.loads((out_dir / cid / "record.json").read_text(encoding="utf-8"))
-        return [b for b in rec["scene"]["body_loads"]["bodies"] if b["label"] == "disk"][0]["series"]
+        series = [b for b in rec["scene"]["body_loads"]["bodies"] if b["label"] == "disk"][0]["series"]
+        c, r, hl = disk_geometry_from_case(rec["case"].get("scene", rec["case"]))
+        return series, c, r, hl
 
-    wm4 = CylinderWallMap(dp=0.004)
-    wm2 = CylinderWallMap(dp=0.002)
-    ds_4m, ds_4c = disk_series_of("splash_4mm_morris"), disk_series_of("splash_4mm_central")
-    ds_2m, ds_2c = disk_series_of("splash_2mm_morris"), disk_series_of("splash_2mm_central")
+    ds_4m, c4, r4, hl4 = load_disk_info("splash_4mm_morris")
+    ds_4c, _, _, _ = load_disk_info("splash_4mm_central")
+    ds_2m, c2, r2, hl2 = load_disk_info("splash_2mm_morris")
+    ds_2c, _, _, _ = load_disk_info("splash_2mm_central")
+    wm4 = CylinderWallMap(dp=0.004, radius=r4, half_length=hl4)
+    wm2 = CylinderWallMap(dp=0.002, radius=r2, half_length=hl2)
 
     decomposition = {
         "4mm_015s": decompose_pair_at_time(
@@ -1348,6 +1383,7 @@ def judge(out_dir: pathlib.Path, report_dir: pathlib.Path, do_render_slices: boo
             pick_closest_state(out_dir / "splash_4mm_central/states", 0.15),
             ds_4m,
             ds_4c,
+            disk_centre=c4,
         ),
         "2mm_014s": decompose_pair_at_time(
             wm2,
@@ -1355,6 +1391,7 @@ def judge(out_dir: pathlib.Path, report_dir: pathlib.Path, do_render_slices: boo
             pick_closest_state(out_dir / "splash_2mm_central/states", 0.14),
             ds_2m,
             ds_2c,
+            disk_centre=c2,
         ),
         "2mm_030s": decompose_pair_at_time(
             wm2,
@@ -1362,6 +1399,7 @@ def judge(out_dir: pathlib.Path, report_dir: pathlib.Path, do_render_slices: boo
             pick_closest_state(out_dir / "splash_2mm_central/states", 0.30),
             ds_2m,
             ds_2c,
+            disk_centre=c2,
         ),
     }
 

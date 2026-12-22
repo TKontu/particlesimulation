@@ -107,6 +107,17 @@ class TestCentralSplash2mm(unittest.TestCase):
         # Close to rim (d = 0.375 dp = 1.5 mm -> r = 0.082 m): 5 K_tt / L should exceed 1.0
         self.assertGreater(5.0 * Ktte[0] / Le[0], 1.15)
 
+    def test_disk_geometry_per_spacing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = build_cases.build_all(pathlib.Path(tmp))
+            by_id = {m["id"]: json.loads(pathlib.Path(m["case_path"]).read_text())["scene"] for m in manifest}
+            c4, r4, hl4 = analyse.disk_geometry_from_case(by_id["splash_4mm_morris"])
+            c2, r2, hl2 = analyse.disk_geometry_from_case(by_id["splash_2mm_morris"])
+            self.assertAlmostEqual(c4[1], 0.1364, places=6)
+            self.assertAlmostEqual(c2[1], 0.1384, places=6)
+            self.assertAlmostEqual(r4, r2, places=6)
+            self.assertAlmostEqual(hl4, hl2, places=6)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

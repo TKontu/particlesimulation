@@ -1,0 +1,850 @@
+{
+  "all_healthy": true,
+  "assignment": "A98",
+  "comparisons": {
+    "2mm_010_015": {
+      "central_raw_nm": 0.14847645805641158,
+      "central_spike_free_nm": 0.14847645805641158,
+      "central_window_oil_ml": 19.808,
+      "delta_torque_raw_pct": 11.045755878832415,
+      "delta_torque_spike_free_pct": 11.237001410504357,
+      "delta_window_oil_pct": 13.266239707227792,
+      "morris_raw_nm": 0.13370745858889166,
+      "morris_spike_free_nm": 0.1334775804576755,
+      "morris_window_oil_ml": 17.488000000000003,
+      "window": "[0.10, 0.15] s"
+    },
+    "2mm_020_030": {
+      "central_raw_nm": 0.1470435568729387,
+      "central_spike_free_nm": 0.146871405466216,
+      "central_window_oil_ml": 19.808,
+      "delta_torque_raw_pct": 6.624898389901559,
+      "delta_torque_spike_free_pct": 6.570666812818119,
+      "delta_window_oil_pct": 13.266239707227792,
+      "morris_raw_nm": 0.13790733599129526,
+      "morris_spike_free_nm": 0.1378159768148796,
+      "morris_window_oil_ml": 17.488000000000003,
+      "window": "[0.20, 0.30] s"
+    },
+    "4mm_010_015": {
+      "central_raw_nm": 0.16193095225485452,
+      "central_spike_free_nm": 0.16203306154765887,
+      "central_window_oil_ml": 0.0,
+      "delta_torque_raw_pct": 15.122536225993175,
+      "delta_torque_spike_free_pct": 15.10038197035459,
+      "delta_window_oil_pct": null,
+      "morris_raw_nm": 0.14065964628938796,
+      "morris_spike_free_nm": 0.14077543338595724,
+      "morris_window_oil_ml": 0.0,
+      "window": "[0.10, 0.15] s"
+    }
+  },
+  "decomposition": {
+    "2mm_014s": {
+      "breakdown_relative_to_T_morris_pct": {
+        "direct_formula_total_pct": 17.956739504737968,
+        "first_layer_5Ktt_over_L_exact_pct": 8.145484085568649,
+        "flow_feedback_total_pct": -8.749309719300166,
+        "grid_dp2_interp_convexity_bias_pct": 5.513354413523102,
+        "missing_angular_momentum_pct": 3.306785544210213,
+        "moment_arm_particle_vs_surface_pct": 0.9911154614360093,
+        "net_viscous_shift_pct": 9.207429785437803
+      },
+      "direct_formula_on_central_state_pct": 16.125664363644482,
+      "dp_mm": 2.0,
+      "exact_ray_eval_on_central": {
+        "T_central": 0.12980937948199991,
+        "T_morris": 0.11687679760243497,
+        "T_morris_rot": -0.004123785402726315,
+        "T_morris_slip": 0.12100058300516128,
+        "T_morris_slip_arm_particle": 0.12206955378041676,
+        "edge_central": 0.007388648475522003,
+        "edge_morris": 0.007889352290984562,
+        "end_central": 0.05674489361074077,
+        "end_morris": 0.05530836290416352,
+        "near_count": 4429,
+        "rim_central": 0.06567583739573715,
+        "rim_morris": 0.05367908240728688
+      },
+      "exact_ray_eval_on_morris": {
+        "T_central": 0.14054426108433565,
+        "T_morris": 0.12439536857522016,
+        "T_morris_rot": -0.004312299843130942,
+        "T_morris_slip": 0.1287076684183511,
+        "T_morris_slip_arm_particle": 0.12991737391702818,
+        "edge_central": 0.007930689284607337,
+        "edge_morris": 0.00870562906233489,
+        "end_central": 0.058730019173133315,
+        "end_morris": 0.05462097887991213,
+        "near_count": 4580,
+        "rim_central": 0.07388355262659502,
+        "rim_morris": 0.061068760632973146
+      },
+      "flow_feedback_under_morris_pct": -5.95754144109127,
+      "grid_eval_on_central": {
+        "T_central": 0.14247588258353122,
+        "T_morris": 0.12269112376173084,
+        "T_morris_rot": -0.004121634728124563,
+        "T_morris_slip": 0.1268127584898554,
+        "T_morris_slip_arm_particle": 0.12795330566275065,
+        "edge_central": 0.008311368430148545,
+        "edge_morris": 0.008522757640168587,
+        "end_central": 0.06250428262423477,
+        "end_morris": 0.058271690298843104,
+        "near_count": 5568,
+        "rim_central": 0.07166023152914792,
+        "rim_morris": 0.055896675822719157
+      },
+      "grid_eval_on_morris": {
+        "T_central": 0.1538905420687248,
+        "T_morris": 0.1304635434269048,
+        "T_morris_rot": -0.0043141495945053015,
+        "T_morris_slip": 0.1347776930214101,
+        "T_morris_slip_arm_particle": 0.13607073737185144,
+        "edge_central": 0.00897492954539959,
+        "edge_morris": 0.009441626770585921,
+        "end_central": 0.06419121262367167,
+        "end_morris": 0.05735671897417702,
+        "near_count": 5672,
+        "rim_central": 0.08072439989965355,
+        "rim_morris": 0.06366519768214186
+      },
+      "grid_match_error_pct": {
+        "central": 0.022871170473615303,
+        "morris": -0.4490538850746887
+      },
+      "recorded_T_central_nm": 0.1424433041326148,
+      "recorded_T_morris_nm": 0.13105203769363763,
+      "state_central_file": "record.state_0000020538.bin",
+      "state_central_time_s": 0.14003181818181817,
+      "state_morris_file": "record.state_0000020538.bin",
+      "state_morris_time_s": 0.14003181818181817
+    },
+    "2mm_030s": {
+      "breakdown_relative_to_T_morris_pct": {
+        "direct_formula_total_pct": 18.511278013639483,
+        "first_layer_5Ktt_over_L_exact_pct": 8.529201246095068,
+        "flow_feedback_total_pct": -6.891010341909603,
+        "grid_dp2_interp_convexity_bias_pct": 5.662977776393286,
+        "missing_angular_momentum_pct": 3.2966624040572943,
+        "moment_arm_particle_vs_surface_pct": 1.0224365870938386,
+        "net_viscous_shift_pct": 11.62026767172988
+      },
+      "direct_formula_on_central_state_pct": 16.721989788648166,
+      "dp_mm": 2.0,
+      "exact_ray_eval_on_central": {
+        "T_central": 0.13883998637945694,
+        "T_morris": 0.12430876913076394,
+        "T_morris_rot": -0.004492172383691992,
+        "T_morris_slip": 0.12880094151445595,
+        "T_morris_slip_arm_particle": 0.13002130530437706,
+        "edge_central": 0.007137074945713831,
+        "edge_morris": 0.007997604415605231,
+        "end_central": 0.056310290738596926,
+        "end_morris": 0.05432384021627282,
+        "near_count": 4678,
+        "rim_central": 0.0753926206951462,
+        "rim_morris": 0.061987324498885894
+      },
+      "exact_ray_eval_on_morris": {
+        "T_central": 0.14754134020232668,
+        "T_morris": 0.13009273115288736,
+        "T_morris_rot": -0.0044998193161518985,
+        "T_morris_slip": 0.13459255046903928,
+        "T_morris_slip_arm_particle": 0.13589724752000662,
+        "edge_central": 0.007148922536007028,
+        "edge_morris": 0.007890716647906705,
+        "end_central": 0.05732344515262793,
+        "end_morris": 0.05378378218187025,
+        "near_count": 4660,
+        "rim_central": 0.08306897251369173,
+        "rim_morris": 0.06841823232311041
+      },
+      "flow_feedback_under_morris_pct": -4.37083203101328,
+      "grid_eval_on_central": {
+        "T_central": 0.15238434461726955,
+        "T_morris": 0.13055324441709418,
+        "T_morris_rot": -0.0044905502234273385,
+        "T_morris_slip": 0.13504379464052152,
+        "T_morris_slip_arm_particle": 0.13634897459003065,
+        "edge_central": 0.008159582484321633,
+        "edge_morris": 0.008697062031330244,
+        "end_central": 0.06184023123882226,
+        "end_morris": 0.057212284328960826,
+        "near_count": 5695,
+        "rim_central": 0.08238453089412566,
+        "rim_morris": 0.0646438980568031
+      },
+      "grid_eval_on_morris": {
+        "T_central": 0.16179197386423538,
+        "T_morris": 0.13652031821445273,
+        "T_morris_rot": -0.004500614004475246,
+        "T_morris_slip": 0.14102093221892797,
+        "T_morris_slip_arm_particle": 0.14241676590116947,
+        "edge_central": 0.008203480794142466,
+        "edge_morris": 0.008606952872632672,
+        "end_central": 0.06276886403438839,
+        "end_morris": 0.056576946874334524,
+        "near_count": 5750,
+        "rim_central": 0.09081962903570451,
+        "rim_morris": 0.07133641846748552
+      },
+      "grid_match_error_pct": {
+        "central": 0.24222905302365488,
+        "morris": -0.4215917346384915
+      },
+      "recorded_T_central_nm": 0.15201611741561039,
+      "recorded_T_morris_nm": 0.1370983133719577,
+      "state_central_file": "record.state_0000043999.bin",
+      "state_central_time_s": 0.2999931818181818,
+      "state_morris_file": "record.state_0000043999.bin",
+      "state_morris_time_s": 0.2999931818181818
+    },
+    "4mm_015s": {
+      "breakdown_relative_to_T_morris_pct": {
+        "direct_formula_total_pct": 25.94812620198222,
+        "first_layer_5Ktt_over_L_exact_pct": 13.431269714682015,
+        "flow_feedback_total_pct": -7.923051178221448,
+        "grid_dp2_interp_convexity_bias_pct": 5.11143661910592,
+        "missing_angular_momentum_pct": 5.658754523964237,
+        "moment_arm_particle_vs_surface_pct": 1.7466653442300575,
+        "net_viscous_shift_pct": 18.025075023760774
+      },
+      "direct_formula_on_central_state_pct": 21.731891853583296,
+      "dp_mm": 4.0,
+      "exact_ray_eval_on_central": {
+        "T_central": 0.14797114912365822,
+        "T_morris": 0.12650942131142365,
+        "T_morris_rot": -0.006694079945849415,
+        "T_morris_slip": 0.13320350125727304,
+        "T_morris_slip_arm_particle": 0.1352721440984031,
+        "edge_central": 0.00986442672526738,
+        "edge_morris": 0.009658827148020634,
+        "end_central": 0.0612657908271934,
+        "end_morris": 0.059411833421590746,
+        "near_count": 2182,
+        "rim_central": 0.07684093157119745,
+        "rim_morris": 0.05743876074181227
+      },
+      "exact_ray_eval_on_morris": {
+        "T_central": 0.15958612244871886,
+        "T_morris": 0.1311959533087229,
+        "T_morris_rot": -0.00779033189965648,
+        "T_morris_slip": 0.1389862852083794,
+        "T_morris_slip_arm_particle": 0.1412509806858793,
+        "edge_central": 0.007280477630652286,
+        "edge_morris": 0.007681891405180751,
+        "end_central": 0.051492610363199964,
+        "end_morris": 0.050435411464456265,
+        "near_count": 2129,
+        "rim_central": 0.10081303445486661,
+        "rim_morris": 0.0730786504390859
+      },
+      "flow_feedback_under_morris_pct": -3.0450663120236454,
+      "grid_eval_on_central": {
+        "T_central": 0.16111704463539336,
+        "T_morris": 0.13235401354739623,
+        "T_morris_rot": -0.006654978746179273,
+        "T_morris_slip": 0.13900899229357552,
+        "T_morris_slip_arm_particle": 0.14120035629863237,
+        "edge_central": 0.010933786461977357,
+        "edge_morris": 0.01035254809535633,
+        "end_central": 0.0677091265935337,
+        "end_morris": 0.06267307158283109,
+        "near_count": 2586,
+        "rim_central": 0.0824741315798823,
+        "rim_morris": 0.05932839386920882
+      },
+      "grid_eval_on_morris": {
+        "T_central": 0.17193286991720758,
+        "T_morris": 0.1365108597498941,
+        "T_morris_rot": -0.007724814451799607,
+        "T_morris_slip": 0.1442356742016937,
+        "T_morris_slip_arm_particle": 0.1466200620800556,
+        "edge_central": 0.008245178406901772,
+        "edge_morris": 0.00830374842447494,
+        "end_central": 0.05688809612974993,
+        "end_morris": 0.05320502619796106,
+        "near_count": 2532,
+        "rim_central": 0.1067995953805559,
+        "rim_morris": 0.0750020851274581
+      },
+      "grid_match_error_pct": {
+        "central": -0.9319049768691512,
+        "morris": -0.3710079687202795
+      },
+      "recorded_T_central_nm": 0.16263262617270985,
+      "recorded_T_morris_nm": 0.13701921194488736,
+      "state_central_file": "record.state_0000010999.bin",
+      "state_central_time_s": 0.14998636363636364,
+      "state_morris_file": "record.state_0000010999.bin",
+      "state_morris_time_s": 0.14998636363636364
+    }
+  },
+  "dt_equality": {
+    "2mm_central_dt_s": 6.818181818181818e-06,
+    "2mm_equal": true,
+    "2mm_morris_dt_s": 6.818181818181818e-06,
+    "4mm_central_dt_s": 1.3636363636363637e-05,
+    "4mm_equal": true,
+    "4mm_morris_dt_s": 1.3636363636363637e-05
+  },
+  "item": "M1-118",
+  "raw_dir": "/work/particlesimulation-data/validation/runs/M1-118/central_splash_2mm/run1",
+  "raw_sha256": {
+    "cases/splash_2mm_central.json": "fc8fdd9010475e79e1f49823fc3d2cc597a07d6defbd16083580243c7b426ed3",
+    "cases/splash_2mm_morris.json": "a9595008f489b378d16d4345e8f5f2371770d96debaa115be583fc4a34630e02",
+    "cases/splash_4mm_central.json": "0c74c53c61ea3e546fd5ada4370c0237d955ec4b091882ff977365fcab602626",
+    "cases/splash_4mm_morris.json": "cef0327e6f61d383c9783e10defbc1072a75dbab2f7b15b23ee92ec85820fed0",
+    "manifest.json": "1e4108cb2bfd0b280e82ea99506258478b3b15166761077ddc1085f019f6f471",
+    "preflight_summary.json": "672990409176f5432134334963e26d2a581d62b20dbd8692b7a7bee369e77637",
+    "splash_2mm_central/record.json": "f7f46ffc3686c8eadc1518261f3d0995e2637dc49ee85edd02e58abbb19aef15",
+    "splash_2mm_morris/record.json": "f31b4cb50b36684573546752b5679a20f5bfd3ec6b3c39f530cecec1e25573e6",
+    "splash_4mm_central/record.json": "00d0e9f597503aa5c099e1c151982f360e177385a5c719ee9275bc2e59b44b8c",
+    "splash_4mm_morris/record.json": "542f5c2f64d27164267b40d958fe10a305861f8ec5bacac821ec9c9c13edb07b"
+  },
+  "round": "R26",
+  "runs": {
+    "splash_2mm_central": {
+      "acceptance_pass": true,
+      "all_health_pass": true,
+      "bath_spread_last_pct": 0.009732953980973676,
+      "bath_spread_worst_pct": 0.0140998827528987,
+      "clumps_near_disk_last_pct": 1.1543394613082514,
+      "clumps_near_disk_max_pct": 1.3586370498166918,
+      "code_revision": "99e97f4d75e5c8a25eaff585c79125a33d68a66b",
+      "device": {
+        "backend": "cuda",
+        "cuda_device_order": "PCI_BUS_ID",
+        "cuda_visible_devices": "4",
+        "name": "NVIDIA RTX A2000 12GB",
+        "ordinal": 0,
+        "pci_bus_id": "00000000:09:0d.0"
+      },
+      "dp_mm": 2.0,
+      "dt_s": 6.818181818181818e-06,
+      "early_stop": false,
+      "elapsed_s": 1074.595701173,
+      "end_time_s": 0.3,
+      "excluded_runaways_particles": 0,
+      "excluded_runaways_pct": 0.0,
+      "fluid_particles": 344068,
+      "health_gates": {
+        "acceptance_pass": true,
+        "bath_spread_le_2pct": true,
+        "clumps_near_disk_le_5pct": true,
+        "excluded_runaways_le_1pct": true,
+        "guard_ever_put_back_le_1pct": true,
+        "guard_growth_le_120x": true,
+        "guard_impulse_le_1pct": true,
+        "guard_uses_per_step_le_010pct": true,
+        "no_early_stop": true,
+        "solid_wall_max_le_05dp": true
+      },
+      "id": "splash_2mm_central",
+      "max_speed_m_s": 9.715546670833142,
+      "mps_s": 14.088106876913997,
+      "peak_device_memory_mib": 1442.0,
+      "saved_states_count": 15,
+      "size": "2mm",
+      "solid_wall_max_count": 1,
+      "solid_wall_max_dp": 0.048807527928740324,
+      "steps": 44000,
+      "steps_done": 44000,
+      "stopped": null,
+      "torque_windows": {
+        "developed_020_030": {
+          "raw_cv_pct": 3.3306584613532078,
+          "raw_mean_nm": 0.1470435568729387,
+          "raw_std_nm": 0.0048975186688632495,
+          "samples": 294,
+          "spike_free_cv_pct": 3.027826785712883,
+          "spike_free_mean_nm": 0.146871405466216,
+          "spike_free_samples": 292,
+          "spike_free_std_nm": 0.0044470117552590635,
+          "spike_times_s": [
+            0.21647,
+            0.219539
+          ],
+          "spike_values_nm": [
+            0.171501,
+            0.172854
+          ],
+          "spikes_excluded": 2,
+          "t0": 0.2,
+          "t1": 0.3
+        },
+        "parity_010_015": {
+          "raw_cv_pct": 4.002960256278866,
+          "raw_mean_nm": 0.14847645805641158,
+          "raw_std_nm": 0.0059434536059287165,
+          "samples": 147,
+          "spike_free_cv_pct": 4.002960256278866,
+          "spike_free_mean_nm": 0.14847645805641158,
+          "spike_free_samples": 147,
+          "spike_free_std_nm": 0.0059434536059287165,
+          "spike_times_s": [],
+          "spike_values_nm": [],
+          "spikes_excluded": 0,
+          "t0": 0.1,
+          "t1": 0.15
+        }
+      },
+      "variant": "monaghan_central",
+      "viscosity_form": "monaghan_central",
+      "viscous_cfl": 0.05,
+      "wall_map_guard": {
+        "by_group": {
+          "collector_tank": {
+            "energy_j": -1.92155079699039e-05,
+            "impulse_n_s": 0.00026226610390411376,
+            "moment_origin_z_nm_s": -3.8798767499221116e-05,
+            "uses": 4030,
+            "wall_impulse_n_s": 0.05792610466144141
+          },
+          "disk": {
+            "energy_j": 0.0066273494113674196,
+            "impulse_n_s": 0.0045744874932996515,
+            "moment_origin_z_nm_s": -0.00042750831056364457,
+            "uses": 507529,
+            "wall_impulse_n_s": 0.12461108130568818
+          },
+          "housing": {
+            "energy_j": -4.247967059438312e-07,
+            "impulse_n_s": 5.228055193750207e-05,
+            "moment_origin_z_nm_s": 3.369137686993486e-06,
+            "uses": 1902,
+            "wall_impulse_n_s": 7.126612393270535
+          }
+        },
+        "disk_moment_centre_z_nm_s": -9.72459862658384e-05,
+        "disk_moment_origin_z_nm_s": -0.00042750831056364457,
+        "ever_put_back": 702,
+        "ever_put_back_pct": 0.2040294360417127,
+        "gates": {
+          "ever_put_back": true,
+          "growth": true,
+          "impulse": true,
+          "uses_per_step": true
+        },
+        "growth_note": "0.770x (0.25-0.30 s vs 0.15-0.20 s)",
+        "growth_ratio": 0.769725957511733,
+        "guard_impulse_n_s": 0.0048890341491412675,
+        "impulse_pct": 0.06688923377664939,
+        "late_window": "0.25-0.30",
+        "late_window_pct": 0.004722251154434826,
+        "most_uses_of_one_particle": 6186,
+        "ref_window": "0.15-0.20",
+        "ref_window_pct": 0.006134977141345586,
+        "uses": 513461,
+        "uses_per_step": 11.669568181818182,
+        "uses_per_step_pct": 0.0033916458902944133,
+        "wall_impulse_n_s": 7.309149579237665
+      },
+      "wall_time_s": 1074.593778445,
+      "window_oil_ml": 19.808
+    },
+    "splash_2mm_morris": {
+      "acceptance_pass": true,
+      "all_health_pass": true,
+      "bath_spread_last_pct": 0.010446314995816225,
+      "bath_spread_worst_pct": 0.014849568757381863,
+      "clumps_near_disk_last_pct": 1.5665236051502145,
+      "clumps_near_disk_max_pct": 1.5665236051502145,
+      "code_revision": "99e97f4d75e5c8a25eaff585c79125a33d68a66b",
+      "device": {
+        "backend": "cuda",
+        "cuda_device_order": "PCI_BUS_ID",
+        "cuda_visible_devices": "4",
+        "name": "NVIDIA RTX A2000 12GB",
+        "ordinal": 0,
+        "pci_bus_id": "00000000:09:0d.0"
+      },
+      "dp_mm": 2.0,
+      "dt_s": 6.818181818181818e-06,
+      "early_stop": false,
+      "elapsed_s": 1076.919004677,
+      "end_time_s": 0.3,
+      "excluded_runaways_particles": 0,
+      "excluded_runaways_pct": 0.0,
+      "fluid_particles": 344068,
+      "health_gates": {
+        "acceptance_pass": true,
+        "bath_spread_le_2pct": true,
+        "clumps_near_disk_le_5pct": true,
+        "excluded_runaways_le_1pct": true,
+        "guard_ever_put_back_le_1pct": true,
+        "guard_growth_le_120x": true,
+        "guard_impulse_le_1pct": true,
+        "guard_uses_per_step_le_010pct": true,
+        "no_early_stop": true,
+        "solid_wall_max_le_05dp": true
+      },
+      "id": "splash_2mm_morris",
+      "max_speed_m_s": 9.281779449974508,
+      "mps_s": 14.05772356334982,
+      "peak_device_memory_mib": 1058.0,
+      "saved_states_count": 15,
+      "size": "2mm",
+      "solid_wall_max_count": 0,
+      "solid_wall_max_dp": 0.0,
+      "steps": 44000,
+      "steps_done": 44000,
+      "stopped": null,
+      "torque_windows": {
+        "developed_020_030": {
+          "raw_cv_pct": 1.6001465090820681,
+          "raw_mean_nm": 0.13790733599129526,
+          "raw_std_nm": 0.0022067194226327897,
+          "samples": 294,
+          "spike_free_cv_pct": 1.506183554954036,
+          "spike_free_mean_nm": 0.1378159768148796,
+          "spike_free_samples": 290,
+          "spike_free_std_nm": 0.0020757615788849835,
+          "spike_times_s": [
+            0.260107,
+            0.262834,
+            0.266584,
+            0.296243
+          ],
+          "spike_values_nm": [
+            0.14525,
+            0.143551,
+            0.145696,
+            0.143627
+          ],
+          "spikes_excluded": 4,
+          "t0": 0.2,
+          "t1": 0.3
+        },
+        "parity_010_015": {
+          "raw_cv_pct": 2.706668477170386,
+          "raw_mean_nm": 0.13370745858889166,
+          "raw_std_nm": 0.003619017633251178,
+          "samples": 147,
+          "spike_free_cv_pct": 2.2221500078826995,
+          "spike_free_mean_nm": 0.1334775804576755,
+          "spike_free_samples": 145,
+          "spike_free_std_nm": 0.0029660720646618724,
+          "spike_times_s": [
+            0.108743,
+            0.12988
+          ],
+          "spike_values_nm": [
+            0.143964,
+            0.156783
+          ],
+          "spikes_excluded": 2,
+          "t0": 0.1,
+          "t1": 0.15
+        }
+      },
+      "variant": "morris_locked",
+      "viscosity_form": "morris",
+      "viscous_cfl": 0.125,
+      "wall_map_guard": {
+        "by_group": {
+          "collector_tank": {
+            "energy_j": -1.0682001530643295e-05,
+            "impulse_n_s": 0.0001692176264708354,
+            "moment_origin_z_nm_s": -2.7815277402726377e-05,
+            "uses": 1809,
+            "wall_impulse_n_s": 0.06220317651550489
+          },
+          "disk": {
+            "energy_j": 0.006760846659476602,
+            "impulse_n_s": 0.004098287351685095,
+            "moment_origin_z_nm_s": -0.0005342752609970818,
+            "uses": 350300,
+            "wall_impulse_n_s": 0.1000007166289236
+          },
+          "housing": {
+            "energy_j": -8.052889880252676e-07,
+            "impulse_n_s": 7.837587063492443e-05,
+            "moment_origin_z_nm_s": 5.20318870174117e-06,
+            "uses": 1585,
+            "wall_impulse_n_s": 7.144251144976013
+          }
+        },
+        "disk_moment_centre_z_nm_s": -9.645989493932135e-05,
+        "disk_moment_origin_z_nm_s": -0.0005342752609970818,
+        "ever_put_back": 611,
+        "ever_put_back_pct": 0.17758117581408325,
+        "gates": {
+          "ever_put_back": true,
+          "growth": true,
+          "impulse": true,
+          "uses_per_step": true
+        },
+        "growth_note": "0.682x (0.25-0.30 s vs 0.15-0.20 s)",
+        "growth_ratio": 0.6822733557571615,
+        "guard_impulse_n_s": 0.004345880848790855,
+        "impulse_pct": 0.05948001905324551,
+        "late_window": "0.25-0.30",
+        "late_window_pct": 0.0026530114004516903,
+        "most_uses_of_one_particle": 6618,
+        "ref_window": "0.15-0.20",
+        "ref_window_pct": 0.003888487478024812,
+        "uses": 353694,
+        "uses_per_step": 8.0385,
+        "uses_per_step_pct": 0.002336311426810979,
+        "wall_impulse_n_s": 7.306455038120442
+      },
+      "wall_time_s": 1076.916325163,
+      "window_oil_ml": 17.488000000000003
+    },
+    "splash_4mm_central": {
+      "acceptance_pass": true,
+      "all_health_pass": true,
+      "bath_spread_last_pct": 0.00535615066336643,
+      "bath_spread_worst_pct": 0.007035346517270514,
+      "clumps_near_disk_last_pct": 1.6040329972502292,
+      "clumps_near_disk_max_pct": 2.7609055770292654,
+      "code_revision": "99e97f4d75e5c8a25eaff585c79125a33d68a66b",
+      "device": {
+        "backend": "cuda",
+        "cuda_device_order": "PCI_BUS_ID",
+        "cuda_visible_devices": "4",
+        "name": "NVIDIA RTX A2000 12GB",
+        "ordinal": 0,
+        "pci_bus_id": "00000000:09:0d.0"
+      },
+      "dp_mm": 4.0,
+      "dt_s": 1.3636363636363637e-05,
+      "early_stop": false,
+      "elapsed_s": 45.776562349,
+      "end_time_s": 0.15,
+      "excluded_runaways_particles": 0,
+      "excluded_runaways_pct": 0.0,
+      "fluid_particles": 41510,
+      "health_gates": {
+        "acceptance_pass": true,
+        "bath_spread_le_2pct": true,
+        "clumps_near_disk_le_5pct": true,
+        "excluded_runaways_le_1pct": true,
+        "guard_ever_put_back_le_1pct": true,
+        "guard_growth_le_120x": true,
+        "guard_impulse_le_1pct": true,
+        "guard_uses_per_step_le_010pct": true,
+        "no_early_stop": true,
+        "solid_wall_max_le_05dp": true
+      },
+      "id": "splash_4mm_central",
+      "max_speed_m_s": 7.690253643050783,
+      "mps_s": 9.974860418118071,
+      "peak_device_memory_mib": 258.0,
+      "saved_states_count": 15,
+      "size": "4mm",
+      "solid_wall_max_count": 0,
+      "solid_wall_max_dp": 0.0,
+      "steps": 11000,
+      "steps_done": 11000,
+      "stopped": null,
+      "torque_windows": {
+        "steady_010_015": {
+          "raw_cv_pct": 1.7217031664382936,
+          "raw_mean_nm": 0.16193095225485452,
+          "raw_std_nm": 0.002787970332415511,
+          "samples": 74,
+          "spike_free_cv_pct": 1.64429135138623,
+          "spike_free_mean_nm": 0.16203306154765887,
+          "spike_free_samples": 73,
+          "spike_free_std_nm": 0.002664295617414482,
+          "spike_times_s": [
+            0.137714
+          ],
+          "spike_values_nm": [
+            0.154477
+          ],
+          "spikes_excluded": 1,
+          "t0": 0.1,
+          "t1": 0.15
+        }
+      },
+      "variant": "monaghan_central",
+      "viscosity_form": "monaghan_central",
+      "viscous_cfl": 0.05,
+      "wall_map_guard": {
+        "by_group": {
+          "collector_tank": {
+            "energy_j": 0.0,
+            "impulse_n_s": 0.0,
+            "moment_origin_z_nm_s": 0.0,
+            "uses": 0,
+            "wall_impulse_n_s": 0.018823864173134437
+          },
+          "disk": {
+            "energy_j": 0.0006425673529162039,
+            "impulse_n_s": 0.0007088821031830246,
+            "moment_origin_z_nm_s": 0.00012026203274740953,
+            "uses": 672,
+            "wall_impulse_n_s": 0.0781669919456143
+          },
+          "housing": {
+            "energy_j": 0.0,
+            "impulse_n_s": 0.0,
+            "moment_origin_z_nm_s": 0.0,
+            "uses": 0,
+            "wall_impulse_n_s": 3.5982601862250925
+          }
+        },
+        "disk_moment_centre_z_nm_s": -1.2723251149455785e-05,
+        "disk_moment_origin_z_nm_s": 0.00012026203274740953,
+        "ever_put_back": 25,
+        "ever_put_back_pct": 0.060226451457480124,
+        "gates": {
+          "ever_put_back": true,
+          "growth": true,
+          "impulse": true,
+          "uses_per_step": true
+        },
+        "growth_note": "negligible (< 0.001% in 0.10-0.15 s)",
+        "growth_ratio": 0.0,
+        "guard_impulse_n_s": 0.0007088821031830246,
+        "impulse_pct": 0.019183597949366697,
+        "late_window": "0.10-0.15",
+        "late_window_pct": 0.00019272464466393638,
+        "most_uses_of_one_particle": 75,
+        "ref_window": "0.00-0.05",
+        "ref_window_pct": 0.0,
+        "uses": 672,
+        "uses_per_step": 0.06109090909090909,
+        "uses_per_step_pct": 0.0001471715468342787,
+        "wall_impulse_n_s": 3.695251042343841
+      },
+      "wall_time_s": 45.776079149,
+      "window_oil_ml": 0.0
+    },
+    "splash_4mm_morris": {
+      "acceptance_pass": true,
+      "all_health_pass": true,
+      "bath_spread_last_pct": 0.004974673781123136,
+      "bath_spread_worst_pct": 0.00551889357731883,
+      "clumps_near_disk_last_pct": 1.9257867543447629,
+      "clumps_near_disk_max_pct": 2.5820333512641205,
+      "code_revision": "99e97f4d75e5c8a25eaff585c79125a33d68a66b",
+      "device": {
+        "backend": "cuda",
+        "cuda_device_order": "PCI_BUS_ID",
+        "cuda_visible_devices": "4",
+        "name": "NVIDIA RTX A2000 12GB",
+        "ordinal": 0,
+        "pci_bus_id": "00000000:09:0d.0"
+      },
+      "dp_mm": 4.0,
+      "dt_s": 1.3636363636363637e-05,
+      "early_stop": false,
+      "elapsed_s": 43.57236524,
+      "end_time_s": 0.15,
+      "excluded_runaways_particles": 0,
+      "excluded_runaways_pct": 0.0,
+      "fluid_particles": 41510,
+      "health_gates": {
+        "acceptance_pass": true,
+        "bath_spread_le_2pct": true,
+        "clumps_near_disk_le_5pct": true,
+        "excluded_runaways_le_1pct": true,
+        "guard_ever_put_back_le_1pct": true,
+        "guard_growth_le_120x": true,
+        "guard_impulse_le_1pct": true,
+        "guard_uses_per_step_le_010pct": true,
+        "no_early_stop": true,
+        "solid_wall_max_le_05dp": true
+      },
+      "id": "splash_4mm_morris",
+      "max_speed_m_s": 6.661100012586113,
+      "mps_s": 10.479472255088172,
+      "peak_device_memory_mib": 194.0,
+      "saved_states_count": 15,
+      "size": "4mm",
+      "solid_wall_max_count": 0,
+      "solid_wall_max_dp": 0.0,
+      "steps": 11000,
+      "steps_done": 11000,
+      "stopped": null,
+      "torque_windows": {
+        "steady_010_015": {
+          "raw_cv_pct": 1.5513193119790654,
+          "raw_mean_nm": 0.14065964628938796,
+          "raw_std_nm": 0.0021820802570487203,
+          "samples": 74,
+          "spike_free_cv_pct": 1.3886838542729767,
+          "spike_free_mean_nm": 0.14077543338595724,
+          "spike_free_samples": 73,
+          "spike_free_std_nm": 0.0019549257142135977,
+          "spike_times_s": [
+            0.140441
+          ],
+          "spike_values_nm": [
+            0.132207
+          ],
+          "spikes_excluded": 1,
+          "t0": 0.1,
+          "t1": 0.15
+        }
+      },
+      "variant": "morris_locked",
+      "viscosity_form": "morris",
+      "viscous_cfl": 0.125,
+      "wall_map_guard": {
+        "by_group": {
+          "collector_tank": {
+            "energy_j": 0.0,
+            "impulse_n_s": 0.0,
+            "moment_origin_z_nm_s": 0.0,
+            "uses": 0,
+            "wall_impulse_n_s": 0.01870023460870822
+          },
+          "disk": {
+            "energy_j": 0.0005393032412924987,
+            "impulse_n_s": 0.0010711538300909134,
+            "moment_origin_z_nm_s": 0.00018772866424275763,
+            "uses": 679,
+            "wall_impulse_n_s": 0.07699102666660912
+          },
+          "housing": {
+            "energy_j": 0.0,
+            "impulse_n_s": 0.0,
+            "moment_origin_z_nm_s": 0.0,
+            "uses": 0,
+            "wall_impulse_n_s": 3.59140360179691
+          }
+        },
+        "disk_moment_centre_z_nm_s": -1.0232941961553293e-05,
+        "disk_moment_origin_z_nm_s": 0.00018772866424275763,
+        "ever_put_back": 26,
+        "ever_put_back_pct": 0.06263550951577933,
+        "gates": {
+          "ever_put_back": true,
+          "growth": true,
+          "impulse": true,
+          "uses_per_step": true
+        },
+        "growth_note": "negligible (< 0.001% in 0.10-0.15 s)",
+        "growth_ratio": 0.0,
+        "guard_impulse_n_s": 0.0010711538300909134,
+        "impulse_pct": 0.02905143127232662,
+        "late_window": "0.10-0.15",
+        "late_window_pct": 0.0002728095476830722,
+        "most_uses_of_one_particle": 69,
+        "ref_window": "0.00-0.05",
+        "ref_window_pct": 0.0,
+        "uses": 679,
+        "uses_per_step": 0.06172727272727273,
+        "uses_per_step_pct": 0.0001487045837804691,
+        "wall_impulse_n_s": 3.6870948630722276
+      },
+      "wall_time_s": 43.571850651,
+      "window_oil_ml": 0.0
+    }
+  },
+  "schema": "central_splash_2mm/v1",
+  "verdict": {
+    "in_missing_moment_band": true,
+    "pass": true,
+    "reason": "2 mm spike-free \u0394T (+6.57%) drops below 4 mm (+15.10%), lands in [0%, +8.0%], and 2 mm window oil differs by +13.27% (< 15%).",
+    "shrink_pp": 8.529715157536472,
+    "verdict": "shrinks_to_missing_moment_band",
+    "window_oil_within_15pct": true
+  }
+}
