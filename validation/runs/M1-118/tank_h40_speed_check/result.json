@@ -1,0 +1,1058 @@
+{
+  "note": "LLM-built (R26/A105), not expert-reviewed",
+  "rules": "validation/runs/M1-118/tank_h40_speed_check/RULES.md",
+  "raw_dir": "/work/particlesimulation-data/validation/runs/M1-118/tank_h40_speed_check/run1",
+  "verdict": "fail_gravity_gate_speed",
+  "part1_passed": false,
+  "part2_passed": true,
+  "lease": {
+    "gq_lease": "e0fe9804b8",
+    "cuda_visible_devices": "2",
+    "gpu_index": "2",
+    "gpu_name": "NVIDIA RTX A2000 12GB",
+    "pci_bus_id": "00000000:06:1B.0"
+  },
+  "part1_gates": {
+    "repeat_noise_A_le_2pct": true,
+    "repeat_noise_B_le_2pct": true,
+    "speed_ratio_ge_0_97": false,
+    "north_star_gpu_h_le_1_15": true,
+    "torque_delta_le_2pct": true,
+    "health_and_vram_all_ok": true
+  },
+  "part2_gates": {
+    "speed_ratio_ge_0_97": true,
+    "torque_delta_le_2pct": true,
+    "health_all_ok": true
+  },
+  "part1_summary": {
+    "mean_A_psps": 16274632.1,
+    "mean_B_psps": 15674538.6,
+    "mean_A_m_psps": 16.2746,
+    "mean_B_m_psps": 15.6745,
+    "repeat_noise_A_pct": 1.876,
+    "repeat_noise_B_pct": 0.759,
+    "speed_ratio_B_over_A": 0.96313,
+    "delta_psps_pct": -3.687,
+    "mean_A_gpu_h_per_s": 0.86139,
+    "mean_B_gpu_h_per_s": 0.89431,
+    "mean_A_gross_gpu_h_per_s": 0.89946,
+    "mean_B_gross_gpu_h_per_s": 0.92683,
+    "mean_A_torque_nm": 0.11809,
+    "mean_B_torque_nm": 0.11809,
+    "delta_torque_pct": 0.0,
+    "max_peak_vram_mib": 610.0
+  },
+  "part2_summary": {
+    "A_500_psps": 12115401.8,
+    "B_500_psps": 12105430.8,
+    "A_500_m_psps": 12.1154,
+    "B_500_m_psps": 12.1054,
+    "speed_ratio_B_over_A": 0.99918,
+    "delta_psps_pct": -0.082,
+    "A_500_torque_nm": 0.11913,
+    "B_500_torque_nm": 0.11913,
+    "delta_torque_pct": 0.0,
+    "A_500_gpu_stage_sum_s": 13.7703,
+    "B_500_gpu_stage_sum_s": 14.0403,
+    "A_500_wall_time_s": 15.573,
+    "B_500_wall_time_s": 15.5685
+  },
+  "part1_stage_comparison": {
+    "fluid_rates": {
+      "A_mean_ms_per_step": 5.30441,
+      "B_mean_ms_per_step": 6.97112,
+      "delta_ms_per_step": 1.66671,
+      "A_total_s": 10.5876,
+      "B_total_s": 13.9144,
+      "ratio_B_over_A": 1.3142
+    },
+    "second_density_rate": {
+      "A_mean_ms_per_step": 3.96137,
+      "B_mean_ms_per_step": 4.00854,
+      "delta_ms_per_step": 0.04717,
+      "A_total_s": 7.9069,
+      "B_total_s": 8.0011,
+      "ratio_B_over_A": 1.0119
+    },
+    "shift": {
+      "A_mean_ms_per_step": 3.48524,
+      "B_mean_ms_per_step": 3.51662,
+      "delta_ms_per_step": 0.03139,
+      "A_total_s": 6.9565,
+      "B_total_s": 7.0192,
+      "ratio_B_over_A": 1.009
+    },
+    "map_rates": {
+      "A_mean_ms_per_step": 2.55037,
+      "B_mean_ms_per_step": 2.29038,
+      "delta_ms_per_step": -0.25999,
+      "A_total_s": 5.0905,
+      "B_total_s": 4.5716,
+      "ratio_B_over_A": 0.8981
+    },
+    "map_sums": {
+      "A_mean_ms_per_step": 1.37655,
+      "B_mean_ms_per_step": 1.39024,
+      "delta_ms_per_step": 0.01368,
+      "A_total_s": 2.7476,
+      "B_total_s": 2.7749,
+      "ratio_B_over_A": 1.0099
+    },
+    "shift_projection": {
+      "A_mean_ms_per_step": 1.18878,
+      "B_mean_ms_per_step": 1.19529,
+      "delta_ms_per_step": 0.0065,
+      "A_total_s": 2.3728,
+      "B_total_s": 2.3858,
+      "ratio_B_over_A": 1.0055
+    },
+    "map_guard": {
+      "A_mean_ms_per_step": 1.14384,
+      "B_mean_ms_per_step": 1.14987,
+      "delta_ms_per_step": 0.00603,
+      "A_total_s": 2.2831,
+      "B_total_s": 2.2951,
+      "ratio_B_over_A": 1.0053
+    },
+    "density_reset": {
+      "A_mean_ms_per_step": 0.39414,
+      "B_mean_ms_per_step": 0.39605,
+      "delta_ms_per_step": 0.00192,
+      "A_total_s": 0.7867,
+      "B_total_s": 0.7905,
+      "ratio_B_over_A": 1.0049
+    },
+    "integrate": {
+      "A_mean_ms_per_step": 0.32471,
+      "B_mean_ms_per_step": 0.32756,
+      "delta_ms_per_step": 0.00285,
+      "A_total_s": 0.6481,
+      "B_total_s": 0.6538,
+      "ratio_B_over_A": 1.0088
+    },
+    "collector": {
+      "A_mean_ms_per_step": 0.30065,
+      "B_mean_ms_per_step": 0.30231,
+      "delta_ms_per_step": 0.00166,
+      "A_total_s": 0.6001,
+      "B_total_s": 0.6034,
+      "ratio_B_over_A": 1.0055
+    },
+    "neighbour_hash": {
+      "A_mean_ms_per_step": 0.22805,
+      "B_mean_ms_per_step": 0.21679,
+      "delta_ms_per_step": -0.01126,
+      "A_total_s": 0.4552,
+      "B_total_s": 0.4327,
+      "ratio_B_over_A": 0.9506
+    },
+    "kick": {
+      "A_mean_ms_per_step": 0.18855,
+      "B_mean_ms_per_step": 0.18824,
+      "delta_ms_per_step": -0.0003,
+      "A_total_s": 0.3763,
+      "B_total_s": 0.3757,
+      "ratio_B_over_A": 0.9984
+    },
+    "rate_inputs": {
+      "A_mean_ms_per_step": 0.17562,
+      "B_mean_ms_per_step": 0.17679,
+      "delta_ms_per_step": 0.00117,
+      "A_total_s": 0.3505,
+      "B_total_s": 0.3529,
+      "ratio_B_over_A": 1.0067
+    },
+    "neighbour_sort": {
+      "A_mean_ms_per_step": 0.07866,
+      "B_mean_ms_per_step": 0.07681,
+      "delta_ms_per_step": -0.00185,
+      "A_total_s": 0.157,
+      "B_total_s": 0.1533,
+      "ratio_B_over_A": 0.9765
+    },
+    "cell_order": {
+      "A_mean_ms_per_step": 0.00284,
+      "B_mean_ms_per_step": 0.00633,
+      "delta_ms_per_step": 0.00348,
+      "A_total_s": 0.0057,
+      "B_total_s": 0.0126,
+      "ratio_B_over_A": 2.225
+    },
+    "io": {
+      "A_mean_ms_per_step": 1.51075,
+      "B_mean_ms_per_step": 1.52421,
+      "delta_ms_per_step": 0.01346,
+      "A_total_s": 3.0154,
+      "B_total_s": 3.0423,
+      "ratio_B_over_A": 1.0089
+    },
+    "gpu_stage_sum": {
+      "A_total_s": 41.3347,
+      "B_total_s": 44.3469,
+      "delta_s": 3.0122,
+      "ratio_B_over_A": 1.0729
+    },
+    "loop_s": {
+      "A_total_s": 42.2019,
+      "B_total_s": 43.8144,
+      "delta_s": 1.6125,
+      "ratio_B_over_A": 1.0382
+    },
+    "wall_time_s": {
+      "A_total_s": 44.0671,
+      "B_total_s": 45.4078,
+      "delta_s": 1.3406,
+      "ratio_B_over_A": 1.0304
+    }
+  },
+  "failed_gates": [
+    "part1.speed_ratio=0.9631 (Delta=-3.69%) < 0.97"
+  ],
+  "part1_runs": {
+    "A1": {
+      "status": "done",
+      "code_revision": "0cb49ee9b9ae4df7328d283e00820b58a32f2104",
+      "device": "NVIDIA RTX A2000 12GB",
+      "pci_bus_id": "00000000:06:1b.0",
+      "steps": 1996,
+      "particles": 344068,
+      "dt_s": 6.818181818181818e-06,
+      "simulated_s": 0.013609091,
+      "wall_time_s": 44.1049,
+      "saving_s": 2.2989,
+      "loop_s": 41.806,
+      "gpu_stage_sum_s": 40.7032,
+      "uncovered_fraction_of_wall": 0.07713,
+      "particle_steps_per_s": 16427306.7,
+      "m_psps": 16.4273,
+      "gross_m_psps": 15.5711,
+      "gpu_h_per_s": 0.85331,
+      "gross_gpu_h_per_s": 0.90023,
+      "peak_vram_mib": 610.0,
+      "torque_nm": 0.11809,
+      "torque_samples": 11,
+      "runaways": 1,
+      "ledger_closes": true,
+      "program_checks": true,
+      "neighbour_lists": {
+        "layout": "listless_float4",
+        "entries": 0
+      },
+      "wall_map_stored_as": "IEEE half floats, rounded to nearest even (M1-115)",
+      "stages": {
+        "fluid_rates": {
+          "total_s": 10.185022,
+          "mean_ms_per_step": 5.10272,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "second_density_rate": {
+          "total_s": 7.850066,
+          "mean_ms_per_step": 3.9329,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "shift": {
+          "total_s": 6.911445,
+          "mean_ms_per_step": 3.46265,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "map_rates": {
+          "total_s": 5.048811,
+          "mean_ms_per_step": 2.52946,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "map_sums": {
+          "total_s": 2.727004,
+          "mean_ms_per_step": 1.36623,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "shift_projection": {
+          "total_s": 2.363155,
+          "mean_ms_per_step": 1.18395,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "map_guard": {
+          "total_s": 2.27108,
+          "mean_ms_per_step": 1.13782,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "density_reset": {
+          "total_s": 0.787262,
+          "mean_ms_per_step": 0.39442,
+          "runs": 20,
+          "timed_runs": 20
+        },
+        "integrate": {
+          "total_s": 0.645103,
+          "mean_ms_per_step": 0.3232,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "collector": {
+          "total_s": 0.596886,
+          "mean_ms_per_step": 0.29904,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "neighbour_hash": {
+          "total_s": 0.427084,
+          "mean_ms_per_step": 0.21397,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "kick": {
+          "total_s": 0.376466,
+          "mean_ms_per_step": 0.18861,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "rate_inputs": {
+          "total_s": 0.349116,
+          "mean_ms_per_step": 0.17491,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "neighbour_sort": {
+          "total_s": 0.153561,
+          "mean_ms_per_step": 0.07693,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "cell_order": {
+          "total_s": 0.001115,
+          "mean_ms_per_step": 0.00056,
+          "runs": 2,
+          "timed_runs": 2
+        },
+        "io": {
+          "total_s": 3.278633,
+          "mean_ms_per_step": 1.6426
+        }
+      },
+      "telemetry": {
+        "before": {
+          "clocks_sm_mhz": 1920.0,
+          "temperature_gpu_c": 50.0,
+          "power_draw_w": 37.82
+        },
+        "after": {
+          "clocks_sm_mhz": 1200.0,
+          "temperature_gpu_c": 59.0,
+          "power_draw_w": 34.6
+        }
+      }
+    },
+    "B1": {
+      "status": "done",
+      "code_revision": "0cb49ee9b9ae4df7328d283e00820b58a32f2104",
+      "device": "NVIDIA RTX A2000 12GB",
+      "pci_bus_id": "00000000:06:1b.0",
+      "steps": 1996,
+      "particles": 344068,
+      "dt_s": 6.818181818181818e-06,
+      "simulated_s": 0.013609091,
+      "wall_time_s": 45.9203,
+      "saving_s": 1.9396,
+      "loop_s": 43.9807,
+      "gpu_stage_sum_s": 45.5712,
+      "uncovered_fraction_of_wall": 0.0076,
+      "particle_steps_per_s": 15615040.5,
+      "m_psps": 15.615,
+      "gross_m_psps": 14.9555,
+      "gpu_h_per_s": 0.8977,
+      "gross_gpu_h_per_s": 0.93729,
+      "peak_vram_mib": 610.0,
+      "torque_nm": 0.11809,
+      "torque_samples": 11,
+      "runaways": 1,
+      "ledger_closes": true,
+      "program_checks": true,
+      "neighbour_lists": {
+        "layout": "listless_float4",
+        "entries": 0
+      },
+      "wall_map_stored_as": "IEEE half floats, rounded to nearest even (M1-115)",
+      "stages": {
+        "fluid_rates": {
+          "total_s": 15.192172,
+          "mean_ms_per_step": 7.61131,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "second_density_rate": {
+          "total_s": 7.99391,
+          "mean_ms_per_step": 4.00496,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "shift": {
+          "total_s": 7.007106,
+          "mean_ms_per_step": 3.51057,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "map_rates": {
+          "total_s": 4.569534,
+          "mean_ms_per_step": 2.28935,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "map_sums": {
+          "total_s": 2.771601,
+          "mean_ms_per_step": 1.38858,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "shift_projection": {
+          "total_s": 2.380076,
+          "mean_ms_per_step": 1.19242,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "map_guard": {
+          "total_s": 2.290312,
+          "mean_ms_per_step": 1.14745,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "density_reset": {
+          "total_s": 0.787728,
+          "mean_ms_per_step": 0.39465,
+          "runs": 20,
+          "timed_runs": 20
+        },
+        "integrate": {
+          "total_s": 0.653245,
+          "mean_ms_per_step": 0.32728,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "collector": {
+          "total_s": 0.602583,
+          "mean_ms_per_step": 0.3019,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "neighbour_hash": {
+          "total_s": 0.431262,
+          "mean_ms_per_step": 0.21606,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "kick": {
+          "total_s": 0.375406,
+          "mean_ms_per_step": 0.18808,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "rate_inputs": {
+          "total_s": 0.352588,
+          "mean_ms_per_step": 0.17665,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "neighbour_sort": {
+          "total_s": 0.152857,
+          "mean_ms_per_step": 0.07658,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "cell_order": {
+          "total_s": 0.001014,
+          "mean_ms_per_step": 0.00051,
+          "runs": 2,
+          "timed_runs": 2
+        },
+        "io": {
+          "total_s": 3.524326,
+          "mean_ms_per_step": 1.76569
+        }
+      },
+      "telemetry": {
+        "before": {
+          "clocks_sm_mhz": 1200.0,
+          "temperature_gpu_c": 59.0,
+          "power_draw_w": 34.6
+        },
+        "after": {
+          "clocks_sm_mhz": 1200.0,
+          "temperature_gpu_c": 61.0,
+          "power_draw_w": 25.24
+        }
+      }
+    },
+    "A2": {
+      "status": "done",
+      "code_revision": "0cb49ee9b9ae4df7328d283e00820b58a32f2104",
+      "device": "NVIDIA RTX A2000 12GB",
+      "pci_bus_id": "00000000:06:1b.0",
+      "steps": 1996,
+      "particles": 344068,
+      "dt_s": 6.818181818181818e-06,
+      "simulated_s": 0.013609091,
+      "wall_time_s": 44.0294,
+      "saving_s": 1.4316,
+      "loop_s": 42.5978,
+      "gpu_stage_sum_s": 41.9662,
+      "uncovered_fraction_of_wall": 0.04686,
+      "particle_steps_per_s": 16121957.5,
+      "m_psps": 16.122,
+      "gross_m_psps": 15.5978,
+      "gpu_h_per_s": 0.86947,
+      "gross_gpu_h_per_s": 0.89869,
+      "peak_vram_mib": 610.0,
+      "torque_nm": 0.11809,
+      "torque_samples": 11,
+      "runaways": 1,
+      "ledger_closes": true,
+      "program_checks": true,
+      "neighbour_lists": {
+        "layout": "listless_float4",
+        "entries": 0
+      },
+      "wall_map_stored_as": "IEEE half floats, rounded to nearest even (M1-115)",
+      "stages": {
+        "fluid_rates": {
+          "total_s": 10.990161,
+          "mean_ms_per_step": 5.50609,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "second_density_rate": {
+          "total_s": 7.96372,
+          "mean_ms_per_step": 3.98984,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "shift": {
+          "total_s": 7.00161,
+          "mean_ms_per_step": 3.50782,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "map_rates": {
+          "total_s": 5.132276,
+          "mean_ms_per_step": 2.57128,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "map_sums": {
+          "total_s": 2.768217,
+          "mean_ms_per_step": 1.38688,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "shift_projection": {
+          "total_s": 2.382456,
+          "mean_ms_per_step": 1.19362,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "map_guard": {
+          "total_s": 2.295103,
+          "mean_ms_per_step": 1.14985,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "density_reset": {
+          "total_s": 0.78612,
+          "mean_ms_per_step": 0.39385,
+          "runs": 20,
+          "timed_runs": 20
+        },
+        "integrate": {
+          "total_s": 0.651134,
+          "mean_ms_per_step": 0.32622,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "collector": {
+          "total_s": 0.60332,
+          "mean_ms_per_step": 0.30226,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "neighbour_hash": {
+          "total_s": 0.483298,
+          "mean_ms_per_step": 0.24213,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "kick": {
+          "total_s": 0.376224,
+          "mean_ms_per_step": 0.18849,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "rate_inputs": {
+          "total_s": 0.351959,
+          "mean_ms_per_step": 0.17633,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "neighbour_sort": {
+          "total_s": 0.16043,
+          "mean_ms_per_step": 0.08038,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "cell_order": {
+          "total_s": 0.010234,
+          "mean_ms_per_step": 0.00513,
+          "runs": 2,
+          "timed_runs": 2
+        },
+        "io": {
+          "total_s": 2.752263,
+          "mean_ms_per_step": 1.37889
+        }
+      },
+      "telemetry": {
+        "before": {
+          "clocks_sm_mhz": 1200.0,
+          "temperature_gpu_c": 61.0,
+          "power_draw_w": 25.24
+        },
+        "after": {
+          "clocks_sm_mhz": 1897.0,
+          "temperature_gpu_c": 64.0,
+          "power_draw_w": 40.38
+        }
+      }
+    },
+    "B2": {
+      "status": "done",
+      "code_revision": "0cb49ee9b9ae4df7328d283e00820b58a32f2104",
+      "device": "NVIDIA RTX A2000 12GB",
+      "pci_bus_id": "00000000:06:1b.0",
+      "steps": 1996,
+      "particles": 344068,
+      "dt_s": 6.818181818181818e-06,
+      "simulated_s": 0.013609091,
+      "wall_time_s": 44.8952,
+      "saving_s": 1.2471,
+      "loop_s": 43.648,
+      "gpu_stage_sum_s": 43.1226,
+      "uncovered_fraction_of_wall": 0.03948,
+      "particle_steps_per_s": 15734036.7,
+      "m_psps": 15.734,
+      "gross_m_psps": 15.297,
+      "gpu_h_per_s": 0.89091,
+      "gross_gpu_h_per_s": 0.91636,
+      "peak_vram_mib": 610.0,
+      "torque_nm": 0.11809,
+      "torque_samples": 11,
+      "runaways": 1,
+      "ledger_closes": true,
+      "program_checks": true,
+      "neighbour_lists": {
+        "layout": "listless_float4",
+        "entries": 0
+      },
+      "wall_map_stored_as": "IEEE half floats, rounded to nearest even (M1-115)",
+      "stages": {
+        "fluid_rates": {
+          "total_s": 12.636533,
+          "mean_ms_per_step": 6.33093,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "second_density_rate": {
+          "total_s": 8.008217,
+          "mean_ms_per_step": 4.01213,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "shift": {
+          "total_s": 7.031265,
+          "mean_ms_per_step": 3.52268,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "map_rates": {
+          "total_s": 4.573654,
+          "mean_ms_per_step": 2.29141,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "map_sums": {
+          "total_s": 2.778235,
+          "mean_ms_per_step": 1.3919,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "shift_projection": {
+          "total_s": 2.391535,
+          "mean_ms_per_step": 1.19816,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "map_guard": {
+          "total_s": 2.299961,
+          "mean_ms_per_step": 1.15228,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "density_reset": {
+          "total_s": 0.793302,
+          "mean_ms_per_step": 0.39745,
+          "runs": 20,
+          "timed_runs": 20
+        },
+        "integrate": {
+          "total_s": 0.654384,
+          "mean_ms_per_step": 0.32785,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "collector": {
+          "total_s": 0.604225,
+          "mean_ms_per_step": 0.30272,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "neighbour_hash": {
+          "total_s": 0.434146,
+          "mean_ms_per_step": 0.21751,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "kick": {
+          "total_s": 0.376066,
+          "mean_ms_per_step": 0.18841,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "rate_inputs": {
+          "total_s": 0.353169,
+          "mean_ms_per_step": 0.17694,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "neighbour_sort": {
+          "total_s": 0.153762,
+          "mean_ms_per_step": 0.07704,
+          "runs": 1996,
+          "timed_runs": 61
+        },
+        "cell_order": {
+          "total_s": 0.024254,
+          "mean_ms_per_step": 0.01215,
+          "runs": 2,
+          "timed_runs": 2
+        },
+        "io": {
+          "total_s": 2.560304,
+          "mean_ms_per_step": 1.28272
+        }
+      },
+      "telemetry": {
+        "before": {
+          "clocks_sm_mhz": 1897.0,
+          "temperature_gpu_c": 64.0,
+          "power_draw_w": 40.38
+        },
+        "after": {
+          "clocks_sm_mhz": 1777.0,
+          "temperature_gpu_c": 64.0,
+          "power_draw_w": 35.56
+        }
+      }
+    }
+  },
+  "part2_runs": {
+    "A_500": {
+      "status": "done",
+      "code_revision": "0cb49ee9b9ae4df7328d283e00820b58a32f2104",
+      "device": "NVIDIA RTX A2000 12GB",
+      "pci_bus_id": "00000000:06:1b.0",
+      "steps": 500,
+      "particles": 344068,
+      "dt_s": 6.818181818181818e-06,
+      "simulated_s": 0.003409091,
+      "wall_time_s": 15.573,
+      "saving_s": 1.3734,
+      "loop_s": 14.1996,
+      "gpu_stage_sum_s": 13.7703,
+      "uncovered_fraction_of_wall": 0.11576,
+      "particle_steps_per_s": 12115401.8,
+      "m_psps": 12.1154,
+      "gross_m_psps": 11.0469,
+      "gpu_h_per_s": 1.15701,
+      "gross_gpu_h_per_s": 1.26891,
+      "peak_vram_mib": 1058.0,
+      "torque_nm": 0.11913,
+      "torque_samples": 4,
+      "runaways": 1,
+      "ledger_closes": true,
+      "program_checks": true,
+      "neighbour_lists": {
+        "layout": "listless_float4",
+        "entries": 0
+      },
+      "wall_map_stored_as": null,
+      "stages": {
+        "fluid_rates": {
+          "total_s": 2.802657,
+          "mean_ms_per_step": 5.60531,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "second_density_rate": {
+          "total_s": 1.977504,
+          "mean_ms_per_step": 3.95501,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "shift": {
+          "total_s": 1.834432,
+          "mean_ms_per_step": 3.66886,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "map_rates": {
+          "total_s": 2.571456,
+          "mean_ms_per_step": 5.14291,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "map_sums": {
+          "total_s": 1.336768,
+          "mean_ms_per_step": 2.67354,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "shift_projection": {
+          "total_s": 1.158656,
+          "mean_ms_per_step": 2.31731,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "map_guard": {
+          "total_s": 0.807008,
+          "mean_ms_per_step": 1.61402,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "density_reset": {
+          "total_s": 0.470257,
+          "mean_ms_per_step": 0.94051,
+          "runs": 5,
+          "timed_runs": 5
+        },
+        "integrate": {
+          "total_s": 0.16288,
+          "mean_ms_per_step": 0.32576,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "collector": {
+          "total_s": 0.151936,
+          "mean_ms_per_step": 0.30387,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "neighbour_hash": {
+          "total_s": 0.107017,
+          "mean_ms_per_step": 0.21403,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "kick": {
+          "total_s": 0.127903,
+          "mean_ms_per_step": 0.25581,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "rate_inputs": {
+          "total_s": 0.220992,
+          "mean_ms_per_step": 0.44198,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "neighbour_sort": {
+          "total_s": 0.038144,
+          "mean_ms_per_step": 0.07629,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "io": {
+          "total_s": 2.337584,
+          "mean_ms_per_step": 4.67517
+        }
+      },
+      "telemetry": {
+        "before": {
+          "clocks_sm_mhz": 1200.0,
+          "temperature_gpu_c": 64.0,
+          "power_draw_w": 34.94
+        },
+        "after": {
+          "clocks_sm_mhz": 1897.0,
+          "temperature_gpu_c": 62.0,
+          "power_draw_w": 39.71
+        }
+      }
+    },
+    "B_500": {
+      "status": "done",
+      "code_revision": "0cb49ee9b9ae4df7328d283e00820b58a32f2104",
+      "device": "NVIDIA RTX A2000 12GB",
+      "pci_bus_id": "00000000:06:1b.0",
+      "steps": 500,
+      "particles": 344068,
+      "dt_s": 6.818181818181818e-06,
+      "simulated_s": 0.003409091,
+      "wall_time_s": 15.5685,
+      "saving_s": 1.3572,
+      "loop_s": 14.2113,
+      "gpu_stage_sum_s": 14.0403,
+      "uncovered_fraction_of_wall": 0.09816,
+      "particle_steps_per_s": 12105430.8,
+      "m_psps": 12.1054,
+      "gross_m_psps": 11.0501,
+      "gpu_h_per_s": 1.15796,
+      "gross_gpu_h_per_s": 1.26854,
+      "peak_vram_mib": 1058.0,
+      "torque_nm": 0.11913,
+      "torque_samples": 4,
+      "runaways": 1,
+      "ledger_closes": true,
+      "program_checks": true,
+      "neighbour_lists": {
+        "layout": "listless_float4",
+        "entries": 0
+      },
+      "wall_map_stored_as": null,
+      "stages": {
+        "fluid_rates": {
+          "total_s": 3.25543,
+          "mean_ms_per_step": 6.51086,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "second_density_rate": {
+          "total_s": 2.04064,
+          "mean_ms_per_step": 4.08128,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "shift": {
+          "total_s": 1.8712,
+          "mean_ms_per_step": 3.7424,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "map_rates": {
+          "total_s": 2.17744,
+          "mean_ms_per_step": 4.35488,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "map_sums": {
+          "total_s": 1.370912,
+          "mean_ms_per_step": 2.74182,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "shift_projection": {
+          "total_s": 1.179744,
+          "mean_ms_per_step": 2.35949,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "map_guard": {
+          "total_s": 0.823648,
+          "mean_ms_per_step": 1.6473,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "density_reset": {
+          "total_s": 0.497411,
+          "mean_ms_per_step": 0.99482,
+          "runs": 5,
+          "timed_runs": 5
+        },
+        "integrate": {
+          "total_s": 0.166336,
+          "mean_ms_per_step": 0.33267,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "collector": {
+          "total_s": 0.155008,
+          "mean_ms_per_step": 0.31002,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "neighbour_hash": {
+          "total_s": 0.111176,
+          "mean_ms_per_step": 0.22235,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "kick": {
+          "total_s": 0.12793,
+          "mean_ms_per_step": 0.25586,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "rate_inputs": {
+          "total_s": 0.221536,
+          "mean_ms_per_step": 0.44307,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "neighbour_sort": {
+          "total_s": 0.0392,
+          "mean_ms_per_step": 0.0784,
+          "runs": 500,
+          "timed_runs": 16
+        },
+        "io": {
+          "total_s": 2.392735,
+          "mean_ms_per_step": 4.78547
+        }
+      },
+      "telemetry": {
+        "before": {
+          "clocks_sm_mhz": 1200.0,
+          "temperature_gpu_c": 61.0,
+          "power_draw_w": 36.69
+        },
+        "after": {
+          "clocks_sm_mhz": 1897.0,
+          "temperature_gpu_c": 61.0,
+          "power_draw_w": 40.89
+        }
+      }
+    }
+  },
+  "raw_sha256": {
+    "cases/part1_A.json": "8f8b0557fe597eca17873cec52c513a3e36760687e1b50dd062913405fa1e941",
+    "cases/part1_B.json": "daaaa230e6e42dc72ad7fb96c6a9bef7d0e9350ee7ddaafee0fc98f9c733671c",
+    "cases/part2_A.json": "60cc2b3429c75fd3f2dc66a3ac4e9b09e9a1048affb2b6f4c769fe38acaec7d1",
+    "cases/part2_B.json": "a974fca571b3bf8fb69984f7692d940041e84473f34c13aa5b14accb4f3668f5",
+    "particlesimulation": "4da70b29d039b710d8994084c5cc0a3368456ba8024377ef22ebe7e1a8e1d745",
+    "runs/A1/record.json": "8658e8e2a90f6e78e35a343229fc0f4b9a0307fca291d8abd053b828cc13f281",
+    "runs/A1/telemetry.json": "311e1ee54265ae5d6cfabeaa9ac45e3c197b9aabd8d1daec2f72c59bf89080d3",
+    "runs/A2/record.json": "534b5ff75fcc4847c60b7ea4e6850478104501c7b190ecd049ef927c108d453f",
+    "runs/A2/telemetry.json": "df75aa797428f15a933c5315b989c45124bae5bbb9cb805ca50477e4a20478af",
+    "runs/A_500/record.json": "dfe9015f052b35559b783c24532fbd3f0b9945bb9de536c853b936aa2244af2c",
+    "runs/A_500/telemetry.json": "07574a6c36121f3ce8a949d3834c15ed0259c0484041d82b4484fb6f49aa83c1",
+    "runs/B1/record.json": "3f37ce9c2e6d43fd8ef6995a2cb5b4463e573e9fdeab7bb0b91d9cce66e4280b",
+    "runs/B1/telemetry.json": "0bae817c11fff3f67feb7a908d4a027828ee19ec612106804488bb86d48d2754",
+    "runs/B2/record.json": "50e1fa667aa3f0cb1a15ff95a4493d0d7794b79991f926b518622f51fdab7bc7",
+    "runs/B2/telemetry.json": "c3a7e1e0139b1b64fa48d297feac30bfb72f2366fb58a90cedc372961faaee82",
+    "runs/B_500/record.json": "72a4976ae8c05dbc5f1cc670a95b77fff9ce64921e16de09b4c18e35147a0633",
+    "runs/B_500/telemetry.json": "2abd92bc12d4f63df9ece0dfa1afcc2e47eeead1c7f3867ecbc447ef738bb985"
+  },
+  "slices_png": "slices_tank_h40_speed_check.png"
+}
