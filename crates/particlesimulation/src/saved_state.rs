@@ -568,6 +568,44 @@ mod tests {
         }
     }
 
+    /// M1-118 `B3_B1`: `wall_barrier_spacings`, `wall_barrier_stiffness`, `wall_barrier_exponent`,
+    /// and `wall_barrier_damping` change wall momentum, so all four are part of the case hash in both directions.
+    #[test]
+    fn a_state_goes_on_only_with_the_wall_barrier_settings_it_was_made_with() {
+        let base = || {
+            let mut c = case();
+            c.wcsph.exact_wall_map = true;
+            c.wcsph.wall_density_prescribed_velocity = true;
+            c
+        };
+        let off = base();
+        let mut with_r = base();
+        with_r.wcsph.wall_barrier_spacings = 0.48;
+        let mut with_k = with_r.clone();
+        with_k.wcsph.wall_barrier_stiffness = 0.02;
+        let mut with_p = with_r.clone();
+        with_p.wcsph.wall_barrier_exponent = 3;
+        let mut with_d = with_r.clone();
+        with_d.wcsph.wall_barrier_damping = 0.25;
+
+        for (base_case, other, field) in [
+            (&off, &with_r, "wall_barrier_spacings"),
+            (&with_r, &with_k, "wall_barrier_stiffness"),
+            (&with_r, &with_p, "wall_barrier_exponent"),
+            (&with_r, &with_d, "wall_barrier_damping"),
+        ] {
+            assert_ne!(case_hash(base_case).unwrap(), case_hash(other).unwrap(), "{field} must change case_hash");
+            for (saved, resumed) in [(base_case, other), (other, base_case)] {
+                let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
+                assert_eq!(h.case["wcsph"].get(field).is_some(), std::ptr::eq(saved, other), "{field} present iff non-default");
+                let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
+                s.check(saved, true).unwrap();
+                let e = text(s.check(resumed, true));
+                assert!(e.contains("another case") && e.ends_with(&format!("different: wcsph.{field}")), "{e}");
+            }
+        }
+    }
+
     /// M1-115 Tier-1 Step 2: `listless_float4` changes rounding by ~1e-6, so it is part of the case hash in both directions.
     #[test]
     fn a_state_goes_on_only_with_the_listless_float4_setting_it_was_made_with() {

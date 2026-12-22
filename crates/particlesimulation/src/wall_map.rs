@@ -845,9 +845,6 @@ pub fn wall_rates(prm: &WcsphParams, rho0: f64, c0: f64, reach: f64, oil: &Oil, 
         1.0
     };
     let (b, share_w) = if floor(pw) > pm { (floor(pw), 0.0) } else { (p, 1.0) };
-    let ps = floor(p) + b + beta * rho * c0 * du;
-    let k = 4.0 * prm.viscosity_pa_s / rho;
-    let wg = [omega[1] * g[2] - omega[2] * g[1], omega[2] * g[0] - omega[0] * g[2], omega[0] * g[1] - omega[1] * g[0]];
     let dp = reach / (2.0 * prm.h_ratio);
     let wall_vnear = prm.wall_density_ghost_within_spacings * dp;
     let wall_vramp = prm.wall_density_ghost_ramp_spacings * dp;
@@ -855,6 +852,19 @@ pub fn wall_rates(prm: &WcsphParams, rho0: f64, c0: f64, reach: f64, oil: &Oil, 
     let u_in = if size > 0.0 { into / size } else { 0.0 };
     let impact = if wall_vnear > 0.0 && w.d < wall_vnear && u_in > prm.wall_density_ghost_impact_mach * c0 { 1.0 } else { 0.0 };
     let share = if prm.wall_density_prescribed_velocity { 1.0 + ramp.max(impact) } else { 2.0 };
+    let wall_bar_r = prm.wall_barrier_spacings * dp;
+    let mut dp_bar = 0.0;
+    if wall_bar_r > 0.0 && w.d < wall_bar_r {
+        let sb = 1.0 - w.d.max(0.0) / wall_bar_r;
+        let sb2 = sb * sb;
+        dp_bar = prm.wall_barrier_stiffness * rho0 * c0 * c0 * if prm.wall_barrier_exponent == 3 { sb2 * sb } else { sb2 };
+        if u_in > 0.0 && prm.wall_barrier_damping > 0.0 {
+            dp_bar += prm.wall_barrier_damping * rho * c0 * u_in * sb2;
+        }
+    }
+    let ps = floor(p) + b + 2.0 * dp_bar + beta * rho * c0 * du;
+    let k = 4.0 * prm.viscosity_pa_s / rho;
+    let wg = [omega[1] * g[2] - omega[2] * g[1], omega[2] * g[0] - omega[0] * g[2], omega[0] * g[1] - omega[1] * g[0]];
     let friction = match prm.viscosity_form {
         ViscosityForm::Morris => std::array::from_fn(|i| -k * (w.l * rel[i] - wg[i])),
         ViscosityForm::MonaghanCentral => times(&w.k, rel).map(|v| -5.0 * k * v),
