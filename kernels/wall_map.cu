@@ -173,10 +173,10 @@ __device__ __forceinline__ void body_record(unsigned int i, unsigned int group, 
 
 #define PS_WALL_RATES_PARAMS const double *x, const double *y, const double *z, const double *vx, const double *vy, const double *vz, const double *rho, \
     const unsigned int *removed, unsigned int n_fluid, PS_MAP_PARAMS, double wx, double wy, double wz, unsigned int group, \
-    double gx, double gy, double gz, double alx, double aly, double alz, double reach, double mass, double rho0, double c0, double mu, int limiter, int wall_inward_damping, int corner_exact_normal, int wall_pclamp, int pfloor_on, double pfloor, int wall_vdens, const double *ksum, double floor_below, \
+    double gx, double gy, double gz, double alx, double aly, double alz, double reach, double mass, double rho0, double c0, double mu, int limiter, int wall_inward_damping, int corner_exact_normal, int corner_convex_only, int wall_pclamp, int pfloor_on, double pfloor, int wall_vdens, const double *ksum, double floor_below, \
     int density_only, int loads, int by_body, double *ax, double *ay, double *az, double *drho, double *wall_load, \
     unsigned int *body_owner, unsigned int shared_cap, unsigned int *shared_count, unsigned int *shared_key, double *shared_load
-#define PS_WALL_RATES_ARGS x, y, z, vx, vy, vz, rho, removed, n_fluid, PS_MAP_ARGS, wx, wy, wz, group, gx, gy, gz, alx, aly, alz, reach, mass, rho0, c0, mu, limiter, wall_inward_damping, corner_exact_normal, wall_pclamp, pfloor_on, pfloor, \
+#define PS_WALL_RATES_ARGS x, y, z, vx, vy, vz, rho, removed, n_fluid, PS_MAP_ARGS, wx, wy, wz, group, gx, gy, gz, alx, aly, alz, reach, mass, rho0, c0, mu, limiter, wall_inward_damping, corner_exact_normal, corner_convex_only, wall_pclamp, pfloor_on, pfloor, \
     wall_vdens, ksum, floor_below, density_only, loads, by_body, ax, ay, az, drho, wall_load, body_owner, shared_cap, shared_count, shared_key, shared_load
 
 // density_only = 1: second pass of the update order (M1-060), writes drho alone.
@@ -219,24 +219,34 @@ __device__ __forceinline__ void wall_map_rates_impl(PS_WALL_RATES_PARAMS, const 
     const R k = R(4) * (R)mu / ri, ux = (R)wx, uy = (R)wy, uz = (R)wz;
     R pgx = w.gx, pgy = w.gy, pgz = w.gz;
     if (corner_exact_normal && size > R(0) && push < R(0)) {
-        const double a0 = ox + r00 * bx + r10 * by + r20 * bz;
-        const double b0 = oy + r01 * bx + r11 * by + r21 * bz;
-        const double c0_r = oz + r02 * bx + r12 * by + r22 * bz;
-        double dgx, dgy, dgz;
-        map_distance(a0, b0, c0_r, map, nx, ny, nz, mx, my, mz, step, dp, &dgx, &dgy, &dgz);
-        const double gnorm = sqrt(dgx * dgx + dgy * dgy + dgz * dgz);
-        if (gnorm > 1e-12) {
-            const double inv_g = 1.0 / gnorm;
-            const R nx_e = (R)((r00 * dgx + r01 * dgy + r02 * dgz) * inv_g);
-            const R ny_e = (R)((r10 * dgx + r11 * dgy + r12 * dgz) * inv_g);
-            const R nz_e = (R)((r20 * dgx + r21 * dgy + r22 * dgz) * inv_g);
-            const R cos_theta = -(w.gx * nx_e + w.gy * ny_e + w.gz * nz_e) / size;
-            if (cos_theta < R(0.98)) {
-                const R inv_cos = R(1) / fmax(cos_theta, R(0.5));
-                const R scale = -size * inv_cos;
-                pgx = scale * nx_e;
-                pgy = scale * ny_e;
-                pgz = scale * nz_e;
+        bool allow_corner = true;
+        if (corner_convex_only) {
+            const R s_rel = fmin(fmax(R(1) - w.d / (R)reach, R(0)), R(1));
+            const R s2 = s_rel * s_rel;
+            const R s6 = s2 * s2 * s2;
+            const R s_flat = R(0.5) * s6 * (R(7) - R(9) * s_rel + R(3) * s2);
+            allow_corner = (w.s < R(0.95) * s_flat);
+        }
+        if (allow_corner) {
+            const double a0 = ox + r00 * bx + r10 * by + r20 * bz;
+            const double b0 = oy + r01 * bx + r11 * by + r21 * bz;
+            const double c0_r = oz + r02 * bx + r12 * by + r22 * bz;
+            double dgx, dgy, dgz;
+            map_distance(a0, b0, c0_r, map, nx, ny, nz, mx, my, mz, step, dp, &dgx, &dgy, &dgz);
+            const double gnorm = sqrt(dgx * dgx + dgy * dgy + dgz * dgz);
+            if (gnorm > 1e-12) {
+                const double inv_g = 1.0 / gnorm;
+                const R nx_e = (R)((r00 * dgx + r01 * dgy + r02 * dgz) * inv_g);
+                const R ny_e = (R)((r10 * dgx + r11 * dgy + r12 * dgz) * inv_g);
+                const R nz_e = (R)((r20 * dgx + r21 * dgy + r22 * dgz) * inv_g);
+                const R cos_theta = -(w.gx * nx_e + w.gy * ny_e + w.gz * nz_e) / size;
+                if (cos_theta < R(0.98)) {
+                    const R inv_cos = R(1) / fmax(cos_theta, R(0.5));
+                    const R scale = -size * inv_cos;
+                    pgx = scale * nx_e;
+                    pgy = scale * ny_e;
+                    pgz = scale * nz_e;
+                }
             }
         }
     }

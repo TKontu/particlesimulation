@@ -770,8 +770,12 @@ pub fn check_settings(prm: &WcsphParams) -> Result<(), String> {
         if prm.wall_map_ksum_lattice { return Err("wcsph.wall_map_ksum_lattice needs exact_wall_map: it reads the discrete-lattice wall sum from the map".into()); }
         if prm.wall_map_inward_damping { return Err("wcsph.wall_map_inward_damping needs exact_wall_map: it acts in the wall-map rates kernel".into()); }
         if prm.wall_map_corner_exact_normal { return Err("wcsph.wall_map_corner_exact_normal needs exact_wall_map: it acts in the wall-map rates kernel".into()); }
+        if prm.wall_map_corner_convex_only { return Err("wcsph.wall_map_corner_convex_only needs exact_wall_map and wall_map_corner_exact_normal".into()); }
         if prm.wall_map_reach_test { return Err("wcsph.wall_map_reach_test needs exact_wall_map: it skips reads of the map".into()); }
         return Ok(());
+    }
+    if prm.wall_map_corner_convex_only && !prm.wall_map_corner_exact_normal {
+        return Err("wcsph.wall_map_corner_convex_only needs wall_map_corner_exact_normal".into());
     }
     let no = |what: &str, why: &str| Err(format!("wcsph.exact_wall_map cannot be combined with {what}: {why}"));
     if prm.scheme_profile.is_some() { return no("scheme_profile", "its walls are wall particles with mirror points"); }
@@ -789,6 +793,20 @@ pub fn check_settings(prm: &WcsphParams) -> Result<(), String> {
     if prm.wall_density_ghost_within_spacings > 0.0 { return no("wall_density_ghost_within_spacings", "the rule goes by the distance to each wall particle"); }
     Ok(())
 }
+
+/// Exact closed-form 3D Wendland C2 flat half-space wall integral `S_flat(d / reach)` (M1-118):
+/// `S_flat = 0.5 * s^6 * (7 - 9*s + 3*s^2)` with `s = clamp(1 - d / reach, 0, 1)`.
+/// Locally convex solids satisfy `S < S_flat`, whereas locally concave solids satisfy `S > S_flat`.
+/// Production callers: host oracle & tests for `wcsph.wall_map_corner_convex_only` (mirrors `kernels/wall_map.cu`).
+pub fn wendland_c2_flat_wall_s(d: f64, reach: f64) -> f64 {
+    let s = (1.0 - d / reach).clamp(0.0, 1.0);
+    let s2 = s * s;
+    let s6 = s2 * s2 * s2;
+    0.5 * s6 * (7.0 - 9.0 * s + 3.0 * s2)
+}
+
+/// Half-space gate ratio `w.s < CORNER_CONVEX_S_RATIO * S_flat(w.d / reach)` for `wall_map_corner_convex_only` (M1-118).
+pub const CORNER_CONVEX_S_RATIO: f64 = 0.95;
 
 /// Text of a run record's `wall_model` with the map (the guard has its own block, `wall_map_guard`).
 pub const WALL_MODEL: &str = "exact-wall map (M1-080, weight M1-087), no wall particles: S, G, L, M, T and the distance to the wall read from one map per body (nodes half a spacing apart, linear interpolation, sharp wall, body's own frame); p_wall = p_i + rho (g - a_wall).(r_wall - r_i), a_wall taken at the particle, wall pressure floors act on its mean along G; dissipation once along -G/|G|, no-slip mirror friction, density rate 2 rho (u - v_w).G or half of it with wall_density_prescribed_velocity";
