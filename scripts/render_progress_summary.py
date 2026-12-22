@@ -41,6 +41,7 @@ SMALL_SET_RUNS = ["validation/runs/M1-118/first_run/summary.json", "validation/r
 MIXED_OIL_COST = "validation/runs/M1-115/cell_order_result/summary.json"  # the measure of decision 0033
 SHIFT_F32_COST = "validation/runs/M1-115/shift_f32_result/summary.json"   # milestone 2 (opt-in, 400 steps)
 LISTLESS_FLOAT4_COST = "validation/runs/M1-115/listless_float4/result.json"  # tier-1 step 2 (opt-in, 400 steps)
+LISTLESS_2000_COST = "validation/runs/M1-115/listless_full_set/result.json"  # official decision 0033 §2 2000-step mixed_2mm (opt-in)
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -253,6 +254,11 @@ def load_small_set(repo_root: Path) -> dict[str, Any]:
     if listless_path.exists():
         ll_gpu_h = load_json(listless_path)["speed"]["mixed_2mm"]["gpu_h_per_s"]
         cost["with_listless_float4_400_steps"] = round(0.5 * (ll_gpu_h["B1"] + ll_gpu_h["B2"]), 3)
+    listless_2000_path = repo_root / LISTLESS_2000_COST
+    if listless_2000_path.exists():
+        cost["with_listless_float4_2000_steps"] = round(
+            load_json(listless_2000_path)["mixed_2000_summary"]["mean_gpu_h_per_sim_s"], 3
+        )
     return {"runs": [{k: r[k] for k in ("run", "date", "program")} for r in runs], "checks": checks, "mixed_oil_million_per_s": runs[0]["mixed_oil_million_per_s"],
             "mixed_oil_gpu_hours_per_s": cost}
 
@@ -466,7 +472,9 @@ def render_figure(
     ]
     if "with_shift_f32_400_steps" in cost:
         bars.append(("sort+reach+shift-f32 (opt-in)", cost["with_shift_f32_400_steps"], "#0aac23"))
-    if "with_listless_float4_400_steps" in cost:
+    if "with_listless_float4_2000_steps" in cost:
+        bars.append(("listless-float4 2000-step (opt-in)", cost["with_listless_float4_2000_steps"], "#15803d"))
+    elif "with_listless_float4_400_steps" in cost:
         bars.append(("listless-float4 (opt-in)", cost["with_listless_float4_400_steps"], "#15803d"))
     ys = np.linspace(0.76, 0.0, len(bars))
     bar_h = 0.20 if len(bars) >= 4 else 0.24
