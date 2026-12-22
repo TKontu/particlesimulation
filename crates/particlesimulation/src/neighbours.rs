@@ -44,6 +44,38 @@ extern "C" {
     ) -> i32;
 }
 
+/// Smallest 10-bit dyadic rational `k * 2^e >= threshold` with `k in [512, 1024)` (M1-115 Tier-1 Step 2).
+/// Guarantees `cell == (cell as f32) as f64` (0 ULP `f64 <-> f32` error) and `dcx * cell_f32` is 0-ULP exact
+/// for `dcx in {-1, 0, +1}` with relative overhead <= 2^-9 (< 0.2%).
+pub fn dyadic_cell_f32(threshold: f64) -> Result<f64, NeighbourError> {
+    if !(threshold.is_finite() && threshold > 0.0) {
+        return Err(NeighbourError::InvalidRadius(threshold));
+    }
+    const BITS: i32 = 10;
+    let bits = threshold.to_bits();
+    let raw_exp = ((bits >> 52) & 0x7ff) as i32;
+    let exp = if raw_exp == 0 {
+        threshold.log2().floor() as i32 + 1
+    } else {
+        raw_exp - 1022
+    };
+    let e = exp - BITS;
+    let step = 2.0f64.powi(e);
+    let mut k = (threshold / step).ceil() as u64;
+    let mut cell = (k as f64) * step;
+    while cell < threshold {
+        k += 1;
+        cell = (k as f64) * step;
+    }
+    if k >= (1u64 << BITS) {
+        let step2 = 2.0f64.powi(e + 1);
+        cell = ((1u64 << (BITS - 1)) as f64) * step2;
+    }
+    debug_assert_eq!(cell, (cell as f32) as f64);
+    debug_assert!(cell >= threshold);
+    Ok(cell)
+}
+
 /// Axis-aligned grid domain. Particles outside are clamped into boundary cells (still correct).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Domain {
@@ -122,7 +154,7 @@ pub struct NeighbourSearch {
     /// Hash output, which the sort leaves as it is (read by `cell_order::CellOrder::look`); then free until the next build (scratch of `CellOrder::run`).
     pub(crate) keys: CudaSlice<u32>,
     pub(crate) vals: CudaSlice<u32>,
-    sorted_keys: CudaSlice<u32>,
+    pub(crate) sorted_keys: CudaSlice<u32>,
     pub(crate) sorted_vals: CudaSlice<u32>,
     pub(crate) cell_start: CudaSlice<u32>,
     pub(crate) cell_end: CudaSlice<u32>,
@@ -162,6 +194,9 @@ pub struct NeighbourSearch {
     /// When true, `update` does not read the overflow flag back; the device keeps the largest count since the
     /// last [`NeighbourSearch::check_overflow`], which the caller must run (Solver: every guard readback).
     pub defer_overflow_check: bool,
+    /// Listless mode (M1-115 Tier-1 Step 2): allocates no `list`, `counts`, `offsets` or `pool_state` buffers;
+    /// `list_timed` skips neighbour-list construction so the solver traverses cell ranges directly.
+    listless: bool,
 }
 
 fn cfg(n: u32) -> LaunchConfig {
@@ -255,11 +290,101 @@ impl NeighbourSearch {
             wall_lists: WallLists::All,
             use_f32: false,
             defer_overflow_check: false,
+            listless: false,
         })
     }
 
+    /// Listless search layout (M1-115 Tier-1 Step 2; production caller: `wcsph::Solver::from_particles_with_maps`).
+    /// Uses the caller-chosen `cell_edge` (10-bit dyadic `>= 2h + 2 * speed_guard * c0 * dt`) and allocates no
+    /// `list`, `counts`, `offsets`, or `pool_state` arrays (`0` neighbour-list pool entries).
+    pub fn new_listless(gpu: &Gpu, domain: Domain, radius: f64, cell_edge: f64, max_neighbours: u32, capacity: u32) -> Result<Self, NeighbourError> {
+        if !(radius.is_finite() && radius > 0.0) {
+            return Err(NeighbourError::InvalidRadius(radius));
+        }
+        if !(cell_edge.is_finite() && cell_edge >= radius) {
+            return Err(NeighbourError::InvalidRadius(cell_edge));
+        }
+        if !(0..3).all(|d| domain.min[d].is_finite() && domain.max[d].is_finite() && domain.max[d] >= domain.min[d]) {
+            return Err(NeighbourError::InvalidDomain(domain));
+        }
+        let cell = cell_edge;
+        let mut dims = [0u32; 3];
+        let mut cells: u64 = 1;
+        for d in 0..3 {
+            let k = ((domain.max[d] - domain.min[d]) / cell).floor() + 1.0;
+            if k > MAX_CELLS as f64 {
+                return Err(NeighbourError::TooManyCells { cells: u64::MAX, limit: MAX_CELLS });
+            }
+            dims[d] = k as u32;
+            cells = cells.saturating_mul(k as u64);
+        }
+        if cells > MAX_CELLS {
+            return Err(NeighbourError::TooManyCells { cells, limit: MAX_CELLS });
+        }
+        let end_bit = (64 - (cells.max(2) - 1).leading_zeros()) as i32;
+        let cap = (capacity as usize).max(1);
+        let s = &gpu.stream;
+        let mut temp_bytes = 0usize;
+        gpu.ctx.bind_to_thread()?;
+        // SAFETY: size query only; no device memory is touched.
+        cub_check(unsafe { ps_cub_sort_pairs_temp_bytes(cap as u32, end_bit, &mut temp_bytes) })?;
+        let module = gpu.ctx.load_module(Ptx::from_src(NEIGHBOURS_PTX))?;
+        Ok(Self {
+            radius,
+            max_neighbours,
+            capacity,
+            origin: domain.min,
+            cell,
+            cell_z: cell,
+            period_z: 0.0,
+            dims,
+            end_bit,
+            keys: s.alloc_zeros(cap)?,
+            vals: s.alloc_zeros(cap)?,
+            sorted_keys: s.alloc_zeros(cap)?,
+            sorted_vals: s.alloc_zeros(cap)?,
+            cell_start: s.alloc_zeros(cells as usize)?,
+            cell_end: s.alloc_zeros(cells as usize)?,
+            temp: s.alloc_zeros(temp_bytes.max(1))?,
+            temp_bytes,
+            counts: s.alloc_zeros(1)?,
+            list: s.alloc_zeros(1)?,
+            offsets: s.alloc_zeros(1)?,
+            pool_state: s.alloc_zeros(1)?,
+            pool_entries: None,
+            pool_used: 0,
+            pool_peak: s.alloc_zeros(1)?,
+            build_time_s: 0.0,
+            longest_list: 0,
+            max_count: s.alloc_zeros(1)?,
+            n: 0,
+            f_hash: module.load_function("ps_cell_hash")?,
+            f_fill: module.load_function("ps_fill_u32")?,
+            f_bounds: module.load_function("ps_cell_bounds")?,
+            f_nb: module.load_function("ps_neighbours")?,
+            f_peak: module.load_function("ps_pool_peak")?,
+            f_nb32: module.load_function("ps_neighbours_f32")?,
+            wall_lists: WallLists::All,
+            use_f32: true,
+            defer_overflow_check: true,
+            listless: true,
+        })
+    }
+
+    /// True when the search uses the listless layout (`0` neighbour-list pool entries).
+    pub fn is_listless(&self) -> bool { self.listless }
+
     /// The `neighbour_lists` block of a run record (M1-024; callers: `wcsph::Solver::from_particles`, `main::run`).
     pub fn layout_report(&self) -> serde_json::Value {
+        if self.listless {
+            return serde_json::json!({
+                "layout": "listless_float4",
+                "entries_per_particle": 0,
+                "entries": 0,
+                "max_neighbours": self.max_neighbours,
+                "cell_edge_m": self.cell,
+            });
+        }
         let stored = self.capacity as u64 * self.max_neighbours as u64;
         let entries = self.pool_entries.unwrap_or(stored);
         serde_json::json!({ "layout": if self.pool_entries.is_some() { "pooled" } else { "stored" },
@@ -313,6 +438,7 @@ impl NeighbourSearch {
 
     /// Read the largest neighbour count (and pool demand) since the last check back, reset it, and fail on overflow.
     pub fn check_overflow(&mut self, gpu: &Gpu) -> Result<(), NeighbourError> {
+        if self.listless { return Ok(()); }
         let max_count = gpu.stream.clone_dtoh(&self.max_count)?[0];
         gpu.stream.memset_zeros(&mut self.max_count)?;
         self.longest_list = self.longest_list.max(max_count);
@@ -385,6 +511,10 @@ impl NeighbourSearch {
         let n = self.n;
         if n == 0 { return Ok(()); }
         let s = gpu.stream.clone();
+        if self.listless {
+            if let Some(t) = timers.as_deref_mut() { t.mark(&s, Stage::NeighbourList)?; }
+            return Ok(());
+        }
         let [nx, ny, nz] = self.dims;
         let [ox, oy, oz] = self.origin;
         if !self.defer_overflow_check { s.memset_zeros(&mut self.max_count)?; s.memset_zeros(&mut self.pool_state)?; }

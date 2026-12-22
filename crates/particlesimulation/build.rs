@@ -31,6 +31,8 @@ fn main() {
     ptx("neighbours", &["-fmad=false"]);
     // Particle state in cell order (M1-115): copies only.
     ptx("cell_order", &[]);
+    // Cell-sorted dyadic-cell float4 listless traversal (M1-115 Tier-1 Step 2).
+    ptx("listless", &[]);
     ptx("wcsph", &[]);
     // Exact-wall map (M1-080): the wall terms without wall particles.
     ptx("wall_map", &[]);
