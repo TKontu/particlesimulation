@@ -61,8 +61,7 @@ if [[ "$STAGE" == "1" || "$STAGE" == "all" ]]; then
 fi
 
 if [[ "$STAGE" == "2" || "$STAGE" == "all" ]]; then
-  run_gpu_stage "2" "90m"
+  run_gpu_stage "2" "150m"
+  echo "[judge] Judging all runs, computing SHA-256 digests, and rendering 2D slices..."
+  python3 "$HERE/analyse.py" judge --out "$OUT" --report-dir "$HERE" --render-slices
 fi
-
-echo "[judge] Judging all runs, computing SHA-256 digests, and rendering 2D slices..."
-python3 "$HERE/analyse.py" judge --out "$OUT" --report-dir "$HERE" --render-slices

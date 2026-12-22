@@ -908,6 +908,9 @@ def format_summary_md(runs: list[dict[str, Any]], verdict_obj: dict[str, Any], o
     rat03 = comps["op03_1mm"]["baseline_ramp_to_steady_ratio"]
     ng03_d = r_base_03["oil_carried"]["near_gear_drop_pct"] if r_base_03 else None
 
+    def fmt_int(v: int | None) -> str:
+        return f"{v:,}" if v is not None else "n/a"
+
     lines = [
         "# M1-118 Decision 0033 §7 FZG-Width Single-Wheel Check — Summary (R26/A101)",
         "",
@@ -938,7 +941,7 @@ def format_summary_md(runs: list[dict[str, Any]], verdict_obj: dict[str, Any], o
         "## Physical Diagnostics vs PR #347 Compact Box (`180×160×30 mm`, `258 mL`)",
         "",
         f"- **Sump evacuation check (`OP-11 1 mm` `locked_baseline`):** "
-        f"`n_near_gear` moves `{ng11_s:,} -> {ng11_e:,}` (**`{fmt_pct(ng11_d)}`** vs PR #349 compact `-87.9%`), "
+        f"`n_near_gear` moves `{fmt_int(ng11_s)} -> {fmt_int(ng11_e)}` (**`{fmt_pct(ng11_d)}`** vs PR #349 compact `-87.9%`), "
         f"with ramp-to-steady torque ratio **`{fmt_x(rat11)}`** (vs PR #349 compact `29.7x`). "
         f"At `OP-03 1 mm`, `n_near_gear` drops `{fmt_pct(ng03_d)}` with ramp-to-steady ratio `{fmt_x(rat03)}` (vs compact `-47.9%`, `3.1x`).",
         f"- **Single-wheel churning power (`P = |T| * omega_2`) at `OP-11` (`1 mm`):** "
