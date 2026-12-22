@@ -132,7 +132,7 @@ def _block(case: dict[str, Any]) -> dict[str, Any]:
 def build_base_cases(names: list[str]) -> dict[str, dict[str, Any]]:
     spec = small_run.load_set()
     with tempfile.TemporaryDirectory() as td:
-        written = small_run.write_cases(spec, names, pathlib.Path(td))
+        written = small_run.write_cases(spec, names, pathlib.Path(td) / "cases")
         return {n: json.loads(p.read_text()) for n, p in written.items()}
 
 
