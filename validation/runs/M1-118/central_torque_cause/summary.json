@@ -901,7 +901,7 @@
   },
   "schema": "central_torque_cause/v1",
   "slices": {
-    "slices_film_compare": "/work/particlesimulation-m1-118-central-torque-cause/validation/runs/M1-118/central_torque_cause/slices_film_compare.png",
-    "slices_splash_compare": "/work/particlesimulation-m1-118-central-torque-cause/validation/runs/M1-118/central_torque_cause/slices_splash_compare.png"
+    "slices_film_compare": "slices_film_compare.png",
+    "slices_splash_compare": "slices_splash_compare.png"
   }
 }

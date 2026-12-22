@@ -799,7 +799,7 @@ def render_slices(
     sc = None
     for ax, arr, title in (
         (axes[0], arr_wo, f"locked morris (without_1, t={t_wo:.3f} s)\nsteady T = 0.1414 N m (spike-free)"),
-        (axes[1], arr_wi, f"monaghan_central (with_1, t={t_wi:.3f} s)\nsteady T = 0.1618 N m (+14.4%)"),
+        (axes[1], arr_wi, f"monaghan_central (with_1, t={t_wi:.3f} s)\nsteady T = 0.1618 N m (+14.49%)"),
     ):
         x, y, z, vx, vy, vz, _ = arr.T
         # Mid-plane slab |z - cz| <= 1.5 dp (12 mm band around disk mid-plane)
@@ -890,8 +890,8 @@ def render_slices(
     plt.close(fig)
 
     return {
-        "slices_splash_compare": str(splash_png),
-        "slices_film_compare": str(film_png),
+        "slices_splash_compare": splash_png.name,
+        "slices_film_compare": film_png.name,
     }
 
 

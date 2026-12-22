@@ -44,7 +44,7 @@ Both `cannot be told` results of `central_set` are now quantitatively explained:
        `0.14136 ± 0.00003 N m` (**CV = `0.022%`**, tighter than `monaghan_central`'s `0.055%`),
        and the true spike-free torque shift is **+14.49%** (95% CI **+14.42% to +14.55%**).
      - `monaghan_central` has zero such spikes in `[0.10, 0.15]` and **3.0x smaller** disk
-       `wall_map_guard` torque impulse (`0.000086` vs `0.000262 N m s`), consistent with its
+       `wall_map_guard` torque impulse (`0.000086` vs `0.000261 N m s`), consistent with its
        `5 K_nn / L = 2.1..3.3x` stronger normal wall damping slowing approaching particles before
        hard wall penetration.
 
@@ -95,7 +95,7 @@ Both `cannot be told` results of `central_set` are now quantitatively explained:
 | **Steady excl. `0.12749 s`** | **0.14136** | **0.022%** | **0.16184** | **0.052%** | **+14.49% (+14.42 to +14.55%)** |
 
 At `t = 0.127486 s` (step 9350), `without_3`, `without_4`, and `without_6` record a single-sample
-force/torque spike (`|F| = 9.31..9.72 N`, `M_z = 0.3726..0.3932 N m`), whereas `without_1`,
+force/torque spike (`|F| = 9.29..9.73 N`, `M_z = 0.3726..0.3932 N m`), whereas `without_1`,
 `without_2`, and `without_5` record normal values (`|F| = 0.20..0.31 N`, `M_z = 0.1417..0.1419 N m`).
 Averaged over 73 steady samples, `+0.232 N m / 73 = +0.00318 N m` (`+2.25%`), reproducing the
 bimodal split exactly.
@@ -117,7 +117,7 @@ bimodal split exactly.
 
 Oil collected at the window is `0.00 mL` in all 12 runs (`outside_the_bath_at_end = 0.00 mL`).
 Disk `wall_map_guard` uses rise slightly (`713.0 -> 840.8`), while disk guard torque impulse drops
-3.0x (`0.000262 -> 0.000086 N m s`).
+3.0x (`0.000261 -> 0.000086 N m s`).
 
 ![Mid-plane 2D particle slices of splash_4mm at t = 0.15 s: locked morris (left) vs monaghan_central (right)](slices_splash_compare.png)
 
@@ -141,7 +141,7 @@ for `with_1`). Relative to `T_morris(state_without) = 0.13917 N m`:
 
 | `d / dp` | `5 K_tt / L` | `5 K_nn / L` | `K_nn / K_tt` | `L_lin / L_exact` | `Ktt_lin / Ktt_exact` |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0.25 | 1.441 | 2.119 | 1.47 | 1.018 | 1.069 |
+| 0.25 | 1.441 | 2.118 | 1.47 | 1.017 | 1.067 |
 | 0.50 | 1.222 | 2.555 | 2.09 | 1.000 | 1.000 |
 | 0.75 | 1.026 | 2.948 | 2.87 | 1.061 | 1.153 |
 | 1.00 | 0.853 | 3.294 | 3.86 | 1.000 | 1.000 |
