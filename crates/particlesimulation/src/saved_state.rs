@@ -516,7 +516,8 @@ mod tests {
         }
     }
 
-    /// M1-118: `wall_density_ghost_within_spacings` and `density_reset_two_sided_below_ksum` change physics, so both are part of the case hash in both directions.
+    /// M1-118: `wall_density_ghost_within_spacings`, `wall_density_ghost_ramp_spacings`, `wall_density_ghost_impact_mach`,
+    /// and `density_reset_two_sided_below_ksum` change physics, so all four are part of the case hash in both directions.
     #[test]
     fn a_state_goes_on_only_with_the_jet_vdens_hybrid_settings_it_was_made_with() {
         let base = || {
@@ -530,15 +531,24 @@ mod tests {
         let off = base();
         let mut vnear = base();
         vnear.wcsph.wall_density_ghost_within_spacings = 0.5;
+        let mut vramp = base();
+        vramp.wcsph.wall_density_ghost_ramp_spacings = 0.30;
+        let mut vmach = base();
+        vmach.wcsph.wall_density_ghost_within_spacings = 0.75;
+        vmach.wcsph.wall_density_ghost_impact_mach = 0.0025;
+        let mut vmach_off = base();
+        vmach_off.wcsph.wall_density_ghost_within_spacings = 0.75;
         let mut below = base();
         below.wcsph.density_reset_two_sided_below_ksum = 0.97;
 
-        for (other, field, omit_when_default) in [
-            (&vnear, "wall_density_ghost_within_spacings", false),
-            (&below, "density_reset_two_sided_below_ksum", true),
+        for (base_case, other, field, omit_when_default) in [
+            (&off, &vnear, "wall_density_ghost_within_spacings", false),
+            (&off, &vramp, "wall_density_ghost_ramp_spacings", true),
+            (&vmach_off, &vmach, "wall_density_ghost_impact_mach", true),
+            (&off, &below, "density_reset_two_sided_below_ksum", true),
         ] {
-            assert_ne!(case_hash(&off).unwrap(), case_hash(other).unwrap(), "{field} must change case_hash");
-            for (saved, resumed) in [(&off, other), (other, &off)] {
+            assert_ne!(case_hash(base_case).unwrap(), case_hash(other).unwrap(), "{field} must change case_hash");
+            for (saved, resumed) in [(base_case, other), (other, base_case)] {
                 let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
                 if omit_when_default {
                     assert_eq!(h.case["wcsph"].get(field).is_some(), std::ptr::eq(saved, other), "{field} present iff non-default");

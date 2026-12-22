@@ -20,24 +20,40 @@ use serde_json::{json, Value};
 fn host_defaults_serde_and_validation() {
     let d = WcsphParams::default();
     assert_eq!(d.wall_density_ghost_within_spacings, 0.0);
+    assert_eq!(d.wall_density_ghost_ramp_spacings, 0.0);
+    assert_eq!(d.wall_density_ghost_impact_mach, 0.0);
     assert_eq!(d.density_reset_two_sided_below_ksum, 0.0);
     let s = serde_json::to_string(&d).unwrap();
     assert!(
         !s.contains("density_reset_two_sided_below_ksum"),
         "default omits density_reset_two_sided_below_ksum"
     );
+    assert!(
+        !s.contains("wall_density_ghost_ramp_spacings"),
+        "default omits wall_density_ghost_ramp_spacings"
+    );
+    assert!(
+        !s.contains("wall_density_ghost_impact_mach"),
+        "default omits wall_density_ghost_impact_mach"
+    );
 
     let locked: Value = serde_json::from_str(include_str!("../../../validation/runs/M1-035/SCHEME.json")).unwrap();
     let mut hybrid = locked.clone();
     hybrid["wall_density_prescribed_velocity"] = json!(true);
-    hybrid["wall_density_ghost_within_spacings"] = json!(0.5);
-    hybrid["density_reset_two_sided_below_ksum"] = json!(0.97);
+    hybrid["wall_density_ghost_within_spacings"] = json!(0.75);
+    hybrid["wall_density_ghost_ramp_spacings"] = json!(0.30);
+    hybrid["wall_density_ghost_impact_mach"] = json!(0.0025);
+    hybrid["density_reset_two_sided_below_ksum"] = json!(0.95);
     let prm: WcsphParams = serde_json::from_value(hybrid.clone()).unwrap();
-    assert_eq!(prm.wall_density_ghost_within_spacings, 0.5);
-    assert_eq!(prm.density_reset_two_sided_below_ksum, 0.97);
+    assert_eq!(prm.wall_density_ghost_within_spacings, 0.75);
+    assert_eq!(prm.wall_density_ghost_ramp_spacings, 0.30);
+    assert_eq!(prm.wall_density_ghost_impact_mach, 0.0025);
+    assert_eq!(prm.density_reset_two_sided_below_ksum, 0.95);
     validate_run_controls(&prm).unwrap();
     let v = serde_json::to_value(&prm).unwrap();
-    assert_eq!(v["density_reset_two_sided_below_ksum"], 0.97);
+    assert_eq!(v["wall_density_ghost_ramp_spacings"], 0.30);
+    assert_eq!(v["wall_density_ghost_impact_mach"], 0.0025);
+    assert_eq!(v["density_reset_two_sided_below_ksum"], 0.95);
 
     // Valid together with listless_float4
     let mut hybrid_ll = hybrid;
@@ -56,6 +72,52 @@ fn host_defaults_serde_and_validation() {
     })
     .unwrap_err();
     assert!(e.contains("wall_density_prescribed_velocity"), "{e}");
+
+    // wall_density_ghost_ramp_spacings range & prerequisite refusals
+    for bad in [-0.01, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let e = validate_run_controls(&WcsphParams {
+            exact_wall_map: true,
+            wall_density_prescribed_velocity: true,
+            wall_density_ghost_ramp_spacings: bad,
+            ..Default::default()
+        })
+        .unwrap_err();
+        assert!(e.contains("wall_density_ghost_ramp_spacings"), "bad={bad}: {e}");
+    }
+    for (ewm, vdens) in [(false, true), (true, false), (false, false)] {
+        let e = validate_run_controls(&WcsphParams {
+            exact_wall_map: ewm,
+            wall_density_prescribed_velocity: vdens,
+            wall_density_ghost_ramp_spacings: 0.30,
+            ..Default::default()
+        })
+        .unwrap_err();
+        assert!(e.contains("wall_density_ghost_ramp_spacings"), "ewm={ewm} vdens={vdens}: {e}");
+    }
+
+    // wall_density_ghost_impact_mach range & prerequisite refusals
+    for bad in [-0.001, 1.001, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let e = validate_run_controls(&WcsphParams {
+            exact_wall_map: true,
+            wall_density_prescribed_velocity: true,
+            wall_density_ghost_within_spacings: 0.75,
+            wall_density_ghost_impact_mach: bad,
+            ..Default::default()
+        })
+        .unwrap_err();
+        assert!(e.contains("wall_density_ghost_impact_mach"), "bad={bad}: {e}");
+    }
+    for (ewm, vnear) in [(false, 0.75), (true, 0.0)] {
+        let e = validate_run_controls(&WcsphParams {
+            exact_wall_map: ewm,
+            wall_density_prescribed_velocity: true,
+            wall_density_ghost_within_spacings: vnear,
+            wall_density_ghost_impact_mach: 0.0025,
+            ..Default::default()
+        })
+        .unwrap_err();
+        assert!(e.contains("wall_density_ghost_impact_mach"), "ewm={ewm} vnear={vnear}: {e}");
+    }
 
     // density_reset_two_sided_below_ksum refused without density_reset_two_sided
     let e = validate_run_controls(&WcsphParams {
@@ -119,6 +181,42 @@ fn host_oracles_wall_vnear_and_reset_below_ksum() {
     let r_vdens_far = wall_rates(&prm_vdens, rho0, c0, reach, &oil_in, &w_far, &motion).2;
     let r_near_far = wall_rates(&prm_near, rho0, c0, reach, &oil_in, &w_far, &motion).2;
     assert!((r_near_far - r_vdens_far).abs() < 1e-12, "d >= vnear & into > 0 must use 1x prescribed rate");
+
+    // 3b. C2c symmetric inner ramp (0.30 dp) + Mach-gated impact cushion (0.75 dp, Mach 0.0025 -> u_thr = 0.125 m/s)
+    let prm_c2c = WcsphParams {
+        exact_wall_map: true,
+        wall_density_prescribed_velocity: true,
+        wall_density_ghost_ramp_spacings: 0.30,
+        wall_density_ghost_within_spacings: 0.75,
+        wall_density_ghost_impact_mach: 0.0025,
+        ..Default::default()
+    };
+    validate_run_controls(&prm_c2c).unwrap();
+
+    // (a) Symmetric inner ramp at d = 0.15 dp (< 0.30 dp): ramp = 0.5 -> vfac = 1.5 for BOTH closing and receding!
+    let w_ramp = exact_sample(&wall, [0.15 * dp, 0.0, 0.0], h);
+    let oil_slow_in = Oil { u: [-0.05, 0.0, 0.0], rho: rho0, thin: false };
+    let oil_slow_out = Oil { u: [0.05, 0.0, 0.0], rho: rho0, thin: false };
+    let r_vdens_ramp_in = wall_rates(&prm_vdens, rho0, c0, reach, &oil_slow_in, &w_ramp, &motion).2;
+    let r_vdens_ramp_out = wall_rates(&prm_vdens, rho0, c0, reach, &oil_slow_out, &w_ramp, &motion).2;
+    let r_c2c_ramp_in = wall_rates(&prm_c2c, rho0, c0, reach, &oil_slow_in, &w_ramp, &motion).2;
+    let r_c2c_ramp_out = wall_rates(&prm_c2c, rho0, c0, reach, &oil_slow_out, &w_ramp, &motion).2;
+    assert!((r_c2c_ramp_in - 1.5 * r_vdens_ramp_in).abs() < 1e-12, "inner ramp closing must give vfac=1.5");
+    assert!((r_c2c_ramp_out - 1.5 * r_vdens_ramp_out).abs() < 1e-12, "inner ramp receding must give vfac=1.5");
+    assert!((r_c2c_ramp_in + r_c2c_ramp_out).abs() < 1e-12, "inner ramp must be strictly antisymmetric (zero ratchet)");
+
+    // (b) Sub-threshold u_in = 0.10 <= 0.125 m/s in [0.30, 0.75] dp (d = 0.50 dp) -> vfac = 1.0
+    let w_mid = exact_sample(&wall, [0.50 * dp, 0.0, 0.0], h);
+    let oil_sub = Oil { u: [-0.10, 0.0, 0.0], rho: rho0, thin: false };
+    let r_vdens_sub = wall_rates(&prm_vdens, rho0, c0, reach, &oil_sub, &w_mid, &motion).2;
+    let r_c2c_sub = wall_rates(&prm_c2c, rho0, c0, reach, &oil_sub, &w_mid, &motion).2;
+    assert!((r_c2c_sub - r_vdens_sub).abs() < 1e-12, "sub-threshold u_in in [ramp, vnear] must give vfac=1.0");
+
+    // (c) Super-threshold u_in = 0.20 > 0.125 m/s in [0.30, 0.75] dp (d = 0.50 dp) -> vfac = 2.0
+    let oil_sup = Oil { u: [-0.20, 0.0, 0.0], rho: rho0, thin: false };
+    let r_ghost_sup = wall_rates(&prm_ghost, rho0, c0, reach, &oil_sup, &w_mid, &motion).2;
+    let r_c2c_sup = wall_rates(&prm_c2c, rho0, c0, reach, &oil_sup, &w_mid, &motion).2;
+    assert!((r_c2c_sup - r_ghost_sup).abs() < 1e-12, "super-threshold u_in in [ramp, vnear] must give vfac=2.0");
 
     // 4. reset_density_two_sided_below oracle
     let floor = Some(-100_000.0);
@@ -245,6 +343,202 @@ mod gpu {
                 dr_hybrid[2], dr_vdens[2], dr_ghost[2]
             );
         }
+    }
+
+    #[test]
+    fn gpu_wall_map_c2c_ramp_and_impact_mach_f64_and_f32() {
+        let gpu = Gpu::new(0).expect("GPU required");
+        let tank = WallShape::Outside { lo: [0.0, 0.0, 0.0], hi: [0.10, 0.10, 0.10] };
+        let dom = Domain { min: [-0.01; 3], max: [0.11; 3] };
+        let maps = build_maps(&[(0, tank)], DP, H).unwrap();
+        let motion = WallMotion::default();
+
+        // Four isolated particles (> 2h = 0.015 m apart) near x = 0 wall, with C2c:
+        // ramp = 0.30 dp, vnear = 0.75 dp, vmach = 0.0025 (u_thr = 0.0025 * 50 = 0.125 m/s):
+        //   0: d = 0.15 dp (< 0.30 dp), vx = -0.05 (closing, sub-thr)  -> ramp=0.5, vfac=1.5
+        //   1: d = 0.15 dp (< 0.30 dp), vx = +0.05 (receding)          -> ramp=0.5, vfac=1.5 (identical!)
+        //   2: d = 0.50 dp in [0.30, 0.75], vx = -0.10 (u_in <= 0.125) -> vfac=1.0
+        //   3: d = 0.50 dp in [0.30, 0.75], vx = -0.20 (u_in >  0.125) -> vfac=2.0
+        let pos = [
+            [0.15 * DP, 0.020, 0.050],
+            [0.15 * DP, 0.040, 0.050],
+            [0.50 * DP, 0.060, 0.050],
+            [0.50 * DP, 0.080, 0.050],
+        ];
+        let vel = [
+            [-0.05, 0.0, 0.0],
+            [0.05, 0.0, 0.0],
+            [-0.10, 0.0, 0.0],
+            [-0.20, 0.0, 0.0],
+        ];
+        let rho = [RHO0; 4];
+        let none = WallGeometry { normals: vec![], depths: vec![], groups: vec![] };
+
+        let prm_c2c_oracle = WcsphParams {
+            exact_wall_map: true,
+            viscosity_pa_s: 0.0,
+            gravity_m_s2: 0.0,
+            wall_density_prescribed_velocity: true,
+            wall_density_ghost_ramp_spacings: 0.30,
+            wall_density_ghost_within_spacings: 0.75,
+            wall_density_ghost_impact_mach: 0.0025,
+            ..Default::default()
+        };
+        let prm_vdens_oracle = WcsphParams {
+            wall_density_ghost_ramp_spacings: 0.0,
+            wall_density_ghost_within_spacings: 0.0,
+            wall_density_ghost_impact_mach: 0.0,
+            ..prm_c2c_oracle.clone()
+        };
+        let reach = 2.0 * H;
+        let expected_c2c: Vec<f64> = pos
+            .iter()
+            .zip(&vel)
+            .map(|(&p, &u)| {
+                let w = maps[0].read(p);
+                wall_rates(&prm_c2c_oracle, RHO0, C0, reach, &Oil { u, rho: RHO0, thin: false }, &w, &motion).2
+            })
+            .collect();
+        let expected_vdens: Vec<f64> = pos
+            .iter()
+            .zip(&vel)
+            .map(|(&p, &u)| {
+                let w = maps[0].read(p);
+                wall_rates(&prm_vdens_oracle, RHO0, C0, reach, &Oil { u, rho: RHO0, thin: false }, &w, &motion).2
+            })
+            .collect();
+
+        for prec in [Precision::F64, Precision::F32] {
+            let prm = WcsphParams { precision: prec, ..prm_c2c_oracle.clone() };
+            validate_run_controls(&prm).unwrap();
+            let mut solver = Solver::from_particles_with_maps(
+                &gpu,
+                &pos,
+                &rho,
+                &[],
+                &none,
+                dom,
+                0.0,
+                &[],
+                RHO0,
+                derived(),
+                prm,
+                maps.clone(),
+            )
+            .unwrap();
+            solver.set_velocities(&gpu, &vel).unwrap();
+            let _ = solver.rates_preview(&gpu).unwrap();
+            let dr = solver.density_rates(&gpu).unwrap();
+            let tol = if prec == Precision::F64 { 1e-10 } else { 1e-4 };
+
+            for k in 0..4 {
+                assert!(
+                    (dr[k] - expected_c2c[k]).abs() <= tol * expected_c2c[k].abs().max(1.0),
+                    "{prec:?} p{k}: gpu={} vs cpu_oracle={}",
+                    dr[k], expected_c2c[k]
+                );
+            }
+            // Symmetric inner ramp: closing and receding give identical magnitude (vfac = 1.5)
+            assert!(
+                (dr[0] + dr[1]).abs() <= tol * dr[0].abs(),
+                "{prec:?} symmetric inner ramp failed: p0={} p1={}",
+                dr[0], dr[1]
+            );
+            assert!(
+                (dr[0] / expected_vdens[0] - 1.5).abs() <= tol,
+                "{prec:?} p0 vfac expected 1.5, got {}",
+                dr[0] / expected_vdens[0]
+            );
+            // Sub-threshold in [ramp, vnear]: vfac = 1.0
+            assert!(
+                (dr[2] / expected_vdens[2] - 1.0).abs() <= tol,
+                "{prec:?} p2 vfac expected 1.0, got {}",
+                dr[2] / expected_vdens[2]
+            );
+            // Super-threshold in [ramp, vnear]: vfac = 2.0
+            assert!(
+                (dr[3] / expected_vdens[3] - 2.0).abs() <= tol,
+                "{prec:?} p3 vfac expected 2.0, got {}",
+                dr[3] / expected_vdens[3]
+            );
+        }
+    }
+
+    #[test]
+    fn gpu_c2c_below_ksum_listless_float4_parity() {
+        let gpu = Gpu::new(0).expect("GPU required");
+        // Compact 5x5x5 block adjacent to x=0 wall (d = 0.25..4.25 dp) moving slightly toward wall
+        let mut pos = Vec::new();
+        let mut vel = Vec::new();
+        for ix in 0..5 {
+            for iy in 0..5 {
+                for iz in 0..5 {
+                    pos.push([(0.25 + ix as f64) * DP, 0.03 + iy as f64 * DP, 0.03 + iz as f64 * DP]);
+                    vel.push([-0.15, 0.02, 0.0]);
+                }
+            }
+        }
+        let rho = vec![RHO0; pos.len()];
+        let tank = WallShape::Outside { lo: [0.0; 3], hi: [0.08; 3] };
+        let dom = Domain { min: [-0.01; 3], max: [0.09; 3] };
+        let maps = build_maps(&[(0, tank)], DP, H).unwrap();
+        let none = WallGeometry { normals: vec![], depths: vec![], groups: vec![] };
+
+        let run = |listless: bool| -> (Vec<[f64; 3]>, Vec<f64>) {
+            let prm = WcsphParams {
+                exact_wall_map: true,
+                wall_map_guard: true,
+                wall_map_reach_test: true,
+                particle_shifting: 2.0,
+                precision: Precision::F32,
+                shift_single_precision: true,
+                listless_float4: listless,
+                density_rate_from_new_velocity: true,
+                density_reset_interval_steps: 2,
+                density_reset_two_sided: true,
+                density_reset_relaxation: 0.02,
+                density_reset_two_sided_below_ksum: 0.95,
+                tensile_pressure_floor_pa: Some(-100_000.0),
+                wall_density_prescribed_velocity: true,
+                wall_density_ghost_ramp_spacings: 0.30,
+                wall_density_ghost_within_spacings: 0.75,
+                wall_density_ghost_impact_mach: 0.0025,
+                ..Default::default()
+            };
+            validate_run_controls(&prm).unwrap();
+            let mut solver = Solver::from_particles_with_maps(
+                &gpu,
+                &pos,
+                &rho,
+                &[],
+                &none,
+                dom,
+                0.0,
+                &[],
+                RHO0,
+                derived(),
+                prm,
+                maps.clone(),
+            )
+            .unwrap();
+            solver.set_velocities(&gpu, &vel).unwrap();
+            for _ in 0..4 {
+                solver.step(&gpu).unwrap();
+            }
+            let snap = solver.snapshot(&gpu).unwrap();
+            (snap.pos, snap.rho)
+        };
+
+        let (p_std, r_std) = run(false);
+        let (p_ll, r_ll) = run(true);
+        let max_dp = p_std
+            .iter()
+            .zip(&p_ll)
+            .map(|(a, b)| ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt())
+            .fold(0.0_f64, f64::max);
+        let max_drho = r_std.iter().zip(&r_ll).map(|(a, b)| (a - b).abs()).fold(0.0_f64, f64::max);
+        assert!(max_dp < 1e-6 * DP, "listless_float4 C2c pos parity: max_dp={max_dp}");
+        assert!(max_drho < 1e-3, "listless_float4 C2c rho parity: max_drho={max_drho}");
     }
 
     #[test]
