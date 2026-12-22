@@ -85,6 +85,24 @@ pub struct WcsphParams {
     /// Removal condition: remove or promote once M1-118 settles the locked scheme.
     #[serde(default, skip_serializing_if = "is_zero_f64")]
     pub riemann_dissipation_low_mach_cut: f64,
+    /// Opt-in dimensionless gravity-velocity cutoff coefficient `c_v >= 0` on `riemann_dissipation_min_beta` (M1-118):
+    /// computes `v_g = sqrt(|g| * h)` on the host; when `v_g > 0`, sets `v_cut = c_v * v_g` and `inv_vcut2 = 1 / v_cut^2`;
+    /// when `v_g == 0` (zero-gravity cases such as `ring_2mm`, `couette_050`, `jet_032`), sets `beta_low_eff = 0` and
+    /// `inv_vcut2 = 0` (exact zero added dissipation). Default `0.0` (off; omitted from JSON). Refused if `> 0.0` unless
+    /// `riemann_dissipation_limiter && riemann_dissipation_min_beta > 0.0`; mutually exclusive with
+    /// `riemann_dissipation_low_mach_cut > 0.0`. Production callers: [`validate_run_controls`],
+    /// [`effective_riemann_low_speed_gate`], [`Solver::launch_rates_once`].
+    /// Removal condition: remove or promote once M1-118 settles the locked scheme.
+    #[serde(default, skip_serializing_if = "is_zero_f64")]
+    pub riemann_dissipation_gravity_cut: f64,
+    /// Opt-in dimensionless Froude-to-Mach floor coefficient `k_g >= 0` on `riemann_dissipation_min_beta` (M1-118):
+    /// computes `v_g = sqrt(|g| * h)` on the host and caps `beta_low_eff = min(beta_min, k_g * v_g / c0)` (which is `0.0`
+    /// when `v_g == 0.0` and scales inversely with `c0` across water vs oil cases). Default `0.0` (off; omitted from JSON).
+    /// Refused if `> 0.0` unless `riemann_dissipation_limiter && riemann_dissipation_min_beta > 0.0`.
+    /// Production callers: [`validate_run_controls`], [`effective_riemann_low_speed_gate`], [`Solver::launch_rates_once`].
+    /// Removal condition: remove or promote once M1-118 settles the locked scheme.
+    #[serde(default, skip_serializing_if = "is_zero_f64")]
+    pub riemann_dissipation_froude_scale: f64,
     /// No-slip ghost velocity rule at dummy wall particles (see [`WallVelocity`]). `mirror` keeps the
     /// M1-001 rule. Remove the option when the SDF ghost wall model (geometry_architecture.md)
     /// replaces dummy particles.
@@ -736,6 +754,8 @@ impl Default for WcsphParams {
             riemann_dissipation_limiter: false,
             riemann_dissipation_min_beta: 0.0,
             riemann_dissipation_low_mach_cut: 0.0,
+            riemann_dissipation_gravity_cut: 0.0,
+            riemann_dissipation_froude_scale: 0.0,
             wall_velocity: WallVelocity::Mirror,
             viscosity_form: ViscosityForm::Morris,
             viscous_cfl: 0.125,
@@ -1198,6 +1218,23 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     if lmc > 0.0 && !(prm.riemann_dissipation_limiter && bmin > 0.0) {
         return Err("wcsph.riemann_dissipation_low_mach_cut > 0 needs riemann_dissipation_limiter and riemann_dissipation_min_beta > 0".into());
     }
+    let gcut = prm.riemann_dissipation_gravity_cut;
+    if !(gcut.is_finite() && gcut >= 0.0) {
+        return Err(format!("wcsph.riemann_dissipation_gravity_cut must be finite and >= 0 (got {gcut})"));
+    }
+    if gcut > 0.0 && !(prm.riemann_dissipation_limiter && bmin > 0.0) {
+        return Err("wcsph.riemann_dissipation_gravity_cut > 0 needs riemann_dissipation_limiter and riemann_dissipation_min_beta > 0".into());
+    }
+    if gcut > 0.0 && lmc > 0.0 {
+        return Err("wcsph.riemann_dissipation_gravity_cut and riemann_dissipation_low_mach_cut are mutually exclusive".into());
+    }
+    let fscale = prm.riemann_dissipation_froude_scale;
+    if !(fscale.is_finite() && fscale >= 0.0) {
+        return Err(format!("wcsph.riemann_dissipation_froude_scale must be finite and >= 0 (got {fscale})"));
+    }
+    if fscale > 0.0 && !(prm.riemann_dissipation_limiter && bmin > 0.0) {
+        return Err("wcsph.riemann_dissipation_froude_scale > 0 needs riemann_dissipation_limiter and riemann_dissipation_min_beta > 0".into());
+    }
     crate::wall_map::check_settings(prm)?;
     if prm.tension_control && prm.scheme_profile.is_some() { return Err("wcsph.tension_control is not a term of scheme_profile; leave one of them out".into()); }
     match prm.scheme_profile {
@@ -1213,6 +1250,58 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
         None => {}
     }
     Ok(())
+}
+
+/// Pure host helper computing effective `(beta_low_eff, inv_vcut2)` for the low-speed fluid-fluid
+/// Riemann dissipation gate (M1-118). Called from both the `listless_float4` and standard `wcsph.cu`
+/// launch sites in [`Solver::launch_rates_once`].
+///
+/// - When both `riemann_dissipation_gravity_cut == 0.0` and `riemann_dissipation_froude_scale == 0.0`,
+///   returns `(beta_min, 1 / (c0 * low_mach_cut)^2)` (or `(beta_min, 0.0)` when `low_mach_cut == 0.0`),
+///   bit-identical to the prior Mach-only code.
+/// - Gravity velocity scale `v_g = (|g| * h_m).sqrt()`.
+/// - When `riemann_dissipation_gravity_cut > 0.0`:
+///   - If `v_g > 0.0`: `v_cut = riemann_dissipation_gravity_cut * v_g`, `inv_vcut2 = 1.0 / (v_cut * v_cut)`.
+///   - If `v_g == 0.0` (zero-gravity cases such as `ring_2mm`, `couette_050`, `jet_032`):
+///     sets `beta_low_eff = 0.0` and `inv_vcut2 = 0.0` (exact zero added dissipation).
+/// - When `riemann_dissipation_froude_scale > 0.0`:
+///   caps `beta_low_eff = beta_low_eff.min(riemann_dissipation_froude_scale * v_g / c0_m_s)`
+///   (which is `0.0` when `v_g == 0.0` and scales inversely with `c0_m_s`).
+pub fn effective_riemann_low_speed_gate(
+    prm: &WcsphParams,
+    gravity: [f64; 3],
+    h_m: f64,
+    c0_m_s: f64,
+) -> (f64, f64) {
+    let mut beta_low = prm.riemann_dissipation_min_beta;
+    let g_mag = (gravity[0] * gravity[0] + gravity[1] * gravity[1] + gravity[2] * gravity[2]).sqrt();
+    let v_g = (g_mag * h_m).sqrt();
+
+    if prm.riemann_dissipation_froude_scale > 0.0 {
+        let cap = if c0_m_s > 0.0 {
+            prm.riemann_dissipation_froude_scale * v_g / c0_m_s
+        } else {
+            0.0
+        };
+        beta_low = beta_low.min(cap);
+    }
+
+    let inv_vcut2 = if prm.riemann_dissipation_gravity_cut > 0.0 {
+        if v_g > 0.0 {
+            let v_cut = prm.riemann_dissipation_gravity_cut * v_g;
+            1.0 / (v_cut * v_cut)
+        } else {
+            beta_low = 0.0;
+            0.0
+        }
+    } else if prm.riemann_dissipation_low_mach_cut > 0.0 {
+        let vc = c0_m_s * prm.riemann_dissipation_low_mach_cut;
+        1.0 / (vc * vc)
+    } else {
+        0.0
+    };
+
+    (beta_low, inv_vcut2)
 }
 
 /// Dummy wall particles: `layers` lattice layers below the floor and outside the four side walls,
@@ -2755,13 +2844,9 @@ impl Solver {
             let [gx_d, gy_d, gz_d] = self.gravity;
             let (gx, gy, gz) = (gx_d as f32, gy_d as f32, gz_d as f32);
             let limiter: i32 = self.prm.riemann_dissipation_limiter.into();
-            let beta_min = self.prm.riemann_dissipation_min_beta as f32;
-            let inv_vcut2 = if self.prm.riemann_dissipation_low_mach_cut > 0.0 {
-                let vc = self.d.c0_m_s * self.prm.riemann_dissipation_low_mach_cut;
-                (1.0 / (vc * vc)) as f32
-            } else {
-                0.0f32
-            };
+            let (beta_low_eff, inv_vcut2_d) = effective_riemann_low_speed_gate(&self.prm, self.gravity, h, self.d.c0_m_s);
+            let beta_min = beta_low_eff as f32;
+            let inv_vcut2 = inv_vcut2_d as f32;
             let visc_form: i32 = match self.prm.viscosity_form { ViscosityForm::Morris => 0, ViscosityForm::MonaghanCentral => 1 };
             let pfloor_on: i32 = self.prm.tensile_pressure_floor_pa.is_some().into();
             let pfloor = self.prm.tensile_pressure_floor_pa.unwrap_or(0.0) as f32;
@@ -2811,13 +2896,7 @@ impl Solver {
         let max_nb = self.search.max_neighbours;
         let pooled: i32 = self.search.pool_entries().is_some().into();
         let limiter: i32 = self.prm.riemann_dissipation_limiter.into();
-        let beta_min = self.prm.riemann_dissipation_min_beta;
-        let inv_vcut2 = if self.prm.riemann_dissipation_low_mach_cut > 0.0 {
-            let vc = self.d.c0_m_s * self.prm.riemann_dissipation_low_mach_cut;
-            1.0 / (vc * vc)
-        } else {
-            0.0
-        };
+        let (beta_min, inv_vcut2) = effective_riemann_low_speed_gate(&self.prm, self.gravity, h, c0);
         let visc_form: i32 = match self.prm.viscosity_form { ViscosityForm::Morris => 0, ViscosityForm::MonaghanCentral => 1 };
         let loads: i32 = self.record_loads.into();
         let wall_mode: i32 = match self.prm.wall_velocity { WallVelocity::Mirror => 0, WallVelocity::Shepard => 1, WallVelocity::Extrapolated => 2, WallVelocity::MirrorPoint => 1 }; // the profile kernels do not read it
