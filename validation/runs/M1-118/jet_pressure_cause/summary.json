@@ -1,0 +1,3664 @@
+{
+  "assignment": "R26/A87",
+  "figure": "slices_jet_pressure_cause.png",
+  "item": "M1-118-jet-pressure-cause",
+  "m1_106_vs_locked_option_diff": {
+    "density_rate_from_new_velocity": {
+      "jet_locked": true,
+      "m1_106": false
+    },
+    "density_reset_interval_steps": {
+      "jet_locked": 100,
+      "m1_106": 0
+    },
+    "density_reset_two_sided": {
+      "jet_locked": true,
+      "m1_106": false
+    },
+    "precision": {
+      "jet_locked": "f32",
+      "m1_106": "f64"
+    },
+    "tensile_pressure_floor_pa": {
+      "jet_locked": -100000.0,
+      "m1_106": 0.0
+    },
+    "wall_density_prescribed_velocity": {
+      "jet_locked": false,
+      "m1_106": true
+    },
+    "wall_pressure_non_negative": {
+      "jet_locked": false,
+      "m1_106": true
+    }
+  },
+  "note": "LLM-built (R26/A87), not expert-reviewed",
+  "reference_values": {
+    "exact_force_over_momentum_flux": 1.0,
+    "m1_080_jet_off_map_vdens_false_force": 1.16,
+    "m1_080_jet_on_map_vdens_true_force": 1.028,
+    "m1_099_jet_guard_both_vdens_true_inward_true_force": 0.7837,
+    "m1_106_jet_guard_corner_force_over_flux": 1.0151,
+    "m1_106_jet_guard_corner_half_range": 0.0013,
+    "momentum_flux_n_per_m": 781.648,
+    "p_stag_pa": 3908.24
+  },
+  "runs": {
+    "jet_corner_push": {
+      "first_layer_summary_core": {
+        "S_tot_mean": 0.8812,
+        "carried_minus_geom_rho_over_rho0": 0.12077,
+        "filled_0_5_to_1": 1.0667,
+        "filled_0_to_0_5": 0.5031,
+        "filled_0_to_1": 0.7849,
+        "p_mean_over_p_stag": 1.2589,
+        "p_mean_pa": 4920.2,
+        "p_median_pa": 4939.0
+      },
+      "force_over_momentum_flux": {
+        "clamping_bias": 0.2765,
+        "core_clamped": 1.052,
+        "core_neg_fraction": 0.0,
+        "core_signed": 1.052,
+        "core_std_t": 0.1071,
+        "dominant_freq_hz": 293.34,
+        "dominant_period_ms": 3.409,
+        "from_lost_momentum": 0.9995,
+        "negative_probe_fraction_all": 0.2912,
+        "probe_clamped_all": 1.5997,
+        "probe_signed_all": 1.3232,
+        "probe_signed_max_t": 2.3078,
+        "probe_signed_min_t": -0.8404,
+        "probe_signed_std_t": 0.8116,
+        "wing_clamped": 0.5477,
+        "wing_neg_fraction": 0.3882,
+        "wing_signed": 0.2712,
+        "wing_std_t": 0.7352
+      },
+      "guard_uses": 7046,
+      "layer_anatomy": {
+        "core": [
+          {
+            "S_fluid_mean": 0.5835,
+            "S_tot_mean": 0.8801,
+            "S_wall_mean": 0.2966,
+            "carried_minus_geom_p_pa": 303646.3,
+            "carried_minus_geom_rho_over_rho0": 0.12182,
+            "d_dp_bin": [
+              0.0,
+              0.5
+            ],
+            "mean_count_per_state": 51.5,
+            "p_carried_mean_pa": 4818.2,
+            "p_carried_median_pa": 4868.47,
+            "p_geom_mean_pa": -298828.1,
+            "rho_carried_mean_kg_m3": 998.9273
+          },
+          {
+            "S_fluid_mean": 0.6881,
+            "S_tot_mean": 0.8818,
+            "S_wall_mean": 0.1937,
+            "carried_minus_geom_p_pa": 299700.5,
+            "carried_minus_geom_rho_over_rho0": 0.12024,
+            "d_dp_bin": [
+              0.5,
+              1.0
+            ],
+            "mean_count_per_state": 103.5,
+            "p_carried_mean_pa": 5122.62,
+            "p_carried_median_pa": 5127.48,
+            "p_geom_mean_pa": -294577.9,
+            "rho_carried_mean_kg_m3": 999.049
+          },
+          {
+            "S_fluid_mean": 0.8494,
+            "S_tot_mean": 0.9085,
+            "S_wall_mean": 0.0591,
+            "carried_minus_geom_p_pa": 232907.3,
+            "carried_minus_geom_rho_over_rho0": 0.09344,
+            "d_dp_bin": [
+              1.0,
+              1.5
+            ],
+            "mean_count_per_state": 82.5,
+            "p_carried_mean_pa": 4730.64,
+            "p_carried_median_pa": 4741.29,
+            "p_geom_mean_pa": -228176.6,
+            "rho_carried_mean_kg_m3": 998.8923
+          },
+          {
+            "S_fluid_mean": 0.9292,
+            "S_tot_mean": 0.9398,
+            "S_wall_mean": 0.0106,
+            "carried_minus_geom_p_pa": 154164.1,
+            "carried_minus_geom_rho_over_rho0": 0.06185,
+            "d_dp_bin": [
+              1.5,
+              2.0
+            ],
+            "mean_count_per_state": 97.5,
+            "p_carried_mean_pa": 4189.07,
+            "p_carried_median_pa": 4224.09,
+            "p_geom_mean_pa": -149975.1,
+            "rho_carried_mean_kg_m3": 998.6756
+          },
+          {
+            "S_fluid_mean": 0.975,
+            "S_tot_mean": 0.9755,
+            "S_wall_mean": 0.0005,
+            "carried_minus_geom_p_pa": 64959.7,
+            "carried_minus_geom_rho_over_rho0": 0.02606,
+            "d_dp_bin": [
+              2.0,
+              3.0
+            ],
+            "mean_count_per_state": 200.0,
+            "p_carried_mean_pa": 3790.48,
+            "p_carried_median_pa": 3823.7,
+            "p_geom_mean_pa": -61169.2,
+            "rho_carried_mean_kg_m3": 998.5162
+          },
+          {
+            "S_fluid_mean": 0.9924,
+            "S_tot_mean": 0.9924,
+            "S_wall_mean": 0.0,
+            "carried_minus_geom_p_pa": 22722.5,
+            "carried_minus_geom_rho_over_rho0": 0.00912,
+            "d_dp_bin": [
+              3.0,
+              4.0
+            ],
+            "mean_count_per_state": 196.5,
+            "p_carried_mean_pa": 3769.25,
+            "p_carried_median_pa": 3795.9,
+            "p_geom_mean_pa": -18953.2,
+            "rho_carried_mean_kg_m3": 998.5077
+          }
+        ],
+        "wing": [
+          {
+            "S_fluid_mean": 0.5503,
+            "S_tot_mean": 0.8783,
+            "S_wall_mean": 0.328,
+            "carried_minus_geom_p_pa": 303651.6,
+            "carried_minus_geom_rho_over_rho0": 0.12183,
+            "d_dp_bin": [
+              0.0,
+              0.5
+            ],
+            "mean_count_per_state": 150.5,
+            "p_carried_mean_pa": 305.33,
+            "p_carried_median_pa": -36.3,
+            "p_geom_mean_pa": -303346.2,
+            "rho_carried_mean_kg_m3": 997.1221
+          },
+          {
+            "S_fluid_mean": 0.6949,
+            "S_tot_mean": 0.8712,
+            "S_wall_mean": 0.1763,
+            "carried_minus_geom_p_pa": 321487.6,
+            "carried_minus_geom_rho_over_rho0": 0.12898,
+            "d_dp_bin": [
+              0.5,
+              1.0
+            ],
+            "mean_count_per_state": 314.5,
+            "p_carried_mean_pa": 432.57,
+            "p_carried_median_pa": 498.13,
+            "p_geom_mean_pa": -321055.0,
+            "rho_carried_mean_kg_m3": 997.173
+          },
+          {
+            "S_fluid_mean": 0.831,
+            "S_tot_mean": 0.8943,
+            "S_wall_mean": 0.0633,
+            "carried_minus_geom_p_pa": 263727.1,
+            "carried_minus_geom_rho_over_rho0": 0.10581,
+            "d_dp_bin": [
+              1.0,
+              1.5
+            ],
+            "mean_count_per_state": 236.5,
+            "p_carried_mean_pa": 347.26,
+            "p_carried_median_pa": 106.25,
+            "p_geom_mean_pa": -263379.9,
+            "rho_carried_mean_kg_m3": 997.1389
+          },
+          {
+            "S_fluid_mean": 0.9269,
+            "S_tot_mean": 0.9372,
+            "S_wall_mean": 0.0103,
+            "carried_minus_geom_p_pa": 156854.7,
+            "carried_minus_geom_rho_over_rho0": 0.06293,
+            "d_dp_bin": [
+              1.5,
+              2.0
+            ],
+            "mean_count_per_state": 265.0,
+            "p_carried_mean_pa": 315.53,
+            "p_carried_median_pa": 159.72,
+            "p_geom_mean_pa": -156539.2,
+            "rho_carried_mean_kg_m3": 997.1262
+          },
+          {
+            "S_fluid_mean": 0.9749,
+            "S_tot_mean": 0.9753,
+            "S_wall_mean": 0.0005,
+            "carried_minus_geom_p_pa": 61804.0,
+            "carried_minus_geom_rho_over_rho0": 0.0248,
+            "d_dp_bin": [
+              2.0,
+              3.0
+            ],
+            "mean_count_per_state": 628.5,
+            "p_carried_mean_pa": 285.64,
+            "p_carried_median_pa": 181.82,
+            "p_geom_mean_pa": -61518.3,
+            "rho_carried_mean_kg_m3": 997.1143
+          },
+          {
+            "S_fluid_mean": 0.9874,
+            "S_tot_mean": 0.9874,
+            "S_wall_mean": 0.0,
+            "carried_minus_geom_p_pa": 31628.1,
+            "carried_minus_geom_rho_over_rho0": 0.01269,
+            "d_dp_bin": [
+              3.0,
+              4.0
+            ],
+            "mean_count_per_state": 588.0,
+            "p_carried_mean_pa": 288.28,
+            "p_carried_median_pa": 230.03,
+            "p_geom_mean_pa": -31339.8,
+            "rho_carried_mean_kg_m3": 997.1153
+          }
+        ]
+      },
+      "options": {
+        "density_diffusion_delta": 0.1,
+        "density_rate_from_new_velocity": true,
+        "density_reset_interval_steps": 100,
+        "density_reset_relaxation": 0.02,
+        "density_reset_two_sided": true,
+        "shift_wall_tangent_exact_normal": true,
+        "tensile_pressure_floor_pa": -100000.0,
+        "wall_density_prescribed_velocity": false,
+        "wall_dissipation_normal_only": true,
+        "wall_map_corner_exact_normal": false,
+        "wall_map_inward_damping": false,
+        "wall_pressure_non_negative": false
+      },
+      "probe_reproduction_from_states": {
+        "max_abs_diff_pa": 0.0029,
+        "mean_clamped_csv_matched": 1.530097,
+        "mean_clamped_repro": 1.530097,
+        "mean_signed_csv_matched": 1.181677,
+        "mean_signed_repro": 1.181677,
+        "rms_diff_pa": 0.0005,
+        "states_checked": 15
+      },
+      "radial_profile": [
+        {
+          "mean_over_p_stag": 1.2875,
+          "mean_pa": 5032.01,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 378.11,
+          "y_abs_range_m": [
+            0.0,
+            0.02
+          ]
+        },
+        {
+          "mean_over_p_stag": 1.1958,
+          "mean_pa": 4673.3,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 370.73,
+          "y_abs_range_m": [
+            0.02,
+            0.05
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.8716,
+          "mean_pa": 3406.23,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 551.38,
+          "y_abs_range_m": [
+            0.05,
+            0.1
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.3809,
+          "mean_pa": 1488.84,
+          "neg_fraction": 0.092,
+          "temporal_std_pa": 876.1,
+          "y_abs_range_m": [
+            0.1,
+            0.15
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.0679,
+          "mean_pa": 265.42,
+          "neg_fraction": 0.4106,
+          "temporal_std_pa": 1078.88,
+          "y_abs_range_m": [
+            0.15,
+            0.25
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.0085,
+          "mean_pa": 33.39,
+          "neg_fraction": 0.472,
+          "temporal_std_pa": 1139.8,
+          "y_abs_range_m": [
+            0.25,
+            0.4
+          ]
+        }
+      ],
+      "run_name": "jet_corner_push",
+      "sha256": {
+        "record.json": "ea138fd0b12d0d6197428dc7a172dda3b9d45f3c18815508c21246082b368917",
+        "record_probes.csv": "53b6d9931dbb659e656667c755384631861588457a9d22963a9ac52572852dfa"
+      },
+      "wall_map_force_balance": {
+        "F_dissipation_over_flux": 0.0095,
+        "F_pressure_core_over_flux": 0.7941,
+        "F_pressure_over_flux": 0.997,
+        "F_total_over_flux": 1.0064,
+        "dissipation_share_pct": 0.94,
+        "inv_phi_G_core": 1.3253,
+        "inv_phi_G_wing": 1.3549,
+        "phi_G_core": 0.7545,
+        "phi_G_wing": 0.7381,
+        "predicted_core_probe_F_p_over_phi_G": 1.0524
+      }
+    },
+    "jet_density_diffusion": {
+      "first_layer_summary_core": {
+        "S_tot_mean": 0.8751,
+        "carried_minus_geom_rho_over_rho0": 0.12694,
+        "filled_0_5_to_1": 1.0971,
+        "filled_0_to_0_5": 0.4529,
+        "filled_0_to_1": 0.775,
+        "p_mean_over_p_stag": 1.2803,
+        "p_mean_pa": 5003.7,
+        "p_median_pa": 5009.6
+      },
+      "force_over_momentum_flux": {
+        "clamping_bias": 0.2796,
+        "core_clamped": 1.0693,
+        "core_neg_fraction": 0.0,
+        "core_signed": 1.0693,
+        "core_std_t": 0.1082,
+        "dominant_freq_hz": 293.34,
+        "dominant_period_ms": 3.409,
+        "from_lost_momentum": 0.9995,
+        "negative_probe_fraction_all": 0.293,
+        "probe_clamped_all": 1.6242,
+        "probe_signed_all": 1.3446,
+        "probe_signed_max_t": 2.3524,
+        "probe_signed_min_t": -0.7881,
+        "probe_signed_std_t": 0.8192,
+        "wing_clamped": 0.5548,
+        "wing_neg_fraction": 0.3907,
+        "wing_signed": 0.2752,
+        "wing_std_t": 0.7417
+      },
+      "guard_uses": 4746,
+      "layer_anatomy": {
+        "core": [
+          {
+            "S_fluid_mean": 0.579,
+            "S_tot_mean": 0.8738,
+            "S_wall_mean": 0.2949,
+            "carried_minus_geom_p_pa": 319346.7,
+            "carried_minus_geom_rho_over_rho0": 0.12812,
+            "d_dp_bin": [
+              0.0,
+              0.5
+            ],
+            "mean_count_per_state": 47.0,
+            "p_carried_mean_pa": 4911.53,
+            "p_carried_median_pa": 4973.66,
+            "p_geom_mean_pa": -314435.1,
+            "rho_carried_mean_kg_m3": 998.9646
+          },
+          {
+            "S_fluid_mean": 0.6807,
+            "S_tot_mean": 0.8757,
+            "S_wall_mean": 0.195,
+            "carried_minus_geom_p_pa": 315099.5,
+            "carried_minus_geom_rho_over_rho0": 0.12642,
+            "d_dp_bin": [
+              0.5,
+              1.0
+            ],
+            "mean_count_per_state": 106.5,
+            "p_carried_mean_pa": 5233.42,
+            "p_carried_median_pa": 5252.83,
+            "p_geom_mean_pa": -309866.1,
+            "rho_carried_mean_kg_m3": 999.0934
+          },
+          {
+            "S_fluid_mean": 0.8464,
+            "S_tot_mean": 0.9048,
+            "S_wall_mean": 0.0584,
+            "carried_minus_geom_p_pa": 242192.1,
+            "carried_minus_geom_rho_over_rho0": 0.09717,
+            "d_dp_bin": [
+              1.0,
+              1.5
+            ],
+            "mean_count_per_state": 87.0,
+            "p_carried_mean_pa": 4848.05,
+            "p_carried_median_pa": 4857.03,
+            "p_geom_mean_pa": -237344.1,
+            "rho_carried_mean_kg_m3": 998.9392
+          },
+          {
+            "S_fluid_mean": 0.9286,
+            "S_tot_mean": 0.9388,
+            "S_wall_mean": 0.0102,
+            "carried_minus_geom_p_pa": 156710.1,
+            "carried_minus_geom_rho_over_rho0": 0.06287,
+            "d_dp_bin": [
+              1.5,
+              2.0
+            ],
+            "mean_count_per_state": 87.5,
+            "p_carried_mean_pa": 4197.97,
+            "p_carried_median_pa": 4219.98,
+            "p_geom_mean_pa": -152512.1,
+            "rho_carried_mean_kg_m3": 998.6792
+          },
+          {
+            "S_fluid_mean": 0.9763,
+            "S_tot_mean": 0.9768,
+            "S_wall_mean": 0.0005,
+            "carried_minus_geom_p_pa": 61685.4,
+            "carried_minus_geom_rho_over_rho0": 0.02475,
+            "d_dp_bin": [
+              2.0,
+              3.0
+            ],
+            "mean_count_per_state": 206.5,
+            "p_carried_mean_pa": 3780.24,
+            "p_carried_median_pa": 3800.74,
+            "p_geom_mean_pa": -57905.1,
+            "rho_carried_mean_kg_m3": 998.5121
+          },
+          {
+            "S_fluid_mean": 0.9935,
+            "S_tot_mean": 0.9935,
+            "S_wall_mean": 0.0,
+            "carried_minus_geom_p_pa": 19868.1,
+            "carried_minus_geom_rho_over_rho0": 0.00797,
+            "d_dp_bin": [
+              3.0,
+              4.0
+            ],
+            "mean_count_per_state": 198.0,
+            "p_carried_mean_pa": 3791.15,
+            "p_carried_median_pa": 3827.23,
+            "p_geom_mean_pa": -16076.9,
+            "rho_carried_mean_kg_m3": 998.5165
+          }
+        ],
+        "wing": [
+          {
+            "S_fluid_mean": 0.5457,
+            "S_tot_mean": 0.8739,
+            "S_wall_mean": 0.3282,
+            "carried_minus_geom_p_pa": 314787.2,
+            "carried_minus_geom_rho_over_rho0": 0.12629,
+            "d_dp_bin": [
+              0.0,
+              0.5
+            ],
+            "mean_count_per_state": 143.5,
+            "p_carried_mean_pa": 416.24,
+            "p_carried_median_pa": 314.46,
+            "p_geom_mean_pa": -314371.0,
+            "rho_carried_mean_kg_m3": 997.1665
+          },
+          {
+            "S_fluid_mean": 0.6906,
+            "S_tot_mean": 0.8658,
+            "S_wall_mean": 0.1753,
+            "carried_minus_geom_p_pa": 334922.1,
+            "carried_minus_geom_rho_over_rho0": 0.13437,
+            "d_dp_bin": [
+              0.5,
+              1.0
+            ],
+            "mean_count_per_state": 324.5,
+            "p_carried_mean_pa": 452.75,
+            "p_carried_median_pa": 119.92,
+            "p_geom_mean_pa": -334469.3,
+            "rho_carried_mean_kg_m3": 997.1811
+          },
+          {
+            "S_fluid_mean": 0.8303,
+            "S_tot_mean": 0.8911,
+            "S_wall_mean": 0.0608,
+            "carried_minus_geom_p_pa": 271841.5,
+            "carried_minus_geom_rho_over_rho0": 0.10906,
+            "d_dp_bin": [
+              1.0,
+              1.5
+            ],
+            "mean_count_per_state": 230.5,
+            "p_carried_mean_pa": 371.23,
+            "p_carried_median_pa": 59.18,
+            "p_geom_mean_pa": -271470.3,
+            "rho_carried_mean_kg_m3": 997.1485
+          },
+          {
+            "S_fluid_mean": 0.9254,
+            "S_tot_mean": 0.9358,
+            "S_wall_mean": 0.0104,
+            "carried_minus_geom_p_pa": 160446.1,
+            "carried_minus_geom_rho_over_rho0": 0.06437,
+            "d_dp_bin": [
+              1.5,
+              2.0
+            ],
+            "mean_count_per_state": 252.5,
+            "p_carried_mean_pa": 332.98,
+            "p_carried_median_pa": 94.4,
+            "p_geom_mean_pa": -160113.1,
+            "rho_carried_mean_kg_m3": 997.1332
+          },
+          {
+            "S_fluid_mean": 0.9751,
+            "S_tot_mean": 0.9756,
+            "S_wall_mean": 0.0005,
+            "carried_minus_geom_p_pa": 61139.3,
+            "carried_minus_geom_rho_over_rho0": 0.02453,
+            "d_dp_bin": [
+              2.0,
+              3.0
+            ],
+            "mean_count_per_state": 636.0,
+            "p_carried_mean_pa": 297.61,
+            "p_carried_median_pa": 193.13,
+            "p_geom_mean_pa": -60841.7,
+            "rho_carried_mean_kg_m3": 997.119
+          },
+          {
+            "S_fluid_mean": 0.988,
+            "S_tot_mean": 0.988,
+            "S_wall_mean": 0.0,
+            "carried_minus_geom_p_pa": 30222.1,
+            "carried_minus_geom_rho_over_rho0": 0.01213,
+            "d_dp_bin": [
+              3.0,
+              4.0
+            ],
+            "mean_count_per_state": 584.5,
+            "p_carried_mean_pa": 312.65,
+            "p_carried_median_pa": 320.46,
+            "p_geom_mean_pa": -29909.5,
+            "rho_carried_mean_kg_m3": 997.1251
+          }
+        ]
+      },
+      "options": {
+        "density_diffusion_delta": 0.0,
+        "density_rate_from_new_velocity": true,
+        "density_reset_interval_steps": 100,
+        "density_reset_relaxation": 0.02,
+        "density_reset_two_sided": true,
+        "shift_wall_tangent_exact_normal": true,
+        "tensile_pressure_floor_pa": -100000.0,
+        "wall_density_prescribed_velocity": false,
+        "wall_dissipation_normal_only": true,
+        "wall_map_corner_exact_normal": true,
+        "wall_map_inward_damping": false,
+        "wall_pressure_non_negative": false
+      },
+      "probe_reproduction_from_states": {
+        "max_abs_diff_pa": 0.0043,
+        "mean_clamped_csv_matched": 1.556747,
+        "mean_clamped_repro": 1.556747,
+        "mean_signed_csv_matched": 1.211478,
+        "mean_signed_repro": 1.211478,
+        "rms_diff_pa": 0.0006,
+        "states_checked": 15
+      },
+      "radial_profile": [
+        {
+          "mean_over_p_stag": 1.3056,
+          "mean_pa": 5102.47,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 393.94,
+          "y_abs_range_m": [
+            0.0,
+            0.02
+          ]
+        },
+        {
+          "mean_over_p_stag": 1.2145,
+          "mean_pa": 4746.59,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 378.66,
+          "y_abs_range_m": [
+            0.02,
+            0.05
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.8877,
+          "mean_pa": 3469.44,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 553.76,
+          "y_abs_range_m": [
+            0.05,
+            0.1
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.3879,
+          "mean_pa": 1516.07,
+          "neg_fraction": 0.089,
+          "temporal_std_pa": 886.27,
+          "y_abs_range_m": [
+            0.1,
+            0.15
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.0688,
+          "mean_pa": 268.81,
+          "neg_fraction": 0.4179,
+          "temporal_std_pa": 1094.77,
+          "y_abs_range_m": [
+            0.15,
+            0.25
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.0083,
+          "mean_pa": 32.57,
+          "neg_fraction": 0.4732,
+          "temporal_std_pa": 1152.73,
+          "y_abs_range_m": [
+            0.25,
+            0.4
+          ]
+        }
+      ],
+      "run_name": "jet_density_diffusion",
+      "sha256": {
+        "record.json": "1a38248b7d7068ae6cf00760d8732c77a840204c159e64bb327334cbce0e550d",
+        "record_probes.csv": "3458876535b59acec5bebb4950b7160f7ee5f03dc827e95430f93fd11c43dcc1"
+      },
+      "wall_map_force_balance": {
+        "F_dissipation_over_flux": 0.0095,
+        "F_pressure_core_over_flux": 0.7937,
+        "F_pressure_over_flux": 0.996,
+        "F_total_over_flux": 1.0055,
+        "dissipation_share_pct": 0.94,
+        "inv_phi_G_core": 1.3485,
+        "inv_phi_G_wing": 1.3744,
+        "phi_G_core": 0.7416,
+        "phi_G_wing": 0.7276,
+        "predicted_core_probe_F_p_over_phi_G": 1.0703
+      }
+    },
+    "jet_density_reset": {
+      "first_layer_summary_core": {
+        "S_tot_mean": 0.8654,
+        "carried_minus_geom_rho_over_rho0": 0.13667,
+        "filled_0_5_to_1": 1.1985,
+        "filled_0_to_0_5": 0.3306,
+        "filled_0_to_1": 0.7646,
+        "p_mean_over_p_stag": 1.2916,
+        "p_mean_pa": 5048.0,
+        "p_median_pa": 5053.7
+      },
+      "force_over_momentum_flux": {
+        "clamping_bias": 0.0,
+        "core_clamped": 1.0805,
+        "core_neg_fraction": 0.0,
+        "core_signed": 1.0805,
+        "core_std_t": 0.0061,
+        "dominant_freq_hz": 133.34,
+        "dominant_period_ms": 7.5,
+        "from_lost_momentum": 1.001,
+        "negative_probe_fraction_all": 0.0239,
+        "probe_clamped_all": 1.3499,
+        "probe_signed_all": 1.3499,
+        "probe_signed_max_t": 1.3555,
+        "probe_signed_min_t": 1.3425,
+        "probe_signed_std_t": 0.0031,
+        "wing_clamped": 0.2694,
+        "wing_neg_fraction": 0.0319,
+        "wing_signed": 0.2693,
+        "wing_std_t": 0.0053
+      },
+      "guard_uses": 12200,
+      "layer_anatomy": {
+        "core": [
+          {
+            "S_fluid_mean": 0.5844,
+            "S_tot_mean": 0.8642,
+            "S_wall_mean": 0.2799,
+            "carried_minus_geom_p_pa": 343158.0,
+            "carried_minus_geom_rho_over_rho0": 0.13768,
+            "d_dp_bin": [
+              0.0,
+              0.5
+            ],
+            "mean_count_per_state": 34.3,
+            "p_carried_mean_pa": 4783.98,
+            "p_carried_median_pa": 4810.79,
+            "p_geom_mean_pa": -338374.0,
+            "rho_carried_mean_kg_m3": 998.9136
+          },
+          {
+            "S_fluid_mean": 0.6664,
+            "S_tot_mean": 0.8657,
+            "S_wall_mean": 0.1993,
+            "carried_minus_geom_p_pa": 339932.5,
+            "carried_minus_geom_rho_over_rho0": 0.13638,
+            "d_dp_bin": [
+              0.5,
+              1.0
+            ],
+            "mean_count_per_state": 120.7,
+            "p_carried_mean_pa": 5125.26,
+            "p_carried_median_pa": 5121.06,
+            "p_geom_mean_pa": -334807.2,
+            "rho_carried_mean_kg_m3": 999.0501
+          },
+          {
+            "S_fluid_mean": 0.8343,
+            "S_tot_mean": 0.8926,
+            "S_wall_mean": 0.0583,
+            "carried_minus_geom_p_pa": 272521.4,
+            "carried_minus_geom_rho_over_rho0": 0.10934,
+            "d_dp_bin": [
+              1.0,
+              1.5
+            ],
+            "mean_count_per_state": 75.0,
+            "p_carried_mean_pa": 4817.45,
+            "p_carried_median_pa": 4848.06,
+            "p_geom_mean_pa": -267703.9,
+            "rho_carried_mean_kg_m3": 998.927
+          },
+          {
+            "S_fluid_mean": 0.9122,
+            "S_tot_mean": 0.9235,
+            "S_wall_mean": 0.0113,
+            "carried_minus_geom_p_pa": 194939.6,
+            "carried_minus_geom_rho_over_rho0": 0.07821,
+            "d_dp_bin": [
+              1.5,
+              2.0
+            ],
+            "mean_count_per_state": 90.7,
+            "p_carried_mean_pa": 4231.47,
+            "p_carried_median_pa": 4242.75,
+            "p_geom_mean_pa": -190708.1,
+            "rho_carried_mean_kg_m3": 998.6926
+          },
+          {
+            "S_fluid_mean": 0.9619,
+            "S_tot_mean": 0.9624,
+            "S_wall_mean": 0.0005,
+            "carried_minus_geom_p_pa": 97581.6,
+            "carried_minus_geom_rho_over_rho0": 0.03915,
+            "d_dp_bin": [
+              2.0,
+              3.0
+            ],
+            "mean_count_per_state": 201.8,
+            "p_carried_mean_pa": 3787.03,
+            "p_carried_median_pa": 3811.39,
+            "p_geom_mean_pa": -93794.5,
+            "rho_carried_mean_kg_m3": 998.5148
+          },
+          {
+            "S_fluid_mean": 0.9819,
+            "S_tot_mean": 0.9819,
+            "S_wall_mean": 0.0,
+            "carried_minus_geom_p_pa": 48874.5,
+            "carried_minus_geom_rho_over_rho0": 0.01961,
+            "d_dp_bin": [
+              3.0,
+              4.0
+            ],
+            "mean_count_per_state": 197.8,
+            "p_carried_mean_pa": 3755.77,
+            "p_carried_median_pa": 3794.08,
+            "p_geom_mean_pa": -45118.8,
+            "rho_carried_mean_kg_m3": 998.5023
+          }
+        ],
+        "wing": [
+          {
+            "S_fluid_mean": 0.5378,
+            "S_tot_mean": 0.8623,
+            "S_wall_mean": 0.3245,
+            "carried_minus_geom_p_pa": 343468.4,
+            "carried_minus_geom_rho_over_rho0": 0.1378,
+            "d_dp_bin": [
+              0.0,
+              0.5
+            ],
+            "mean_count_per_state": 132.3,
+            "p_carried_mean_pa": 167.93,
+            "p_carried_median_pa": 80.71,
+            "p_geom_mean_pa": -343300.4,
+            "rho_carried_mean_kg_m3": 997.0672
+          },
+          {
+            "S_fluid_mean": 0.6759,
+            "S_tot_mean": 0.8529,
+            "S_wall_mean": 0.177,
+            "carried_minus_geom_p_pa": 366968.7,
+            "carried_minus_geom_rho_over_rho0": 0.14723,
+            "d_dp_bin": [
+              0.5,
+              1.0
+            ],
+            "mean_count_per_state": 316.5,
+            "p_carried_mean_pa": 199.67,
+            "p_carried_median_pa": 97.33,
+            "p_geom_mean_pa": -366769.1,
+            "rho_carried_mean_kg_m3": 997.0799
+          },
+          {
+            "S_fluid_mean": 0.8139,
+            "S_tot_mean": 0.8752,
+            "S_wall_mean": 0.0613,
+            "carried_minus_geom_p_pa": 311203.5,
+            "carried_minus_geom_rho_over_rho0": 0.12486,
+            "d_dp_bin": [
+              1.0,
+              1.5
+            ],
+            "mean_count_per_state": 237.0,
+            "p_carried_mean_pa": 173.22,
+            "p_carried_median_pa": 79.35,
+            "p_geom_mean_pa": -311030.3,
+            "rho_carried_mean_kg_m3": 997.0693
+          },
+          {
+            "S_fluid_mean": 0.9082,
+            "S_tot_mean": 0.9184,
+            "S_wall_mean": 0.0103,
+            "carried_minus_geom_p_pa": 203432.0,
+            "carried_minus_geom_rho_over_rho0": 0.08162,
+            "d_dp_bin": [
+              1.5,
+              2.0
+            ],
+            "mean_count_per_state": 247.8,
+            "p_carried_mean_pa": 143.93,
+            "p_carried_median_pa": 71.01,
+            "p_geom_mean_pa": -203288.1,
+            "rho_carried_mean_kg_m3": 997.0576
+          },
+          {
+            "S_fluid_mean": 0.9603,
+            "S_tot_mean": 0.9607,
+            "S_wall_mean": 0.0004,
+            "carried_minus_geom_p_pa": 97975.0,
+            "carried_minus_geom_rho_over_rho0": 0.03931,
+            "d_dp_bin": [
+              2.0,
+              3.0
+            ],
+            "mean_count_per_state": 639.8,
+            "p_carried_mean_pa": 127.06,
+            "p_carried_median_pa": 58.9,
+            "p_geom_mean_pa": -97847.9,
+            "rho_carried_mean_kg_m3": 997.0508
+          },
+          {
+            "S_fluid_mean": 0.9758,
+            "S_tot_mean": 0.9758,
+            "S_wall_mean": 0.0,
+            "carried_minus_geom_p_pa": 60413.0,
+            "carried_minus_geom_rho_over_rho0": 0.02424,
+            "d_dp_bin": [
+              3.0,
+              4.0
+            ],
+            "mean_count_per_state": 560.5,
+            "p_carried_mean_pa": 128.21,
+            "p_carried_median_pa": 60.67,
+            "p_geom_mean_pa": -60284.8,
+            "rho_carried_mean_kg_m3": 997.0513
+          }
+        ]
+      },
+      "options": {
+        "density_diffusion_delta": 0.1,
+        "density_rate_from_new_velocity": true,
+        "density_reset_interval_steps": 0,
+        "density_reset_relaxation": 0.0,
+        "density_reset_two_sided": false,
+        "shift_wall_tangent_exact_normal": true,
+        "tensile_pressure_floor_pa": -100000.0,
+        "wall_density_prescribed_velocity": false,
+        "wall_dissipation_normal_only": true,
+        "wall_map_corner_exact_normal": true,
+        "wall_map_inward_damping": false,
+        "wall_pressure_non_negative": false
+      },
+      "probe_reproduction_from_states": {
+        "max_abs_diff_pa": 0.0029,
+        "mean_clamped_csv_matched": 1.349751,
+        "mean_clamped_repro": 1.349751,
+        "mean_signed_csv_matched": 1.349723,
+        "mean_signed_repro": 1.349723,
+        "rms_diff_pa": 0.0005,
+        "states_checked": 15
+      },
+      "probe_sensitivity_151_states": {
+        "by_probe_plane_offset_dp": [
+          {
+            "clamped_over_flux": 1.3499,
+            "offset_dp": 0.0,
+            "signed_over_flux": 1.3499
+          },
+          {
+            "clamped_over_flux": 1.3242,
+            "offset_dp": 0.5,
+            "signed_over_flux": 1.3241
+          },
+          {
+            "clamped_over_flux": 1.2746,
+            "offset_dp": 1.0,
+            "signed_over_flux": 1.2745
+          },
+          {
+            "clamped_over_flux": 1.2008,
+            "offset_dp": 1.5,
+            "signed_over_flux": 1.2008
+          }
+        ],
+        "distance_bin_contributions_at_plate": [
+          {
+            "core_weight_share": 0.2044,
+            "d_dp_bin": [
+              0.0,
+              0.5
+            ],
+            "force_contrib_over_flux": 0.274
+          },
+          {
+            "core_weight_share": 0.5567,
+            "d_dp_bin": [
+              0.5,
+              1.0
+            ],
+            "force_contrib_over_flux": 0.7708
+          },
+          {
+            "core_weight_share": 0.167,
+            "d_dp_bin": [
+              1.0,
+              1.5
+            ],
+            "force_contrib_over_flux": 0.2242
+          },
+          {
+            "core_weight_share": 0.0611,
+            "d_dp_bin": [
+              1.5,
+              2.0
+            ],
+            "force_contrib_over_flux": 0.0696
+          },
+          {
+            "core_weight_share": 0.0109,
+            "d_dp_bin": [
+              2.0,
+              3.0
+            ],
+            "force_contrib_over_flux": 0.0114
+          },
+          {
+            "core_weight_share": 0.0,
+            "d_dp_bin": [
+              3.0,
+              4.0
+            ],
+            "force_contrib_over_flux": 0.0
+          }
+        ],
+        "exclude_d_lt_1dp_at_plate": {
+          "clamped_over_flux": 1.2745,
+          "signed_over_flux": 1.2741
+        },
+        "reset_step_jump_5900_to_5901": {
+          "F_core_jump": 0.0,
+          "F_tot_after": 1.3529,
+          "F_tot_before": 1.3528,
+          "F_tot_jump": 0.0001,
+          "F_wing_jump": 0.0,
+          "analytic_wing_jump_at_pfloor": -1.5352,
+          "step_after": 5901,
+          "step_before": 5900,
+          "t_after_s": 0.201163,
+          "t_before_s": 0.201129
+        },
+        "substitute_geometric_pressure_at_plate": {
+          "note": "Strongly negative because S_tot = 0.88 < 1 in the wall gap gives p_geom ~ -300 kPa.",
+          "signed_over_flux": -311.21
+        }
+      },
+      "radial_profile": [
+        {
+          "mean_over_p_stag": 1.3183,
+          "mean_pa": 5152.31,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 56.16,
+          "y_abs_range_m": [
+            0.0,
+            0.02
+          ]
+        },
+        {
+          "mean_over_p_stag": 1.2256,
+          "mean_pa": 4789.79,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 38.14,
+          "y_abs_range_m": [
+            0.02,
+            0.05
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.8984,
+          "mean_pa": 3511.03,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 39.16,
+          "y_abs_range_m": [
+            0.05,
+            0.1
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.3966,
+          "mean_pa": 1550.1,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 30.87,
+          "y_abs_range_m": [
+            0.1,
+            0.15
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.0675,
+          "mean_pa": 263.69,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 13.75,
+          "y_abs_range_m": [
+            0.15,
+            0.25
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.0024,
+          "mean_pa": 9.3,
+          "neg_fraction": 0.0638,
+          "temporal_std_pa": 2.84,
+          "y_abs_range_m": [
+            0.25,
+            0.4
+          ]
+        }
+      ],
+      "run_name": "jet_density_reset",
+      "sha256": {
+        "record.json": "af8d5fb63852e7453469d6e61f489d14161e5216e61db2646d0003b63e40d2cf",
+        "record_probes.csv": "3c82fb28921a70f3a9199b6aceee9c3ee6569310a254263b23dc114c8d5f2ef0"
+      },
+      "wall_map_force_balance": {
+        "F_dissipation_over_flux": 0.0091,
+        "F_pressure_core_over_flux": 0.7871,
+        "F_pressure_over_flux": 0.9813,
+        "F_total_over_flux": 0.9904,
+        "dissipation_share_pct": 0.92,
+        "inv_phi_G_core": 1.3764,
+        "inv_phi_G_wing": 1.4165,
+        "phi_G_core": 0.7265,
+        "phi_G_wing": 0.706,
+        "predicted_core_probe_F_p_over_phi_G": 1.0834
+      }
+    },
+    "jet_dissipation_along_the_normal": {
+      "first_layer_summary_core": {
+        "S_tot_mean": 0.8812,
+        "carried_minus_geom_rho_over_rho0": 0.12077,
+        "filled_0_5_to_1": 1.0667,
+        "filled_0_to_0_5": 0.5031,
+        "filled_0_to_1": 0.7849,
+        "p_mean_over_p_stag": 1.2589,
+        "p_mean_pa": 4920.2,
+        "p_median_pa": 4939.0
+      },
+      "force_over_momentum_flux": {
+        "clamping_bias": 0.2765,
+        "core_clamped": 1.052,
+        "core_neg_fraction": 0.0,
+        "core_signed": 1.052,
+        "core_std_t": 0.1071,
+        "dominant_freq_hz": 293.34,
+        "dominant_period_ms": 3.409,
+        "from_lost_momentum": 0.9995,
+        "negative_probe_fraction_all": 0.2912,
+        "probe_clamped_all": 1.5997,
+        "probe_signed_all": 1.3232,
+        "probe_signed_max_t": 2.3078,
+        "probe_signed_min_t": -0.8404,
+        "probe_signed_std_t": 0.8116,
+        "wing_clamped": 0.5477,
+        "wing_neg_fraction": 0.3882,
+        "wing_signed": 0.2712,
+        "wing_std_t": 0.7352
+      },
+      "guard_uses": 7046,
+      "layer_anatomy": {
+        "core": [
+          {
+            "S_fluid_mean": 0.5835,
+            "S_tot_mean": 0.8801,
+            "S_wall_mean": 0.2966,
+            "carried_minus_geom_p_pa": 303646.3,
+            "carried_minus_geom_rho_over_rho0": 0.12182,
+            "d_dp_bin": [
+              0.0,
+              0.5
+            ],
+            "mean_count_per_state": 51.5,
+            "p_carried_mean_pa": 4818.2,
+            "p_carried_median_pa": 4868.47,
+            "p_geom_mean_pa": -298828.1,
+            "rho_carried_mean_kg_m3": 998.9273
+          },
+          {
+            "S_fluid_mean": 0.6881,
+            "S_tot_mean": 0.8818,
+            "S_wall_mean": 0.1937,
+            "carried_minus_geom_p_pa": 299700.5,
+            "carried_minus_geom_rho_over_rho0": 0.12024,
+            "d_dp_bin": [
+              0.5,
+              1.0
+            ],
+            "mean_count_per_state": 103.5,
+            "p_carried_mean_pa": 5122.62,
+            "p_carried_median_pa": 5127.48,
+            "p_geom_mean_pa": -294577.9,
+            "rho_carried_mean_kg_m3": 999.049
+          },
+          {
+            "S_fluid_mean": 0.8494,
+            "S_tot_mean": 0.9085,
+            "S_wall_mean": 0.0591,
+            "carried_minus_geom_p_pa": 232907.3,
+            "carried_minus_geom_rho_over_rho0": 0.09344,
+            "d_dp_bin": [
+              1.0,
+              1.5
+            ],
+            "mean_count_per_state": 82.5,
+            "p_carried_mean_pa": 4730.64,
+            "p_carried_median_pa": 4741.29,
+            "p_geom_mean_pa": -228176.6,
+            "rho_carried_mean_kg_m3": 998.8923
+          },
+          {
+            "S_fluid_mean": 0.9292,
+            "S_tot_mean": 0.9398,
+            "S_wall_mean": 0.0106,
+            "carried_minus_geom_p_pa": 154164.1,
+            "carried_minus_geom_rho_over_rho0": 0.06185,
+            "d_dp_bin": [
+              1.5,
+              2.0
+            ],
+            "mean_count_per_state": 97.5,
+            "p_carried_mean_pa": 4189.07,
+            "p_carried_median_pa": 4224.09,
+            "p_geom_mean_pa": -149975.1,
+            "rho_carried_mean_kg_m3": 998.6756
+          },
+          {
+            "S_fluid_mean": 0.975,
+            "S_tot_mean": 0.9755,
+            "S_wall_mean": 0.0005,
+            "carried_minus_geom_p_pa": 64959.7,
+            "carried_minus_geom_rho_over_rho0": 0.02606,
+            "d_dp_bin": [
+              2.0,
+              3.0
+            ],
+            "mean_count_per_state": 200.0,
+            "p_carried_mean_pa": 3790.48,
+            "p_carried_median_pa": 3823.7,
+            "p_geom_mean_pa": -61169.2,
+            "rho_carried_mean_kg_m3": 998.5162
+          },
+          {
+            "S_fluid_mean": 0.9924,
+            "S_tot_mean": 0.9924,
+            "S_wall_mean": 0.0,
+            "carried_minus_geom_p_pa": 22722.5,
+            "carried_minus_geom_rho_over_rho0": 0.00912,
+            "d_dp_bin": [
+              3.0,
+              4.0
+            ],
+            "mean_count_per_state": 196.5,
+            "p_carried_mean_pa": 3769.25,
+            "p_carried_median_pa": 3795.9,
+            "p_geom_mean_pa": -18953.2,
+            "rho_carried_mean_kg_m3": 998.5077
+          }
+        ],
+        "wing": [
+          {
+            "S_fluid_mean": 0.5503,
+            "S_tot_mean": 0.8783,
+            "S_wall_mean": 0.328,
+            "carried_minus_geom_p_pa": 303651.6,
+            "carried_minus_geom_rho_over_rho0": 0.12183,
+            "d_dp_bin": [
+              0.0,
+              0.5
+            ],
+            "mean_count_per_state": 150.5,
+            "p_carried_mean_pa": 305.33,
+            "p_carried_median_pa": -36.3,
+            "p_geom_mean_pa": -303346.2,
+            "rho_carried_mean_kg_m3": 997.1221
+          },
+          {
+            "S_fluid_mean": 0.6949,
+            "S_tot_mean": 0.8712,
+            "S_wall_mean": 0.1763,
+            "carried_minus_geom_p_pa": 321487.6,
+            "carried_minus_geom_rho_over_rho0": 0.12898,
+            "d_dp_bin": [
+              0.5,
+              1.0
+            ],
+            "mean_count_per_state": 314.5,
+            "p_carried_mean_pa": 432.57,
+            "p_carried_median_pa": 498.13,
+            "p_geom_mean_pa": -321055.0,
+            "rho_carried_mean_kg_m3": 997.173
+          },
+          {
+            "S_fluid_mean": 0.831,
+            "S_tot_mean": 0.8943,
+            "S_wall_mean": 0.0633,
+            "carried_minus_geom_p_pa": 263727.1,
+            "carried_minus_geom_rho_over_rho0": 0.10581,
+            "d_dp_bin": [
+              1.0,
+              1.5
+            ],
+            "mean_count_per_state": 236.5,
+            "p_carried_mean_pa": 347.26,
+            "p_carried_median_pa": 106.25,
+            "p_geom_mean_pa": -263379.9,
+            "rho_carried_mean_kg_m3": 997.1389
+          },
+          {
+            "S_fluid_mean": 0.9269,
+            "S_tot_mean": 0.9372,
+            "S_wall_mean": 0.0103,
+            "carried_minus_geom_p_pa": 156854.7,
+            "carried_minus_geom_rho_over_rho0": 0.06293,
+            "d_dp_bin": [
+              1.5,
+              2.0
+            ],
+            "mean_count_per_state": 265.0,
+            "p_carried_mean_pa": 315.53,
+            "p_carried_median_pa": 159.72,
+            "p_geom_mean_pa": -156539.2,
+            "rho_carried_mean_kg_m3": 997.1262
+          },
+          {
+            "S_fluid_mean": 0.9749,
+            "S_tot_mean": 0.9753,
+            "S_wall_mean": 0.0005,
+            "carried_minus_geom_p_pa": 61804.0,
+            "carried_minus_geom_rho_over_rho0": 0.0248,
+            "d_dp_bin": [
+              2.0,
+              3.0
+            ],
+            "mean_count_per_state": 628.5,
+            "p_carried_mean_pa": 285.64,
+            "p_carried_median_pa": 181.82,
+            "p_geom_mean_pa": -61518.3,
+            "rho_carried_mean_kg_m3": 997.1143
+          },
+          {
+            "S_fluid_mean": 0.9874,
+            "S_tot_mean": 0.9874,
+            "S_wall_mean": 0.0,
+            "carried_minus_geom_p_pa": 31628.1,
+            "carried_minus_geom_rho_over_rho0": 0.01269,
+            "d_dp_bin": [
+              3.0,
+              4.0
+            ],
+            "mean_count_per_state": 588.0,
+            "p_carried_mean_pa": 288.28,
+            "p_carried_median_pa": 230.03,
+            "p_geom_mean_pa": -31339.8,
+            "rho_carried_mean_kg_m3": 997.1153
+          }
+        ]
+      },
+      "options": {
+        "density_diffusion_delta": 0.1,
+        "density_rate_from_new_velocity": true,
+        "density_reset_interval_steps": 100,
+        "density_reset_relaxation": 0.02,
+        "density_reset_two_sided": true,
+        "shift_wall_tangent_exact_normal": true,
+        "tensile_pressure_floor_pa": -100000.0,
+        "wall_density_prescribed_velocity": false,
+        "wall_dissipation_normal_only": false,
+        "wall_map_corner_exact_normal": true,
+        "wall_map_inward_damping": false,
+        "wall_pressure_non_negative": false
+      },
+      "probe_reproduction_from_states": {
+        "max_abs_diff_pa": 0.0029,
+        "mean_clamped_csv_matched": 1.530097,
+        "mean_clamped_repro": 1.530097,
+        "mean_signed_csv_matched": 1.181677,
+        "mean_signed_repro": 1.181677,
+        "rms_diff_pa": 0.0005,
+        "states_checked": 15
+      },
+      "radial_profile": [
+        {
+          "mean_over_p_stag": 1.2875,
+          "mean_pa": 5032.01,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 378.11,
+          "y_abs_range_m": [
+            0.0,
+            0.02
+          ]
+        },
+        {
+          "mean_over_p_stag": 1.1958,
+          "mean_pa": 4673.3,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 370.73,
+          "y_abs_range_m": [
+            0.02,
+            0.05
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.8716,
+          "mean_pa": 3406.23,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 551.38,
+          "y_abs_range_m": [
+            0.05,
+            0.1
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.3809,
+          "mean_pa": 1488.84,
+          "neg_fraction": 0.092,
+          "temporal_std_pa": 876.1,
+          "y_abs_range_m": [
+            0.1,
+            0.15
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.0679,
+          "mean_pa": 265.42,
+          "neg_fraction": 0.4106,
+          "temporal_std_pa": 1078.88,
+          "y_abs_range_m": [
+            0.15,
+            0.25
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.0085,
+          "mean_pa": 33.39,
+          "neg_fraction": 0.472,
+          "temporal_std_pa": 1139.8,
+          "y_abs_range_m": [
+            0.25,
+            0.4
+          ]
+        }
+      ],
+      "run_name": "jet_dissipation_along_the_normal",
+      "sha256": {
+        "record.json": "cca332e8985c1ef3f9d24e69844639be8502859e70d2ce86220ef71e8d2122c9",
+        "record_probes.csv": "53b6d9931dbb659e656667c755384631861588457a9d22963a9ac52572852dfa"
+      },
+      "wall_map_force_balance": {
+        "F_dissipation_over_flux": 0.0095,
+        "F_pressure_core_over_flux": 0.7941,
+        "F_pressure_over_flux": 0.997,
+        "F_total_over_flux": 1.0064,
+        "dissipation_share_pct": 0.94,
+        "inv_phi_G_core": 1.3253,
+        "inv_phi_G_wing": 1.3549,
+        "phi_G_core": 0.7545,
+        "phi_G_wing": 0.7381,
+        "predicted_core_probe_F_p_over_phi_G": 1.0524
+      }
+    },
+    "jet_fall_first_run": {
+      "first_layer_summary_core": {
+        "S_tot_mean": 0.8812,
+        "carried_minus_geom_rho_over_rho0": 0.12077,
+        "filled_0_5_to_1": 1.0667,
+        "filled_0_to_0_5": 0.5031,
+        "filled_0_to_1": 0.7849,
+        "p_mean_over_p_stag": 1.2589,
+        "p_mean_pa": 4920.2,
+        "p_median_pa": 4939.0
+      },
+      "force_over_momentum_flux": {
+        "clamping_bias": 0.2765,
+        "core_clamped": 1.052,
+        "core_neg_fraction": 0.0,
+        "core_signed": 1.052,
+        "core_std_t": 0.1071,
+        "dominant_freq_hz": 293.34,
+        "dominant_period_ms": 3.409,
+        "from_lost_momentum": 0.9995,
+        "negative_probe_fraction_all": 0.2912,
+        "probe_clamped_all": 1.5997,
+        "probe_signed_all": 1.3232,
+        "probe_signed_max_t": 2.3078,
+        "probe_signed_min_t": -0.8404,
+        "probe_signed_std_t": 0.8116,
+        "wing_clamped": 0.5477,
+        "wing_neg_fraction": 0.3882,
+        "wing_signed": 0.2712,
+        "wing_std_t": 0.7352
+      },
+      "guard_uses": 7046,
+      "layer_anatomy": {
+        "core": [
+          {
+            "S_fluid_mean": 0.5835,
+            "S_tot_mean": 0.8801,
+            "S_wall_mean": 0.2966,
+            "carried_minus_geom_p_pa": 303646.3,
+            "carried_minus_geom_rho_over_rho0": 0.12182,
+            "d_dp_bin": [
+              0.0,
+              0.5
+            ],
+            "mean_count_per_state": 51.5,
+            "p_carried_mean_pa": 4818.2,
+            "p_carried_median_pa": 4868.47,
+            "p_geom_mean_pa": -298828.1,
+            "rho_carried_mean_kg_m3": 998.9273
+          },
+          {
+            "S_fluid_mean": 0.6881,
+            "S_tot_mean": 0.8818,
+            "S_wall_mean": 0.1937,
+            "carried_minus_geom_p_pa": 299700.5,
+            "carried_minus_geom_rho_over_rho0": 0.12024,
+            "d_dp_bin": [
+              0.5,
+              1.0
+            ],
+            "mean_count_per_state": 103.5,
+            "p_carried_mean_pa": 5122.62,
+            "p_carried_median_pa": 5127.48,
+            "p_geom_mean_pa": -294577.9,
+            "rho_carried_mean_kg_m3": 999.049
+          },
+          {
+            "S_fluid_mean": 0.8494,
+            "S_tot_mean": 0.9085,
+            "S_wall_mean": 0.0591,
+            "carried_minus_geom_p_pa": 232907.3,
+            "carried_minus_geom_rho_over_rho0": 0.09344,
+            "d_dp_bin": [
+              1.0,
+              1.5
+            ],
+            "mean_count_per_state": 82.5,
+            "p_carried_mean_pa": 4730.64,
+            "p_carried_median_pa": 4741.29,
+            "p_geom_mean_pa": -228176.6,
+            "rho_carried_mean_kg_m3": 998.8923
+          },
+          {
+            "S_fluid_mean": 0.9292,
+            "S_tot_mean": 0.9398,
+            "S_wall_mean": 0.0106,
+            "carried_minus_geom_p_pa": 154164.1,
+            "carried_minus_geom_rho_over_rho0": 0.06185,
+            "d_dp_bin": [
+              1.5,
+              2.0
+            ],
+            "mean_count_per_state": 97.5,
+            "p_carried_mean_pa": 4189.07,
+            "p_carried_median_pa": 4224.09,
+            "p_geom_mean_pa": -149975.1,
+            "rho_carried_mean_kg_m3": 998.6756
+          },
+          {
+            "S_fluid_mean": 0.975,
+            "S_tot_mean": 0.9755,
+            "S_wall_mean": 0.0005,
+            "carried_minus_geom_p_pa": 64959.7,
+            "carried_minus_geom_rho_over_rho0": 0.02606,
+            "d_dp_bin": [
+              2.0,
+              3.0
+            ],
+            "mean_count_per_state": 200.0,
+            "p_carried_mean_pa": 3790.48,
+            "p_carried_median_pa": 3823.7,
+            "p_geom_mean_pa": -61169.2,
+            "rho_carried_mean_kg_m3": 998.5162
+          },
+          {
+            "S_fluid_mean": 0.9924,
+            "S_tot_mean": 0.9924,
+            "S_wall_mean": 0.0,
+            "carried_minus_geom_p_pa": 22722.5,
+            "carried_minus_geom_rho_over_rho0": 0.00912,
+            "d_dp_bin": [
+              3.0,
+              4.0
+            ],
+            "mean_count_per_state": 196.5,
+            "p_carried_mean_pa": 3769.25,
+            "p_carried_median_pa": 3795.9,
+            "p_geom_mean_pa": -18953.2,
+            "rho_carried_mean_kg_m3": 998.5077
+          }
+        ],
+        "wing": [
+          {
+            "S_fluid_mean": 0.5503,
+            "S_tot_mean": 0.8783,
+            "S_wall_mean": 0.328,
+            "carried_minus_geom_p_pa": 303651.6,
+            "carried_minus_geom_rho_over_rho0": 0.12183,
+            "d_dp_bin": [
+              0.0,
+              0.5
+            ],
+            "mean_count_per_state": 150.5,
+            "p_carried_mean_pa": 305.33,
+            "p_carried_median_pa": -36.3,
+            "p_geom_mean_pa": -303346.2,
+            "rho_carried_mean_kg_m3": 997.1221
+          },
+          {
+            "S_fluid_mean": 0.6949,
+            "S_tot_mean": 0.8712,
+            "S_wall_mean": 0.1763,
+            "carried_minus_geom_p_pa": 321487.6,
+            "carried_minus_geom_rho_over_rho0": 0.12898,
+            "d_dp_bin": [
+              0.5,
+              1.0
+            ],
+            "mean_count_per_state": 314.5,
+            "p_carried_mean_pa": 432.57,
+            "p_carried_median_pa": 498.13,
+            "p_geom_mean_pa": -321055.0,
+            "rho_carried_mean_kg_m3": 997.173
+          },
+          {
+            "S_fluid_mean": 0.831,
+            "S_tot_mean": 0.8943,
+            "S_wall_mean": 0.0633,
+            "carried_minus_geom_p_pa": 263727.1,
+            "carried_minus_geom_rho_over_rho0": 0.10581,
+            "d_dp_bin": [
+              1.0,
+              1.5
+            ],
+            "mean_count_per_state": 236.5,
+            "p_carried_mean_pa": 347.26,
+            "p_carried_median_pa": 106.25,
+            "p_geom_mean_pa": -263379.9,
+            "rho_carried_mean_kg_m3": 997.1389
+          },
+          {
+            "S_fluid_mean": 0.9269,
+            "S_tot_mean": 0.9372,
+            "S_wall_mean": 0.0103,
+            "carried_minus_geom_p_pa": 156854.7,
+            "carried_minus_geom_rho_over_rho0": 0.06293,
+            "d_dp_bin": [
+              1.5,
+              2.0
+            ],
+            "mean_count_per_state": 265.0,
+            "p_carried_mean_pa": 315.53,
+            "p_carried_median_pa": 159.72,
+            "p_geom_mean_pa": -156539.2,
+            "rho_carried_mean_kg_m3": 997.1262
+          },
+          {
+            "S_fluid_mean": 0.9749,
+            "S_tot_mean": 0.9753,
+            "S_wall_mean": 0.0005,
+            "carried_minus_geom_p_pa": 61804.0,
+            "carried_minus_geom_rho_over_rho0": 0.0248,
+            "d_dp_bin": [
+              2.0,
+              3.0
+            ],
+            "mean_count_per_state": 628.5,
+            "p_carried_mean_pa": 285.64,
+            "p_carried_median_pa": 181.82,
+            "p_geom_mean_pa": -61518.3,
+            "rho_carried_mean_kg_m3": 997.1143
+          },
+          {
+            "S_fluid_mean": 0.9874,
+            "S_tot_mean": 0.9874,
+            "S_wall_mean": 0.0,
+            "carried_minus_geom_p_pa": 31628.1,
+            "carried_minus_geom_rho_over_rho0": 0.01269,
+            "d_dp_bin": [
+              3.0,
+              4.0
+            ],
+            "mean_count_per_state": 588.0,
+            "p_carried_mean_pa": 288.28,
+            "p_carried_median_pa": 230.03,
+            "p_geom_mean_pa": -31339.8,
+            "rho_carried_mean_kg_m3": 997.1153
+          }
+        ]
+      },
+      "options": {
+        "density_diffusion_delta": 0.1,
+        "density_rate_from_new_velocity": true,
+        "density_reset_interval_steps": 100,
+        "density_reset_relaxation": 0.02,
+        "density_reset_two_sided": true,
+        "shift_wall_tangent_exact_normal": true,
+        "tensile_pressure_floor_pa": -100000.0,
+        "wall_density_prescribed_velocity": false,
+        "wall_dissipation_normal_only": true,
+        "wall_map_corner_exact_normal": true,
+        "wall_map_inward_damping": false,
+        "wall_pressure_non_negative": false
+      },
+      "probe_reproduction_from_states": {
+        "max_abs_diff_pa": 0.0029,
+        "mean_clamped_csv_matched": 1.530097,
+        "mean_clamped_repro": 1.530097,
+        "mean_signed_csv_matched": 1.181677,
+        "mean_signed_repro": 1.181677,
+        "rms_diff_pa": 0.0005,
+        "states_checked": 15
+      },
+      "radial_profile": [
+        {
+          "mean_over_p_stag": 1.2875,
+          "mean_pa": 5032.01,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 378.11,
+          "y_abs_range_m": [
+            0.0,
+            0.02
+          ]
+        },
+        {
+          "mean_over_p_stag": 1.1958,
+          "mean_pa": 4673.3,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 370.73,
+          "y_abs_range_m": [
+            0.02,
+            0.05
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.8716,
+          "mean_pa": 3406.23,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 551.38,
+          "y_abs_range_m": [
+            0.05,
+            0.1
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.3809,
+          "mean_pa": 1488.84,
+          "neg_fraction": 0.092,
+          "temporal_std_pa": 876.1,
+          "y_abs_range_m": [
+            0.1,
+            0.15
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.0679,
+          "mean_pa": 265.42,
+          "neg_fraction": 0.4106,
+          "temporal_std_pa": 1078.88,
+          "y_abs_range_m": [
+            0.15,
+            0.25
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.0085,
+          "mean_pa": 33.39,
+          "neg_fraction": 0.472,
+          "temporal_std_pa": 1139.8,
+          "y_abs_range_m": [
+            0.25,
+            0.4
+          ]
+        }
+      ],
+      "run_name": "jet_fall_first_run",
+      "sha256": {
+        "record.json": "8ae98309d25132a77e176720df1eb339801b5da1ee9fa2d2faa2d9ec8c77c319",
+        "record_probes.csv": "53b6d9931dbb659e656667c755384631861588457a9d22963a9ac52572852dfa"
+      },
+      "wall_map_force_balance": {
+        "F_dissipation_over_flux": 0.0095,
+        "F_pressure_core_over_flux": 0.7941,
+        "F_pressure_over_flux": 0.997,
+        "F_total_over_flux": 1.0064,
+        "dissipation_share_pct": 0.94,
+        "inv_phi_G_core": 1.3253,
+        "inv_phi_G_wing": 1.3549,
+        "phi_G_core": 0.7545,
+        "phi_G_wing": 0.7381,
+        "predicted_core_probe_F_p_over_phi_G": 1.0524
+      }
+    },
+    "jet_inward_damping": {
+      "first_layer_summary_core": {
+        "S_tot_mean": 0.8242,
+        "carried_minus_geom_rho_over_rho0": 0.17745,
+        "filled_0_5_to_1": 0.8545,
+        "filled_0_to_0_5": 0.1907,
+        "filled_0_to_1": 0.5226,
+        "p_mean_over_p_stag": 0.9884,
+        "p_mean_pa": 3862.8,
+        "p_median_pa": 3902.3
+      },
+      "force_over_momentum_flux": {
+        "clamping_bias": 0.0182,
+        "core_clamped": 0.8168,
+        "core_neg_fraction": 0.0,
+        "core_signed": 0.8168,
+        "core_std_t": 0.041,
+        "dominant_freq_hz": 293.34,
+        "dominant_period_ms": 3.409,
+        "from_lost_momentum": 1.0019,
+        "negative_probe_fraction_all": 0.3236,
+        "probe_clamped_all": 1.0012,
+        "probe_signed_all": 0.983,
+        "probe_signed_max_t": 1.1032,
+        "probe_signed_min_t": 0.7535,
+        "probe_signed_std_t": 0.1027,
+        "wing_clamped": 0.1844,
+        "wing_neg_fraction": 0.4315,
+        "wing_signed": 0.1662,
+        "wing_std_t": 0.0842
+      },
+      "guard_uses": 0,
+      "layer_anatomy": {
+        "core": [
+          {
+            "S_fluid_mean": 0.5055,
+            "S_tot_mean": 0.8014,
+            "S_wall_mean": 0.2959,
+            "carried_minus_geom_p_pa": 499080.4,
+            "carried_minus_geom_rho_over_rho0": 0.20023,
+            "d_dp_bin": [
+              0.0,
+              0.5
+            ],
+            "mean_count_per_state": 19.0,
+            "p_carried_mean_pa": 3978.71,
+            "p_carried_median_pa": 3883.96,
+            "p_geom_mean_pa": -495101.7,
+            "rho_carried_mean_kg_m3": 998.5915
+          },
+          {
+            "S_fluid_mean": 0.6592,
+            "S_tot_mean": 0.8292,
+            "S_wall_mean": 0.17,
+            "carried_minus_geom_p_pa": 429788.6,
+            "carried_minus_geom_rho_over_rho0": 0.17243,
+            "d_dp_bin": [
+              0.5,
+              1.0
+            ],
+            "mean_count_per_state": 86.3,
+            "p_carried_mean_pa": 3991.25,
+            "p_carried_median_pa": 3952.6,
+            "p_geom_mean_pa": -425797.4,
+            "rho_carried_mean_kg_m3": 998.5965
+          },
+          {
+            "S_fluid_mean": 0.8513,
+            "S_tot_mean": 0.9074,
+            "S_wall_mean": 0.0561,
+            "carried_minus_geom_p_pa": 234481.0,
+            "carried_minus_geom_rho_over_rho0": 0.09407,
+            "d_dp_bin": [
+              1.0,
+              1.5
+            ],
+            "mean_count_per_state": 106.5,
+            "p_carried_mean_pa": 3790.71,
+            "p_carried_median_pa": 3753.54,
+            "p_geom_mean_pa": -230690.3,
+            "rho_carried_mean_kg_m3": 998.5163
+          },
+          {
+            "S_fluid_mean": 0.9583,
+            "S_tot_mean": 0.9699,
+            "S_wall_mean": 0.0116,
+            "carried_minus_geom_p_pa": 78696.7,
+            "carried_minus_geom_rho_over_rho0": 0.03157,
+            "d_dp_bin": [
+              1.5,
+              2.0
+            ],
+            "mean_count_per_state": 101.8,
+            "p_carried_mean_pa": 3689.63,
+            "p_carried_median_pa": 3674.16,
+            "p_geom_mean_pa": -75007.1,
+            "rho_carried_mean_kg_m3": 998.4759
+          },
+          {
+            "S_fluid_mean": 0.9988,
+            "S_tot_mean": 0.9992,
+            "S_wall_mean": 0.0004,
+            "carried_minus_geom_p_pa": 5744.1,
+            "carried_minus_geom_rho_over_rho0": 0.0023,
+            "d_dp_bin": [
+              2.0,
+              3.0
+            ],
+            "mean_count_per_state": 199.3,
+            "p_carried_mean_pa": 3759.6,
+            "p_carried_median_pa": 3752.77,
+            "p_geom_mean_pa": -1984.5,
+            "rho_carried_mean_kg_m3": 998.5038
+          },
+          {
+            "S_fluid_mean": 0.9978,
+            "S_tot_mean": 0.9978,
+            "S_wall_mean": 0.0,
+            "carried_minus_geom_p_pa": 9282.3,
+            "carried_minus_geom_rho_over_rho0": 0.00372,
+            "d_dp_bin": [
+              3.0,
+              4.0
+            ],
+            "mean_count_per_state": 198.8,
+            "p_carried_mean_pa": 3765.55,
+            "p_carried_median_pa": 3745.21,
+            "p_geom_mean_pa": -5516.8,
+            "rho_carried_mean_kg_m3": 998.5062
+          }
+        ],
+        "wing": [
+          {
+            "S_fluid_mean": 0.5103,
+            "S_tot_mean": 0.801,
+            "S_wall_mean": 0.2907,
+            "carried_minus_geom_p_pa": 495983.8,
+            "carried_minus_geom_rho_over_rho0": 0.19899,
+            "d_dp_bin": [
+              0.0,
+              0.5
+            ],
+            "mean_count_per_state": 45.7,
+            "p_carried_mean_pa": 77.63,
+            "p_carried_median_pa": 24.36,
+            "p_geom_mean_pa": -495906.2,
+            "rho_carried_mean_kg_m3": 997.0311
+          },
+          {
+            "S_fluid_mean": 0.6485,
+            "S_tot_mean": 0.8163,
+            "S_wall_mean": 0.1678,
+            "carried_minus_geom_p_pa": 458019.4,
+            "carried_minus_geom_rho_over_rho0": 0.18376,
+            "d_dp_bin": [
+              0.5,
+              1.0
+            ],
+            "mean_count_per_state": 208.3,
+            "p_carried_mean_pa": 81.55,
+            "p_carried_median_pa": 30.19,
+            "p_geom_mean_pa": -457937.8,
+            "rho_carried_mean_kg_m3": 997.0326
+          },
+          {
+            "S_fluid_mean": 0.826,
+            "S_tot_mean": 0.882,
+            "S_wall_mean": 0.056,
+            "carried_minus_geom_p_pa": 294166.8,
+            "carried_minus_geom_rho_over_rho0": 0.11802,
+            "d_dp_bin": [
+              1.0,
+              1.5
+            ],
+            "mean_count_per_state": 316.0,
+            "p_carried_mean_pa": 131.72,
+            "p_carried_median_pa": 77.42,
+            "p_geom_mean_pa": -294035.0,
+            "rho_carried_mean_kg_m3": 997.0527
+          },
+          {
+            "S_fluid_mean": 0.9491,
+            "S_tot_mean": 0.9603,
+            "S_wall_mean": 0.0112,
+            "carried_minus_geom_p_pa": 99090.6,
+            "carried_minus_geom_rho_over_rho0": 0.03976,
+            "d_dp_bin": [
+              1.5,
+              2.0
+            ],
+            "mean_count_per_state": 345.8,
+            "p_carried_mean_pa": 125.84,
+            "p_carried_median_pa": 79.54,
+            "p_geom_mean_pa": -98964.8,
+            "rho_carried_mean_kg_m3": 997.0503
+          },
+          {
+            "S_fluid_mean": 0.9924,
+            "S_tot_mean": 0.9928,
+            "S_wall_mean": 0.0005,
+            "carried_minus_geom_p_pa": 17965.0,
+            "carried_minus_geom_rho_over_rho0": 0.00721,
+            "d_dp_bin": [
+              2.0,
+              3.0
+            ],
+            "mean_count_per_state": 553.2,
+            "p_carried_mean_pa": 140.61,
+            "p_carried_median_pa": 90.16,
+            "p_geom_mean_pa": -17824.4,
+            "rho_carried_mean_kg_m3": 997.0562
+          },
+          {
+            "S_fluid_mean": 0.9884,
+            "S_tot_mean": 0.9884,
+            "S_wall_mean": 0.0,
+            "carried_minus_geom_p_pa": 29084.8,
+            "carried_minus_geom_rho_over_rho0": 0.01167,
+            "d_dp_bin": [
+              3.0,
+              4.0
+            ],
+            "mean_count_per_state": 613.8,
+            "p_carried_mean_pa": 132.88,
+            "p_carried_median_pa": 82.19,
+            "p_geom_mean_pa": -28951.9,
+            "rho_carried_mean_kg_m3": 997.0532
+          }
+        ]
+      },
+      "options": {
+        "density_diffusion_delta": 0.1,
+        "density_rate_from_new_velocity": true,
+        "density_reset_interval_steps": 100,
+        "density_reset_relaxation": 0.02,
+        "density_reset_two_sided": true,
+        "shift_wall_tangent_exact_normal": true,
+        "tensile_pressure_floor_pa": -100000.0,
+        "wall_density_prescribed_velocity": false,
+        "wall_dissipation_normal_only": true,
+        "wall_map_corner_exact_normal": true,
+        "wall_map_inward_damping": true,
+        "wall_pressure_non_negative": false
+      },
+      "probe_reproduction_from_states": {
+        "max_abs_diff_pa": 0.003,
+        "mean_clamped_csv_matched": 1.005132,
+        "mean_clamped_repro": 1.005132,
+        "mean_signed_csv_matched": 0.987495,
+        "mean_signed_repro": 0.987495,
+        "rms_diff_pa": 0.0004,
+        "states_checked": 15
+      },
+      "probe_sensitivity_151_states": {
+        "by_probe_plane_offset_dp": [
+          {
+            "clamped_over_flux": 1.0002,
+            "offset_dp": 0.0,
+            "signed_over_flux": 0.9819
+          },
+          {
+            "clamped_over_flux": 0.9978,
+            "offset_dp": 0.5,
+            "signed_over_flux": 0.9815
+          },
+          {
+            "clamped_over_flux": 0.995,
+            "offset_dp": 1.0,
+            "signed_over_flux": 0.9808
+          },
+          {
+            "clamped_over_flux": 0.9931,
+            "offset_dp": 1.5,
+            "signed_over_flux": 0.9809
+          }
+        ],
+        "distance_bin_contributions_at_plate": [
+          {
+            "core_weight_share": 0.1303,
+            "d_dp_bin": [
+              0.0,
+              0.5
+            ],
+            "force_contrib_over_flux": 0.1261
+          },
+          {
+            "core_weight_share": 0.4714,
+            "d_dp_bin": [
+              0.5,
+              1.0
+            ],
+            "force_contrib_over_flux": 0.4622
+          },
+          {
+            "core_weight_share": 0.2916,
+            "d_dp_bin": [
+              1.0,
+              1.5
+            ],
+            "force_contrib_over_flux": 0.2899
+          },
+          {
+            "core_weight_share": 0.0938,
+            "d_dp_bin": [
+              1.5,
+              2.0
+            ],
+            "force_contrib_over_flux": 0.091
+          },
+          {
+            "core_weight_share": 0.0129,
+            "d_dp_bin": [
+              2.0,
+              3.0
+            ],
+            "force_contrib_over_flux": 0.0127
+          },
+          {
+            "core_weight_share": 0.0,
+            "d_dp_bin": [
+              3.0,
+              4.0
+            ],
+            "force_contrib_over_flux": 0.0
+          }
+        ],
+        "exclude_d_lt_1dp_at_plate": {
+          "clamped_over_flux": 0.9938,
+          "signed_over_flux": 0.9801
+        },
+        "reset_step_jump_5900_to_5901": {
+          "F_core_jump": -0.176,
+          "F_tot_after": 0.8435,
+          "F_tot_before": 1.0253,
+          "F_tot_jump": -0.1818,
+          "F_wing_jump": -0.0058,
+          "analytic_wing_jump_at_pfloor": -1.5352,
+          "step_after": 5901,
+          "step_before": 5900,
+          "t_after_s": 0.201163,
+          "t_before_s": 0.201129
+        },
+        "substitute_geometric_pressure_at_plate": {
+          "note": "Strongly negative because S_tot = 0.88 < 1 in the wall gap gives p_geom ~ -300 kPa.",
+          "signed_over_flux": -347.57
+        }
+      },
+      "radial_profile": [
+        {
+          "mean_over_p_stag": 1.0214,
+          "mean_pa": 3992.01,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 298.56,
+          "y_abs_range_m": [
+            0.0,
+            0.02
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.9388,
+          "mean_pa": 3669.22,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 228.57,
+          "y_abs_range_m": [
+            0.02,
+            0.05
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.6616,
+          "mean_pa": 2585.82,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 201.44,
+          "y_abs_range_m": [
+            0.05,
+            0.1
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.2654,
+          "mean_pa": 1037.26,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 247.5,
+          "y_abs_range_m": [
+            0.1,
+            0.15
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.0363,
+          "mean_pa": 142.03,
+          "neg_fraction": 0.2641,
+          "temporal_std_pa": 155.25,
+          "y_abs_range_m": [
+            0.15,
+            0.25
+          ]
+        },
+        {
+          "mean_over_p_stag": -0.0019,
+          "mean_pa": -7.4,
+          "neg_fraction": 0.687,
+          "temporal_std_pa": 68.15,
+          "y_abs_range_m": [
+            0.25,
+            0.4
+          ]
+        }
+      ],
+      "run_name": "jet_inward_damping",
+      "sha256": {
+        "record.json": "b2f65a70c3ce0e7cff57bd55fda063d7a69e5a12fbbe2109856680c725b54fc4",
+        "record_probes.csv": "9317198dcdb21a3f7cf09d193a7610de1e6101924740dd0f9e0c1ba3fd6d13bd"
+      },
+      "wall_map_force_balance": {
+        "F_dissipation_over_flux": 0.4128,
+        "F_pressure_core_over_flux": 0.4617,
+        "F_pressure_over_flux": 0.546,
+        "F_total_over_flux": 0.9588,
+        "dissipation_share_pct": 43.05,
+        "inv_phi_G_core": 1.7762,
+        "inv_phi_G_wing": 2.0521,
+        "phi_G_core": 0.563,
+        "phi_G_wing": 0.4873,
+        "predicted_core_probe_F_p_over_phi_G": 0.8201
+      }
+    },
+    "jet_locked": {
+      "first_layer_summary_core": {
+        "S_tot_mean": 0.8809,
+        "carried_minus_geom_rho_over_rho0": 0.12113,
+        "filled_0_5_to_1": 1.0667,
+        "filled_0_to_0_5": 0.5031,
+        "filled_0_to_1": 0.7849,
+        "p_mean_over_p_stag": 1.2589,
+        "p_mean_pa": 4920.2,
+        "p_median_pa": 4939.0
+      },
+      "force_over_momentum_flux": {
+        "clamping_bias": 0.2765,
+        "core_clamped": 1.052,
+        "core_neg_fraction": 0.0,
+        "core_signed": 1.052,
+        "core_std_t": 0.1071,
+        "dominant_freq_hz": 293.34,
+        "dominant_period_ms": 3.409,
+        "from_lost_momentum": 0.9995,
+        "negative_probe_fraction_all": 0.2912,
+        "probe_clamped_all": 1.5997,
+        "probe_signed_all": 1.3232,
+        "probe_signed_max_t": 2.3078,
+        "probe_signed_min_t": -0.8404,
+        "probe_signed_std_t": 0.8116,
+        "wing_clamped": 0.5477,
+        "wing_neg_fraction": 0.3882,
+        "wing_signed": 0.2712,
+        "wing_std_t": 0.7352
+      },
+      "guard_uses": 7046,
+      "layer_anatomy": {
+        "core": [
+          {
+            "S_fluid_mean": 0.5849,
+            "S_tot_mean": 0.8799,
+            "S_wall_mean": 0.295,
+            "carried_minus_geom_p_pa": 304189.3,
+            "carried_minus_geom_rho_over_rho0": 0.12204,
+            "d_dp_bin": [
+              0.0,
+              0.5
+            ],
+            "mean_count_per_state": 48.8,
+            "p_carried_mean_pa": 4931.06,
+            "p_carried_median_pa": 4906.6,
+            "p_geom_mean_pa": -299258.3,
+            "rho_carried_mean_kg_m3": 998.9724
+          },
+          {
+            "S_fluid_mean": 0.6881,
+            "S_tot_mean": 0.8814,
+            "S_wall_mean": 0.1933,
+            "carried_minus_geom_p_pa": 300890.1,
+            "carried_minus_geom_rho_over_rho0": 0.12072,
+            "d_dp_bin": [
+              0.5,
+              1.0
+            ],
+            "mean_count_per_state": 108.8,
+            "p_carried_mean_pa": 5220.98,
+            "p_carried_median_pa": 5201.0,
+            "p_geom_mean_pa": -295669.1,
+            "rho_carried_mean_kg_m3": 999.0884
+          },
+          {
+            "S_fluid_mean": 0.851,
+            "S_tot_mean": 0.9085,
+            "S_wall_mean": 0.0576,
+            "carried_minus_geom_p_pa": 232836.2,
+            "carried_minus_geom_rho_over_rho0": 0.09341,
+            "d_dp_bin": [
+              1.0,
+              1.5
+            ],
+            "mean_count_per_state": 79.0,
+            "p_carried_mean_pa": 4824.79,
+            "p_carried_median_pa": 4781.63,
+            "p_geom_mean_pa": -228011.4,
+            "rho_carried_mean_kg_m3": 998.9299
+          },
+          {
+            "S_fluid_mean": 0.9269,
+            "S_tot_mean": 0.9382,
+            "S_wall_mean": 0.0113,
+            "carried_minus_geom_p_pa": 158285.7,
+            "carried_minus_geom_rho_over_rho0": 0.0635,
+            "d_dp_bin": [
+              1.5,
+              2.0
+            ],
+            "mean_count_per_state": 91.7,
+            "p_carried_mean_pa": 4308.5,
+            "p_carried_median_pa": 4289.59,
+            "p_geom_mean_pa": -153977.2,
+            "rho_carried_mean_kg_m3": 998.7234
+          },
+          {
+            "S_fluid_mean": 0.9747,
+            "S_tot_mean": 0.9751,
+            "S_wall_mean": 0.0005,
+            "carried_minus_geom_p_pa": 65816.0,
+            "carried_minus_geom_rho_over_rho0": 0.02641,
+            "d_dp_bin": [
+              2.0,
+              3.0
+            ],
+            "mean_count_per_state": 205.0,
+            "p_carried_mean_pa": 3872.63,
+            "p_carried_median_pa": 3844.03,
+            "p_geom_mean_pa": -61943.4,
+            "rho_carried_mean_kg_m3": 998.5491
+          },
+          {
+            "S_fluid_mean": 0.9923,
+            "S_tot_mean": 0.9923,
+            "S_wall_mean": 0.0,
+            "carried_minus_geom_p_pa": 23065.4,
+            "carried_minus_geom_rho_over_rho0": 0.00925,
+            "d_dp_bin": [
+              3.0,
+              4.0
+            ],
+            "mean_count_per_state": 196.5,
+            "p_carried_mean_pa": 3850.69,
+            "p_carried_median_pa": 3826.42,
+            "p_geom_mean_pa": -19214.8,
+            "rho_carried_mean_kg_m3": 998.5403
+          }
+        ],
+        "wing": [
+          {
+            "S_fluid_mean": 0.549,
+            "S_tot_mean": 0.8783,
+            "S_wall_mean": 0.3293,
+            "carried_minus_geom_p_pa": 303661.5,
+            "carried_minus_geom_rho_over_rho0": 0.12183,
+            "d_dp_bin": [
+              0.0,
+              0.5
+            ],
+            "mean_count_per_state": 152.0,
+            "p_carried_mean_pa": 284.98,
+            "p_carried_median_pa": 227.91,
+            "p_geom_mean_pa": -303376.5,
+            "rho_carried_mean_kg_m3": 997.114
+          },
+          {
+            "S_fluid_mean": 0.6975,
+            "S_tot_mean": 0.8714,
+            "S_wall_mean": 0.1739,
+            "carried_minus_geom_p_pa": 320888.4,
+            "carried_minus_geom_rho_over_rho0": 0.12874,
+            "d_dp_bin": [
+              0.5,
+              1.0
+            ],
+            "mean_count_per_state": 317.8,
+            "p_carried_mean_pa": 300.12,
+            "p_carried_median_pa": 369.11,
+            "p_geom_mean_pa": -320588.3,
+            "rho_carried_mean_kg_m3": 997.12
+          },
+          {
+            "S_fluid_mean": 0.8321,
+            "S_tot_mean": 0.8943,
+            "S_wall_mean": 0.0622,
+            "carried_minus_geom_p_pa": 263737.2,
+            "carried_minus_geom_rho_over_rho0": 0.10581,
+            "d_dp_bin": [
+              1.0,
+              1.5
+            ],
+            "mean_count_per_state": 236.3,
+            "p_carried_mean_pa": 282.93,
+            "p_carried_median_pa": 348.08,
+            "p_geom_mean_pa": -263454.3,
+            "rho_carried_mean_kg_m3": 997.1132
+          },
+          {
+            "S_fluid_mean": 0.9267,
+            "S_tot_mean": 0.9369,
+            "S_wall_mean": 0.0102,
+            "carried_minus_geom_p_pa": 157443.4,
+            "carried_minus_geom_rho_over_rho0": 0.06317,
+            "d_dp_bin": [
+              1.5,
+              2.0
+            ],
+            "mean_count_per_state": 260.2,
+            "p_carried_mean_pa": 217.92,
+            "p_carried_median_pa": 152.63,
+            "p_geom_mean_pa": -157225.5,
+            "rho_carried_mean_kg_m3": 997.0872
+          },
+          {
+            "S_fluid_mean": 0.9744,
+            "S_tot_mean": 0.9749,
+            "S_wall_mean": 0.0005,
+            "carried_minus_geom_p_pa": 62813.0,
+            "carried_minus_geom_rho_over_rho0": 0.0252,
+            "d_dp_bin": [
+              2.0,
+              3.0
+            ],
+            "mean_count_per_state": 631.3,
+            "p_carried_mean_pa": 197.24,
+            "p_carried_median_pa": 155.51,
+            "p_geom_mean_pa": -62615.7,
+            "rho_carried_mean_kg_m3": 997.0789
+          },
+          {
+            "S_fluid_mean": 0.987,
+            "S_tot_mean": 0.987,
+            "S_wall_mean": 0.0,
+            "carried_minus_geom_p_pa": 32634.9,
+            "carried_minus_geom_rho_over_rho0": 0.01309,
+            "d_dp_bin": [
+              3.0,
+              4.0
+            ],
+            "mean_count_per_state": 581.7,
+            "p_carried_mean_pa": 168.03,
+            "p_carried_median_pa": 147.69,
+            "p_geom_mean_pa": -32466.8,
+            "rho_carried_mean_kg_m3": 997.0672
+          }
+        ]
+      },
+      "options": {
+        "density_diffusion_delta": 0.1,
+        "density_rate_from_new_velocity": true,
+        "density_reset_interval_steps": 100,
+        "density_reset_relaxation": 0.02,
+        "density_reset_two_sided": true,
+        "shift_wall_tangent_exact_normal": true,
+        "tensile_pressure_floor_pa": -100000.0,
+        "wall_density_prescribed_velocity": false,
+        "wall_dissipation_normal_only": true,
+        "wall_map_corner_exact_normal": true,
+        "wall_map_inward_damping": false,
+        "wall_pressure_non_negative": false
+      },
+      "probe_reproduction_from_states": {
+        "max_abs_diff_pa": 0.0029,
+        "mean_clamped_csv_matched": 1.530097,
+        "mean_clamped_repro": 1.530097,
+        "mean_signed_csv_matched": 1.181677,
+        "mean_signed_repro": 1.181677,
+        "rms_diff_pa": 0.0005,
+        "states_checked": 15
+      },
+      "probe_sensitivity_151_states": {
+        "by_probe_plane_offset_dp": [
+          {
+            "clamped_over_flux": 1.5946,
+            "offset_dp": 0.0,
+            "signed_over_flux": 1.3122
+          },
+          {
+            "clamped_over_flux": 1.563,
+            "offset_dp": 0.5,
+            "signed_over_flux": 1.2874
+          },
+          {
+            "clamped_over_flux": 1.5039,
+            "offset_dp": 1.0,
+            "signed_over_flux": 1.2399
+          },
+          {
+            "clamped_over_flux": 1.4177,
+            "offset_dp": 1.5,
+            "signed_over_flux": 1.1698
+          }
+        ],
+        "distance_bin_contributions_at_plate": [
+          {
+            "core_weight_share": 0.281,
+            "d_dp_bin": [
+              0.0,
+              0.5
+            ],
+            "force_contrib_over_flux": 0.3613
+          },
+          {
+            "core_weight_share": 0.4815,
+            "d_dp_bin": [
+              0.5,
+              1.0
+            ],
+            "force_contrib_over_flux": 0.6566
+          },
+          {
+            "core_weight_share": 0.1664,
+            "d_dp_bin": [
+              1.0,
+              1.5
+            ],
+            "force_contrib_over_flux": 0.2161
+          },
+          {
+            "core_weight_share": 0.0606,
+            "d_dp_bin": [
+              1.5,
+              2.0
+            ],
+            "force_contrib_over_flux": 0.0674
+          },
+          {
+            "core_weight_share": 0.0105,
+            "d_dp_bin": [
+              2.0,
+              3.0
+            ],
+            "force_contrib_over_flux": 0.0108
+          },
+          {
+            "core_weight_share": 0.0,
+            "d_dp_bin": [
+              3.0,
+              4.0
+            ],
+            "force_contrib_over_flux": 0.0
+          }
+        ],
+        "exclude_d_lt_1dp_at_plate": {
+          "clamped_over_flux": 1.4979,
+          "signed_over_flux": 1.2371
+        },
+        "reset_step_jump_5900_to_5901": {
+          "F_core_jump": -0.5157,
+          "F_tot_after": -0.8262,
+          "F_tot_before": 1.1927,
+          "F_tot_jump": -2.0189,
+          "F_wing_jump": -1.5032,
+          "analytic_wing_jump_at_pfloor": -1.5352,
+          "step_after": 5901,
+          "step_before": 5900,
+          "t_after_s": 0.201163,
+          "t_before_s": 0.201129
+        },
+        "substitute_geometric_pressure_at_plate": {
+          "note": "Strongly negative because S_tot = 0.88 < 1 in the wall gap gives p_geom ~ -300 kPa.",
+          "signed_over_flux": -270.35
+        }
+      },
+      "radial_profile": [
+        {
+          "mean_over_p_stag": 1.2875,
+          "mean_pa": 5032.01,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 378.11,
+          "y_abs_range_m": [
+            0.0,
+            0.02
+          ]
+        },
+        {
+          "mean_over_p_stag": 1.1958,
+          "mean_pa": 4673.3,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 370.73,
+          "y_abs_range_m": [
+            0.02,
+            0.05
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.8716,
+          "mean_pa": 3406.23,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 551.38,
+          "y_abs_range_m": [
+            0.05,
+            0.1
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.3809,
+          "mean_pa": 1488.84,
+          "neg_fraction": 0.092,
+          "temporal_std_pa": 876.1,
+          "y_abs_range_m": [
+            0.1,
+            0.15
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.0679,
+          "mean_pa": 265.42,
+          "neg_fraction": 0.4106,
+          "temporal_std_pa": 1078.88,
+          "y_abs_range_m": [
+            0.15,
+            0.25
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.0085,
+          "mean_pa": 33.39,
+          "neg_fraction": 0.472,
+          "temporal_std_pa": 1139.8,
+          "y_abs_range_m": [
+            0.25,
+            0.4
+          ]
+        }
+      ],
+      "run_name": "jet_locked",
+      "sha256": {
+        "record.json": "9537ff9a23bbef528bf0479ee7ca14f6c6b31254807cc7b0a7223484ddf26cc3",
+        "record_probes.csv": "53b6d9931dbb659e656667c755384631861588457a9d22963a9ac52572852dfa"
+      },
+      "wall_map_force_balance": {
+        "F_dissipation_over_flux": 0.0095,
+        "F_pressure_core_over_flux": 0.7941,
+        "F_pressure_over_flux": 0.997,
+        "F_total_over_flux": 1.0064,
+        "dissipation_share_pct": 0.94,
+        "inv_phi_G_core": 1.3253,
+        "inv_phi_G_wing": 1.3549,
+        "phi_G_core": 0.7545,
+        "phi_G_wing": 0.7381,
+        "predicted_core_probe_F_p_over_phi_G": 1.0524
+      }
+    },
+    "jet_negative_wall_pressure": {
+      "first_layer_summary_core": {
+        "S_tot_mean": 0.8802,
+        "carried_minus_geom_rho_over_rho0": 0.12186,
+        "filled_0_5_to_1": 1.0659,
+        "filled_0_to_0_5": 0.4983,
+        "filled_0_to_1": 0.7821,
+        "p_mean_over_p_stag": 1.262,
+        "p_mean_pa": 4932.2,
+        "p_median_pa": 4949.7
+      },
+      "force_over_momentum_flux": {
+        "clamping_bias": 0.0825,
+        "core_clamped": 1.0538,
+        "core_neg_fraction": 0.0,
+        "core_signed": 1.0538,
+        "core_std_t": 0.1148,
+        "dominant_freq_hz": 293.34,
+        "dominant_period_ms": 3.409,
+        "from_lost_momentum": 1.0027,
+        "negative_probe_fraction_all": 0.3733,
+        "probe_clamped_all": 1.3557,
+        "probe_signed_all": 1.2732,
+        "probe_signed_max_t": 1.6285,
+        "probe_signed_min_t": 0.0363,
+        "probe_signed_std_t": 0.3641,
+        "wing_clamped": 0.3018,
+        "wing_neg_fraction": 0.4977,
+        "wing_signed": 0.2193,
+        "wing_std_t": 0.2749
+      },
+      "guard_uses": 795,
+      "layer_anatomy": {
+        "core": [
+          {
+            "S_fluid_mean": 0.5847,
+            "S_tot_mean": 0.8789,
+            "S_wall_mean": 0.2942,
+            "carried_minus_geom_p_pa": 306645.5,
+            "carried_minus_geom_rho_over_rho0": 0.12303,
+            "d_dp_bin": [
+              0.0,
+              0.5
+            ],
+            "mean_count_per_state": 49.5,
+            "p_carried_mean_pa": 4829.52,
+            "p_carried_median_pa": 4828.1,
+            "p_geom_mean_pa": -301816.0,
+            "rho_carried_mean_kg_m3": 998.9318
+          },
+          {
+            "S_fluid_mean": 0.6876,
+            "S_tot_mean": 0.8807,
+            "S_wall_mean": 0.1931,
+            "carried_minus_geom_p_pa": 302396.2,
+            "carried_minus_geom_rho_over_rho0": 0.12132,
+            "d_dp_bin": [
+              0.5,
+              1.0
+            ],
+            "mean_count_per_state": 107.5,
+            "p_carried_mean_pa": 5107.83,
+            "p_carried_median_pa": 5113.83,
+            "p_geom_mean_pa": -297288.4,
+            "rho_carried_mean_kg_m3": 999.0431
+          },
+          {
+            "S_fluid_mean": 0.8511,
+            "S_tot_mean": 0.908,
+            "S_wall_mean": 0.0569,
+            "carried_minus_geom_p_pa": 234053.5,
+            "carried_minus_geom_rho_over_rho0": 0.0939,
+            "d_dp_bin": [
+              1.0,
+              1.5
+            ],
+            "mean_count_per_state": 82.0,
+            "p_carried_mean_pa": 4727.78,
+            "p_carried_median_pa": 4702.97,
+            "p_geom_mean_pa": -229325.7,
+            "rho_carried_mean_kg_m3": 998.8911
+          },
+          {
+            "S_fluid_mean": 0.9282,
+            "S_tot_mean": 0.9389,
+            "S_wall_mean": 0.0106,
+            "carried_minus_geom_p_pa": 156573.7,
+            "carried_minus_geom_rho_over_rho0": 0.06282,
+            "d_dp_bin": [
+              1.5,
+              2.0
+            ],
+            "mean_count_per_state": 93.5,
+            "p_carried_mean_pa": 4183.76,
+            "p_carried_median_pa": 4185.35,
+            "p_geom_mean_pa": -152390.0,
+            "rho_carried_mean_kg_m3": 998.6735
+          },
+          {
+            "S_fluid_mean": 0.9749,
+            "S_tot_mean": 0.9753,
+            "S_wall_mean": 0.0005,
+            "carried_minus_geom_p_pa": 65307.6,
+            "carried_minus_geom_rho_over_rho0": 0.0262,
+            "d_dp_bin": [
+              2.0,
+              3.0
+            ],
+            "mean_count_per_state": 203.0,
+            "p_carried_mean_pa": 3789.09,
+            "p_carried_median_pa": 3808.54,
+            "p_geom_mean_pa": -61518.6,
+            "rho_carried_mean_kg_m3": 998.5156
+          },
+          {
+            "S_fluid_mean": 0.9926,
+            "S_tot_mean": 0.9926,
+            "S_wall_mean": 0.0,
+            "carried_minus_geom_p_pa": 22254.9,
+            "carried_minus_geom_rho_over_rho0": 0.00893,
+            "d_dp_bin": [
+              3.0,
+              4.0
+            ],
+            "mean_count_per_state": 199.0,
+            "p_carried_mean_pa": 3759.43,
+            "p_carried_median_pa": 3804.62,
+            "p_geom_mean_pa": -18495.5,
+            "rho_carried_mean_kg_m3": 998.5038
+          }
+        ],
+        "wing": [
+          {
+            "S_fluid_mean": 0.5771,
+            "S_tot_mean": 0.886,
+            "S_wall_mean": 0.3088,
+            "carried_minus_geom_p_pa": 284334.4,
+            "carried_minus_geom_rho_over_rho0": 0.11408,
+            "d_dp_bin": [
+              0.0,
+              0.5
+            ],
+            "mean_count_per_state": 67.5,
+            "p_carried_mean_pa": 80.92,
+            "p_carried_median_pa": -142.56,
+            "p_geom_mean_pa": -284253.4,
+            "rho_carried_mean_kg_m3": 997.0324
+          },
+          {
+            "S_fluid_mean": 0.7233,
+            "S_tot_mean": 0.888,
+            "S_wall_mean": 0.1647,
+            "carried_minus_geom_p_pa": 279248.8,
+            "carried_minus_geom_rho_over_rho0": 0.11204,
+            "d_dp_bin": [
+              0.5,
+              1.0
+            ],
+            "mean_count_per_state": 365.5,
+            "p_carried_mean_pa": 178.08,
+            "p_carried_median_pa": 109.17,
+            "p_geom_mean_pa": -279070.8,
+            "rho_carried_mean_kg_m3": 997.0712
+          },
+          {
+            "S_fluid_mean": 0.846,
+            "S_tot_mean": 0.9129,
+            "S_wall_mean": 0.067,
+            "carried_minus_geom_p_pa": 217324.6,
+            "carried_minus_geom_rho_over_rho0": 0.08719,
+            "d_dp_bin": [
+              1.0,
+              1.5
+            ],
+            "mean_count_per_state": 301.0,
+            "p_carried_mean_pa": 294.91,
+            "p_carried_median_pa": 345.45,
+            "p_geom_mean_pa": -217029.7,
+            "rho_carried_mean_kg_m3": 997.118
+          },
+          {
+            "S_fluid_mean": 0.9317,
+            "S_tot_mean": 0.9429,
+            "S_wall_mean": 0.0112,
+            "carried_minus_geom_p_pa": 142593.0,
+            "carried_minus_geom_rho_over_rho0": 0.05721,
+            "d_dp_bin": [
+              1.5,
+              2.0
+            ],
+            "mean_count_per_state": 222.0,
+            "p_carried_mean_pa": 310.03,
+            "p_carried_median_pa": 342.72,
+            "p_geom_mean_pa": -142283.0,
+            "rho_carried_mean_kg_m3": 997.124
+          },
+          {
+            "S_fluid_mean": 0.9705,
+            "S_tot_mean": 0.9709,
+            "S_wall_mean": 0.0004,
+            "carried_minus_geom_p_pa": 72795.8,
+            "carried_minus_geom_rho_over_rho0": 0.02921,
+            "d_dp_bin": [
+              2.0,
+              3.0
+            ],
+            "mean_count_per_state": 654.0,
+            "p_carried_mean_pa": 212.82,
+            "p_carried_median_pa": 259.94,
+            "p_geom_mean_pa": -72583.0,
+            "rho_carried_mean_kg_m3": 997.0851
+          },
+          {
+            "S_fluid_mean": 0.9879,
+            "S_tot_mean": 0.9879,
+            "S_wall_mean": 0.0,
+            "carried_minus_geom_p_pa": 30408.8,
+            "carried_minus_geom_rho_over_rho0": 0.0122,
+            "d_dp_bin": [
+              3.0,
+              4.0
+            ],
+            "mean_count_per_state": 554.5,
+            "p_carried_mean_pa": 276.98,
+            "p_carried_median_pa": 322.52,
+            "p_geom_mean_pa": -30131.9,
+            "rho_carried_mean_kg_m3": 997.1108
+          }
+        ]
+      },
+      "options": {
+        "density_diffusion_delta": 0.1,
+        "density_rate_from_new_velocity": true,
+        "density_reset_interval_steps": 100,
+        "density_reset_relaxation": 0.02,
+        "density_reset_two_sided": true,
+        "shift_wall_tangent_exact_normal": true,
+        "tensile_pressure_floor_pa": -100000.0,
+        "wall_density_prescribed_velocity": false,
+        "wall_dissipation_normal_only": true,
+        "wall_map_corner_exact_normal": true,
+        "wall_map_inward_damping": false,
+        "wall_pressure_non_negative": true
+      },
+      "probe_reproduction_from_states": {
+        "max_abs_diff_pa": 0.0025,
+        "mean_clamped_csv_matched": 1.334571,
+        "mean_clamped_repro": 1.334571,
+        "mean_signed_csv_matched": 1.236899,
+        "mean_signed_repro": 1.236899,
+        "rms_diff_pa": 0.0005,
+        "states_checked": 15
+      },
+      "radial_profile": [
+        {
+          "mean_over_p_stag": 1.2903,
+          "mean_pa": 5042.87,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 414.19,
+          "y_abs_range_m": [
+            0.0,
+            0.02
+          ]
+        },
+        {
+          "mean_over_p_stag": 1.1993,
+          "mean_pa": 4687.06,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 390.76,
+          "y_abs_range_m": [
+            0.02,
+            0.05
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.8719,
+          "mean_pa": 3407.76,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 669.68,
+          "y_abs_range_m": [
+            0.05,
+            0.1
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.3777,
+          "mean_pa": 1476.08,
+          "neg_fraction": 0.1095,
+          "temporal_std_pa": 912.03,
+          "y_abs_range_m": [
+            0.1,
+            0.15
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.048,
+          "mean_pa": 187.5,
+          "neg_fraction": 0.3957,
+          "temporal_std_pa": 577.93,
+          "y_abs_range_m": [
+            0.15,
+            0.25
+          ]
+        },
+        {
+          "mean_over_p_stag": -0.0116,
+          "mean_pa": -45.53,
+          "neg_fraction": 0.6951,
+          "temporal_std_pa": 170.75,
+          "y_abs_range_m": [
+            0.25,
+            0.4
+          ]
+        }
+      ],
+      "run_name": "jet_negative_wall_pressure",
+      "sha256": {
+        "record.json": "d25ec82dfd5a278f4e5e1624b23443fec8db2de3826eb5ac5f6966ff0ebfe206",
+        "record_probes.csv": "b6900e194a78ff1038f3a71c8e06b3ba0024c3c9d6ae7cd3fd8b0d7bd0f3c34b"
+      },
+      "wall_map_force_balance": {
+        "F_dissipation_over_flux": 0.0105,
+        "F_pressure_core_over_flux": 0.7942,
+        "F_pressure_over_flux": 0.9877,
+        "F_total_over_flux": 0.9981,
+        "dissipation_share_pct": 1.05,
+        "inv_phi_G_core": 1.3271,
+        "inv_phi_G_wing": 1.5257,
+        "phi_G_core": 0.7535,
+        "phi_G_wing": 0.6555,
+        "predicted_core_probe_F_p_over_phi_G": 1.054
+      }
+    },
+    "jet_shift_at_walls": {
+      "first_layer_summary_core": {
+        "S_tot_mean": 0.8821,
+        "carried_minus_geom_rho_over_rho0": 0.11989,
+        "filled_0_5_to_1": 1.0601,
+        "filled_0_to_0_5": 0.5109,
+        "filled_0_to_1": 0.7855,
+        "p_mean_over_p_stag": 1.2567,
+        "p_mean_pa": 4911.6,
+        "p_median_pa": 4931.9
+      },
+      "force_over_momentum_flux": {
+        "clamping_bias": 0.28,
+        "core_clamped": 1.0514,
+        "core_neg_fraction": 0.0,
+        "core_signed": 1.0514,
+        "core_std_t": 0.1078,
+        "dominant_freq_hz": 293.34,
+        "dominant_period_ms": 3.409,
+        "from_lost_momentum": 0.9995,
+        "negative_probe_fraction_all": 0.2911,
+        "probe_clamped_all": 1.6028,
+        "probe_signed_all": 1.3229,
+        "probe_signed_max_t": 2.3292,
+        "probe_signed_min_t": -0.8488,
+        "probe_signed_std_t": 0.8228,
+        "wing_clamped": 0.5514,
+        "wing_neg_fraction": 0.3882,
+        "wing_signed": 0.2715,
+        "wing_std_t": 0.7454
+      },
+      "guard_uses": 6965,
+      "layer_anatomy": {
+        "core": [
+          {
+            "S_fluid_mean": 0.5824,
+            "S_tot_mean": 0.8806,
+            "S_wall_mean": 0.2982,
+            "carried_minus_geom_p_pa": 302325.6,
+            "carried_minus_geom_rho_over_rho0": 0.12129,
+            "d_dp_bin": [
+              0.0,
+              0.5
+            ],
+            "mean_count_per_state": 48.5,
+            "p_carried_mean_pa": 4817.31,
+            "p_carried_median_pa": 4854.24,
+            "p_geom_mean_pa": -297508.3,
+            "rho_carried_mean_kg_m3": 998.9269
+          },
+          {
+            "S_fluid_mean": 0.6936,
+            "S_tot_mean": 0.8828,
+            "S_wall_mean": 0.1892,
+            "carried_minus_geom_p_pa": 297314.1,
+            "carried_minus_geom_rho_over_rho0": 0.11928,
+            "d_dp_bin": [
+              0.5,
+              1.0
+            ],
+            "mean_count_per_state": 112.5,
+            "p_carried_mean_pa": 5077.71,
+            "p_carried_median_pa": 5112.33,
+            "p_geom_mean_pa": -292236.4,
+            "rho_carried_mean_kg_m3": 999.0311
+          },
+          {
+            "S_fluid_mean": 0.853,
+            "S_tot_mean": 0.9093,
+            "S_wall_mean": 0.0563,
+            "carried_minus_geom_p_pa": 230825.8,
+            "carried_minus_geom_rho_over_rho0": 0.09261,
+            "d_dp_bin": [
+              1.0,
+              1.5
+            ],
+            "mean_count_per_state": 74.5,
+            "p_carried_mean_pa": 4727.49,
+            "p_carried_median_pa": 4756.78,
+            "p_geom_mean_pa": -226098.3,
+            "rho_carried_mean_kg_m3": 998.891
+          },
+          {
+            "S_fluid_mean": 0.928,
+            "S_tot_mean": 0.939,
+            "S_wall_mean": 0.0111,
+            "carried_minus_geom_p_pa": 156111.3,
+            "carried_minus_geom_rho_over_rho0": 0.06263,
+            "d_dp_bin": [
+              1.5,
+              2.0
+            ],
+            "mean_count_per_state": 93.0,
+            "p_carried_mean_pa": 4182.14,
+            "p_carried_median_pa": 4191.49,
+            "p_geom_mean_pa": -151929.2,
+            "rho_carried_mean_kg_m3": 998.6729
+          },
+          {
+            "S_fluid_mean": 0.9744,
+            "S_tot_mean": 0.9749,
+            "S_wall_mean": 0.0005,
+            "carried_minus_geom_p_pa": 66459.6,
+            "carried_minus_geom_rho_over_rho0": 0.02666,
+            "d_dp_bin": [
+              2.0,
+              3.0
+            ],
+            "mean_count_per_state": 204.0,
+            "p_carried_mean_pa": 3781.56,
+            "p_carried_median_pa": 3810.45,
+            "p_geom_mean_pa": -62678.1,
+            "rho_carried_mean_kg_m3": 998.5126
+          },
+          {
+            "S_fluid_mean": 0.9918,
+            "S_tot_mean": 0.9918,
+            "S_wall_mean": 0.0,
+            "carried_minus_geom_p_pa": 24195.4,
+            "carried_minus_geom_rho_over_rho0": 0.00971,
+            "d_dp_bin": [
+              3.0,
+              4.0
+            ],
+            "mean_count_per_state": 200.0,
+            "p_carried_mean_pa": 3772.7,
+            "p_carried_median_pa": 3798.2,
+            "p_geom_mean_pa": -20422.7,
+            "rho_carried_mean_kg_m3": 998.5091
+          }
+        ],
+        "wing": [
+          {
+            "S_fluid_mean": 0.5459,
+            "S_tot_mean": 0.8777,
+            "S_wall_mean": 0.3317,
+            "carried_minus_geom_p_pa": 305329.5,
+            "carried_minus_geom_rho_over_rho0": 0.1225,
+            "d_dp_bin": [
+              0.0,
+              0.5
+            ],
+            "mean_count_per_state": 147.0,
+            "p_carried_mean_pa": 375.53,
+            "p_carried_median_pa": 120.66,
+            "p_geom_mean_pa": -304954.0,
+            "rho_carried_mean_kg_m3": 997.1502
+          },
+          {
+            "S_fluid_mean": 0.6947,
+            "S_tot_mean": 0.8715,
+            "S_wall_mean": 0.1768,
+            "carried_minus_geom_p_pa": 320615.1,
+            "carried_minus_geom_rho_over_rho0": 0.12863,
+            "d_dp_bin": [
+              0.5,
+              1.0
+            ],
+            "mean_count_per_state": 317.5,
+            "p_carried_mean_pa": 430.03,
+            "p_carried_median_pa": 436.49,
+            "p_geom_mean_pa": -320185.0,
+            "rho_carried_mean_kg_m3": 997.172
+          },
+          {
+            "S_fluid_mean": 0.8336,
+            "S_tot_mean": 0.8951,
+            "S_wall_mean": 0.0616,
+            "carried_minus_geom_p_pa": 261672.4,
+            "carried_minus_geom_rho_over_rho0": 0.10498,
+            "d_dp_bin": [
+              1.0,
+              1.5
+            ],
+            "mean_count_per_state": 243.0,
+            "p_carried_mean_pa": 332.33,
+            "p_carried_median_pa": -18.79,
+            "p_geom_mean_pa": -261340.0,
+            "rho_carried_mean_kg_m3": 997.1329
+          },
+          {
+            "S_fluid_mean": 0.9276,
+            "S_tot_mean": 0.9377,
+            "S_wall_mean": 0.0101,
+            "carried_minus_geom_p_pa": 155656.9,
+            "carried_minus_geom_rho_over_rho0": 0.06245,
+            "d_dp_bin": [
+              1.5,
+              2.0
+            ],
+            "mean_count_per_state": 261.0,
+            "p_carried_mean_pa": 356.43,
+            "p_carried_median_pa": 373.55,
+            "p_geom_mean_pa": -155300.5,
+            "rho_carried_mean_kg_m3": 997.1426
+          },
+          {
+            "S_fluid_mean": 0.9749,
+            "S_tot_mean": 0.9754,
+            "S_wall_mean": 0.0005,
+            "carried_minus_geom_p_pa": 61697.7,
+            "carried_minus_geom_rho_over_rho0": 0.02475,
+            "d_dp_bin": [
+              2.0,
+              3.0
+            ],
+            "mean_count_per_state": 631.5,
+            "p_carried_mean_pa": 284.56,
+            "p_carried_median_pa": 136.98,
+            "p_geom_mean_pa": -61413.1,
+            "rho_carried_mean_kg_m3": 997.1138
+          },
+          {
+            "S_fluid_mean": 0.9873,
+            "S_tot_mean": 0.9873,
+            "S_wall_mean": 0.0,
+            "carried_minus_geom_p_pa": 31891.8,
+            "carried_minus_geom_rho_over_rho0": 0.0128,
+            "d_dp_bin": [
+              3.0,
+              4.0
+            ],
+            "mean_count_per_state": 580.5,
+            "p_carried_mean_pa": 295.31,
+            "p_carried_median_pa": 222.98,
+            "p_geom_mean_pa": -31596.5,
+            "rho_carried_mean_kg_m3": 997.1181
+          }
+        ]
+      },
+      "options": {
+        "density_diffusion_delta": 0.1,
+        "density_rate_from_new_velocity": true,
+        "density_reset_interval_steps": 100,
+        "density_reset_relaxation": 0.02,
+        "density_reset_two_sided": true,
+        "shift_wall_tangent_exact_normal": false,
+        "tensile_pressure_floor_pa": -100000.0,
+        "wall_density_prescribed_velocity": false,
+        "wall_dissipation_normal_only": true,
+        "wall_map_corner_exact_normal": true,
+        "wall_map_inward_damping": false,
+        "wall_pressure_non_negative": false
+      },
+      "probe_reproduction_from_states": {
+        "max_abs_diff_pa": 0.0022,
+        "mean_clamped_csv_matched": 1.536968,
+        "mean_clamped_repro": 1.536969,
+        "mean_signed_csv_matched": 1.189351,
+        "mean_signed_repro": 1.189351,
+        "rms_diff_pa": 0.0005,
+        "states_checked": 15
+      },
+      "radial_profile": [
+        {
+          "mean_over_p_stag": 1.2864,
+          "mean_pa": 5027.57,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 378.22,
+          "y_abs_range_m": [
+            0.0,
+            0.02
+          ]
+        },
+        {
+          "mean_over_p_stag": 1.1943,
+          "mean_pa": 4667.79,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 373.29,
+          "y_abs_range_m": [
+            0.02,
+            0.05
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.8716,
+          "mean_pa": 3406.5,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 555.11,
+          "y_abs_range_m": [
+            0.05,
+            0.1
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.3812,
+          "mean_pa": 1489.65,
+          "neg_fraction": 0.0927,
+          "temporal_std_pa": 879.03,
+          "y_abs_range_m": [
+            0.1,
+            0.15
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.068,
+          "mean_pa": 265.79,
+          "neg_fraction": 0.4112,
+          "temporal_std_pa": 1083.65,
+          "y_abs_range_m": [
+            0.15,
+            0.25
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.0086,
+          "mean_pa": 33.58,
+          "neg_fraction": 0.4714,
+          "temporal_std_pa": 1159.35,
+          "y_abs_range_m": [
+            0.25,
+            0.4
+          ]
+        }
+      ],
+      "run_name": "jet_shift_at_walls",
+      "sha256": {
+        "record.json": "f4c69a4639b3e448c8d452afb20e5e12dd2578804991731b0d4e396b125cb3fe",
+        "record_probes.csv": "105219297f0f86661df3c6d2d55e06e6141ab7e648d5976de526da8d815095e1"
+      },
+      "wall_map_force_balance": {
+        "F_dissipation_over_flux": 0.0095,
+        "F_pressure_core_over_flux": 0.794,
+        "F_pressure_over_flux": 0.9978,
+        "F_total_over_flux": 1.0073,
+        "dissipation_share_pct": 0.94,
+        "inv_phi_G_core": 1.3246,
+        "inv_phi_G_wing": 1.3547,
+        "phi_G_core": 0.7549,
+        "phi_G_wing": 0.7382,
+        "predicted_core_probe_F_p_over_phi_G": 1.0518
+      }
+    },
+    "jet_tension_floor": {
+      "first_layer_summary_core": {
+        "S_tot_mean": 0.8662,
+        "carried_minus_geom_rho_over_rho0": 0.13581,
+        "filled_0_5_to_1": 1.1658,
+        "filled_0_to_0_5": 0.3555,
+        "filled_0_to_1": 0.7606,
+        "p_mean_over_p_stag": 1.2906,
+        "p_mean_pa": 5044.2,
+        "p_median_pa": 5043.4
+      },
+      "force_over_momentum_flux": {
+        "clamping_bias": 0.0072,
+        "core_clamped": 1.0805,
+        "core_neg_fraction": 0.0,
+        "core_signed": 1.0805,
+        "core_std_t": 0.0111,
+        "dominant_freq_hz": 293.34,
+        "dominant_period_ms": 3.409,
+        "from_lost_momentum": 1.0016,
+        "negative_probe_fraction_all": 0.2352,
+        "probe_clamped_all": 1.349,
+        "probe_signed_all": 1.3418,
+        "probe_signed_max_t": 1.3685,
+        "probe_signed_min_t": 1.3201,
+        "probe_signed_std_t": 0.0108,
+        "wing_clamped": 0.2685,
+        "wing_neg_fraction": 0.3136,
+        "wing_signed": 0.2612,
+        "wing_std_t": 0.0058
+      },
+      "guard_uses": 4735,
+      "layer_anatomy": {
+        "core": [
+          {
+            "S_fluid_mean": 0.5836,
+            "S_tot_mean": 0.8653,
+            "S_wall_mean": 0.2817,
+            "carried_minus_geom_p_pa": 340532.3,
+            "carried_minus_geom_rho_over_rho0": 0.13662,
+            "d_dp_bin": [
+              0.0,
+              0.5
+            ],
+            "mean_count_per_state": 35.5,
+            "p_carried_mean_pa": 4820.86,
+            "p_carried_median_pa": 4838.36,
+            "p_geom_mean_pa": -335711.4,
+            "rho_carried_mean_kg_m3": 998.9283
+          },
+          {
+            "S_fluid_mean": 0.6662,
+            "S_tot_mean": 0.8665,
+            "S_wall_mean": 0.2003,
+            "carried_minus_geom_p_pa": 337906.9,
+            "carried_minus_geom_rho_over_rho0": 0.13557,
+            "d_dp_bin": [
+              0.5,
+              1.0
+            ],
+            "mean_count_per_state": 118.5,
+            "p_carried_mean_pa": 5106.58,
+            "p_carried_median_pa": 5119.7,
+            "p_geom_mean_pa": -332800.3,
+            "rho_carried_mean_kg_m3": 999.0426
+          },
+          {
+            "S_fluid_mean": 0.8351,
+            "S_tot_mean": 0.8937,
+            "S_wall_mean": 0.0585,
+            "carried_minus_geom_p_pa": 269841.1,
+            "carried_minus_geom_rho_over_rho0": 0.10826,
+            "d_dp_bin": [
+              1.0,
+              1.5
+            ],
+            "mean_count_per_state": 78.0,
+            "p_carried_mean_pa": 4792.04,
+            "p_carried_median_pa": 4813.91,
+            "p_geom_mean_pa": -265049.1,
+            "rho_carried_mean_kg_m3": 998.9168
+          },
+          {
+            "S_fluid_mean": 0.9113,
+            "S_tot_mean": 0.9231,
+            "S_wall_mean": 0.0118,
+            "carried_minus_geom_p_pa": 196021.9,
+            "carried_minus_geom_rho_over_rho0": 0.07864,
+            "d_dp_bin": [
+              1.5,
+              2.0
+            ],
+            "mean_count_per_state": 89.5,
+            "p_carried_mean_pa": 4251.37,
+            "p_carried_median_pa": 4288.16,
+            "p_geom_mean_pa": -191770.6,
+            "rho_carried_mean_kg_m3": 998.7005
+          },
+          {
+            "S_fluid_mean": 0.9622,
+            "S_tot_mean": 0.9627,
+            "S_wall_mean": 0.0005,
+            "carried_minus_geom_p_pa": 96825.8,
+            "carried_minus_geom_rho_over_rho0": 0.03885,
+            "d_dp_bin": [
+              2.0,
+              3.0
+            ],
+            "mean_count_per_state": 208.0,
+            "p_carried_mean_pa": 3790.63,
+            "p_carried_median_pa": 3807.32,
+            "p_geom_mean_pa": -93035.2,
+            "rho_carried_mean_kg_m3": 998.5163
+          },
+          {
+            "S_fluid_mean": 0.982,
+            "S_tot_mean": 0.982,
+            "S_wall_mean": 0.0,
+            "carried_minus_geom_p_pa": 48591.9,
+            "carried_minus_geom_rho_over_rho0": 0.0195,
+            "d_dp_bin": [
+              3.0,
+              4.0
+            ],
+            "mean_count_per_state": 193.0,
+            "p_carried_mean_pa": 3752.86,
+            "p_carried_median_pa": 3787.58,
+            "p_geom_mean_pa": -44839.1,
+            "rho_carried_mean_kg_m3": 998.5011
+          }
+        ],
+        "wing": [
+          {
+            "S_fluid_mean": 0.5388,
+            "S_tot_mean": 0.8585,
+            "S_wall_mean": 0.3197,
+            "carried_minus_geom_p_pa": 352861.1,
+            "carried_minus_geom_rho_over_rho0": 0.14157,
+            "d_dp_bin": [
+              0.0,
+              0.5
+            ],
+            "mean_count_per_state": 133.5,
+            "p_carried_mean_pa": 172.67,
+            "p_carried_median_pa": 83.54,
+            "p_geom_mean_pa": -352688.4,
+            "rho_carried_mean_kg_m3": 997.0691
+          },
+          {
+            "S_fluid_mean": 0.6785,
+            "S_tot_mean": 0.8531,
+            "S_wall_mean": 0.1746,
+            "carried_minus_geom_p_pa": 366419.2,
+            "carried_minus_geom_rho_over_rho0": 0.14701,
+            "d_dp_bin": [
+              0.5,
+              1.0
+            ],
+            "mean_count_per_state": 323.0,
+            "p_carried_mean_pa": 195.28,
+            "p_carried_median_pa": 104.96,
+            "p_geom_mean_pa": -366223.9,
+            "rho_carried_mean_kg_m3": 997.0781
+          },
+          {
+            "S_fluid_mean": 0.8139,
+            "S_tot_mean": 0.8743,
+            "S_wall_mean": 0.0605,
+            "carried_minus_geom_p_pa": 313366.4,
+            "carried_minus_geom_rho_over_rho0": 0.12572,
+            "d_dp_bin": [
+              1.0,
+              1.5
+            ],
+            "mean_count_per_state": 232.5,
+            "p_carried_mean_pa": 165.89,
+            "p_carried_median_pa": 78.83,
+            "p_geom_mean_pa": -313200.5,
+            "rho_carried_mean_kg_m3": 997.0664
+          },
+          {
+            "S_fluid_mean": 0.9074,
+            "S_tot_mean": 0.9175,
+            "S_wall_mean": 0.0101,
+            "carried_minus_geom_p_pa": 205728.5,
+            "carried_minus_geom_rho_over_rho0": 0.08254,
+            "d_dp_bin": [
+              1.5,
+              2.0
+            ],
+            "mean_count_per_state": 236.5,
+            "p_carried_mean_pa": 144.68,
+            "p_carried_median_pa": 65.68,
+            "p_geom_mean_pa": -205583.8,
+            "rho_carried_mean_kg_m3": 997.0579
+          },
+          {
+            "S_fluid_mean": 0.96,
+            "S_tot_mean": 0.9605,
+            "S_wall_mean": 0.0004,
+            "carried_minus_geom_p_pa": 98627.0,
+            "carried_minus_geom_rho_over_rho0": 0.03957,
+            "d_dp_bin": [
+              2.0,
+              3.0
+            ],
+            "mean_count_per_state": 646.0,
+            "p_carried_mean_pa": 126.65,
+            "p_carried_median_pa": 63.51,
+            "p_geom_mean_pa": -98500.3,
+            "rho_carried_mean_kg_m3": 997.0507
+          },
+          {
+            "S_fluid_mean": 0.9762,
+            "S_tot_mean": 0.9762,
+            "S_wall_mean": 0.0,
+            "carried_minus_geom_p_pa": 59391.3,
+            "carried_minus_geom_rho_over_rho0": 0.02383,
+            "d_dp_bin": [
+              3.0,
+              4.0
+            ],
+            "mean_count_per_state": 555.5,
+            "p_carried_mean_pa": 126.36,
+            "p_carried_median_pa": 57.91,
+            "p_geom_mean_pa": -59265.0,
+            "rho_carried_mean_kg_m3": 997.0505
+          }
+        ]
+      },
+      "options": {
+        "density_diffusion_delta": 0.1,
+        "density_rate_from_new_velocity": true,
+        "density_reset_interval_steps": 100,
+        "density_reset_relaxation": 0.02,
+        "density_reset_two_sided": true,
+        "shift_wall_tangent_exact_normal": true,
+        "tensile_pressure_floor_pa": 0.0,
+        "wall_density_prescribed_velocity": false,
+        "wall_dissipation_normal_only": true,
+        "wall_map_corner_exact_normal": true,
+        "wall_map_inward_damping": false,
+        "wall_pressure_non_negative": false
+      },
+      "probe_reproduction_from_states": {
+        "max_abs_diff_pa": 0.003,
+        "mean_clamped_csv_matched": 1.348601,
+        "mean_clamped_repro": 1.348601,
+        "mean_signed_csv_matched": 1.341508,
+        "mean_signed_repro": 1.341508,
+        "rms_diff_pa": 0.0005,
+        "states_checked": 15
+      },
+      "radial_profile": [
+        {
+          "mean_over_p_stag": 1.3148,
+          "mean_pa": 5138.61,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 56.45,
+          "y_abs_range_m": [
+            0.0,
+            0.02
+          ]
+        },
+        {
+          "mean_over_p_stag": 1.2262,
+          "mean_pa": 4792.19,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 64.16,
+          "y_abs_range_m": [
+            0.02,
+            0.05
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.8995,
+          "mean_pa": 3515.34,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 46.62,
+          "y_abs_range_m": [
+            0.05,
+            0.1
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.3975,
+          "mean_pa": 1553.45,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 31.06,
+          "y_abs_range_m": [
+            0.1,
+            0.15
+          ]
+        },
+        {
+          "mean_over_p_stag": 0.0675,
+          "mean_pa": 263.67,
+          "neg_fraction": 0.0,
+          "temporal_std_pa": 14.09,
+          "y_abs_range_m": [
+            0.15,
+            0.25
+          ]
+        },
+        {
+          "mean_over_p_stag": -0.0033,
+          "mean_pa": -12.94,
+          "neg_fraction": 0.6271,
+          "temporal_std_pa": 17.96,
+          "y_abs_range_m": [
+            0.25,
+            0.4
+          ]
+        }
+      ],
+      "run_name": "jet_tension_floor",
+      "sha256": {
+        "record.json": "06e0237991d709b884156f2158d4c347223c50f7403d25757d7ea89787175959",
+        "record_probes.csv": "047bab3914c9ad0e2972cd7f70bdb85f12133af6b1409e1b6e1a05a68e361315"
+      },
+      "wall_map_force_balance": {
+        "F_dissipation_over_flux": 0.0088,
+        "F_pressure_core_over_flux": 0.7876,
+        "F_pressure_over_flux": 0.9824,
+        "F_total_over_flux": 0.9913,
+        "dissipation_share_pct": 0.89,
+        "inv_phi_G_core": 1.3757,
+        "inv_phi_G_wing": 1.4214,
+        "phi_G_core": 0.7269,
+        "phi_G_wing": 0.7035,
+        "predicted_core_probe_F_p_over_phi_G": 1.0835
+      }
+    }
+  },
+  "window_s": [
+    0.15,
+    0.3
+  ]
+}
