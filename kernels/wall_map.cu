@@ -711,14 +711,81 @@ __device__ __forceinline__ void wall_map_rates_multi_impl(PS_WALL_RATES_MULTI_PA
     }
 }
 
-extern "C" __global__ void ps_wall_map_rates_multi(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<double, false, false>(PS_WALL_RATES_MULTI_ARGS); }
-extern "C" __global__ void ps_wall_map_rates_multi_f32(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<float, false, false>(PS_WALL_RATES_MULTI_ARGS); }
-extern "C" __global__ void ps_wall_map_rates_multi_nodens(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<double, false, true>(PS_WALL_RATES_MULTI_ARGS); }
-extern "C" __global__ void ps_wall_map_rates_multi_f32_nodens(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<float, false, true>(PS_WALL_RATES_MULTI_ARGS); }
-extern "C" __global__ void ps_wall_map_rates_central_multi(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<double, true, false>(PS_WALL_RATES_MULTI_ARGS); }
-extern "C" __global__ void ps_wall_map_rates_central_multi_f32(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<float, true, false>(PS_WALL_RATES_MULTI_ARGS); }
-extern "C" __global__ void ps_wall_map_rates_central_multi_nodens(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<double, true, true>(PS_WALL_RATES_MULTI_ARGS); }
-extern "C" __global__ void ps_wall_map_rates_central_multi_f32_nodens(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<float, true, true>(PS_WALL_RATES_MULTI_ARGS); }
+__device__ __noinline__ double4 desc_map_sums_hit(double xi, double yi, double zi, const BodyMapDesc *d) {
+    const WallAt<double> w = map_read<double, 7>(xi, yi, zi, PS_DESC_MAP_ARGS(*d));
+    return make_double4(w.s, w.gx, w.gy, w.gz);
+}
+
+__device__ __noinline__ double3 desc_project_shift_hit(
+    double xi, double yi, double zi, const BodyMapDesc *d, double reach_dp,
+    double sxi, double syi, double szi) {
+    const double px = xi - d->ox, py = yi - d->oy, pz = zi - d->oz;
+    const double a0 = d->ox + d->r00 * px + d->r10 * py + d->r20 * pz;
+    const double b0 = d->oy + d->r01 * px + d->r11 * py + d->r21 * pz;
+    const double c0 = d->oz + d->r02 * px + d->r12 * py + d->r22 * pz;
+    double gx, gy, gz;
+    const double dist = map_distance(a0, b0, c0, d->map, d->nx, d->ny, d->nz, d->mx, d->my, d->mz, d->step, d->dp, &gx, &gy, &gz);
+    if (!(dist < reach_dp)) return make_double3(sxi, syi, szi);
+    const double gnorm = sqrt(gx * gx + gy * gy + gz * gz);
+    if (!(gnorm > 1e-12)) return make_double3(sxi, syi, szi);
+    const double inv = 1.0 / gnorm;
+    const double nx_g = (d->r00 * gx + d->r01 * gy + d->r02 * gz) * inv;
+    const double ny_g = (d->r10 * gx + d->r11 * gy + d->r12 * gz) * inv;
+    const double nz_g = (d->r20 * gx + d->r21 * gy + d->r22 * gz) * inv;
+    const double dn = sxi * nx_g + syi * ny_g + szi * nz_g;
+    return make_double3(sxi - dn * nx_g, syi - dn * ny_g, szi - dn * nz_g);
+}
+
+__device__ __noinline__ bool desc_guard_hit(
+    unsigned int i, double *xi, double *yi, double *zi,
+    double *u, double *v, double *w, bool *guard_hit, unsigned int *touched_add,
+    const double *vx, const double *vy, const double *vz,
+    const BodyMapDesc *d, double mass, double dt, double *totals, double *now) {
+    const double px = *xi - d->ox, py = *yi - d->oy, pz = *zi - d->oz;
+    const double a0 = d->ox + d->r00 * px + d->r10 * py + d->r20 * pz;
+    const double b0 = d->oy + d->r01 * px + d->r11 * py + d->r21 * pz;
+    const double c0 = d->oz + d->r02 * px + d->r12 * py + d->r22 * pz;
+    double a = a0, b = b0, c = c0;
+    for (int t = 0; t < 4; ++t) {
+        double dgx, dgy, dgz;
+        const double dist = map_distance(a, b, c, d->map, d->nx, d->ny, d->nz, d->mx, d->my, d->mz, d->step, d->dp, &dgx, &dgy, &dgz);
+        const double size = sqrt(dgx * dgx + dgy * dgy + dgz * dgz);
+        if (!(dist < 0.0) || size < 1e-6) break;
+        const double go = (PS_GUARD_MARGIN - dist) * d->dp / size;
+        a += go * dgx; b += go * dgy; c += go * dgz;
+    }
+    const double da = a - a0, db = b - b0, dc = c - c0, way = sqrt(da * da + db * db + dc * dc);
+    if (!(way > 0.0)) return false;
+    if (!(*guard_hit)) {
+        *u = vx[i]; *v = vy[i]; *w = vz[i];
+        *guard_hit = true;
+    }
+    const double n0 = (d->r00 * da + d->r01 * db + d->r02 * dc) / way;
+    const double n1 = (d->r10 * da + d->r11 * db + d->r12 * dc) / way;
+    const double n2 = (d->r20 * da + d->r21 * db + d->r22 * dc) / way;
+    const double X = *xi + way * n0, Y = *yi + way * n1, Z = *zi + way * n2;
+    const double qx = X - d->ox, qy = Y - d->oy, qz = Z - d->oz;
+    const double into = fmin((*u - (d->wy * qz - d->wz * qy)) * n0 + (*v - (d->wz * qx - d->wx * qz)) * n1 + (*w - (d->wx * qy - d->wy * qx)) * n2, 0.0);
+    const double un = *u - into * n0, vn = *v - into * n1, wn = *w - into * n2;
+    *xi = X; *yi = Y; *zi = Z;
+    const double Jx = mass * into * n0, Jy = mass * into * n1, Jz = mass * into * n2;
+    const double f[9] = {1.0, Jx, Jy, Jz, Y * Jz - Z * Jy, Z * Jx - X * Jz, X * Jy - Y * Jx,
+        0.5 * mass * (un * un + vn * vn + wn * wn - (*u) * (*u) - (*v) * (*v) - (*w) * (*w)), way};
+    *u = un; *v = vn; *w = wn;
+    for (int q = 0; q < 9; ++q) atomicAdd(totals + 9 * (size_t)d->group + q, f[q]);
+    for (int q = 0; q < 6; ++q) atomicAdd(now + 6 * (size_t)d->group + q, f[1 + q] / dt);
+    *touched_add += 1u;
+    return true;
+}
+
+extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_multi(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<double, false, false>(PS_WALL_RATES_MULTI_ARGS); }
+extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_multi_f32(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<float, false, false>(PS_WALL_RATES_MULTI_ARGS); }
+extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_multi_nodens(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<double, false, true>(PS_WALL_RATES_MULTI_ARGS); }
+extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_multi_f32_nodens(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<float, false, true>(PS_WALL_RATES_MULTI_ARGS); }
+extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_central_multi(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<double, true, false>(PS_WALL_RATES_MULTI_ARGS); }
+extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_central_multi_f32(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<float, true, false>(PS_WALL_RATES_MULTI_ARGS); }
+extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_central_multi_nodens(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<double, true, true>(PS_WALL_RATES_MULTI_ARGS); }
+extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_central_multi_f32_nodens(PS_WALL_RATES_MULTI_PARAMS) { wall_map_rates_multi_impl<float, true, true>(PS_WALL_RATES_MULTI_ARGS); }
 
 // Helpers matching kernels/wcsph.cu for the fused map_sums + particle_shift kernel.
 __device__ __forceinline__ const unsigned int *wm_neighbour_ids(const unsigned int *list, const unsigned int *offsets, int pooled,
@@ -763,8 +830,8 @@ __device__ __forceinline__ void particle_shift_map_multi_impl(PS_SHIFT_MULTI_PAR
     for (unsigned int m = 0; m < n_maps; ++m) {
         const BodyMapDesc &d = descs[m];
         if (desc_nothing_to_read(xi, yi, zi, d, PS_REACH_FIELDS)) continue;
-        const WallAt<double> w = map_read<double, 7>(xi, yi, zi, PS_DESC_MAP_ARGS(d));
-        ws += w.s; wgx += w.gx; wgy += w.gy; wgz += w.gz;
+        const double4 w = desc_map_sums_hit(xi, yi, zi, &d);
+        ws += w.x; wgx += w.y; wgy += w.z; wgz += w.w;
     }
     if (wall_mode == 1 && ws > 0.0) return;
     const R hr = (R)h, ar = (R)alpha, mr = (R)mass, vwr = (R)wall_volume, w_dpr = (R)w_dp;
@@ -823,12 +890,12 @@ __device__ __forceinline__ void particle_shift_map_multi_impl(PS_SHIFT_MULTI_PAR
     sx[i] = ex; sy[i] = ey; sz[i] = ez;
 }
 
-extern "C" __global__ void ps_particle_shift_map_multi(PS_SHIFT_MULTI_PARAMS) { particle_shift_map_multi_impl<double>(PS_SHIFT_MULTI_ARGS); }
-extern "C" __global__ void ps_particle_shift_map_multi_f32(PS_SHIFT_MULTI_PARAMS) { particle_shift_map_multi_impl<float>(PS_SHIFT_MULTI_ARGS); }
+extern "C" __global__ __launch_bounds__(256, 3) void ps_particle_shift_map_multi(PS_SHIFT_MULTI_PARAMS) { particle_shift_map_multi_impl<double>(PS_SHIFT_MULTI_ARGS); }
+extern "C" __global__ __launch_bounds__(256, 3) void ps_particle_shift_map_multi_f32(PS_SHIFT_MULTI_PARAMS) { particle_shift_map_multi_impl<float>(PS_SHIFT_MULTI_ARGS); }
 
 // Fused shift_projection (descs[0..n_maps], start-of-step pose) + ps_apply_shift + map_guard (descs[n_maps..2*n_maps], end-of-step pose).
 // Exact double-precision trilinear interpolation, exact body order 0..n_maps, eliminating 2*n_maps + 1 launches and intermediate DRAM round-trips.
-extern "C" __global__ void ps_finish_shift_and_guard_multi(
+extern "C" __global__ __launch_bounds__(256, 3) void ps_finish_shift_and_guard_multi(
     double *x, double *y, double *z, double *vx, double *vy, double *vz,
     const double *sx, const double *sy, const double *sz,
     const unsigned int *removed, unsigned int n_fluid,
@@ -853,23 +920,8 @@ extern "C" __global__ void ps_finish_shift_and_guard_multi(
             for (unsigned int m = 0; m < n_maps; ++m) {
                 const BodyMapDesc &d = descs[m];
                 if (desc_nothing_to_read(xi, yi, zi, d, PS_REACH_SLOPE)) continue;
-                const double px = xi - d.ox, py = yi - d.oy, pz = zi - d.oz;
-                const double a0 = d.ox + d.r00 * px + d.r10 * py + d.r20 * pz;
-                const double b0 = d.oy + d.r01 * px + d.r11 * py + d.r21 * pz;
-                const double c0 = d.oz + d.r02 * px + d.r12 * py + d.r22 * pz;
-                double gx, gy, gz;
-                const double dist = map_distance(a0, b0, c0, d.map, d.nx, d.ny, d.nz, d.mx, d.my, d.mz, d.step, d.dp, &gx, &gy, &gz);
-                if (!(dist < reach_dp)) continue;
-                const double gnorm = sqrt(gx * gx + gy * gy + gz * gz);
-                if (!(gnorm > 1e-12)) continue;
-                const double inv = 1.0 / gnorm;
-                const double nx_g = (d.r00 * gx + d.r01 * gy + d.r02 * gz) * inv;
-                const double ny_g = (d.r10 * gx + d.r11 * gy + d.r12 * gz) * inv;
-                const double nz_g = (d.r20 * gx + d.r21 * gy + d.r22 * gz) * inv;
-                const double dn = sxi * nx_g + syi * ny_g + szi * nz_g;
-                sxi -= dn * nx_g;
-                syi -= dn * ny_g;
-                szi -= dn * nz_g;
+                const double3 s_out = desc_project_shift_hit(xi, yi, zi, &d, reach_dp, sxi, syi, szi);
+                sxi = s_out.x; syi = s_out.y; szi = s_out.z;
             }
         }
         xi += sxi; yi += syi; zi += szi;
@@ -883,40 +935,7 @@ extern "C" __global__ void ps_finish_shift_and_guard_multi(
         for (unsigned int m = 0; m < n_maps; ++m) {
             const BodyMapDesc &d = descs_end[m];
             if (desc_nothing_to_read(xi, yi, zi, d, PS_REACH_BEHIND)) continue;
-            const double px = xi - d.ox, py = yi - d.oy, pz = zi - d.oz;
-            const double a0 = d.ox + d.r00 * px + d.r10 * py + d.r20 * pz;
-            const double b0 = d.oy + d.r01 * px + d.r11 * py + d.r21 * pz;
-            const double c0 = d.oz + d.r02 * px + d.r12 * py + d.r22 * pz;
-            double a = a0, b = b0, c = c0;
-            for (int t = 0; t < 4; ++t) {
-                double dgx, dgy, dgz;
-                const double dist = map_distance(a, b, c, d.map, d.nx, d.ny, d.nz, d.mx, d.my, d.mz, d.step, d.dp, &dgx, &dgy, &dgz);
-                const double size = sqrt(dgx * dgx + dgy * dgy + dgz * dgz);
-                if (!(dist < 0.0) || size < 1e-6) break;
-                const double go = (PS_GUARD_MARGIN - dist) * d.dp / size;
-                a += go * dgx; b += go * dgy; c += go * dgz;
-            }
-            const double da = a - a0, db = b - b0, dc = c - c0, way = sqrt(da * da + db * db + dc * dc);
-            if (!(way > 0.0)) continue;
-            if (!guard_hit) {
-                u = vx[i]; v = vy[i]; w = vz[i];
-                guard_hit = true;
-            }
-            const double n0 = (d.r00 * da + d.r01 * db + d.r02 * dc) / way;
-            const double n1 = (d.r10 * da + d.r11 * db + d.r12 * dc) / way;
-            const double n2 = (d.r20 * da + d.r21 * db + d.r22 * dc) / way;
-            const double X = xi + way * n0, Y = yi + way * n1, Z = zi + way * n2;
-            const double qx = X - d.ox, qy = Y - d.oy, qz = Z - d.oz;
-            const double into = fmin((u - (d.wy * qz - d.wz * qy)) * n0 + (v - (d.wz * qx - d.wx * qz)) * n1 + (w - (d.wx * qy - d.wy * qx)) * n2, 0.0);
-            const double un = u - into * n0, vn = v - into * n1, wn = w - into * n2;
-            xi = X; yi = Y; zi = Z;
-            const double Jx = mass * into * n0, Jy = mass * into * n1, Jz = mass * into * n2;
-            const double f[9] = {1.0, Jx, Jy, Jz, Y * Jz - Z * Jy, Z * Jx - X * Jz, X * Jy - Y * Jx,
-                0.5 * mass * (un * un + vn * vn + wn * wn - u * u - v * v - w * w), way};
-            u = un; v = vn; w = wn;
-            for (int q = 0; q < 9; ++q) atomicAdd(totals + 9 * (size_t)d.group + q, f[q]);
-            for (int q = 0; q < 6; ++q) atomicAdd(now + 6 * (size_t)d.group + q, f[1 + q] / dt);
-            touched_add += 1u;
+            desc_guard_hit(i, &xi, &yi, &zi, &u, &v, &w, &guard_hit, &touched_add, vx, vy, vz, &d, mass, dt, totals, now);
         }
     }
     if (do_apply_shift || guard_hit) { x[i] = xi; y[i] = yi; z[i] = zi; }

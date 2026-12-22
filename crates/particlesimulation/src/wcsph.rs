@@ -1223,6 +1223,7 @@ pub struct Solver {
     f_rates_fast: CudaFunction,
     f_rates_bodies: CudaFunction,
     f_density_rate: CudaFunction,
+    f_density_rate_fast: CudaFunction,
     f_kick: CudaFunction,
     f_no_pen: CudaFunction,
     f_reset: CudaFunction,
@@ -1727,6 +1728,7 @@ impl Solver {
             f_rates_fast: module.load_function(match prm.precision { Precision::F64 => "ps_wcsph_rates_f64_fast", Precision::F32 => "ps_wcsph_rates_f32_fast" })?,
             f_rates_bodies: module.load_function(&rates_name("ps_wcsph_rates_bodies"))?,
             f_density_rate: module.load_function(&format!("ps_wcsph_density_rate{form}{f32}"))?,
+            f_density_rate_fast: module.load_function(match prm.precision { Precision::F64 => "ps_wcsph_density_rate_f64_fast", Precision::F32 => "ps_wcsph_density_rate_f32_fast" })?,
             f_no_pen: module.load_function("ps_wall_no_penetration")?,
             f_kick: module.load_function("ps_wcsph_kick")?,
             f_reset: module.load_function(match prm.precision { Precision::F64 => "ps_density_reset", Precision::F32 => "ps_density_reset_f32" })?,
@@ -2621,6 +2623,19 @@ impl Solver {
         let wall_dnormal: i32 = self.prm.wall_dissipation_normal_only.into();
         let floor_below = self.prm.no_suction_below_kernel_sum;
         if loads != 0 && self.prm.tension_control && pass != RatesPass::DensityRate { s.memset_zeros(&mut self.tension)?; }
+        if pass == RatesPass::DensityRate && self.use_fast_fluid_rates() {
+            let p = &self.particles;
+            // SAFETY: argument order/types match PS_DENSITY_FAST_PARAMS in kernels/wcsph.cu; n_wall == 0.
+            unsafe {
+                let mut b = s.launch_builder(&self.f_density_rate_fast);
+                b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho)
+                    .arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb)
+                    .arg(&h).arg(&alpha).arg(&m).arg(&rho0).arg(&c0).arg(&gx).arg(&gy).arg(&gz)
+                    .arg(&self.period_z).arg(&self.prm.density_diffusion_delta).arg(&mut self.drho);
+                b.launch(cfg(n))?;
+            }
+            return Ok(());
+        }
         if pass != RatesPass::DensityRate && self.use_fast_fluid_rates() {
             // Specialized Pass-1 fluid-only rates (M1-115): skips dead Pass-1 drho and wall_load writes in the kernel.
             // On load steps, zero wall_load (and body_owner for ByBody) before ps_wall_map_rates_multi adds into them.

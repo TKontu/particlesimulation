@@ -395,6 +395,24 @@ extern "C" __global__ void ps_wcsph_rates_f32_fast(PS_RATES_FAST_PARAMS) {
     wcsph_rates_impl<float, false, false, false, false, true, true>(PS_RATES_FAST_ARGS);
 }
 
+#define PS_DENSITY_FAST_PARAMS \
+    const double *x, const double *y, const double *z, \
+    const double *vx, const double *vy, const double *vz, const double *rho, \
+    unsigned int n_fluid, \
+    const unsigned int *counts, const unsigned int *list, const unsigned int *offsets, int pooled, unsigned int max_nb, \
+    double h, double alpha, double mass, double rho0, double c0, \
+    double gx, double gy, double gz, double period_z, double delta, double *drho
+#define PS_DENSITY_FAST_ARGS x, y, z, vx, vy, vz, rho, n_fluid, counts, list, offsets, pooled, max_nb, h, alpha, mass, 0.0, rho0, c0, 0.0, \
+    gx, gy, gz, 0, 0, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, 0, nullptr, nullptr, nullptr, nullptr, 0.0, \
+    period_z, 0, 0, nullptr, nullptr, nullptr, delta, 0, 0, nullptr, 0, 0.0, 0, 0.0, 0, nullptr, 0.0, nullptr, nullptr, nullptr, drho, nullptr, \
+    nullptr, 0, nullptr, nullptr, nullptr
+extern "C" __global__ void ps_wcsph_density_rate_f64_fast(PS_DENSITY_FAST_PARAMS) {
+    wcsph_rates_impl<double, false, true, false, false, false, true>(PS_DENSITY_FAST_ARGS);
+}
+extern "C" __global__ void ps_wcsph_density_rate_f32_fast(PS_DENSITY_FAST_PARAMS) {
+    wcsph_rates_impl<float, false, true, false, false, false, true>(PS_DENSITY_FAST_ARGS);
+}
+
 // M1-060, opt-in update order, after SPHinXsys (Apache-2.0, commit 64d6069f, fluid_integration.hpp: first half updates
 // the velocity, second half takes the density rate from it; Zhang, Rezavand, Hu, arXiv 1905.12302, eqs. 13-15). Written independently. Sequence:
 // rates from the old state (forces, wall loads) -> ps_wcsph_kick -> this pass -> ps_wcsph_integrate with kicked = 1.
