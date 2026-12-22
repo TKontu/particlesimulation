@@ -659,13 +659,15 @@ def render_slices(
         }
     )
 
-    fig, axes = plt.subplots(2, 2, figsize=(13.5, 10.0), dpi=140)
+    fig, axes = plt.subplots(2, 2, figsize=(14.5, 10.5), dpi=140)
+    fig.subplots_adjust(left=0.07, right=0.90, top=0.90, bottom=0.06, wspace=0.22, hspace=0.34)
     vmax_speed = 4.0
 
     sc_a = _plot_mixed_slice(axes[0, 0], out / "runs/A2", "Part 1 A2: locked_speed (2000 steps)", vmax_speed)
     sc_b = _plot_mixed_slice(axes[0, 1], out / "runs/B2", "Part 1 B2: gravity_gate (2000 steps)", vmax_speed)
     if sc_b is not None or sc_a is not None:
-        cbar = fig.colorbar(sc_b or sc_a, ax=[axes[0, 0], axes[0, 1]], shrink=0.85, pad=0.02)
+        cax = fig.add_axes([0.92, 0.56, 0.015, 0.31])
+        cbar = fig.colorbar(sc_b or sc_a, cax=cax)
         cbar.set_label("speed |v| [m/s]")
 
     # Bottom-left: Per-stage CUDA event timings (total_s over 2000 steps, A vs B)
@@ -694,13 +696,13 @@ def render_slices(
     for i, k in enumerate(present):
         ratio = sc[k].get("ratio_B_over_A")
         if ratio is not None:
-            ax_st.text(max(a_vals[i], b_vals[i]) + 0.4, y_pos[i], f"{ratio:.3f}x", va="center", fontsize=8.0)
+            ax_st.text(max(a_vals[i], b_vals[i]) + 0.5, y_pos[i], f"{ratio:.3f}x", va="center", fontsize=8.0)
     ax_st.set_yticks(y_pos)
     ax_st.set_yticklabels(present, fontsize=8.5)
     ax_st.invert_yaxis()
     ax_st.set_xlabel("Time over 2000-step window [s]")
     ax_st.set_title("Part 1 Stage Timings (CUDA events + wall_time_s)", fontsize=9.5, fontweight="bold")
-    ax_st.legend(loc="lower right", fontsize=8.0)
+    ax_st.legend(loc="center right", fontsize=8.0, framealpha=0.92)
     ax_st.set_xlim(0.0, max(a_vals + b_vals) * 1.18 if present else 1.0)
 
     # Bottom-right: Official Decision 0033 §2 GPU-h/s vs 1.15 North Star target
@@ -725,7 +727,7 @@ def render_slices(
         ax_ns.set_xticks(x_pos)
         ax_ns.set_xticklabels(labels, fontsize=8.5)
         ax_ns.set_ylabel("GPU-h / simulated second")
-        ax_ns.set_ylim(0.0, max(max(vals), LIMIT_MAX_GPU_H_PER_S) * 1.18)
+        ax_ns.set_ylim(0.0, max(max(vals), LIMIT_MAX_GPU_H_PER_S) * 1.22)
         ax_ns.set_title(
             f"Official Decision 0033 §2 2000-Step Cost\n(Δpsps = {s1['delta_psps_pct']:+.2f}%, verdict: {eval_res['verdict']})",
             fontsize=9.5,
@@ -737,8 +739,8 @@ def render_slices(
         "M1-118 tank_h40 Gravity-Scaled Gate: Warm-Card Interleaved mixed_2mm Verification (RTX A2000 12 GB)",
         fontsize=11.5,
         fontweight="bold",
+        y=0.96,
     )
-    fig.tight_layout(rect=[0, 0, 1, 0.96])
     fig.savefig(png_path, bbox_inches="tight")
     plt.close(fig)
     return str(png_path)
@@ -789,9 +791,10 @@ def judge_cmd(out: pathlib.Path, repo_out: pathlib.Path, do_slices: bool) -> int
     }
 
     repo_out.mkdir(parents=True, exist_ok=True)
+    png_path = repo_out / "slices_tank_h40_speed_check.png"
     if do_slices:
-        png = render_slices(out, eval_res, part1_runs, repo_out / "slices_tank_h40_speed_check.png")
-        result["slices_png"] = "slices_tank_h40_speed_check.png" if png else None
+        render_slices(out, eval_res, part1_runs, png_path)
+    result["slices_png"] = "slices_tank_h40_speed_check.png" if png_path.is_file() else None
 
     table_md = format_table(eval_res, part1_runs, part2_runs)
     res_json = json.dumps(result, indent=2) + "\n"
