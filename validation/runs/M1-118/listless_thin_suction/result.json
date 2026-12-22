@@ -1,0 +1,385 @@
+{
+  "assignment": "R26/A106",
+  "decision": "0033-section-7",
+  "fzg_runs": {
+    "fzg_width_wheel_op03_1mm_thin_suction_075": {
+      "acceptance_pass": true,
+      "code_revision": "a34b735daee113c9e55a4677e0a1d66693ea3bbb",
+      "dp_mm": 1.0,
+      "fluid_particles": 750236,
+      "fzg_label": "OP-03",
+      "healthy": true,
+      "id": "fzg_width_wheel_op03_1mm_thin_suction_075",
+      "n_near_gear_end": 14274,
+      "n_near_gear_start": 23089,
+      "near_gear_drop_pct": -38.18,
+      "oil_carried": 0.013804,
+      "op_key": "op03",
+      "power_w": 0.7931,
+      "ramp_to_steady_ratio": 2.1622,
+      "ramp_torque_nm": 0.045486,
+      "runaways": 0,
+      "runaways_pct": 0.0,
+      "status": "done",
+      "steady_states": 11,
+      "steps_done": 13494,
+      "stopped_early": null,
+      "torque_nm": 0.021037,
+      "wall_map_guard_impulse_norm_ns": 0.0,
+      "wall_map_guard_uses": 614080,
+      "wall_time_s": 1561.86
+    },
+    "fzg_width_wheel_op03_2mm_thin_suction_075": {
+      "acceptance_pass": true,
+      "code_revision": "a34b735daee113c9e55a4677e0a1d66693ea3bbb",
+      "dp_mm": 2.0,
+      "fluid_particles": 91744,
+      "fzg_label": "OP-03",
+      "healthy": true,
+      "id": "fzg_width_wheel_op03_2mm_thin_suction_075",
+      "n_near_gear_end": 3752,
+      "n_near_gear_start": 5692,
+      "near_gear_drop_pct": -34.08,
+      "oil_carried": 0.013574,
+      "op_key": "op03",
+      "power_w": 0.643,
+      "ramp_to_steady_ratio": 2.498,
+      "ramp_torque_nm": 0.042605,
+      "runaways": 0,
+      "runaways_pct": 0.0,
+      "status": "done",
+      "steady_states": 11,
+      "steps_done": 6747,
+      "stopped_early": null,
+      "torque_nm": 0.017055,
+      "wall_map_guard_impulse_norm_ns": 0.0,
+      "wall_map_guard_uses": 10111,
+      "wall_time_s": 145.11
+    },
+    "fzg_width_wheel_op11_1mm_thin_suction_075": {
+      "acceptance_pass": true,
+      "code_revision": "a34b735daee113c9e55a4677e0a1d66693ea3bbb",
+      "dp_mm": 1.0,
+      "fluid_particles": 750236,
+      "fzg_label": "OP-11",
+      "healthy": true,
+      "id": "fzg_width_wheel_op11_1mm_thin_suction_075",
+      "n_near_gear_end": 653,
+      "n_near_gear_start": 22966,
+      "near_gear_drop_pct": -97.16,
+      "oil_carried": 0.014063,
+      "op_key": "op11",
+      "power_w": 1.1212,
+      "ramp_to_steady_ratio": 87.3228,
+      "ramp_torque_nm": 0.341972,
+      "runaways": 0,
+      "runaways_pct": 0.0,
+      "status": "done",
+      "steady_states": 11,
+      "steps_done": 24934,
+      "stopped_early": null,
+      "torque_nm": 0.003916,
+      "wall_map_guard_impulse_norm_ns": 0.0,
+      "wall_map_guard_uses": 169020,
+      "wall_time_s": 2689.52
+    },
+    "fzg_width_wheel_op11_2mm_thin_suction_075": {
+      "acceptance_pass": true,
+      "code_revision": "a34b735daee113c9e55a4677e0a1d66693ea3bbb",
+      "dp_mm": 2.0,
+      "fluid_particles": 91744,
+      "fzg_label": "OP-11",
+      "healthy": true,
+      "id": "fzg_width_wheel_op11_2mm_thin_suction_075",
+      "n_near_gear_end": 516,
+      "n_near_gear_start": 5160,
+      "near_gear_drop_pct": -90.0,
+      "oil_carried": 0.014832,
+      "op_key": "op11",
+      "power_w": 2.1175,
+      "ramp_to_steady_ratio": 62.0963,
+      "ramp_torque_nm": 0.459269,
+      "runaways": 0,
+      "runaways_pct": 0.0,
+      "status": "done",
+      "steady_states": 11,
+      "steps_done": 12467,
+      "stopped_early": null,
+      "torque_nm": 0.007396,
+      "wall_map_guard_impulse_norm_ns": 0.0,
+      "wall_map_guard_uses": 8005,
+      "wall_time_s": 246.55
+    }
+  },
+  "item": "M1-118-listless-thin-suction",
+  "judgment": {
+    "all_healthy": true,
+    "comparisons": {
+      "op03_1mm": {
+        "available": true,
+        "base_oil_carried": 0.01644161425083695,
+        "base_power_w": 0.9177662212696164,
+        "base_torque_nm": 0.02434450511963827,
+        "delta_oil_vs_base_pct": -16.04,
+        "delta_oil_vs_nws_pct": 17.92,
+        "delta_torque_vs_base_pct": -13.59,
+        "delta_torque_vs_nws_pct": 1.37,
+        "guard_base_uses": 1375752,
+        "guard_reduction_vs_base": 2.24,
+        "guard_thin_uses": 614080,
+        "n_near_gear_end": 14274,
+        "n_near_gear_start": 23089,
+        "near_gear_drop_pct": -38.18,
+        "nws_oil_carried": 0.01170637699943145,
+        "nws_power_w": 0.7823510633895139,
+        "nws_torque_nm": 0.02075250649527365,
+        "passes_nws_gate": false,
+        "thin_oil_carried": 0.013804,
+        "thin_power_w": 0.7931,
+        "thin_torque_nm": 0.021037
+      },
+      "op03_2mm": {
+        "available": true,
+        "base_oil_carried": 0.01752604084091702,
+        "base_power_w": 0.956774210952841,
+        "base_torque_nm": 0.025379224182665413,
+        "delta_oil_vs_base_pct": -22.55,
+        "delta_oil_vs_nws_pct": 44.7,
+        "delta_torque_vs_base_pct": -32.8,
+        "delta_torque_vs_nws_pct": 3.47,
+        "guard_base_uses": 54906,
+        "guard_reduction_vs_base": 5.43,
+        "guard_thin_uses": 10111,
+        "n_near_gear_end": 3752,
+        "n_near_gear_start": 5692,
+        "near_gear_drop_pct": -34.08,
+        "nws_oil_carried": 0.009380846307511811,
+        "nws_power_w": 0.6213935149788767,
+        "nws_torque_nm": 0.016482974919022658,
+        "passes_nws_gate": false,
+        "thin_oil_carried": 0.013574,
+        "thin_power_w": 0.643,
+        "thin_torque_nm": 0.017055
+      },
+      "op11_1mm": {
+        "available": true,
+        "base_oil_carried": 0.01391319773802086,
+        "base_power_w": 4.075036437755876,
+        "base_torque_nm": 0.014233259524837668,
+        "delta_oil_vs_base_pct": 1.08,
+        "delta_oil_vs_nws_pct": 20.15,
+        "delta_torque_vs_base_pct": -72.49,
+        "delta_torque_vs_nws_pct": -29.0,
+        "guard_base_uses": 447508,
+        "guard_reduction_vs_base": 2.648,
+        "guard_thin_uses": 169020,
+        "n_near_gear_end": 653,
+        "n_near_gear_start": 22966,
+        "near_gear_drop_pct": -97.16,
+        "nws_oil_carried": 0.01170431704157092,
+        "nws_power_w": 1.5792171052405728,
+        "nws_torque_nm": 0.005515878753057302,
+        "passes_nws_gate": false,
+        "thin_oil_carried": 0.014063,
+        "thin_power_w": 1.1212,
+        "thin_torque_nm": 0.003916
+      },
+      "op11_2mm": {
+        "available": true,
+        "base_oil_carried": 0.016887901512509115,
+        "base_power_w": 10.066180032031697,
+        "base_torque_nm": 0.03515908508011949,
+        "delta_oil_vs_base_pct": -12.17,
+        "delta_oil_vs_nws_pct": 26.43,
+        "delta_torque_vs_base_pct": -78.96,
+        "delta_torque_vs_nws_pct": -28.43,
+        "guard_base_uses": 23099,
+        "guard_reduction_vs_base": 2.886,
+        "guard_thin_uses": 8005,
+        "n_near_gear_end": 516,
+        "n_near_gear_start": 5160,
+        "near_gear_drop_pct": -90.0,
+        "nws_oil_carried": 0.011731260107175701,
+        "nws_power_w": 2.9587676374026866,
+        "nws_torque_nm": 0.010334363459099478,
+        "passes_nws_gate": false,
+        "thin_oil_carried": 0.014832,
+        "thin_power_w": 2.1175,
+        "thin_torque_nm": 0.007396
+      }
+    },
+    "fzg_healthy": true,
+    "op11_1mm_nws_gate_passed": false,
+    "small_set_all_passed": false,
+    "small_set_healthy": true,
+    "verdict": "partial_or_sensitive"
+  },
+  "pr360_archive_dir": "/work/particlesimulation-data/validation/runs/M1-118/fzg_width_wheel_check/run1",
+  "pr360_archive_hashes_ok": true,
+  "pr360_archive_verified": {
+    "fzg_width_wheel_op03_1mm_locked_baseline": {
+      "final_state_file": "record.state_0000013493.bin",
+      "final_state_sha256": "a7fb8bed55a26cef1a1c028fe740952aae2f482b4ab58b827d0b35e9ea58c73c",
+      "ok": true,
+      "record_json_sha256": "9bef3de30ba75996cdd270ad6df7d3e19757fc2e62352eb68185e141d9a75f0e"
+    },
+    "fzg_width_wheel_op03_1mm_no_wall_suction": {
+      "final_state_file": "record.state_0000013493.bin",
+      "final_state_sha256": "6effdb2e74db3f79085e71818611f6e0dbeea0bbda888db04a5efdac50659149",
+      "ok": true,
+      "record_json_sha256": "4d012e72dc082ecf3aee08ecdce18fdb9d45c0fe978abc5a5e9c6f142c33a5e2"
+    },
+    "fzg_width_wheel_op03_2mm_locked_baseline": {
+      "final_state_file": "record.state_0000006746.bin",
+      "final_state_sha256": "e9dcc45c39dbb1697aa7f22d42c9280c9bfbd1c076b47e47bb1f9c46be4cca09",
+      "ok": true,
+      "record_json_sha256": "c1a50e75d9955999c426c14af93c999ee8a630f92c2311295726024f94c4be0c"
+    },
+    "fzg_width_wheel_op03_2mm_no_wall_suction": {
+      "final_state_file": "record.state_0000006746.bin",
+      "final_state_sha256": "76c2beb1932895a1ed7f0b6bee8feaab6c69b33ba314af41e027dd292386ad2e",
+      "ok": true,
+      "record_json_sha256": "54fde31a7e299b417581759f9021f2e6566e27c86ca0eeab28173364084202b4"
+    },
+    "fzg_width_wheel_op11_1mm_locked_baseline": {
+      "final_state_file": "record.state_0000024933.bin",
+      "final_state_sha256": "5146a160158b3cc0e220ed60916a4006a773bbb7332965f78ce7a089216dc7e7",
+      "ok": true,
+      "record_json_sha256": "b8cca445c33b5a13d8de699c3a4387fba9faa802a8551f225e2fd509295d62ad"
+    },
+    "fzg_width_wheel_op11_1mm_no_wall_suction": {
+      "final_state_file": "record.state_0000024933.bin",
+      "final_state_sha256": "f3566f4df4099ebebd98fe7f9a051620190262a62c4033601508ee88b518e052",
+      "ok": true,
+      "record_json_sha256": "10e27cb0abdd3e6544478f74b801fd8be7c22fdd2d3fe8d1911562bf69e97f96"
+    },
+    "fzg_width_wheel_op11_2mm_locked_baseline": {
+      "final_state_file": "record.state_0000012466.bin",
+      "final_state_sha256": "41b22be18b9352a748162935a2f00a27fe55d52e9ac49a1a345f0dbdcd6da83d",
+      "ok": true,
+      "record_json_sha256": "353bba5afba1c35d740fcb8424b3acb12cb8d82a15c2e32a88b81de8d6554bc6"
+    },
+    "fzg_width_wheel_op11_2mm_no_wall_suction": {
+      "final_state_file": "record.state_0000012466.bin",
+      "final_state_sha256": "efcbc77498d4c617d9d6e1c5c574b53387d01a39577346d8cfb31dfb694305b6",
+      "ok": true,
+      "record_json_sha256": "3c86f035b4a9b1abe9e6dd05bcc20f42b620194b3232c113ed75156bfc6c12b8"
+    }
+  },
+  "raw_output_dir": "/work/particlesimulation-data/validation/runs/M1-118/listless_thin_suction/run1",
+  "raw_sha256": {
+    "fzg_width_wheel_op03_1mm_thin_suction_075": {
+      "final_state_bin": "3596b33896fbe71f48b2f9ea6f1990c102f4a4c9de6ead905e24fc0ecb80412d",
+      "final_state_file": "record.state_0000013493.bin",
+      "first_state_bin": "ac831a1f669f93bc5aa25c6411ad9c682956540e633f69e8cf27f91a06e680b1",
+      "first_state_file": "record.state_0000000540.bin",
+      "record_json": "17de91c2a86d83b53c03a16dfcc4c3113c32f4c8a6693986c41f46b908bce826"
+    },
+    "fzg_width_wheel_op03_2mm_thin_suction_075": {
+      "final_state_bin": "d872500c328721aa7829f3ec79e25043df09a1c85bf34761aab28b40368bc05b",
+      "final_state_file": "record.state_0000006746.bin",
+      "first_state_bin": "6ac9aabdc19140d923e436bd06c3b63abe4e63d048247ce7d2866a8a03b677d6",
+      "first_state_file": "record.state_0000000270.bin",
+      "record_json": "9cdeaba164c2230a5ac7b8c577ca4a7d36211a071e6d8160ef5a28bd05759ce9"
+    },
+    "fzg_width_wheel_op11_1mm_thin_suction_075": {
+      "final_state_bin": "c1ced86e50ab5ba1140d4ffbc003e131a461a2c2ffd9a2997b1f9f7c5820bf12",
+      "final_state_file": "record.state_0000024933.bin",
+      "first_state_bin": "ca65e5890ddf04326a8f088acdc0cfc54302bdd182f05c0d287d69742850f509",
+      "first_state_file": "record.state_0000000998.bin",
+      "record_json": "9f5de40a2db8acf936c314b5f6b42994f02909df3944834bbdae508ca6ff1fee"
+    },
+    "fzg_width_wheel_op11_2mm_thin_suction_075": {
+      "final_state_bin": "872ca5c743313541a04f3c605a5c19834bdb96d557ee428a047be3daf35480e8",
+      "final_state_file": "record.state_0000012466.bin",
+      "first_state_bin": "39134ee0e92562d758b68df3767f72456354253cab041faf2d4014e80c5a062c",
+      "first_state_file": "record.state_0000000499.bin",
+      "record_json": "3e993d1558d5765b77ba2ea4a358442d87bac1b9db46b69eabbc1a4e8cba34b0"
+    },
+    "mixed_2mm_listless": {
+      "record_json": "dd62ec5ce19077b092262de921c7928d93009719ebad48aafb278a8eca1a38fd"
+    },
+    "mixed_2mm_std": {
+      "record_json": "0497204aca8120048ec2dfb1d91d386bd0a7c6ee4b68f942ee854f5578844e73"
+    },
+    "rest_4mm": {
+      "record_json": "e42e97fc5507da0df584a07dd44dde2c5d67e7776e22b2739e7dba777f8cb5c5"
+    },
+    "ring_2mm": {
+      "record_json": "4e1776b2011f818ed2b57ddf1443484481be4417e2dcb839baedde641f47e0e9"
+    },
+    "splash_4mm": {
+      "final_state_bin": "a4326e9f0561d8f41f9c4c1bf7ea0c558e8a85284a6993de88e66874c7b02fa9",
+      "final_state_file": "record.state_0000010999.bin",
+      "record_json": "91e4ccb954d1be69bac111971b58424ca930e67389e6c13bbd3e27b155117b7a"
+    }
+  },
+  "small_set": {
+    "mixed_2mm_listless": {
+      "disk_torque_nm": 0.1088,
+      "healthy": true,
+      "ledger_closes": true,
+      "listless_parity_pct": 0.0,
+      "passed": false,
+      "runaways": 1,
+      "status": "done",
+      "stopped_early": null,
+      "torque_delta_pct": -8.847
+    },
+    "mixed_2mm_std": {
+      "disk_torque_nm": 0.1088,
+      "healthy": true,
+      "ledger_closes": true,
+      "passed": false,
+      "runaways": 1,
+      "status": "done",
+      "stopped_early": null,
+      "torque_delta_pct": -8.847
+    },
+    "rest_4mm": {
+      "guard_uses": 0,
+      "healthy": true,
+      "passed": true,
+      "status": "done",
+      "stopped_early": null,
+      "sump_scatter_pa": 75.98
+    },
+    "ring_2mm": {
+      "drag_D_14ms": 0.9228,
+      "drag_delta_pct": 1.686,
+      "guard_uses": 0,
+      "healthy": true,
+      "passed": true,
+      "status": "done",
+      "stopped_early": null
+    },
+    "splash_4mm": {
+      "checks": {
+        "late_bath_spread_lt_0_5": true,
+        "ledger_closes": true,
+        "program_checks": true,
+        "put_back_le_0_161": true,
+        "put_back_within_0_10pp": true,
+        "runaways_le_0": true,
+        "sump_scatter_lt_100": false,
+        "torque_in_range": true,
+        "torque_within_5pct": false
+      },
+      "disk_torque_nm": 0.1063,
+      "healthy": true,
+      "late_bath_spread_pct": 0.0046,
+      "ledger_closes": true,
+      "m109_checks_passed": 7,
+      "m109_checks_total": 9,
+      "passed": false,
+      "put_back_pct": 0.147,
+      "runaways": 0,
+      "status": "done",
+      "stopped_early": null,
+      "sump_scatter_pa": 253.88,
+      "torque_delta_pct": -26.538,
+      "wall_map_guard_uses": 25777
+    }
+  },
+  "thin_ksum_threshold": 0.75
+}
