@@ -18,6 +18,7 @@ import copy
 import hashlib
 import json
 import math
+import os
 import pathlib
 import struct
 import subprocess
@@ -334,6 +335,8 @@ def prepare(binary: pathlib.Path, out_dir: pathlib.Path) -> dict[str, Any]:
         cpath.write_text(json.dumps(case, indent=2) + "\n", encoding="utf-8")
         base_name = "mixed_2mm" if cname.startswith("mixed_2mm") else cname
         save_every = spec[base_name].get("save_every_s")
+        if base_name in ("splash_4mm", "rest_4mm") and save_every is None:
+            save_every = 0.005
         resume_file = None
         if base_name == "mixed_2mm" and BASE_2MM_STATE.is_file():
             raw = BASE_2MM_STATE.read_bytes()
@@ -373,13 +376,16 @@ def prepare(binary: pathlib.Path, out_dir: pathlib.Path) -> dict[str, Any]:
     }
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
-    # Run --init-only preflight on all non-resume cases
+    # Run --init-only preflight on all scene cases (couette does not take --init-only)
     preflight_results: dict[str, Any] = {}
     for entry in manifest_entries:
         cid = entry["id"]
+        if entry.get("base_name") == "ring_2mm":
+            preflight_results[cid] = {"skipped": "couette case (no --init-only)"}
+            continue
         cpath = out_dir / entry["case_file"]
         out_json = preflight_dir / f"{cid}_init.json"
-        cmd = [str(binary), str(cpath), "--init-only", "--out", str(out_json)]
+        cmd = [str(binary), "run", str(cpath), "--init-only", "--out", str(out_json)]
         res = subprocess.run(cmd, capture_output=True, text=True)
         if res.returncode != 0:
             raise RuntimeError(f"--init-only failed for {cid} (rc={res.returncode}):\n{res.stderr}\n{res.stdout}")
@@ -422,30 +428,59 @@ def run_stage(stage: int, binary: pathlib.Path, out_dir: pathlib.Path) -> None:
             except Exception:
                 pass
 
-        cmd = [str(binary), str(cpath), "--out", str(rec_path)]
-        if entry.get("save_every_s") is not None:
-            if entry["kind"] == "fzg_wheel":
-                cmd.extend(["--save-every", f"{float(entry['save_every_s']):.6g}"])
-            else:
-                states_dir = run_dir / "states"
-                states_dir.mkdir(parents=True, exist_ok=True)
-                # particlesimulation writes states beside --out record.json
-                cmd.extend(["--save-every", f"{float(entry['save_every_s']):.6g}"])
+        cmd = [str(binary), "run", str(cpath), "--out", str(rec_path)]
+        collect_states = False
         if entry.get("resume_file"):
-            cmd.extend(["--resume", str(out_dir / entry["resume_file"])])
+            cmd.extend([
+                "--resume", str(out_dir / entry["resume_file"]),
+                "--allow-other-revision",
+                "--end-time", "3.00272",
+                "--save-every", "1",
+            ])
+        elif entry.get("save_every_s") is not None:
+            cmd.extend(["--save-every", f"{float(entry['save_every_s']):.6g}"])
+            collect_states = True
+
+        states_dir = run_dir / "states"
+        if collect_states:
+            states_dir.mkdir(parents=True, exist_ok=True)
+            for stale in run_dir.glob("record.state_*.bin"):
+                stale.unlink()
 
         print(f"[stage{stage}] Running {cid}...", flush=True)
         t0 = time.monotonic()
-        res = subprocess.run(cmd, capture_output=True, text=True)
+        with log_path.open("w", encoding="utf-8") as log_fh:
+            log_fh.write(f"# cmd: {' '.join(cmd)}\n")
+            log_fh.flush()
+            proc = subprocess.Popen(cmd, stdout=log_fh, stderr=subprocess.STDOUT)
+            try:
+                while proc.poll() is None:
+                    if collect_states:
+                        for p in run_dir.glob("record.state_*.bin"):
+                            dst = states_dir / p.name
+                            if not dst.exists():
+                                try:
+                                    os.link(p, dst)
+                                except OSError:
+                                    pass
+                    time.sleep(0.05)
+                if collect_states:
+                    for p in run_dir.glob("record.state_*.bin"):
+                        dst = states_dir / p.name
+                        if not dst.exists():
+                            try:
+                                os.link(p, dst)
+                            except OSError:
+                                pass
+            finally:
+                if proc.poll() is None:
+                    proc.terminate()
+                    proc.wait()
+            rc = int(proc.returncode)
         dt_s = time.monotonic() - t0
-        log_path.write_text(
-            f"# cmd: {' '.join(cmd)}\n# rc: {res.returncode}\n# wall_s: {dt_s:.2f}\n"
-            f"--- STDOUT ---\n{res.stdout}\n--- STDERR ---\n{res.stderr}\n",
-            encoding="utf-8",
-        )
         if not rec_path.is_file():
-            raise RuntimeError(f"Run {cid} exited rc={res.returncode} without writing record.json")
-        print(f"[stage{stage}] Done {cid}: rc={res.returncode}, wall={dt_s:.1f}s", flush=True)
+            raise RuntimeError(f"Run {cid} exited rc={rc} without writing record.json (see {log_path})")
+        print(f"[stage{stage}] Done {cid}: rc={rc}, wall={dt_s:.1f}s", flush=True)
 
 
 def verify_pr360_archives(pr360_raw: pathlib.Path, pr360_result_path: pathlib.Path) -> dict[str, Any]:
@@ -499,7 +534,9 @@ def analyze_fzg_run(out_dir: pathlib.Path, op_key: str, dp_mm: float) -> tuple[d
     tq = summarize_torque(series, op["average_from_s"], op["end_time_s"], op["ramp_window_s"])
     power_w = (tq["mean_abs_nm"] * op["omega_rad_s"]) if tq["mean_abs_nm"] is not None else None
 
-    state_files = sorted(run_dir.glob("record.state_*.bin"))
+    state_files = sorted((run_dir / "states").glob("record.state_*.bin")) if (run_dir / "states").is_dir() else []
+    if not state_files:
+        state_files = sorted(run_dir.glob("record.state_*.bin"))
     steady_oils: list[float] = []
     near_start: int | None = None
     near_end: int | None = None
@@ -584,7 +621,9 @@ def analyze_small_set_runs(out_dir: pathlib.Path) -> tuple[dict[str, Any], dict[
         results["splash_4mm"] = {"status": "missing", "healthy": False, "passed": False}
     else:
         rec = json.loads(sp_rec_p.read_text(encoding="utf-8"))
-        states = sorted(sp_dir.glob("record.state_*.bin"))
+        states = sorted((sp_dir / "states").glob("record.state_*.bin")) if (sp_dir / "states").is_dir() else []
+        if not states:
+            states = sorted(sp_dir.glob("record.state_*.bin"))
         with tempfile.TemporaryDirectory() as td:
             watch = pathlib.Path(td) / "watch"
             judges.bridge(rec, states, watch)
@@ -664,7 +703,9 @@ def analyze_small_set_runs(out_dir: pathlib.Path) -> tuple[dict[str, Any], dict[
         results["rest_4mm"] = {"status": "missing", "healthy": False, "passed": False}
     else:
         rec = json.loads(rs_rec_p.read_text(encoding="utf-8"))
-        states = sorted(rs_dir.glob("record.state_*.bin"))
+        states = sorted((rs_dir / "states").glob("record.state_*.bin")) if (rs_dir / "states").is_dir() else []
+        if not states:
+            states = sorted(rs_dir.glob("record.state_*.bin"))
         with tempfile.TemporaryDirectory() as td:
             watch = pathlib.Path(td) / "watch"
             judges.bridge(rec, states, watch)
@@ -840,7 +881,9 @@ def render_slices(out_dir: pathlib.Path, pr360_raw: pathlib.Path, png_path: path
     theta = np.linspace(0.0, 2.0 * np.pi, 180)
 
     def plot_fzg_slice(ax: Any, run_dir: pathlib.Path, title: str) -> None:
-        states = sorted(run_dir.glob("record.state_*.bin"))
+        states = sorted((run_dir / "states").glob("record.state_*.bin")) if (run_dir / "states").is_dir() else []
+        if not states:
+            states = sorted(run_dir.glob("record.state_*.bin"))
         if not states:
             ax.set_title(f"{title} (missing)")
             return
@@ -874,7 +917,9 @@ def render_slices(out_dir: pathlib.Path, pr360_raw: pathlib.Path, png_path: path
 
     # Row 2 Col 0: splash_4mm 2D particle slice
     ax_sp = axes[2, 0]
-    sp_states = sorted((out_dir / "splash_4mm").glob("record.state_*.bin"))
+    sp_states = sorted((out_dir / "splash_4mm" / "states").glob("record.state_*.bin")) if (out_dir / "splash_4mm" / "states").is_dir() else []
+    if not sp_states:
+        sp_states = sorted((out_dir / "splash_4mm").glob("record.state_*.bin"))
     if sp_states:
         hdr, fluid = read_psstate(sp_states[-1])
         zmid = float(np.median(fluid[:, 2])) if len(fluid) else 0.0
