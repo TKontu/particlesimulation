@@ -27,8 +27,10 @@ BIN="$ROOT/target/release/particlesimulation"
 GQ="/work/gpuqueue/bin/gq"
 export PATH="/usr/local/cuda/bin:$PATH"
 
-echo "[build] Building release particlesimulation..."
-cargo build --release --locked --bin particlesimulation --manifest-path "$ROOT/Cargo.toml"
+if [[ ! -x "$BIN" ]]; then
+  echo "[build] Building release particlesimulation..."
+  cargo build --release --locked --bin particlesimulation --manifest-path "$ROOT/Cargo.toml"
+fi
 
 echo "[prepare] Generating and preflight-checking Stage A & Stage B1 case JSONs in $OUT..."
 python3 "$HERE/analyse.py" prepare --binary "$BIN" --out "$OUT"

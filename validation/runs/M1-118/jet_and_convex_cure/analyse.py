@@ -173,6 +173,9 @@ def patch_state_header(raw: bytes, wcsph_extra: dict[str, Any]) -> bytes:
     new_w_inner = w_inner
     dec = json.JSONDecoder()
     for k, v in sorted(wcsph_extra.items()):
+        if k == "wall_map_reach_test":
+            # saved_state.rs strips wall_map_reach_test before computing case_hash
+            continue
         key_token = f'"{k}":'.encode("utf-8")
         val_json = json.dumps(v, separators=(",", ":")).encode("utf-8")
         if key_token in new_w_inner:
@@ -211,7 +214,8 @@ def build_configs(s: dict[str, Any], runs: list[tuple[str, str, dict[str, Any]]]
     out: dict[str, tuple[str, dict[str, Any], dict[str, Any]]] = {}
     for run_name, base_name, extra in runs:
         case = copy.deepcopy(base_cases[base_name])
-        case["wcsph"].update(extra)
+        block = case.get("scene") or case.get("couette") or case.get("dam_break") or case
+        block["wcsph"].update(extra)
         out[run_name] = (base_name, case, extra)
     return out
 
@@ -237,18 +241,25 @@ def write_and_preflight(
             patched = patch_state_header(raw_state, extra)
             use_state = out / "cases" / f"{run_name}_state.bin"
             use_state.write_bytes(patched)
-        # Preflight with --init-only
-        with tempfile.TemporaryDirectory() as tmp:
-            rec_out = pathlib.Path(tmp) / "record.json"
-            cmd = [str(prog), "run", str(case_path), "--init-only", "--out", str(rec_out)]
-            if use_state is not None:
-                cmd += ["--resume", str(use_state), "--allow-other-revision", "--end-time", str(s["cases"][base_name]["end_time_s"])]
-            p = subprocess.run(cmd, capture_output=True, text=True)
+        # Preflight without GPU (matches small_set/run.py & jet_vdens_check/analyse.py)
+        env = {**os.environ, "CUDA_VISIBLE_DEVICES": ""}
+        c = s["cases"][base_name]
+        if c.get("resume"):
+            cmd = small_run.command(s, base_name, prog, case_path, case_path.parent, use_state)
+            p = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=300)
+            ok = p.returncode != 0 and small_run.NO_CARD in p.stderr
+            why = "" if ok else (p.stderr.strip() or p.stdout.strip())[-400:]
+        elif c["block"] == "scene":
+            p = subprocess.run([str(prog), "run", str(case_path), "--init-only"], env=env, capture_output=True, text=True, timeout=300)
             ok = p.returncode == 0
-            why = "" if ok else (p.stderr.strip() or p.stdout.strip() or f"exit {p.returncode}")
-            preflight[run_name] = {"base_case": base_name, "accepted": ok, "refusal": why}
-            if not ok:
-                raise SystemExit(f"error: program refused {run_name}: {why}")
+            why = "" if ok else (p.stderr.strip() or p.stdout.strip())[-400:]
+        else:
+            p = subprocess.run([str(prog), "run", str(case_path)], env=env, capture_output=True, text=True, timeout=300)
+            ok = p.returncode != 0 and small_run.NO_CARD in p.stderr
+            why = "" if ok else (p.stderr.strip() or p.stdout.strip())[-400:]
+        preflight[run_name] = {"base_case": base_name, "accepted": ok, "refusal": why}
+        if not ok:
+            raise SystemExit(f"error: program refused {run_name}: {why}")
     return preflight
 
 
@@ -282,13 +293,14 @@ def evaluate_jet_run(s: dict[str, Any], run_dir: pathlib.Path) -> dict[str, Any]
     leg = small_run.read_leg(s, "jet_032", run_dir)
     if leg["status"] != "done":
         return {"status": leg["status"], "why": leg.get("why", ""), "passed": False}
-    rec = json.loads((run_dir / "record.json").read_text())
+    rec = leg["record"]
     db = rec["dam_break"]
-    m_judge = judges.jet(run_dir)
+    m_judge = small_run.figures(s, "jet_032", run_dir, leg)
     jc = load_jet_cause()
     # Read probe CSV for exact clamped/signed/std_t/neg_frac/dom_freq
     probes_csv = run_dir / "record_probes.csv"
-    t, p_mat = jc.read_probe_csv(probes_csv)
+    wall_probes = [f"w{k}" for k in range(-40, 40)]
+    t, p_mat = jc.load_probes_csv(probes_csv, wall_probes)
     w = (t >= 0.15) & (t <= 0.30)
     # 80 wall probes w-40..w39, dx = 0.01 m, flux = 781.648 N/m
     f_signed = (p_mat[w].sum(axis=1) * 0.01) / 781.648
@@ -342,9 +354,9 @@ def evaluate_splash_run(s: dict[str, Any], run_dir: pathlib.Path) -> dict[str, A
     leg = small_run.read_leg(s, "splash_4mm", run_dir)
     if leg["status"] != "done":
         return {"status": leg["status"], "why": leg.get("why", ""), "passed": False}
-    rec = json.loads((run_dir / "record.json").read_text())
+    rec = leg["record"]
     sc = rec["scene"]
-    m = judges.scene(run_dir)
+    m = small_run.figures(s, "splash_4mm", run_dir, leg)
     checks = {
         "sump_scatter_pa": m["sump_scatter_pa"] < 124.0,
         "runaways": m["runaways"] <= 0,
@@ -374,7 +386,7 @@ def evaluate_rest_edges(s: dict[str, Any], run_dir: pathlib.Path) -> dict[str, A
     leg = small_run.read_leg(s, "rest_edges_4mm", run_dir)
     if leg["status"] != "done":
         return {"status": leg["status"], "why": leg.get("why", ""), "passed": False}
-    m = judges.rest_edges(run_dir)
+    m = small_run.figures(s, "rest_edges_4mm", run_dir, leg)
     checks = {
         "sump_scatter_pa": m["sump_scatter_pa"] < 100.0,
         "housing_guard_uses": m["housing_guard_uses"] == 0,
@@ -388,7 +400,7 @@ def evaluate_rest_4mm(s: dict[str, Any], run_dir: pathlib.Path) -> dict[str, Any
     leg = small_run.read_leg(s, "rest_4mm", run_dir)
     if leg["status"] != "done":
         return {"status": leg["status"], "why": leg.get("why", ""), "passed": False}
-    m = judges.rest(run_dir)
+    m = small_run.figures(s, "rest_4mm", run_dir, leg)
     checks = {
         "sump_scatter_pa": m["sump_scatter_pa"] < 100.0,
         "housing_guard_uses": m["housing_guard_uses"] <= 0,
@@ -401,7 +413,7 @@ def evaluate_ring_2mm(s: dict[str, Any], run_dir: pathlib.Path) -> dict[str, Any
     leg = small_run.read_leg(s, "ring_2mm", run_dir)
     if leg["status"] != "done":
         return {"status": leg["status"], "why": leg.get("why", ""), "passed": False}
-    m = judges.ring(run_dir)
+    m = small_run.figures(s, "ring_2mm", run_dir, leg)
     delta_pct = 100.0 * (m["drag_D_14ms"] - BASE_RING_DRAG) / BASE_RING_DRAG
     checks = {
         "drag_band": 0.75 <= m["drag_D_14ms"] <= 1.25,
@@ -416,7 +428,7 @@ def evaluate_fall_4mm(s: dict[str, Any], run_dir: pathlib.Path) -> dict[str, Any
     leg = small_run.read_leg(s, "fall_4mm", run_dir)
     if leg["status"] != "done":
         return {"status": leg["status"], "why": leg.get("why", ""), "passed": False}
-    m = judges.fall(run_dir)
+    m = small_run.figures(s, "fall_4mm", run_dir, leg)
     checks = {
         "folded_excess_points": m["folded_excess_points"] < 3.0,
         "clumps_pct": m["clumps_pct"] < 5.0,
@@ -429,7 +441,7 @@ def evaluate_mixed_2mm(s: dict[str, Any], run_dir: pathlib.Path, ref_torque: flo
     leg = small_run.read_leg(s, "mixed_2mm", run_dir)
     if leg["status"] != "done":
         return {"status": leg["status"], "why": leg.get("why", ""), "passed": False}
-    m = judges.mixed(run_dir)
+    m = small_run.figures(s, "mixed_2mm", run_dir, leg)
     delta_base_pct = 100.0 * (m["torque_nm"] - BASE_MIXED_TORQUE) / BASE_MIXED_TORQUE
     checks = {
         "torque_parity_base": abs(delta_base_pct) <= 2.0,
@@ -455,7 +467,7 @@ def evaluate_dam_5mm(s: dict[str, Any], run_dir: pathlib.Path) -> dict[str, Any]
     leg = small_run.read_leg(s, "dam_5mm", run_dir)
     if leg["status"] != "done":
         return {"status": leg["status"], "why": leg.get("why", ""), "scored": False}
-    rec = json.loads((run_dir / "record.json").read_text())
+    rec = leg["record"]
     db = rec["dam_break"]
     fig20 = ROOT / "validation/runs/M1-027/fig20_curves.csv"
     root_for_dam = ROOT
@@ -470,7 +482,12 @@ def evaluate_dam_5mm(s: dict[str, Any], run_dir: pathlib.Path) -> dict[str, Any]
                 "why": "fig20_curves.csv not present locally",
                 "guard_uses": int(db.get("wall_map_guard", {}).get("uses", 0)),
             }
-    m = judges.dam(run_dir, root_for_dam)
+    old_root = judges.ROOT
+    try:
+        judges.ROOT = root_for_dam
+        m = small_run.figures(s, "dam_5mm", run_dir, leg)
+    finally:
+        judges.ROOT = old_root
     return {
         "status": "done",
         "scored": True,
@@ -552,7 +569,7 @@ def render_slices(out: pathlib.Path, report_dir: pathlib.Path, chosen_vnear: flo
     ]:
         pcsv = pdir / "record_probes.csv"
         if pcsv.is_file():
-            t, pm = jc.read_probe_csv(pcsv)
+            t, pm = jc.load_probes_csv(pcsv, [f"w{k}" for k in range(-40, 40)])
             w = (t >= 0.15) & (t <= 0.30)
             fc = (np.maximum(pm[w], 0.0).sum(axis=1) * 0.01) / 781.648
             ax.plot(t[w], fc, label=f"{label}: {fc.mean():.4f}", color=color, alpha=alpha, lw=1.2)
