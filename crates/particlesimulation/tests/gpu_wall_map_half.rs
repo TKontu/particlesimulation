@@ -46,6 +46,8 @@ struct Liquid { x: Vec<[f64; 3]>, v: Vec<[f64; 3]>, rho: Vec<f64> }
 
 impl Walls {
     fn maps(&self) -> Vec<WallMap> { build_maps(&self.shapes, DP, H).unwrap() }
+    #[cfg(feature = "gpu")]
+    fn maps_for(&self, form: ViscosityForm) -> Vec<WallMap> { build_maps_for(&self.shapes, DP, H, form).unwrap() }
 
     fn body(&self, group: u32) -> Option<&RotatingBody> { (group as usize).checked_sub(1).map(|k| &self.bodies[k]) }
 
@@ -79,10 +81,13 @@ impl Walls {
             let (p, r) = self.rest(m.group, x);
             let (b, w) = (self.body(m.group), m.read(p));
             let g = std::array::from_fn(|k| (0..3).map(|j| r[k][j] * w.g[j]).sum());
-            let col = |j: usize| -> [f64; 3] { let c = times(&w.t, r[j]); std::array::from_fn(|k| (0..3).map(|i| r[k][i] * c[i]).sum()) }; // of R T R^T
-            let c = [col(0), col(1), col(2)];
+            let turned = |m: &[f64; 6]| {
+                let col = |j: usize| -> [f64; 3] { let c = times(m, r[j]); std::array::from_fn(|k| (0..3).map(|i| r[k][i] * c[i]).sum()) };
+                let c = [col(0), col(1), col(2)];
+                [c[0][0], c[1][0], c[2][0], c[1][1], c[2][1], c[2][2]]
+            };
             let a = b.map_or([0.0; 3], |b| b.point_acceleration(x, T));
-            (m.group, WallSample { g, t: [c[0][0], c[1][0], c[2][0], c[1][1], c[2][1], c[2][2]], ..w },
+            (m.group, WallSample { g, t: turned(&w.t), k: turned(&w.k), ..w },
              WallMotion { v: b.map_or([0.0; 3], |b| b.point_velocity(x, T)), omega: b.map_or([0.0; 3], |b| b.angular_velocity(T)), pull: std::array::from_fn(|k| GRAVITY[k] - a[k]) })
         }).collect()
     }
@@ -151,6 +156,15 @@ fn options(half: bool) -> WcsphParams {
     WcsphParams { exact_wall_map: true, wall_map_half: half, viscosity_pa_s: 0.1, damping_time_s: 0.0, hydrostatic_init: false, riemann_dissipation_limiter: true, ..Default::default() }
 }
 
+#[cfg(feature = "gpu")]
+fn options_for(half: bool, form: ViscosityForm) -> WcsphParams {
+    WcsphParams {
+        viscosity_form: form,
+        viscous_cfl: if form == ViscosityForm::MonaghanCentral { MAX_CENTRAL_VISCOUS_CFL } else { 0.125 },
+        ..options(half)
+    }
+}
+
 fn rounded(maps: &[WallMap]) -> Vec<WallMap> { maps.iter().cloned().map(|mut m| { m.round_to_half().unwrap(); m }).collect() }
 
 /// The places lie at every wall, some shifts survive, and the rounding is large enough that a device reading other numbers than the host would be noticed.
@@ -205,19 +219,29 @@ mod gpu {
 
     /// The device against the host with the map the device should hold. `other`: the host with the other map, from which double precision must tell it.
     fn check(walls: &Walls, half: bool) {
+        check_form(walls, half, ViscosityForm::Morris);
+    }
+
+    fn check_form(walls: &Walls, half: bool, form: ViscosityForm) {
         let gpu = Gpu::new(0).unwrap();
-        let single = walls.maps();
+        let single = walls.maps_for(form);
         let small = rounded(&single);
         let (held, other) = if half { (&small, &single) } else { (&single, &small) };
         let nodes: Vec<u64> = single.iter().map(|m| m.dims.iter().map(|d| *d as u64).product()).collect();
         let (near, deep) = (walls.lonely(&single, 0.1, 2.9), walls.lonely(&single, -1.2, -0.4));
         for precision in [Precision::F64, Precision::F32] {
-            let prm = WcsphParams { precision, ..options(half) };
+            let prm = WcsphParams { precision, ..options_for(half, form) };
             let (tol, double) = if precision == Precision::F64 { (1e-11, true) } else { (3e-5, false) };
             let (want, not) = (walls.host(held, &prm, &near), walls.host(other, &prm, &near));
             let mut s = solver(&gpu, walls, &single, &near, prm.clone());
             s.record_loads = true;
-            check_report(&s.wall_map_report().unwrap(), &nodes, half);
+            let rep = s.wall_map_report().unwrap();
+            check_report(&rep, &nodes, half);
+            if form == ViscosityForm::MonaghanCentral {
+                let cv = &rep["central_viscosity"];
+                assert_eq!(cv["numbers_per_node"], CENTRAL_FIELDS);
+                assert_eq!(cv["bytes"], nodes.iter().sum::<u64>() * CENTRAL_FIELDS as u64 * 4);
+            }
             let a: Vec<[f64; 3]> = s.rates_preview(&gpu).unwrap().iter().map(|a| std::array::from_fn(|k| a[k] - GRAVITY[k])).collect();
             let (rate, loads) = (s.density_rates(&gpu).unwrap(), s.wall_loads_by_body(&gpu).unwrap());
             let (top, top_rate) = (most(&want.acceleration), largest(&want.rate));
@@ -248,6 +272,15 @@ mod gpu {
 
     #[test]
     fn gpu_half_map_of_a_gear_reads_as_on_the_host() { check(&gear(), true); }
+
+    /// M1-118: `wall_map_half` + `monaghan_central` (K stays in single precision) matches the host on box+cylinder and gear.
+    #[test]
+    fn gpu_half_maps_monaghan_central_read_as_on_the_host() {
+        for half in [true, false] {
+            check_form(&box_and_cylinder(), half, ViscosityForm::MonaghanCentral);
+            check_form(&gear(), half, ViscosityForm::MonaghanCentral);
+        }
+    }
 
     /// Without the option the device holds and reads single precision, and the record is as before.
     #[test]
@@ -305,6 +338,45 @@ mod gpu {
             let l = &r["circulation"];
             assert!(l["ledger_closes_every_step"] == true && l["ids_unique"] == true, "half {half}: {l}");
             assert!(r["acceptance"]["pass"] == true, "half {half}: {}", r["acceptance"]);
+        }
+    }
+
+    /// M1-118: multi-step ring and splash scene evolution with `wall_map_half` + `monaghan_central` (`viscous_cfl = 0.05`).
+    #[test]
+    fn gpu_ring_and_scene_run_on_half_maps_monaghan_central() {
+        let gpu = Gpu::new(0).unwrap();
+        // 1. Multi-step ring (200 steps at viscous_cfl = 0.05)
+        let own = json!({"wall_velocity": "mirror", "viscosity_form": "monaghan_central", "viscous_cfl": MAX_CENTRAL_VISCOUS_CFL});
+        let mut wall_speed = 0.0;
+        let [single, half] = [false, true].map(|half| {
+            let CaseFile::Couette(c) = case(include_str!("../../../cases/couette/couette.json"), "couette", &own, half) else { panic!("couette") };
+            let (g, d) = (c.geometry().unwrap(), c.derive().unwrap());
+            let maps = build_maps_for(&c.wall_shapes(), c.spacing_m, d.h_m, c.wcsph.viscosity_form).unwrap();
+            let nodes: Vec<u64> = maps.iter().map(|m| m.dims.iter().map(|d| *d as u64).product()).collect();
+            let mut s = Solver::from_particles_with_maps(&gpu, &g.fluid, &vec![c.density_kg_m3; g.fluid.len()], &g.walls, &g.wall, g.domain, g.length_z_m, &[c.body()], c.density_kg_m3, d, c.wcsph.clone(), maps).unwrap();
+            check_report(&s.wall_map_report().unwrap(), &nodes, half);
+            for _ in 0..200 { s.step(&gpu).unwrap(); }
+            let now = s.snapshot(&gpu).unwrap();
+            for p in &now.pos { let r = p[0].hypot(p[1]); assert!(r > c.r_inner_m - 0.5 * c.spacing_m && r < c.r_outer_m + 0.5 * c.spacing_m, "oil at radius {r}"); }
+            wall_speed = c.omega_rad_s * c.r_inner_m;
+            now
+        });
+        assert_eq!(single.pos.len(), half.pos.len());
+        let off = single.vel.iter().zip(&half.vel).map(|(a, b)| dist(a, b)).sum::<f64>() / half.vel.len() as f64;
+        assert!(off > 0.0 && off < 0.01 * wall_speed, "monaghan_central ring vel diff {off} of {wall_speed}");
+
+        // 2. Multi-step splash scene (0.004 s)
+        let text = include_str!("../../../cases/splash_collector/splash_collector.json").replace("\"ramp_s\": 0.1", "\"ramp_s\": 0.03");
+        let own_scene = json!({"end_time_s": 0.004, "viscosity_form": "monaghan_central", "viscous_cfl": MAX_CENTRAL_VISCOUS_CFL});
+        for half in [false, true] {
+            let CaseFile::Scene(c) = case(&text, "scene", &own_scene, half) else { panic!("scene") };
+            let nodes: Vec<u64> = c.wall_shapes().unwrap().iter().map(|(_, w)| map_size(w, c.spacing_m, c.derive().unwrap().h_m).unwrap().1.iter().map(|d| *d as u64).product()).collect();
+            let free = gpu.ctx.mem_get_info().unwrap().0;
+            let (r, _) = particlesimulation::scene::run(&gpu, &c, free, None).unwrap();
+            check_report(&r["wall_map"], &nodes, half);
+            let l = &r["circulation"];
+            assert!(l["ledger_closes_every_step"] == true && l["ids_unique"] == true, "central half {half}: {l}");
+            assert!(r["acceptance"]["pass"] == true, "central half {half}: {}", r["acceptance"]);
         }
     }
 }

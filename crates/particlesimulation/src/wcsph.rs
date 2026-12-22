@@ -1149,7 +1149,6 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
         if !prm.shift_single_precision { return Err("wcsph.listless_float4 needs shift_single_precision = true".into()); }
         if prm.precision != Precision::F32 { return Err("wcsph.listless_float4 needs precision f32".into()); }
         if !prm.density_follows_shift.is_none() { return Err("wcsph.listless_float4 cannot be combined with density_follows_shift".into()); }
-        if prm.no_suction_below_kernel_sum > 0.0 { return Err("wcsph.listless_float4 cannot be combined with no_suction_below_kernel_sum > 0".into()); }
         if prm.tension_control { return Err("wcsph.listless_float4 cannot be combined with tension_control".into()); }
         if prm.wall_no_penetration { return Err("wcsph.listless_float4 cannot be combined with wall_no_penetration".into()); }
     }
@@ -2810,6 +2809,7 @@ impl Solver {
     /// reads back; zeros if the option is off. No time advance.
     pub fn kernel_sum_preview(&mut self, gpu: &Gpu) -> Result<Vec<f64>, DynErr> {
         self.search.update(gpu, &self.particles)?;
+        self.launch_listless_bounds_and_pack(gpu)?;
         self.launch_kernel_sum(gpu)?;
         let mut v = gpu.stream.clone_dtoh(&self.ksum)?;
         v.resize(self.n_fluid as usize, 0.0);
@@ -2850,6 +2850,7 @@ impl Solver {
             let visc_form: i32 = match self.prm.viscosity_form { ViscosityForm::Morris => 0, ViscosityForm::MonaghanCentral => 1 };
             let pfloor_on: i32 = self.prm.tensile_pressure_floor_pa.is_some().into();
             let pfloor = self.prm.tensile_pressure_floor_pa.unwrap_or(0.0) as f32;
+            let floor_below = self.prm.no_suction_below_kernel_sum as f32;
             let delta_hc2 = (2.0 * self.prm.density_diffusion_delta * h * self.d.c0_m_s) as f32;
             let rho0_inv_c02 = (self.rho0 / (self.d.c0_m_s * self.d.c0_m_s)) as f32;
             let wcfg = ll_warp_cfg(n, self.search.dims);
@@ -2882,6 +2883,7 @@ impl Solver {
                         .arg(&mu).arg(&gx).arg(&gy).arg(&gz)
                         .arg(&gx_d).arg(&gy_d).arg(&gz_d)
                         .arg(&limiter).arg(&beta_min).arg(&inv_vcut2).arg(&visc_form).arg(&pfloor_on).arg(&pfloor)
+                        .arg(&self.ksum).arg(&floor_below)
                         .arg(&delta_hc2).arg(&rho0_inv_c02)
                         .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho);
                     b.launch(wcfg)?;

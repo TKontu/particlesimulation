@@ -48,6 +48,7 @@ fn host_listless_refuses_invalid_option_combinations() {
     validate_run_controls(&with(json!({}))).unwrap();
     let locked: Value = serde_json::from_str(include_str!("../../../validation/runs/M1-035/SCHEME.json")).unwrap();
     validate_run_controls(&with(locked)).unwrap();
+    validate_run_controls(&with(json!({"no_suction_below_kernel_sum": 0.75}))).unwrap();
 
     for (more, must_mention) in [
         (json!({"exact_wall_map": false, "wall_map_reach_test": false}), "exact_wall_map"),
@@ -55,7 +56,8 @@ fn host_listless_refuses_invalid_option_combinations() {
         (json!({"shift_single_precision": false}), "shift_single_precision"),
         (json!({"precision": "f64", "shift_single_precision": false}), "precision"),
         (json!({"density_follows_shift": "first_term"}), "density_follows_shift"),
-        (json!({"no_suction_below_kernel_sum": 0.5}), "no_suction_below_kernel_sum"),
+        (json!({"no_suction_below_kernel_sum": 0.75, "wall_pressure_non_negative": true}), "no_suction_below_kernel_sum"),
+        (json!({"no_suction_below_kernel_sum": 0.75, "tensile_pressure_floor_pa": 0.0}), "no_suction_below_kernel_sum"),
         (json!({"tension_control": true}), "tension_control"),
         (json!({"wall_no_penetration": true}), "wall_no_penetration"),
     ] {
@@ -364,5 +366,140 @@ mod gpu {
                    "resumed listless run must be bit-reproducible");
 
         let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    /// M1-118: `no_suction_below_kernel_sum = 0.75` under `listless_float4 = true` vs `false`:
+    /// verifies `kernel_sum_preview`, `rates_preview`, and multi-step `exact_wall_map` fluid+wall evolution
+    /// covering both dense (`ksum >= 0.75`) and thin/exposed (`ksum < 0.75`) negative-pressure particles.
+    #[test]
+    fn gpu_listless_no_suction_below_kernel_sum_parity() {
+        let gpu = Gpu::new(0).unwrap();
+        let dp = 0.004;
+        let h = 1.5 * dp;
+        let rho0 = 864.0;
+        let c0 = 80.0;
+        let dt = 0.25 * h / (1.1 * c0);
+        let d = Derived {
+            h_m: h,
+            support_m: 2.0 * h,
+            c0_m_s: c0,
+            particle_mass_kg: rho0 * dp.powi(3),
+            wall_volume_m3: dp.powi(3),
+            dt_s: dt,
+            dt_acoustic_s: dt,
+            dt_viscous_s: f64::INFINITY,
+            dt_body_force_s: 0.25 * (h / 9.81).sqrt(),
+            steps: 20,
+            depth_m: 7.0 * dp,
+            pressure_scale_pa: 5000.0,
+            residual_velocity_threshold_m_s: 0.01,
+        };
+        // 7x7x7 block inside an open-top box + exposed droplet pair above it
+        let mut fluid = Vec::with_capacity(347);
+        for i in 0..7 {
+            for j in 0..7 {
+                for k in 0..7 {
+                    let jitter = |axis: usize| {
+                        let idx = i * 49 + j * 7 + k;
+                        0.10 * dp * (((idx * 7919 + axis * 104729) % 201) as f64 / 100.0 - 1.0)
+                    };
+                    fluid.push([
+                        (i as f64 + 0.5) * dp + jitter(0),
+                        (j as f64 + 0.5) * dp + jitter(1),
+                        (k as f64 + 0.5) * dp + jitter(2),
+                    ]);
+                }
+            }
+        }
+        // Add exposed particles above the free surface (guaranteeing ksum < 0.75)
+        fluid.push([3.5 * dp, 7.6 * dp, 3.5 * dp]);
+        fluid.push([1.5 * dp, 11.5 * dp, 1.5 * dp]);
+        fluid.push([5.5 * dp, 11.5 * dp, 5.5 * dp]);
+        fluid.push([6.5 * dp, 11.5 * dp, 5.5 * dp]);
+
+        // Negative and positive pressures (-9 kPa to +2 kPa) so suction clamping is strongly exercised
+        let rho_init: Vec<f64> = (0..fluid.len())
+            .map(|i| eos_density(2000.0 - 1000.0 * ((i * 31) % 12) as f64, rho0, c0))
+            .collect();
+        let dom = Domain {
+            min: [-0.02, -0.02, -0.02],
+            max: [0.06, 0.08, 0.06],
+        };
+        let wall_shapes = vec![(
+            0u32,
+            WallShape::Outside {
+                lo: [0.0, 0.0, 0.0],
+                hi: [7.0 * dp, f64::INFINITY, 7.0 * dp],
+            },
+        )];
+        let maps = build_maps_for(&wall_shapes, dp, h, ViscosityForm::Morris).unwrap();
+
+        let make_solver = |listless: bool, below: f64, new_order: bool| -> Solver {
+            let mut prm: WcsphParams = serde_json::from_value(locked_wcsph(json!({
+                "gravity_m_s2": 9.81,
+                "hydrostatic_init": false,
+                "damping_time_s": 0.0,
+                "viscosity_pa_s": 0.08208,
+                "density_rate_from_new_velocity": new_order,
+                "density_reset_interval_steps": 10,
+                "tensile_pressure_floor_pa": null,
+                "wall_pressure_non_negative": false,
+                "no_suction_below_kernel_sum": below,
+                OPTION: listless
+            }))).unwrap();
+            prm.max_neighbours = 256;
+            Solver::from_particles_with_maps(
+                &gpu, &fluid, &rho_init, &[], &WallGeometry::default(), dom, 0.0, &[], rho0, d.clone(), prm, maps.clone()
+            ).unwrap()
+        };
+
+        // 1. kernel_sum_preview parity + verify both dense (>= 0.75) and thin (< 0.75) particles exist
+        let ksum_std = make_solver(false, 0.75, true).kernel_sum_preview(&gpu).unwrap();
+        let ksum_ll = make_solver(true, 0.75, true).kernel_sum_preview(&gpu).unwrap();
+        let n_thin = ksum_std.iter().filter(|&&k| k < 0.75).count();
+        let n_dense = ksum_std.iter().filter(|&&k| k >= 0.75).count();
+        assert!(n_thin >= 10 && n_dense > 100, "need both dense ({n_dense}) and thin ({n_thin}) particles");
+        let max_ksum_err = ksum_std.iter().zip(&ksum_ll).map(|(a, b)| (a - b).abs()).fold(0.0_f64, f64::max);
+        assert!(max_ksum_err < 1e-5, "kernel_sum_preview mismatch std vs listless: {max_ksum_err:e}");
+
+        // 2. rates_preview & multi-step parity for both update orders (nodrho and fused)
+        for new_order in [true, false] {
+            let mut s_std = make_solver(false, 0.75, new_order);
+            let mut s_ll = make_solver(true, 0.75, new_order);
+            let mut s_off = make_solver(true, 0.0, new_order);
+
+            let a_std = s_std.rates_preview(&gpu).unwrap();
+            let a_ll = s_ll.rates_preview(&gpu).unwrap();
+            let a_off = s_off.rates_preview(&gpu).unwrap();
+            let max_a = a_std.iter().map(|v| (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt()).fold(0.0_f64, f64::max);
+            let max_a_diff = a_std.iter().zip(&a_ll)
+                .map(|(u, v)| ((u[0] - v[0]).powi(2) + (u[1] - v[1]).powi(2) + (u[2] - v[2]).powi(2)).sqrt())
+                .fold(0.0_f64, f64::max);
+            let max_a_effect = a_ll.iter().zip(&a_off)
+                .map(|(u, v)| ((u[0] - v[0]).powi(2) + (u[1] - v[1]).powi(2) + (u[2] - v[2]).powi(2)).sqrt())
+                .fold(0.0_f64, f64::max);
+            assert!(max_a_effect > 0.05 * max_a, "new_order={new_order}: suction cutoff must change accelerations ({max_a_effect:e} of {max_a:e})");
+            assert!(max_a_diff < 5e-5 * max_a, "new_order={new_order}: rates_preview std vs listless diff {max_a_diff:e} of {max_a:e}");
+
+            for _ in 0..16 {
+                s_std.step(&gpu).unwrap();
+                s_ll.step(&gpu).unwrap();
+                s_off.step(&gpu).unwrap();
+            }
+            let q_std = s_std.snapshot(&gpu).unwrap();
+            let q_ll = s_ll.snapshot(&gpu).unwrap();
+            let q_off = s_off.snapshot(&gpu).unwrap();
+            let max_v = q_std.vel.iter().map(|v| (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt()).fold(0.0_f64, f64::max);
+            let max_v_diff = q_std.vel.iter().zip(&q_ll.vel)
+                .map(|(u, v)| ((u[0] - v[0]).powi(2) + (u[1] - v[1]).powi(2) + (u[2] - v[2]).powi(2)).sqrt())
+                .fold(0.0_f64, f64::max);
+            let max_v_effect = q_ll.vel.iter().zip(&q_off.vel)
+                .map(|(u, v)| ((u[0] - v[0]).powi(2) + (u[1] - v[1]).powi(2) + (u[2] - v[2]).powi(2)).sqrt())
+                .fold(0.0_f64, f64::max);
+            let max_rho_diff = q_std.rho.iter().zip(&q_ll.rho).map(|(a, b)| (a - b).abs()).fold(0.0_f64, f64::max);
+            assert!(max_v_effect > 0.05 * max_v, "new_order={new_order}: multi-step suction cutoff had too little effect ({max_v_effect:e} of {max_v:e})");
+            assert!(max_v_diff < 5e-4 * max_v, "new_order={new_order}: multi-step vel diff {max_v_diff:e} of {max_v:e}");
+            assert!(max_rho_diff < 1e-2, "new_order={new_order}: multi-step rho diff {max_rho_diff:e}");
+        }
     }
 }
