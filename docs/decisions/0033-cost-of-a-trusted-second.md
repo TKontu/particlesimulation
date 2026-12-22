@@ -133,3 +133,15 @@ The target of point 3 is met, **and** the film stays on the wall (`film_roll` an
 1. **No automatic fallback to 2.3 GPU-h/s (5x):** stay ambitious on the speed target. Do not settle early or adopt the 5x fallback in point 9 if a candidate of point 8 misses; keep aiming for at most **1.15 GPU-hours per simulated second** of mixed oil (and beyond if feasible).
 2. **Out-of-the-box and cross-domain approaches:** do not limit optimization to incremental WCSPH tweaks. Actively consider ideas from other domains — real-time graphics (XPBD, MPM, FLIP), molecular dynamics (cell-list, Verlet, multi-time-stepping), DEM / GPU warp-level algorithms, hybrid / reduced-order or multi-resolution schemes, and adaptive / asynchronous stepping — when ranking speed options in [M1-115](../../backlog/items/M1-115.md) and the method comparison in [M1-119](../../backlog/items/M1-119.md).
 3. **Consultation:** bounded advisory `gemini-4-carbon-high` consultation is authorized when required or when standard ideas run out (1-line justification recorded per policy).
+
+## Amendment, 2026-12-22 (operator ruling `timestep-sprint-055`)
+
+- **Date:** 2026-12-22T19:55Z
+- **Source:** Operator approval ("as recommended") via `loop-manager-particlesimulation` (ref `timestep-sprint-055`).
+
+1. **Finish the foundation first (do not interrupt):** complete `R26/A106` (sparse-droplet suction on `listless_float4`, merged in PR #368) and `R26/A108` (`B3_B1` wall-jet barrier + `__fdividef` speed recovery + step-averaged loads) to close the small-case physics foundation.
+2. **Bounded post-foundation time-step speed sprint (~1–2 days, stretch target `<= 0.55 GPU-h/s`, ~20× over default):** immediately after `A106` + `A108` land, test low-risk time-stepping levers at equal accuracy on the small-case set before lifting the FZG hold:
+   - Longer acoustic Courant number (`0.25 -> 0.34–0.50`) and/or **dual-criteria / multi-time-stepping** (outer-step shifting cadence and low-risk kernel/reach-reject cleanup).
+   - Bounded advisory `gemini-4-carbon-high` consultation is authorized for the dual-criteria / time-stepping design (completed in supervised round 20; see [timestep_sprint_design/NOTES.md](../../validation/runs/M1-115/timestep_sprint_design/NOTES.md)).
+   - Keep equal-accuracy kill rules (§2 & §8): no tolerance loosened, no regression on the small-case set. If missed or blocked, move on to real cases at the already-beaten `~0.87–0.88 GPU-h/s`.
+3. **Hold multi-week rewrites until real 1.0 mm runs report:** keep DFSPH/IISPH implicit pressure and multi-resolution / hybrid-bath rewrites ([M1-119](../../backlog/items/M1-119.md)) parked until the first real 1.0 mm collector ([M1-035](../../backlog/items/M1-035.md)) and FZG ([M1-036](../../backlog/items/M1-036.md)) runs show whether 1.0 mm is sufficient or if 0.5 mm / another 10× is genuinely required.
