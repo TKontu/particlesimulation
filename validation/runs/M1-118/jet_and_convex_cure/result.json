@@ -1,0 +1,517 @@
+{
+  "generated_utc": "2026-12-22T10:19:38.869523+00:00",
+  "note": "LLM-built (R26/A92), not expert-reviewed",
+  "raw_dir": "/work/particlesimulation-data/validation/runs/M1-118/jet_and_convex_cure/run1",
+  "raw_sha256": {
+    "cases/stage_a_mixed_2mm.json": "669e2c9342ccbc6c9330b94246dc4297b85e888e900a37c877edd7fe08029014",
+    "cases/stage_a_mixed_2mm_listless.json": "c2d0a8d27f4ab062b09cc5ac745dc8374c06227ea9b35f48afe95292cab0e5ac",
+    "cases/stage_a_rest_edges_4mm.json": "4bf16f0bf4c0780e08a57e99d2598e883a4e638d28b64e577552300c3a3095be",
+    "cases/stage_a_ring_2mm.json": "116ceb1483468da2adc33b1a7e93abfe1959bb1b489ddf0e191bc6d4603f706a",
+    "cases/stage_a_splash_4mm.json": "7ffcbf63132e99afedf02e7147a7a5fe26fa9be943165fec6321f583518acb9b",
+    "cases/stage_b_dam_5mm.json": "c14a522ea632083242a66003dd9578975d3e7db52934df5e90c463031c3038b8",
+    "cases/stage_b_fall_4mm.json": "9eb2eab45b6b3c521168f513f5a98cdf621c1ec9e7fddcf8c72174e08e3048ed",
+    "cases/stage_b_jet_listless.json": "dd54e4d1ed29e6fc3d6b253b7fc158793fbe63c2550067c8f54e4985f7826e97",
+    "cases/stage_b_jet_vnear050.json": "d897ba9a608789cb0cdf5c6febba4d946ec8744eb63ba09a29cc45d83ed880be",
+    "cases/stage_b_jet_vnear075.json": "c24e6b522a40d2088417a8f191e762ded0aed8485de3403cdcb573174c68e824",
+    "cases/stage_b_mixed_2mm.json": "54a150bb17753586eaf5d4d1a1d6aee5d7d468317c21c968b56b535d2f2a5e93",
+    "cases/stage_b_mixed_2mm_listless.json": "ef5ccad57e8ded552dda629979454417a18e77d879734c7b6da54a50eb9e3c5b",
+    "cases/stage_b_rest_4mm.json": "741cbd653bf6c9080e2965de6a3002b51e1206fd61e63dc7fe8aeb8e889fdb18",
+    "cases/stage_b_ring_2mm.json": "51e3736453301e6a11738b2a87f6cb10a267a1af788a1e7f42bbc2e3adf89939",
+    "cases/stage_b_splash_vnear050.json": "9d7ff89bb1ef46d3f386cdc492ad5ac965f6b936d9799491b4860816facae9ce",
+    "cases/stage_b_splash_vnear075.json": "001e0691036b38696a11fb28f953c061f70122d0abc3614d490ca2f16cab024b",
+    "program": "01df192edaab0a809cd42a16597c4e993f8c1c2575ae6f6e31d4ead632828055",
+    "stage_a_mixed_2mm/record.json": "97211af292ace4d6feebe35cb4b2388356638890312e832f08bc77d00e4be01b",
+    "stage_a_mixed_2mm_listless/record.json": "402ebadddcb8d1f60dc3dbff42d9ef1c16c47df77416acb1168e1b25436ecf57",
+    "stage_a_rest_edges_4mm/record.json": "32315294d4dd771fa4d1d3d2f390973ca42e4fc4eec7da8fad052c7424c343cb",
+    "stage_a_ring_2mm/record.json": "ecab4ef33282c800880dcbfead1ec31c77ded7e417f7ac734388b80d1a3b6f0b",
+    "stage_a_splash_4mm/record.json": "db9ccaad1d0ba8fd0d113dc0c0513495a993486070d55f74388534e26960c0cc",
+    "stage_b_dam_5mm/record.json": "cb515285bdfa23cdf45e8e12a63bc6012904c7ab9210a4e8245be8eb00dee607",
+    "stage_b_dam_5mm/record_probes.csv": "857dcd46de13ed2ccf9ab16e2aaa03ebdfaaf0484702e73e061fc94695ab734b",
+    "stage_b_fall_4mm/record.json": "35ab1f1803a97bc1e22bab1fe2257c853526188a61ddfaac2868bd468c044e74",
+    "stage_b_fall_4mm/record_probes.csv": "f52c0747e1a095545615f86c688ce78518a26ebd8152fcbf9d3d1c53f0a99cc2",
+    "stage_b_jet_listless/record.json": "69f64482c49e252a771fdf7cd16e5a1153bb2d64f2a4c6e53234206541a186bb",
+    "stage_b_jet_listless/record_probes.csv": "3cc64b41672af5afd81c7a7eb7d0446421607e5cd4b4315a6b7b0ef13714d847",
+    "stage_b_jet_vnear050/record.json": "e4943f94e02d28b7bada3be4431b710bd6c45724d3eb2f6ce7cdfd1bad4d6583",
+    "stage_b_jet_vnear050/record_probes.csv": "a2d5ca1a537d1c0311ceb4891898bb145924a7ec18c9085ea946e9faa5e0b5e2",
+    "stage_b_jet_vnear075/record.json": "88e5e887c46cb64f8fdf682743e282ee0438aa4fdc87bcf34ca4af25391dcc83",
+    "stage_b_jet_vnear075/record_probes.csv": "f84afe3c1883c0f6aecf4b3667f74b711e1e96659d43370c7ccc2fad2d06ff92",
+    "stage_b_mixed_2mm/record.json": "131488ba3dea9c5a3bb062f56b463e924b36e4ecbe87ddd5414367eff3b6386d",
+    "stage_b_mixed_2mm_listless/record.json": "bd6ffcbc836ee49003fce122aa9c0a051bfa425427ee50f668f42d39c580ddf2",
+    "stage_b_rest_4mm/record.json": "3fc7577e296d88019ff64805cecf529bd04e5ed0749eaf4fecd06114edf9b474",
+    "stage_b_ring_2mm/record.json": "2288510db8da50391a48469ed8c2758dfc39eb25fa13cb56939adbd0d20f616a",
+    "stage_b_splash_vnear050/record.json": "7dbd4b0ba9ab738b390084f5add6eb8eaeef28f3b5164dd2e4fffe232ae4fde0",
+    "stage_b_splash_vnear075/record.json": "f474780399868bad7ac3f80cc4aadedb38f5cc88aecdfb70a9bd4c4f905fb309"
+  },
+  "stage_a": {
+    "mixed_2mm": {
+      "checks": {
+        "ledger_closes": true,
+        "program_checks": true,
+        "runaways": true,
+        "torque_parity_base": true
+      },
+      "metrics": {
+        "ledger_closes": true,
+        "program_checks": true,
+        "runaways": 1,
+        "torque_nm": 0.11936,
+        "torque_samples": 3
+      },
+      "parity_ref_pct": null,
+      "passed": true,
+      "status": "done",
+      "torque_delta_base_pct": 0.0
+    },
+    "mixed_2mm_listless": {
+      "checks": {
+        "ledger_closes": true,
+        "listless_parity": true,
+        "program_checks": true,
+        "runaways": true,
+        "torque_parity_base": true
+      },
+      "metrics": {
+        "ledger_closes": true,
+        "program_checks": true,
+        "runaways": 1,
+        "torque_nm": 0.11936,
+        "torque_samples": 3
+      },
+      "parity_ref_pct": 0.0,
+      "passed": true,
+      "status": "done",
+      "torque_delta_base_pct": 0.0
+    },
+    "rest_edges_4mm": {
+      "checks": {
+        "box_guard_uses": true,
+        "housing_guard_uses": true,
+        "program_checks": true,
+        "sump_scatter_pa": false
+      },
+      "metrics": {
+        "box_guard_uses": 0,
+        "housing_guard_uses": 0,
+        "program_checks": true,
+        "sump_scatter_pa": 108.8
+      },
+      "passed": false,
+      "status": "done"
+    },
+    "ring_2mm": {
+      "checks": {
+        "deepest": true,
+        "drag_band": true,
+        "drag_parity": true,
+        "oil_inside_gap": true
+      },
+      "drag_delta_pct": 0.0,
+      "metrics": {
+        "deepest_oil_in_wall_spacings": -0.321454,
+        "drag_D_14ms": 0.9075,
+        "oil_inside_gap": true
+      },
+      "passed": true,
+      "status": "done"
+    },
+    "splash_4mm": {
+      "checks": {
+        "late_bath_spread_pct": true,
+        "ledger_closes": true,
+        "program_checks": true,
+        "put_back_limit": true,
+        "put_back_parity": true,
+        "runaways": true,
+        "sump_scatter_pa": true,
+        "torque_band": true,
+        "torque_parity": true
+      },
+      "guard_by_group": {
+        "collector_tank": 0,
+        "disk": 671,
+        "housing": 0
+      },
+      "guard_uses": 671,
+      "metrics": {
+        "late_bath_spread_pct": 0.005,
+        "ledger_closes": true,
+        "program_checks": true,
+        "put_back_pct": 0.0675,
+        "runaways": 0,
+        "sump_scatter_pa": 95.67,
+        "torque_nm": 0.1404
+      },
+      "passed": true,
+      "put_back_delta_pp": -0.016799999999999995,
+      "status": "done",
+      "torque_delta_pct": -2.9716655148583264,
+      "wall_time_s": 0.0
+    }
+  },
+  "stage_b": {
+    "below_ksum": 0.97,
+    "chosen_vnear": 0.75,
+    "selected_results": {
+      "dam_5mm": {
+        "guard_uses": 879,
+        "metrics": {
+          "area_peak_mb": 362.5949,
+          "arrival_s": 0.41289697,
+          "front_speed": 1.7759617901048514,
+          "guard_uses": 879,
+          "impulse_88ms_mb_s": 8.344898335982144,
+          "impulse_a_mb_s": 0.3526864715653914,
+          "impulse_a_right_by_cancellation": false,
+          "later_over_measured": 1.9987269016126863,
+          "max_speed_m_s": 4.402693569918977,
+          "recorded_after_arrival_ms": 147.12079000000006,
+          "verdicts_of_the_scores_script": {
+            "area_peak": "fail",
+            "front": "fail",
+            "impulse": "fail",
+            "later": "fail"
+          }
+        },
+        "scored": true,
+        "status": "done"
+      },
+      "fall_4mm": {
+        "checks": {
+          "clumps_pct": true,
+          "deepest": true,
+          "folded_excess_points": true
+        },
+        "metrics": {
+          "clumps_pct": 0.0,
+          "deepest_oil_in_wall_spacings": 2.98e-06,
+          "early_folded_excess_points": 3.022,
+          "fewest_folded": 4466,
+          "fewest_never_at_surface": 2378,
+          "folded_excess_points": 1.562,
+          "folded_excess_smallest_that_counts": 1.582,
+          "guard_uses": 9395,
+          "states_in_window": 101
+        },
+        "passed": true,
+        "status": "done"
+      },
+      "jet": {
+        "clamped_force": 1.291142830409336,
+        "clumps_pct": 0.0,
+        "dom_freq_hz": 293.34115576426876,
+        "guard_uses": 13203,
+        "judge_force": 1.292653302250816,
+        "judge_raw": {
+          "clumps_pct": 0.0,
+          "clumps_states": 23,
+          "clumps_worst_state_pct": 0.0,
+          "farthest_beyond_plate_spacings": 2.8610229296788248e-06,
+          "first_behind_plate_s": null,
+          "force_blocks": [
+            1.3048693275454046,
+            1.2916428390741388,
+            1.2814477401329045
+          ],
+          "force_half_range": 0.011710793706250056,
+          "force_mean": 1.292653302250816,
+          "force_over_momentum_flux": 1.292653302250816,
+          "guard_uses": 13203,
+          "most_behind_plate_at_a_saved_time": 0,
+          "saved_times": 321,
+          "steps_between_saved_times": 29.334375
+        },
+        "lost_momentum": null,
+        "most_behind_plate": 0,
+        "neg_probe_frac": 0.2642755681818182,
+        "passed": false,
+        "signed_force": 1.155731284932165,
+        "status": "done",
+        "std_t_signed": 0.4607147302957463,
+        "wall_time_s": 205.212804368
+      },
+      "jet_listless": {
+        "clamped_force": 1.288386915750381,
+        "clamped_parity_pct": 0.21344769873998873,
+        "clumps_pct": 0.0,
+        "dom_freq_hz": 293.34115576426876,
+        "guard_uses": 16389,
+        "judge_force": 1.2945410810601912,
+        "judge_raw": {
+          "clumps_pct": 0.0,
+          "clumps_states": 23,
+          "clumps_worst_state_pct": 0.0,
+          "farthest_beyond_plate_spacings": 2.8610229296788248e-06,
+          "first_behind_plate_s": null,
+          "force_blocks": [
+            1.3069229322177616,
+            1.2927986208719127,
+            1.2839016900908993
+          ],
+          "force_half_range": 0.011510621063431148,
+          "force_mean": 1.2945410810601912,
+          "force_over_momentum_flux": 1.2945410810601912,
+          "guard_uses": 16389,
+          "most_behind_plate_at_a_saved_time": 0,
+          "saved_times": 321,
+          "steps_between_saved_times": 29.334375
+        },
+        "lost_momentum": null,
+        "most_behind_plate": 0,
+        "neg_probe_frac": 0.26316477272727273,
+        "passed": false,
+        "signed_force": 1.1551277553878059,
+        "signed_parity_pct": 0.052220576896002624,
+        "status": "done",
+        "std_t_signed": 0.4561496561378724,
+        "wall_time_s": 78.478580364
+      },
+      "mixed_2mm": {
+        "checks": {
+          "ledger_closes": true,
+          "program_checks": true,
+          "runaways": true,
+          "torque_parity_base": true
+        },
+        "metrics": {
+          "ledger_closes": true,
+          "program_checks": true,
+          "runaways": 1,
+          "torque_nm": 0.11785,
+          "torque_samples": 3
+        },
+        "parity_ref_pct": null,
+        "passed": true,
+        "status": "done",
+        "torque_delta_base_pct": -1.2650804289544215
+      },
+      "mixed_2mm_listless": {
+        "checks": {
+          "ledger_closes": true,
+          "listless_parity": true,
+          "program_checks": true,
+          "runaways": true,
+          "torque_parity_base": true
+        },
+        "metrics": {
+          "ledger_closes": true,
+          "program_checks": true,
+          "runaways": 1,
+          "torque_nm": 0.11785,
+          "torque_samples": 3
+        },
+        "parity_ref_pct": 0.0,
+        "passed": true,
+        "status": "done",
+        "torque_delta_base_pct": -1.2650804289544215
+      },
+      "rest_4mm": {
+        "checks": {
+          "housing_guard_uses": true,
+          "program_checks": true,
+          "sump_scatter_pa": true
+        },
+        "metrics": {
+          "housing_guard_uses": 0,
+          "program_checks": true,
+          "sump_scatter_pa": 30.63
+        },
+        "passed": true,
+        "status": "done"
+      },
+      "ring_2mm": {
+        "checks": {
+          "deepest": true,
+          "drag_band": true,
+          "drag_parity": false,
+          "oil_inside_gap": true
+        },
+        "drag_delta_pct": -4.352617079889805,
+        "metrics": {
+          "deepest_oil_in_wall_spacings": -0.110107,
+          "drag_D_14ms": 0.868,
+          "oil_inside_gap": true
+        },
+        "passed": false,
+        "status": "done"
+      },
+      "splash": {
+        "checks": {
+          "late_bath_spread_pct": true,
+          "ledger_closes": true,
+          "program_checks": true,
+          "put_back_limit": true,
+          "put_back_parity": true,
+          "runaways": true,
+          "sump_scatter_pa": true,
+          "torque_band": true,
+          "torque_parity": true
+        },
+        "guard_by_group": {
+          "collector_tank": 0,
+          "disk": 560,
+          "housing": 0
+        },
+        "guard_uses": 560,
+        "metrics": {
+          "late_bath_spread_pct": 0.0044,
+          "ledger_closes": true,
+          "program_checks": true,
+          "put_back_pct": 0.0699,
+          "runaways": 0,
+          "sump_scatter_pa": 61.73,
+          "torque_nm": 0.1482
+        },
+        "passed": true,
+        "put_back_delta_pp": -0.014399999999999996,
+        "status": "done",
+        "torque_delta_pct": 2.41879751209399,
+        "wall_time_s": 0.0
+      }
+    },
+    "sweep": {
+      "0.5": {
+        "jet": {
+          "clamped_force": 1.2184038871232952,
+          "clumps_pct": 0.001317,
+          "dom_freq_hz": 293.34115576426876,
+          "guard_uses": 35921,
+          "judge_force": 1.2253585853383726,
+          "judge_raw": {
+            "clumps_pct": 0.001317,
+            "clumps_states": 23,
+            "clumps_worst_state_pct": 0.02174,
+            "farthest_beyond_plate_spacings": 2.8610229296788248e-06,
+            "first_behind_plate_s": null,
+            "force_blocks": [
+              1.2435786453642677,
+              1.227420605471189,
+              1.205076505179662
+            ],
+            "force_half_range": 0.01925107009230287,
+            "force_mean": 1.2253585853383726,
+            "force_over_momentum_flux": 1.2253585853383726,
+            "guard_uses": 35921,
+            "most_behind_plate_at_a_saved_time": 0,
+            "saved_times": 321,
+            "steps_between_saved_times": 29.334375
+          },
+          "lost_momentum": null,
+          "most_behind_plate": 0,
+          "neg_probe_frac": 0.26689488636363634,
+          "passed": false,
+          "signed_force": 1.0848420131552843,
+          "status": "done",
+          "std_t_signed": 0.4299489042709876,
+          "wall_time_s": 189.566380459
+        },
+        "splash": {
+          "checks": {
+            "late_bath_spread_pct": true,
+            "ledger_closes": true,
+            "program_checks": true,
+            "put_back_limit": true,
+            "put_back_parity": true,
+            "runaways": true,
+            "sump_scatter_pa": true,
+            "torque_band": true,
+            "torque_parity": false
+          },
+          "guard_by_group": {
+            "collector_tank": 0,
+            "disk": 2149,
+            "housing": 0
+          },
+          "guard_uses": 2149,
+          "metrics": {
+            "late_bath_spread_pct": 0.0063,
+            "ledger_closes": true,
+            "program_checks": true,
+            "put_back_pct": 0.1397,
+            "runaways": 0,
+            "sump_scatter_pa": 65.76,
+            "torque_nm": 0.1773
+          },
+          "passed": false,
+          "put_back_delta_pp": 0.05539999999999999,
+          "status": "done",
+          "torque_delta_pct": 22.529371112646867,
+          "wall_time_s": 0.0
+        }
+      },
+      "0.75": {
+        "jet": {
+          "clamped_force": 1.291142830409336,
+          "clumps_pct": 0.0,
+          "dom_freq_hz": 293.34115576426876,
+          "guard_uses": 13203,
+          "judge_force": 1.292653302250816,
+          "judge_raw": {
+            "clumps_pct": 0.0,
+            "clumps_states": 23,
+            "clumps_worst_state_pct": 0.0,
+            "farthest_beyond_plate_spacings": 2.8610229296788248e-06,
+            "first_behind_plate_s": null,
+            "force_blocks": [
+              1.3048693275454046,
+              1.2916428390741388,
+              1.2814477401329045
+            ],
+            "force_half_range": 0.011710793706250056,
+            "force_mean": 1.292653302250816,
+            "force_over_momentum_flux": 1.292653302250816,
+            "guard_uses": 13203,
+            "most_behind_plate_at_a_saved_time": 0,
+            "saved_times": 321,
+            "steps_between_saved_times": 29.334375
+          },
+          "lost_momentum": null,
+          "most_behind_plate": 0,
+          "neg_probe_frac": 0.2642755681818182,
+          "passed": false,
+          "signed_force": 1.155731284932165,
+          "status": "done",
+          "std_t_signed": 0.4607147302957463,
+          "wall_time_s": 205.212804368
+        },
+        "splash": {
+          "checks": {
+            "late_bath_spread_pct": true,
+            "ledger_closes": true,
+            "program_checks": true,
+            "put_back_limit": true,
+            "put_back_parity": true,
+            "runaways": true,
+            "sump_scatter_pa": true,
+            "torque_band": true,
+            "torque_parity": true
+          },
+          "guard_by_group": {
+            "collector_tank": 0,
+            "disk": 560,
+            "housing": 0
+          },
+          "guard_uses": 560,
+          "metrics": {
+            "late_bath_spread_pct": 0.0044,
+            "ledger_closes": true,
+            "program_checks": true,
+            "put_back_pct": 0.0699,
+            "runaways": 0,
+            "sump_scatter_pa": 61.73,
+            "torque_nm": 0.1482
+          },
+          "passed": true,
+          "put_back_delta_pp": -0.014399999999999996,
+          "status": "done",
+          "torque_delta_pct": 2.41879751209399,
+          "wall_time_s": 0.0
+        }
+      }
+    }
+  },
+  "verdicts": {
+    "overall": "failed",
+    "stage_a": "failed",
+    "stage_b": "failed"
+  }
+}

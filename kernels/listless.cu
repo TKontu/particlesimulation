@@ -979,7 +979,7 @@ extern "C" __global__ void ps_listless_density_reset_two_sided(
     const unsigned int * __restrict__ n_nonempty,
     unsigned int nx, unsigned int ny, unsigned int nz,
     float cell_f, float cell_z_f, int periodic_z,
-    float h, double rho0, double rho_min, double relaxation,
+    float h, double rho0, double rho_min, double relaxation, double two_sided_below_ksum,
     const unsigned int * __restrict__ surface,
     const double * __restrict__ ksum,
     double * __restrict__ rho) {
@@ -1073,7 +1073,8 @@ extern "C" __global__ void ps_listless_density_reset_two_sided(
 
             if (active_i) {
                 const double raw = rho0 * ksum[orig_i];
-                const double target = in_band ? fmax(rho0, raw) : fmax(rho_min, raw);
+                const bool allow_neg = !in_band && (two_sided_below_ksum <= 0.0 || ksum[orig_i] < two_sided_below_ksum);
+                const double target = allow_neg ? fmax(rho_min, raw) : fmax(rho0, raw);
                 rho[orig_i] = (relaxation == 1.0) ? target : ((1.0 - relaxation) * rho[orig_i] + relaxation * target);
             }
         }
