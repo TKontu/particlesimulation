@@ -498,21 +498,28 @@ mod tests {
             }
         }
 
-        // Bidirectional case-hash coverage for riemann_dissipation_low_mach_cut
-        let mut gated = floor.clone();
-        gated.wcsph.riemann_dissipation_low_mach_cut = 2e-4;
-        assert_ne!(case_hash(&floor).unwrap(), case_hash(&gated).unwrap(), "riemann_dissipation_low_mach_cut must change case_hash");
-        for (saved, resumed) in [(&floor, &gated), (&gated, &floor)] {
-            let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
-            assert_eq!(
-                h.case["wcsph"].get("riemann_dissipation_low_mach_cut").is_some(),
-                std::ptr::eq(saved, &gated),
-                "riemann_dissipation_low_mach_cut present iff non-default"
-            );
-            let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
-            s.check(saved, true).unwrap();
-            let e = text(s.check(resumed, true));
-            assert!(e.contains("another case") && e.ends_with("different: wcsph.riemann_dissipation_low_mach_cut"), "{e}");
+        // Bidirectional case-hash coverage for riemann_dissipation_low_mach_cut,
+        // riemann_dissipation_gravity_cut, and riemann_dissipation_froude_scale
+        for (field, set) in [
+            ("riemann_dissipation_low_mach_cut", (|c: &mut SceneCase| c.wcsph.riemann_dissipation_low_mach_cut = 2e-4) as fn(&mut SceneCase)),
+            ("riemann_dissipation_gravity_cut", (|c: &mut SceneCase| c.wcsph.riemann_dissipation_gravity_cut = 0.018) as fn(&mut SceneCase)),
+            ("riemann_dissipation_froude_scale", (|c: &mut SceneCase| c.wcsph.riemann_dissipation_froude_scale = 40.0) as fn(&mut SceneCase)),
+        ] {
+            let mut gated = floor.clone();
+            set(&mut gated);
+            assert_ne!(case_hash(&floor).unwrap(), case_hash(&gated).unwrap(), "{field} must change case_hash");
+            for (saved, resumed) in [(&floor, &gated), (&gated, &floor)] {
+                let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
+                assert_eq!(
+                    h.case["wcsph"].get(field).is_some(),
+                    std::ptr::eq(saved, &gated),
+                    "{field} present iff non-default"
+                );
+                let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
+                s.check(saved, true).unwrap();
+                let e = text(s.check(resumed, true));
+                assert!(e.contains("another case") && e.ends_with(&format!("different: wcsph.{field}")), "{e}");
+            }
         }
     }
 
