@@ -141,9 +141,9 @@ fn host_oracles_wall_vnear_and_reset_below_ksum() {
 #[cfg(feature = "gpu")]
 mod gpu {
     use super::*;
-    use particlesimulation::gpu::Gpu;
-    use particlesimulation::search::Domain;
+    use particlesimulation::neighbours::Domain;
     use particlesimulation::wall_map::{build_maps, WallShape};
+    use particlesimulation::Gpu;
 
     const DP: f64 = 0.005;
     const H: f64 = 1.5 * DP;
@@ -319,8 +319,8 @@ mod gpu {
                 maps.clone(),
             )
             .unwrap();
-            let ks = solver.kernel_sum_preview(&gpu).unwrap();
             let rho_after = solver.density_reset_preview(&gpu).unwrap();
+            let ks = solver.kernel_sum_preview(&gpu).unwrap();
             (ks, rho_after)
         };
 
