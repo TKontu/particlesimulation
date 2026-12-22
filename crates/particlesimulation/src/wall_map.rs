@@ -852,8 +852,13 @@ pub fn wall_rates(prm: &WcsphParams, rho0: f64, c0: f64, reach: f64, oil: &Oil, 
     let ps = floor(p) + b + beta * rho * c0 * du;
     let k = 4.0 * prm.viscosity_pa_s / rho;
     let wg = [omega[1] * g[2] - omega[2] * g[1], omega[2] * g[0] - omega[0] * g[2], omega[0] * g[1] - omega[1] * g[0]];
-    let wall_vnear = prm.wall_density_ghost_within_spacings * (reach / (2.0 * prm.h_ratio));
-    let share = if prm.wall_density_prescribed_velocity && !(wall_vnear > 0.0 && w.d < wall_vnear && into > 0.0) { 1.0 } else { 2.0 };
+    let dp = reach / (2.0 * prm.h_ratio);
+    let wall_vnear = prm.wall_density_ghost_within_spacings * dp;
+    let wall_vramp = prm.wall_density_ghost_ramp_spacings * dp;
+    let ramp = if wall_vramp > 0.0 { (1.0 - w.d / wall_vramp).clamp(0.0, 1.0) } else { 0.0 };
+    let u_in = if size > 0.0 { into / size } else { 0.0 };
+    let impact = if wall_vnear > 0.0 && w.d < wall_vnear && u_in > prm.wall_density_ghost_impact_mach * c0 { 1.0 } else { 0.0 };
+    let share = if prm.wall_density_prescribed_velocity { 1.0 + ramp.max(impact) } else { 2.0 };
     let friction = match prm.viscosity_form {
         ViscosityForm::Morris => std::array::from_fn(|i| -k * (w.l * rel[i] - wg[i])),
         ViscosityForm::MonaghanCentral => times(&w.k, rel).map(|v| -5.0 * k * v),

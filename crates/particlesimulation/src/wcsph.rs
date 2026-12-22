@@ -244,6 +244,24 @@ pub struct WcsphParams {
     /// `wall_density_prescribed_velocity`. Remove the option together with that one, or earlier if a recorded decision
     /// adds a wall model that stops liquid at the wall plane.
     pub wall_density_ghost_within_spacings: f64,
+    /// Opt-in symmetric inner linear ramp distance [spacings] on `exact_wall_map` (M1-118 `C2c`): inside
+    /// `w.d < wall_density_ghost_ramp_spacings * dp`, blends the wall density-rate factor symmetrically from `1` at the
+    /// ramp edge to `2` at the surface (`ramp = clamp(1 - w.d / wall_vramp, 0, 1)`) with zero `into`-sign ratchet.
+    /// Default `0.0` (off; omitted from JSON). Refused unless `wall_density_prescribed_velocity && exact_wall_map`.
+    /// Production callers: [`validate_run_controls`], [`Solver::launch_map_rates`], [`crate::wall_map::wall_rates`].
+    /// Removal condition: remove or promote once M1-118 settles the locked wall-pressure scheme.
+    #[serde(default, skip_serializing_if = "is_zero_f64")]
+    pub wall_density_ghost_ramp_spacings: f64,
+    /// Opt-in inward-Mach threshold in `[0, 1]` on `exact_wall_map` (M1-118 `C2c`): inside
+    /// `w.d < wall_density_ghost_within_spacings * dp`, replaces `into > 0` with `u_in > wall_density_ghost_impact_mach * c0`
+    /// (`u_in = size > 0 ? into / size : 0`), separating gentle stagnation layers (`jet_032`) from high-speed rim impacts
+    /// (`splash_4mm`) and eliminating closed-annulus acoustic ratcheting (`ring_2mm`).
+    /// Default `0.0` (off; omitted from JSON; bit-identical to `into > 0`). Refused if `> 0.0` unless
+    /// `wall_density_ghost_within_spacings > 0.0 && exact_wall_map`.
+    /// Production callers: [`validate_run_controls`], [`Solver::launch_map_rates`], [`crate::wall_map::wall_rates`].
+    /// Removal condition: remove or promote once M1-118 settles the locked wall-pressure scheme.
+    #[serde(default, skip_serializing_if = "is_zero_f64")]
+    pub wall_density_ghost_impact_mach: f64,
     /// Dissipation at walls (M1-056): for wall pairs the dissipation part of p* (and its limiter) sees only the motion along the
     /// wall's normal ([`wall_approach_speed`]), so a wall that slides past the liquid neither pushes nor drags it by that term;
     /// sliding is left to the viscosity. Needs `riemann_dissipation_limiter` and wall normals (couette; scene without gears).
@@ -744,6 +762,8 @@ impl Default for WcsphParams {
             density_reset_two_sided_below_ksum: 0.0,
             no_suction_below_kernel_sum: 0.0,
             wall_density_ghost_within_spacings: 0.0,
+            wall_density_ghost_ramp_spacings: 0.0,
+            wall_density_ghost_impact_mach: 0.0,
             wall_dissipation_normal_only: false,
             wall_no_penetration: false,
             exact_wall_map: false,
@@ -1120,6 +1140,20 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     if !(near.is_finite() && near >= 0.0) { return Err(format!("wcsph.wall_density_ghost_within_spacings must be finite and >= 0 (got {near})")); }
     if near > 0.0 && !prm.wall_density_prescribed_velocity {
         return Err("wcsph.wall_density_ghost_within_spacings needs wall_density_prescribed_velocity (without it every wall pair already uses the ghost velocity)".into());
+    }
+    let ramp = prm.wall_density_ghost_ramp_spacings;
+    if !(ramp.is_finite() && ramp >= 0.0) {
+        return Err(format!("wcsph.wall_density_ghost_ramp_spacings must be finite and >= 0 (got {ramp})"));
+    }
+    if ramp > 0.0 && !(prm.wall_density_prescribed_velocity && prm.exact_wall_map) {
+        return Err("wcsph.wall_density_ghost_ramp_spacings needs wall_density_prescribed_velocity and exact_wall_map".into());
+    }
+    let vmach = prm.wall_density_ghost_impact_mach;
+    if !(vmach.is_finite() && (0.0..=1.0).contains(&vmach)) {
+        return Err(format!("wcsph.wall_density_ghost_impact_mach must be finite and in [0, 1] (got {vmach})"));
+    }
+    if vmach > 0.0 && !(near > 0.0 && prm.exact_wall_map) {
+        return Err("wcsph.wall_density_ghost_impact_mach > 0 needs wall_density_ghost_within_spacings > 0 and exact_wall_map".into());
     }
     if prm.density_reset_two_sided && prm.density_reset_interval_steps == 0 {
         return Err("wcsph.density_reset_two_sided needs density_reset_interval_steps > 0".into());
@@ -2228,6 +2262,8 @@ impl Solver {
         for (k, (map, data)) in m.maps.iter().zip(&m.data).enumerate() {
             let (r, o, w) = self.map_pose(map.group);
             let wall_vnear = prm.wall_density_ghost_within_spacings * map.spacing;
+            let wall_vramp = prm.wall_density_ghost_ramp_spacings * map.spacing;
+            let wall_vmach = prm.wall_density_ghost_impact_mach;
             // M1-087: the weight of the liquid beside the wall, p_w = p_i + rho (g - a_w).(y - x).
             let ([gx, gy, gz], al) = (self.gravity, map.group.checked_sub(1).map_or([0.0; 3], |k| self.bodies[k as usize].angular_acceleration(self.time_s)));
             // SAFETY: argument order/types match ps_wall_map_rates; fluid buffers hold >= n_fluid entries, wall_load 12 rows of them, the map FIELDS numbers
@@ -2239,7 +2275,7 @@ impl Solver {
                     .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
                 for v in r.iter().flatten() { b.arg(v); }
                 b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&w[0]).arg(&w[1]).arg(&w[2]).arg(&map.group)
-                    .arg(&gx).arg(&gy).arg(&gz).arg(&al[0]).arg(&al[1]).arg(&al[2]).arg(&self.d.support_m).arg(&self.d.particle_mass_kg).arg(&self.rho0).arg(&self.d.c0_m_s).arg(&prm.viscosity_pa_s).arg(&limiter).arg(&wall_inward_damping).arg(&corner_exact_normal).arg(&corner_convex_only).arg(&clamp).arg(&pfloor_on).arg(&pfloor).arg(&vdens).arg(&wall_vnear)
+                    .arg(&gx).arg(&gy).arg(&gz).arg(&al[0]).arg(&al[1]).arg(&al[2]).arg(&self.d.support_m).arg(&self.d.particle_mass_kg).arg(&self.rho0).arg(&self.d.c0_m_s).arg(&prm.viscosity_pa_s).arg(&limiter).arg(&wall_inward_damping).arg(&corner_exact_normal).arg(&corner_convex_only).arg(&clamp).arg(&pfloor_on).arg(&pfloor).arg(&vdens).arg(&wall_vnear).arg(&wall_vramp).arg(&wall_vmach)
                     .arg(&self.ksum).arg(&prm.no_suction_below_kernel_sum).arg(&density_only).arg(&loads).arg(&by_body)
                     .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
                 let (cap, null) = (self.body_split.as_ref().map_or(0, |x| x.cap as u32), 0u64);
