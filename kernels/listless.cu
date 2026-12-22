@@ -156,6 +156,7 @@ __device__ __forceinline__ void listless_rates_impl(
     float mu, float gx, float gy, float gz,
     double gx_d, double gy_d, double gz_d,
     int limiter, float beta_min, float inv_vcut2, int visc_form, int pfloor_on, float pfloor,
+    const double * __restrict__ ksum, float floor_below,
     float delta_hc2, float rho0_inv_c02,
     double * __restrict__ ax, double * __restrict__ ay, double * __restrict__ az,
     double * __restrict__ drho) {
@@ -167,8 +168,6 @@ __device__ __forceinline__ void listless_rates_impl(
     const unsigned int n_cells = *n_nonempty;
     const unsigned int total_warps = (gridDim.x * blockDim.x) >> 5;
     const unsigned int nxy = nx * ny;
-    const float r2_max = 4.0f * h * h;
-    const float r_min = 1e-12f * h;
 
     for (unsigned int warp_id = ((blockIdx.x * blockDim.x + threadIdx.x) >> 5);
          warp_id < n_cells; warp_id += total_warps) {
@@ -180,8 +179,7 @@ __device__ __forceinline__ void listless_rates_impl(
         const int cy = (int)(rem / nx);
         const int cx = (int)(rem - (unsigned int)cy * nx);
 
-        for (unsigned int i_base = i0; i_base < i1; i_base += 32u) {
-            const unsigned int si = i_base + lane;
+        for (unsigned int si = i0 + lane; (si - lane) < i1; si += 32u) {
             bool active_i = (si < i1);
             float4 pi = make_float4(0.f, 0.f, 0.f, 0.f);
             float4 vi = make_float4(0.f, 0.f, 0.f, -1.f);
@@ -194,11 +192,19 @@ __device__ __forceinline__ void listless_rates_impl(
 
             const float ri = rho0_f + pi.w;
             const float pim_raw = c02 * pi.w;
-            const float pim = (pfloor_on && pim_raw < pfloor) ? pfloor : pim_raw;
+            float pim = (pfloor_on && pim_raw < pfloor) ? pfloor : pim_raw;
+            if (active_i && floor_below > 0.0f) {
+                const unsigned int orig_i = sorted_vals[si];
+                if ((float)ksum[orig_i] < floor_below && pim < 0.0f) pim = 0.0f;
+            }
             float fx = 0.0f, fy = 0.0f, fz = 0.0f;
             float dr = 0.0f;
 
-            for (int dz = -1; dz <= 1; ++dz) {
+            for (int nc = 0; nc < 27; ++nc) {
+                const int dz = nc / 9 - 1;
+                const int rem9 = nc - (dz + 1) * 9;
+                const int dy = rem9 / 3 - 1;
+                const int dx = rem9 - (dy + 1) * 3 - 1;
                 int kz = cz + dz;
                 if (periodic_z) {
                     if (kz < 0) kz += (int)nz;
@@ -206,98 +212,98 @@ __device__ __forceinline__ void listless_rates_impl(
                 } else if (kz < 0 || kz >= (int)nz) {
                     continue;
                 }
+                const int ky = cy + dy;
+                const int kx = cx + dx;
+                if (ky < 0 || ky >= (int)ny || kx < 0 || kx >= (int)nx) continue;
+                const unsigned int nkey = ((unsigned int)kz * ny + (unsigned int)ky) * nx + (unsigned int)kx;
+                const unsigned int s0 = cell_start[nkey];
+                if (s0 == 0xFFFFFFFFu) continue;
+                const unsigned int s1 = cell_end[nkey];
+                const float off_x = (float)dx * cell_f;
+                const float off_y = (float)dy * cell_f;
                 const float off_z = (float)dz * cell_z_f;
-                const unsigned int kz_off = (unsigned int)kz * nxy;
-                for (int dy = -1; dy <= 1; ++dy) {
-                    int ky = cy + dy;
-                    if (ky < 0 || ky >= (int)ny) continue;
-                    const float off_y = (float)dy * cell_f;
-                    const unsigned int kyz_off = kz_off + (unsigned int)ky * nx;
-                    for (int dx = -1; dx <= 1; ++dx) {
-                        int kx = cx + dx;
-                        if (kx < 0 || kx >= (int)nx) continue;
-                        const unsigned int nkey = kyz_off + (unsigned int)kx;
-                        const unsigned int s0 = cell_start[nkey];
-                        if (s0 == 0xFFFFFFFFu) continue;
-                        const unsigned int s1 = cell_end[nkey];
-                        const float off_x = (float)dx * cell_f;
 
-                        for (unsigned int j_base = s0; j_base < s1; j_base += 32u) {
-                            const unsigned int tile_len = min(32u, s1 - j_base);
-                            if (lane < tile_len) {
-                                sm_pos[warp_in_blk][lane] = pos_drho_s[j_base + lane];
-                                sm_vel[warp_in_blk][lane] = vel_vol_s[j_base + lane];
+                for (unsigned int j_base = s0; j_base < s1; j_base += 32u) {
+                    const unsigned int tile_len = min(32u, s1 - j_base);
+                    if (lane < tile_len) {
+                        sm_pos[warp_in_blk][lane] = pos_drho_s[j_base + lane];
+                        sm_vel[warp_in_blk][lane] = vel_vol_s[j_base + lane];
+                    }
+                    unsigned int thin_mask = 0u;
+                    if (floor_below > 0.0f) {
+                        const bool thin_j = (lane < tile_len) && ((float)ksum[sorted_vals[j_base + lane]] < floor_below);
+                        thin_mask = __ballot_sync(0xffffffffu, thin_j);
+                    }
+                    __syncwarp();
+                    if (active_i) {
+                        for (unsigned int k = 0; k < tile_len; ++k) {
+                            if (j_base + k == si) continue;
+                            const float4 vj = sm_vel[warp_in_blk][k];
+                            if (vj.w < 0.0f) continue;
+                            const float4 pj = sm_pos[warp_in_blk][k];
+                            const float ddx = (pj.x - pi.x) + off_x;
+                            const float ddy = (pj.y - pi.y) + off_y;
+                            const float ddz = (pj.z - pi.z) + off_z;
+                            const float r2 = ddx * ddx + ddy * ddy + ddz * ddz;
+                            if (r2 >= 4.0f * h * h) continue;
+                            const float inv_r = rsqrtf(r2);
+                            const float r = r2 * inv_r;
+                            if (r <= 1e-12f * h) continue;
+                            const float q = r * inv_h;
+                            if (q >= 2.0f) continue;
+                            const float t = 1.0f - 0.5f * q;
+                            const float dw = dw_coef * q * t * t * t;
+                            const float ex = ddx * inv_r;
+                            const float ey = ddy * inv_r;
+                            const float ez = ddz * inv_r;
+                            const float uL = vi.x * ex + vi.y * ey + vi.z * ez;
+                            const float uR = vj.x * ex + vj.y * ey + vj.z * ez;
+                            const float rj = rho0_f + pj.w;
+                            const float p_j = c02 * pj.w;
+                            float pjm = (pfloor_on && p_j < pfloor) ? pfloor : p_j;
+                            if ((thin_mask & (1u << k)) && pjm < 0.0f) {
+                                pjm = 0.0f;
                             }
-                            __syncwarp();
-                            if (active_i) {
-                                for (unsigned int k = 0; k < tile_len; ++k) {
-                                    if (j_base + k == si) continue;
-                                    const float4 vj = sm_vel[warp_in_blk][k];
-                                    if (vj.w < 0.0f) continue;
-                                    const float4 pj = sm_pos[warp_in_blk][k];
-                                    const float ddx = (pj.x - pi.x) + off_x;
-                                    const float ddy = (pj.y - pi.y) + off_y;
-                                    const float ddz = (pj.z - pi.z) + off_z;
-                                    const float r2 = ddx * ddx + ddy * ddy + ddz * ddz;
-                                    if (r2 >= r2_max) continue;
-                                    const float inv_r = rsqrtf(r2);
-                                    const float r = r2 * inv_r;
-                                    if (r <= r_min) continue;
-                                    const float q = r * inv_h;
-                                    if (q >= 2.0f) continue;
-                                    const float t = 1.0f - 0.5f * q;
-                                    const float dw = dw_coef * q * t * t * t;
-                                    const float ex = ddx * inv_r;
-                                    const float ey = ddy * inv_r;
-                                    const float ez = ddz * inv_r;
-                                    const float uL = vi.x * ex + vi.y * ey + vi.z * ez;
-                                    const float uR = vj.x * ex + vj.y * ey + vj.z * ez;
-                                    const float rj = rho0_f + pj.w;
-                                    const float p_j = c02 * pj.w;
-                                    const float pjm = (pfloor_on && p_j < pfloor) ? pfloor : p_j;
-                                    const float Vj = vj.w;
-                                    const float rbar = 0.5f * (ri + rj);
-                                    const float du = uL - uR;
-                                    float beta_low = beta_min;
-                                    if (inv_vcut2 > 0.0f) {
-                                        const float dvx = vi.x - vj.x;
-                                        const float dvy = vi.y - vj.y;
-                                        const float dvz = vi.z - vj.z;
-                                        const float vrel2 = dvx * dvx + dvy * dvy + dvz * dvz;
-                                        const float q2 = vrel2 * inv_vcut2;
-                                        beta_low = (q2 > 1e8f) ? 0.0f : (beta_min / (1.0f + q2 * q2));
-                                    }
-                                    const float beta = limiter ? fmaxf(beta_low, fminf(3.0f * fmaxf(du, 0.0f) * inv_c0, 1.0f)) : 1.0f;
-                                    const float pstar = (rj * pim + ri * pjm) / (ri + rj) + 0.5f * beta * rbar * c0 * du;
-                                    const float vdw = Vj * dw;
-                                    const float fp = pstar * vdw;
-                                    const float fv = mu * vdw * inv_r;
-                                    if (visc_form == 1) {
-                                        const float cc = 5.0f * fv * du;
-                                        const float ft = fp + cc;
-                                        fx += ft * ex;
-                                        fy += ft * ey;
-                                        fz += ft * ez;
-                                    } else {
-                                        fx += fp * ex + fv * (vi.x - vj.x);
-                                        fy += fp * ey + fv * (vi.y - vj.y);
-                                        fz += fp * ez + fv * (vi.z - vj.z);
-                                    }
-                                    if (!SKIP_DENSITY) {
-                                        const float gdx = gx * ddx + gy * ddy + gz * ddz;
-                                        const float dP = c02 * (pi.w - pj.w) + rbar * gdx;
-                                        const float ustar = 0.5f * (uL + uR) + 0.5f * dP / (rbar * c0);
-                                        dr += 2.0f * ri * (uL - ustar) * (-vdw);
-                                        if (delta_hc2 > 0.0f) {
-                                            const float psi = (pj.w - pi.w) - rho0_inv_c02 * gdx;
-                                            dr += delta_hc2 * psi * (-vdw) * inv_r;
-                                        }
-                                    }
+                            const float Vj = vj.w;
+                            const float rbar = 0.5f * (ri + rj);
+                            const float du = uL - uR;
+                            float beta_low = beta_min;
+                            if (inv_vcut2 > 0.0f) {
+                                const float dvx = vi.x - vj.x;
+                                const float dvy = vi.y - vj.y;
+                                const float dvz = vi.z - vj.z;
+                                const float vrel2 = dvx * dvx + dvy * dvy + dvz * dvz;
+                                const float q2 = vrel2 * inv_vcut2;
+                                beta_low = (q2 > 1e8f) ? 0.0f : (beta_min / (1.0f + q2 * q2));
+                            }
+                            const float beta = limiter ? fmaxf(beta_low, fminf(3.0f * fmaxf(du, 0.0f) * inv_c0, 1.0f)) : 1.0f;
+                            const float pstar = (rj * pim + ri * pjm) / (ri + rj) + 0.5f * beta * rbar * c0 * du;
+                            const float vdw = Vj * dw;
+                            const float fp = pstar * vdw;
+                            const float fv = mu * vdw * inv_r;
+                            if (visc_form == 1) {
+                                const float cc = 5.0f * fv * du;
+                                const float ft = fp + cc;
+                                fx += ft * ex;
+                                fy += ft * ey;
+                                fz += ft * ez;
+                            } else {
+                                fx += fp * ex + fv * (vi.x - vj.x);
+                                fy += fp * ey + fv * (vi.y - vj.y);
+                                fz += fp * ez + fv * (vi.z - vj.z);
+                            }
+                            if (!SKIP_DENSITY) {
+                                const float gdx = gx * ddx + gy * ddy + gz * ddz;
+                                const float dP = c02 * (pi.w - pj.w) + rbar * gdx;
+                                dr += ri * (du - dP / (rbar * c0)) * (-vdw);
+                                if (delta_hc2 > 0.0f) {
+                                    const float psi = (pj.w - pi.w) - rho0_inv_c02 * gdx;
+                                    dr += delta_hc2 * psi * (-vdw) * inv_r;
                                 }
                             }
-                            __syncwarp();
                         }
                     }
+                    __syncwarp();
                 }
             }
             if (active_i) {
@@ -323,6 +329,7 @@ __device__ __forceinline__ void listless_rates_impl(
     float mu, float gx, float gy, float gz, \
     double gx_d, double gy_d, double gz_d, \
     int limiter, float beta_min, float inv_vcut2, int visc_form, int pfloor_on, float pfloor, \
+    const double * __restrict__ ksum, float floor_below, \
     float delta_hc2, float rho0_inv_c02, \
     double * __restrict__ ax, double * __restrict__ ay, double * __restrict__ az, \
     double * __restrict__ drho
@@ -330,6 +337,7 @@ __device__ __forceinline__ void listless_rates_impl(
     pos_drho_s, vel_vol_s, sorted_vals, cell_start, cell_end, nonempty_cells, n_nonempty, \
     nx, ny, nz, cell_f, cell_z_f, periodic_z, h, inv_h, dw_coef, rho0_f, c0, inv_c0, c02, \
     mu, gx, gy, gz, gx_d, gy_d, gz_d, limiter, beta_min, inv_vcut2, visc_form, pfloor_on, pfloor, \
+    ksum, floor_below, \
     delta_hc2, rho0_inv_c02, ax, ay, az, drho
 
 extern "C" __global__ __launch_bounds__(PS_LL_BLOCK_SIZE, 8)
@@ -772,7 +780,8 @@ __device__ __forceinline__ bool ll_above(const float m[6], float t) {
 }
 
 // Marrone et al. (2010) free-surface flags with exact-wall map surface sums (for density_reset_two_sided).
-extern "C" __global__ void ps_listless_surface_flags_map_f32(
+extern "C" __global__ __launch_bounds__(PS_LL_BLOCK_SIZE, 8)
+void ps_listless_surface_flags_map_f32(
     const float4 * __restrict__ pos_drho_s,
     const float4 * __restrict__ vel_vol_s,
     const unsigned int * __restrict__ sorted_vals,

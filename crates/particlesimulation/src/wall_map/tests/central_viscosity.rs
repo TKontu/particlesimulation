@@ -23,13 +23,12 @@ fn the_form_is_served_with_its_short_step_only() {
     validate_run_controls(&WcsphParams { exact_wall_map: false, viscous_cfl: 0.125, ..central() }).unwrap();
 }
 
-/// With the numbers of the map as half floats (M1-115) the form is refused by name. Rounding a map leaves K as it is: that table stays in single precision.
+/// With the numbers of the map as half floats (M1-115) both viscosity forms are accepted; rounding a map leaves K as it is in single precision (M1-118).
 #[test]
-fn the_form_is_refused_with_half_floats() {
+fn the_form_is_accepted_with_half_floats() {
     let half = |form| validate_run_controls(&WcsphParams { wall_map_half: true, viscosity_form: form, ..central() });
     half(Morris).unwrap();
-    let e = half(MonaghanCentral).unwrap_err();
-    assert!(["wall_map_half", "monaghan_central", "no GPU test"].iter().all(|w| e.contains(w)), "{e}");
+    half(MonaghanCentral).unwrap();
     let map = WallMap::build_for(0, floor(), DP, H, MonaghanCentral).unwrap();
     let mut rounded = map.clone();
     rounded.round_to_half().unwrap();

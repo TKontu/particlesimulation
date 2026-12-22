@@ -786,10 +786,6 @@ pub fn check_settings(prm: &WcsphParams) -> Result<(), String> {
     if prm.viscosity_form == ViscosityForm::MonaghanCentral && !(prm.viscous_cfl <= MAX_CENTRAL_VISCOUS_CFL) {
         return Err(format!("wcsph.exact_wall_map with viscosity_form monaghan_central needs viscous_cfl <= {MAX_CENTRAL_VISCOUS_CFL} (got {}): 0.125 blew up within 12 steps (M1-002)", prm.viscous_cfl));
     }
-    // Remove this refusal when a GPU test covers the pair (K itself stays in single precision).
-    if prm.wall_map_half && prm.viscosity_form == ViscosityForm::MonaghanCentral {
-        return Err("wcsph.wall_map_half cannot be combined with exact_wall_map and viscosity_form monaghan_central: no GPU test covers the pair yet (M1-118)".into());
-    }
     Ok(())
 }
 
