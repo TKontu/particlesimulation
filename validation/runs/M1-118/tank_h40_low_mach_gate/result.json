@@ -1,0 +1,468 @@
+{
+  "note": "LLM-built (R26/A96), not expert-reviewed",
+  "verdict": "failed",
+  "winning_candidate": null,
+  "baseline_mixed_2mm_listless": {
+    "status": "done",
+    "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+    "metrics": {
+      "ledger_closes": true,
+      "runaways": 1,
+      "torque_nm": 0.11936,
+      "torque_samples": 3,
+      "program_checks": true,
+      "particle_steps_per_s": 10821648.7
+    },
+    "elapsed_s": 88678.4
+  },
+  "candidates": {
+    "primary": {
+      "candidate": "primary",
+      "label": "#1 Primary (beta_min=1.0, low_mach_cut=2e-4)",
+      "params": {
+        "wall_map_corner_convex_only": true,
+        "riemann_dissipation_min_beta": 1.0,
+        "riemann_dissipation_low_mach_cut": 0.0002
+      },
+      "passed": false,
+      "static_passed": true,
+      "dynamic_passed": false,
+      "tank_h40": {
+        "passed_5_of_5": true,
+        "orders": {
+          "order_0": {
+            "status": "done",
+            "passed": true,
+            "order_seed": 0,
+            "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+            "end_fastest_mm_s": 1.2464,
+            "late_mean_fastest_mm_s": 2.6686,
+            "late_max_fastest_mm_s": 7.6633,
+            "end_rms_mm_s": 0.2756,
+            "worst_pressure_error_pct": 1.6418,
+            "inside_tank": 16000,
+            "guard_uses": 0
+          },
+          "order_1": {
+            "status": "done",
+            "passed": true,
+            "order_seed": 1,
+            "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+            "end_fastest_mm_s": 1.2464,
+            "late_mean_fastest_mm_s": 2.6543,
+            "late_max_fastest_mm_s": 7.6819,
+            "end_rms_mm_s": 0.2758,
+            "worst_pressure_error_pct": 1.6429,
+            "inside_tank": 16000,
+            "guard_uses": 0
+          },
+          "order_2": {
+            "status": "done",
+            "passed": true,
+            "order_seed": 2,
+            "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+            "end_fastest_mm_s": 1.2443,
+            "late_mean_fastest_mm_s": 2.621,
+            "late_max_fastest_mm_s": 7.6201,
+            "end_rms_mm_s": 0.2756,
+            "worst_pressure_error_pct": 1.6415,
+            "inside_tank": 16000,
+            "guard_uses": 0
+          },
+          "order_3": {
+            "status": "done",
+            "passed": true,
+            "order_seed": 3,
+            "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+            "end_fastest_mm_s": 1.2439,
+            "late_mean_fastest_mm_s": 2.7012,
+            "late_max_fastest_mm_s": 7.6685,
+            "end_rms_mm_s": 0.2759,
+            "worst_pressure_error_pct": 1.6426,
+            "inside_tank": 16000,
+            "guard_uses": 0
+          },
+          "order_4": {
+            "status": "done",
+            "passed": true,
+            "order_seed": 4,
+            "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+            "end_fastest_mm_s": 1.2456,
+            "late_mean_fastest_mm_s": 2.5143,
+            "late_max_fastest_mm_s": 7.5954,
+            "end_rms_mm_s": 0.2758,
+            "worst_pressure_error_pct": 1.6433,
+            "inside_tank": 16000,
+            "guard_uses": 0
+          }
+        }
+      },
+      "rest_edges_4mm": {
+        "status": "done",
+        "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+        "metrics": {
+          "sump_scatter_pa": 15.37,
+          "housing_guard_uses": 0,
+          "box_guard_uses": 0,
+          "program_checks": true,
+          "particle_steps_per_s": 3654945.0
+        },
+        "elapsed_s": 46.65,
+        "passed": true
+      },
+      "dynamic": {
+        "ring_2mm": {
+          "status": "done",
+          "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+          "metrics": {
+            "drag_D_14ms": 0.9103,
+            "deepest_oil_in_wall_spacings": -0.387021,
+            "oil_inside_gap": true,
+            "drag_delta_pct": 0.3085
+          },
+          "elapsed_s": 0.0,
+          "passed": true
+        },
+        "splash_4mm": {
+          "status": "done",
+          "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+          "metrics": {
+            "sump_scatter_pa": 36.95,
+            "runaways": 0,
+            "torque_nm": 0.0973,
+            "late_bath_spread_pct": 0.0049,
+            "put_back_pct": 0.1686,
+            "ledger_closes": true,
+            "program_checks": true,
+            "particle_steps_per_s": 3729816.7,
+            "torque_delta_pct": -32.7574,
+            "put_back_delta_pp": 0.0843
+          },
+          "elapsed_s": 122.42,
+          "checks": {
+            "sump_scatter_lt_100": true,
+            "runaways_le_0": true,
+            "torque_in_range": false,
+            "torque_within_5pct": false,
+            "late_bath_spread_lt_0_5": true,
+            "put_back_lt_0_161": false,
+            "put_back_within_0_10pp": true,
+            "ledger_closes": true,
+            "program_checks": true
+          },
+          "passed": false
+        },
+        "mixed_2mm": {
+          "status": "done",
+          "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+          "metrics": {
+            "ledger_closes": true,
+            "runaways": 1,
+            "torque_nm": 0.11919,
+            "torque_samples": 3,
+            "program_checks": true,
+            "particle_steps_per_s": 1274768.9,
+            "torque_delta_pct": -0.1424
+          },
+          "elapsed_s": 88773.62,
+          "passed": true
+        },
+        "mixed_2mm_listless": {
+          "status": "done",
+          "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+          "metrics": {
+            "ledger_closes": true,
+            "runaways": 1,
+            "torque_nm": 0.11919,
+            "torque_samples": 3,
+            "program_checks": true,
+            "particle_steps_per_s": 10979295.1,
+            "torque_delta_pct": -0.1424,
+            "listless_parity_delta_pct": 0.0,
+            "throughput_delta_pct": 1.457
+          },
+          "elapsed_s": 88678.2,
+          "passed": true
+        },
+        "couette_050_morris": {
+          "status": "done",
+          "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+          "metrics": {
+            "profile_error_pct": 0.7464,
+            "torque_error_pct": 37.7039,
+            "torque_error_with_sign_pct": -37.7039,
+            "oil_inside_gap": true,
+            "torque_delta_pp": 0.0036
+          },
+          "elapsed_s": 0.0,
+          "passed": true
+        },
+        "couette_050_central": {
+          "status": "done",
+          "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+          "metrics": {
+            "profile_error_pct": 1.9672,
+            "torque_error_pct": 0.9037,
+            "torque_error_with_sign_pct": -0.9037,
+            "oil_inside_gap": true,
+            "torque_delta_pp": 0.0031
+          },
+          "elapsed_s": 0.0,
+          "passed": true
+        }
+      }
+    },
+    "fallback_2": {
+      "candidate": "fallback_2",
+      "label": "#2 Fallback (beta_min=0.5, low_mach_cut=2e-4)",
+      "params": {
+        "wall_map_corner_convex_only": true,
+        "riemann_dissipation_min_beta": 0.5,
+        "riemann_dissipation_low_mach_cut": 0.0002
+      },
+      "passed": false,
+      "static_passed": true,
+      "dynamic_passed": false,
+      "tank_h40": {
+        "passed_5_of_5": true,
+        "orders": {
+          "order_0": {
+            "status": "done",
+            "passed": true,
+            "order_seed": 0,
+            "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+            "end_fastest_mm_s": 1.9341,
+            "late_mean_fastest_mm_s": 3.2908,
+            "late_max_fastest_mm_s": 5.9919,
+            "end_rms_mm_s": 0.3605,
+            "worst_pressure_error_pct": 1.5501,
+            "inside_tank": 16000,
+            "guard_uses": 0
+          },
+          "order_1": {
+            "status": "done",
+            "passed": true,
+            "order_seed": 1,
+            "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+            "end_fastest_mm_s": 1.5296,
+            "late_mean_fastest_mm_s": 3.3354,
+            "late_max_fastest_mm_s": 6.0093,
+            "end_rms_mm_s": 0.3605,
+            "worst_pressure_error_pct": 1.5488,
+            "inside_tank": 16000,
+            "guard_uses": 0
+          },
+          "order_2": {
+            "status": "done",
+            "passed": true,
+            "order_seed": 2,
+            "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+            "end_fastest_mm_s": 2.2697,
+            "late_mean_fastest_mm_s": 3.2646,
+            "late_max_fastest_mm_s": 5.9331,
+            "end_rms_mm_s": 0.361,
+            "worst_pressure_error_pct": 1.5499,
+            "inside_tank": 16000,
+            "guard_uses": 0
+          },
+          "order_3": {
+            "status": "done",
+            "passed": true,
+            "order_seed": 3,
+            "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+            "end_fastest_mm_s": 2.6329,
+            "late_mean_fastest_mm_s": 3.3163,
+            "late_max_fastest_mm_s": 5.9434,
+            "end_rms_mm_s": 0.3619,
+            "worst_pressure_error_pct": 1.5485,
+            "inside_tank": 16000,
+            "guard_uses": 0
+          },
+          "order_4": {
+            "status": "done",
+            "passed": true,
+            "order_seed": 4,
+            "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+            "end_fastest_mm_s": 1.7608,
+            "late_mean_fastest_mm_s": 3.3592,
+            "late_max_fastest_mm_s": 5.8875,
+            "end_rms_mm_s": 0.3604,
+            "worst_pressure_error_pct": 1.5494,
+            "inside_tank": 16000,
+            "guard_uses": 0
+          }
+        }
+      },
+      "rest_edges_4mm": {
+        "status": "done",
+        "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+        "metrics": {
+          "sump_scatter_pa": 23.09,
+          "housing_guard_uses": 0,
+          "box_guard_uses": 0,
+          "program_checks": true,
+          "particle_steps_per_s": 3825176.9
+        },
+        "elapsed_s": 44.57,
+        "passed": true
+      },
+      "dynamic": {
+        "ring_2mm": {
+          "status": "done",
+          "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+          "metrics": {
+            "drag_D_14ms": 0.9092,
+            "deepest_oil_in_wall_spacings": -0.38627,
+            "oil_inside_gap": true,
+            "drag_delta_pct": 0.1873
+          },
+          "elapsed_s": 0.0,
+          "passed": true
+        },
+        "splash_4mm": {
+          "status": "done",
+          "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+          "metrics": {
+            "sump_scatter_pa": 43.37,
+            "runaways": 0,
+            "torque_nm": 0.1057,
+            "late_bath_spread_pct": 0.0052,
+            "put_back_pct": 0.1373,
+            "ledger_closes": true,
+            "program_checks": true,
+            "particle_steps_per_s": 3730655.2,
+            "torque_delta_pct": -26.9523,
+            "put_back_delta_pp": 0.053
+          },
+          "elapsed_s": 122.39,
+          "checks": {
+            "sump_scatter_lt_100": true,
+            "runaways_le_0": true,
+            "torque_in_range": true,
+            "torque_within_5pct": false,
+            "late_bath_spread_lt_0_5": true,
+            "put_back_lt_0_161": true,
+            "put_back_within_0_10pp": true,
+            "ledger_closes": true,
+            "program_checks": true
+          },
+          "passed": false
+        },
+        "mixed_2mm": {
+          "status": "done",
+          "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+          "metrics": {
+            "ledger_closes": true,
+            "runaways": 1,
+            "torque_nm": 0.11927,
+            "torque_samples": 3,
+            "program_checks": true,
+            "particle_steps_per_s": 1273585.5,
+            "torque_delta_pct": -0.0754
+          },
+          "elapsed_s": 88773.72,
+          "passed": true
+        },
+        "mixed_2mm_listless": {
+          "status": "done",
+          "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+          "metrics": {
+            "ledger_closes": true,
+            "runaways": 1,
+            "torque_nm": 0.11927,
+            "torque_samples": 3,
+            "program_checks": true,
+            "particle_steps_per_s": 10951466.3,
+            "torque_delta_pct": -0.0754,
+            "listless_parity_delta_pct": 0.0,
+            "throughput_delta_pct": 1.2
+          },
+          "elapsed_s": 88678.23,
+          "passed": true
+        },
+        "couette_050_morris": {
+          "status": "done",
+          "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+          "metrics": {
+            "profile_error_pct": 0.7451,
+            "torque_error_pct": 37.7059,
+            "torque_error_with_sign_pct": -37.7059,
+            "oil_inside_gap": true,
+            "torque_delta_pp": 0.0016
+          },
+          "elapsed_s": 0.0,
+          "passed": true
+        },
+        "couette_050_central": {
+          "status": "done",
+          "code_revision": "bdb9bc2cdfb4b1fb2986ba26235e3d3e09d5aec5",
+          "metrics": {
+            "profile_error_pct": 1.9679,
+            "torque_error_pct": 0.9055,
+            "torque_error_with_sign_pct": -0.9055,
+            "oil_inside_gap": true,
+            "torque_delta_pp": 0.0013
+          },
+          "elapsed_s": 0.0,
+          "passed": true
+        }
+      }
+    }
+  },
+  "raw_sha256": {
+    "baseline_mixed_2mm_listless/record.json": "05d2954d5e79d88ade7bec70e3b02bc04dac58ccc7461198fa884ea847fe08f9",
+    "cases/baseline_mixed_2mm_listless.json": "b2bb8962616fd890cb6f1207be84f3d8b19f99826bfd7c2d644c98f59bf2473b",
+    "cases/fallback_2_couette_050_central.json": "cc746528f93bddac30b447a85601c96a0b61e692031c478a35b081e8b653e157",
+    "cases/fallback_2_couette_050_morris.json": "5a2a8050ac73a03296f8424f7e85b6f1efc43ada6da7082114800c5e2f277f7d",
+    "cases/fallback_2_mixed_2mm.json": "431f6f9d15c9fbefac643e739fe64be884c7fa96601f52f6bd9d94a0a6dd7521",
+    "cases/fallback_2_mixed_2mm_listless.json": "92a805ed0b3db3ff3276bafeae6b78cf8d9b03b0d2e67e00834e10c7ab6520cc",
+    "cases/fallback_2_rest_edges_4mm.json": "1f04b49445ea1ee3d6493ae4213d1f4ea0570ebbf6961bfeea571688e340571e",
+    "cases/fallback_2_ring_2mm.json": "bba1ca476716e97941c9f0ad70ee7223d9a37b96918d334b9a44b3c00e1586f4",
+    "cases/fallback_2_splash_4mm.json": "9f2b083594923752b0b5e0394f97e606eed711499d49fbd226d4699c45feaecf",
+    "cases/fallback_2_tank_h40.json": "3775a58bf3aa5c95a73e34ece4fc1fc333f00f5abf34a19aeb564c5ad72d0247",
+    "cases/primary_couette_050_central.json": "b1324c4b2a62bd781f5dedce3e8e25d021bd49db4db07e5ff03aed92af2d0239",
+    "cases/primary_couette_050_morris.json": "a4d15e48127e4c425b9574388c5d56de85dc257c005957b8b8d004b0a74bc114",
+    "cases/primary_mixed_2mm.json": "531ad62b3ca751dae6b9cbde91e168d824fee008f053e6728ae4b1af82fd9c8a",
+    "cases/primary_mixed_2mm_listless.json": "4dc99c645f8b6b7272dddb0d3b78b16d6823ec8f4dc5bf837e94f048a47b1e2d",
+    "cases/primary_rest_edges_4mm.json": "5325a42fa4d52ff9853cfbd4c0dd4f7caf065ca804e49e3c3817e7a2a711fcb0",
+    "cases/primary_ring_2mm.json": "3c4f50d411ee52a5d0b0b180c492591ba72337e699b598e5a9b13ff364bd3e1c",
+    "cases/primary_splash_4mm.json": "f08826569efebdceb3f92012d52d00f47cd933d6c792dd41838d78a276ba7997",
+    "cases/primary_tank_h40.json": "31c2107ed06849df310adaacbe48b12400217d207512cefd7f77d66a8ffee983",
+    "fallback_2/couette_050_central/record.json": "c18b2b44c77c7e9e4e52857e7cc605f276d6011f4cccea24b00ae2e887531266",
+    "fallback_2/couette_050_morris/record.json": "e0e41e0baf493d59d133eaa9d1b132b57df4043651f90381f95817a5a133d6f8",
+    "fallback_2/mixed_2mm/record.json": "0da31f51fb948177690d83e8f3c674365f04c6d6f91f594e9874454951b7285e",
+    "fallback_2/mixed_2mm_listless/record.json": "f5b946ecdf6cfbd7a8431a11efe414353ec225b1f94dad4c11fe7d65eaf1023a",
+    "fallback_2/rest_edges_4mm/record.json": "ccfa4e0f2327ded7d783c50537a769cd933b6974fd94ecbe2f01df8c82d9384e",
+    "fallback_2/ring_2mm/record.json": "d7ce7ea5b5b4e08779fa14af19096eada367d8d7d19f32852b16379cf77b45ed",
+    "fallback_2/splash_4mm/record.json": "c7c384c673d1d43aaa87af048cef5d5291cf932a9d7fe562d3098c14db019ee5",
+    "fallback_2/tank_order_0/history.csv": "eee9f6addbf2eb504a1ce4171a0c2ea9c3cdac0a35f8b953fb1afe10e9caac4a",
+    "fallback_2/tank_order_0/result.json": "948ec3c3ffa2b19d29fe4a18b25402215e1720ef0423b1d91005ec81239b6f70",
+    "fallback_2/tank_order_1/history.csv": "f1caa32adc34158d12a899bfa8d873a4f19d337eaffd80a72465234dc7bda9e9",
+    "fallback_2/tank_order_1/result.json": "fbe8fea9da5e48d5a91a7337c5492edc58c2c3ad16fcda072a4b4c6daa39edaa",
+    "fallback_2/tank_order_2/history.csv": "f8f4240f9a7295837b08b0d4415bd59891f0d73029582428d27970ee003ca3bf",
+    "fallback_2/tank_order_2/result.json": "ac11924796904f6499a588aeb42252a20540344fc78fd1edea9ec9a8579b34ad",
+    "fallback_2/tank_order_3/history.csv": "8000493cc97b479499aaa3f0f55425787c0f0c4e74118beb556ba2eedd3089d3",
+    "fallback_2/tank_order_3/result.json": "3de30fe1aec7dfd5c539a0c6cb33cac1c60da0cac630336ae181a05f97ad1312",
+    "fallback_2/tank_order_4/history.csv": "41ee1f96f3303a690b586064189164e392271ed656ffa69315fb9babc2aee77d",
+    "fallback_2/tank_order_4/result.json": "ec81ceb60d783aecf27339dda02c43b96d4fc01a1da3d906ac59e58768ffcd7b",
+    "m1118-still-water": "a32d8702d4467873688cc50c4f7f26a9d0ff9a41f2713e42fe492e26c3bed3c0",
+    "particlesimulation": "e92b754725a6865949604e1f10a6d64448b1a706d318d8e99ff023b38bc9eab2",
+    "primary/couette_050_central/record.json": "ad9e7d93a4d2e6bbb7948263f3ab6321fc03d93682402c0cbc1d1d0a2b02aa3b",
+    "primary/couette_050_morris/record.json": "efbbdd3374276bd6b346bcb31e70b4399db0ccf41101e94dfe5d14ce7d325efe",
+    "primary/mixed_2mm/record.json": "1ee1987bb39ce68bd65f6764610bc81762e768dc95f6752e03891809c01bdf18",
+    "primary/mixed_2mm_listless/record.json": "012334ebca7a855df6232f528c6920f177d861fb4ceccad8b1e148d9c5f0f78a",
+    "primary/rest_edges_4mm/record.json": "996faa1a189d54b53f6c0dda7e26620966a68aad3fcdc7190d45e81b777ec5c9",
+    "primary/ring_2mm/record.json": "950a0828f4628426bd56123f3a24aa3a01c12c20f8ed197ede03a182c981f572",
+    "primary/splash_4mm/record.json": "3333e06f719e41dd8b62a29467ac934dd190bcf24ee97d16760e308d684cd21b",
+    "primary/tank_order_0/history.csv": "7f108a30c1a337e4e6567c79e1ab911d31a84b902a6e88cbd42e8b5eb4d7a378",
+    "primary/tank_order_0/result.json": "6006172befd29a2d26348ee044129aab9f6faff4dfe14732e7c305461c8d1207",
+    "primary/tank_order_1/history.csv": "32f195c19e9cd62e2af75ef67cfc48b4d24dee154193ceca4f14b5854e752cee",
+    "primary/tank_order_1/result.json": "2d02f7e116d0cfff2d050b125dc7c1566c92a7f1db3ac2d983ae45bfc1a4f304",
+    "primary/tank_order_2/history.csv": "9807887b38e0f489ecfbdf84041ba6d7ab77d0f726c053f0051b4c6532166544",
+    "primary/tank_order_2/result.json": "944a0c8dada4d7eaf59df1956d6506def93a528bbe8d78a101d3029377596a7f",
+    "primary/tank_order_3/history.csv": "483c9d4de4c5f173ed275adaab20fc1143b7d3760bc2fb974a7668cfdacb1964",
+    "primary/tank_order_3/result.json": "b6c761761b86fa4371e4d0fd9ef63f9b1d477cebf792b558ab1f1b077a2d7da1",
+    "primary/tank_order_4/history.csv": "4ec34a72d286e8d89029b6a0202afe7110521ead80b9af4e99d79b431d09677b",
+    "primary/tank_order_4/result.json": "395a1a8ac63137eb499ec8b05af6476a762705ce2d078eb5725feebf0b663a2e"
+  }
+}
