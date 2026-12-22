@@ -127,7 +127,7 @@ export -f run_candidate run_gpu_stages
 export OUT HERE
 
 echo "==> Leasing RTX A2000 via gq..."
-gq run -c "gpu.a2000 cpu:2" -e 55m -n "M1-118 tank_h40 low-Mach gate validation (R26/A96)" -- bash -c 'run_gpu_stages'
+gq run -c gpu.a2000 -c cpu:2 -e 55m -n "M1-118 tank_h40 low-Mach gate validation (R26/A96)" -- bash -c 'run_gpu_stages'
 
 echo "==> Judging results and rendering 2D slices..."
 python3 "$HERE/analyse.py" judge "$OUT" --repo-out "$HERE" --render-slices
