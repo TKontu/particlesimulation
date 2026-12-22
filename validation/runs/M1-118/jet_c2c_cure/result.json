@@ -1,0 +1,345 @@
+{
+  "active_candidate": "c1",
+  "baseline": {
+    "accepted_mixed_2mm_psps": 1233776.472811868,
+    "mixed_2mm": {
+      "checks": {
+        "ledger_closes": true,
+        "program_checks": true,
+        "runaways": true,
+        "torque_parity_base": true
+      },
+      "clock_mhz": 1275.3619047619047,
+      "metrics": {
+        "ledger_closes": true,
+        "program_checks": true,
+        "runaways": 1,
+        "torque_nm": 0.11936,
+        "torque_samples": 3
+      },
+      "parity_ref_pct": null,
+      "passed": true,
+      "psps": 1327927.5367330986,
+      "psps_delta_pct": null,
+      "status": "done",
+      "torque_delta_base_pct": 0.0
+    },
+    "mixed_2mm_listless": {
+      "checks": {
+        "ledger_closes": true,
+        "program_checks": true,
+        "runaways": true,
+        "torque_parity_base": true
+      },
+      "clock_mhz": 1571.7692307692307,
+      "metrics": {
+        "ledger_closes": true,
+        "program_checks": true,
+        "runaways": 1,
+        "torque_nm": 0.11936,
+        "torque_samples": 3
+      },
+      "parity_ref_pct": null,
+      "passed": true,
+      "psps": 12122870.118163282,
+      "psps_delta_pct": null,
+      "status": "done",
+      "torque_delta_base_pct": 0.0
+    }
+  },
+  "candidates": {
+    "c1": {
+      "id": "c1",
+      "label": "Candidate #1 (C2c + below_ksum=0.95)",
+      "passed": false,
+      "results": {
+        "dam_5mm": {
+          "guard_uses": 2781,
+          "metrics": {
+            "area_peak_mb": 307.3746,
+            "arrival_s": 0.41534721,
+            "front_speed": 1.7572011137325079,
+            "guard_uses": 2781,
+            "impulse_88ms_mb_s": 7.966132217791443,
+            "impulse_a_mb_s": 0.2086950048737374,
+            "impulse_a_right_by_cancellation": false,
+            "later_over_measured": 1.872539531740238,
+            "max_speed_m_s": 4.730573395110096,
+            "recorded_after_arrival_ms": 144.67055000000002,
+            "verdicts_of_the_scores_script": {
+              "area_peak": "fail",
+              "front": "fail",
+              "impulse": "fail",
+              "later": "fail"
+            }
+          },
+          "scored": true,
+          "status": "done"
+        },
+        "fall_4mm": {
+          "checks": {
+            "clumps_pct": true,
+            "deepest": true,
+            "folded_excess_points": true
+          },
+          "metrics": {
+            "clumps_pct": 0.0,
+            "deepest_oil_in_wall_spacings": 2.98e-06,
+            "early_folded_excess_points": 2.767,
+            "fewest_folded": 4270,
+            "fewest_never_at_surface": 3028,
+            "folded_excess_points": 0.4231,
+            "folded_excess_smallest_that_counts": 0.7071,
+            "guard_uses": 204760,
+            "states_in_window": 101
+          },
+          "passed": true,
+          "status": "done"
+        },
+        "jet_032": {
+          "checks": {
+            "behind_zero": true,
+            "clamped_band": false,
+            "clumps_zero": true,
+            "guard_target": false,
+            "judge_steady_band": false,
+            "signed_band": true,
+            "std_t_level": false
+          },
+          "clamped_force": 1.0929874439344351,
+          "clumps_pct": 0.0,
+          "dom_freq_hz": 293.34115576426876,
+          "guard_uses": 219827,
+          "judge_force": 1.0972880651322356,
+          "judge_raw": {
+            "clumps_pct": 0.0,
+            "clumps_states": 23,
+            "clumps_worst_state_pct": 0.0,
+            "farthest_beyond_plate_spacings": 2.8610229296788248e-06,
+            "first_behind_plate_s": null,
+            "force_blocks": [
+              1.125089792593504,
+              1.0934459517340458,
+              1.073328451069157
+            ],
+            "force_half_range": 0.025880670762173485,
+            "force_mean": 1.0972880651322356,
+            "force_over_momentum_flux": 1.0972880651322356,
+            "guard_uses": 219827,
+            "most_behind_plate_at_a_saved_time": 0,
+            "saved_times": 321,
+            "steps_between_saved_times": 29.334375
+          },
+          "lost_momentum": null,
+          "most_behind_plate": 0,
+          "neg_probe_frac": 0.22913068181818183,
+          "passed": false,
+          "signed_force": 1.0351234166581496,
+          "status": "done",
+          "std_t_signed": 0.15368968653288836,
+          "wall_time_s": 177.3321878
+        },
+        "jet_032_listless": {
+          "checks": {
+            "behind_zero": true,
+            "clamped_band": false,
+            "clumps_zero": true,
+            "guard_target": false,
+            "judge_steady_band": false,
+            "listless_parity": true,
+            "signed_band": true,
+            "std_t_level": false
+          },
+          "clamped_force": 1.0925552173087463,
+          "clamped_parity_pct": 0.039545433763903105,
+          "clumps_pct": 0.0,
+          "dom_freq_hz": 293.34115576426876,
+          "guard_uses": 225494,
+          "judge_force": 1.0970341678391309,
+          "judge_raw": {
+            "clumps_pct": 0.0,
+            "clumps_states": 23,
+            "clumps_worst_state_pct": 0.0,
+            "farthest_beyond_plate_spacings": 2.8610229296788248e-06,
+            "first_behind_plate_s": null,
+            "force_blocks": [
+              1.1233986017132727,
+              1.0928888045510432,
+              1.0748150972530766
+            ],
+            "force_half_range": 0.02429175223009805,
+            "force_mean": 1.0970341678391309,
+            "force_over_momentum_flux": 1.0970341678391309,
+            "guard_uses": 225494,
+            "most_behind_plate_at_a_saved_time": 0,
+            "saved_times": 321,
+            "steps_between_saved_times": 29.334375
+          },
+          "lost_momentum": null,
+          "most_behind_plate": 0,
+          "neg_probe_frac": 0.2293778409090909,
+          "passed": false,
+          "signed_force": 1.0350354140047549,
+          "signed_parity_pct": 0.008501658061105007,
+          "status": "done",
+          "std_t_signed": 0.1533652870938907,
+          "wall_time_s": 83.91343115
+        },
+        "mixed_2mm": {
+          "checks": {
+            "ledger_closes": true,
+            "program_checks": true,
+            "runaways": true,
+            "throughput_parity": false,
+            "torque_parity_base": true
+          },
+          "clock_mhz": 1188.4220183486239,
+          "metrics": {
+            "ledger_closes": true,
+            "program_checks": true,
+            "runaways": 1,
+            "torque_nm": 0.12031,
+            "torque_samples": 3
+          },
+          "parity_ref_pct": null,
+          "passed": false,
+          "psps": 1284865.6787436497,
+          "psps_delta_pct": -3.2427867333324127,
+          "status": "done",
+          "torque_delta_base_pct": 0.7959115281501394
+        },
+        "mixed_2mm_listless": {
+          "checks": {
+            "ledger_closes": true,
+            "listless_parity": true,
+            "program_checks": true,
+            "runaways": true,
+            "throughput_parity": true,
+            "torque_parity_base": true
+          },
+          "clock_mhz": 1544.076923076923,
+          "metrics": {
+            "ledger_closes": true,
+            "program_checks": true,
+            "runaways": 1,
+            "torque_nm": 0.12031,
+            "torque_samples": 3
+          },
+          "parity_ref_pct": 0.0,
+          "passed": true,
+          "psps": 11884690.986698193,
+          "psps_delta_pct": -1.9647090923479658,
+          "status": "done",
+          "torque_delta_base_pct": 0.7959115281501394
+        },
+        "rest_4mm": {
+          "checks": {
+            "housing_guard_uses": true,
+            "program_checks": true,
+            "sump_scatter_pa": true
+          },
+          "metrics": {
+            "housing_guard_uses": 0,
+            "program_checks": true,
+            "sump_scatter_pa": 65.35
+          },
+          "passed": true,
+          "status": "done"
+        },
+        "ring_2mm": {
+          "checks": {
+            "deepest": true,
+            "drag_band": true,
+            "drag_parity": false,
+            "oil_inside_gap": true,
+            "zero_ratchet_rho_max": true
+          },
+          "drag_delta_pct": 3.5592286501377406,
+          "guard_uses": 0,
+          "metrics": {
+            "deepest_oil_in_wall_spacings": -0.085672,
+            "drag_D_14ms": 0.9398,
+            "oil_inside_gap": true
+          },
+          "passed": false,
+          "rho_max_kg_m3": 891.9688157193303,
+          "rho_min_kg_m3": 889.2407181921022,
+          "status": "done"
+        },
+        "splash_4mm": {
+          "checks": {
+            "late_bath_spread_pct": true,
+            "ledger_closes": true,
+            "program_checks": true,
+            "put_back_limit": false,
+            "put_back_parity": false,
+            "runaways": true,
+            "sump_scatter_pa": true,
+            "torque_band": true,
+            "torque_parity": false
+          },
+          "guard_by_group": {
+            "collector_tank": 0,
+            "disk": 26716,
+            "housing": 0
+          },
+          "guard_uses": 26716,
+          "metrics": {
+            "late_bath_spread_pct": 0.0037,
+            "ledger_closes": true,
+            "program_checks": true,
+            "put_back_pct": 0.4649,
+            "runaways": 0,
+            "sump_scatter_pa": 80.83,
+            "torque_nm": 0.1906
+          },
+          "passed": false,
+          "put_back_delta_pp": 0.3806,
+          "status": "done",
+          "torque_delta_pct": 31.720801658604007,
+          "wall_time_s": 0.0
+        }
+      },
+      "wcsph": {
+        "density_reset_two_sided_below_ksum": 0.95,
+        "wall_density_ghost_impact_mach": 0.0025,
+        "wall_density_ghost_ramp_spacings": 0.3,
+        "wall_density_ghost_within_spacings": 0.75,
+        "wall_density_prescribed_velocity": true
+      }
+    }
+  },
+  "fallback_triggered": null,
+  "note": "LLM-built (R26/A99), not expert-reviewed",
+  "raw_dir": "/work/particlesimulation-data/validation/runs/M1-118/jet_c2c_cure/run1",
+  "raw_sha256": {
+    "base_mixed_2mm/record.json": "95f89e83d71f331f76677cd68a313ee40c55210e7905f9b694fec33f493ec9d9",
+    "base_mixed_2mm_listless/record.json": "823396872a3c118cbf2dda054dbbe98cd4f3f37620cae29e87d045732eb702b7",
+    "c1_dam_5mm/record.json": "26ee4309884df283821cdec45332f78960bbfe0942287e422f57adaadff7992f",
+    "c1_dam_5mm/record_probes.csv": "09d6801f5fec85bab2a854b9cea6cf842a8ac70c5fa099eade6f555954401e0b",
+    "c1_fall_4mm/record.json": "1af670726efc99979ff145c181a87ec56e902b3dc5dfafd2518ffa064b98036f",
+    "c1_fall_4mm/record_probes.csv": "1713771590c63e4956554c49b00afcbfe179e33a65ab53d51eb7d79ef56a106f",
+    "c1_jet_032/record.json": "fa0ef4bf69c301debbf580e6523f8b2514902bbb6f33650832135f1f10810eb2",
+    "c1_jet_032/record_probes.csv": "ecb12c56afadbf6d8e8d5ef14049bd747ecc490f9e44edb063ca8e8b6ce284d2",
+    "c1_jet_032_listless/record.json": "8c70d72c5cc7af40587205d7605b8ab3e06e0753b3cafd79f6eaa8eeb4acff52",
+    "c1_jet_032_listless/record_probes.csv": "050c91e2ca810f788c8c50a2f683254d2a840003a5ca581ee9f632576785d902",
+    "c1_mixed_2mm/record.json": "f85e13f30564f565c47a7070644e7597448b14ccafd6637041f1c3bb05eb9113",
+    "c1_mixed_2mm_listless/record.json": "387b64c0f43aaf7e2825b7f46daf902cb5f7907d61bf113156ac55bb6098d64f",
+    "c1_rest_4mm/record.json": "7106cae013767eab6643648784c305b6f050b83f46ced9c892326b642bd419f4",
+    "c1_ring_2mm/record.json": "b60b13f6986490515fad9eac37ccd44f789b09cb6b509dbad7f67a5a956e50c6",
+    "c1_splash_4mm/record.json": "08814126578c93b1d68b34e48eb676cf5a1bca30a7dbca761df778b166289086",
+    "cases/base_mixed_2mm.json": "4ff3f41fed37923ea878caec6a4a1d0ff8be192d7a582efad477f3ec742c9134",
+    "cases/base_mixed_2mm_listless.json": "1cf07728adf0c8528eea0a869963b860ba81a5da92b06cfa6c6f07f912fe467a",
+    "cases/c1_dam_5mm.json": "bcb812259dde006e50f4bba62a7e0f7336091c5f93266b984d3e9b3a9c40b71c",
+    "cases/c1_fall_4mm.json": "d9c9cd67268cff422a8e4936512d86f348e32dd66e3ef5d080cabf44bae272a2",
+    "cases/c1_jet_032.json": "67765ba6efbce35c6cb7016cb005d1d255cb2568157bc54e54edcd6c27c8dbb5",
+    "cases/c1_jet_032_listless.json": "d94155fa46958a115eb05d7390cb237ff202dff29437c502610181166de11249",
+    "cases/c1_mixed_2mm.json": "56476d6e6b42891d85ba37076dadbcc11cb9aa0e41102af4b4b115df66bd06e0",
+    "cases/c1_mixed_2mm_listless.json": "279792540709b0a9588045fa4e942d56e1e610709bd7127f126ac0864e8a668b",
+    "cases/c1_rest_4mm.json": "b682722b89a765b9c6fcf58d9441e983e331456fc1a321ae6bb6a09fabe2b47d",
+    "cases/c1_ring_2mm.json": "78b293a007aebc41166d0783a099b5d804e0f58b0f4eeef411b20a270be0ea5c",
+    "cases/c1_splash_4mm.json": "8058b523d58fe443b53d08a84c7472afe9ec8ab42622a4a2e155a56ccbed63d2",
+    "program": "6d517fb168a4b0110399008f24ad1cb1b0ed798d5f206c0717b9cf4b3c032ef3"
+  },
+  "verdict": "failed"
+}
