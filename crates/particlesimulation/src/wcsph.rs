@@ -211,6 +211,16 @@ pub struct WcsphParams {
     /// Lifecycle: remove or promote when M1-035 settles the scheme in M1-032.
     #[serde(default = "default_one", skip_serializing_if = "is_one")]
     pub density_reset_relaxation: f64,
+    /// Kernel-sum threshold `tau` in `(0, 1)` below which `density_reset_two_sided` allows negative-pressure targets
+    /// (`target < rho0`) outside the Marrone `2h` free-surface band (M1-118): when `> 0`, interior particles with
+    /// `tau <= ksum < 1` keep one-sided `max(rho0, rho0 * ksum) = rho0`, preventing normal `-0.5%..-1.5%` disordered-lattice
+    /// fluctuations in sheared films (e.g. `jet_032` outer wings) from injecting `-500 Pa` sawtooth kicks while still
+    /// collapsing folded surface-oil voids (`ksum < tau`, e.g. `fall_4mm` / `splash_4mm`). Default `0.0` (off) keeps all
+    /// existing runs bit-identical. Refused unless `density_reset_two_sided` is on.
+    /// Production callers: [`Solver::launch_density_reset`], [`validate_run_controls`].
+    /// Lifecycle: remove or promote when M1-035 settles the scheme in M1-032.
+    #[serde(default, skip_serializing_if = "is_zero_f64")]
+    pub density_reset_two_sided_below_ksum: f64,
     /// No suction only where there is little liquid (M1-068): the two floors at 0, [`Self::wall_pressure_non_negative`] and
     /// [`Self::tensile_pressure_floor_pa`], act only on liquid particles whose kernel sum over its value on a full lattice, walls included
     /// ([`kernel_sum_over_rest`], `ps_kernel_sum`), is below this value; found anew in every step. A wall pair goes by its liquid particle.
@@ -722,6 +732,7 @@ impl Default for WcsphParams {
             density_reset_interval_steps: 0,
             density_reset_two_sided: false,
             density_reset_relaxation: 1.0,
+            density_reset_two_sided_below_ksum: 0.0,
             no_suction_below_kernel_sum: 0.0,
             wall_density_ghost_within_spacings: 0.0,
             wall_dissipation_normal_only: false,
@@ -822,8 +833,16 @@ pub fn reset_density(fluid: &[f64], walls: &[f64], mass: f64, v_wall: f64, h: f6
 /// clamped below at `eos_density(floor, rho0, c0)` when `tensile_pressure_floor_pa` is set.
 /// Production caller: host/GPU parity oracle for [`Solver::launch_density_reset`] (`tests/density_reset.rs`).
 pub fn reset_density_two_sided(s: f64, in_surface_band: bool, rho0: f64, c0: f64, tensile_pressure_floor_pa: Option<f64>) -> f64 {
+    reset_density_two_sided_below(s, in_surface_band, 0.0, rho0, c0, tensile_pressure_floor_pa)
+}
+
+/// Host oracle of `ps_density_reset_two_sided` with optional `density_reset_two_sided_below_ksum` deadband (M1-118):
+/// negative-pressure targets (`target < rho0`) are applied only when `!in_surface_band` AND (`below_ksum <= 0.0 || s < below_ksum`).
+/// Production caller: host/GPU parity oracle for [`Solver::launch_density_reset`] (`tests/gpu_jet_vdens_hybrid.rs`).
+pub fn reset_density_two_sided_below(s: f64, in_surface_band: bool, below_ksum: f64, rho0: f64, c0: f64, tensile_pressure_floor_pa: Option<f64>) -> f64 {
     let raw = rho0 * s;
-    if in_surface_band {
+    let allow_neg = !in_surface_band && (below_ksum <= 0.0 || s < below_ksum);
+    if !allow_neg {
         raw.max(rho0)
     } else {
         match tensile_pressure_floor_pa {
@@ -1102,6 +1121,13 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     }
     if beta < 1.0 && prm.density_reset_interval_steps == 0 {
         return Err("wcsph.density_reset_relaxation < 1.0 needs density_reset_interval_steps > 0".into());
+    }
+    let below_ksum = prm.density_reset_two_sided_below_ksum;
+    if !(below_ksum.is_finite() && (0.0..1.0).contains(&below_ksum)) {
+        return Err(format!("wcsph.density_reset_two_sided_below_ksum must be 0 (off) or in (0, 1) (got {below_ksum})"));
+    }
+    if below_ksum > 0.0 && !prm.density_reset_two_sided {
+        return Err("wcsph.density_reset_two_sided_below_ksum needs density_reset_two_sided".into());
     }
     if let Some(f) = prm.tensile_pressure_floor_pa {
         if !(f.is_finite() && f <= 0.0) { return Err(format!("wcsph.tensile_pressure_floor_pa must be finite and <= 0 (got {f})")); }
@@ -2185,6 +2211,7 @@ impl Solver {
         let (density_only, loads, by_body) = (flag(pass == RatesPass::DensityRate), flag(self.record_loads), flag(pass == RatesPass::ByBody));
         for (k, (map, data)) in m.maps.iter().zip(&m.data).enumerate() {
             let (r, o, w) = self.map_pose(map.group);
+            let wall_vnear = prm.wall_density_ghost_within_spacings * map.spacing;
             // M1-087: the weight of the liquid beside the wall, p_w = p_i + rho (g - a_w).(y - x).
             let ([gx, gy, gz], al) = (self.gravity, map.group.checked_sub(1).map_or([0.0; 3], |k| self.bodies[k as usize].angular_acceleration(self.time_s)));
             // SAFETY: argument order/types match ps_wall_map_rates; fluid buffers hold >= n_fluid entries, wall_load 12 rows of them, the map FIELDS numbers
@@ -2196,7 +2223,7 @@ impl Solver {
                     .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
                 for v in r.iter().flatten() { b.arg(v); }
                 b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&w[0]).arg(&w[1]).arg(&w[2]).arg(&map.group)
-                    .arg(&gx).arg(&gy).arg(&gz).arg(&al[0]).arg(&al[1]).arg(&al[2]).arg(&self.d.support_m).arg(&self.d.particle_mass_kg).arg(&self.rho0).arg(&self.d.c0_m_s).arg(&prm.viscosity_pa_s).arg(&limiter).arg(&wall_inward_damping).arg(&corner_exact_normal).arg(&corner_convex_only).arg(&clamp).arg(&pfloor_on).arg(&pfloor).arg(&vdens)
+                    .arg(&gx).arg(&gy).arg(&gz).arg(&al[0]).arg(&al[1]).arg(&al[2]).arg(&self.d.support_m).arg(&self.d.particle_mass_kg).arg(&self.rho0).arg(&self.d.c0_m_s).arg(&prm.viscosity_pa_s).arg(&limiter).arg(&wall_inward_damping).arg(&corner_exact_normal).arg(&corner_convex_only).arg(&clamp).arg(&pfloor_on).arg(&pfloor).arg(&vdens).arg(&wall_vnear)
                     .arg(&self.ksum).arg(&prm.no_suction_below_kernel_sum).arg(&density_only).arg(&loads).arg(&by_body)
                     .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
                 let (cap, null) = (self.body_split.as_ref().map_or(0, |x| x.cap as u32), 0u64);
@@ -2463,6 +2490,7 @@ impl Solver {
                 None => 0.0,
             };
             let relaxation = self.prm.density_reset_relaxation;
+            let below_ksum = self.prm.density_reset_two_sided_below_ksum;
             // SAFETY: argument order/types match ps_listless_density_reset_two_sided.
             unsafe {
                 let mut b = gpu.stream.launch_builder(&ll.f_reset_two_sided);
@@ -2471,7 +2499,7 @@ impl Solver {
                     .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
                     .arg(&nx).arg(&ny).arg(&nz)
                     .arg(&cell_f).arg(&cell_z_f).arg(&periodic_z)
-                    .arg(&hf).arg(&self.rho0).arg(&rho_min).arg(&relaxation)
+                    .arg(&hf).arg(&self.rho0).arg(&rho_min).arg(&relaxation).arg(&below_ksum)
                     .arg(&self.surface).arg(&self.ksum).arg(&mut self.rho);
                 b.launch(wcfg)?;
             }
@@ -2508,11 +2536,12 @@ impl Solver {
         };
         let p = &self.particles;
         let relaxation = self.prm.density_reset_relaxation;
+        let below_ksum = self.prm.density_reset_two_sided_below_ksum;
         // SAFETY: argument order/types match ps_density_reset_two_sided; removed, surface, ksum and rho hold n_fluid entries.
         unsafe {
             let mut b = gpu.stream.launch_builder(&self.f_reset_two_sided);
             b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb)
-                .arg(&h).arg(&self.period_z).arg(&self.rho0).arg(&rho_min).arg(&relaxation).arg(&self.removed).arg(&self.surface).arg(&self.ksum).arg(&mut self.rho);
+                .arg(&h).arg(&self.period_z).arg(&self.rho0).arg(&rho_min).arg(&relaxation).arg(&below_ksum).arg(&self.removed).arg(&self.surface).arg(&self.ksum).arg(&mut self.rho);
             b.launch(cfg(n))?;
         }
         Ok(())

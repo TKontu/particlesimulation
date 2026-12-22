@@ -499,6 +499,41 @@ mod tests {
         }
     }
 
+    /// M1-118: `wall_density_ghost_within_spacings` and `density_reset_two_sided_below_ksum` change physics, so both are part of the case hash in both directions.
+    #[test]
+    fn a_state_goes_on_only_with_the_jet_vdens_hybrid_settings_it_was_made_with() {
+        let base = || {
+            let mut c = case();
+            c.wcsph.exact_wall_map = true;
+            c.wcsph.wall_density_prescribed_velocity = true;
+            c.wcsph.density_reset_interval_steps = 100;
+            c.wcsph.density_reset_two_sided = true;
+            c
+        };
+        let off = base();
+        let mut vnear = base();
+        vnear.wcsph.wall_density_ghost_within_spacings = 0.5;
+        let mut below = base();
+        below.wcsph.density_reset_two_sided_below_ksum = 0.97;
+
+        for (other, field, omit_when_default) in [
+            (&vnear, "wall_density_ghost_within_spacings", false),
+            (&below, "density_reset_two_sided_below_ksum", true),
+        ] {
+            assert_ne!(case_hash(&off).unwrap(), case_hash(other).unwrap(), "{field} must change case_hash");
+            for (saved, resumed) in [(&off, other), (other, &off)] {
+                let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
+                if omit_when_default {
+                    assert_eq!(h.case["wcsph"].get(field).is_some(), std::ptr::eq(saved, other), "{field} present iff non-default");
+                }
+                let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
+                s.check(saved, true).unwrap();
+                let e = text(s.check(resumed, true));
+                assert!(e.contains("another case") && e.ends_with(&format!("different: wcsph.{field}")), "{e}");
+            }
+        }
+    }
+
     /// M1-115 Tier-1 Step 2: `listless_float4` changes rounding by ~1e-6, so it is part of the case hash in both directions.
     #[test]
     fn a_state_goes_on_only_with_the_listless_float4_setting_it_was_made_with() {

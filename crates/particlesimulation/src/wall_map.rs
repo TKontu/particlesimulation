@@ -790,7 +790,6 @@ pub fn check_settings(prm: &WcsphParams) -> Result<(), String> {
     if prm.wall_map_half && prm.viscosity_form == ViscosityForm::MonaghanCentral {
         return Err("wcsph.wall_map_half cannot be combined with exact_wall_map and viscosity_form monaghan_central: no GPU test covers the pair yet (M1-118)".into());
     }
-    if prm.wall_density_ghost_within_spacings > 0.0 { return no("wall_density_ghost_within_spacings", "the rule goes by the distance to each wall particle"); }
     Ok(())
 }
 
@@ -853,7 +852,8 @@ pub fn wall_rates(prm: &WcsphParams, rho0: f64, c0: f64, reach: f64, oil: &Oil, 
     let ps = floor(p) + b + beta * rho * c0 * du;
     let k = 4.0 * prm.viscosity_pa_s / rho;
     let wg = [omega[1] * g[2] - omega[2] * g[1], omega[2] * g[0] - omega[0] * g[2], omega[0] * g[1] - omega[1] * g[0]];
-    let share = if prm.wall_density_prescribed_velocity { 1.0 } else { 2.0 };
+    let wall_vnear = prm.wall_density_ghost_within_spacings * (reach / (2.0 * prm.h_ratio));
+    let share = if prm.wall_density_prescribed_velocity && !(wall_vnear > 0.0 && w.d < wall_vnear && into > 0.0) { 1.0 } else { 2.0 };
     let friction = match prm.viscosity_form {
         ViscosityForm::Morris => std::array::from_fn(|i| -k * (w.l * rel[i] - wg[i])),
         ViscosityForm::MonaghanCentral => times(&w.k, rel).map(|v| -5.0 * k * v),
@@ -1151,9 +1151,10 @@ mod tests {
         assert!(!serde_json::to_string(&on).unwrap().contains("wall_map_guard"), "off by default, earlier records keep their text");
         validate_run_controls(&WcsphParams { wall_map_guard: true, ..on.clone() }).unwrap();
         assert!(validate_run_controls(&WcsphParams { wall_map_guard: true, ..Default::default() }).unwrap_err().contains("needs exact_wall_map"));
+        validate_run_controls(&WcsphParams { wall_density_prescribed_velocity: true, wall_density_ghost_within_spacings: 0.5, ..on.clone() }).unwrap();
+        assert!(validate_run_controls(&WcsphParams { wall_density_prescribed_velocity: false, wall_density_ghost_within_spacings: 0.5, ..on.clone() }).unwrap_err().contains("wall_density_prescribed_velocity"));
         for (p, word) in [(WcsphParams { wall_no_penetration: true, ..on.clone() }, "wall_no_penetration"), (WcsphParams { wall_velocity: WallVelocity::Extrapolated, ..on.clone() }, "wall_velocity"),
                           (WcsphParams { wall_velocity: WallVelocity::Shepard, ..on.clone() }, "wall_velocity"), (WcsphParams { wall_pressure: WallPressure::Adami, ..on.clone() }, "wall_pressure"),
-                          (WcsphParams { wall_density_prescribed_velocity: true, wall_density_ghost_within_spacings: 1.0, ..on.clone() }, "wall_density_ghost_within_spacings"),
                           (WcsphParams { tension_control: true, ..on.clone() }, "tension_control"),
                           (WcsphParams { exact_wall_map: true, ..SchemeProfile::DualsphysicsLike.on(&on) }, "scheme_profile")] {
             let e = validate_run_controls(&p).unwrap_err();
