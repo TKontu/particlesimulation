@@ -470,6 +470,28 @@ mod tests {
         }
     }
 
+    /// M1-115 Tier-1 Step 2: `listless_float4` changes rounding by ~1e-6, so it is part of the case hash in both directions.
+    #[test]
+    fn a_state_goes_on_only_with_the_listless_float4_setting_it_was_made_with() {
+        let (mut off, mut on) = (case(), case());
+        for c in [&mut off, &mut on] {
+            c.wcsph.exact_wall_map = true;
+            c.wcsph.wall_map_reach_test = true;
+            c.wcsph.particle_shifting = 2.0;
+            c.wcsph.precision = crate::wcsph::Precision::F32;
+            c.wcsph.shift_single_precision = true;
+        }
+        on.wcsph.listless_float4 = true;
+        for (saved, other) in [(&off, &on), (&on, &off)] {
+            let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
+            assert_eq!(h.case["wcsph"].get("listless_float4").is_some(), saved.wcsph.listless_float4, "the state names the option, and only when it is on");
+            let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
+            s.check(saved, true).unwrap();
+            let e = text(s.check(other, true));
+            assert!(e.contains("another case") && e.ends_with("different: wcsph.listless_float4"), "{e}");
+        }
+    }
+
     #[test]
     fn rows_come_back_bit_for_bit_and_damage_is_refused() {
         let d = dir("damage");

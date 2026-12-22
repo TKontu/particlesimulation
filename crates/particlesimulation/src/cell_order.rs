@@ -138,6 +138,8 @@ pub struct Moved<'a> {
     pub first_over: &'a mut CudaSlice<u32>,
     /// Four buffers of n_fluid entries that this step writes before it reads them.
     pub spare: [&'a mut CudaSlice<f64>; 4],
+    /// Optional u32 scratch (>= n_fluid entries) used in place of `search.counts`/`search.list` when listless.
+    pub scratch_u32: Option<&'a mut CudaSlice<u32>>,
 }
 
 pub struct CellOrder {
@@ -221,18 +223,24 @@ impl CellOrder {
                     live as *mut u32, s.cu_stream() as *mut c_void)
             })?;
         }
-        let (from, to, new_place, live) = (&search.keys, &search.vals, &mut search.counts, &self.live);
-        let Moved { fluid: [x, y, z, vx, vy, vz, rho], ids, guard_uses, first_over, spare: [sa, sb, sc, sd] } = m;
+        let Moved { fluid: [x, y, z, vx, vy, vz, rho], ids, guard_uses, first_over, spare: [sa, sb, sc, sd], mut scratch_u32 } = m;
+        let (from, to, live) = (&search.keys, &search.vals, &self.live);
         // SAFETY (all launches): argument order/types match kernels/cell_order.cu, whose 8-byte arguments are f64 or u64 copied as bits. Slots in from and
-        // to are below n_fluid; every moved array, the spare buffers, the new places and the neighbour list (>= 1 entry per particle) hold >= n_fluid entries.
+        // to are below n_fluid; every moved array, the spare buffers, the new places and the neighbour list/scratch hold >= n_fluid entries.
         unsafe {
-            let mut b = s.launch_builder(&self.f_new);
-            b.arg(from).arg(to).arg(live).arg(&n_fluid).arg(&mut *new_place);
-            b.launch(cfg(n_fluid))?;
-            for (slots, k) in [(&mut search.sorted_vals, n), (first_over, 1)] {
-                let mut b = s.launch_builder(&self.f_rename);
-                b.arg(&*new_place).arg(removed).arg(&n_fluid).arg(&k).arg(slots);
-                b.launch(cfg(k))?;
+            {
+                let new_place: &mut CudaSlice<u32> = match scratch_u32.as_deref_mut() {
+                    Some(buf) => buf,
+                    None => &mut search.counts,
+                };
+                let mut b = s.launch_builder(&self.f_new);
+                b.arg(from).arg(to).arg(live).arg(&n_fluid).arg(&mut *new_place);
+                b.launch(cfg(n_fluid))?;
+                for (slots, k) in [(&mut search.sorted_vals, n), (first_over, 1)] {
+                    let mut b = s.launch_builder(&self.f_rename);
+                    b.arg(&*new_place).arg(removed).arg(&n_fluid).arg(&k).arg(slots);
+                    b.launch(cfg(k))?;
+                }
             }
             let mut b = s.launch_builder(&self.f_out8);
             b.arg(from).arg(live).arg(&n_fluid).arg(&*x).arg(&*y).arg(&*z).arg(&*ids).arg(&mut *sa).arg(&mut *sb).arg(&mut *sc).arg(&mut *sd);
@@ -247,11 +255,15 @@ impl CellOrder {
             b.arg(to).arg(live).arg(&n_fluid).arg(&*sa).arg(&*sb).arg(&*sc).arg(&*sd).arg(vx).arg(vy).arg(vz).arg(rho);
             b.launch(cfg(n_fluid))?;
             if let Some(uses) = guard_uses {
+                let scratch: &mut CudaSlice<u32> = match scratch_u32.as_deref_mut() {
+                    Some(buf) => buf,
+                    None => &mut search.list,
+                };
                 let mut b = s.launch_builder(&self.f_out4);
-                b.arg(from).arg(live).arg(&n_fluid).arg(&*uses).arg(&mut search.list);
+                b.arg(from).arg(live).arg(&n_fluid).arg(&*uses).arg(&mut *scratch);
                 b.launch(cfg(n_fluid))?;
                 let mut b = s.launch_builder(&self.f_in4);
-                b.arg(to).arg(live).arg(&n_fluid).arg(&search.list).arg(uses);
+                b.arg(to).arg(live).arg(&n_fluid).arg(&*scratch).arg(uses);
                 b.launch(cfg(n_fluid))?;
             }
         }

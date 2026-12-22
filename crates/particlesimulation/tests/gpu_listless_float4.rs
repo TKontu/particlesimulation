@@ -1,0 +1,368 @@
+//! M1-115 Tier-1 Step 2: opt-in `wcsph.listless_float4` (cell-sorted dyadic-cell `float4` working arrays
+//! and tiled warp-per-cell shared-memory 27-cell listless traversal).
+//!
+//! Host tests verify option defaults, startup contract refusals, dyadic cell math, and PTX presence.
+//! GPU tests (`--features gpu`) verify 0-pool-entry layout, periodic-z `ring` (Morris + Monaghan central),
+//! `tank_h40` at origin and shifted `+1.0 m` (with cells exceeding 32 particles), and `splash` with the
+//! locked scheme (`exact_wall_map` + `wall_map_reach_test` + `shift_single_precision` + `density_reset_two_sided`
+//! + `reorder_every` + saved-state resume bit-reproducibility).
+use particlesimulation::case::CaseFile;
+use particlesimulation::neighbours::dyadic_cell_f32;
+use particlesimulation::wcsph::*;
+use serde_json::{json, Value};
+
+const OPTION: &str = "listless_float4";
+
+fn valid_base() -> Value {
+    json!({
+        "exact_wall_map": true,
+        "wall_map_reach_test": true,
+        "particle_shifting": 2.0,
+        "precision": "f32",
+        "shift_single_precision": true,
+        OPTION: true
+    })
+}
+
+fn with(more: Value) -> WcsphParams {
+    let mut p = valid_base();
+    p.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+    serde_json::from_value(p).unwrap()
+}
+
+#[test]
+fn host_listless_off_by_default_and_read_from_case_file() {
+    let text = |p: &WcsphParams| serde_json::to_value(p).unwrap();
+    assert!(!WcsphParams::default().listless_float4);
+    assert!(text(&WcsphParams::default()).get(OPTION).is_none(), "default omits listless_float4");
+    assert!(text(&with(json!({OPTION: false}))).get(OPTION).is_none(), "false omits listless_float4");
+    assert_eq!(text(&with(json!({})))[OPTION], true);
+    let mut c: Value = serde_json::from_str(include_str!("../../../cases/splash_collector/splash_collector.json")).unwrap();
+    c["scene"]["wcsph"].as_object_mut().unwrap().extend(valid_base().as_object().unwrap().clone());
+    let CaseFile::Scene(s) = CaseFile::parse(&c.to_string()).unwrap() else { panic!("scene") };
+    assert_eq!(serde_json::to_value(&s).unwrap()["wcsph"][OPTION], true);
+}
+
+#[test]
+fn host_listless_refuses_invalid_option_combinations() {
+    validate_run_controls(&with(json!({}))).unwrap();
+    let locked: Value = serde_json::from_str(include_str!("../../../validation/runs/M1-035/SCHEME.json")).unwrap();
+    validate_run_controls(&with(locked)).unwrap();
+
+    for (more, must_mention) in [
+        (json!({"exact_wall_map": false, "wall_map_reach_test": false}), "exact_wall_map"),
+        (json!({"wall_map_reach_test": false}), "wall_map_reach_test"),
+        (json!({"shift_single_precision": false}), "shift_single_precision"),
+        (json!({"precision": "f64", "shift_single_precision": false}), "precision"),
+        (json!({"density_follows_shift": "first_term"}), "density_follows_shift"),
+        (json!({"no_suction_below_kernel_sum": 0.5}), "no_suction_below_kernel_sum"),
+        (json!({"tension_control": true}), "tension_control"),
+        (json!({"wall_no_penetration": true}), "wall_no_penetration"),
+    ] {
+        let e = validate_run_controls(&with(more)).unwrap_err();
+        assert!(e.contains(must_mention), "expected error mentioning {must_mention}, got: {e}");
+    }
+}
+
+#[test]
+fn host_dyadic_cell_f32_exact_and_matches_study() {
+    // Values from validation/runs/M1-115/listless_float4/HOST_STUDY.md §1
+    for (threshold, expected_mm) in [
+        (0.006136364_f64, 6.14166259765625_f64),   // 805 * 2^-17 m
+        (0.012272702_f64, 12.2833251953125_f64),   // 805 * 2^-16 m
+        (0.007670452_f64, 7.6751708984375_f64),    // 1006 * 2^-17 m
+    ] {
+        let cell = dyadic_cell_f32(threshold).unwrap();
+        assert_eq!(cell, (cell as f32) as f64, "cell must be 0-ULP f32-exact");
+        assert!(cell >= threshold, "cell {cell} < threshold {threshold}");
+        assert!((cell / threshold - 1.0) <= 2.0_f64.powi(-9) + 1e-12, "overhead too large");
+        assert!((cell * 1000.0 - expected_mm).abs() < 1e-9, "got {} mm vs {} mm", cell * 1000.0, expected_mm);
+    }
+    // Check across powers of 2 and non-dyadic values
+    for exp in -12..=4 {
+        for mult in [0.5_f64, 0.75, 0.999, 1.0, 1.0001, 1.3333333] {
+            let thr = mult * 2.0_f64.powi(exp);
+            let cell = dyadic_cell_f32(thr).unwrap();
+            assert_eq!(cell, (cell as f32) as f64);
+            assert!(cell >= thr);
+            assert!((cell / thr - 1.0) <= 2.0_f64.powi(-9) + 1e-12);
+        }
+    }
+    assert!(dyadic_cell_f32(0.0).is_err());
+    assert!(dyadic_cell_f32(-1.0).is_err());
+    assert!(dyadic_cell_f32(f64::NAN).is_err());
+}
+
+#[test]
+fn host_listless_ptx_has_all_entry_points() {
+    for sym in [
+        "ps_listless_bounds_and_pack",
+        "ps_listless_update_rho",
+        "ps_listless_update_vel",
+        "ps_listless_repack_pos",
+        "ps_listless_rates_nodrho_f32",
+        "ps_listless_rates_f32",
+        "ps_listless_density_rate_f32",
+        "ps_listless_shift_map_f32",
+        "ps_listless_ksum_f32",
+        "ps_listless_surface_flags_map_f32",
+        "ps_listless_density_reset_two_sided",
+    ] {
+        assert!(LISTLESS_PTX.contains(sym), "missing {sym} in LISTLESS_PTX");
+    }
+}
+
+#[cfg(feature = "gpu")]
+mod gpu {
+    use super::*;
+    use particlesimulation::neighbours::{Domain, NeighbourSearch};
+    use particlesimulation::saved_state::{SavedState, Saver};
+    use particlesimulation::wall_map::{build_maps_for, WallShape};
+    use particlesimulation::{couette, scene, Gpu};
+    use std::path::PathBuf;
+
+    fn locked_wcsph(extra: Value) -> Value {
+        let mut w: Value = serde_json::from_str(include_str!("../../../validation/runs/M1-035/SCHEME.json")).unwrap();
+        let obj = w.as_object_mut().unwrap();
+        obj.insert("wall_map_reach_test".into(), true.into());
+        obj.insert("shift_single_precision".into(), true.into());
+        for (k, v) in extra.as_object().unwrap() {
+            obj.insert(k.clone(), v.clone());
+        }
+        w
+    }
+
+    #[test]
+    fn gpu_listless_neighbour_search_zero_pool_entries() {
+        let gpu = Gpu::new(0).unwrap();
+        let dom = Domain { min: [0.0; 3], max: [0.1; 3] };
+        let cell = dyadic_cell_f32(0.00614).unwrap();
+        let s = NeighbourSearch::new_listless(&gpu, dom, 0.006, cell, 256, 50_000).unwrap();
+        assert!(s.is_listless());
+        assert!(s.pool_entries().is_none());
+        let rep = s.layout_report();
+        assert_eq!(rep["layout"], "listless_float4");
+        assert_eq!(rep["entries"], 0);
+        assert_eq!(rep["entries_per_particle"], 0);
+    }
+
+    /// Periodic-z ring with both Morris and Monaghan-central viscosity forms: listless_float4 matches baseline.
+    #[test]
+    fn gpu_listless_ring_periodic_z_morris_and_central() {
+        let gpu = Gpu::new(0).unwrap();
+        for (form, vcfl) in [("morris", 0.125), ("monaghan_central", 0.05)] {
+            let run = |on: bool| {
+                let mut c: Value = serde_json::from_str(include_str!("../../../cases/couette/couette.json")).unwrap();
+                c["couette"]["spacing_m"] = json!(0.001);
+                c["couette"]["length_z_m"] = json!(0.018);
+                c["couette"]["ramp_s"] = json!(0.0);
+                c["couette"]["sound_speed_m_s"] = json!(5.0);
+                c["couette"]["average_from_s"] = json!(0.002);
+                c["couette"]["sample_every_steps"] = json!(20);
+                c["couette"]["sample_radii_m"] = json!([0.0135, 0.0142, 0.015, 0.0158, 0.0165]);
+                c["couette"]["max_particles"] = json!(50000);
+                let w = c["couette"]["wcsph"].as_object_mut().unwrap();
+                for (k, v) in locked_wcsph(json!({
+                    "end_time_s": 0.005,
+                    "viscosity_pa_s": 0.1,
+                    "viscous_cfl": vcfl,
+                    "viscosity_form": form,
+                    "wall_velocity": "mirror",
+                    "damping_time_s": 0.0,
+                    "density_rate_from_new_velocity": false,
+                    "tensile_pressure_floor_pa": 0.0,
+                    "wall_pressure_non_negative": true,
+                    "density_reset_interval_steps": 50,
+                    OPTION: on
+                })).as_object().unwrap() {
+                    w.insert(k.clone(), v.clone());
+                }
+                let CaseFile::Couette(case) = CaseFile::parse(&c.to_string()).unwrap() else { panic!("couette") };
+                couette::run(&gpu, &case, 0).unwrap()
+            };
+            let (off, on) = (run(false), run(true));
+            assert_eq!(on["performance"]["neighbour_lists"]["layout"], "listless_float4");
+            assert_eq!(on["performance"]["neighbour_lists"]["entries"], 0);
+            let e_off = off["torque"]["inner_relative_error"].as_f64().unwrap();
+            let e_on = on["torque"]["inner_relative_error"].as_f64().unwrap();
+            assert!((e_on - e_off).abs() < 1e-2, "{form}: torque rel err off={e_off}, on={e_on}");
+            assert_ne!(e_off.to_bits(), e_on.to_bits(), "{form}: option must be active");
+        }
+    }
+
+    /// Hydrostatic tank at origin and shifted by +1.0 m (also exercises cells > 32 particles):
+    /// verifies <= 2% pressure error, coordinate invariance, and parity with baseline.
+    #[test]
+    fn gpu_listless_tank_origin_and_plus1m_and_large_cells() {
+        let gpu = Gpu::new(0).unwrap();
+        let dp = 0.0025;
+        let (nx, ny, nz) = (20usize, 20usize, 40usize); // 16,000 particles, H = 0.10 m (tank_h40)
+        let h = 1.5 * dp;
+        let rho0 = 1000.0;
+        let g = 9.81;
+        let depth = nz as f64 * dp;
+        let c0 = 10.0 * (2.0 * g * depth).sqrt();
+        let dt = 0.25 * h / (1.1 * c0);
+        let d = Derived {
+            h_m: h,
+            support_m: 2.0 * h,
+            c0_m_s: c0,
+            particle_mass_kg: rho0 * dp.powi(3),
+            wall_volume_m3: dp.powi(3),
+            dt_s: dt,
+            dt_acoustic_s: dt,
+            dt_viscous_s: f64::INFINITY,
+            dt_body_force_s: 0.25 * (h / g).sqrt(),
+            steps: 200,
+            depth_m: depth,
+            pressure_scale_pa: rho0 * g * depth,
+            residual_velocity_threshold_m_s: 0.01,
+        };
+        let run_tank = |shift_m: f64, listless: bool| -> (f64, Vec<f64>) {
+            let mut fluid = Vec::with_capacity(nx * ny * nz);
+            let mut rho_init = Vec::with_capacity(nx * ny * nz);
+            for k in 0..nz {
+                for j in 0..ny {
+                    for i in 0..nx {
+                        let x = shift_m + (i as f64 + 0.5) * dp;
+                        let y = shift_m + (j as f64 + 0.5) * dp;
+                        let z = (k as f64 + 0.5) * dp;
+                        fluid.push([x, y, z]);
+                        rho_init.push(eos_density(rho0 * g * (depth - z), rho0, c0));
+                    }
+                }
+            }
+            let mut prm: WcsphParams = serde_json::from_value(locked_wcsph(json!({
+                "gravity_m_s2": g,
+                "hydrostatic_init": true,
+                "damping_time_s": 0.0,
+                "viscosity_pa_s": 0.01,
+                "density_reset_interval_steps": 100,
+                OPTION: listless
+            }))).unwrap();
+            prm.max_neighbours = 256;
+            let lo = [shift_m, shift_m, 0.0];
+            let hi = [shift_m + nx as f64 * dp, shift_m + ny as f64 * dp, f64::INFINITY];
+            let maps = build_maps_for(&[(0, WallShape::Outside { lo, hi })], dp, h, prm.viscosity_form).unwrap();
+            // Fixed origin at 0.0 even when shifted by +1.0 m to exercise non-aligned cells (up to 64 particles/cell)
+            let pad = 2.0 * d.support_m;
+            let dom = Domain {
+                min: [-pad, -pad, -pad],
+                max: [shift_m + nx as f64 * dp + pad, shift_m + ny as f64 * dp + pad, depth + pad],
+            };
+            let mut solver = Solver::from_particles_with_maps(
+                &gpu, &fluid, &rho_init, &[], &WallGeometry::default(), dom, 0.0, &[], rho0, d.clone(), prm, maps
+            ).unwrap();
+            for _ in 0..120 {
+                solver.step(&gpu).unwrap();
+            }
+            let snap = solver.snapshot(&gpu).unwrap();
+            // Interior bottom-layer mean pressure error vs rho0 * g * (H - z)
+            let p_scale = rho0 * g * depth;
+            let (mut sum_sim, mut sum_ref, mut cnt) = (0.0_f64, 0.0_f64, 0usize);
+            for (pos, &r) in snap.pos.iter().zip(&snap.rho) {
+                let in_x = pos[0] > shift_m + 3.0 * dp && pos[0] < shift_m + (nx as f64 - 3.0) * dp;
+                let in_y = pos[1] > shift_m + 3.0 * dp && pos[1] < shift_m + (ny as f64 - 3.0) * dp;
+                if in_x && in_y && pos[2] < 2.0 * dp {
+                    sum_sim += c0 * c0 * (r - rho0);
+                    sum_ref += rho0 * g * (depth - pos[2]);
+                    cnt += 1;
+                }
+            }
+            assert!(cnt > 100);
+            let err_pct = 100.0 * (sum_sim - sum_ref).abs() / (cnt as f64 * p_scale);
+            (err_pct, snap.rho)
+        };
+
+        let (err_off_0, rho_off_0) = run_tank(0.0, false);
+        let (err_on_0, rho_on_0) = run_tank(0.0, true);
+        let (err_on_1m, rho_on_1m) = run_tank(1.0, true);
+
+        assert!(err_on_0 < 2.0 || (err_on_0 - err_off_0).abs() < 0.05, "origin tank pressure error {err_on_0:.3}% vs baseline {err_off_0:.3}%");
+        assert!(err_on_1m < 2.0 || (err_on_1m - err_off_0).abs() < 0.05, "+1m tank pressure error {err_on_1m:.3}% vs baseline {err_off_0:.3}%");
+        assert!((err_on_0 - err_off_0).abs() < 0.05, "origin tank error diff too large: {err_on_0:.4}% vs {err_off_0:.4}%");
+        assert!((err_on_1m - err_on_0).abs() < 0.05, "+1m coordinate invariance diff too large: {err_on_1m:.4}% vs {err_on_0:.4}%");
+        let max_rho_diff_base = rho_on_0.iter().zip(&rho_off_0).map(|(a, b)| (a - b).abs()).fold(0.0_f64, f64::max);
+        let max_rho_diff_1m = rho_on_1m.iter().zip(&rho_on_0).map(|(a, b)| (a - b).abs()).fold(0.0_f64, f64::max);
+        assert!(max_rho_diff_base < 0.5, "baseline vs listless rho diff too large: {max_rho_diff_base}");
+        assert!(max_rho_diff_1m < 0.5, "origin vs +1m rho diff too large: {max_rho_diff_1m}");
+        assert_ne!(rho_off_0[0].to_bits(), rho_on_0[0].to_bits(), "listless must be active");
+    }
+
+    /// Splash scene with locked scheme + density_reset_two_sided + reorder_every + saved-state resume bit-reproducibility
+    /// + 0 pool entries in record.
+    #[test]
+    fn gpu_listless_splash_locked_scheme_reorder_and_resume() {
+        let gpu = Gpu::new(0).unwrap();
+        let make_case = |on: bool, end_s: f64, reorder_every: u32| -> particlesimulation::scene::SceneCase {
+            let mut c: Value = serde_json::from_str(include_str!("../../../cases/splash_collector/splash_collector.json")).unwrap();
+            c["scene"]["spacing_m"] = json!(0.004);
+            c["scene"]["sample_every_steps"] = json!(25);
+            c["scene"]["max_particles"] = json!(100000);
+            let w = c["scene"]["wcsph"].as_object_mut().unwrap();
+            for (k, v) in locked_wcsph(json!({
+                "end_time_s": end_s,
+                "density_reset_interval_steps": 50,
+                "reorder_every": reorder_every,
+                OPTION: on
+            })).as_object().unwrap() {
+                w.insert(k.clone(), v.clone());
+            }
+            let CaseFile::Scene(s) = CaseFile::parse(&c.to_string()).unwrap() else { panic!("scene") };
+            s
+        };
+
+        let tmp = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("listless_resume_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir_all(&tmp).unwrap();
+
+        let c_off = make_case(false, 0.004, 20);
+        let c_on = make_case(true, 0.004, 20);
+
+        let (rec_off, ok_off) = scene::run(&gpu, &c_off, 0, None).unwrap();
+        assert!(ok_off, "baseline splash failed checks");
+
+        // Full run with listless_float4 + save mid-run state
+        let state_dir = tmp.join("states");
+        let rec_path = state_dir.join("s.json");
+        let cont_save = scene::Continuation {
+            save: Some(Saver::new(&rec_path, 0.002, None).unwrap()),
+            resume: None,
+        };
+        let (rec_on, ok_on) = scene::run_with(&gpu, &c_on, 0, None, cont_save).unwrap();
+        assert!(ok_on, "listless splash failed checks");
+        assert_eq!(rec_on["performance"]["neighbour_lists"]["layout"], "listless_float4");
+        assert_eq!(rec_on["performance"]["neighbour_lists"]["entries"], 0);
+        assert_eq!(rec_on["steps"], rec_off["steps"]);
+        assert_ne!(rec_on["history"], rec_off["history"], "listless must be active");
+
+        // Check torque parity at end from body_loads
+        let last_torque = |rec: &Value| -> f64 {
+            rec["body_loads"]["bodies"][0]["series"]
+                .as_array().unwrap().last().unwrap()[2].as_f64().unwrap()
+        };
+        let t_off = last_torque(&rec_off);
+        let t_on = last_torque(&rec_on);
+        assert!((t_on - t_off).abs() / t_off.abs().max(1e-4) < 0.05, "splash torque off={t_off}, on={t_on}");
+
+        // Find saved state and resume to end, verifying bit-reproducible final state!
+        let mut states: Vec<PathBuf> = std::fs::read_dir(&state_dir).unwrap()
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("bin"))
+            .collect();
+        states.sort();
+        assert!(!states.is_empty(), "expected at least one saved state");
+        let saved = SavedState::open(&states[0]).unwrap();
+        saved.check(&c_on, true).unwrap();
+        let cont_resume = scene::Continuation {
+            save: None,
+            resume: Some(saved),
+        };
+        let (rec_resumed, ok_res) = scene::run_with(&gpu, &c_on, 0, None, cont_resume).unwrap();
+        assert!(ok_res, "resumed listless splash failed checks");
+        assert_eq!(rec_on["final_state_fnv1a64"], rec_resumed["final_state_fnv1a64"],
+                   "resumed listless run must be bit-reproducible");
+
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+}

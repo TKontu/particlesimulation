@@ -110,6 +110,14 @@ pub struct WcsphParams {
     /// Remove the option, and make single precision the only form at `precision` f32 or drop it, when validation/runs/M1-115/shift_f32 has said kept or rejected.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub shift_single_precision: bool,
+    /// Cell-sorted dyadic-cell `float4` working arrays and tiled warp-per-cell shared-memory 27-cell listless traversal
+    /// (M1-115 Tier-1 Step 2; `kernels/listless.cu`). Deletes the pooled neighbour list and eliminates FP64/`D2F` inside
+    /// fluid-fluid pair loops while keeping canonical state (`x, y, z, vx, vy, vz, rho`) in `f64` on device. Changes rounding
+    /// by ~1e-6, so it is part of the case hash for saved-state resume. Requires `exact_wall_map`, `wall_map_reach_test`,
+    /// `shift_single_precision`, and `precision = "f32"`. Default off. Production callers: [`Solver::from_particles_with_maps`],
+    /// [`Solver::step`], [`validate_run_controls`]. Remove or promote once kept after full small-set verification.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub listless_float4: bool,
     /// No shifting next to a wall (M1-072, after the mode NoBound of DualSPHysics 5.4): a liquid particle with a fixed or moving wall particle
     /// within 2h is not shifted; all other liquid is shifted as before ([`shift_displacement_off_walls`], `ps_particle_shift`). Shifting moves a
     /// particle and leaves its velocity, so beside a wall it can hold a particle in place while suction goes on adding speed (M1-068). Refused without
@@ -681,6 +689,7 @@ impl Default for WcsphParams {
             density_diffusion_delta: 0.0,
             particle_shifting: 0.0,
             shift_single_precision: false,
+            listless_float4: false,
             no_shift_at_walls: false,
             shift_tangent_at_walls: false,
             shift_wall_tangent_symmetric: false,
@@ -1046,6 +1055,16 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
         if prm.precision != Precision::F32 { return Err("wcsph.shift_single_precision needs precision f32 (with f64 everything is asked for in double precision)".into()); }
         if !prm.density_follows_shift.is_none() { return Err("wcsph.shift_single_precision cannot be combined with density_follows_shift: no GPU test covers the pair (M1-115)".into()); }
     }
+    if prm.listless_float4 {
+        if !prm.exact_wall_map { return Err("wcsph.listless_float4 needs exact_wall_map = true (no wall particles)".into()); }
+        if !prm.wall_map_reach_test { return Err("wcsph.listless_float4 needs wall_map_reach_test = true".into()); }
+        if !prm.shift_single_precision { return Err("wcsph.listless_float4 needs shift_single_precision = true".into()); }
+        if prm.precision != Precision::F32 { return Err("wcsph.listless_float4 needs precision f32".into()); }
+        if !prm.density_follows_shift.is_none() { return Err("wcsph.listless_float4 cannot be combined with density_follows_shift".into()); }
+        if prm.no_suction_below_kernel_sum > 0.0 { return Err("wcsph.listless_float4 cannot be combined with no_suction_below_kernel_sum > 0".into()); }
+        if prm.tension_control { return Err("wcsph.listless_float4 cannot be combined with tension_control".into()); }
+        if prm.wall_no_penetration { return Err("wcsph.listless_float4 cannot be combined with wall_no_penetration".into()); }
+    }
     if !(prm.speed_guard_fraction > 0.0 && prm.speed_guard_fraction <= 0.3) {
         return Err(format!("wcsph.speed_guard_fraction must be in (0, 0.3] (got {})", prm.speed_guard_fraction));
     }
@@ -1188,6 +1207,8 @@ pub struct Solver {
     no_pen: Option<CudaSlice<f64>>,
     /// Walls without wall particles (M1-080).
     wall_maps: Option<DeviceMaps>,
+    /// Cell-sorted dyadic-cell float4 listless traversal state (M1-115 Tier-1 Step 2); None when `listless_float4` is false.
+    listless: Option<ListlessState>,
     /// Per-body split of the moving-body loads (M1-018); present with two or more bodies.
     body_split: Option<BodySplit>,
     /// Wall normals into the fluid (current and rest; extrapolated mode, M1-056) and depths below the surface (extrapolated mode).
@@ -1331,6 +1352,62 @@ impl MapData {
 // SAFETY: passes on the argument of the slice inside, a device pointer in both forms; DeviceMaps::new loads the kernels that read this form.
 unsafe impl<'a, 'b: 'a> PushKernelArg<&'b MapData> for cudarc::driver::LaunchArgs<'a> {
     fn arg(&mut self, d: &'b MapData) -> &mut Self { match d { MapData::Single(v) => self.arg(v), MapData::Half(v) => self.arg(v) } }
+}
+
+pub const LISTLESS_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/listless.ptx"));
+
+const LISTLESS_WARPS_PER_BLOCK: u32 = 4;
+const LISTLESS_BLOCK_SIZE: u32 = 32 * LISTLESS_WARPS_PER_BLOCK;
+
+fn ll_warp_cfg(n_fluid: u32, dims: [u32; 3]) -> LaunchConfig {
+    let total_cells = (dims[0] as u64 * dims[1] as u64 * dims[2] as u64).min(u32::MAX as u64) as u32;
+    let max_warps = n_fluid.min(total_cells).max(1);
+    let blocks = max_warps.div_ceil(LISTLESS_WARPS_PER_BLOCK).min(4096).max(1);
+    LaunchConfig { grid_dim: (blocks, 1, 1), block_dim: (LISTLESS_BLOCK_SIZE, 1, 1), shared_mem_bytes: 0 }
+}
+
+/// Cell-sorted dyadic-cell float4 working buffers and kernels (M1-115 Tier-1 Step 2).
+/// Allocated only when `WcsphParams::listless_float4` is true (`0` bytes and `0` module loads when false).
+struct ListlessState {
+    pos_drho_s: CudaSlice<f32>,
+    vel_vol_s: CudaSlice<f32>,
+    nonempty_cells: CudaSlice<u32>,
+    n_nonempty: CudaSlice<u32>,
+    f_bounds_pack: CudaFunction,
+    f_update_rho: CudaFunction,
+    f_update_vel: CudaFunction,
+    f_repack_pos: CudaFunction,
+    f_rates: CudaFunction,
+    f_rates_nodrho: CudaFunction,
+    f_density_rate: CudaFunction,
+    f_shift_map: CudaFunction,
+    f_ksum: CudaFunction,
+    f_surface_map: CudaFunction,
+    f_reset_two_sided: CudaFunction,
+}
+
+impl ListlessState {
+    fn new(gpu: &Gpu, nf: usize) -> Result<Self, DynErr> {
+        let s = &gpu.stream;
+        let m = gpu.ctx.load_module(Ptx::from_src(LISTLESS_PTX))?;
+        Ok(Self {
+            pos_drho_s: s.alloc_zeros(4 * nf)?,
+            vel_vol_s: s.alloc_zeros(4 * nf)?,
+            nonempty_cells: s.alloc_zeros(nf)?,
+            n_nonempty: s.alloc_zeros(1)?,
+            f_bounds_pack: m.load_function("ps_listless_bounds_and_pack")?,
+            f_update_rho: m.load_function("ps_listless_update_rho")?,
+            f_update_vel: m.load_function("ps_listless_update_vel")?,
+            f_repack_pos: m.load_function("ps_listless_repack_pos")?,
+            f_rates: m.load_function("ps_listless_rates_f32")?,
+            f_rates_nodrho: m.load_function("ps_listless_rates_nodrho_f32")?,
+            f_density_rate: m.load_function("ps_listless_density_rate_f32")?,
+            f_shift_map: m.load_function("ps_listless_shift_map_f32")?,
+            f_ksum: m.load_function("ps_listless_ksum_f32")?,
+            f_surface_map: m.load_function("ps_listless_surface_flags_map_f32")?,
+            f_reset_two_sided: m.load_function("ps_listless_density_reset_two_sided")?,
+        })
+    }
 }
 
 /// The exact-wall maps on the device (M1-080); present with [`WcsphParams::exact_wall_map`].
@@ -1558,7 +1635,13 @@ impl Solver {
         pos.extend_from_slice(walls);
         let particles = gpu.upload(&pos)?;
         let n = particles.count;
-        let mut search = NeighbourSearch::with_layout(gpu, domain, d.support_m, prm.max_neighbours, n, prm.list_pool_entries())?;
+        let mut search = if prm.listless_float4 {
+            let cell_threshold = d.support_m + 2.0 * prm.speed_guard_fraction * d.c0_m_s * d.dt_s;
+            let cell_edge = crate::neighbours::dyadic_cell_f32(cell_threshold)?;
+            NeighbourSearch::new_listless(gpu, domain, d.support_m, cell_edge, prm.max_neighbours, n)?
+        } else {
+            NeighbourSearch::with_layout(gpu, domain, d.support_m, prm.max_neighbours, n, prm.list_pool_entries())?
+        };
         if period_z > 0.0 { search.set_periodic_z(period_z)?; }
         search.use_f32 = prm.precision == Precision::F32;
         search.defer_overflow_check = true; // enforced at every guard readback in `step`
@@ -1594,6 +1677,7 @@ impl Solver {
             wx0: s.clone_htod(&col(0))?, wy0: s.clone_htod(&col(1))?, wz0: s.clone_htod(&col(2))?,
             wall_load: s.alloc_zeros(12 * nf)?,
             wall_maps: if maps.is_empty() { None } else { Some(DeviceMaps::new(gpu, maps, nf, bodies.len() + 1, &prm)?) },
+            listless: if prm.listless_float4 { Some(ListlessState::new(gpu, nf)?) } else { None },
             no_pen: if prm.wall_no_penetration { Some(s.alloc_zeros(8 * (bodies.len() + 1))?) } else { None },
             body_split: if bodies.len() > 1 {
                 Some(BodySplit { owner: s.alloc_zeros(nf)?, count: s.alloc_zeros(1)?, key: s.alloc_zeros(2 * SHARED_CAP0)?,
@@ -1804,11 +1888,13 @@ impl Solver {
             self.timers.mark(&s, Stage::CellOrder)?;
         }
         self.search.list_timed(gpu, &self.particles, Some(&mut self.timers))?;
+        self.launch_listless_bounds_and_pack(gpu)?;
         let c0 = self.d.c0_m_s;
         let (dt, damp) = (self.d.dt_s, self.damping_factor());
         // M1-064: on the new lists and before anything reads the density, so forces, loads and both rates of this step see the reset.
         if reset {
             self.launch_density_reset(gpu)?;
+            self.launch_listless_update_rho(gpu)?;
             self.timers.mark(&s, Stage::DensityReset)?;
         }
         self.launch_kernel_sum(gpu)?; // M1-068: once per step, so both rate passes see the same sums
@@ -1841,6 +1927,7 @@ impl Solver {
                 b.arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz).arg(&self.ax).arg(&self.ay).arg(&self.az).arg(&n).arg(&dt).arg(&damp).arg(&self.removed);
                 b.launch(cfg(n))?;
             }
+            self.launch_listless_update_vel(gpu)?;
             self.timers.mark(&s, Stage::Kick)?;
             self.launch_ghost_velocity(gpu)?;
             self.launch_rates_once(gpu, RatesPass::DensityRate)?;
@@ -1867,6 +1954,7 @@ impl Solver {
         }
         self.timers.mark(&s, Stage::Integrate)?;
         if self.prm.particle_shifting > 0.0 {
+            self.launch_listless_repack_pos(gpu)?;
             self.launch_shift(gpu)?;
             self.launch_density_follows_shift(gpu)?;
             let p = &mut self.particles;
@@ -1942,7 +2030,88 @@ impl Solver {
             fluid: [&mut p.x, &mut p.y, &mut p.z, &mut self.vx, &mut self.vy, &mut self.vz, &mut self.rho], ids: &mut pool.ids,
             guard_uses: self.wall_maps.as_mut().and_then(|m| m.guard.as_mut()).map(|g| &mut g.touched), first_over: &mut self.first_over,
             spare: [&mut self.ax, &mut self.ay, &mut self.az, &mut self.drho],
+            scratch_u32: self.listless.as_mut().map(|ll| &mut ll.nonempty_cells),
         })
+    }
+
+    /// Mark cell bounds, compact non-empty cell keys, and pack step-start cell-relative `float4` working arrays
+    /// (M1-115 Tier-1 Step 2; no-op when `listless_float4` is false).
+    fn launch_listless_bounds_and_pack(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        let Some(ll) = self.listless.as_mut() else { return Ok(()) };
+        let n = self.n_fluid;
+        if n == 0 { return Ok(()); }
+        let s = &gpu.stream;
+        s.memset_zeros(&mut ll.n_nonempty)?;
+        let [ox, oy, oz] = self.search.origin;
+        let [nx, ny, _] = self.search.dims;
+        let p = &self.particles;
+        // SAFETY: argument order/types match ps_listless_bounds_and_pack; all fluid/sorted buffers hold >= n_fluid entries.
+        unsafe {
+            let mut b = s.launch_builder(&ll.f_bounds_pack);
+            b.arg(&self.search.sorted_keys).arg(&self.search.sorted_vals).arg(&n)
+                .arg(&mut self.search.cell_start).arg(&mut self.search.cell_end)
+                .arg(&mut ll.nonempty_cells).arg(&mut ll.n_nonempty)
+                .arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz)
+                .arg(&self.rho).arg(&self.removed)
+                .arg(&ox).arg(&oy).arg(&oz).arg(&self.search.cell).arg(&self.search.cell_z).arg(&self.period_z)
+                .arg(&nx).arg(&ny).arg(&self.rho0).arg(&self.d.particle_mass_kg)
+                .arg(&mut ll.pos_drho_s).arg(&mut ll.vel_vol_s);
+            b.launch(cfg(n))?;
+        }
+        Ok(())
+    }
+
+    /// Refresh density offset and volume in `float4` working arrays after density reset (no-op when `listless_float4` is false).
+    fn launch_listless_update_rho(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        let Some(ll) = self.listless.as_mut() else { return Ok(()) };
+        let n = self.n_fluid;
+        if n == 0 { return Ok(()); }
+        // SAFETY: argument order/types match ps_listless_update_rho.
+        unsafe {
+            let mut b = gpu.stream.launch_builder(&ll.f_update_rho);
+            b.arg(&self.search.sorted_vals).arg(&n).arg(&self.rho).arg(&self.removed)
+                .arg(&self.rho0).arg(&self.d.particle_mass_kg)
+                .arg(&mut ll.pos_drho_s).arg(&mut ll.vel_vol_s);
+            b.launch(cfg(n))?;
+        }
+        Ok(())
+    }
+
+    /// Refresh velocities in `vel_vol_s` after kick (no-op when `listless_float4` is false).
+    fn launch_listless_update_vel(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        let Some(ll) = self.listless.as_mut() else { return Ok(()) };
+        let n = self.n_fluid;
+        if n == 0 { return Ok(()); }
+        // SAFETY: argument order/types match ps_listless_update_vel.
+        unsafe {
+            let mut b = gpu.stream.launch_builder(&ll.f_update_vel);
+            b.arg(&self.search.sorted_vals).arg(&n).arg(&self.vx).arg(&self.vy).arg(&self.vz)
+                .arg(&mut ll.vel_vol_s);
+            b.launch(cfg(n))?;
+        }
+        Ok(())
+    }
+
+    /// Re-pack post-drift positions and rho/removed relative to step-start cell origins without re-sorting
+    /// (Mandatory Guardrail 2; no-op when `listless_float4` is false).
+    fn launch_listless_repack_pos(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+        let Some(ll) = self.listless.as_mut() else { return Ok(()) };
+        let n = self.n_fluid;
+        if n == 0 { return Ok(()); }
+        let [ox, oy, oz] = self.search.origin;
+        let [nx, ny, _] = self.search.dims;
+        let p = &self.particles;
+        // SAFETY: argument order/types match ps_listless_repack_pos.
+        unsafe {
+            let mut b = gpu.stream.launch_builder(&ll.f_repack_pos);
+            b.arg(&self.search.sorted_keys).arg(&self.search.sorted_vals).arg(&n)
+                .arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.rho).arg(&self.removed)
+                .arg(&ox).arg(&oy).arg(&oz).arg(&self.search.cell).arg(&self.search.cell_z).arg(&self.period_z)
+                .arg(&nx).arg(&ny).arg(&self.rho0).arg(&self.d.particle_mass_kg)
+                .arg(&mut ll.pos_drho_s).arg(&mut ll.vel_vol_s);
+            b.launch(cfg(n))?;
+        }
+        Ok(())
     }
 
     /// Rates from the current state and neighbour lists; on load steps with several bodies also the per-body
@@ -2234,6 +2403,53 @@ impl Solver {
         let n = self.n_fluid;
         let (h, m, vw) = (self.d.h_m, self.d.particle_mass_kg, self.d.wall_volume_m3);
         let (alpha, scan) = (wendland_alpha(h), SURFACE_SCAN * vw.cbrt());
+        if self.listless.is_some() {
+            self.launch_map_surface_sums(gpu)?;
+            let ll = self.listless.as_ref().expect("listless");
+            let maps = self.wall_maps.as_ref().expect("wall maps");
+            let [nx, ny, nz] = self.search.dims;
+            let cell_f = self.search.cell as f32;
+            let cell_z_f = self.search.cell_z as f32;
+            let periodic_z: i32 = (self.period_z > 0.0).into();
+            let hf = h as f32;
+            let inv_h = (1.0 / h) as f32;
+            let dw_over_r_coef = (-5.0 * alpha / (h * h)) as f32;
+            let lam_lo = SURFACE_LAMBDA_LO as f32;
+            let lam_hi = SURFACE_LAMBDA_HI as f32;
+            let scan_f = scan as f32;
+            let wcfg = ll_warp_cfg(n, self.search.dims);
+            // SAFETY: argument order/types match ps_listless_surface_flags_map_f32.
+            unsafe {
+                let mut b = gpu.stream.launch_builder(&ll.f_surface_map);
+                b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
+                    .arg(&self.search.cell_start).arg(&self.search.cell_end)
+                    .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
+                    .arg(&n).arg(&nx).arg(&ny).arg(&nz)
+                    .arg(&cell_f).arg(&cell_z_f).arg(&periodic_z)
+                    .arg(&hf).arg(&inv_h).arg(&dw_over_r_coef)
+                    .arg(&lam_lo).arg(&lam_hi).arg(&scan_f)
+                    .arg(&maps.surface_sums).arg(&mut self.surface);
+                b.launch(wcfg)?;
+            }
+            let rho_min = match self.prm.tensile_pressure_floor_pa {
+                Some(floor) => eos_density(floor, self.rho0, self.d.c0_m_s),
+                None => 0.0,
+            };
+            let relaxation = self.prm.density_reset_relaxation;
+            // SAFETY: argument order/types match ps_listless_density_reset_two_sided.
+            unsafe {
+                let mut b = gpu.stream.launch_builder(&ll.f_reset_two_sided);
+                b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
+                    .arg(&self.search.cell_start).arg(&self.search.cell_end)
+                    .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
+                    .arg(&nx).arg(&ny).arg(&nz)
+                    .arg(&cell_f).arg(&cell_z_f).arg(&periodic_z)
+                    .arg(&hf).arg(&self.rho0).arg(&rho_min).arg(&relaxation)
+                    .arg(&self.surface).arg(&self.ksum).arg(&mut self.rho);
+                b.launch(wcfg)?;
+            }
+            return Ok(());
+        }
         let max_nb = self.search.max_neighbours;
         let pooled: i32 = self.search.pool_entries().is_some().into();
         if self.wall_maps.is_some() {
@@ -2336,13 +2552,36 @@ impl Solver {
         let with_map = self.wall_maps.is_some();
         let (f, out) = if reset && !with_map { (&self.f_reset, &mut self.rho) } else { (&self.f_sum, &mut self.ksum) };
         let relaxation = self.prm.density_reset_relaxation;
-        // SAFETY: argument order/types match ps_density_reset and ps_kernel_sum, which are the same; rho, ksum (option on) and removed
-        // hold n_fluid entries, positions and neighbour lists cover fluid + wall ids.
-        unsafe {
-            let mut b = gpu.stream.launch_builder(f);
-            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb)
-                .arg(&h).arg(&alpha).arg(&self.period_z).arg(&rho0).arg(&sigma0).arg(&wall_weight).arg(&self.removed).arg(&relaxation).arg(out);
-            b.launch(cfg(n))?;
+        if let Some(ll) = &self.listless {
+            let [nx, ny, nz] = self.search.dims;
+            let cell_f = self.search.cell as f32;
+            let cell_z_f = self.search.cell_z as f32;
+            let periodic_z: i32 = (self.period_z > 0.0).into();
+            let hf = h as f32;
+            let inv_h = (1.0 / h) as f32;
+            let alpha_over_sigma0 = alpha / sigma0;
+            let wcfg = ll_warp_cfg(n, self.search.dims);
+            // SAFETY: argument order/types match ps_listless_ksum_f32.
+            unsafe {
+                let mut b = gpu.stream.launch_builder(&ll.f_ksum);
+                b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
+                    .arg(&self.search.cell_start).arg(&self.search.cell_end)
+                    .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
+                    .arg(&nx).arg(&ny).arg(&nz)
+                    .arg(&cell_f).arg(&cell_z_f).arg(&periodic_z)
+                    .arg(&hf).arg(&inv_h).arg(&alpha_over_sigma0)
+                    .arg(&mut self.ksum);
+                b.launch(wcfg)?;
+            }
+        } else {
+            // SAFETY: argument order/types match ps_density_reset and ps_kernel_sum, which are the same; rho, ksum (option on) and removed
+            // hold n_fluid entries, positions and neighbour lists cover fluid + wall ids.
+            unsafe {
+                let mut b = gpu.stream.launch_builder(f);
+                b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&n).arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb)
+                    .arg(&h).arg(&alpha).arg(&self.period_z).arg(&rho0).arg(&sigma0).arg(&wall_weight).arg(&self.removed).arg(&relaxation).arg(out);
+                b.launch(cfg(n))?;
+            }
         }
         if with_map { // M1-080: the walls' share from the map; the reset takes the larger of both densities only after that
             self.launch_map_sums(gpu, self.prm.wall_map_ksum_lattice)?;
@@ -2362,7 +2601,9 @@ impl Solver {
     /// reads back. No time advance.
     pub fn density_reset_preview(&mut self, gpu: &Gpu) -> Result<Vec<f64>, DynErr> {
         self.search.update(gpu, &self.particles)?;
+        self.launch_listless_bounds_and_pack(gpu)?;
         self.launch_density_reset(gpu)?;
+        self.launch_listless_update_rho(gpu)?;
         let mut v = gpu.stream.clone_dtoh(&self.rho)?;
         v.truncate(self.n_fluid as usize);
         Ok(v)
@@ -2382,6 +2623,72 @@ impl Solver {
     fn launch_rates_once(&mut self, gpu: &Gpu, pass: RatesPass) -> Result<(), DynErr> {
         let s = &gpu.stream;
         let n = self.n_fluid;
+        if let Some(ll) = &self.listless {
+            if self.record_loads && pass != RatesPass::DensityRate {
+                s.memset_zeros(&mut self.wall_load)?;
+                if let Some(x) = self.body_split.as_mut().filter(|_| pass == RatesPass::ByBody) {
+                    s.memset_zeros(&mut x.owner)?;
+                }
+            }
+            let [nx, ny, nz] = self.search.dims;
+            let cell_f = self.search.cell as f32;
+            let cell_z_f = self.search.cell_z as f32;
+            let periodic_z: i32 = (self.period_z > 0.0).into();
+            let h = self.d.h_m;
+            let alpha = wendland_alpha(h);
+            let hf = h as f32;
+            let inv_h = (1.0 / h) as f32;
+            let dw_coef = (-5.0 * alpha / h) as f32;
+            let rho0_f = self.rho0 as f32;
+            let c0 = self.d.c0_m_s as f32;
+            let inv_c0 = (1.0 / self.d.c0_m_s) as f32;
+            let c02 = (self.d.c0_m_s * self.d.c0_m_s) as f32;
+            let mu = self.prm.viscosity_pa_s as f32;
+            let [gx_d, gy_d, gz_d] = self.gravity;
+            let (gx, gy, gz) = (gx_d as f32, gy_d as f32, gz_d as f32);
+            let limiter: i32 = self.prm.riemann_dissipation_limiter.into();
+            let visc_form: i32 = match self.prm.viscosity_form { ViscosityForm::Morris => 0, ViscosityForm::MonaghanCentral => 1 };
+            let pfloor_on: i32 = self.prm.tensile_pressure_floor_pa.is_some().into();
+            let pfloor = self.prm.tensile_pressure_floor_pa.unwrap_or(0.0) as f32;
+            let delta_hc2 = (2.0 * self.prm.density_diffusion_delta * h * self.d.c0_m_s) as f32;
+            let rho0_inv_c02 = (self.rho0 / (self.d.c0_m_s * self.d.c0_m_s)) as f32;
+            let wcfg = ll_warp_cfg(n, self.search.dims);
+            if pass == RatesPass::DensityRate {
+                // SAFETY: argument order/types match ps_listless_density_rate_f32.
+                unsafe {
+                    let mut b = s.launch_builder(&ll.f_density_rate);
+                    b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
+                        .arg(&self.search.cell_start).arg(&self.search.cell_end)
+                        .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
+                        .arg(&nx).arg(&ny).arg(&nz)
+                        .arg(&cell_f).arg(&cell_z_f).arg(&periodic_z)
+                        .arg(&hf).arg(&inv_h).arg(&dw_coef).arg(&rho0_f).arg(&c0).arg(&c02)
+                        .arg(&gx).arg(&gy).arg(&gz)
+                        .arg(&delta_hc2).arg(&rho0_inv_c02)
+                        .arg(&mut self.drho);
+                    b.launch(wcfg)?;
+                }
+            } else {
+                let f = if self.prm.density_rate_from_new_velocity { &ll.f_rates_nodrho } else { &ll.f_rates };
+                // SAFETY: argument order/types match ps_listless_rates[_nodrho]_f32.
+                unsafe {
+                    let mut b = s.launch_builder(f);
+                    b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
+                        .arg(&self.search.cell_start).arg(&self.search.cell_end)
+                        .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
+                        .arg(&nx).arg(&ny).arg(&nz)
+                        .arg(&cell_f).arg(&cell_z_f).arg(&periodic_z)
+                        .arg(&hf).arg(&inv_h).arg(&dw_coef).arg(&rho0_f).arg(&c0).arg(&inv_c0).arg(&c02)
+                        .arg(&mu).arg(&gx).arg(&gy).arg(&gz)
+                        .arg(&gx_d).arg(&gy_d).arg(&gz_d)
+                        .arg(&limiter).arg(&visc_form).arg(&pfloor_on).arg(&pfloor)
+                        .arg(&delta_hc2).arg(&rho0_inv_c02)
+                        .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho);
+                    b.launch(wcfg)?;
+                }
+            }
+            return Ok(());
+        }
         let (h, alpha, m, vw, rho0, c0, mu) = (self.d.h_m, wendland_alpha(self.d.h_m), self.d.particle_mass_kg,
             self.d.wall_volume_m3, self.rho0, self.d.c0_m_s, self.prm.viscosity_pa_s);
         let [gx, gy, gz] = self.gravity;
@@ -2432,13 +2739,15 @@ impl Solver {
     pub fn put_in_cell_order(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
         self.search.sort_timed(gpu, &self.particles, None)?;
         self.launch_cell_order(gpu)?;
-        Ok(self.search.list_timed(gpu, &self.particles, None)?)
+        self.search.list_timed(gpu, &self.particles, None)?;
+        self.launch_listless_bounds_and_pack(gpu)
     }
 
     /// Accelerations the next step would use (verification, tests/gpu_wcsph.rs, M1-017): rebuilds the neighbour
     /// lists, runs the wall pressure (adami) and rates kernels and reads back. No time advance.
     pub fn rates_preview(&mut self, gpu: &Gpu) -> Result<Vec<[f64; 3]>, DynErr> {
         self.search.update(gpu, &self.particles)?;
+        self.launch_listless_bounds_and_pack(gpu)?;
         self.launch_kernel_sum(gpu)?;
         self.launch_tension_switch(gpu)?;
         if self.prm.wall_pressure == WallPressure::Adami && self.n_wall() > 0 { self.launch_wall_pressure(gpu)?; }
@@ -2469,19 +2778,47 @@ impl Solver {
         let w_dp = wendland(dp, h);
         let max_shift = SHIFT_MAX_FRACTION * dp;
         let wall_mode: i32 = if self.prm.no_shift_at_walls { 1 } else if self.prm.shift_tangent_at_walls { 2 } else if self.prm.shift_wall_tangent_symmetric { 3 } else { 0 };
-        let max_nb = self.search.max_neighbours;
-        let pooled: i32 = self.search.pool_entries().is_some().into();
-        let p = &self.particles;
-        // SAFETY: argument order/types match ps_particle_shift; fluid buffers hold n_fluid entries, positions and
-        // neighbour lists cover fluid + wall ids.
-        unsafe {
-            let mut b = s.launch_builder(&self.f_shift);
-            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho).arg(&n)
-                .arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb).arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&self.period_z)
-                .arg(&self.prm.particle_shifting).arg(&self.d.dt_s).arg(&w_dp).arg(&SHIFT_SURFACE_LO).arg(&SHIFT_SURFACE_HI).arg(&max_shift).arg(&wall_mode)
-                .arg(&self.removed).arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
-            if let Some(m) = &self.wall_maps { b.arg(&m.sums); } // ps_particle_shift_map
-            b.launch(cfg(n))?;
+        if let Some(ll) = &self.listless {
+            let wm = self.wall_maps.as_ref().expect("listless_float4 requires exact_wall_map");
+            let [nx, ny, nz] = self.search.dims;
+            let cell_f = self.search.cell as f32;
+            let cell_z_f = self.search.cell_z as f32;
+            let periodic_z: i32 = (self.period_z > 0.0).into();
+            let hf = h as f32;
+            let inv_h = (1.0 / h) as f32;
+            let alpha_f = alpha as f32;
+            let dw_over_r_coef = (-5.0 * alpha / (h * h)) as f32;
+            let inv_w_dp = (1.0 / w_dp) as f32;
+            let wcfg = ll_warp_cfg(n, self.search.dims);
+            // SAFETY: argument order/types match ps_listless_shift_map_f32.
+            unsafe {
+                let mut b = s.launch_builder(&ll.f_shift_map);
+                b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
+                    .arg(&self.search.cell_start).arg(&self.search.cell_end)
+                    .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
+                    .arg(&n).arg(&nx).arg(&ny).arg(&nz)
+                    .arg(&cell_f).arg(&cell_z_f).arg(&periodic_z)
+                    .arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&wm.sums)
+                    .arg(&h).arg(&hf).arg(&inv_h).arg(&alpha_f).arg(&dw_over_r_coef).arg(&inv_w_dp)
+                    .arg(&self.prm.particle_shifting).arg(&self.d.dt_s).arg(&SHIFT_SURFACE_LO).arg(&SHIFT_SURFACE_HI).arg(&max_shift).arg(&wall_mode)
+                    .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
+                b.launch(wcfg)?;
+            }
+        } else {
+            let max_nb = self.search.max_neighbours;
+            let pooled: i32 = self.search.pool_entries().is_some().into();
+            let p = &self.particles;
+            // SAFETY: argument order/types match ps_particle_shift; fluid buffers hold n_fluid entries, positions and
+            // neighbour lists cover fluid + wall ids.
+            unsafe {
+                let mut b = s.launch_builder(&self.f_shift);
+                b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho).arg(&n)
+                    .arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb).arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&self.period_z)
+                    .arg(&self.prm.particle_shifting).arg(&self.d.dt_s).arg(&w_dp).arg(&SHIFT_SURFACE_LO).arg(&SHIFT_SURFACE_HI).arg(&max_shift).arg(&wall_mode)
+                    .arg(&self.removed).arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
+                if let Some(m) = &self.wall_maps { b.arg(&m.sums); } // ps_particle_shift_map
+                b.launch(cfg(n))?;
+            }
         }
         self.timers.mark(s, Stage::Shift)?;
         if self.prm.shift_wall_tangent_exact_normal {
@@ -2611,6 +2948,7 @@ impl Solver {
     /// neighbour lists, runs `ps_particle_shift` and reads back. Does not move particles or advance time.
     pub fn shift_preview(&mut self, gpu: &Gpu) -> Result<Vec<[f64; 3]>, DynErr> {
         self.search.update(gpu, &self.particles)?;
+        self.launch_listless_bounds_and_pack(gpu)?;
         self.launch_shift(gpu)?;
         let s = &gpu.stream;
         let (a, b, c) = (s.clone_dtoh(&self.ax)?, s.clone_dtoh(&self.ay)?, s.clone_dtoh(&self.az)?);
