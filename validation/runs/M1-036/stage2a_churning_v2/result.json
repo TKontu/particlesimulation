@@ -1,0 +1,945 @@
+{
+  "all_cases_completed": false,
+  "all_health_pass": false,
+  "authorship": "LLM-built (R26/A121), not expert-reviewed",
+  "c0_mults_used": [
+    4.5
+  ],
+  "calibration_attempts": [
+    {
+      "analysis_present": false,
+      "c0_config": {
+        "c0_mult": 2.5,
+        "guard_speed_m_s": 29.526,
+        "sound_speed_m_s": 295.26,
+        "u_scale_m_s": 11.810032183007431,
+        "v_tip1_m_s": 11.810032183007431
+      },
+      "dp_mm": 2.0,
+      "extra_flags": [],
+      "guard_speed_m_s": null,
+      "legs": [
+        {
+          "end_time_s": 0.1,
+          "exit_code": 1,
+          "leg": "leg1",
+          "speed_guard_abort": {
+            "abort_step": 5850,
+            "abort_time_s": 0.02215395,
+            "dt_s": 3.787e-06,
+            "first_exceed_particle": 48064,
+            "first_exceed_step": 5817,
+            "first_exceed_time_s": 0.022028979,
+            "max_u_m_s": 47.09188185902377,
+            "speed_guard_fraction": 0.1,
+            "speed_limit_m_s": 29.526
+          },
+          "stderr_tail": "scene: 2 bodies, 91440 fluid + 0 wall particles, dt = 3.787e-6 s, 26406 steps to t = 0.1 s\nerror: max |u| = 47.09188185902377 m/s exceeds 0.1 c0 = 29.526 m/s at step 5850; first exceeding particle 48064 at step 5817: sound speed assumption broken\n",
+          "stdout_tail": "",
+          "wall_s": 22.687
+        }
+      ],
+      "max_speed_m_s": null,
+      "name": "op10_2mm",
+      "op": "OP-10",
+      "peak_u_over_v_tip1": null,
+      "speed_guard_headroom_frac": null,
+      "three_legs": true
+    },
+    {
+      "analysis_present": false,
+      "c0_config": {
+        "c0_mult": 3.5,
+        "guard_speed_m_s": 41.336000000000006,
+        "sound_speed_m_s": 413.36,
+        "u_scale_m_s": 11.810032183007431,
+        "v_tip1_m_s": 11.810032183007431
+      },
+      "dp_mm": 2.0,
+      "extra_flags": [],
+      "guard_speed_m_s": null,
+      "legs": [
+        {
+          "end_time_s": 0.1,
+          "exit_code": 1,
+          "leg": "leg1",
+          "speed_guard_abort": {
+            "abort_step": 9250,
+            "abort_time_s": 0.02502125,
+            "dt_s": 2.705e-06,
+            "first_exceed_particle": 44979,
+            "first_exceed_step": 9227,
+            "first_exceed_time_s": 0.024959035,
+            "max_u_m_s": 67.06566220921822,
+            "speed_guard_fraction": 0.1,
+            "speed_limit_m_s": 41.336000000000006
+          },
+          "stderr_tail": "scene: 2 bodies, 91440 fluid + 0 wall particles, dt = 2.705e-6 s, 36968 steps to t = 0.1 s\nerror: max |u| = 67.06566220921822 m/s exceeds 0.1 c0 = 41.336000000000006 m/s at step 9250; first exceeding particle 44979 at step 9227: sound speed assumption broken\n",
+          "stdout_tail": "",
+          "wall_s": 30.296
+        }
+      ],
+      "max_speed_m_s": null,
+      "name": "op10_2mm",
+      "op": "OP-10",
+      "peak_u_over_v_tip1": null,
+      "speed_guard_headroom_frac": null,
+      "three_legs": true
+    },
+    {
+      "analysis_present": false,
+      "c0_config": {
+        "c0_mult": 4.5,
+        "guard_speed_m_s": 53.14600000000001,
+        "sound_speed_m_s": 531.46,
+        "u_scale_m_s": 11.810032183007431,
+        "v_tip1_m_s": 11.810032183007431
+      },
+      "dp_mm": 2.0,
+      "extra_flags": [],
+      "guard_speed_m_s": null,
+      "legs": [
+        {
+          "end_time_s": 0.1,
+          "exit_code": 1,
+          "leg": "leg1",
+          "speed_guard_abort": {
+            "abort_step": 11500,
+            "abort_time_s": 0.024196000000000002,
+            "dt_s": 2.104e-06,
+            "first_exceed_particle": 45611,
+            "first_exceed_step": 11485,
+            "first_exceed_time_s": 0.024164440000000002,
+            "max_u_m_s": 56.22062057647553,
+            "speed_guard_fraction": 0.1,
+            "speed_limit_m_s": 53.14600000000001
+          },
+          "stderr_tail": "scene: 2 bodies, 91440 fluid + 0 wall particles, dt = 2.104e-6 s, 47529 steps to t = 0.1 s\nerror: max |u| = 56.22062057647553 m/s exceeds 0.1 c0 = 53.14600000000001 m/s at step 11500; first exceeding particle 45611 at step 11485: sound speed assumption broken\n",
+          "stdout_tail": "",
+          "wall_s": 35.789
+        }
+      ],
+      "max_speed_m_s": null,
+      "name": "op10_2mm",
+      "op": "OP-10",
+      "peak_u_over_v_tip1": null,
+      "speed_guard_headroom_frac": null,
+      "three_legs": true
+    }
+  ],
+  "cases_attempted": 2,
+  "cases_completed_0_50s": 0,
+  "code_revision": "8fe678d1377f946fc6e4ee700c1edee866a55fb9",
+  "device": {
+    "backend": "cuda",
+    "cuda_device_order": "PCI_BUS_ID",
+    "cuda_visible_devices": "4",
+    "name": "NVIDIA RTX A2000 12GB",
+    "ordinal": 0,
+    "pci_bus_id": "00000000:09:0d.0"
+  },
+  "gpu_telemetry_sessions": [
+    {
+      "after": {
+        "csv_lines": [
+          "name, pci.bus_id, clocks.current.graphics [MHz], temperature.gpu",
+          "NVIDIA GeForce RTX 3090, 00000000:06:10.0, 210 MHz, 31",
+          "NVIDIA GeForce RTX 3090, 00000000:06:11.0, 210 MHz, 41",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 1912 MHz, 53",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1C.0, 210 MHz, 38",
+          "NVIDIA RTX A2000 12GB, 00000000:09:0D.0, 210 MHz, 49"
+        ],
+        "cuda_visible_devices": "2",
+        "timestamp_utc": "2026-12-23T19:26:43Z"
+      },
+      "before": {
+        "csv_lines": [
+          "name, pci.bus_id, clocks.current.graphics [MHz], temperature.gpu",
+          "NVIDIA GeForce RTX 3090, 00000000:06:10.0, 210 MHz, 31",
+          "NVIDIA GeForce RTX 3090, 00000000:06:11.0, 210 MHz, 42",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 210 MHz, 41",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1C.0, 210 MHz, 38",
+          "NVIDIA RTX A2000 12GB, 00000000:09:0D.0, 210 MHz, 46"
+        ],
+        "cuda_visible_devices": "2",
+        "timestamp_utc": "2026-12-23T19:26:19Z"
+      },
+      "c0_mult": 2.5,
+      "cases": [
+        "op10_2mm",
+        "op11_2mm"
+      ],
+      "run_subdir": null
+    },
+    {
+      "after": {
+        "csv_lines": [
+          "name, pci.bus_id, clocks.current.graphics [MHz], temperature.gpu",
+          "NVIDIA GeForce RTX 3090, 00000000:06:10.0, 210 MHz, 30",
+          "NVIDIA GeForce RTX 3090, 00000000:06:11.0, 210 MHz, 40",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 1492 MHz, 55",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1C.0, 210 MHz, 38",
+          "NVIDIA RTX A2000 12GB, 00000000:09:0D.0, 1837 MHz, 63"
+        ],
+        "cuda_visible_devices": "4",
+        "timestamp_utc": "2026-12-23T19:27:26Z"
+      },
+      "before": {
+        "csv_lines": [
+          "name, pci.bus_id, clocks.current.graphics [MHz], temperature.gpu",
+          "NVIDIA GeForce RTX 3090, 00000000:06:10.0, 210 MHz, 30",
+          "NVIDIA GeForce RTX 3090, 00000000:06:11.0, 210 MHz, 41",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 1200 MHz, 48",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1C.0, 210 MHz, 38",
+          "NVIDIA RTX A2000 12GB, 00000000:09:0D.0, 210 MHz, 48"
+        ],
+        "cuda_visible_devices": "4",
+        "timestamp_utc": "2026-12-23T19:26:55Z"
+      },
+      "c0_mult": 3.5,
+      "cases": [
+        "op10_2mm",
+        "op11_2mm"
+      ],
+      "run_subdir": null
+    },
+    {
+      "after": {
+        "csv_lines": [
+          "name, pci.bus_id, clocks.current.graphics [MHz], temperature.gpu",
+          "NVIDIA GeForce RTX 3090, 00000000:06:10.0, 210 MHz, 30",
+          "NVIDIA GeForce RTX 3090, 00000000:06:11.0, 210 MHz, 39",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 1897 MHz, 63",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1C.0, 210 MHz, 38",
+          "NVIDIA RTX A2000 12GB, 00000000:09:0D.0, 1837 MHz, 59"
+        ],
+        "cuda_visible_devices": "2",
+        "timestamp_utc": "2026-12-23T19:28:17Z"
+      },
+      "before": {
+        "csv_lines": [
+          "name, pci.bus_id, clocks.current.graphics [MHz], temperature.gpu",
+          "NVIDIA GeForce RTX 3090, 00000000:06:10.0, 210 MHz, 30",
+          "NVIDIA GeForce RTX 3090, 00000000:06:11.0, 210 MHz, 40",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 210 MHz, 52",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1C.0, 210 MHz, 38",
+          "NVIDIA RTX A2000 12GB, 00000000:09:0D.0, 210 MHz, 55"
+        ],
+        "cuda_visible_devices": "2",
+        "timestamp_utc": "2026-12-23T19:27:40Z"
+      },
+      "c0_mult": 4.5,
+      "cases": [
+        "op10_2mm",
+        "op11_2mm"
+      ],
+      "run_subdir": null
+    },
+    {
+      "after": {
+        "csv_lines": [
+          "name, pci.bus_id, clocks.current.graphics [MHz], temperature.gpu",
+          "NVIDIA GeForce RTX 3090, 00000000:06:10.0, 210 MHz, 30",
+          "NVIDIA GeForce RTX 3090, 00000000:06:11.0, 210 MHz, 36",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 210 MHz, 49",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1C.0, 210 MHz, 38",
+          "NVIDIA RTX A2000 12GB, 00000000:09:0D.0, 1830 MHz, 65"
+        ],
+        "cuda_visible_devices": "4",
+        "timestamp_utc": "2026-12-23T19:30:30Z"
+      },
+      "before": {
+        "csv_lines": [
+          "name, pci.bus_id, clocks.current.graphics [MHz], temperature.gpu",
+          "NVIDIA GeForce RTX 3090, 00000000:06:10.0, 210 MHz, 30",
+          "NVIDIA GeForce RTX 3090, 00000000:06:11.0, 210 MHz, 38",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 210 MHz, 52",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1C.0, 210 MHz, 38",
+          "NVIDIA RTX A2000 12GB, 00000000:09:0D.0, 210 MHz, 52"
+        ],
+        "cuda_visible_devices": "4",
+        "timestamp_utc": "2026-12-23T19:29:08Z"
+      },
+      "c0_mult": 4.5,
+      "cases": [
+        "op11_2mm"
+      ],
+      "run_subdir": null
+    },
+    {
+      "after": {
+        "csv_lines": [
+          "name, pci.bus_id, clocks.current.graphics [MHz], temperature.gpu",
+          "NVIDIA GeForce RTX 3090, 00000000:06:10.0, 210 MHz, 30",
+          "NVIDIA GeForce RTX 3090, 00000000:06:11.0, 210 MHz, 34",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 210 MHz, 45",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1C.0, 210 MHz, 38",
+          "NVIDIA RTX A2000 12GB, 00000000:09:0D.0, 1830 MHz, 70"
+        ],
+        "cuda_visible_devices": "4",
+        "timestamp_utc": "2026-12-23T19:34:13Z"
+      },
+      "before": {
+        "csv_lines": [
+          "name, pci.bus_id, clocks.current.graphics [MHz], temperature.gpu",
+          "NVIDIA GeForce RTX 3090, 00000000:06:10.0, 210 MHz, 30",
+          "NVIDIA GeForce RTX 3090, 00000000:06:11.0, 210 MHz, 36",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 210 MHz, 49",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1C.0, 210 MHz, 38",
+          "NVIDIA RTX A2000 12GB, 00000000:09:0D.0, 1830 MHz, 64"
+        ],
+        "cuda_visible_devices": "4",
+        "timestamp_utc": "2026-12-23T19:30:30Z"
+      },
+      "cases": [
+        "op10_2mm",
+        "op11_2mm"
+      ],
+      "mode": "diag_pre_abort"
+    },
+    {
+      "after": {
+        "csv_lines": [
+          "name, pci.bus_id, clocks.current.graphics [MHz], temperature.gpu",
+          "NVIDIA GeForce RTX 3090, 00000000:06:10.0, 210 MHz, 29",
+          "NVIDIA GeForce RTX 3090, 00000000:06:11.0, 210 MHz, 34",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 345 MHz, 56",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1C.0, 210 MHz, 38",
+          "NVIDIA RTX A2000 12GB, 00000000:09:0D.0, 210 MHz, 54"
+        ],
+        "cuda_visible_devices": "2",
+        "timestamp_utc": "2026-12-23T19:35:50Z"
+      },
+      "before": {
+        "csv_lines": [
+          "name, pci.bus_id, clocks.current.graphics [MHz], temperature.gpu",
+          "NVIDIA GeForce RTX 3090, 00000000:06:10.0, 210 MHz, 30",
+          "NVIDIA GeForce RTX 3090, 00000000:06:11.0, 210 MHz, 34",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 210 MHz, 44",
+          "NVIDIA RTX A2000 12GB, 00000000:06:1C.0, 210 MHz, 38",
+          "NVIDIA RTX A2000 12GB, 00000000:09:0D.0, 210 MHz, 59"
+        ],
+        "cuda_visible_devices": "2",
+        "timestamp_utc": "2026-12-23T19:34:42Z"
+      },
+      "cases": [
+        "op11_2mm"
+      ],
+      "mode": "diag_pre_abort"
+    }
+  ],
+  "item": "M1-036",
+  "profile": "cuda-floor-030",
+  "raw_data_root": "/work/particlesimulation-data/validation/runs/M1-036/stage2a_churning_v2",
+  "raw_outputs_manifest": [
+    {
+      "bytes": 97669,
+      "relative_path": "validation/runs/M1-036/stage2a_churning_v2/op10_2mm/diag_pre_abort/record.json",
+      "sha256": "c2510241ff823fe7329d06e9d3598a60a0b5ed7ab1d16987e0e6d24b4ebff9a5"
+    },
+    {
+      "bytes": 47404,
+      "relative_path": "validation/runs/M1-036/stage2a_churning_v2/op10_2mm/diag_pre_abort/leg1.json",
+      "sha256": "7bc7507f16b66245bfd5f12a95fdc50bce9ec9eedc8d25f29ff842aecbbf1bdc"
+    },
+    {
+      "bytes": 74664,
+      "relative_path": "validation/runs/M1-036/stage2a_churning_v2/op10_2mm/diag_pre_abort/leg2.json",
+      "sha256": "ccb387a19caf2bbb728b64fc7b8e440f9efc93417e8a542e1fb68c76abed85c8"
+    },
+    {
+      "bytes": 2560336,
+      "relative_path": "validation/runs/M1-036/stage2a_churning_v2/op10_2mm/diag_pre_abort/state_000.bin",
+      "sha256": "313e5ddbf77e8e227d00240f05f9507acc44c8c1bc7689acf9e32e2c21fe6d0e"
+    },
+    {
+      "bytes": 2560336,
+      "relative_path": "validation/runs/M1-036/stage2a_churning_v2/op10_2mm/diag_pre_abort/state_001.bin",
+      "sha256": "3c7834b6bce3a8cef00a9c398b517c98bdda204246acdfc5ed1465efdef777d4"
+    },
+    {
+      "bytes": 2560336,
+      "relative_path": "validation/runs/M1-036/stage2a_churning_v2/op10_2mm/diag_pre_abort/state_002.bin",
+      "sha256": "e64bb2db33aa03783e46d3548101262f5ce6de396e53cefd3d4010a22fae0ff9"
+    },
+    {
+      "bytes": 105535,
+      "relative_path": "validation/runs/M1-036/stage2a_churning_v2/op11_2mm/diag_pre_abort/record.json",
+      "sha256": "70524bc90372fb8f3bac7761690e1e3fd4dc16299baa8f37c8dc754bb23f80ec"
+    },
+    {
+      "bytes": 50044,
+      "relative_path": "validation/runs/M1-036/stage2a_churning_v2/op11_2mm/diag_pre_abort/leg1.json",
+      "sha256": "03e73f381ac2e1418d8f06ffb983f37c85722dc3bce58f06c74fa3e01e648904"
+    },
+    {
+      "bytes": 79918,
+      "relative_path": "validation/runs/M1-036/stage2a_churning_v2/op11_2mm/diag_pre_abort/leg2.json",
+      "sha256": "6cbe218dce810082e1cd3fcf589b1c8744d3cf8a03156c497cbdf1bcf1cd64ea"
+    },
+    {
+      "bytes": 2560336,
+      "relative_path": "validation/runs/M1-036/stage2a_churning_v2/op11_2mm/diag_pre_abort/state_000.bin",
+      "sha256": "abba4ac3e8233481957f4f06c3a49361d2f65d16eb17cf117fda87054225204c"
+    },
+    {
+      "bytes": 2560336,
+      "relative_path": "validation/runs/M1-036/stage2a_churning_v2/op11_2mm/diag_pre_abort/state_001.bin",
+      "sha256": "927f974bcbab4291e36a7ae3a96e743538044ebeb0a7d87f79456e84eb43e934"
+    },
+    {
+      "bytes": 2560336,
+      "relative_path": "validation/runs/M1-036/stage2a_churning_v2/op11_2mm/diag_pre_abort/state_002.bin",
+      "sha256": "ecd1e99d59252bd7d5ce6a92cb6cc79172063efc1febdc02762525fda0b18a0c"
+    }
+  ],
+  "runs": {
+    "op10_2mm": {
+      "analysis": null,
+      "c0_config": {
+        "c0_mult": 4.5,
+        "guard_speed_m_s": 53.14600000000001,
+        "sound_speed_m_s": 531.46,
+        "u_scale_m_s": 11.810032183007431,
+        "v_tip1_m_s": 11.810032183007431
+      },
+      "dp_mm": 2.0,
+      "extra_flags": [],
+      "guard_speed_m_s": null,
+      "health_pass": false,
+      "legs": [
+        {
+          "end_time_s": 0.1,
+          "exit_code": 1,
+          "leg": "leg1",
+          "speed_guard_abort": {
+            "abort_step": 11500,
+            "abort_time_s": 0.024196000000000002,
+            "dt_s": 2.104e-06,
+            "first_exceed_particle": 45611,
+            "first_exceed_step": 11485,
+            "first_exceed_time_s": 0.024164440000000002,
+            "max_u_m_s": 56.22062057647553,
+            "speed_guard_fraction": 0.1,
+            "speed_limit_m_s": 53.14600000000001
+          },
+          "stderr_tail": "scene: 2 bodies, 91440 fluid + 0 wall particles, dt = 2.104e-6 s, 47529 steps to t = 0.1 s\nerror: max |u| = 56.22062057647553 m/s exceeds 0.1 c0 = 53.14600000000001 m/s at step 11500; first exceeding particle 45611 at step 11485: sound speed assumption broken\n",
+          "stdout_tail": "",
+          "wall_s": 35.789
+        }
+      ],
+      "max_speed_m_s": null,
+      "op": "OP-10",
+      "peak_u_over_v_tip1": null,
+      "pre_abort_diagnostic": {
+        "acceptance": {
+          "criteria": "each body's walls at its prescribed pose (max error <= 1e-12 m), housing walls unmoved, no fluid deeper than one spacing inside a body at the end pose, finite state, fluid count conserved",
+          "finite": true,
+          "fluid_deeper_than_spacing_inside_bodies": 0,
+          "pass": true,
+          "pose_ok": true
+        },
+        "c0_config": {
+          "c0_mult": 4.5,
+          "guard_speed_m_s": 53.14600000000001,
+          "sound_speed_m_s": 531.46,
+          "u_scale_m_s": 11.810032183007431,
+          "v_tip1_m_s": 11.810032183007431
+        },
+        "capture_times_s": [
+          0.008454,
+          0.016908,
+          0.024154
+        ],
+        "code_revision": "8fe678d1377f946fc6e4ee700c1edee866a55fb9",
+        "device": {
+          "backend": "cuda",
+          "cuda_device_order": "PCI_BUS_ID",
+          "cuda_visible_devices": "4",
+          "name": "NVIDIA RTX A2000 12GB",
+          "ordinal": 0,
+          "pci_bus_id": "00000000:09:0d.0"
+        },
+        "elapsed_s": 29.550317919,
+        "fluid_particles": 91440,
+        "gpu_h_per_s": 0.33982870047706776,
+        "guard": {
+          "ever_put_back": 74,
+          "ever_put_back_share": 0.0008092738407699038,
+          "impulse_ratio_upper": 0.00843858868707998,
+          "total_impulse_ns": 0.0008435169221781673,
+          "total_uses": 11799
+        },
+        "guard_by_group": {
+          "housing": {
+            "energy_j": 0.0,
+            "moved_m": 0.0,
+            "uses": 0
+          },
+          "pinion": {
+            "energy_j": -0.0010442565591450865,
+            "moved_m": 0.0004903105784563623,
+            "uses": 4257
+          },
+          "wheel": {
+            "energy_j": -0.0004955397933106008,
+            "moved_m": 0.00043922971525052815,
+            "uses": 7542
+          }
+        },
+        "guard_speed_m_s": 53.14600000000001,
+        "housing_inside_end": 0,
+        "legs": [
+          {
+            "end_time_s": 0.008454,
+            "exit_code": 0,
+            "leg": "leg1",
+            "saved_state": "leg1.state_0000004018.bin",
+            "speed_guard_abort": null,
+            "stderr_tail": "uid + 0 wall particles, dt = 2.104e-6 s, 4019 steps to t = 0.008454 s\nwrote run record /work/particlesimulation-data/validation/runs/M1-036/stage2a_churning_v2/op10_2mm/diag_pre_abort/leg1.json\nscene acceptance: {\"criteria\":\"each body's walls at its prescribed pose (max error <= 1e-12 m), housing walls unmoved, no fluid deeper than one spacing inside a body at the end pose, finite state, fluid count conserved\",\"finite\":true,\"fluid_deeper_than_spacing_inside_bodies\":0,\"pass\":true,\"pose_ok\":true}\n",
+            "stdout_tail": "",
+            "wall_s": 56.051
+          },
+          {
+            "end_time_s": 0.016908,
+            "exit_code": 0,
+            "leg": "leg2",
+            "saved_state": "leg2.state_0000008037.bin",
+            "speed_guard_abort": null,
+            "stderr_tail": "stage2a_churning_v2/op10_2mm/diag_pre_abort/leg1.state_0000004018.bin\nwrote run record /work/particlesimulation-data/validation/runs/M1-036/stage2a_churning_v2/op10_2mm/diag_pre_abort/leg2.json\nscene acceptance: {\"criteria\":\"each body's walls at its prescribed pose (max error <= 1e-12 m), housing walls unmoved, no fluid deeper than one spacing inside a body at the end pose, finite state, fluid count conserved\",\"finite\":true,\"fluid_deeper_than_spacing_inside_bodies\":0,\"pass\":true,\"pose_ok\":true}\n",
+            "stdout_tail": "",
+            "wall_s": 50.26
+          },
+          {
+            "end_time_s": 0.024154,
+            "exit_code": 0,
+            "leg": "record",
+            "saved_state": "record.state_0000011482.bin",
+            "speed_guard_abort": null,
+            "stderr_tail": "age2a_churning_v2/op10_2mm/diag_pre_abort/leg2.state_0000008037.bin\nwrote run record /work/particlesimulation-data/validation/runs/M1-036/stage2a_churning_v2/op10_2mm/diag_pre_abort/record.json\nscene acceptance: {\"criteria\":\"each body's walls at its prescribed pose (max error <= 1e-12 m), housing walls unmoved, no fluid deeper than one spacing inside a body at the end pose, finite state, fluid count conserved\",\"finite\":true,\"fluid_deeper_than_spacing_inside_bodies\":0,\"pass\":true,\"pose_ok\":true}\n",
+            "stdout_tail": "",
+            "wall_s": 31.519
+          }
+        ],
+        "max_speed_m_s_up_to_t3": 51.44407085752419,
+        "particle_state_at_t3": {
+          "first_exceed_particle_pre_abort": {
+            "dist_to_mesh_mid_mm": 13.33,
+            "dist_to_pinion_axis_mm": 33.085,
+            "dist_to_wheel_axis_mm": 58.71,
+            "in_gear_mesh_zone": true,
+            "particle_index": 45611,
+            "pos_mm": [
+              117.146,
+              81.969,
+              15.929
+            ],
+            "pressure_pa": -5484.4,
+            "speed_m_s": 6.9164,
+            "vel_m_s": [
+              1.521,
+              6.341,
+              -2.305
+            ]
+          },
+          "n_particles": 91440,
+          "speed_percentiles_m_s": {
+            "max": 25.1801,
+            "p50": 0.0178,
+            "p95": 0.4694,
+            "p99": 3.155
+          },
+          "time_s": 0.024152482707141078,
+          "top5_fastest": [
+            {
+              "dist_to_mesh_mid_mm": 18.491,
+              "dist_to_pinion_axis_mm": 27.565,
+              "dist_to_wheel_axis_mm": 64.11,
+              "in_gear_mesh_zone": false,
+              "particle_index": 45443,
+              "pos_mm": [
+                111.692,
+                82.902,
+                3.252
+              ],
+              "pressure_pa": 1618901.0,
+              "speed_m_s": 25.1801,
+              "vel_m_s": [
+                -5.946,
+                5.15,
+                -23.92
+              ]
+            },
+            {
+              "dist_to_mesh_mid_mm": 78.11,
+              "dist_to_pinion_axis_mm": 89.866,
+              "dist_to_wheel_axis_mm": 91.173,
+              "in_gear_mesh_zone": false,
+              "particle_index": 48513,
+              "pos_mm": [
+                128.707,
+                163.599,
+                3.233
+              ],
+              "pressure_pa": -6030892.0,
+              "speed_m_s": 24.8499,
+              "vel_m_s": [
+                8.401,
+                21.394,
+                9.446
+              ]
+            },
+            {
+              "dist_to_mesh_mid_mm": 24.658,
+              "dist_to_pinion_axis_mm": 67.213,
+              "dist_to_wheel_axis_mm": 29.742,
+              "in_gear_mesh_zone": false,
+              "particle_index": 48265,
+              "pos_mm": [
+                149.853,
+                70.875,
+                43.232
+              ],
+              "pressure_pa": -5133517.5,
+              "speed_m_s": 14.9785,
+              "vel_m_s": [
+                9.845,
+                -3.65,
+                -10.682
+              ]
+            },
+            {
+              "dist_to_mesh_mid_mm": 14.4,
+              "dist_to_pinion_axis_mm": 31.467,
+              "dist_to_wheel_axis_mm": 60.089,
+              "in_gear_mesh_zone": true,
+              "particle_index": 48667,
+              "pos_mm": [
+                115.68,
+                83.983,
+                41.198
+              ],
+              "pressure_pa": -27640.0,
+              "speed_m_s": 12.1336,
+              "vel_m_s": [
+                -3.243,
+                9.473,
+                6.854
+              ]
+            },
+            {
+              "dist_to_mesh_mid_mm": 10.594,
+              "dist_to_pinion_axis_mm": 42.001,
+              "dist_to_wheel_axis_mm": 51.445,
+              "in_gear_mesh_zone": true,
+              "particle_index": 44867,
+              "pos_mm": [
+                125.178,
+                76.067,
+                24.197
+              ],
+              "pressure_pa": 514930.3,
+              "speed_m_s": 12.0719,
+              "vel_m_s": [
+                -2.766,
+                7.448,
+                -9.089
+              ]
+            }
+          ]
+        },
+        "peak_vram_mib": 164.0
+      },
+      "slices_basis": "pre_abort_3leg",
+      "speed_guard_abort": {
+        "abort_step": 11500,
+        "abort_time_s": 0.024196000000000002,
+        "dt_s": 2.104e-06,
+        "first_exceed_particle": 45611,
+        "first_exceed_step": 11485,
+        "first_exceed_time_s": 0.024164440000000002,
+        "max_u_m_s": 56.22062057647553,
+        "speed_guard_fraction": 0.1,
+        "speed_limit_m_s": 53.14600000000001
+      },
+      "speed_guard_headroom_frac": null,
+      "status": "aborted_speed_guard",
+      "tracked_slices_png": "validation/runs/M1-036/stage2a_churning_v2/op10_2mm_slices.png"
+    },
+    "op11_2mm": {
+      "analysis": null,
+      "c0_config": {
+        "c0_mult": 4.5,
+        "guard_speed_m_s": 79.718,
+        "sound_speed_m_s": 797.18,
+        "u_scale_m_s": 17.715048274511144,
+        "v_tip1_m_s": 17.715048274511144
+      },
+      "dp_mm": 2.0,
+      "extra_flags": [],
+      "guard_speed_m_s": null,
+      "health_pass": false,
+      "legs": [
+        {
+          "end_time_s": 0.1,
+          "exit_code": 1,
+          "leg": "leg1",
+          "speed_guard_abort": {
+            "abort_step": 13050,
+            "abort_time_s": 0.01830915,
+            "dt_s": 1.403e-06,
+            "first_exceed_particle": 45187,
+            "first_exceed_step": 13008,
+            "first_exceed_time_s": 0.018250224,
+            "max_u_m_s": 155.86009716827238,
+            "speed_guard_fraction": 0.1,
+            "speed_limit_m_s": 79.718
+          },
+          "stderr_tail": "scene: 2 bodies, 91440 fluid + 0 wall particles, dt = 1.403e-6 s, 71293 steps to t = 0.1 s\nerror: max |u| = 155.86009716827238 m/s exceeds 0.1 c0 = 79.718 m/s at step 13050; first exceeding particle 45187 at step 13008: sound speed assumption broken\n",
+          "stdout_tail": "",
+          "wall_s": 80.684
+        }
+      ],
+      "max_speed_m_s": null,
+      "op": "OP-11",
+      "peak_u_over_v_tip1": null,
+      "pre_abort_diagnostic": {
+        "acceptance": {
+          "criteria": "each body's walls at its prescribed pose (max error <= 1e-12 m), housing walls unmoved, no fluid deeper than one spacing inside a body at the end pose, finite state, fluid count conserved",
+          "finite": true,
+          "fluid_deeper_than_spacing_inside_bodies": 0,
+          "pass": true,
+          "pose_ok": true
+        },
+        "c0_config": {
+          "c0_mult": 4.5,
+          "guard_speed_m_s": 79.718,
+          "sound_speed_m_s": 797.18,
+          "u_scale_m_s": 17.715048274511144,
+          "v_tip1_m_s": 17.715048274511144
+        },
+        "capture_times_s": [
+          0.00624,
+          0.01248,
+          0.017829
+        ],
+        "code_revision": "8fe678d1377f946fc6e4ee700c1edee866a55fb9",
+        "device": {
+          "backend": "cuda",
+          "cuda_device_order": "PCI_BUS_ID",
+          "cuda_visible_devices": "2",
+          "name": "NVIDIA RTX A2000 12GB",
+          "ordinal": 0,
+          "pci_bus_id": "00000000:06:1b.0"
+        },
+        "elapsed_s": 31.509580885,
+        "fluid_particles": 91440,
+        "gpu_h_per_s": 0.4909124627981969,
+        "guard": {
+          "ever_put_back": 69,
+          "ever_put_back_share": 0.0007545931758530184,
+          "impulse_ratio_upper": 0.004674946223913881,
+          "total_impulse_ns": 0.0007785297177493886,
+          "total_uses": 12660
+        },
+        "guard_by_group": {
+          "housing": {
+            "energy_j": 0.0,
+            "moved_m": 0.0,
+            "uses": 0
+          },
+          "pinion": {
+            "energy_j": 0.0006282135099441906,
+            "moved_m": 0.00023650496129868606,
+            "uses": 5160
+          },
+          "wheel": {
+            "energy_j": 3.243498189026132e-05,
+            "moved_m": 0.0003094617552460337,
+            "uses": 7500
+          }
+        },
+        "guard_speed_m_s": 79.718,
+        "housing_inside_end": 0,
+        "legs": [
+          {
+            "end_time_s": 0.00624,
+            "exit_code": 0,
+            "leg": "leg1",
+            "saved_state": "leg1.state_0000004448.bin",
+            "speed_guard_abort": null,
+            "stderr_tail": "luid + 0 wall particles, dt = 1.403e-6 s, 4449 steps to t = 0.00624 s\nwrote run record /work/particlesimulation-data/validation/runs/M1-036/stage2a_churning_v2/op11_2mm/diag_pre_abort/leg1.json\nscene acceptance: {\"criteria\":\"each body's walls at its prescribed pose (max error <= 1e-12 m), housing walls unmoved, no fluid deeper than one spacing inside a body at the end pose, finite state, fluid count conserved\",\"finite\":true,\"fluid_deeper_than_spacing_inside_bodies\":0,\"pass\":true,\"pose_ok\":true}\n",
+            "stdout_tail": "",
+            "wall_s": 22.704
+          },
+          {
+            "end_time_s": 0.01248,
+            "exit_code": 0,
+            "leg": "leg2",
+            "saved_state": "leg2.state_0000008897.bin",
+            "speed_guard_abort": null,
+            "stderr_tail": "stage2a_churning_v2/op11_2mm/diag_pre_abort/leg1.state_0000004448.bin\nwrote run record /work/particlesimulation-data/validation/runs/M1-036/stage2a_churning_v2/op11_2mm/diag_pre_abort/leg2.json\nscene acceptance: {\"criteria\":\"each body's walls at its prescribed pose (max error <= 1e-12 m), housing walls unmoved, no fluid deeper than one spacing inside a body at the end pose, finite state, fluid count conserved\",\"finite\":true,\"fluid_deeper_than_spacing_inside_bodies\":0,\"pass\":true,\"pose_ok\":true}\n",
+            "stdout_tail": "",
+            "wall_s": 22.47
+          },
+          {
+            "end_time_s": 0.017829,
+            "exit_code": 0,
+            "leg": "record",
+            "saved_state": "record.state_0000012711.bin",
+            "speed_guard_abort": null,
+            "stderr_tail": "age2a_churning_v2/op11_2mm/diag_pre_abort/leg2.state_0000008897.bin\nwrote run record /work/particlesimulation-data/validation/runs/M1-036/stage2a_churning_v2/op11_2mm/diag_pre_abort/record.json\nscene acceptance: {\"criteria\":\"each body's walls at its prescribed pose (max error <= 1e-12 m), housing walls unmoved, no fluid deeper than one spacing inside a body at the end pose, finite state, fluid count conserved\",\"finite\":true,\"fluid_deeper_than_spacing_inside_bodies\":0,\"pass\":true,\"pose_ok\":true}\n",
+            "stdout_tail": "",
+            "wall_s": 18.645
+          }
+        ],
+        "max_speed_m_s_up_to_t3": 39.481600720962824,
+        "particle_state_at_t3": {
+          "first_exceed_particle_pre_abort": {
+            "dist_to_mesh_mid_mm": 7.743,
+            "dist_to_pinion_axis_mm": 41.937,
+            "dist_to_wheel_axis_mm": 50.471,
+            "in_gear_mesh_zone": true,
+            "particle_index": 45187,
+            "pos_mm": [
+              125.69,
+              79.067,
+              35.32
+            ],
+            "pressure_pa": -11992369.0,
+            "speed_m_s": 31.2297,
+            "vel_m_s": [
+              6.95,
+              1.894,
+              30.387
+            ]
+          },
+          "n_particles": 91440,
+          "speed_percentiles_m_s": {
+            "max": 31.2297,
+            "p50": 0.0204,
+            "p95": 0.4836,
+            "p99": 3.5891
+          },
+          "time_s": 0.01782797033041133,
+          "top5_fastest": [
+            {
+              "dist_to_mesh_mid_mm": 7.743,
+              "dist_to_pinion_axis_mm": 41.937,
+              "dist_to_wheel_axis_mm": 50.471,
+              "in_gear_mesh_zone": true,
+              "particle_index": 45187,
+              "pos_mm": [
+                125.69,
+                79.067,
+                35.32
+              ],
+              "pressure_pa": -11992369.0,
+              "speed_m_s": 31.2297,
+              "vel_m_s": [
+                6.95,
+                1.894,
+                30.387
+              ]
+            },
+            {
+              "dist_to_mesh_mid_mm": 23.286,
+              "dist_to_pinion_axis_mm": 25.071,
+              "dist_to_wheel_axis_mm": 68.133,
+              "in_gear_mesh_zone": false,
+              "particle_index": 48594,
+              "pos_mm": [
+                108.068,
+                77.674,
+                49.544
+              ],
+              "pressure_pa": -12622285.0,
+              "speed_m_s": 17.8058,
+              "vel_m_s": [
+                -6.967,
+                -2.251,
+                -16.231
+              ]
+            },
+            {
+              "dist_to_mesh_mid_mm": 5.892,
+              "dist_to_pinion_axis_mm": 42.239,
+              "dist_to_wheel_axis_mm": 49.714,
+              "in_gear_mesh_zone": true,
+              "particle_index": 48167,
+              "pos_mm": [
+                126.244,
+                80.96,
+                38.086
+              ],
+              "pressure_pa": -155854.5,
+              "speed_m_s": 16.4591,
+              "vel_m_s": [
+                2.398,
+                9.846,
+                12.97
+              ]
+            },
+            {
+              "dist_to_mesh_mid_mm": 22.536,
+              "dist_to_pinion_axis_mm": 35.356,
+              "dist_to_wheel_axis_mm": 62.863,
+              "in_gear_mesh_zone": true,
+              "particle_index": 45630,
+              "pos_mm": [
+                115.236,
+                102.526,
+                5.687
+              ],
+              "pressure_pa": -7360563.5,
+              "speed_m_s": 16.1549,
+              "vel_m_s": [
+                -2.791,
+                9.872,
+                -12.479
+              ]
+            },
+            {
+              "dist_to_mesh_mid_mm": 29.94,
+              "dist_to_pinion_axis_mm": 21.705,
+              "dist_to_wheel_axis_mm": 74.214,
+              "in_gear_mesh_zone": false,
+              "particle_index": 45614,
+              "pos_mm": [
+                102.477,
+                73.715,
+                2.324
+              ],
+              "pressure_pa": 2697936.0,
+              "speed_m_s": 15.7403,
+              "vel_m_s": [
+                -12.619,
+                -6.266,
+                7.018
+              ]
+            }
+          ]
+        },
+        "peak_vram_mib": 164.0
+      },
+      "slices_basis": "pre_abort_3leg",
+      "speed_guard_abort": {
+        "abort_step": 13050,
+        "abort_time_s": 0.01830915,
+        "dt_s": 1.403e-06,
+        "first_exceed_particle": 45187,
+        "first_exceed_step": 13008,
+        "first_exceed_time_s": 0.018250224,
+        "max_u_m_s": 155.86009716827238,
+        "speed_guard_fraction": 0.1,
+        "speed_limit_m_s": 79.718
+      },
+      "speed_guard_headroom_frac": null,
+      "status": "aborted_speed_guard",
+      "tracked_slices_png": "validation/runs/M1-036/stage2a_churning_v2/op11_2mm_slices.png"
+    }
+  },
+  "sensitivities_15mm": {},
+  "stage": "stage2a_churning_v2",
+  "verdict": "fail_health"
+}
