@@ -38,7 +38,7 @@ CASES: dict[str, dict[str, Any]] = {
         "op": "OP-03",
         "dp_mm": 2.0,
         "end_time_s": 1.0,
-        "c0_mult": 1.5,
+        "c0_mult": 2.0,
         "legs": (0.20, 0.50, 1.00),
         "save_every": 0.10,
         "copy_slices_as": "op03_2mm_slices.png",

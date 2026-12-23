@@ -1,0 +1,1369 @@
+{
+  "authorship": "LLM-built (R26/A122), not expert-reviewed",
+  "item": "M1-121",
+  "git_head": "62b5d1d714c3b2793a29406fb11a8f57ff9dc0c4",
+  "raw_dir": "/work/particlesimulation-data/validation/runs/M1-121",
+  "cases": {
+    "op03_2mm": {
+      "name": "op03_2mm",
+      "op": "OP-03",
+      "dp_mm": 2.0,
+      "end_time_s": 1.0,
+      "c0_mult": 2.0,
+      "c0_m_s": 46.66,
+      "v_tip1_m_s": 2.332633,
+      "aborted": false,
+      "aborted_error": null,
+      "total_wall_s": 146.197,
+      "gpu_h_per_sim_s": 0.04061,
+      "peak_speed_m_s": 4.195517,
+      "peak_speed_over_v_tip1": 1.798619,
+      "peak_mach": 0.089917,
+      "peak_vram_mib": 164.0,
+      "gpu_before": {
+        "timestamp_utc": "2026-12-23T22:35:29.075386+00:00",
+        "cuda_visible_devices": "2",
+        "csv_rows": [
+          "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 210 MHz, 44"
+        ]
+      },
+      "gpu_after": {
+        "timestamp_utc": "2026-12-23T22:37:55.838604+00:00",
+        "cuda_visible_devices": "2",
+        "csv_rows": [
+          "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 1882 MHz, 71"
+        ]
+      },
+      "legs": [
+        {
+          "stem": "leg1",
+          "end_t": 0.2,
+          "wall_s": 30.167,
+          "returncode": 0,
+          "steps_done": 8346,
+          "max_speed_m_s": 4.076731785988912,
+          "peak_vram_mib": 164.0,
+          "state_file": "leg1.state_0000008345.bin",
+          "watch_file": "state_000.bin"
+        },
+        {
+          "stem": "leg2",
+          "end_t": 0.5,
+          "wall_s": 44.127,
+          "returncode": 0,
+          "steps_done": 20865,
+          "max_speed_m_s": 4.195517022665846,
+          "peak_vram_mib": 164.0,
+          "state_file": "leg2.state_0000020864.bin",
+          "watch_file": "state_001.bin"
+        },
+        {
+          "stem": "record",
+          "end_t": 1.0,
+          "wall_s": 71.903,
+          "returncode": 0,
+          "steps_done": 41730,
+          "max_speed_m_s": 4.195517022665846,
+          "peak_vram_mib": 164.0,
+          "state_file": "record.state_0000041729.bin",
+          "watch_file": "state_002.bin"
+        }
+      ],
+      "analysis": {
+        "authorship": "LLM-built (R26/A116), not expert-reviewed",
+        "fig7": {
+          "band_status": "qualitative_only",
+          "cfd_pinion_share": null,
+          "cfd_total_w": null,
+          "measured_sd_w": null,
+          "measured_w": null,
+          "quantity": "oil_distribution",
+          "z_score": null
+        },
+        "health": {
+          "checks": {
+            "acceptance_pass": true,
+            "deep_inside_zero": true,
+            "finite": true,
+            "guard_healthy": true,
+            "housing_inside_zero": true,
+            "ledger_or_mass_ok": true,
+            "runaways_le_1pct": true,
+            "steady_samples_ge_10": true,
+            "vram_le_12gb": true
+          },
+          "fluid_particles": 91440,
+          "guard": {
+            "ever_put_back": 6381,
+            "ever_put_back_share": 0.06978346456692913,
+            "impulse_ratio_upper": 0.0439985185698661,
+            "total_impulse_ns": 0.0342592102081115,
+            "total_uses": 3060927
+          },
+          "health_pass": true,
+          "housing_inside_end": 0,
+          "p_total_w": 1.9986917859799243,
+          "peak_vram_mib": 164.0,
+          "runaway_count": 0,
+          "runaway_share": 0.0
+        },
+        "omega_rad_s": {
+          "pinion": 56.54866776461627,
+          "wheel": -37.69911184307752
+        },
+        "op_id": "OP-03",
+        "performance": {
+          "elapsed_s": 124.75970989500001,
+          "end_time_s": 1.0,
+          "gpu_h_per_s": 0.034655474970833336,
+          "peak_vram_mib": 164.0
+        },
+        "power_w": {
+          "pinion": 0.7827674863425603,
+          "pinion_share": 0.39163991758678435,
+          "pinion_share_ok": false,
+          "total": 1.9986917859799243,
+          "wheel": 1.215924299637364
+        },
+        "slices_png": "slices.png",
+        "steady_window_s": [
+          0.4,
+          1.0
+        ],
+        "torque_nm": {
+          "pinion": {
+            "max": -0.007789899256509761,
+            "mean": -0.013842368304781796,
+            "min": -0.018365573567646037,
+            "samples": 126,
+            "sd": 0.0017285034546590651
+          },
+          "wheel": {
+            "max": 0.03772821441892516,
+            "mean": 0.03225339378547289,
+            "min": 0.02706186493700242,
+            "samples": 126,
+            "sd": 0.002291224037311182
+          }
+        },
+        "verdict": "pass_health_no_primary"
+      },
+      "slices_repo": "validation/runs/M1-121/op03_2mm_slices.png"
+    },
+    "op10_2mm": {
+      "name": "op10_2mm",
+      "op": "OP-10",
+      "dp_mm": 2.0,
+      "end_time_s": 0.5,
+      "c0_mult": 2.0,
+      "c0_m_s": 236.21,
+      "v_tip1_m_s": 11.810032,
+      "aborted": false,
+      "aborted_error": null,
+      "total_wall_s": 341.343,
+      "gpu_h_per_sim_s": 0.189635,
+      "peak_speed_m_s": 23.353916,
+      "peak_speed_over_v_tip1": 1.977464,
+      "peak_mach": 0.098869,
+      "peak_vram_mib": 164.0,
+      "gpu_before": {
+        "timestamp_utc": "2026-12-23T22:15:42.612423+00:00",
+        "cuda_visible_devices": "2",
+        "csv_rows": [
+          "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 1897 MHz, 68"
+        ]
+      },
+      "gpu_after": {
+        "timestamp_utc": "2026-12-23T22:21:24.643110+00:00",
+        "cuda_visible_devices": "2",
+        "csv_rows": [
+          "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 1882 MHz, 72"
+        ]
+      },
+      "legs": [
+        {
+          "stem": "leg1",
+          "end_t": 0.1,
+          "wall_s": 66.577,
+          "returncode": 0,
+          "steps_done": 21125,
+          "max_speed_m_s": 21.095046112777982,
+          "peak_vram_mib": 164.0,
+          "state_file": "leg1.state_0000021124.bin",
+          "watch_file": "state_000.bin"
+        },
+        {
+          "stem": "leg2",
+          "end_t": 0.3,
+          "wall_s": 132.678,
+          "returncode": 0,
+          "steps_done": 63375,
+          "max_speed_m_s": 22.993804231396027,
+          "peak_vram_mib": 164.0,
+          "state_file": "leg2.state_0000063374.bin",
+          "watch_file": "state_001.bin"
+        },
+        {
+          "stem": "record",
+          "end_t": 0.5,
+          "wall_s": 142.088,
+          "returncode": 0,
+          "steps_done": 105625,
+          "max_speed_m_s": 23.353915610437713,
+          "peak_vram_mib": 164.0,
+          "state_file": "record.state_0000105624.bin",
+          "watch_file": "state_002.bin"
+        }
+      ],
+      "analysis": {
+        "authorship": "LLM-built (R26/A116), not expert-reviewed",
+        "fig7": {
+          "band_status": "within_2sd",
+          "cfd_pinion_share": 0.23297491039426524,
+          "cfd_total_w": 27.9,
+          "measured_sd_w": 14.0,
+          "measured_w": 23.9,
+          "quantity": "churning_power_loss",
+          "z_score": 1.2308481071498794
+        },
+        "health": {
+          "checks": {
+            "acceptance_pass": true,
+            "deep_inside_zero": true,
+            "finite": true,
+            "guard_healthy": false,
+            "housing_inside_zero": true,
+            "ledger_or_mass_ok": true,
+            "runaways_le_1pct": true,
+            "steady_samples_ge_10": true,
+            "vram_le_12gb": true
+          },
+          "fluid_particles": 91440,
+          "guard": {
+            "ever_put_back": 4947,
+            "ever_put_back_share": 0.054101049868766404,
+            "impulse_ratio_upper": 0.14250023172033552,
+            "total_impulse_ns": 0.22338152115284635,
+            "total_uses": 4207306
+          },
+          "health_pass": false,
+          "housing_inside_end": 0,
+          "p_total_w": 41.13187350009831,
+          "peak_vram_mib": 164.0,
+          "runaway_count": 0,
+          "runaway_share": 0.0
+        },
+        "omega_rad_s": {
+          "pinion": 286.3038104971498,
+          "wheel": -190.86920699809983
+        },
+        "op_id": "OP-10",
+        "performance": {
+          "elapsed_s": 311.91193315099997,
+          "end_time_s": 0.5,
+          "gpu_h_per_s": 0.17328440730611108,
+          "peak_vram_mib": 164.0
+        },
+        "power_w": {
+          "pinion": 17.118323634911498,
+          "pinion_share": 0.41618147140490896,
+          "pinion_share_ok": false,
+          "total": 41.13187350009831,
+          "wheel": 24.01354986518681
+        },
+        "slices_png": "slices.png",
+        "steady_window_s": [
+          0.2,
+          0.5
+        ],
+        "torque_nm": {
+          "pinion": {
+            "max": -0.0056623059353400895,
+            "mean": -0.059790764241616376,
+            "min": -0.13790718329213503,
+            "samples": 318,
+            "sd": 0.022618830866783998
+          },
+          "wheel": {
+            "max": 0.32653814035169093,
+            "mean": 0.12581154520868248,
+            "min": -0.0469210702341053,
+            "samples": 318,
+            "sd": 0.04076041395659443
+          }
+        },
+        "verdict": "fail_health"
+      },
+      "slices_repo": "validation/runs/M1-121/op10_2mm_slices.png"
+    },
+    "op11_2mm": {
+      "name": "op11_2mm",
+      "op": "OP-11",
+      "dp_mm": 2.0,
+      "end_time_s": 0.5,
+      "c0_mult": 2.0,
+      "c0_m_s": 354.31,
+      "v_tip1_m_s": 17.715048,
+      "aborted": false,
+      "aborted_error": null,
+      "total_wall_s": 509.937,
+      "gpu_h_per_sim_s": 0.283299,
+      "peak_speed_m_s": 33.091654,
+      "peak_speed_over_v_tip1": 1.867997,
+      "peak_mach": 0.093397,
+      "peak_vram_mib": 164.0,
+      "gpu_before": {
+        "timestamp_utc": "2026-12-23T22:15:54.445643+00:00",
+        "cuda_visible_devices": "4",
+        "csv_rows": [
+          "4, NVIDIA RTX A2000 12GB, 00000000:09:0D.0, 210 MHz, 49"
+        ]
+      },
+      "gpu_after": {
+        "timestamp_utc": "2026-12-23T22:24:24.996306+00:00",
+        "cuda_visible_devices": "4",
+        "csv_rows": [
+          "4, NVIDIA RTX A2000 12GB, 00000000:09:0D.0, 1807 MHz, 78"
+        ]
+      },
+      "legs": [
+        {
+          "stem": "leg1",
+          "end_t": 0.1,
+          "wall_s": 97.784,
+          "returncode": 0,
+          "steps_done": 31687,
+          "max_speed_m_s": 32.52453739947241,
+          "peak_vram_mib": 164.0,
+          "state_file": "leg1.state_0000031686.bin",
+          "watch_file": "state_000.bin"
+        },
+        {
+          "stem": "leg2",
+          "end_t": 0.3,
+          "wall_s": 197.897,
+          "returncode": 0,
+          "steps_done": 95061,
+          "max_speed_m_s": 32.539759450702086,
+          "peak_vram_mib": 164.0,
+          "state_file": "leg2.state_0000095060.bin",
+          "watch_file": "state_001.bin"
+        },
+        {
+          "stem": "record",
+          "end_t": 0.5,
+          "wall_s": 214.257,
+          "returncode": 0,
+          "steps_done": 158435,
+          "max_speed_m_s": 33.09165364708008,
+          "peak_vram_mib": 164.0,
+          "state_file": "record.state_0000158434.bin",
+          "watch_file": "state_002.bin"
+        }
+      ],
+      "analysis": {
+        "authorship": "LLM-built (R26/A116), not expert-reviewed",
+        "fig7": {
+          "band_status": "within_2sd",
+          "cfd_pinion_share": 0.13307240704500978,
+          "cfd_total_w": 102.2,
+          "measured_sd_w": 21.5,
+          "measured_w": 98.9,
+          "quantity": "churning_power_loss",
+          "z_score": -1.803114621905021
+        },
+        "health": {
+          "checks": {
+            "acceptance_pass": true,
+            "deep_inside_zero": true,
+            "finite": true,
+            "guard_healthy": false,
+            "housing_inside_zero": true,
+            "ledger_or_mass_ok": true,
+            "runaways_le_1pct": true,
+            "steady_samples_ge_10": true,
+            "vram_le_12gb": true
+          },
+          "fluid_particles": 91440,
+          "guard": {
+            "ever_put_back": 3624,
+            "ever_put_back_share": 0.03963254593175853,
+            "impulse_ratio_upper": 0.17322790828749837,
+            "total_impulse_ns": 0.25882136316784743,
+            "total_uses": 4261553
+          },
+          "health_pass": false,
+          "housing_inside_end": 0,
+          "p_total_w": 60.133035629042055,
+          "peak_vram_mib": 164.0,
+          "runaway_count": 0,
+          "runaway_share": 0.0
+        },
+        "omega_rad_s": {
+          "pinion": 429.4557157457247,
+          "wheel": -286.3038104971498
+        },
+        "op_id": "OP-11",
+        "performance": {
+          "elapsed_s": 477.09157427499997,
+          "end_time_s": 0.5,
+          "gpu_h_per_s": 0.2650508745972222,
+          "peak_vram_mib": 164.0
+        },
+        "power_w": {
+          "pinion": 28.4555305845037,
+          "pinion_share": 0.47320961409705914,
+          "pinion_share_ok": false,
+          "total": 60.133035629042055,
+          "wheel": 31.677505044538357
+        },
+        "slices_png": "slices.png",
+        "steady_window_s": [
+          0.2,
+          0.5
+        ],
+        "torque_nm": {
+          "pinion": {
+            "max": 0.22380829046490547,
+            "mean": -0.06625952232372163,
+            "min": -0.37640350281385804,
+            "samples": 477,
+            "sd": 0.04640822790590709
+          },
+          "wheel": {
+            "max": 0.46171634391413285,
+            "mean": 0.11064297394272267,
+            "min": -0.1421838601891135,
+            "samples": 477,
+            "sd": 0.06331781741973376
+          }
+        },
+        "verdict": "fail_health"
+      },
+      "slices_repo": "validation/runs/M1-121/op11_2mm_slices.png"
+    },
+    "op11_2mm_c0_30": {
+      "name": "op11_2mm_c0_30",
+      "op": "OP-11",
+      "dp_mm": 2.0,
+      "end_time_s": 0.5,
+      "c0_mult": 3.0,
+      "c0_m_s": 531.46,
+      "v_tip1_m_s": 17.715048,
+      "aborted": false,
+      "aborted_error": null,
+      "total_wall_s": 741.211,
+      "gpu_h_per_sim_s": 0.411784,
+      "peak_speed_m_s": 34.667413,
+      "peak_speed_over_v_tip1": 1.956947,
+      "peak_mach": 0.065231,
+      "peak_vram_mib": 164.0,
+      "gpu_before": {
+        "timestamp_utc": "2026-12-23T22:24:27.341753+00:00",
+        "cuda_visible_devices": "4",
+        "csv_rows": [
+          "4, NVIDIA RTX A2000 12GB, 00000000:09:0D.0, 405 MHz, 75"
+        ]
+      },
+      "gpu_after": {
+        "timestamp_utc": "2026-12-23T22:36:49.106878+00:00",
+        "cuda_visible_devices": "4",
+        "csv_rows": [
+          "4, NVIDIA RTX A2000 12GB, 00000000:09:0D.0, 1800 MHz, 80"
+        ]
+      },
+      "legs": [
+        {
+          "stem": "leg1",
+          "end_t": 0.1,
+          "wall_s": 146.916,
+          "returncode": 0,
+          "steps_done": 47529,
+          "max_speed_m_s": 34.667412932053644,
+          "peak_vram_mib": 164.0,
+          "state_file": "leg1.state_0000047528.bin",
+          "watch_file": "state_000.bin"
+        },
+        {
+          "stem": "leg2",
+          "end_t": 0.3,
+          "wall_s": 293.912,
+          "returncode": 0,
+          "steps_done": 142587,
+          "max_speed_m_s": 34.667412932053644,
+          "peak_vram_mib": 164.0,
+          "state_file": "leg2.state_0000142586.bin",
+          "watch_file": "state_001.bin"
+        },
+        {
+          "stem": "record",
+          "end_t": 0.5,
+          "wall_s": 300.383,
+          "returncode": 0,
+          "steps_done": 237645,
+          "max_speed_m_s": 34.667412932053644,
+          "peak_vram_mib": 164.0,
+          "state_file": "record.state_0000237644.bin",
+          "watch_file": "state_002.bin"
+        }
+      ],
+      "analysis": {
+        "authorship": "LLM-built (R26/A116), not expert-reviewed",
+        "fig7": {
+          "band_status": "outside_2sd",
+          "cfd_pinion_share": 0.13307240704500978,
+          "cfd_total_w": 102.2,
+          "measured_sd_w": 21.5,
+          "measured_w": 98.9,
+          "quantity": "churning_power_loss",
+          "z_score": -2.0198751593584463
+        },
+        "health": {
+          "checks": {
+            "acceptance_pass": true,
+            "deep_inside_zero": true,
+            "finite": true,
+            "guard_healthy": false,
+            "housing_inside_zero": true,
+            "ledger_or_mass_ok": true,
+            "runaways_le_1pct": true,
+            "steady_samples_ge_10": true,
+            "vram_le_12gb": true
+          },
+          "fluid_particles": 91440,
+          "guard": {
+            "ever_put_back": 2967,
+            "ever_put_back_share": 0.03244750656167979,
+            "impulse_ratio_upper": 0.18213972092955816,
+            "total_impulse_ns": 0.2518512041621268,
+            "total_uses": 4903341
+          },
+          "health_pass": false,
+          "housing_inside_end": 0,
+          "p_total_w": 55.47268407379341,
+          "peak_vram_mib": 164.0,
+          "runaway_count": 0,
+          "runaway_share": 0.0
+        },
+        "omega_rad_s": {
+          "pinion": 429.4557157457247,
+          "wheel": -286.3038104971498
+        },
+        "op_id": "OP-11",
+        "performance": {
+          "elapsed_s": 719.293897733,
+          "end_time_s": 0.5,
+          "gpu_h_per_s": 0.3996077209627778,
+          "peak_vram_mib": 164.0
+        },
+        "power_w": {
+          "pinion": 25.80052706655531,
+          "pinion_share": 0.4651032755551138,
+          "pinion_share_ok": false,
+          "total": 55.47268407379341,
+          "wheel": 29.6721570072381
+        },
+        "slices_png": "slices.png",
+        "steady_window_s": [
+          0.2,
+          0.5
+        ],
+        "torque_nm": {
+          "pinion": {
+            "max": 0.24589437503268707,
+            "mean": -0.06007727018315313,
+            "min": -0.27930915329279804,
+            "samples": 714,
+            "sd": 0.04004694689574123
+          },
+          "wheel": {
+            "max": 0.38519914401730715,
+            "mean": 0.10363870797148712,
+            "min": -0.19984177533556208,
+            "samples": 714,
+            "sd": 0.059447450612865174
+          }
+        },
+        "verdict": "fail_health"
+      },
+      "slices_repo": null
+    }
+  },
+  "raw_manifest": [
+    {
+      "rel_path": "cases/op03_2mm.json",
+      "bytes": 3165,
+      "sha256": "3632492b58a3b7bef6ce5df57bd3a2252dcdf311aaa2844b7b43a719e311d43a"
+    },
+    {
+      "rel_path": "cases/op10_2mm.json",
+      "bytes": 3166,
+      "sha256": "073922037d39a36e6872b23f6bd8a993b1add572b336c362bb5b66b4d32f500f"
+    },
+    {
+      "rel_path": "cases/op11_2mm.json",
+      "bytes": 3165,
+      "sha256": "c90408769d46a89257a906196c9e8d9a41abebfddf9ba5e3dfd9137fae927e2c"
+    },
+    {
+      "rel_path": "cases/op11_2mm_c0_30.json",
+      "bytes": 3165,
+      "sha256": "b681b38e0abc2e785da5805b2072018058d48ba6718fa4465fc5b6980e1763bd"
+    },
+    {
+      "rel_path": "op03_2mm/analysis.json",
+      "bytes": 1976,
+      "sha256": "61872c876f19687f3566f6a43b356ed3865907be09caf54ee692744d1a0d0a86"
+    },
+    {
+      "rel_path": "op03_2mm/case_summary.json",
+      "bytes": 3852,
+      "sha256": "61bdf01f9a94679b77d40fd15f21a37438f3e89fb4960ae71bf69905a2bb724f"
+    },
+    {
+      "rel_path": "op03_2mm/leg1.json",
+      "bytes": 75679,
+      "sha256": "b25faa139e2b24111ef43b4c383b2fb1766f78ef961c01c0bb7d1d7af80479ed"
+    },
+    {
+      "rel_path": "op03_2mm/leg1.state_0000004173.bin",
+      "bytes": 6226213,
+      "sha256": "1948b5ab9545cefd822fd26d0a3ee319a6caa7f0067b613f5c9f01df28572bc3"
+    },
+    {
+      "rel_path": "op03_2mm/leg1.state_0000008345.bin",
+      "bytes": 6231437,
+      "sha256": "5658860b34e0f25c20f4b61aa5631895c2b4bd5ba1414e1c63f71a2e79fd020e"
+    },
+    {
+      "rel_path": "op03_2mm/leg2.json",
+      "bytes": 160957,
+      "sha256": "17955da77c7f9c2ac3e5dd37e9c7534b53c394bf54f78b03e6dcc8572c61f544"
+    },
+    {
+      "rel_path": "op03_2mm/leg2.state_0000016692.bin",
+      "bytes": 6242280,
+      "sha256": "1dd8241b18df05a0cfdbb9abe7e5c9a5b16261aded4028547fa0a03059be5fcc"
+    },
+    {
+      "rel_path": "op03_2mm/leg2.state_0000020864.bin",
+      "bytes": 6247504,
+      "sha256": "e93596c82f6e65ac0c7347e43fa3adaa047f579fa9115cbf2513d2f9642c6fbb"
+    },
+    {
+      "rel_path": "op03_2mm/record.json",
+      "bytes": 300612,
+      "sha256": "01a1159338d9c91e60a8a23614ba0ba5b1bd11c41fbb36fb25fbd32fb8d11888"
+    },
+    {
+      "rel_path": "op03_2mm/record.state_0000037557.bin",
+      "bytes": 6268515,
+      "sha256": "57fba5841a1f4999493217afa53aa4929526a0bce2b336d9490cef5f22b8eed3"
+    },
+    {
+      "rel_path": "op03_2mm/record.state_0000041729.bin",
+      "bytes": 6273738,
+      "sha256": "4450185200c8b7e0ad5efaa56db580a63d30adf7a0b60f6b0b55bf8cda630690"
+    },
+    {
+      "rel_path": "op03_2mm/slices.png",
+      "bytes": 750031,
+      "sha256": "5892c207a189da3137919beac60f91f21f066877b1e55a0ba12f1c1ec6f5550b"
+    },
+    {
+      "rel_path": "op03_2mm/state_000.bin",
+      "bytes": 2560336,
+      "sha256": "b6fd5bac81d44e2ce7e7a649bacc3038e9eb9d0d2d4302035ef4cad7fd1274da"
+    },
+    {
+      "rel_path": "op03_2mm/state_001.bin",
+      "bytes": 2560336,
+      "sha256": "255f982c7f2a345eac65e64b6338239dd6ee3bdf0ac688d28ea1647b6426f47e"
+    },
+    {
+      "rel_path": "op03_2mm/state_002.bin",
+      "bytes": 2560336,
+      "sha256": "82e6b1785e1c73ba5d8dd72a8ffb317cee2728bd7759b04cac308964b8b5bdf9"
+    },
+    {
+      "rel_path": "op03_2mm/state_003.bin",
+      "bytes": 2560336,
+      "sha256": "364184b288ad8170fc97118f757cc02a67f2b49541f63951ec1bbe8ada6cc49d"
+    },
+    {
+      "rel_path": "op10_2mm/analysis.json",
+      "bytes": 1992,
+      "sha256": "983d878d214fb9b054698e41ecd1bcc2db1a39527ce152aceeffffa507d53816"
+    },
+    {
+      "rel_path": "op10_2mm/case_summary.json",
+      "bytes": 3880,
+      "sha256": "31faa63ed2132866805f1fe5d83d440f934854db3c10cfddf45e0fba4bb5d87e"
+    },
+    {
+      "rel_path": "op10_2mm/leg1.json",
+      "bytes": 159858,
+      "sha256": "b019034c841303bb6593a1e607627d62b7e56db77c238bd08d671587a0a0ba33"
+    },
+    {
+      "rel_path": "op10_2mm/leg1.state_0000010563.bin",
+      "bytes": 6234169,
+      "sha256": "020a913ccc8ce03d03b554780632304e248e5899b5b272739ed4b2e007c1c885"
+    },
+    {
+      "rel_path": "op10_2mm/leg1.state_0000021124.bin",
+      "bytes": 6247313,
+      "sha256": "107e841370aafb835fa7ec8b5c42635d5980baf42739bad6c82b498742a7a8ac"
+    },
+    {
+      "rel_path": "op10_2mm/leg2.json",
+      "bytes": 439786,
+      "sha256": "7445df31c31b1965570dff47893a8b5253c16d722ebd47fef6a6308c9e5327b1"
+    },
+    {
+      "rel_path": "op10_2mm/leg2.state_0000052815.bin",
+      "bytes": 6287187,
+      "sha256": "9e63d0ab67b5caf9058ae34c79bc3cb4734a5b79582b41aef589b10350fd2e94"
+    },
+    {
+      "rel_path": "op10_2mm/leg2.state_0000063374.bin",
+      "bytes": 6300083,
+      "sha256": "aa3a6697a519b08d1c90db79c285a3213bb574516450e54fba1d0e018d68c6c8"
+    },
+    {
+      "rel_path": "op10_2mm/record.json",
+      "bytes": 720755,
+      "sha256": "2fa9d7b74e1e1c52b0fcdf750e4413915c12189270734eb70f9ab31a2343c715"
+    },
+    {
+      "rel_path": "op10_2mm/record.state_0000095067.bin",
+      "bytes": 6339957,
+      "sha256": "d903ffac9df72f2add849ee7640d15df7e6fa754ce515fdeefc4e2a265d33b66"
+    },
+    {
+      "rel_path": "op10_2mm/record.state_0000105624.bin",
+      "bytes": 6353103,
+      "sha256": "ee44bb24f579e41b523f7465bd2b28a349fb72c654a0aa0c72f6d0e0e6973f56"
+    },
+    {
+      "rel_path": "op10_2mm/slices.png",
+      "bytes": 784868,
+      "sha256": "9da198ff078e8b945f8d2f1a1a24f259c832562423f4d271a0bf3feff39e384c"
+    },
+    {
+      "rel_path": "op10_2mm/state_000.bin",
+      "bytes": 2560336,
+      "sha256": "b6f47f36d68813a1a273726f1d735862d90b7b3e5bd3f98b6126ab79e0f19170"
+    },
+    {
+      "rel_path": "op10_2mm/state_001.bin",
+      "bytes": 2560336,
+      "sha256": "3390220cb55f1797366f7b8526907f0951b479a7fcf5c8833902c97e9a78a34c"
+    },
+    {
+      "rel_path": "op10_2mm/state_002.bin",
+      "bytes": 2560336,
+      "sha256": "f4c6f78c5e8ee506c021ad00ebe39d5c42f09688737c5aace07670012886e4d2"
+    },
+    {
+      "rel_path": "op11_2mm/analysis.json",
+      "bytes": 1986,
+      "sha256": "28be5e93951ac16669d531816ffcb5dd4095db514e347f88d030f0295bc87f2c"
+    },
+    {
+      "rel_path": "op11_2mm/case_summary.json",
+      "bytes": 3871,
+      "sha256": "5c3eb34c8c4ac2e4cad0939224004e19215b55ce0e9d0e197b25fc2c25228004"
+    },
+    {
+      "rel_path": "op11_2mm/leg1.json",
+      "bytes": 229604,
+      "sha256": "8590c5462efa88e55b492f4bea0c069ef7a52b9bac14521ce40a371e3fae338b"
+    },
+    {
+      "rel_path": "op11_2mm/leg1.state_0000015844.bin",
+      "bytes": 6240864,
+      "sha256": "1aa9b79a41d2ebe96a4c8f829a2c1fa53d66c274ebc90708ec5ea232d09d11cf"
+    },
+    {
+      "rel_path": "op11_2mm/leg1.state_0000031686.bin",
+      "bytes": 6260456,
+      "sha256": "f5ffe238799fe2930581e229be061fa102f5fc0c9e3687aad15912498450486a"
+    },
+    {
+      "rel_path": "op11_2mm/leg2.json",
+      "bytes": 649315,
+      "sha256": "ad277a4835e67278580880ad5fd4b726fe51bca5ae2c0b3538aa0c0bf9433419"
+    },
+    {
+      "rel_path": "op11_2mm/leg2.state_0000079220.bin",
+      "bytes": 6319920,
+      "sha256": "6ed5f0f25935e24c1560a009effe215cf5d32fb32937010a17d580348d4749fb"
+    },
+    {
+      "rel_path": "op11_2mm/leg2.state_0000095060.bin",
+      "bytes": 6339514,
+      "sha256": "d2a9264581ab941b12cb69ae4951ead369358a2d5209851770ab2032ba9b71be"
+    },
+    {
+      "rel_path": "op11_2mm/record.json",
+      "bytes": 1068547,
+      "sha256": "f1ec0f9afd5b0ce604e99fe58a8abc8c381ef2265a589aa466a34cb6a5cfec5b"
+    },
+    {
+      "rel_path": "op11_2mm/record.state_0000142596.bin",
+      "bytes": 6398734,
+      "sha256": "c4a6e8e78378918affdb1497f4dfc635addaf2ff432d57925caf6c8068f83fb5"
+    },
+    {
+      "rel_path": "op11_2mm/record.state_0000158434.bin",
+      "bytes": 6418575,
+      "sha256": "eb28016dd028fddc94d3bd930a3e0c9c15c4d6eb1054ef6ba20b80d5ce8e4ff9"
+    },
+    {
+      "rel_path": "op11_2mm/slices.png",
+      "bytes": 811034,
+      "sha256": "baab071eaa19aa462404085629f027f851491ac42c4f01440f3293fb83848cc6"
+    },
+    {
+      "rel_path": "op11_2mm/state_000.bin",
+      "bytes": 2560336,
+      "sha256": "1257e93a4d4fee4dff8865b5b130ee274c461d714d5e6fa34bbb59c475258ab9"
+    },
+    {
+      "rel_path": "op11_2mm/state_001.bin",
+      "bytes": 2560336,
+      "sha256": "cdf1e09862b7ed49ba76af73d1002ee70442282ebc18dc627cc8e1eb1b2689be"
+    },
+    {
+      "rel_path": "op11_2mm/state_002.bin",
+      "bytes": 2560336,
+      "sha256": "344d06d1cb4b6cedb42a1b080d626f5ee34761538097cc237b269ff48a7bf553"
+    },
+    {
+      "rel_path": "op11_2mm_c0_30/analysis.json",
+      "bytes": 1980,
+      "sha256": "d4fafd930a602aa1ed76b4314419cb3a0cf6cb446b439194f134ecc080ecc021"
+    },
+    {
+      "rel_path": "op11_2mm_c0_30/case_summary.json",
+      "bytes": 3835,
+      "sha256": "c3d5e764af0d7dee8c418a536ebf6048733c95f209db9eb58064f3fa4d89846d"
+    },
+    {
+      "rel_path": "op11_2mm_c0_30/leg1.json",
+      "bytes": 333717,
+      "sha256": "188bef78ef0c26061942dbd12799352398645c90e7cc6e73af8acabe3a4947c7"
+    },
+    {
+      "rel_path": "op11_2mm_c0_30/leg1.state_0000023765.bin",
+      "bytes": 6250536,
+      "sha256": "d6ce0307cfabcb440b1c15d46540fc4a81dff607b0b5e4e16cd74a4c2aae2d59"
+    },
+    {
+      "rel_path": "op11_2mm_c0_30/leg1.state_0000047528.bin",
+      "bytes": 6280048,
+      "sha256": "4b23b42895c651564b2fd32481471c5bbc40b5ccda4841719906f67e620bd4d0"
+    },
+    {
+      "rel_path": "op11_2mm_c0_30/leg2.json",
+      "bytes": 962315,
+      "sha256": "bf5d839549420a3084acb004e228278dbd2a60a63ea4139a4d373a69504b6a69"
+    },
+    {
+      "rel_path": "op11_2mm_c0_30/leg2.state_0000118825.bin",
+      "bytes": 6369027,
+      "sha256": "d3c61a68c348ff43640decab9b0de5c355e44eea46272f073cbca1a0d58ee57d"
+    },
+    {
+      "rel_path": "op11_2mm_c0_30/leg2.state_0000142586.bin",
+      "bytes": 6398292,
+      "sha256": "be79536e691029370be88de8d3eec963a89546e355b6bc12e15851489880f31d"
+    },
+    {
+      "rel_path": "op11_2mm_c0_30/record.json",
+      "bytes": 1592303,
+      "sha256": "c0863d63d708ad0a1cbbef8a8de65dac7fe98bafe826391a172b968f792a00ee"
+    },
+    {
+      "rel_path": "op11_2mm_c0_30/record.state_0000213885.bin",
+      "bytes": 6487271,
+      "sha256": "829162fc9acc227bd65c366fdaaa9448b307964dc2ebe9c8a425e4e275606052"
+    },
+    {
+      "rel_path": "op11_2mm_c0_30/record.state_0000237644.bin",
+      "bytes": 6516784,
+      "sha256": "1955331bb2bf9d55e23f7d003538356f088ccefa7bd94d322cd73710c20ec684"
+    },
+    {
+      "rel_path": "op11_2mm_c0_30/slices.png",
+      "bytes": 811868,
+      "sha256": "926a13d10ebd0d4149903a1e0a5623e23d2cae5450b51091df990d47d1e36551"
+    },
+    {
+      "rel_path": "op11_2mm_c0_30/state_000.bin",
+      "bytes": 2560336,
+      "sha256": "ae98319174a874040e851e7ff36708f619e0e774151e7f6a468e02c141d69ea9"
+    },
+    {
+      "rel_path": "op11_2mm_c0_30/state_001.bin",
+      "bytes": 2560336,
+      "sha256": "61124a562d1648fd52962fb2386f5e71f7e6f38eec8d8f18414b6ab5e764146e"
+    },
+    {
+      "rel_path": "op11_2mm_c0_30/state_002.bin",
+      "bytes": 2560336,
+      "sha256": "56a5905a3078b2188a564e02addaa35b43ac6580d7ce640388f5527d89120f47"
+    },
+    {
+      "rel_path": "small_set_quick/cases/mixed_2mm.json",
+      "bytes": 2633,
+      "sha256": "4ff3f41fed37923ea878caec6a4a1d0ff8be192d7a582efad477f3ec742c9134"
+    },
+    {
+      "rel_path": "small_set_quick/cases/rest_4mm.json",
+      "bytes": 1448,
+      "sha256": "8908d43f6b499323d1cffef1869476e36ac655097be0dbe68882afb1c8051c96"
+    },
+    {
+      "rel_path": "small_set_quick/cases/ring_2mm.json",
+      "bytes": 1403,
+      "sha256": "feed7317b0b3ad6957291ccc4d678012fc89369c071d798919f31a6d138b4423"
+    },
+    {
+      "rel_path": "small_set_quick/cases/splash_4mm.json",
+      "bytes": 2631,
+      "sha256": "eec50199dea5ae236e8f9239d80b27a358719884b3a313aec859cdff2b8cba63"
+    },
+    {
+      "rel_path": "small_set_quick/mixed_2mm/apps.csv",
+      "bytes": 3861,
+      "sha256": "477e2a2015098a5b0147436314b95ce29268ca621a9ad29b4e29ccc6800520fb"
+    },
+    {
+      "rel_path": "small_set_quick/mixed_2mm/leg.json",
+      "bytes": 788,
+      "sha256": "b045988f43c1df04ad1c3e06f383be0e4f506971633c7e03a5ef3226c22ad695"
+    },
+    {
+      "rel_path": "small_set_quick/mixed_2mm/record.json",
+      "bytes": 6335023,
+      "sha256": "08824f68570d5baf980fb1de4d6e7e7bff02822c808380c781a0ab8196b38383"
+    },
+    {
+      "rel_path": "small_set_quick/mixed_2mm/run.log",
+      "bytes": 656,
+      "sha256": "9e985bc5ed7d185976f42840232991c28e8f650e29a76496793e26cd45ffeff8"
+    },
+    {
+      "rel_path": "small_set_quick/mixed_2mm/slices.png",
+      "bytes": 181187,
+      "sha256": "4e511233e24a1ad27b7590ad12ffd211fcc3da94cb648a8d3ed82f69e11ebe91"
+    },
+    {
+      "rel_path": "small_set_quick/mixed_2mm/smi.csv",
+      "bytes": 6466,
+      "sha256": "9e105f6f2ae40426aff0189ad2a97141b4f5b194aa7b4019006da11cb548e488"
+    },
+    {
+      "rel_path": "small_set_quick/mixed_2mm/states/record.state_0000440001.bin",
+      "bytes": 28568323,
+      "sha256": "57a9307551da2caf8694615cbc3cb7853b1cceee44307d51457b133cccdd0f75"
+    },
+    {
+      "rel_path": "small_set_quick/mixed_2mm/watch/record.json",
+      "bytes": 359595,
+      "sha256": "9f22f3035c21e9ceb89ba1aea264e0f4195516194f680b7b06e9a016d714c9bb"
+    },
+    {
+      "rel_path": "small_set_quick/mixed_2mm/watch/state_000.bin",
+      "bytes": 9603036,
+      "sha256": "c7022ae10f422a2727bcf49d7bae81a79552b3eeb7b327a8658e8cdca427227d"
+    },
+    {
+      "rel_path": "small_set_quick/mixed_2mm/watch/state_001.bin",
+      "bytes": 9601608,
+      "sha256": "c2c3dfb82f5eb93716cebc5bd50685c8c54c9c20b560be6df2f49ff0c958c285"
+    },
+    {
+      "rel_path": "small_set_quick/program_binary",
+      "bytes": 15840408,
+      "sha256": "2ba6ddc68c2b0f7de63bc1f326dbdc7873a80468fc8ef1dd68e072e30edca607"
+    },
+    {
+      "rel_path": "small_set_quick/rest_4mm/apps.csv",
+      "bytes": 1551,
+      "sha256": "89964443aada8edab8502522cb09a4404be368ba2960fa5cb50ee7164b8211da"
+    },
+    {
+      "rel_path": "small_set_quick/rest_4mm/leg.json",
+      "bytes": 560,
+      "sha256": "68cc69d391f8f4c718ed00d31596d4035d3f8823476b5f73a02b29018edb3f8e"
+    },
+    {
+      "rel_path": "small_set_quick/rest_4mm/record.json",
+      "bytes": 68662,
+      "sha256": "0c3afc01653c57335e0ebfc725bc12e6f329c17d492708cd0564f4195b72bae0"
+    },
+    {
+      "rel_path": "small_set_quick/rest_4mm/run.log",
+      "bytes": 504,
+      "sha256": "135c01542d1d033fa9e938bc74a009c5b2468dd27152f04040548e394c533439"
+    },
+    {
+      "rel_path": "small_set_quick/rest_4mm/slices.png",
+      "bytes": 79198,
+      "sha256": "769209054dc9f7390f7e0c648d5893b4c0ca739ac109a633d2086a7f267fabda"
+    },
+    {
+      "rel_path": "small_set_quick/rest_4mm/smi.csv",
+      "bytes": 2618,
+      "sha256": "5a4375b5cc00f70426fe1994de4d4d8c6ce87cc1e1e8b4e2dc6a5dd99b717ac7"
+    },
+    {
+      "rel_path": "small_set_quick/rest_4mm/states/record.state_0000000245.bin",
+      "bytes": 3295160,
+      "sha256": "f98762a32e3ea06dea062552b697087ed88275f0f1ab85529178da2d15c9a1a7"
+    },
+    {
+      "rel_path": "small_set_quick/rest_4mm/watch/record.json",
+      "bytes": 8883,
+      "sha256": "e5ae25c827051bf975a912e3f78d3c18ae44f043fa79a0eca5bba0f9ec73e759"
+    },
+    {
+      "rel_path": "small_set_quick/rest_4mm/watch/state_000.bin",
+      "bytes": 1355552,
+      "sha256": "d40edb307ebf81785cba4b9a44bae55cb0a7147c3334e25d583ff447981536db"
+    },
+    {
+      "rel_path": "small_set_quick/rest_4mm/watch/state_001.bin",
+      "bytes": 1355552,
+      "sha256": "219a463630d80a49a04d2dc174e64bdbc34df4bb7b9ce7633673a6349fd16597"
+    },
+    {
+      "rel_path": "small_set_quick/rest_4mm/watch/state_002.bin",
+      "bytes": 1355552,
+      "sha256": "30dc3e5e30380b3fb9e06fed2dc955d85b6bbd15b40a86d99ed513fe0849efd5"
+    },
+    {
+      "rel_path": "small_set_quick/rest_4mm/watch/state_003.bin",
+      "bytes": 1355552,
+      "sha256": "d2a0544575781a363341457717086b4f4aa8d2eb8ad0e6c4dc99c9bdbb4ec562"
+    },
+    {
+      "rel_path": "small_set_quick/rest_4mm/watch/state_004.bin",
+      "bytes": 1355552,
+      "sha256": "fe39d1436e17765b68ff869c0e421c7ac8f04ad23287d838b31a4e2319237f0e"
+    },
+    {
+      "rel_path": "small_set_quick/rest_4mm/watch/state_005.bin",
+      "bytes": 1355552,
+      "sha256": "c8a8afe147d899544f283406973af8114b8763a4c6d463f696cde3ea280505ce"
+    },
+    {
+      "rel_path": "small_set_quick/rest_4mm/watch/state_006.bin",
+      "bytes": 1355552,
+      "sha256": "51aa5695a458e98b0770a8ba31db6d2d0852f393490732d1d95f3238fdb5c33e"
+    },
+    {
+      "rel_path": "small_set_quick/rest_4mm/watch/state_007.bin",
+      "bytes": 1355552,
+      "sha256": "bdb19c9360781c49fc6235b690fc1170187477e1b231413964da9210837999cc"
+    },
+    {
+      "rel_path": "small_set_quick/rest_4mm/watch/state_008.bin",
+      "bytes": 1355552,
+      "sha256": "22194501734c4adb9a0aecdd81be37a9532ea0b3f93ff7ded4cc1060f802fe89"
+    },
+    {
+      "rel_path": "small_set_quick/rest_4mm/watch/state_009.bin",
+      "bytes": 1355552,
+      "sha256": "53fdda98c13c0925b09ce34f4149bd2332016ae8a96d8e402a1cd14c389a43cb"
+    },
+    {
+      "rel_path": "small_set_quick/rest_4mm/watch/state_010.bin",
+      "bytes": 1355552,
+      "sha256": "126b60e3b3e18852cac0341271f4e66628c33d5a194aa6d5888f0cb1def1df7b"
+    },
+    {
+      "rel_path": "small_set_quick/rest_4mm/watch/state_011.bin",
+      "bytes": 1355552,
+      "sha256": "56ce3a66dde9eb53d38006584618cc159a13c6ecb910d6f9297b76e6890ee61f"
+    },
+    {
+      "rel_path": "small_set_quick/rest_4mm/watch/state_012.bin",
+      "bytes": 1355552,
+      "sha256": "ea8a4284f5dbf3dde56846bf76de7e2d5fad03f1ea1debfff31590ec3bd24904"
+    },
+    {
+      "rel_path": "small_set_quick/rest_4mm/watch/state_013.bin",
+      "bytes": 1355552,
+      "sha256": "b39fa7d59ec36c5317b3683dfab96a15bae2eb55c2c3f574b5aa69cef47e1673"
+    },
+    {
+      "rel_path": "small_set_quick/rest_4mm/watch/state_014.bin",
+      "bytes": 1355552,
+      "sha256": "3f3dc7c7897fa1398e5304c4650a796f68a04d984eb46855b067237331085816"
+    },
+    {
+      "rel_path": "small_set_quick/result.json",
+      "bytes": 14817,
+      "sha256": "24798ecbbf49a3dc5f948b8d8924a4f792475ff1907b118323f5002781abc97e"
+    },
+    {
+      "rel_path": "small_set_quick/ring_2mm/apps.csv",
+      "bytes": 990,
+      "sha256": "0f693e5a0721c8e2edf760db7cabaa0082af613b1e321b9e3d7745de36fa50e2"
+    },
+    {
+      "rel_path": "small_set_quick/ring_2mm/leg.json",
+      "bytes": 525,
+      "sha256": "4c81bcd7c015eec6b2da2eda07444d489b62aedf8c948bd2209f1da98db083fb"
+    },
+    {
+      "rel_path": "small_set_quick/ring_2mm/record.json",
+      "bytes": 46500,
+      "sha256": "8572ecb3922bcdfce44a1291b5530cceb1d4eb2da5b8c2863a7e89db8a3a50c5"
+    },
+    {
+      "rel_path": "small_set_quick/ring_2mm/run.log",
+      "bytes": 768,
+      "sha256": "133d38dc0442db2c27b2ea8324e23a4ddff0ed311d7005653486717446f96d7f"
+    },
+    {
+      "rel_path": "small_set_quick/ring_2mm/smi.csv",
+      "bytes": 1673,
+      "sha256": "f93a97dd9a6db66b7ba0ebcfb04d808d88cc7622e97988ea4aaac9d2d58aeb5a"
+    },
+    {
+      "rel_path": "small_set_quick/run.json",
+      "bytes": 400,
+      "sha256": "eba0bc7cb1829d3392f0c5f07dba74dd9792df5cd5f1883a2cf693bfa87232f3"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/apps.csv",
+      "bytes": 4389,
+      "sha256": "4d20b0e76b293f23bebf046ee4d1535a9ded544c0f8cf546c1520ff31e2ec79d"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/frames/frame_0.csv",
+      "bytes": 2105923,
+      "sha256": "d5e893a2a6f706c173c1257f2c3d5121e201d920ed4728af60e329a9014df2bd"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/frames/frame_1.csv",
+      "bytes": 2147430,
+      "sha256": "cca70bb15301ac5d0907e19689bca632754ffaa53e5f97ec7851a9f7c8af69e4"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/frames/frame_2.csv",
+      "bytes": 2146991,
+      "sha256": "194def794b452ca24d1dd605bda59a79924dc2fe54631d51618f092be43f1b09"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/frames/frame_3.csv",
+      "bytes": 2146533,
+      "sha256": "2bf1c2cb8e0481292c980ef73954af494da1c14d7c71e0f65a4877e1aa8414f3"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/frames/frame_4.csv",
+      "bytes": 2146064,
+      "sha256": "80f152f4800b59e454bec47e626a0779c805f49ca21a9258bd9ac20e2cc9f59e"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/leg.json",
+      "bytes": 666,
+      "sha256": "6ae29040ba6d3a30ce135c5cccf5bb61383c1b473673bd06df6c1b6a986bde13"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/record.json",
+      "bytes": 394328,
+      "sha256": "f07798ccd15e8db9c48270765a8e623d0aed14f73664e23190d386de72d49440"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/run.log",
+      "bytes": 507,
+      "sha256": "5a6f39b224cd196359f2f25cd2dc03818c87a2a1cb60565fe1e68a48cce3e67f"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/slices.png",
+      "bytes": 119011,
+      "sha256": "bc068439967db363e468559c79700b3b52903f8461c48bcf7f4705f7b522cd57"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/smi.csv",
+      "bytes": 7331,
+      "sha256": "22d407aa76cad1553799f15f41b344be8fdbdd89c53ed6ffa74e7fe65847b5d4"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/states/record.state_0000000367.bin",
+      "bytes": 3326460,
+      "sha256": "2bdd251028cc726f3ecc6dfc48224818d5a3e215e94313f5f95d4286cd72cfb2"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/record.json",
+      "bytes": 37345,
+      "sha256": "05460ffa34cdf61ab695984280428dc8be26ef37150ff14f40b7c659b7458510"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_000.bin",
+      "bytes": 1162296,
+      "sha256": "cf0c58ed202f1b3641b469f02bacdacff1bac032fb95b67825e7cd2e1487a48e"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_001.bin",
+      "bytes": 1162296,
+      "sha256": "3df10e86676de5d1a7841d7c99a12b078c798ac79ec6cd1076e81f750efe7e1e"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_002.bin",
+      "bytes": 1162296,
+      "sha256": "5f60d10224408aff417d275cdacc82a101d616b52321242dd8c8a05f587bffe1"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_003.bin",
+      "bytes": 1162296,
+      "sha256": "0576310d0129d4a5a7d57f77441c407ceee70e1649e89418846ec73ba207d446"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_004.bin",
+      "bytes": 1162296,
+      "sha256": "144df46b35c55393a8f21aadafa3c11a11f06742b43b843d37719130a0baf113"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_005.bin",
+      "bytes": 1162296,
+      "sha256": "1b2cbc1fc85f0772a5f417d588b7194e5fa9ac6f429c9a7b6277345685e16b0b"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_006.bin",
+      "bytes": 1162296,
+      "sha256": "257b59d14ed4df6ebb652ea876d2986c24b103ec83ae59674230662fd0f0f071"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_007.bin",
+      "bytes": 1162296,
+      "sha256": "fe8b0e98e9bb82d725bc85b4fef6044354501e8657f6bc9d2be737691f7a362b"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_008.bin",
+      "bytes": 1162296,
+      "sha256": "3330c3164b77d4066659d10cc272f4f50b1cd85eb7c1ad179376def6b1b7ef1c"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_009.bin",
+      "bytes": 1162296,
+      "sha256": "e9242c296323f0ab5580f77273995f69f123127d040686d2c3d458926de65410"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_010.bin",
+      "bytes": 1162296,
+      "sha256": "2da275b364678b061529e340b72e631131baadda96f20dc84a52064c78d5eef1"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_011.bin",
+      "bytes": 1162296,
+      "sha256": "3115c42912bec26a4fd276169b62ede900142a844d5687e0789acf4d331c0efb"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_012.bin",
+      "bytes": 1162296,
+      "sha256": "ed0e5a5242aa243fe07ac06567eaeb0239dc9f0f5e42f759d3b503124ad6493d"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_013.bin",
+      "bytes": 1162296,
+      "sha256": "53e69f0fa6725301e8705a0ce3a095da2e6f4dce7e249746b08a4ed239da0dd4"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_014.bin",
+      "bytes": 1162296,
+      "sha256": "77be735e83e7a0559c02dd1f1cbb78b40ce0445097a84493254ce5c462c46807"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_015.bin",
+      "bytes": 1162296,
+      "sha256": "80209ae506204756280b40b62489b6c48b62bce296d526d7f2b87ae506c3e4fa"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_016.bin",
+      "bytes": 1162296,
+      "sha256": "50aa1d82909546940f27ba77c64551c360dfbe1c08ee78fd87cfa3178667b1e0"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_017.bin",
+      "bytes": 1162296,
+      "sha256": "52519ea77737ac01c47a4f02f85110fbe2d790f4370493c2d9cf4cd1727613ea"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_018.bin",
+      "bytes": 1162296,
+      "sha256": "62c4f482bd2b53f2f93df551c53bc2d94032582da55f5c93960f965ce74c350a"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_019.bin",
+      "bytes": 1162296,
+      "sha256": "6087791faad96484b970a8b23a7e64db7dccf0b24dac8920436138fd7bb26dfb"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_020.bin",
+      "bytes": 1162296,
+      "sha256": "6415b1ea9016fa9016d0e44f34593a29af7f895979f2335978a995fa15ceb3f0"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_021.bin",
+      "bytes": 1162296,
+      "sha256": "845abf277ca3ac0c79633647dccf202383f9bfb5aded8e8178e46e129187ec73"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_022.bin",
+      "bytes": 1162296,
+      "sha256": "baca8661f5bd29cd3296cb1df4c594031dae91c904600f373f8b7b97ab65fdaf"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_023.bin",
+      "bytes": 1162296,
+      "sha256": "7330839fc51cb92e990370d998b655521dbb1a1c0b63af965306e5d736b9753c"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_024.bin",
+      "bytes": 1162296,
+      "sha256": "3421138e9e5f78733918e477f08347ad5a380a8f6e3dff1f35a67920b5df2074"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_025.bin",
+      "bytes": 1162296,
+      "sha256": "cfd01eb129147e6da757505385c7260d43ddd56a815fa5c492fb24b0af3d28a6"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_026.bin",
+      "bytes": 1162296,
+      "sha256": "ff576718749d7fb76d4fc75e1a0d35570c21777b17151120e2b7aaacccceed8d"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_027.bin",
+      "bytes": 1162296,
+      "sha256": "dea68cb361b678250c243e6545f38a9a97cbfc20fa71cb64259596d9c612f604"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_028.bin",
+      "bytes": 1162296,
+      "sha256": "7551d797611e8a331d2ed80e72421606289301382c4c864c9d9a43b0abeba743"
+    },
+    {
+      "rel_path": "small_set_quick/splash_4mm/watch/state_029.bin",
+      "bytes": 1162296,
+      "sha256": "301e5d0e9e32d2dd03017c072915711ad25a69b1d4331d9a9a725fed5ba92c73"
+    },
+    {
+      "rel_path": "small_set_quick/table.md",
+      "bytes": 9664,
+      "sha256": "308b7227b48baa2463b23be5204b1f62550ea67249897be156f94d38af0ef2b0"
+    },
+    {
+      "rel_path": "small_set_quick/wall_read.log",
+      "bytes": 993,
+      "sha256": "eab673a0b954614ba31b4970e6bd65e9b09cc3631046d40db223f5850d621b39"
+    }
+  ]
+}
