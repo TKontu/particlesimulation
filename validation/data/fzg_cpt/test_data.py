@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-check for validation/data/fzg_cpt/ CSVs, gear kinematics, Fig. 7 digitisation, and estimate.py.
+"""Self-check for validation/data/fzg_cpt/ CSVs, gear kinematics, Fig. 7 digitisation, build_case.py, and estimate.py.
 LLM-built, stdlib only. Run: python3 -I validation/data/fzg_cpt/test_data.py
 """
 from __future__ import annotations
@@ -91,7 +91,14 @@ def check_operating_points() -> None:
 
 def check_estimate() -> None:
     res = subprocess.run([sys.executable, "-I", str(DIR / "estimate.py")], capture_output=True, text=True, check=True)
-    assert "EXCEEDS" in res.stdout and "OK" in res.stdout, "expected 1G/4G cap status in estimate.py output"
+    out = res.stdout
+    assert "EXCEEDS" in out and "OK" in out, "expected 1G/4G cap status in estimate.py output"
+    assert "cuda-floor-030" in out, "expected cuda-floor-030 throughput in estimate.py output"
+    assert "A2000_h_legacy" in out and "A2000_h_cf030" in out, "expected both legacy and cf030 columns in estimate.py"
+    assert "tot_f16_GB" in out, "expected wall_map_half f16 VRAM column in estimate.py"
+    assert "Decision 0033 Sec. 3 weekend study total" in out, "expected weekend study budget summary in estimate.py"
+    assert "LLM-built, NOT a measurement" in out, "expected explicit LLM-built estimate basis label"
+    assert "OP-12" in out, "expected OP-12 in estimate.py operating-point tables"
 
 
 def _load_module(name: str, path: pathlib.Path):
@@ -120,6 +127,9 @@ def check_build_case() -> None:
         assert abs(sc["fill_height_m"] - 0.0533) < 1e-9
         assert abs(sc["spacing_m"] - 0.002) < 1e-12
         assert abs(sc["density_kg_m3"] - 864.0) < 1e-9
+        assert sc["wcsph"]["cfl"] == 0.25
+        assert sc["wcsph"]["wall_layers"] == 3
+        assert "exact_wall_map" not in sc["wcsph"], "default legacy profile must stay backwards-compatible"
         assert len(sc["bodies"]) == 2
         pin, whl = sc["bodies"]
         assert pin["label"] == "pinion" and whl["label"] == "wheel"
@@ -141,6 +151,105 @@ def check_build_case() -> None:
     # Direct API check at 1.5 mm
     c15 = bc.build_case("OP-03", dp_mm=1.5)
     assert abs(c15["scene"]["spacing_m"] - 0.0015) < 1e-12
+
+
+def check_cuda_floor_profile_and_flags() -> None:
+    bc = _load_module("fzg_cpt_build_case", DIR / "build_case.py")
+    # Default profile must equal explicit profile="legacy"
+    assert bc.build_case("OP-11", dp_mm=1.5) == bc.build_case("OP-11", dp_mm=1.5, profile="legacy")
+
+    # CLI check for --profile cuda-floor-030 + --sample-every-steps + --save-every-s
+    with tempfile.TemporaryDirectory() as td:
+        out_path = pathlib.Path(td) / "op11_cf030.json"
+        res = subprocess.run(
+            [
+                sys.executable,
+                "-I",
+                str(DIR / "build_case.py"),
+                "--op",
+                "OP-11",
+                "--dp-mm",
+                "1.5",
+                "--end-time-s",
+                "0.5",
+                "--profile",
+                "cuda-floor-030",
+                "--sample-every-steps",
+                "100",
+                "--save-every-s",
+                "0.05",
+                "--out",
+                str(out_path),
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        assert "--save-every 0.05" in res.stderr, "expected CLI hint for --save-every-s on stderr"
+        data = json.loads(out_path.read_text(encoding="utf-8"))
+    sc = data["scene"]
+    assert sc["sample_every_steps"] == 100
+    assert "save_every_s" not in sc, "save_every_s is CLI-only and must not pollute SceneCase JSON"
+    w = sc["wcsph"]
+    expected_true = (
+        "exact_wall_map",
+        "wall_map_guard",
+        "wall_map_ksum_lattice",
+        "wall_map_corner_exact_normal",
+        "wall_map_corner_convex_only",
+        "density_reset_two_sided",
+        "density_rate_from_new_velocity",
+        "shift_wall_tangent_exact_normal",
+        "wall_map_reach_test",
+        "wall_map_half",
+        "shift_single_precision",
+        "listless_float4",
+        "wall_map_fast_f32",
+        "listless_slim_f32",
+        "riemann_dissipation_limiter",
+        "wall_dissipation_normal_only",
+    )
+    for key in expected_true:
+        assert w[key] is True, f"expected {key}=True in cuda-floor-030"
+    assert w["cfl"] == 0.41
+    assert w["viscous_cfl"] == 0.125
+    assert w["shift_interval_steps"] == 3
+    assert w["density_reset_interval_steps"] == 100
+    assert abs(w["density_reset_relaxation"] - 0.02) < 1e-12
+    assert w["particle_shifting"] == 2.0
+    assert w["riemann_dissipation_min_beta"] == 0.5
+    assert w["riemann_dissipation_gravity_cut"] == 0.018
+    assert w["riemann_dissipation_froude_scale"] == 40.0
+    assert w["wall_layers"] == 3
+    assert "reorder_every" not in w, "closed-housing FZG case must not set reorder_every"
+    assert w.get("wall_pressure_non_negative") is None
+    assert w.get("viscosity_form") is None
+
+    # Sensitivity flags: --no-wall-suction and --monaghan-central
+    with tempfile.TemporaryDirectory() as td:
+        p_nosuc = pathlib.Path(td) / "nosuc.json"
+        p_mc = pathlib.Path(td) / "mc.json"
+        subprocess.run(
+            [
+                sys.executable, "-I", str(DIR / "build_case.py"),
+                "--op", "OP-11", "--dp-mm", "1.5", "--profile", "cuda-floor-030",
+                "--no-wall-suction", "--out", str(p_nosuc),
+            ],
+            capture_output=True, text=True, check=True,
+        )
+        subprocess.run(
+            [
+                sys.executable, "-I", str(DIR / "build_case.py"),
+                "--op", "OP-11", "--dp-mm", "1.5", "--profile", "cuda-floor-030",
+                "--monaghan-central", "--out", str(p_mc),
+            ],
+            capture_output=True, text=True, check=True,
+        )
+        d_nosuc = json.loads(p_nosuc.read_text(encoding="utf-8"))["scene"]["wcsph"]
+        d_mc = json.loads(p_mc.read_text(encoding="utf-8"))["scene"]["wcsph"]
+    assert d_nosuc["wall_pressure_non_negative"] is True
+    assert d_mc["viscosity_form"] == "monaghan_central"
+    assert d_mc["viscous_cfl"] == 0.05
 
 
 def check_render_gear_outlines() -> None:
@@ -180,8 +289,12 @@ def main() -> None:
     check_operating_points()
     check_estimate()
     check_build_case()
+    check_cuda_floor_profile_and_flags()
     check_render_gear_outlines()
-    print("OK: validation/data/fzg_cpt/ self-checks passed (rig.csv, operating_points.csv, estimate.py, build_case.py, render_2d_slices.py)")
+    print(
+        "OK: validation/data/fzg_cpt/ self-checks passed "
+        "(rig.csv, operating_points.csv, estimate.py, build_case.py [legacy + cuda-floor-030 + flags], render_2d_slices.py)"
+    )
 
 
 if __name__ == "__main__":

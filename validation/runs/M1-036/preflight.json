@@ -1,0 +1,1013 @@
+{
+  "authorship": "LLM-built (R26/A116), not expert-reviewed",
+  "execution_environment": "CPU-only --init-only (zero GPU lease, zero GPU execution)",
+  "throughput_basis": {
+    "source": "validation/runs/M1-115/cuda_floor_closeout/result.json",
+    "mixed_2mm_gpu_h_per_s": 0.22601,
+    "mixed_2mm_m_psps": 37.8195
+  },
+  "max_map_nodes_cap": 76695844,
+  "fzg_cpt_cases": [
+    {
+      "id": "op03_2.0mm",
+      "op_id": "OP-03",
+      "dp_mm": 2.0,
+      "profile": "cuda-floor-030",
+      "no_wall_suction": false,
+      "monaghan_central": false,
+      "init_only": {
+        "init_only_ok": true,
+        "pass": true,
+        "code_revision": "42423b4bc60db018a117e323d7f86a6611bda71e-dirty",
+        "fluid_particles": 91440,
+        "wall_particles": 0,
+        "excluded_inside_bodies": 2387,
+        "excluded_by_clearance": 813,
+        "fluid_inside_bodies": 0,
+        "realised_mass_kg": 0.632033,
+        "rest_check_ok": null,
+        "wall_normals": {
+          "at_an_edge_or_corner": 0,
+          "walls": 0
+        }
+      },
+      "derived": {
+        "c0_m_s": 23.33,
+        "dt_s": 4.792715073088905e-05,
+        "dt_us": 47.9272,
+        "steps": 20865,
+        "limiter": "acoustic",
+        "end_time_s": 1.0
+      },
+      "wall_map": {
+        "max_map_nodes_cap": 76695844,
+        "bodies": [
+          {
+            "label": "housing",
+            "dims": [
+              275,
+              185,
+              71
+            ],
+            "nodes": 3612125,
+            "f32_gib": 0.18838699907064438,
+            "f16_gib": 0.09419349953532219,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "pinion",
+            "dims": [
+              99,
+              99,
+              29
+            ],
+            "nodes": 284229,
+            "f32_gib": 0.01482369750738144,
+            "f16_gib": 0.00741184875369072,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "wheel",
+            "dims": [
+              135,
+              135,
+              29
+            ],
+            "nodes": 528525,
+            "f32_gib": 0.027564726769924164,
+            "f16_gib": 0.013782363384962082,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          }
+        ],
+        "total_nodes": 4424879,
+        "total_f32_gib": 0.2308,
+        "total_f16_gib": 0.1154,
+        "total_central_f32_gib": 0.0,
+        "total_device_map_gib_with_half": 0.1154,
+        "any_body_exceeds_cap": false
+      },
+      "est_a2000_hours_nominal": 0.014
+    },
+    {
+      "id": "op03_1.5mm",
+      "op_id": "OP-03",
+      "dp_mm": 1.5,
+      "profile": "cuda-floor-030",
+      "no_wall_suction": false,
+      "monaghan_central": false,
+      "init_only": {
+        "init_only_ok": true,
+        "pass": true,
+        "code_revision": "42423b4bc60db018a117e323d7f86a6611bda71e-dirty",
+        "fluid_particles": 216300,
+        "wall_particles": 0,
+        "excluded_inside_bodies": 5661,
+        "excluded_by_clearance": 2074,
+        "fluid_inside_bodies": 0,
+        "realised_mass_kg": 0.630731,
+        "rest_check_ok": null,
+        "wall_normals": {
+          "at_an_edge_or_corner": 0,
+          "walls": 0
+        }
+      },
+      "derived": {
+        "c0_m_s": 23.33,
+        "dt_s": 3.5946655163737015e-05,
+        "dt_us": 35.9467,
+        "steps": 27819,
+        "limiter": "acoustic",
+        "end_time_s": 1.0
+      },
+      "wall_map": {
+        "max_map_nodes_cap": 76695844,
+        "bodies": [
+          {
+            "label": "housing",
+            "dims": [
+              363,
+              245,
+              91
+            ],
+            "nodes": 8093085,
+            "f32_gib": 0.42208727449178696,
+            "f16_gib": 0.21104363724589348,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "pinion",
+            "dims": [
+              127,
+              127,
+              37
+            ],
+            "nodes": 596773,
+            "f32_gib": 0.031124137341976166,
+            "f16_gib": 0.015562068670988083,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "wheel",
+            "dims": [
+              175,
+              175,
+              37
+            ],
+            "nodes": 1133125,
+            "f32_gib": 0.05909707397222519,
+            "f16_gib": 0.029548536986112595,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          }
+        ],
+        "total_nodes": 9822983,
+        "total_f32_gib": 0.5123,
+        "total_f16_gib": 0.2562,
+        "total_central_f32_gib": 0.0,
+        "total_device_map_gib_with_half": 0.2562,
+        "any_body_exceeds_cap": false
+      },
+      "est_a2000_hours_nominal": 0.0442
+    },
+    {
+      "id": "op03_1.0mm",
+      "op_id": "OP-03",
+      "dp_mm": 1.0,
+      "profile": "cuda-floor-030",
+      "no_wall_suction": false,
+      "monaghan_central": false,
+      "init_only": {
+        "init_only_ok": true,
+        "pass": true,
+        "code_revision": "42423b4bc60db018a117e323d7f86a6611bda71e-dirty",
+        "fluid_particles": 747735,
+        "wall_particles": 0,
+        "excluded_inside_bodies": 20650,
+        "excluded_by_clearance": 3295,
+        "fluid_inside_bodies": 0,
+        "realised_mass_kg": 0.646043,
+        "rest_check_ok": null,
+        "wall_normals": {
+          "at_an_edge_or_corner": 0,
+          "walls": 0
+        }
+      },
+      "derived": {
+        "c0_m_s": 23.33,
+        "dt_s": 2.3964149632150305e-05,
+        "dt_us": 23.9641,
+        "steps": 41729,
+        "limiter": "acoustic",
+        "end_time_s": 1.0
+      },
+      "wall_map": {
+        "max_map_nodes_cap": 76695844,
+        "bodies": [
+          {
+            "label": "housing",
+            "dims": [
+              535,
+              357,
+              127
+            ],
+            "nodes": 24256365,
+            "f32_gib": 1.2650680169463158,
+            "f16_gib": 0.6325340084731579,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "pinion",
+            "dims": [
+              181,
+              181,
+              43
+            ],
+            "nodes": 1408723,
+            "f32_gib": 0.07347062975168228,
+            "f16_gib": 0.03673531487584114,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "wheel",
+            "dims": [
+              253,
+              253,
+              43
+            ],
+            "nodes": 2752387,
+            "f32_gib": 0.1435481682419777,
+            "f16_gib": 0.07177408412098885,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          }
+        ],
+        "total_nodes": 28417475,
+        "total_f32_gib": 1.4821,
+        "total_f16_gib": 0.741,
+        "total_central_f32_gib": 0.0,
+        "total_device_map_gib_with_half": 0.741,
+        "any_body_exceeds_cap": false
+      },
+      "est_a2000_hours_nominal": 0.2292
+    },
+    {
+      "id": "op10_2.0mm",
+      "op_id": "OP-10",
+      "dp_mm": 2.0,
+      "profile": "cuda-floor-030",
+      "no_wall_suction": false,
+      "monaghan_central": false,
+      "init_only": {
+        "init_only_ok": true,
+        "pass": true,
+        "code_revision": "42423b4bc60db018a117e323d7f86a6611bda71e-dirty",
+        "fluid_particles": 91440,
+        "wall_particles": 0,
+        "excluded_inside_bodies": 2387,
+        "excluded_by_clearance": 813,
+        "fluid_inside_bodies": 0,
+        "realised_mass_kg": 0.632033,
+        "rest_check_ok": null,
+        "wall_normals": {
+          "at_an_edge_or_corner": 0,
+          "walls": 0
+        }
+      },
+      "derived": {
+        "c0_m_s": 118.11,
+        "dt_s": 9.467186730791078e-06,
+        "dt_us": 9.4672,
+        "steps": 52814,
+        "limiter": "acoustic",
+        "end_time_s": 0.5
+      },
+      "wall_map": {
+        "max_map_nodes_cap": 76695844,
+        "bodies": [
+          {
+            "label": "housing",
+            "dims": [
+              275,
+              185,
+              71
+            ],
+            "nodes": 3612125,
+            "f32_gib": 0.18838699907064438,
+            "f16_gib": 0.09419349953532219,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "pinion",
+            "dims": [
+              99,
+              99,
+              29
+            ],
+            "nodes": 284229,
+            "f32_gib": 0.01482369750738144,
+            "f16_gib": 0.00741184875369072,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "wheel",
+            "dims": [
+              135,
+              135,
+              29
+            ],
+            "nodes": 528525,
+            "f32_gib": 0.027564726769924164,
+            "f16_gib": 0.013782363384962082,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          }
+        ],
+        "total_nodes": 4424879,
+        "total_f32_gib": 0.2308,
+        "total_f16_gib": 0.1154,
+        "total_central_f32_gib": 0.0,
+        "total_device_map_gib_with_half": 0.1154,
+        "any_body_exceeds_cap": false
+      },
+      "est_a2000_hours_nominal": 0.0355
+    },
+    {
+      "id": "op10_1.5mm",
+      "op_id": "OP-10",
+      "dp_mm": 1.5,
+      "profile": "cuda-floor-030",
+      "no_wall_suction": false,
+      "monaghan_central": false,
+      "init_only": {
+        "init_only_ok": true,
+        "pass": true,
+        "code_revision": "42423b4bc60db018a117e323d7f86a6611bda71e-dirty",
+        "fluid_particles": 216300,
+        "wall_particles": 0,
+        "excluded_inside_bodies": 5661,
+        "excluded_by_clearance": 2074,
+        "fluid_inside_bodies": 0,
+        "realised_mass_kg": 0.630731,
+        "rest_check_ok": null,
+        "wall_normals": {
+          "at_an_edge_or_corner": 0,
+          "walls": 0
+        }
+      },
+      "derived": {
+        "c0_m_s": 118.11,
+        "dt_s": 7.100457269448152e-06,
+        "dt_us": 7.1005,
+        "steps": 70418,
+        "limiter": "acoustic",
+        "end_time_s": 0.5
+      },
+      "wall_map": {
+        "max_map_nodes_cap": 76695844,
+        "bodies": [
+          {
+            "label": "housing",
+            "dims": [
+              363,
+              245,
+              91
+            ],
+            "nodes": 8093085,
+            "f32_gib": 0.42208727449178696,
+            "f16_gib": 0.21104363724589348,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "pinion",
+            "dims": [
+              127,
+              127,
+              37
+            ],
+            "nodes": 596773,
+            "f32_gib": 0.031124137341976166,
+            "f16_gib": 0.015562068670988083,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "wheel",
+            "dims": [
+              175,
+              175,
+              37
+            ],
+            "nodes": 1133125,
+            "f32_gib": 0.05909707397222519,
+            "f16_gib": 0.029548536986112595,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          }
+        ],
+        "total_nodes": 9822983,
+        "total_f32_gib": 0.5123,
+        "total_f16_gib": 0.2562,
+        "total_central_f32_gib": 0.0,
+        "total_device_map_gib_with_half": 0.2562,
+        "any_body_exceeds_cap": false
+      },
+      "est_a2000_hours_nominal": 0.1119
+    },
+    {
+      "id": "op10_1.0mm",
+      "op_id": "OP-10",
+      "dp_mm": 1.0,
+      "profile": "cuda-floor-030",
+      "no_wall_suction": false,
+      "monaghan_central": false,
+      "init_only": {
+        "init_only_ok": true,
+        "pass": true,
+        "code_revision": "42423b4bc60db018a117e323d7f86a6611bda71e-dirty",
+        "fluid_particles": 747735,
+        "wall_particles": 0,
+        "excluded_inside_bodies": 20650,
+        "excluded_by_clearance": 3295,
+        "fluid_inside_bodies": 0,
+        "realised_mass_kg": 0.646043,
+        "rest_check_ok": null,
+        "wall_normals": {
+          "at_an_edge_or_corner": 0,
+          "walls": 0
+        }
+      },
+      "derived": {
+        "c0_m_s": 118.11,
+        "dt_s": 4.733638179632101e-06,
+        "dt_us": 4.7336,
+        "steps": 105627,
+        "limiter": "acoustic",
+        "end_time_s": 0.5
+      },
+      "wall_map": {
+        "max_map_nodes_cap": 76695844,
+        "bodies": [
+          {
+            "label": "housing",
+            "dims": [
+              535,
+              357,
+              127
+            ],
+            "nodes": 24256365,
+            "f32_gib": 1.2650680169463158,
+            "f16_gib": 0.6325340084731579,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "pinion",
+            "dims": [
+              181,
+              181,
+              43
+            ],
+            "nodes": 1408723,
+            "f32_gib": 0.07347062975168228,
+            "f16_gib": 0.03673531487584114,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "wheel",
+            "dims": [
+              253,
+              253,
+              43
+            ],
+            "nodes": 2752387,
+            "f32_gib": 0.1435481682419777,
+            "f16_gib": 0.07177408412098885,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          }
+        ],
+        "total_nodes": 28417475,
+        "total_f32_gib": 1.4821,
+        "total_f16_gib": 0.741,
+        "total_central_f32_gib": 0.0,
+        "total_device_map_gib_with_half": 0.741,
+        "any_body_exceeds_cap": false
+      },
+      "est_a2000_hours_nominal": 0.5801
+    },
+    {
+      "id": "op11_2.0mm",
+      "op_id": "OP-11",
+      "dp_mm": 2.0,
+      "profile": "cuda-floor-030",
+      "no_wall_suction": false,
+      "monaghan_central": false,
+      "init_only": {
+        "init_only_ok": true,
+        "pass": true,
+        "code_revision": "42423b4bc60db018a117e323d7f86a6611bda71e-dirty",
+        "fluid_particles": 91440,
+        "wall_particles": 0,
+        "excluded_inside_bodies": 2387,
+        "excluded_by_clearance": 813,
+        "fluid_inside_bodies": 0,
+        "realised_mass_kg": 0.632033,
+        "rest_check_ok": null,
+        "wall_normals": {
+          "at_an_edge_or_corner": 0,
+          "walls": 0
+        }
+      },
+      "derived": {
+        "c0_m_s": 177.16,
+        "dt_s": 6.311696836577545e-06,
+        "dt_us": 6.3117,
+        "steps": 79218,
+        "limiter": "acoustic",
+        "end_time_s": 0.5
+      },
+      "wall_map": {
+        "max_map_nodes_cap": 76695844,
+        "bodies": [
+          {
+            "label": "housing",
+            "dims": [
+              275,
+              185,
+              71
+            ],
+            "nodes": 3612125,
+            "f32_gib": 0.18838699907064438,
+            "f16_gib": 0.09419349953532219,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "pinion",
+            "dims": [
+              99,
+              99,
+              29
+            ],
+            "nodes": 284229,
+            "f32_gib": 0.01482369750738144,
+            "f16_gib": 0.00741184875369072,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "wheel",
+            "dims": [
+              135,
+              135,
+              29
+            ],
+            "nodes": 528525,
+            "f32_gib": 0.027564726769924164,
+            "f16_gib": 0.013782363384962082,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          }
+        ],
+        "total_nodes": 4424879,
+        "total_f32_gib": 0.2308,
+        "total_f16_gib": 0.1154,
+        "total_central_f32_gib": 0.0,
+        "total_device_map_gib_with_half": 0.1154,
+        "any_body_exceeds_cap": false
+      },
+      "est_a2000_hours_nominal": 0.0532
+    },
+    {
+      "id": "op11_1.5mm",
+      "op_id": "OP-11",
+      "dp_mm": 1.5,
+      "profile": "cuda-floor-030",
+      "no_wall_suction": false,
+      "monaghan_central": false,
+      "init_only": {
+        "init_only_ok": true,
+        "pass": true,
+        "code_revision": "42423b4bc60db018a117e323d7f86a6611bda71e-dirty",
+        "fluid_particles": 216300,
+        "wall_particles": 0,
+        "excluded_inside_bodies": 5661,
+        "excluded_by_clearance": 2074,
+        "fluid_inside_bodies": 0,
+        "realised_mass_kg": 0.630731,
+        "rest_check_ok": null,
+        "wall_normals": {
+          "at_an_edge_or_corner": 0,
+          "walls": 0
+        }
+      },
+      "derived": {
+        "c0_m_s": 177.16,
+        "dt_s": 4.733772627433159e-06,
+        "dt_us": 4.7338,
+        "steps": 105624,
+        "limiter": "acoustic",
+        "end_time_s": 0.5
+      },
+      "wall_map": {
+        "max_map_nodes_cap": 76695844,
+        "bodies": [
+          {
+            "label": "housing",
+            "dims": [
+              363,
+              245,
+              91
+            ],
+            "nodes": 8093085,
+            "f32_gib": 0.42208727449178696,
+            "f16_gib": 0.21104363724589348,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "pinion",
+            "dims": [
+              127,
+              127,
+              37
+            ],
+            "nodes": 596773,
+            "f32_gib": 0.031124137341976166,
+            "f16_gib": 0.015562068670988083,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "wheel",
+            "dims": [
+              175,
+              175,
+              37
+            ],
+            "nodes": 1133125,
+            "f32_gib": 0.05909707397222519,
+            "f16_gib": 0.029548536986112595,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          }
+        ],
+        "total_nodes": 9822983,
+        "total_f32_gib": 0.5123,
+        "total_f16_gib": 0.2562,
+        "total_central_f32_gib": 0.0,
+        "total_device_map_gib_with_half": 0.2562,
+        "any_body_exceeds_cap": false
+      },
+      "est_a2000_hours_nominal": 0.1678
+    },
+    {
+      "id": "op11_1.0mm",
+      "op_id": "OP-11",
+      "dp_mm": 1.0,
+      "profile": "cuda-floor-030",
+      "no_wall_suction": false,
+      "monaghan_central": false,
+      "init_only": {
+        "init_only_ok": true,
+        "pass": true,
+        "code_revision": "42423b4bc60db018a117e323d7f86a6611bda71e-dirty",
+        "fluid_particles": 747735,
+        "wall_particles": 0,
+        "excluded_inside_bodies": 20650,
+        "excluded_by_clearance": 3295,
+        "fluid_inside_bodies": 0,
+        "realised_mass_kg": 0.646043,
+        "rest_check_ok": null,
+        "wall_normals": {
+          "at_an_edge_or_corner": 0,
+          "walls": 0
+        }
+      },
+      "derived": {
+        "c0_m_s": 177.16,
+        "dt_s": 3.1558484182887726e-06,
+        "dt_us": 3.1558,
+        "steps": 158436,
+        "limiter": "acoustic",
+        "end_time_s": 0.5
+      },
+      "wall_map": {
+        "max_map_nodes_cap": 76695844,
+        "bodies": [
+          {
+            "label": "housing",
+            "dims": [
+              535,
+              357,
+              127
+            ],
+            "nodes": 24256365,
+            "f32_gib": 1.2650680169463158,
+            "f16_gib": 0.6325340084731579,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "pinion",
+            "dims": [
+              181,
+              181,
+              43
+            ],
+            "nodes": 1408723,
+            "f32_gib": 0.07347062975168228,
+            "f16_gib": 0.03673531487584114,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "wheel",
+            "dims": [
+              253,
+              253,
+              43
+            ],
+            "nodes": 2752387,
+            "f32_gib": 0.1435481682419777,
+            "f16_gib": 0.07177408412098885,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          }
+        ],
+        "total_nodes": 28417475,
+        "total_f32_gib": 1.4821,
+        "total_f16_gib": 0.741,
+        "total_central_f32_gib": 0.0,
+        "total_device_map_gib_with_half": 0.741,
+        "any_body_exceeds_cap": false
+      },
+      "est_a2000_hours_nominal": 0.8701
+    },
+    {
+      "id": "op11_1.5mm_no_wall_suction",
+      "op_id": "OP-11",
+      "dp_mm": 1.5,
+      "profile": "cuda-floor-030",
+      "no_wall_suction": true,
+      "monaghan_central": false,
+      "init_only": {
+        "init_only_ok": true,
+        "pass": true,
+        "code_revision": "42423b4bc60db018a117e323d7f86a6611bda71e-dirty",
+        "fluid_particles": 216300,
+        "wall_particles": 0,
+        "excluded_inside_bodies": 5661,
+        "excluded_by_clearance": 2074,
+        "fluid_inside_bodies": 0,
+        "realised_mass_kg": 0.630731,
+        "rest_check_ok": null,
+        "wall_normals": {
+          "at_an_edge_or_corner": 0,
+          "walls": 0
+        }
+      },
+      "derived": {
+        "c0_m_s": 177.16,
+        "dt_s": 4.733772627433159e-06,
+        "dt_us": 4.7338,
+        "steps": 105624,
+        "limiter": "acoustic",
+        "end_time_s": 0.5
+      },
+      "wall_map": {
+        "max_map_nodes_cap": 76695844,
+        "bodies": [
+          {
+            "label": "housing",
+            "dims": [
+              363,
+              245,
+              91
+            ],
+            "nodes": 8093085,
+            "f32_gib": 0.42208727449178696,
+            "f16_gib": 0.21104363724589348,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "pinion",
+            "dims": [
+              127,
+              127,
+              37
+            ],
+            "nodes": 596773,
+            "f32_gib": 0.031124137341976166,
+            "f16_gib": 0.015562068670988083,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "wheel",
+            "dims": [
+              175,
+              175,
+              37
+            ],
+            "nodes": 1133125,
+            "f32_gib": 0.05909707397222519,
+            "f16_gib": 0.029548536986112595,
+            "central_f32_gib": 0.0,
+            "exceeds_max_map_nodes": false
+          }
+        ],
+        "total_nodes": 9822983,
+        "total_f32_gib": 0.5123,
+        "total_f16_gib": 0.2562,
+        "total_central_f32_gib": 0.0,
+        "total_device_map_gib_with_half": 0.2562,
+        "any_body_exceeds_cap": false
+      },
+      "est_a2000_hours_nominal": 0.1678
+    },
+    {
+      "id": "op11_1.5mm_monaghan_central",
+      "op_id": "OP-11",
+      "dp_mm": 1.5,
+      "profile": "cuda-floor-030",
+      "no_wall_suction": false,
+      "monaghan_central": true,
+      "init_only": {
+        "init_only_ok": true,
+        "pass": true,
+        "code_revision": "42423b4bc60db018a117e323d7f86a6611bda71e-dirty",
+        "fluid_particles": 216300,
+        "wall_particles": 0,
+        "excluded_inside_bodies": 5661,
+        "excluded_by_clearance": 2074,
+        "fluid_inside_bodies": 0,
+        "realised_mass_kg": 0.630731,
+        "rest_check_ok": null,
+        "wall_normals": {
+          "at_an_edge_or_corner": 0,
+          "walls": 0
+        }
+      },
+      "derived": {
+        "c0_m_s": 177.16,
+        "dt_s": 4.733772627433159e-06,
+        "dt_us": 4.7338,
+        "steps": 105624,
+        "limiter": "acoustic",
+        "end_time_s": 0.5
+      },
+      "wall_map": {
+        "max_map_nodes_cap": 76695844,
+        "bodies": [
+          {
+            "label": "housing",
+            "dims": [
+              363,
+              245,
+              91
+            ],
+            "nodes": 8093085,
+            "f32_gib": 0.42208727449178696,
+            "f16_gib": 0.21104363724589348,
+            "central_f32_gib": 0.18089454621076584,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "pinion",
+            "dims": [
+              127,
+              127,
+              37
+            ],
+            "nodes": 596773,
+            "f32_gib": 0.031124137341976166,
+            "f16_gib": 0.015562068670988083,
+            "central_f32_gib": 0.013338916003704071,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "wheel",
+            "dims": [
+              175,
+              175,
+              37
+            ],
+            "nodes": 1133125,
+            "f32_gib": 0.05909707397222519,
+            "f16_gib": 0.029548536986112595,
+            "central_f32_gib": 0.025327317416667938,
+            "exceeds_max_map_nodes": false
+          }
+        ],
+        "total_nodes": 9822983,
+        "total_f32_gib": 0.5123,
+        "total_f16_gib": 0.2562,
+        "total_central_f32_gib": 0.2196,
+        "total_device_map_gib_with_half": 0.4757,
+        "any_body_exceeds_cap": false
+      },
+      "est_a2000_hours_nominal": 0.1678
+    }
+  ],
+  "m1_035_base_1mm_audit": {
+    "case": "M1-035 base_1.0mm (cuda-floor-030)",
+    "dp_mm": 1.0,
+    "housing_m": [
+      0.394,
+      0.266,
+      0.104
+    ],
+    "fill_height_m": 0.078,
+    "init_only": {
+      "init_only_ok": true,
+      "pass": true,
+      "code_revision": "42423b4bc60db018a117e323d7f86a6611bda71e-dirty",
+      "fluid_particles": 2757248,
+      "wall_particles": 0,
+      "excluded_inside_bodies": 436010,
+      "excluded_by_clearance": 2870,
+      "fluid_inside_bodies": 0,
+      "realised_mass_kg": 2.440164,
+      "rest_check_ok": true,
+      "wall_normals": {
+        "at_an_edge_or_corner": 0,
+        "walls": 0
+      }
+    },
+    "derived": {
+      "c0_m_s": 100.0,
+      "dt_s": 5.5909024834788835e-06,
+      "dt_us": 5.5909,
+      "steps": 536586,
+      "limiter": "acoustic",
+      "end_time_s": 3.0
+    },
+    "wall_map": {
+      "max_map_nodes_cap": 76695844,
+      "bodies": [
+        {
+          "label": "housing",
+          "dims": [
+            803,
+            547,
+            223
+          ],
+          "nodes": 97950743,
+          "f32_gib": 5.108529336750507,
+          "f16_gib": 2.5542646683752537,
+          "central_f32_gib": 0.0,
+          "exceeds_max_map_nodes": true
+        },
+        {
+          "label": "disk",
+          "dims": [
+            337,
+            337,
+            65
+          ],
+          "nodes": 7381985,
+          "f32_gib": 0.3850005194544792,
+          "f16_gib": 0.1925002597272396,
+          "central_f32_gib": 0.0,
+          "exceeds_max_map_nodes": false
+        },
+        {
+          "label": "collector_tank",
+          "dims": [
+            175,
+            547,
+            143
+          ],
+          "nodes": 13688675,
+          "f32_gib": 0.713920034468174,
+          "f16_gib": 0.356960017234087,
+          "central_f32_gib": 0.0,
+          "exceeds_max_map_nodes": false
+        }
+      ],
+      "total_nodes": 119021403,
+      "total_f32_gib": 6.2074,
+      "total_f16_gib": 3.1037,
+      "total_central_f32_gib": 0.0,
+      "total_device_map_gib_with_half": 3.1037,
+      "any_body_exceeds_cap": true
+    },
+    "projected_a2000_gpu_h_per_s_nominal": 3.622,
+    "projected_a2000_gpu_h_per_s_1p2x": 4.347,
+    "projected_a2000_3s_hours_nominal": 10.87,
+    "requires_m116_sparse_or_cap_lift": true
+  }
+}
