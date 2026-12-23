@@ -44,6 +44,7 @@ LISTLESS_FLOAT4_COST = "validation/runs/M1-115/listless_float4/result.json"  # t
 LISTLESS_2000_COST = "validation/runs/M1-115/listless_full_set/result.json"  # official decision 0033 §2 2000-step mixed_2mm (opt-in)
 SPRINT_055_COST = "validation/runs/M1-115/sprint_055_closeout/result.json"  # time-step sprint close-out (opt-in, PR #381)
 WALL_MAP_FAST_COST = "validation/runs/M1-115/wall_map_fast_f32/result.json"  # CUDA floor sprint Lane 1 (opt-in, PR #383)
+LISTLESS_SLIM_COST = "validation/runs/M1-115/listless_slim_f32/result.json"  # CUDA floor sprint Lane 2 (opt-in, PR #385)
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -270,6 +271,10 @@ def load_small_set(repo_root: Path) -> dict[str, Any]:
     if wall_map_fast_path.exists():
         wmf = load_json(wall_map_fast_path)
         cost["with_wall_map_fast_f32"] = round(wmf["stage1_primary"]["candidate"]["mean_gpu_h_per_s"], 3)
+    listless_slim_path = repo_root / LISTLESS_SLIM_COST
+    if listless_slim_path.exists():
+        lsf = load_json(listless_slim_path)
+        cost["with_listless_slim_f32"] = round(lsf["stage1_primary"]["candidate"]["mean_gpu_h_per_s"], 3)
     return {"runs": [{k: r[k] for k in ("run", "date", "program")} for r in runs], "checks": checks, "mixed_oil_million_per_s": runs[0]["mixed_oil_million_per_s"],
             "mixed_oil_gpu_hours_per_s": cost}
 
@@ -491,12 +496,14 @@ def render_figure(
         bars.append(("cfl=0.41, M=3 + cures (opt-in)", cost["with_sprint_055_cures"], "#065f46"))
     if "with_wall_map_fast_f32" in cost:
         bars.append(("+wall-map-fast-f32 (opt-in)", cost["with_wall_map_fast_f32"], "#047857"))
-    ys = np.linspace(0.82, -0.06, len(bars))
-    bar_h = 0.13 if len(bars) >= 6 else (0.16 if len(bars) >= 5 else (0.20 if len(bars) >= 4 else 0.24))
+    if "with_listless_slim_f32" in cost:
+        bars.append(("+listless-slim-f32 (opt-in)", cost["with_listless_slim_f32"], "#059669"))
+    ys = np.linspace(0.86, -0.10, len(bars)) if len(bars) >= 7 else np.linspace(0.82, -0.06, len(bars))
+    bar_h = 0.11 if len(bars) >= 7 else (0.13 if len(bars) >= 6 else (0.16 if len(bars) >= 5 else (0.20 if len(bars) >= 4 else 0.24)))
     for y, (name, hours, fill) in zip(ys, bars):
         ax3.barh([y], [hours], height=bar_h, color=fill, zorder=3)
         tx = max(hours + 0.18, cost["target"] + 0.22) if hours < cost["target"] else hours + 0.18
-        ax3.text(tx, y, f"{hours:.2f} {name}" if hours < 3.0 else f"{hours:.1f} {name}", va="center", ha="left", fontsize=6.7 if len(bars) >= 6 else (7.0 if len(bars) >= 5 else 7.3), fontweight="bold", color=ink)
+        ax3.text(tx, y, f"{hours:.2f} {name}" if hours < 3.0 else f"{hours:.1f} {name}", va="center", ha="left", fontsize=6.2 if len(bars) >= 7 else (6.7 if len(bars) >= 6 else (7.0 if len(bars) >= 5 else 7.3)), fontweight="bold", color=ink)
     ax3.axvline(cost["target"], color=ink, linestyle="--", linewidth=1.3, zorder=4)
     ax3.text(cost["target"] + 0.15, 0.96, f"target {cost['target']:g}", va="center", ha="left", fontsize=7.5, color=ink)
     ax3.set_xlim(0, 22)
