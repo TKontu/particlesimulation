@@ -145,3 +145,16 @@ The target of point 3 is met, **and** the film stays on the wall (`film_roll` an
    - Bounded advisory `gemini-4-carbon-high` consultation is authorized for the dual-criteria / time-stepping design (completed in supervised round 20; see [timestep_sprint_design/NOTES.md](../../validation/runs/M1-115/timestep_sprint_design/NOTES.md)).
    - Keep equal-accuracy kill rules (§2 & §8): no tolerance loosened, no regression on the small-case set. If missed or blocked, move on to real cases at the already-beaten `~0.87–0.88 GPU-h/s`.
 3. **Hold multi-week rewrites until real 1.0 mm runs report:** keep DFSPH/IISPH implicit pressure and multi-resolution / hybrid-bath rewrites ([M1-119](../../backlog/items/M1-119.md)) parked until the first real 1.0 mm collector ([M1-035](../../backlog/items/M1-035.md)) and FZG ([M1-036](../../backlog/items/M1-036.md)) runs show whether 1.0 mm is sufficient or if 0.5 mm / another 10× is genuinely required.
+
+## Amendment, 2026-12-23 (operator ruling `cuda-floor-sprint-030`)
+
+- **Date:** 2026-12-23T06:03Z
+- **Source:** Operator approval ("yes") via `loop-manager-particlesimulation` (ref `cuda-floor-sprint-030`).
+
+1. **Do not interrupt `R26/A112` (`m1-115-sprint-055-closeout`):** let `A112` finish closing out `C_041_M3` (`0.410 GPU-h/s`) and its official full-set gate first.
+2. **Bounded ~1–2 day CUDA kernel-floor sprint right after `A112` (stretch target `<= 0.30 GPU-h/s`, ~40× over 11.7 default, zero scheme rewrite):** harvest the remaining measured low-hanging GPU hotspots from `A111`'s `~16.5 ms/step` profile at equal accuracy before lifting the FZG ([M1-036](../../backlog/items/M1-036.md)) hold:
+   - **Priority #1 — Kill the `1:64` FP64 wall-map floor (`4.71 ms/step`, 28.5% of step):** replace the per-body FP64 coordinate transform `(x - origin) / step` cleanly with body-relative FP32 multiply-by-`inv_step` (avoiding `2C-2`'s dual-path register bloat) to cut `map_rates`, `map_guard`, `map_sums`, and `shift_projection` (~2.5–3.2 ms/step target).
+   - **Priority #2 — Audit & slim `second_density_rate` (`3.87 ms/step`, 23.4% of step):** eliminate unused loads / shared-memory overhead so the scalar density pass is substantially lighter than full `fluid_rates` (~1.0–1.5 ms/step target).
+   - **Priority #3 — Fuse elementwise kernels (`reset + kick + integrate`, `~1.39 ms/step`) & evaluate `shift_interval_steps = 4`:** (~0.8–1.2 ms/step target).
+   - Bounded advisory `gemini-4-carbon-high` consultation is authorized to design the clean FP32 wall-map / kernel-fusion layout (completed in supervised round 28; see [cuda_floor_sprint_design/NOTES.md](../../validation/runs/M1-115/cuda_floor_sprint_design/NOTES.md)).
+3. **Kill rules & stop condition:** keep equal-accuracy parity (§2: no tolerance loosened, no regression on the small-case set). Each step must show measurable warm-card gain (`>= 1.05×`) or be reverted cleanly. Stop once `<= 0.30 GPU-h/s` is met or the ~1–2 day budget / three hotspots are exhausted, then open the operator gate for [M1-035](../../backlog/items/M1-035.md) (`1.0 mm`) & [M1-036](../../backlog/items/M1-036.md) (FZG).
