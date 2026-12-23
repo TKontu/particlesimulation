@@ -43,14 +43,14 @@
       <ul>
         <li><strong>Speed (North Star):</strong> <strong>0.226&nbsp;GPU-h/s</strong> on one RTX&nbsp;A2000 (~51.5&times; over 11.7 default, 612&nbsp;MiB VRAM, opt-in stack) &mdash; <a href="#r26-cuda-floor-closeout">CUDA floor close-out</a>.</li>
         <li><strong>Small-case foundation:</strong> <strong>39</strong> passing checks on <code>run.py full</code> (0 new fails, 0 new stops; <code>ring_2mm</code> 3/3, <code>tank_h40</code> 3/3; 8/8 <a href="#r26-m1-109-gentle-reset-1s-clearance">M1-109</a> 1.0&nbsp;s splash gates). Known misses stay in M1-118.</li>
-        <li><strong>Active main path:</strong> <strong>M1-036</strong> (FZG C-PT) &mdash; <strong>M1-120</strong> fixed <code>WallMap</code> <code>start_angle_rad</code> (<a href="#r26-m1-120-wall-map-start-angle">PR #398</a>, 0 penetration); Stage&nbsp;1 (<code>A120</code>) &amp; Stage&nbsp;2a (<code>A121</code>) running on A2000s with <code>c0</code> headroom.</li>
+        <li><strong>Active main path:</strong> <strong>M1-036</strong> (FZG C-PT) &mdash; <code>c0</code> headroom runs (<a href="#r26-m1-036-stage1-2a-c0-pinch">PR #400/#401</a>) isolated sub-<code>dp</code> tooth-mesh pinch; opt-in cure <strong>M1-121</strong> (<code>A122</code>, <a href="https://github.com/TKontu/particlesimulation/pull/402">Decision 0035</a>) running now.</li>
         <li><strong>On hold / next:</strong> <strong>M1-035</strong> (<code>base_1.0mm</code>) needs <strong>M1-116</strong> sparse/f16 maps (97.95&nbsp;M &gt; 76.70&nbsp;M cap; <a href="#r26-m1-035-step2-15mm">1.5&nbsp;mm at 36&nbsp;% measured</a>); target casing + SRB follows M1-036.</li>
       </ul>
       <div class="stat-strip" aria-label="Backlog scope and burn-down">
-        <div class="stat-card"><span class="k">Total backlog</span><span class="v">122</span><span class="s">M0-001&ndash;M1-120</span></div>
-        <div class="stat-card"><span class="k">Added (latest)</span><span class="v">+0</span><span class="s">122 cumulative</span></div>
-        <div class="stat-card"><span class="k">Burned down</span><span class="v">102</span><span class="s">99 done, 3 closed (+1)</span></div>
-        <div class="stat-card"><span class="k">Remaining open</span><span class="v">20</span><span class="s">3 run, 2 blk, 5 rdy, 10 part</span></div>
+        <div class="stat-card"><span class="k">Total backlog</span><span class="v">123</span><span class="s">M0-001&ndash;M1-121</span></div>
+        <div class="stat-card"><span class="k">Added (latest)</span><span class="v">+1</span><span class="s">123 cumulative</span></div>
+        <div class="stat-card"><span class="k">Burned down</span><span class="v">102</span><span class="s">99 done, 3 closed</span></div>
+        <div class="stat-card"><span class="k">Remaining open</span><span class="v">21</span><span class="s">4 run, 2 blk, 5 rdy, 10 part</span></div>
       </div>
       <table class="gate-table">
         <thead>
@@ -67,12 +67,45 @@
           <tr><td>Excluded runaways</td><td><strong>0 (0.0&nbsp;%)</strong></td><td>0 (0.0&nbsp;%)</td><td>&le;&nbsp;1.0&nbsp;%</td><td class="badge-pass">PASS</td></tr>
         </tbody>
       </table>
-      <p><small>Basis: M1-109 <code>splash_2mm_1s_cand1</code> (<code>@100, &beta; = 0.02</code>; torque 0.1369&nbsp;N&thinsp;m, window oil 91.23&nbsp;mL, M1-084 <code>BETTER</code>) and M1-108 <code>splash_2mm_cure_1s</code> (0.1363&nbsp;N&thinsp;m, 92.21&nbsp;mL); LLM-built, not expert-reviewed. Open backlog: running <code>M1-036</code>, <code>M1-115</code>, <code>M1-118</code>; blocked <code>M1-116</code>, <code>M1-119</code> (parked idea); ready <code>M1-035</code>, <code>M1-040</code>, <code>M1-048</code>, <code>M1-049</code>, <code>M1-117</code>; 10 partial.</small></p>
+      <p><small>Basis: M1-109 <code>splash_2mm_1s_cand1</code> (<code>@100, &beta; = 0.02</code>; torque 0.1369&nbsp;N&thinsp;m, window oil 91.23&nbsp;mL, M1-084 <code>BETTER</code>) and M1-108 <code>splash_2mm_cure_1s</code> (0.1363&nbsp;N&thinsp;m, 92.21&nbsp;mL); LLM-built, not expert-reviewed. Open backlog: running <code>M1-036</code>, <code>M1-115</code>, <code>M1-118</code>, <code>M1-121</code>; blocked <code>M1-116</code>, <code>M1-119</code> (parked idea); ready <code>M1-035</code>, <code>M1-040</code>, <code>M1-048</code>, <code>M1-049</code>, <code>M1-117</code>; 10 partial.</small></p>
       <figure>
-        <img src="progress_summary.png" alt="Progress summary. (a) Small set: 35 of 55 checks pass by default (38 with C_041_M2, 39 with C_041_M3 + cures). Cost of one simulated second of mixed oil: 11.7 GPU-hours by default, 4.1 with sorting, 2.18 with sort + reach test + single-precision shift, 0.88 with listless-float4 + half-precision maps, 0.41 with cfl=0.41, M=3 + merged M1-118 cures, 0.32 with wall_map_fast_f32, 0.24 with listless_slim_f32, and 0.226 with Priority #3 fusions close-out (all opt-ins). (b) Backlog burn-down: 122 numbered items in total, 102 closed, 20 open." style="max-width:100%;width:920px">
+        <img src="progress_summary.png" alt="Progress summary. (a) Small set: 35 of 55 checks pass by default (38 with C_041_M2, 39 with C_041_M3 + cures). Cost of one simulated second of mixed oil: 11.7 GPU-hours by default, 4.1 with sorting, 2.18 with sort + reach test + single-precision shift, 0.88 with listless-float4 + half-precision maps, 0.41 with cfl=0.41, M=3 + merged M1-118 cures, 0.32 with wall_map_fast_f32, 0.24 with listless_slim_f32, and 0.226 with Priority #3 fusions close-out (all opt-ins). (b) Backlog burn-down: 123 numbered items in total, 102 closed, 21 open." style="max-width:100%;width:920px">
         <figcaption>Generated by <code>scripts/render_progress_summary.py</code> from canonical <code>validation/runs/M1-*/summary.json</code> and <code>backlog/items/</code>.</figcaption>
       </figure>
     </section>
+    <article id="r26-m1-036-stage1-2a-c0-pinch">
+      <small><time datetime="2026-12-23">23 Dec 2026</time> &middot; M1-036 Stage&nbsp;1 v2 (R26/A120, <a href="https://github.com/TKontu/particlesimulation/pull/400">PR #400</a>, <code>8579f2b</code>, <strong><code>STAGE1_FAIL</code></strong>) &amp; Stage&nbsp;2a v2 (R26/A121, <a href="https://github.com/TKontu/particlesimulation/pull/401">PR #401</a>, <code>d0e2b24</code>, <strong><code>fail_health</code></strong>) &middot; <a href="#r26-m1-036-stage1-2a-c0-pinch">Entry link</a></small>
+      <h2>FZG <code>c0</code> headroom runs isolate sub-<code>dp</code> gear-mesh pinch; M1-121 cure launched</h2>
+      <ul>
+        <li><strong>What changed:</strong> Added backwards-compatible <code>--c0-mult</code> to <code>build_case.py</code> and swept <code>c0_mult = 2.5&ndash;4.5&times;</code> on aligned <code>OP-03</code>, <code>OP-10</code>, and <code>OP-11</code> 2.0&nbsp;mm runs (skipping 1.5/1.0&nbsp;mm per stop gates).</li>
+        <li><strong>Key result:</strong> Tooth alignment is clean (<code>acceptance.pass = true</code>, 0 deep inside, &lt;0.085&nbsp;% ever put back, bulk <code>p99 &le; 3.6&nbsp;m/s</code>), yet every run aborted at <code>t = 0.018&ndash;0.046&nbsp;s</code> with peak speed scaling linearly with <code>c0</code> (<code>Ma = 0.106&ndash;0.196</code>).</li>
+        <li><strong>Root cause:</strong> Forensics on raw states and kernels isolated four sub-<code>dp</code> defects in the 0.56&nbsp;&mu;m flank backlash: omitted <code>pfloor</code> cavitation jump in continuity (&minus;12.6 to &minus;19.7&nbsp;MPa), uncompensated two-wall crush (+1.3 to +4.04&nbsp;MPa &amp; 2&ndash;13&nbsp;N&thinsp;m lock torque spikes), multi-body <code>ksum &gt; 1</code> overlap, and sequential <code>wall_map_guard</code> ping-pong (160&ndash;853 pushes/particle).</li>
+        <li><strong>Next check:</strong> Proposed <a href="https://github.com/TKontu/particlesimulation/pull/402">Decision 0035 (PR #402)</a> and launched opt-in cure <strong>M1-121</strong> (<code>R26/A122</code>: <code>wcsph.wall_map_pinch_relief</code> + full-duration 2.0&nbsp;mm <code>OP-03</code>/<code>OP-10</code>/<code>OP-11</code> proof at <code>c0_mult = 1.5</code> &amp; <code>3.0</code>) before resuming 1.5/1.0&nbsp;mm runs.</li>
+      </ul>
+      <table class="gate-table">
+        <thead>
+          <tr><th>2.0&nbsp;mm trial (<code>cuda-floor-030</code>, RTX&nbsp;A2000)</th><th><code>c0_mult</code> / <code>c0</code> (m/s)</th><th>Abort <code>t</code> (s)</th><th>Peak <code>|u|</code> (m/s) &amp; <code>Ma</code></th><th>Pre-abort deep / guard ever</th><th>Extreme pocket <code>p</code> / uses</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>op03_2mm</code> (Stage&nbsp;1 v2)</td><td>2.5 / 3.5 / 4.5 (58&ndash;105)</td><td>0.042&ndash;0.046</td><td>6.28&ndash;12.15 (<code>0.108&ndash;0.136</code>)</td><td>0 / 42&ndash;44 (0.046&nbsp;%)</td><td>+1.32&nbsp;MPa / max 655</td></tr>
+          <tr><td><code>op10_2mm</code> (Stage&nbsp;2a v2)</td><td>2.5 / 3.5 / 4.5 (295&ndash;531)</td><td>0.022&ndash;0.025</td><td>47.1&ndash;67.1 (<code>0.106&ndash;0.162</code>)</td><td>0 / 74 (0.081&nbsp;%)</td><td>&minus;6.03..+1.62&nbsp;MPa / 11,799</td></tr>
+          <tr><td><code>op11_2mm</code> (Stage&nbsp;2a v2)</td><td>4.5 (797.2)</td><td>0.0183</td><td>155.9 (<code>0.196</code>)</td><td>0 / 69 (0.075&nbsp;%)</td><td>&minus;19.7..+4.04&nbsp;MPa / 12,660</td></tr>
+        </tbody>
+      </table>
+      <figure>
+        <img src="runs/m1-036-stage1-2a-c0-pinch/op03_2mm_c0_45_pre4348_slices.png" alt="OP-03 2.0 mm pre-abort 6-panel 2D XY and XZ oil slices at c0_mult=4.5 showing clean aligned gears and axial squeeze plume" style="max-width:100%;width:920px">
+        <figcaption><code>op03_2mm</code> (<code>c0_mult = 4.5</code>, <code>t = 0.020, 0.035, 0.0455&nbsp;s</code>): clean tooth engagement with 0 deep-inside particles and axial (&plusmn;z) / upward (+y) mesh-pocket squeeze plume right before step&nbsp;4348 aborts.</figcaption>
+      </figure>
+      <figure>
+        <img src="runs/m1-036-stage1-2a-c0-pinch/op10_2mm_slices.png" alt="OP-10 2.0 mm pre-abort 6-panel 2D XY and XZ oil slices at c0_mult=4.5 showing clean aligned teeth at 2734 rpm" style="max-width:100%;width:920px">
+        <figcaption><code>op10_2mm</code> (<code>c0_mult = 4.5</code>, <code>t = 0.008, 0.017, 0.024&nbsp;s</code>): clean tooth alignment at 2734&nbsp;rpm with bulk <code>p99 = 3.16&nbsp;m/s</code> while 74 mesh-pocket particles ping-pong 11,799 times between pinion and wheel.</figcaption>
+      </figure>
+      <figure>
+        <img src="runs/m1-036-stage1-2a-c0-pinch/op11_2mm_slices.png" alt="OP-11 2.0 mm pre-abort 6-panel 2D XY and XZ oil slices at c0_mult=4.5 showing clean aligned teeth at 4101 rpm" style="max-width:100%;width:920px">
+        <figcaption><code>op11_2mm</code> (<code>c0_mult = 4.5</code>, <code>t = 0.006, 0.012, 0.018&nbsp;s</code>): clean alignment at 4101&nbsp;rpm; 69 pocket particles suffer &minus;19.7 to +4.04&nbsp;MPa and 12.9&nbsp;N&thinsp;m lock torque spikes before ejecting at 155.9&nbsp;m/s.</figcaption>
+      </figure>
+      <p>LLM-built, not expert-reviewed. Records: <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-036/stage1_op03_v2/SUMMARY.md">Stage&nbsp;1 v2 summary</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-036/stage2a_churning_v2/SUMMARY.md">Stage&nbsp;2a v2 summary</a>, <a href="https://github.com/TKontu/particlesimulation/pull/400">PR #400</a>, <a href="https://github.com/TKontu/particlesimulation/pull/401">PR #401</a>, <a href="https://github.com/TKontu/particlesimulation/pull/402">Decision 0035</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/backlog/items/M1-121.md">M1-121</a>.</p>
+    </article>
     <article id="r26-m1-120-wall-map-start-angle">
       <small><time datetime="2026-12-23">23 Dec 2026</time> &middot; M1-120 (R26/A119, <a href="https://github.com/TKontu/particlesimulation/pull/398">PR #398</a>, <code>8fe678d</code>, <strong>PASS</strong>) &middot; <a href="#r26-m1-120-wall-map-start-angle">Entry link</a></small>
       <h2>WallMap <code>start_angle_rad</code> fixed (0 penetration); aligned FZG jets need <code>c0</code> headroom</h2>
