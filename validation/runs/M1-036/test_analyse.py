@@ -78,10 +78,15 @@ def make_synthetic_record(
         "performance": {"elapsed_s": 180.0, "peak_device_memory_mib": vram_mib},
         "wall_map_guard": {
             "wall_groups": ["housing", "pinion", "wheel"],
+            "uses": 610,
+            "uses_per_step": 0.61,
+            "share_of_liquid_per_step": 610.0 / (1000.0 * max(n_fluid, 1)),
+            "liquid_particles_ever_put_back": guard_ever_put_back,
+            "most_uses_of_one_particle": 12,
             "totals": [
-                {"uses": 10, "ever_put_back": 5, "impulse_ns": [0.0, 0.0, 0.0]},
-                {"uses": 200, "ever_put_back": guard_ever_put_back // 2, "impulse_ns": [guard_impulse_ns * 0.3, 0.0, 0.0]},
-                {"uses": 400, "ever_put_back": guard_ever_put_back // 2, "impulse_ns": [guard_impulse_ns * 0.7, 0.0, 0.0]},
+                {"uses": 10, "impulse_n_s": [0.0, 0.0, 0.0], "moment_origin_nm_s": [0.0, 0.0, 0.0], "energy_j": 0.0, "moved_m": 0.0},
+                {"uses": 200, "impulse_n_s": [guard_impulse_ns * 0.3, 0.0, 0.0], "moment_origin_nm_s": [0.0, 0.0, 0.0], "energy_j": 0.0, "moved_m": 0.0},
+                {"uses": 400, "impulse_n_s": [guard_impulse_ns * 0.7, 0.0, 0.0], "moment_origin_nm_s": [0.0, 0.0, 0.0], "energy_j": 0.0, "moved_m": 0.0},
             ],
         },
         "body_loads": {
@@ -178,6 +183,23 @@ class TestM1036Analyse(unittest.TestCase):
         # Guard ever_put_back > 15%
         r_guard = analyse.analyse_run(make_synthetic_record("OP-11", n_fluid=1000, guard_ever_put_back=200), op_id="OP-11")
         self.assertFalse(r_guard["health"]["checks"]["guard_healthy"])
+        self.assertEqual(r_guard["health"]["guard"]["ever_put_back"], 200)
+
+        # Guard impulse ratio > 5% (verifies totals[*].impulse_n_s parsing)
+        r_imp = analyse.analyse_run(make_synthetic_record("OP-11", guard_impulse_ns=5.0), op_id="OP-11")
+        self.assertFalse(r_imp["health"]["checks"]["guard_healthy"])
+        self.assertGreater(r_imp["health"]["guard"]["impulse_ratio_upper"], 0.05)
+
+        # Missing or malformed wall_map_guard when enabled must fail guard_healthy
+        rec_missing = make_synthetic_record("OP-11")
+        del rec_missing["scene"]["wall_map_guard"]
+        r_miss = analyse.analyse_run(rec_missing, op_id="OP-11")
+        self.assertFalse(r_miss["health"]["checks"]["guard_healthy"])
+
+        rec_bad = make_synthetic_record("OP-11")
+        del rec_bad["scene"]["wall_map_guard"]["totals"][0]["impulse_n_s"]
+        r_bad = analyse.analyse_run(rec_bad, op_id="OP-11")
+        self.assertFalse(r_bad["health"]["checks"]["guard_healthy"])
 
     def test_cli_and_six_panel_slice_rendering(self) -> None:
         rec = make_synthetic_record("OP-11", p_pinion_w=16.0, p_wheel_w=84.0)

@@ -37,7 +37,7 @@ A run is **healthy** (`health_pass == true`) if and only if **all** of the follo
 | Mass / ledger closure | Closed housing: `fluid_count_end == fluid_count_start` (implied by `acceptance.pass`); if `circulation` is present: `scene.circulation.ledger_closes_every_step == true` and `stopped is None` | `scene.acceptance`, `scene.circulation` |
 | Housing containment | `0` fluid particles inside housing walls at end (`inside == 0`) | `scene.fluid_inside_housing_walls_end.inside` |
 | Runaways / excluded oil | Excluded share `<= 1.0%` (`0.01`) of initial fluid particles (and `0` early speed-guard stops) | `scene.circulation.excluded_oil.share` (0 for closed housing) |
-| `wall_map_guard` health | Every group has finite `uses`, `impulse_ns`, `ever_put_back`; total `ever_put_back / initial_fluid <= 0.15` (`15%`); guard torque-equivalent impulse ratio `<= 0.05` (`5%` of `(|T_1| + |T_2|) * T_sim`, where `|J_guard| * r_a2` upper-bounds guard angular impulse) | `scene.wall_map_guard` |
+| `wall_map_guard` health | `wall_map_guard` present when enabled; top-level `liquid_particles_ever_put_back / initial_fluid <= 0.15` (`15%`); every group in `totals[]` has finite `uses` and `impulse_n_s`; guard torque-equivalent impulse ratio `<= 0.05` (`5%` of `(|T_1| + |T_2|) * T_sim`, where `|J_guard| * r_a2` upper-bounds guard angular impulse) | `scene.wall_map_guard` |
 | Device memory | Peak VRAM `<= 12,288 MiB` (`12.0 GiB`, RTX A2000 limit) | `scene.performance.peak_device_memory_mib` |
 | Steady sample count | At least `10` `body_loads` samples inside `[t_start, t_end]` | `scene.body_loads` |
 

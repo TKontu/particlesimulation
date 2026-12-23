@@ -219,25 +219,43 @@ def evaluate_health(
     peak_vram_mib = perf.get("peak_device_memory_mib")
     vram_ok = peak_vram_mib is not None and math.isfinite(float(peak_vram_mib)) and float(peak_vram_mib) <= LIMIT_MAX_VRAM_MIB
 
-    # wall_map_guard health
+    # wall_map_guard health (exact production schema from crates/particlesimulation/src/wcsph.rs:3074-3109)
+    case_cfg = record.get("case") or {}
+    if "scene" in case_cfg and isinstance(case_cfg["scene"], dict):
+        case_cfg = case_cfg["scene"]
+    guard_expected = bool(((case_cfg.get("wcsph") or {}).get("wall_map_guard")) is True)
     guard = scene.get("wall_map_guard")
     guard_uses = 0
     guard_ever_put_back = 0
     guard_impulse_ns = 0.0
     guard_finite = True
+    guard_schema_ok = True
     if isinstance(guard, dict):
-        totals = guard.get("totals") or []
-        for g in totals:
-            u = int(g.get("uses", 0))
-            epb = int(g.get("ever_put_back", 0))
-            imp_vec = g.get("impulse_ns") or [0.0, 0.0, 0.0]
-            if not all(math.isfinite(float(x)) for x in imp_vec):
-                guard_finite = False
-                continue
-            imp_mag = math.sqrt(sum(float(x) * float(x) for x in imp_vec))
-            guard_uses += u
-            guard_ever_put_back += epb
-            guard_impulse_ns += imp_mag
+        totals = guard.get("totals")
+        epb_raw = guard.get("liquid_particles_ever_put_back")
+        if not isinstance(totals, list) or len(totals) == 0 or epb_raw is None:
+            guard_schema_ok = False
+        else:
+            guard_ever_put_back = int(epb_raw)
+            if guard_ever_put_back < 0:
+                guard_schema_ok = False
+            for g in totals:
+                if not isinstance(g, dict) or "uses" not in g or "impulse_n_s" not in g:
+                    guard_schema_ok = False
+                    continue
+                u = int(g["uses"])
+                imp_vec = g["impulse_n_s"]
+                if not isinstance(imp_vec, (list, tuple)) or len(imp_vec) != 3:
+                    guard_schema_ok = False
+                    continue
+                if not all(math.isfinite(float(x)) for x in imp_vec):
+                    guard_finite = False
+                    continue
+                imp_mag = math.sqrt(sum(float(x) * float(x) for x in imp_vec))
+                guard_uses += u
+                guard_impulse_ns += imp_mag
+    elif guard_expected:
+        guard_schema_ok = False
     ever_put_back_share = (guard_ever_put_back / n_fluid) if n_fluid > 0 else 0.0
     torque_impulse_ref = ((t1_abs_nm or 0.0) + (t2_abs_nm or 0.0)) * end_time_s
     guard_impulse_ratio = (
@@ -246,7 +264,8 @@ def evaluate_health(
         else 0.0
     )
     guard_ok = (
-        guard_finite
+        guard_schema_ok
+        and guard_finite
         and ever_put_back_share <= LIMIT_MAX_GUARD_EVER_PUT_BACK_SHARE
         and (guard_impulse_ratio <= LIMIT_MAX_GUARD_IMPULSE_RATIO if torque_impulse_ref > 0.0 else True)
     )

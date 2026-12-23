@@ -50,7 +50,7 @@
 - **LLM-built RTX A2000 estimate (`cuda-floor-030`, 1 repeat):**
   - `OP-10` (`0.5 s` × 3 spacings): `0.04 + 0.12 + 0.59..0.70 h` ≈ **`0.74–0.86 GPU-h`**.
   - `OP-11` (`0.5 s` × 3 spacings): `0.05 + 0.17 + 0.88..1.06 h` ≈ **`1.11–1.28 GPU-h`**.
-  - Sensitivity pair at `1.5 mm`: `~0.35 GPU-h` (`monaghan_central` is still acoustic-limited at `1.5 mm`? Check `PREFLIGHT.md` for exact `dt`!).
+  - Sensitivity pair at `1.5 mm`: `~0.35 GPU-h` ([PREFLIGHT.md](PREFLIGHT.md) confirms `monaghan_central` remains acoustic-limited at `1.5 mm`: `dt_viscous = 266.4 µs` vs `dt_acoustic = 4.73 µs`, adding `0.219 GiB` for the `K_kl` map table).
 
 ### Stage 3 — `OP-12` (`201.1 ± 31.4 W`) & Decision 0033 §9 3-Repeat Uncertainty Band
 
@@ -74,10 +74,13 @@ python3 -I validation/data/fzg_cpt/build_case.py --op OP-11 --dp-mm 1.5 --end-ti
 python3 -I validation/data/fzg_cpt/build_case.py --op OP-11 --dp-mm 1.5 --end-time-s 0.5 --profile cuda-floor-030 --monaghan-central --out "$OUT/cases/op11_15mm_monaghan_central.json"
 
 # 2. Run on RTX A2000 via gq (ONLY after operator lifts hold!)
+# Note: --save-every writes resumable PSSTATE checkpoints (record.state_<step>.bin, last 2 kept).
+# To capture multiple slice times (e.g. t = 0.10, 0.30, 0.50 s), run staged --end-time / --resume legs
+# and convert each checkpoint to state_*.bin via validation/metrics/small_set/judges.py::write_watch_state.
 gq run -c gpu.a2000 -e 30m -n "M1-036 OP-11 1.5mm cuda-floor-030" -- \
   target/release/particlesimulation run "$OUT/cases/op11_15mm.json" \
   --out "$OUT/op11_15mm/record.json" --save-every 0.05
 
-# 3. Analyse and render 6-panel 2D slices
+# 3. Analyse record.json (and render 6-panel 2D slices once state_*.bin snapshots are placed in $OUT/op11_15mm)
 python3 validation/runs/M1-036/analyse.py --run-dir "$OUT/op11_15mm" --op OP-11 --out-json "$OUT/op11_15mm/analysis.json" --render-slices "$OUT/op11_15mm/slices.png"
 ```
