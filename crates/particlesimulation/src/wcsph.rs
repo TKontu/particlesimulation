@@ -32,6 +32,8 @@ fn is_zero(v: &u32) -> bool { *v == 0 }
 fn is_zero_f64(v: &f64) -> bool { *v == 0.0 }
 fn default_wall_barrier_exponent() -> u32 { 2 }
 fn is_default_wall_barrier_exponent(v: &u32) -> bool { *v == 2 }
+fn default_shift_interval_steps() -> u32 { 1 }
+fn is_one_u32(v: &u32) -> bool { *v == 1 }
 
 /// Liquid, solver and run controls of a case (`"wcsph"` block). Every field has a default.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -140,6 +142,13 @@ pub struct WcsphParams {
     /// every earlier case unchanged. Remove the option, or make it the default, when a recorded scheme decision
     /// (M1-015 proposal) settles particle regularisation.
     pub particle_shifting: f64,
+    /// Outer-step particle shifting cadence (M1-115 Lever 2A): run shifting every `M` steps
+    /// (`(steps_done + 1) % M == 0`) with `dt_shift = M * dt` and unchanged `max_shift = 0.05 * dp`,
+    /// while keeping `pool.save_step_start` and `wall_map_guard` every step. Default `1` (omitted
+    /// from serialized JSON when `1`, preserving existing `case_hash` values). Production callers:
+    /// [`Solver::step`], [`Solver::launch_shift`], [`validate_run_controls`].
+    #[serde(default = "default_shift_interval_steps", skip_serializing_if = "is_one_u32")]
+    pub shift_interval_steps: u32,
     /// The pair sums of the particle shift in single precision (M1-115, milestone 2 of decision 0033; `ps_particle_shift_f32`, `ps_particle_shift_map_f32`). Differences of
     /// positions, the surface test, the wall rules, the projection at walls and the cap stay in double precision (kernels/wcsph.cu says why). It changes every shift by its
     /// rounding (validation/runs/M1-115/shift_f32/HOST_STUDY.md), so it is part of the case: a saved state goes on only with the setting it was made with. Needs
@@ -789,6 +798,7 @@ impl Default for WcsphParams {
             guard_interval_steps: 1,
             density_diffusion_delta: 0.0,
             particle_shifting: 0.0,
+            shift_interval_steps: 1,
             shift_single_precision: false,
             listless_float4: false,
             no_shift_at_walls: false,
@@ -1156,6 +1166,17 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     if !(prm.particle_shifting.is_finite() && prm.particle_shifting >= 0.0) {
         return Err(format!("wcsph.particle_shifting must be >= 0 (got {})", prm.particle_shifting));
     }
+    if prm.shift_interval_steps == 0 {
+        return Err("wcsph.shift_interval_steps must be >= 1 (got 0)".into());
+    }
+    if prm.shift_interval_steps > 1 {
+        if prm.particle_shifting == 0.0 {
+            return Err("wcsph.shift_interval_steps > 1 needs particle_shifting > 0".into());
+        }
+        if !prm.density_follows_shift.is_none() {
+            return Err("wcsph.shift_interval_steps > 1 cannot be combined with density_follows_shift".into());
+        }
+    }
     if prm.no_shift_at_walls && prm.particle_shifting == 0.0 { return Err("wcsph.no_shift_at_walls needs particle_shifting (there is no shift to leave out)".into()); }
     if prm.shift_tangent_at_walls && prm.particle_shifting == 0.0 { return Err("wcsph.shift_tangent_at_walls needs particle_shifting (there is no shift to project)".into()); }
     if prm.shift_tangent_at_walls && prm.no_shift_at_walls { return Err("wcsph.shift_tangent_at_walls and no_shift_at_walls are mutually exclusive".into()); }
@@ -1518,6 +1539,10 @@ pub struct Solver {
     pub gravity: [f64; 3],
     pub steps_done: u64,
     pub time_s: f64,
+    /// Base time and step for resumed runs whose step size changed (`--allow-other-cfl`).
+    /// Zero for fresh or same-dt runs, preserving exact `steps_done as f64 * dt` arithmetic.
+    pub time_offset_s: f64,
+    pub step_offset: u64,
     /// Per-stage timers (M1-007); written into the run record's `performance` block by the run loops.
     pub timers: crate::timing::StepTimers,
     /// Set by the run loop to force a guard readback on the next step (e.g. a history sample); cleared by `step`.
@@ -1964,7 +1989,7 @@ impl Solver {
             f_wall_p: module.load_function("ps_wall_pressure")?, pw: s.alloc_zeros(nw)?,
             gravity: [0.0, 0.0, -prm.gravity_m_s2],
             bodies: bodies.to_vec(), body_spans, period_z, record_loads: false,
-            prm, initial_pool_demand, steps_done: 0, time_s: 0.0,
+            prm, initial_pool_demand, steps_done: 0, time_s: 0.0, time_offset_s: 0.0, step_offset: 0,
             timers, force_guard: false, last_umax: 0.0,
         })
     }
@@ -2201,7 +2226,9 @@ impl Solver {
             pool.exclude(gpu, self.steps_done + 1, u2_limit, &mut p.x, &mut p.y, &mut p.z, &mut self.vx, &mut self.vy, &mut self.vz, &mut self.removed)?;
         }
         self.timers.mark(&s, Stage::Integrate)?;
-        if self.prm.particle_shifting > 0.0 {
+        if self.prm.particle_shifting > 0.0
+            && (self.steps_done + 1) % (self.prm.shift_interval_steps as u64) == 0
+        {
             self.launch_listless_repack_pos(gpu)?;
             self.launch_shift(gpu)?;
             self.launch_density_follows_shift(gpu)?;
@@ -2227,7 +2254,7 @@ impl Solver {
         self.timers.mark(&s, Stage::Collector)?;
         self.timers.end();
         self.steps_done += 1;
-        self.time_s = self.steps_done as f64 * dt;
+        self.time_s = self.time_offset_s + (self.steps_done - self.step_offset) as f64 * dt;
         if !guard { return Ok(self.last_umax); }
         // Guard readback: max |u|^2 and the non-finite count accumulate on the device since the last one.
         let t_guard = std::time::Instant::now();
@@ -3041,6 +3068,7 @@ impl Solver {
         let dp = vw.cbrt();
         let w_dp = wendland(dp, h);
         let max_shift = SHIFT_MAX_FRACTION * dp;
+        let dt_shift = (self.prm.shift_interval_steps as f64) * self.d.dt_s;
         let wall_mode: i32 = if self.prm.no_shift_at_walls { 1 } else if self.prm.shift_tangent_at_walls { 2 } else if self.prm.shift_wall_tangent_symmetric { 3 } else { 0 };
         if let Some(ll) = &self.listless {
             let wm = self.wall_maps.as_ref().expect("listless_float4 requires exact_wall_map");
@@ -3064,7 +3092,7 @@ impl Solver {
                     .arg(&cell_f).arg(&cell_z_f).arg(&periodic_z)
                     .arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&wm.sums)
                     .arg(&h).arg(&hf).arg(&inv_h).arg(&alpha_f).arg(&dw_over_r_coef).arg(&inv_w_dp)
-                    .arg(&self.prm.particle_shifting).arg(&self.d.dt_s).arg(&SHIFT_SURFACE_LO).arg(&SHIFT_SURFACE_HI).arg(&max_shift).arg(&wall_mode)
+                    .arg(&self.prm.particle_shifting).arg(&dt_shift).arg(&SHIFT_SURFACE_LO).arg(&SHIFT_SURFACE_HI).arg(&max_shift).arg(&wall_mode)
                     .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
                 b.launch(wcfg)?;
             }
@@ -3078,7 +3106,7 @@ impl Solver {
                 let mut b = s.launch_builder(&self.f_shift);
                 b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho).arg(&n)
                     .arg(&self.search.counts).arg(&self.search.list).arg(&self.search.offsets).arg(&pooled).arg(&max_nb).arg(&h).arg(&alpha).arg(&m).arg(&vw).arg(&self.period_z)
-                    .arg(&self.prm.particle_shifting).arg(&self.d.dt_s).arg(&w_dp).arg(&SHIFT_SURFACE_LO).arg(&SHIFT_SURFACE_HI).arg(&max_shift).arg(&wall_mode)
+                    .arg(&self.prm.particle_shifting).arg(&dt_shift).arg(&w_dp).arg(&SHIFT_SURFACE_LO).arg(&SHIFT_SURFACE_HI).arg(&max_shift).arg(&wall_mode)
                     .arg(&self.removed).arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
                 if let Some(m) = &self.wall_maps { b.arg(&m.sums); } // ps_particle_shift_map
                 b.launch(cfg(n))?;
@@ -3746,5 +3774,26 @@ mod tests {
         let v = sample_pressure([0.005, 0.0, 0.0], &pos, &[5.0, 5.0], &[1000.0, 1000.0], 1e-3, 0.013).unwrap();
         assert!((v - 5.0).abs() < 1e-12);
         assert!(sample_pressure([1.0, 0.0, 0.0], &pos, &[5.0, 5.0], &[1000.0, 1000.0], 1e-3, 0.013).is_none());
+    }
+
+    #[test]
+    fn shift_interval_steps_defaults_and_validation() {
+        let d = WcsphParams::default();
+        assert_eq!(d.shift_interval_steps, 1);
+        assert!(!serde_json::to_string(&d).unwrap().contains("shift_interval_steps"));
+        assert!(validate_run_controls(&WcsphParams { shift_interval_steps: 0, ..d.clone() }).is_err());
+        assert!(validate_run_controls(&WcsphParams { shift_interval_steps: 3, particle_shifting: 0.0, ..d.clone() }).is_err());
+        assert!(validate_run_controls(&WcsphParams {
+            shift_interval_steps: 3,
+            particle_shifting: 2.0,
+            density_follows_shift: DensityFollowsShift::FirstTerm,
+            ..d.clone()
+        }).is_err());
+        let ok = WcsphParams { shift_interval_steps: 3, particle_shifting: 2.0, ..d };
+        validate_run_controls(&ok).unwrap();
+        let js = serde_json::to_string(&ok).unwrap();
+        assert!(js.contains("\"shift_interval_steps\":3"), "{js}");
+        let back: WcsphParams = serde_json::from_str(&js).unwrap();
+        assert_eq!(back.shift_interval_steps, 3);
     }
 }

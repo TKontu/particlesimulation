@@ -182,7 +182,7 @@ fn part(gpu: &Gpu, c: &SceneCase, dir: &Path, name: &str, every_s: Option<f64>, 
     let resume = resume.map(|p| { let s = SavedState::open(p).unwrap(); s.check(c, true).unwrap(); s });
     let save = every_s.map(|t| Saver::new(&dir.join(format!("{name}.json")), t, None).unwrap());
     let free = gpu.ctx.mem_get_info().unwrap().0;
-    let (r, pass) = run_with(gpu, c, free, None, Continuation { save, resume }).unwrap();
+    let (r, pass) = run_with(gpu, c, free, None, Continuation { save, resume, ..Default::default() }).unwrap();
     assert!(pass, "{name}: {} {}", r["acceptance"], r["circulation"]);
     r
 }

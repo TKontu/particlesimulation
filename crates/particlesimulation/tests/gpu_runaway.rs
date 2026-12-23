@@ -131,7 +131,7 @@ fn the_record_accounts_for_the_excluded_oil_and_survives_a_resume() {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         let save = Saver::new(&d.join("whole.json"), 0.035, None).unwrap();
-        let (whole, pass) = run_with(&gpu, &c, 0, None, Continuation { save: Some(save), resume: None }).unwrap();
+        let (whole, pass) = run_with(&gpu, &c, 0, None, Continuation { save: Some(save), resume: None, ..Default::default() }).unwrap();
         let k = &whole["circulation"];
         println!("{precision:?}: {} {} {}", k["ledger"], k["stopped"], k["excluded_oil"]["share"]);
         assert!(pass, "{k}");
@@ -167,7 +167,7 @@ fn the_record_accounts_for_the_excluded_oil_and_survives_a_resume() {
         s.check(&c, true).unwrap();
         let before = rows.iter().filter(|r| at(r, 0) <= s.header.time_s + 1e-9).count();
         assert!(before > 0 && before < rows.len(), "{before} of {} before the stop at {}", rows.len(), s.header.time_s);
-        let (resumed, _) = run_with(&gpu, &c, 0, None, Continuation { save: None, resume: Some(s) }).unwrap();
+        let (resumed, _) = run_with(&gpu, &c, 0, None, Continuation { save: None, resume: Some(s), ..Default::default() }).unwrap();
         let part = |r: &Value| json!([r["circulation"]["excluded_oil"], r["circulation"]["removed_and_collected"], r["circulation"]["ledger"], r["circulation"]["series"], r["final_state_fnv1a64"], r["history"]]);
         assert_eq!(part(&resumed), part(&whole), "{precision:?}");
         std::fs::remove_dir_all(&d).unwrap();

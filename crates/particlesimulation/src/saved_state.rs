@@ -212,12 +212,21 @@ impl SavedState {
     /// Whether `case` may go on from this state: the same case but for a later end, and the same code revision.
     /// A revision with uncommitted changes ("-dirty") or an unknown one is never the same.
     pub fn check(&self, case: &SceneCase, allow_other_revision: bool) -> Result<(), DynErr> {
+        self.check_with_options(case, allow_other_revision, false)
+    }
+
+    /// As [`SavedState::check`], with opt-in `allow_other_cfl` (`--allow-other-cfl`, default `false`):
+    /// when enabled, a case that differs ONLY in `wcsph.cfl` is accepted so a run may continue with a
+    /// new step size (`time_offset_s` / `step_offset` in `scene::run_timed`). Any other difference is still refused.
+    pub fn check_with_options(&self, case: &SceneCase, allow_other_revision: bool, allow_other_cfl: bool) -> Result<(), DynErr> {
         let (h, name) = (&self.header, self.path.display());
         if h.case_fnv1a64 != case_hash(case)? {
             // Both sides through text: serde_json may read a float back one bit off.
             let (mut d, now) = (Vec::new(), serde_json::from_str(&without_end(case)?.to_string())?);
             differing(&h.case, &now, "", &mut d);
-            return Err(format!("{name} belongs to another case; different: {}", d.join(", ")).into());
+            if !(allow_other_cfl && d.len() == 1 && d[0] == "wcsph.cfl") {
+                return Err(format!("{name} belongs to another case; different: {}", d.join(", ")).into());
+            }
         }
         let end = case.wcsph.end_time_s;
         if end < self.end_time_s() {
@@ -704,6 +713,50 @@ mod tests {
         crate::cell_order::note_part(&mut h.cell_order, 440_000, 1000);
         let back: Header = serde_json::from_slice(&serde_json::to_vec(&h).unwrap()).unwrap();
         assert_eq!(back.cell_order, [crate::cell_order::Part { from_step: 440_000, every: 1000 }]);
+    }
+
+    /// M1-115 Lever 2A: `shift_interval_steps` default 1 is omitted from serialized JSON (keeping
+    /// every existing `case_hash` bit-identical), while `> 1` changes `case_hash` in both directions.
+    #[test]
+    fn a_state_goes_on_only_with_the_shift_interval_steps_it_was_made_with() {
+        let mut base = case();
+        base.wcsph.particle_shifting = 2.0;
+        assert_eq!(base.wcsph.shift_interval_steps, 1);
+        let h_default: Header = serde_json::from_slice(&serde_json::to_vec(&header(&base, "r")).unwrap()).unwrap();
+        assert!(h_default.case["wcsph"].get("shift_interval_steps").is_none(), "default 1 must be omitted from JSON");
+
+        let mut m3 = base.clone();
+        m3.wcsph.shift_interval_steps = 3;
+        assert_ne!(case_hash(&base).unwrap(), case_hash(&m3).unwrap(), "shift_interval_steps=3 must change case_hash");
+        for (saved, other) in [(&base, &m3), (&m3, &base)] {
+            let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
+            assert_eq!(h.case["wcsph"].get("shift_interval_steps").is_some(), saved.wcsph.shift_interval_steps != 1);
+            let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
+            s.check(saved, true).unwrap();
+            let e = text(s.check(other, true));
+            assert!(e.contains("another case") && e.ends_with("different: wcsph.shift_interval_steps"), "{e}");
+        }
+    }
+
+    /// M1-115 Lever 2D: `--allow-other-cfl` is opt-in (default `false`); when `true`, accepts a
+    /// changed `wcsph.cfl` alone and still refuses if any other field also differs.
+    #[test]
+    fn allow_other_cfl_accepts_only_cfl_change_and_default_refuses() {
+        let base = case();
+        let mut c_034 = base.clone();
+        c_034.wcsph.cfl = 0.34;
+        let s = SavedState { path: "s.bin".into(), header: header(&base, "r"), host: vec![], arrays_at: 0 };
+        // Default (allow_other_cfl = false) refuses changed cfl.
+        let e = text(s.check(&c_034, true));
+        assert!(e.contains("another case") && e.ends_with("different: wcsph.cfl"), "{e}");
+        assert!(s.check_with_options(&c_034, true, false).is_err());
+        // Opt-in allow_other_cfl = true accepts when ONLY wcsph.cfl differs.
+        s.check_with_options(&c_034, true, true).unwrap();
+        // Still refuses if any other field also differs.
+        let mut c_both = c_034.clone();
+        c_both.wcsph.precision = crate::wcsph::Precision::F32;
+        let e2 = text(s.check_with_options(&c_both, true, true));
+        assert!(e2.contains("another case") && e2.contains("wcsph.precision"), "{e2}");
     }
 
     #[test]

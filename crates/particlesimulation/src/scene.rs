@@ -810,8 +810,11 @@ impl RunLog {
 #[derive(Default)]
 pub struct Continuation {
     pub save: Option<Saver>,
-    /// State to go on from; the caller has run [`SavedState::check`].
+    /// State to go on from; the caller has run [`SavedState::check`] or [`SavedState::check_with_options`].
     pub resume: Option<SavedState>,
+    /// Opt-in (`--allow-other-cfl`, default `false`): continue with the new case's derived `dt_s`
+    /// when resuming from a state whose `wcsph.cfl` differed.
+    pub allow_other_cfl: bool,
 }
 
 /// [`run_with`] without saving.
@@ -831,18 +834,35 @@ pub fn run_with(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: O
 /// resume they cover the steps since then, while `elapsed_s` goes on from the parts before. Production caller: `main.rs`.
 pub fn run_timed(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: Option<&std::path::Path>, cont: Continuation)
     -> Result<(serde_json::Value, bool, serde_json::Map<String, serde_json::Value>), DynErr> {
-    let Continuation { save: mut saver, resume } = cont;
+    let Continuation { save: mut saver, resume, allow_other_cfl } = cont;
     let (mut solver, st, mut d) = build_solver(gpu, case)?;
     let mut resumes: Vec<serde_json::Value> = Vec::new();
     let mut intervals = resume.as_ref().map_or(Vec::new(), |s| s.header.cell_order.clone());
     if let Some(s) = &resume {
-        // The end time decides the step size of a new run; a run that goes on keeps the one it has.
-        (d.dt_s, d.steps) = (s.dt_s(), s.steps_to(case.wcsph.end_time_s));
+        let dt_changed = allow_other_cfl && (d.dt_s - s.dt_s()).abs() > 0.0;
+        if dt_changed {
+            let remaining_s = (case.wcsph.end_time_s - s.header.time_s).max(0.0);
+            d.steps = s.header.step + (remaining_s / d.dt_s - 1e-6).ceil().max(0.0) as u64;
+        } else {
+            // The end time decides the step size of a new run; a run that goes on keeps the one it has.
+            (d.dt_s, d.steps) = (s.dt_s(), s.steps_to(case.wcsph.end_time_s));
+        }
         solver.d = d;
         s.restore(gpu, &mut solver)?;
+        if dt_changed {
+            solver.time_offset_s = s.header.time_s;
+            solver.step_offset = s.header.step;
+            solver.steps_done = s.header.step;
+            solver.time_s = s.header.time_s;
+        }
         resumes.clone_from(&s.header.resumes);
-        resumes.push(json!({"step": s.header.step, "time_s": s.header.time_s, "state": s.path.file_name().and_then(|n| n.to_str()),
-            "stopped": s.header.saved_by, "resumed": saved_state::whoami(gpu), "end_time_before_s": s.end_time_s(), "end_time_s": case.wcsph.end_time_s}));
+        let mut entry = json!({"step": s.header.step, "time_s": s.header.time_s, "state": s.path.file_name().and_then(|n| n.to_str()),
+            "stopped": s.header.saved_by, "resumed": saved_state::whoami(gpu), "end_time_before_s": s.end_time_s(), "end_time_s": case.wcsph.end_time_s});
+        if dt_changed {
+            entry["dt_before_s"] = json!(s.dt_s());
+            entry["dt_s"] = json!(d.dt_s);
+        }
+        resumes.push(entry);
     }
     crate::cell_order::note_part(&mut intervals, solver.steps_done, case.wcsph.reorder_every);
     let init = case.init_report(&st);

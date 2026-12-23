@@ -30,7 +30,7 @@ const USAGE: &str = "usage: particlesimulation run <case.json> [--out <record.js
   --csv <path> for the probe history, --frames <dir> for frame CSVs, --end-time
   Tank drain (M1-011): a case with a \"tank_drain\" block (emitters, outlets, gauges, ledger); --end-time, --frames <dir>
   Scene (M1-063): --save-every <s> saves the state every <s> simulated seconds beside the --out record (the last two are kept);
-  --resume <state file> goes on from one: same case and code revision, --end-time may be later; --allow-other-revision
+  --resume <state file> goes on from one: same case and code revision, --end-time may be later; --allow-other-revision; --allow-other-cfl
   --reorder-every <N> sets wcsph.reorder_every (M1-115, with circulation): every N steps, first in the first step, particles whose order
   in memory is lost are put in cell order; 0 = off (default); a resumed run may have another N than the run before
   Performance (M1-007, every solver case): --precision f64|f32 overrides wcsph.precision, --guard-interval <N>
@@ -52,7 +52,7 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     let (mut csv, mut fill_pair, mut out_dir) = (None, None, None);
     let (mut precision, mut guard_interval) = (None, None);
     let (mut nb_pool, mut reorder_every) = (None, None);
-    let (mut save_every, mut resume, mut other_revision) = (None, None, false);
+    let (mut save_every, mut resume, mut other_revision, mut other_cfl) = (None, None, false, false);
     while let Some(a) = it.next() {
         match a.as_str() {
             "--out" => out = Some(PathBuf::from(it.next().ok_or(USAGE)?)),
@@ -81,6 +81,7 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
             "--save-every" => save_every = Some(it.next().ok_or(USAGE)?.parse::<f64>()?),
             "--resume" => resume = Some(PathBuf::from(it.next().ok_or(USAGE)?)),
             "--allow-other-revision" => other_revision = true,
+            "--allow-other-cfl" => other_cfl = true,
             "--out-dir" => out_dir = Some(PathBuf::from(it.next().ok_or(USAGE)?)),
             _ => return Err(format!("unknown argument {a}\n{USAGE}").into()),
         }
@@ -88,8 +89,8 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
     let text = std::fs::read_to_string(&case_path).map_err(|e| format!("cannot read {}: {e}", case_path.display()))?;
     // M1-013: one loader for every case block (crate::case::CaseFile).
     let parsed = case::CaseFile::parse(&text).map_err(|e| format!("{}: {e}", case_path.display()))?;
-    if !matches!(parsed, case::CaseFile::Scene(_)) && (save_every.is_some() || resume.is_some() || other_revision || reorder_every.is_some()) {
-        return Err("--save-every, --resume, --allow-other-revision and --reorder-every apply to scene cases".into());
+    if !matches!(parsed, case::CaseFile::Scene(_)) && (save_every.is_some() || resume.is_some() || other_revision || other_cfl || reorder_every.is_some()) {
+        return Err("--save-every, --resume, --allow-other-revision, --allow-other-cfl and --reorder-every apply to scene cases".into());
     }
     if let case::CaseFile::Scene(mut case) = parsed.clone() {
         if let Some(t) = end_time { case.wcsph.end_time_s = t; }
@@ -103,14 +104,15 @@ fn run(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
         }
         if init_only && (save_every.is_some() || resume.is_some()) { return Err("--init-only runs no step: it takes no --save-every or --resume".into()); }
         if other_revision && resume.is_none() { return Err("--allow-other-revision needs --resume".into()); }
+        if other_cfl && resume.is_none() { return Err("--allow-other-cfl needs --resume".into()); }
         // All refusals come before any device work.
         case.validate()?;
-        let resume = resume.map(|p| SavedState::open(&p).and_then(|s| s.check(&case, other_revision).map(|()| s))).transpose()?;
+        let resume = resume.map(|p| SavedState::open(&p).and_then(|s| s.check_with_options(&case, other_revision, other_cfl).map(|()| s))).transpose()?;
         let save = match save_every {
             Some(s) => Some(Saver::new(out.as_deref().ok_or("--save-every needs --out: the states lie beside the record")?, s, resume.as_ref().map(|r| r.path.as_path()))?),
             None => None,
         };
-        return run_scene(&case_path, &text, case, out, device, init_only, frames, scene::Continuation { save, resume });
+        return run_scene(&case_path, &text, case, out, device, init_only, frames, scene::Continuation { save, resume, allow_other_cfl: other_cfl });
     }
     if let case::CaseFile::Couette(parsed_case) = parsed.clone() {
         let mut case: couette::CouetteCase = parsed_case;

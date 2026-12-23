@@ -276,7 +276,7 @@ __device__ __forceinline__ void listless_rates_impl(
                                 beta_low = __fdividef(beta_min, 1.0f + q2 * q2);
                             }
                             const float beta = limiter ? fmaxf(beta_low, fminf(3.0f * fmaxf(du, 0.0f) * inv_c0, 1.0f)) : 1.0f;
-                            const float pstar = (rj * pim + ri * pjm) / (ri + rj) + 0.5f * beta * rbar * c0 * du;
+                            const float pstar = __fdividef(rj * pim + ri * pjm, ri + rj) + 0.5f * beta * rbar * c0 * du;
                             const float vdw = Vj * dw;
                             const float fp = pstar * vdw;
                             const float fv = mu * vdw * inv_r;
@@ -294,7 +294,7 @@ __device__ __forceinline__ void listless_rates_impl(
                             if (!SKIP_DENSITY) {
                                 const float gdx = gx * ddx + gy * ddy + gz * ddz;
                                 const float dP = c02 * (pi.w - pj.w) + rbar * gdx;
-                                dr += ri * (du - dP / (rbar * c0)) * (-vdw);
+                                dr += ri * (du - __fdividef(dP, rbar * c0)) * (-vdw);
                                 if (delta_hc2 > 0.0f) {
                                     const float psi = (pj.w - pi.w) - rho0_inv_c02 * gdx;
                                     dr += delta_hc2 * psi * (-vdw) * inv_r;
@@ -462,7 +462,7 @@ void ps_listless_density_rate_f32(
                                     const float rbar = 0.5f * (ri + rj);
                                     const float gdx = gx * ddx + gy * ddy + gz * ddz;
                                     const float dP = (p_i - p_j) + rbar * gdx;
-                                    const float ustar = 0.5f * (uL + uR) + 0.5f * dP / (rbar * c0);
+                                    const float ustar = 0.5f * (uL + uR) + 0.5f * __fdividef(dP, rbar * c0);
                                     dr += 2.0f * ri * Vj * (uL - ustar) * neg_dw;
                                     if (delta_hc2 > 0.0f) {
                                         const float psi = (pj.w - pi.w) - rho0_inv_c02 * gdx;
@@ -512,6 +512,7 @@ void ps_listless_shift_map_f32(
     const unsigned int nxy = nx * ny;
     const float r2_max = 4.0f * h * h;
     const float r_min = 1e-12f * h;
+    const float r2_min = r_min * r_min;
 
     for (unsigned int warp_id = ((blockIdx.x * blockDim.x + threadIdx.x) >> 5);
          warp_id < n_cells; warp_id += total_warps) {
@@ -597,8 +598,8 @@ void ps_listless_shift_map_f32(
                                     const float ddz = (pj.z - pi.z) + off_z;
                                     const float r2 = ddx * ddx + ddy * ddy + ddz * ddz;
                                     if (r2 >= r2_max) continue;
-                                    const float r = sqrtf(r2);
-                                    if (r <= r_min) continue;
+                                    if (r2 <= r2_min) continue;
+                                    const float r = r2 * rsqrtf(r2);
                                     const float q = r * inv_h;
                                     if (q >= 2.0f) continue;
                                     const float t = 1.0f - 0.5f * q;
