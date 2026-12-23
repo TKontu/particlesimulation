@@ -38,6 +38,9 @@ fn main() {
     ptx("wall_map", &[]);
     // The same kernels for maps stored as half floats (M1-115 step 4).
     ptx_as("wall_map", "wall_map_half", &["-DPS_MAP_HALF"]);
+    // Clean multi-body FP32 exact-wall map kernels (M1-115 CUDA floor sprint Lane 1, opt-in wall_map_fast_f32).
+    ptx("wall_map_fast", &[]);
+    ptx_as("wall_map_fast", "wall_map_fast_half", &["-DPS_MAP_HALF"]);
     // Collector crossing test: no FMA, so the host mirror decides bit for bit like the device.
     ptx("collector", &["-fmad=false"]);
     // Pool, emitters, drains, ledger (M1-011): the drain crossing test mirrors the collector rule, no FMA.
