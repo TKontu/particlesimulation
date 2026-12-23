@@ -194,12 +194,14 @@ echo "==> Running Stage 1 warm-card mixed_2mm & Stage 2 8-case canary gate under
 gq run -c gpu.a2000 -c cpu:2 -e 55m -n "M1-115 A113 wall_map_fast_f32 Stage1+2" -- bash -c "set -euo pipefail; run_gpu_all"
 
 echo "==> Judging results, rendering 2D slice figure, and verifying byte-identical determinism..."
+TMP_PASS1="$(mktemp -d)"
+trap 'rm -rf "$TMP_PASS1"' EXIT
 python3 "$HERE/analyse.py" judge "$OUT" --repo-out "$HERE" --render-slices
-cp "$HERE/result.json" "$OUT/result_pass1.json"
-cp "$HERE/table.md" "$OUT/table_pass1.md"
-cp "$HERE/SUMMARY.md" "$OUT/SUMMARY_pass1.md"
+cp "$HERE/result.json" "$TMP_PASS1/result_pass1.json"
+cp "$HERE/table.md" "$TMP_PASS1/table_pass1.md"
+cp "$HERE/SUMMARY.md" "$TMP_PASS1/SUMMARY_pass1.md"
 python3 "$HERE/analyse.py" judge "$OUT" --repo-out "$HERE"
-cmp -s "$HERE/result.json" "$OUT/result_pass1.json"
-cmp -s "$HERE/table.md" "$OUT/table_pass1.md"
-cmp -s "$HERE/SUMMARY.md" "$OUT/SUMMARY_pass1.md"
+cmp -s "$HERE/result.json" "$TMP_PASS1/result_pass1.json"
+cmp -s "$HERE/table.md" "$TMP_PASS1/table_pass1.md"
+cmp -s "$HERE/SUMMARY.md" "$TMP_PASS1/SUMMARY_pass1.md"
 echo "==> Byte-identical judge re-run verified!"
