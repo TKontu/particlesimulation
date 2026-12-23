@@ -679,7 +679,8 @@ def render_slices(out: pathlib.Path, result: dict[str, Any], png_path: pathlib.P
         ax.set_title("jet_032 END (no state)", fontsize=9.5, pad=8)
     ax.set_xlabel("x [mm]")
     ax.set_ylabel("y [mm]")
-    ax.xaxis.set_major_locator(MaxNLocator(nbins=5))
+    ax.set_xticks([1200, 1400, 1600])
+    ax.tick_params(axis="x", labelsize=8, rotation=30)
     ax.set_aspect("equal", adjustable="box")
 
     # Panel 3: fall_4mm END 2D spatial slice (x-y mid-z slab)
@@ -875,6 +876,17 @@ def render_summary_md(result: dict[str, Any]) -> str:
         )
     if s2.get("cases"):
         lines.append(f"- **Stage 2 Equal-Accuracy Canary Gate:** `{s2['pass_count']}/{s2['total']}` cases PASS (`passed = {s2['passed']}`).")
+        failing = [k for k, v in s2["cases"].items() if not v.get("passed")]
+        if failing == ["tank_h40_plain"]:
+            tp = s2["cases"]["tank_h40_plain"]
+            tc = s2["cases"]["tank_h40"]
+            lines.append(
+                f"  - *Transparent diagnostic:* The sole failing pre-committed sub-check is `tank_h40_plain` "
+                f"(`C_041_M2` without `M1-118` `gravity_gate`: `p_err = {tp.get('worst_pressure_error_pct')}%` vs `<= 2.0%`, "
+                f"`none_lost = {tp.get('none_lost')}`). With `M1-118` foundation cures (`tank_h40`, 5 orders `0..4`), "
+                f"all 5 orders PASS cleanly (`worst max_u = {tc.get('worst_fastest_mm_s')} mm/s <= 9.9`, "
+                f"`worst p_err = {tc.get('worst_p_err_pct')}% <= 2.0%`). Pre-committed `RULES.md` limits are preserved unchanged."
+            )
     lines += [
         "",
         "See [table.md](table.md) for full `ptxas` register/spill tables, per-stage timings, and per-case gates, and [result.json](result.json) for the full `raw_sha256` manifest.",
