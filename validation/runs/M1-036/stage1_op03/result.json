@@ -1,0 +1,191 @@
+{
+  "assignment": "R26/A117",
+  "authorship": "LLM-built (R26/A117), not expert-reviewed",
+  "code_revision": "9b8ee5730061e82f3211e17926371f42ebd98422",
+  "gates_stage2b_1mm_churning": false,
+  "gpu_sessions": {
+    "shakedown": {
+      "gq_lease": "98fca12728",
+      "cuda_visible_devices": "2",
+      "start": {
+        "csv_rows": [
+          "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 210 MHz, 40"
+        ],
+        "timestamp_utc": "2026-12-23T17:13:00.207864+00:00"
+      },
+      "end": {
+        "csv_rows": [
+          "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 1905 MHz, 47"
+        ],
+        "timestamp_utc": "2026-12-23T17:13:10.348488+00:00"
+      }
+    },
+    "diagnosis": {
+      "gq_lease": "23f3a1c2cf",
+      "cuda_visible_devices": "4",
+      "device": "NVIDIA RTX A2000 12GB"
+    }
+  },
+  "item": "M1-036-stage1-op03",
+  "no_wall_suction_deltas": {},
+  "operating_point": "OP-03",
+  "profile": "cuda-floor-030",
+  "ramp_s": 0.05,
+  "raw_output_root": "/work/particlesimulation-data/validation/runs/M1-036/stage1_op03",
+  "root_cause": {
+    "summary": "WallShape::InvoluteGear omits BodySpec.start_angle_rad, so under exact_wall_map=true the wheel WallMap is built at angle 0 instead of start_angle_rad=pi/24 (0.130900 rad, half a tooth pitch). This puts the wheel WallMap permanently out of phase with both the initial_state fluid cutout and the meshing pinion.",
+    "code_locations": [
+      "crates/particlesimulation/src/case.rs:146 (BodySolid::rest applies start_angle_rad for initial_state fluid cutout and end-pose acceptance)",
+      "crates/particlesimulation/src/scene.rs:266 (WallShape::InvoluteGear(*g) drops b.start_angle_rad)",
+      "crates/particlesimulation/src/scene.rs:204-206 (SceneCase::motions creates RotatingBody without start_angle_rad)",
+      "crates/particlesimulation/src/wcsph.rs:2802-2806 (Solver::map_pose_at rotates each WallMap by b.rotation_matrix(t), which is identity at t=0)"
+    ],
+    "symptoms": [
+      "At t=0, fluid in wheel tooth spaces (cut at pi/24) immediately lies inside wheel WallMap teeth (built at 0): 16,619 wall_map_guard ejections on wheel in the first 200 steps vs 0 on pinion (start_angle_rad=0).",
+      "Pinion and wheel WallMap teeth collide tooth-on-tooth in the meshing zone, ejecting trapped fluid at 2.81-3.16 m/s > 0.1 c0 = 2.333 m/s at t=0.0318-0.0320 s across op03_2mm, op03_15mm, and op03_15mm_no_suction.",
+      "Even with speed_guard_fraction raised to 0.3 (diagnostic op03_2mm_sgf03), end-pose acceptance fails with 224 (t=0.0318 s) and 47 (t=0.20 s) fluid particles deeper than 1 dp inside bodies because BodySolid checks against the pi/24 pose while the WallMap enforces the 0 pose."
+    ],
+    "recommended_fix": "Carry start_angle_rad in WallShape::InvoluteGear (turning query points back by start_angle_rad in signed_distance/is_inside, matching BodySolid::rest) and add a unit/GPU regression test for rotating InvoluteGear with non-zero start_angle_rad under exact_wall_map=true. After fixing, re-run run_stage1.py and verify whether OP-03 physical meshing squeeze jets also need c0 headroom above 10 * v_tip1.",
+    "secondary_note": "Sibling lane R26/A118 (stage2a_churning: OP-10, OP-11) uses the same wheel start_angle_rad=pi/24 and exact_wall_map=true and is affected by the same solver defect."
+  },
+  "runs": {
+    "op03_2mm": {
+      "baseline": true,
+      "dp_mm": 2.0,
+      "fluid_particles": 91440,
+      "no_wall_suction": false,
+      "status": "aborted_speed_guard",
+      "failed_leg": "leg1",
+      "returncode": 1,
+      "wall_s": 9.742,
+      "abort_step": 700,
+      "first_exceed_step": 667,
+      "first_exceed_particle": 48670,
+      "first_exceed_time_s": 0.03197,
+      "max_u_m_s": 3.155915663440351,
+      "speed_limit_m_s": 2.333,
+      "health_pass": false,
+      "stderr": "scene: 2 bodies, 91440 fluid + 0 wall particles, dt = 4.793e-5 s, 4173 steps to t = 0.2 s\nerror: max |u| = 3.155915663440351 m/s exceeds 0.1 c0 = 2.3329999999999997 m/s at step 700; first exceeding particle 48670 at step 667: sound speed assumption broken"
+    },
+    "op03_15mm": {
+      "baseline": true,
+      "dp_mm": 1.5,
+      "fluid_particles": 216300,
+      "no_wall_suction": false,
+      "status": "aborted_speed_guard",
+      "failed_leg": "leg1",
+      "returncode": 1,
+      "abort_step": 900,
+      "first_exceed_step": 885,
+      "first_exceed_particle": 110821,
+      "first_exceed_time_s": 0.03182,
+      "max_u_m_s": 3.126447086992876,
+      "speed_limit_m_s": 2.333,
+      "health_pass": false,
+      "stderr": "scene: 2 bodies, 216300 fluid + 0 wall particles, dt = 3.595e-5 s, 5564 steps to t = 0.2 s\nerror: max |u| = 3.126447086992876 m/s exceeds 0.1 c0 = 2.3329999999999997 m/s at step 900; first exceeding particle 110821 at step 885: sound speed assumption broken"
+    },
+    "op03_15mm_no_suction": {
+      "baseline": false,
+      "dp_mm": 1.5,
+      "fluid_particles": 216300,
+      "no_wall_suction": true,
+      "status": "aborted_speed_guard",
+      "failed_leg": "leg1",
+      "returncode": 1,
+      "abort_step": 900,
+      "first_exceed_step": 890,
+      "first_exceed_particle": 100133,
+      "first_exceed_time_s": 0.03200,
+      "max_u_m_s": 2.8125248463171215,
+      "speed_limit_m_s": 2.333,
+      "health_pass": false,
+      "stderr": "scene: 2 bodies, 216300 fluid + 0 wall particles, dt = 3.595e-5 s, 5564 steps to t = 0.2 s\nerror: max |u| = 2.8125248463171215 m/s exceeds 0.1 c0 = 2.3329999999999997 m/s at step 900; first exceeding particle 100133 at step 890: sound speed assumption broken"
+    },
+    "op03_1mm": {
+      "baseline": true,
+      "dp_mm": 1.0,
+      "fluid_particles": 747735,
+      "no_wall_suction": false,
+      "status": "skipped_after_shakedown_fail",
+      "health_pass": false,
+      "reason": "Skipped to avoid burning GPU time after op03_2mm, op03_15mm, and op03_15mm_no_suction all aborted at t~0.032 s due to WallMap omitting wheel start_angle_rad."
+    },
+    "op03_1mm_no_suction": {
+      "baseline": false,
+      "dp_mm": 1.0,
+      "fluid_particles": 747735,
+      "no_wall_suction": true,
+      "status": "skipped_after_shakedown_fail",
+      "health_pass": false,
+      "reason": "Skipped after shakedown failure (same WallMap start_angle_rad defect)."
+    }
+  },
+  "diagnostics": {
+    "op03_2mm_pre667": {
+      "description": "Unmodified op03_2mm stopped at t=0.0318 s (step 664, 3 steps before first_exceed_step=667) to capture pre-abort state and wall_map_guard counts.",
+      "end_time_s": 0.0318,
+      "steps": 664,
+      "elapsed_s": 1.866084208,
+      "peak_vram_mib": 164.0,
+      "acceptance_pass": false,
+      "fluid_deeper_than_spacing_inside_bodies": 224,
+      "housing_inside_end": 0,
+      "guard_uses_housing": 0,
+      "guard_uses_pinion": 616,
+      "guard_uses_wheel": 58903,
+      "guard_uses_wheel_first_200_steps": 16619,
+      "guard_uses_pinion_first_200_steps": 0,
+      "guard_ever_put_back": 584,
+      "fastest_particle_idx": 48670,
+      "fastest_particle_speed_m_s": 2.128,
+      "fastest_particle_pos_mm": [118.72, 65.04, 29.53],
+      "fastest_particle_vel_m_s": [0.98, 1.88, 0.12],
+      "slices_png": "validation/runs/M1-036/stage1_op03/op03_2mm_diag_pre667_slices.png",
+      "slices_png_bytes": 308802,
+      "raw_manifest": {
+        "op03_2mm_pre667.json": {
+          "raw_path": "/work/particlesimulation-data/validation/runs/M1-036/stage1_op03/diag/op03_2mm_pre667.json",
+          "bytes": 24784,
+          "sha256": "b6a00ea763490c1d2167b23257784907ebf8f7764e0382b7e460068d078598e5"
+        },
+        "op03_2mm_pre667_state_000.bin": {
+          "raw_path": "/work/particlesimulation-data/validation/runs/M1-036/stage1_op03/diag/op03_2mm_pre667_state_000.bin",
+          "bytes": 2560336,
+          "sha256": "892c10685c06c25f56aa12b5d0fed674e504bed7a308b5e1dae93e5d09acb0e8"
+        }
+      }
+    },
+    "op03_2mm_sgf03": {
+      "description": "Diagnostic-only copy of op03_2mm with speed_guard_fraction=0.3 (limit 7.0 m/s) run to t=0.20 s to separate speed-guard abort from geometry/acceptance failure.",
+      "end_time_s": 0.2,
+      "steps": 4173,
+      "elapsed_s": 11.699985615,
+      "acceptance_pass": false,
+      "fluid_deeper_than_spacing_inside_bodies": 47,
+      "guard_uses_housing": 0,
+      "guard_uses_pinion": 26607,
+      "guard_uses_wheel": 116687,
+      "guard_ever_put_back": 1012,
+      "guard_most_uses_one_particle": 2100,
+      "raw_manifest": {
+        "op03_2mm_sgf03_leg1.json": {
+          "raw_path": "/work/particlesimulation-data/validation/runs/M1-036/stage1_op03/diag/op03_2mm_sgf03_leg1.json",
+          "bytes": 47089,
+          "sha256": "5615fa733f8bd0e818a6df4c15c3bb4a92c945c7cdcd324c5896aa72efceb429"
+        }
+      }
+    }
+  },
+  "slice_times_s": [
+    0.2,
+    0.5,
+    1.0
+  ],
+  "stage1_verdict": "STAGE1_FAIL",
+  "steady_window_s": [
+    0.4,
+    1.0
+  ],
+  "stopped_reason": "WallShape::InvoluteGear omits wheel start_angle_rad=pi/24 under exact_wall_map=true, causing tooth-on-tooth WallMap collision, speed-guard abort at t~0.032 s, and end-pose acceptance failure (224 deep-inside particles).",
+  "t_sim_s": 1.0
+}
