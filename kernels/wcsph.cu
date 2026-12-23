@@ -577,6 +577,7 @@ __device__ __forceinline__ void wcsph_integrate_impl(
     unsigned int n_fluid, double dt, double damp, double period_z,
     unsigned long long *max_u2_bits, unsigned int *non_finite, unsigned int *removed,
     double u2_limit, unsigned int step, unsigned int *first_over, int kicked,
+    const double *ksum, double pinch_relax_alpha, double rho0,
     const unsigned long long *exclude_ids, unsigned long long step_u64,
     double park_x0, double park_dx, double py0, double pz0, double pcell, unsigned int pny, unsigned int pnz,
     double *exclude_log, unsigned long long exclude_log_cap, unsigned long long *exclude_cnt) {
@@ -587,7 +588,11 @@ __device__ __forceinline__ void wcsph_integrate_impl(
         double v = kicked ? vy[i] : (vy[i] + dt * ay[i]) * damp;
         double w = kicked ? vz[i] : (vz[i] + dt * az[i]) * damp;
         if (!kicked) { vx[i] = u; vy[i] = v; vz[i] = w; }
-        rho[i] += dt * drho[i];
+        double r_new = rho[i] + dt * drho[i];
+        if (pinch_relax_alpha > 0.0 && ksum[i] < 0.50) {
+            r_new += pinch_relax_alpha * (rho0 - r_new);
+        }
+        rho[i] = r_new;
         x[i] += dt * u; y[i] += dt * v; z[i] += dt * w;
         if (period_z > 0.0) z[i] -= period_z * floor(z[i] / period_z);
         double u2 = u * u + v * v + w * w;
@@ -658,10 +663,12 @@ extern "C" __global__ void ps_wcsph_integrate(
     const double *ax, const double *ay, const double *az, const double *drho,
     unsigned int n_fluid, double dt, double damp, double period_z,
     unsigned long long *max_u2_bits, unsigned int *non_finite, unsigned int *removed,
-    double u2_limit, unsigned int step, unsigned int *first_over, int kicked) {
+    double u2_limit, unsigned int step, unsigned int *first_over, int kicked,
+    const double *ksum, double pinch_relax_alpha, double rho0) {
     wcsph_integrate_impl<false>(
         x, y, z, vx, vy, vz, rho, ax, ay, az, drho, n_fluid, dt, damp, period_z,
         max_u2_bits, non_finite, removed, u2_limit, step, first_over, kicked,
+        ksum, pinch_relax_alpha, rho0,
         nullptr, 0ull, 0.0, 0.0, 0.0, 0.0, 0.0, 1u, 1u, nullptr, 0ull, nullptr);
 }
 
@@ -671,12 +678,14 @@ extern "C" __global__ void ps_wcsph_integrate_exclude(
     unsigned int n_fluid, double dt, double damp, double period_z,
     unsigned long long *max_u2_bits, unsigned int *non_finite, unsigned int *removed,
     double u2_limit, int kicked,
+    const double *ksum, double pinch_relax_alpha, double rho0,
     const unsigned long long *exclude_ids, unsigned long long step_u64,
     double park_x0, double park_dx, double py0, double pz0, double pcell, unsigned int pny, unsigned int pnz,
     double *exclude_log, unsigned long long exclude_log_cap, unsigned long long *exclude_cnt) {
     wcsph_integrate_impl<true>(
         x, y, z, vx, vy, vz, rho, ax, ay, az, drho, n_fluid, dt, damp, period_z,
         max_u2_bits, non_finite, removed, u2_limit, 0u, nullptr, kicked,
+        ksum, pinch_relax_alpha, rho0,
         exclude_ids, step_u64, park_x0, park_dx, py0, pz0, pcell, pny, pnz,
         exclude_log, exclude_log_cap, exclude_cnt);
 }

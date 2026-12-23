@@ -177,12 +177,16 @@ mod gpu_tests {
             let mut rlog = s.alloc_zeros::<f64>(EXCLUDED_LOG * EXCLUDED_ROW).unwrap();
             let mut rcnt = s.alloc_zeros::<u64>(8).unwrap();
 
+            let null_ksum = 0u64;
+            let pinch_relax_alpha = 0.0f64;
+            let rho0_ref = 1000.0f64;
             unsafe {
                 let mut b = s.launch_builder(&f_int);
                 b.arg(&mut rx).arg(&mut ry).arg(&mut rz).arg(&mut rvx).arg(&mut rvy).arg(&mut rvz)
                     .arg(&mut rrho).arg(&d_ax).arg(&d_ay).arg(&d_az).arg(&d_drho)
                     .arg(&n).arg(&dt).arg(&damp).arg(&period_z).arg(&mut rmax).arg(&mut rnf).arg(&mut rrem)
-                    .arg(&u2_limit).arg(&step_u32).arg(&mut rfo).arg(&kicked);
+                    .arg(&u2_limit).arg(&step_u32).arg(&mut rfo).arg(&kicked)
+                    .arg(&null_ksum).arg(&pinch_relax_alpha).arg(&rho0_ref);
                 b.launch(cfg(n)).unwrap();
 
                 let mut b2 = s.launch_builder(&f_exc);
@@ -213,6 +217,7 @@ mod gpu_tests {
                     .arg(&mut frho).arg(&d_ax).arg(&d_ay).arg(&d_az).arg(&d_drho)
                     .arg(&n).arg(&dt).arg(&damp).arg(&period_z).arg(&mut fmax).arg(&mut fnf).arg(&mut frem)
                     .arg(&u2_limit).arg(&kicked)
+                    .arg(&null_ksum).arg(&pinch_relax_alpha).arg(&rho0_ref)
                     .arg(&d_ids).arg(&step_u64)
                     .arg(&pk.x0).arg(&pk.dx).arg(&pk.y0).arg(&pk.z0).arg(&pk.cell).arg(&pk.ny).arg(&pk.nz)
                     .arg(&mut flog).arg(&log_cap).arg(&mut fcnt);

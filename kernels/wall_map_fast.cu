@@ -373,6 +373,7 @@ __device__ __forceinline__ void body_record_f32(
     int limiter, int wall_inward_damping, int corner_exact_normal, int corner_convex_only, \
     int wall_pclamp, int pfloor_on, float pfloor_f, \
     int wall_vdens, float wall_vmach_f, float wall_bar_k_f, int wall_bar_p, float wall_bar_damp_f, \
+    int pinch_relief, \
     const double * __restrict__ ksum, float floor_below_f, int by_body, \
     double * __restrict__ ax, double * __restrict__ ay, double * __restrict__ az, double * __restrict__ drho, \
     double * __restrict__ wall_load, unsigned int * __restrict__ body_owner, \
@@ -385,6 +386,7 @@ __device__ __forceinline__ void body_record_f32(
     gx_f, gy_f, gz_f, reach_f, mass_d, rho0_f, c0_f, inv_c0_f, c02_f, mu_f, \
     limiter, wall_inward_damping, corner_exact_normal, corner_convex_only, \
     wall_pclamp, pfloor_on, pfloor_f, wall_vdens, wall_vmach_f, wall_bar_k_f, wall_bar_p, wall_bar_damp_f, \
+    pinch_relief, \
     ksum, floor_below_f, by_body, ax, ay, az, drho, wall_load, body_owner, \
     shared_cap, shared_count, shared_key, shared_load
 
@@ -402,6 +404,50 @@ __device__ __forceinline__ void wall_map_rates_multi_f32_impl(PS_FAST_RATES_PARA
     const float px_g = (float)cx * cell_f + p_cell.x;
     const float py_g = (float)cy * cell_f + p_cell.y;
     const float pz_g = (float)cz * cell_z_f + p_cell.z;
+
+    float w_pinch = 0.0f;
+    float pinch_gvx = 0.0f, pinch_gvy = 0.0f, pinch_gvz = 0.0f;
+    float pinch_gsum = 0.0f;
+    float pinch_qwx = 0.0f, pinch_qwy = 0.0f, pinch_qwz = 0.0f;
+    float pinch_msum = 0.0f;
+    float dr_vel_raw = 0.0f, dr_cav_acc = 0.0f;
+    if (pinch_relief && pack.count > 1u) {
+        unsigned int active_cnt = 0u;
+        float gvx = 0.0f, gvy = 0.0f, gvz = 0.0f, gsum = 0.0f;
+        #pragma unroll 1
+        for (unsigned int bi = 0u; bi < pack.count; ++bi) {
+            const WallMapBodyF32 &b = pack.bodies[bi];
+            const float bx0 = px_g + b.rel_ox;
+            const float by0 = py_g + b.rel_oy;
+            const float bz0 = pz_g + b.rel_oz;
+            const float ux = b.mox + (b.r00 * bx0 + b.r10 * by0 + b.r20 * bz0);
+            const float uy = b.moy + (b.r01 * bx0 + b.r11 * by0 + b.r21 * bz0);
+            const float uz = b.moz + (b.r02 * bx0 + b.r12 * by0 + b.r22 * bz0);
+            unsigned int ic, jc, kc;
+            float fx, fy, fz;
+            grid_place_f32(ux, b.inv_step, b.nx, &ic, &fx);
+            grid_place_f32(uy, b.inv_step, b.ny, &jc, &fy);
+            grid_place_f32(uz, b.inv_step, b.nz, &kc, &fz);
+            if (!reach_hit_f32(b.reach_bits, ic, jc, kc, b.nx, b.ny, b.nz, b.bnx, b.bny, b.bnz, b.bshift, PS_REACH_FIELDS)) continue;
+            float wgx, wgy, wgz, wl, wd;
+            map_read_at_drho_f32(b, ic, jc, kc, fx, fy, fz, 0, &wgx, &wgy, &wgz, &wl, &wd);
+            if (!(wl > 0.0f)) continue;
+            const float gmag = sqrtf(wgx * wgx + wgy * wgy + wgz * wgz);
+            if (gmag > 0.0f) {
+                gvx += wgx; gvy += wgy; gvz += wgz;
+                gsum += gmag;
+                active_cnt += 1u;
+            }
+        }
+        if (active_cnt >= 2u && gsum > 0.0f) {
+            const float gvec_mag = sqrtf(gvx * gvx + gvy * gvy + gvz * gvz);
+            const float phi_pinch = 1.0f - gvec_mag / gsum;
+            w_pinch = fminf(fmaxf((phi_pinch - 0.35f) / 0.30f, 0.0f), 1.0f);
+            if (WRITE_DRHO) {
+                pinch_gvx = gvx; pinch_gvy = gvy; pinch_gvz = gvz; pinch_gsum = gsum;
+            }
+        }
+    }
 
     float acc_x = 0.0f, acc_y = 0.0f, acc_z = 0.0f;
     float dr_acc = 0.0f;
@@ -467,7 +513,23 @@ __device__ __forceinline__ void wall_map_rates_multi_f32_impl(PS_FAST_RATES_PARA
             const float ramp = (b.wall_vramp > 0.0f) ? fminf(fmaxf(1.0f - w.d / b.wall_vramp, 0.0f), 1.0f) : 0.0f;
             const float impact = (b.wall_vnear > 0.0f && w.d < b.wall_vnear && u_in > wall_vmach_f * c0_f) ? 1.0f : 0.0f;
             const float vfac = wall_vdens ? (1.0f + fmaxf(ramp, impact)) : 2.0f;
-            dr_acc += vfac * ri * into - (pm - pw) * inv_c0_f * w.m;
+            if (!pinch_relief) {
+                dr_acc += vfac * ri * into - (pm - pw) * inv_c0_f * w.m;
+            } else {
+                float pw_eff = pfloor_on ? fmaxf(pw, pfloor_f) : pw;
+                if (thin) pw_eff = fmaxf(pw_eff, 0.0f);
+                dr_vel_raw += vfac * ri * into;
+                dr_cav_acc -= (pm - pw_eff) * inv_c0_f * w.m;
+                if (w_pinch > 0.0f) {
+                    const float vwx_b = b.wy * bz - b.wz * by;
+                    const float vwy_b = b.wz * bx - b.wx * bz;
+                    const float vwz_b = b.wx * by - b.wy * bx;
+                    pinch_qwx += size * vwx_b;
+                    pinch_qwy += size * vwy_b;
+                    pinch_qwz += size * vwz_b;
+                    pinch_msum += w.m;
+                }
+            }
         }
 
         float a_p = p, b_p = pw;
@@ -475,6 +537,9 @@ __device__ __forceinline__ void wall_map_rates_multi_f32_impl(PS_FAST_RATES_PARA
         if (thin) { a_p = fmaxf(a_p, 0.0f); b_p = fmaxf(b_p, 0.0f); }
         const float on = (b_p > pm) ? 0.0f : 1.0f;
         if (on != 0.0f) b_p = p;
+        if (pinch_relief && w_pinch > 0.0f && b_p > 0.0f) {
+            b_p *= (1.0f - w_pinch);
+        }
         const float du = 2.0f * u_in;
         const float beta = limiter
             ? (wall_inward_damping ? (du > 0.0f ? 1.0f : 0.0f) : fminf(3.0f * fmaxf(du, 0.0f) * inv_c0_f, 1.0f))
@@ -560,6 +625,22 @@ __device__ __forceinline__ void wall_map_rates_multi_f32_impl(PS_FAST_RATES_PARA
         }
     }
 
+    if (WRITE_DRHO && pinch_relief) {
+        if (w_pinch > 0.0f && pinch_gsum > 0.0f) {
+            const float4 vi = vel_vol_s[s];
+            const float drho_p = p_cell.w;
+            const float ri = rho0_f + drho_p;
+            const float p = c02_f * drho_p;
+            const float inv_gs = 1.0f / pinch_gsum;
+            const float dr_net = ri * ((vi.x - pinch_qwx * inv_gs) * pinch_gvx
+                                     + (vi.y - pinch_qwy * inv_gs) * pinch_gvy
+                                     + (vi.z - pinch_qwz * inv_gs) * pinch_gvz);
+            dr_acc = (1.0f - w_pinch) * dr_vel_raw + w_pinch * dr_net + dr_cav_acc - w_pinch * (p * inv_c0_f) * pinch_msum;
+        } else {
+            dr_acc = dr_vel_raw + dr_cav_acc;
+        }
+    }
+
     if (acc_x != 0.0f || acc_y != 0.0f || acc_z != 0.0f || (WRITE_DRHO && dr_acc != 0.0f)) {
         const unsigned int orig_i = sorted_vals[s];
         ax[orig_i] += (double)acc_x;
@@ -569,7 +650,7 @@ __device__ __forceinline__ void wall_map_rates_multi_f32_impl(PS_FAST_RATES_PARA
     }
 }
 
-extern "C" __global__ __launch_bounds__(256, 5) void ps_wall_map_rates_multi_f32_000(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<false, false, false>(PS_FAST_RATES_ARGS); }
+extern "C" __global__ __launch_bounds__(256, 4) void ps_wall_map_rates_multi_f32_000(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<false, false, false>(PS_FAST_RATES_ARGS); }
 extern "C" __global__ __launch_bounds__(256, 4) void ps_wall_map_rates_multi_f32_100(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<true,  false, false>(PS_FAST_RATES_ARGS); }
 extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_multi_f32_010(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<false, true,  false>(PS_FAST_RATES_ARGS); }
 extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_multi_f32_110(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<true,  true,  false>(PS_FAST_RATES_ARGS); }
@@ -592,13 +673,15 @@ extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_multi_f32
     WallMapPackF32 pack, \
     float gx_f, float gy_f, float gz_f, \
     float reach_f, float rho0_f, float c0_f, float inv_c0_f, float c02_f, \
-    int wall_pclamp, int wall_vdens, float wall_vmach_f, \
+    int wall_pclamp, int pfloor_on, float pfloor_f, int wall_vdens, float wall_vmach_f, \
+    int pinch_relief, \
     const double * __restrict__ ksum, float floor_below_f, \
     double * __restrict__ drho
 
 #define PS_FAST_DRHO_ARGS \
     pos_drho_s, vel_vol_s, sorted_keys, sorted_vals, n_fluid, grid_nx, grid_ny, cell_f, cell_z_f, pack, \
-    gx_f, gy_f, gz_f, reach_f, rho0_f, c0_f, inv_c0_f, c02_f, wall_pclamp, wall_vdens, wall_vmach_f, ksum, floor_below_f, drho
+    gx_f, gy_f, gz_f, reach_f, rho0_f, c0_f, inv_c0_f, c02_f, wall_pclamp, pfloor_on, pfloor_f, wall_vdens, wall_vmach_f, \
+    pinch_relief, ksum, floor_below_f, drho
 
 template <bool NEED_PRESSURE_CLAMP>
 __device__ __forceinline__ void wall_map_drho_multi_f32_impl(PS_FAST_DRHO_PARAMS) {
@@ -618,6 +701,10 @@ __device__ __forceinline__ void wall_map_drho_multi_f32_impl(PS_FAST_DRHO_PARAMS
 
     bool any_hit = false;
     float dr_acc = 0.0f;
+    float dr_vel_raw = 0.0f, dr_cav_acc = 0.0f;
+    float gvx = 0.0f, gvy = 0.0f, gvz = 0.0f, gsum = 0.0f;
+    float qwx = 0.0f, qwy = 0.0f, qwz = 0.0f, msum = 0.0f;
+    unsigned int active_cnt = 0u;
 
     #pragma unroll
     for (unsigned int bi = 0u; bi < PS_MAX_WALL_BODIES; ++bi) {
@@ -677,12 +764,46 @@ __device__ __forceinline__ void wall_map_drho_multi_f32_impl(PS_FAST_DRHO_PARAMS
             const float ramp = (b.wall_vramp > 0.0f) ? fminf(fmaxf(1.0f - w.d / b.wall_vramp, 0.0f), 1.0f) : 0.0f;
             const float impact = (b.wall_vnear > 0.0f && w.d < b.wall_vnear && u_in > wall_vmach_f * c0_f) ? 1.0f : 0.0f;
             const float vfac = wall_vdens ? (1.0f + fmaxf(ramp, impact)) : 2.0f;
-            dr_acc += vfac * ri * into - (pm - pw) * inv_c0_f * w.m;
+            if (!pinch_relief) {
+                dr_acc += vfac * ri * into - (pm - pw) * inv_c0_f * w.m;
+            } else {
+                float pw_eff = pfloor_on ? fmaxf(pw, pfloor_f) : pw;
+                if (thin) pw_eff = fmaxf(pw_eff, 0.0f);
+                dr_vel_raw += vfac * ri * into;
+                dr_cav_acc -= (pm - pw_eff) * inv_c0_f * w.m;
+                if (size > 0.0f) {
+                    gvx += w.gx; gvy += w.gy; gvz += w.gz;
+                    gsum += size;
+                    qwx += size * vwx; qwy += size * vwy; qwz += size * vwz;
+                    active_cnt += 1u;
+                }
+                msum += w.m;
+            }
             any_hit = true;
         }
     }
 
     if (any_hit) {
+        if (NEED_PRESSURE_CLAMP && pinch_relief) {
+            float w_pinch = 0.0f;
+            if (active_cnt >= 2u && gsum > 0.0f) {
+                const float gvec_mag = sqrtf(gvx * gvx + gvy * gvy + gvz * gvz);
+                const float phi_pinch = 1.0f - gvec_mag / gsum;
+                w_pinch = fminf(fmaxf((phi_pinch - 0.35f) / 0.30f, 0.0f), 1.0f);
+            }
+            if (w_pinch > 0.0f) {
+                const float4 vi = vel_vol_s[s];
+                const float ri = rho0_f + drho_p;
+                const float p = c02_f * drho_p;
+                const float inv_gs = 1.0f / gsum;
+                const float dr_net = ri * ((vi.x - qwx * inv_gs) * gvx
+                                         + (vi.y - qwy * inv_gs) * gvy
+                                         + (vi.z - qwz * inv_gs) * gvz);
+                dr_acc = (1.0f - w_pinch) * dr_vel_raw + w_pinch * dr_net + dr_cav_acc - w_pinch * (p * inv_c0_f) * msum;
+            } else {
+                dr_acc = dr_vel_raw + dr_cav_acc;
+            }
+        }
         const unsigned int orig_i = sorted_vals[s];
         drho[orig_i] += (double)dr_acc;
     }
@@ -702,7 +823,7 @@ extern "C" __global__ __launch_bounds__(256, 6) void ps_wall_map_sums_multi_f32(
     const unsigned int * __restrict__ sorted_vals,
     unsigned int n_fluid, unsigned int grid_nx, unsigned int grid_ny,
     float cell_f, float cell_z_f,
-    WallMapPackF32 pack, int overwrite,
+    WallMapPackF32 pack, int overwrite, int pinch_relief,
     double * __restrict__ out) {
     const unsigned int s = blockIdx.x * blockDim.x + threadIdx.x;
     if (s >= n_fluid) return;
@@ -714,6 +835,7 @@ extern "C" __global__ __launch_bounds__(256, 6) void ps_wall_map_sums_multi_f32(
             out[(size_t)n_fluid + orig_i] = 0.0;
             out[(size_t)2 * n_fluid + orig_i] = 0.0;
             out[(size_t)3 * n_fluid + orig_i] = 0.0;
+            if (pinch_relief) out[(size_t)4 * n_fluid + orig_i] = 0.0;
         }
         return;
     }
@@ -728,7 +850,7 @@ extern "C" __global__ __launch_bounds__(256, 6) void ps_wall_map_sums_multi_f32(
     const float cy_pos = (float)cy * cell_f;
     const float cz_pos = (float)cz * cell_z_f;
 
-    float sum_s = 0.0f, sum_gx = 0.0f, sum_gy = 0.0f, sum_gz = 0.0f;
+    float sum_s = 0.0f, max_s = 0.0f, sum_gx = 0.0f, sum_gy = 0.0f, sum_gz = 0.0f;
     #pragma unroll
     for (unsigned int bi = 0u; bi < PS_MAX_WALL_BODIES; ++bi) {
         if (bi >= pack.count) break;
@@ -747,7 +869,9 @@ extern "C" __global__ __launch_bounds__(256, 6) void ps_wall_map_sums_multi_f32(
         if (!reach_hit_f32(b.reach_bits, ic, jc, kc, b.nx, b.ny, b.nz, b.bnx, b.bny, b.bnz, b.bshift, PS_REACH_FIELDS)) continue;
         float ws, wgx, wgy, wgz;
         map_read_at_4_f32(b, ic, jc, kc, fx, fy, fz, &ws, &wgx, &wgy, &wgz);
-        sum_s += ws; sum_gx += wgx; sum_gy += wgy; sum_gz += wgz;
+        sum_s += ws;
+        if (ws > max_s) max_s = ws;
+        sum_gx += wgx; sum_gy += wgy; sum_gz += wgz;
     }
 
     if (overwrite) {
@@ -755,11 +879,13 @@ extern "C" __global__ __launch_bounds__(256, 6) void ps_wall_map_sums_multi_f32(
         out[(size_t)n_fluid + orig_i] = (double)sum_gx;
         out[(size_t)2 * n_fluid + orig_i] = (double)sum_gy;
         out[(size_t)3 * n_fluid + orig_i] = (double)sum_gz;
+        if (pinch_relief) out[(size_t)4 * n_fluid + orig_i] = (double)max_s;
     } else if (sum_s != 0.0f || sum_gx != 0.0f || sum_gy != 0.0f || sum_gz != 0.0f) {
         out[orig_i] += (double)sum_s;
         out[(size_t)n_fluid + orig_i] += (double)sum_gx;
         out[(size_t)2 * n_fluid + orig_i] += (double)sum_gy;
         out[(size_t)3 * n_fluid + orig_i] += (double)sum_gz;
+        if (pinch_relief) out[(size_t)4 * n_fluid + orig_i] = fmax(out[(size_t)4 * n_fluid + orig_i], (double)max_s);
     }
 }
 
@@ -776,7 +902,7 @@ extern "C" __global__ __launch_bounds__(256, 4) void ps_wall_map_sums_lat_f32(
     float anc_rel_x, float anc_rel_y, float anc_rel_z,
     float h_f, float inv_h_f, float alpha_f,
     int shape_kind, float cyl_rel_x, float cyl_rel_y, float cyl_rel_z, float cyl_r_f, float cyl_hl_f,
-    int overwrite,
+    int overwrite, int pinch_relief,
     double * __restrict__ out) {
     const unsigned int s = blockIdx.x * blockDim.x + threadIdx.x;
     if (s >= n_fluid) return;
@@ -787,6 +913,7 @@ extern "C" __global__ __launch_bounds__(256, 4) void ps_wall_map_sums_lat_f32(
             out[(size_t)n_fluid + orig_i] = 0.0;
             out[(size_t)2 * n_fluid + orig_i] = 0.0;
             out[(size_t)3 * n_fluid + orig_i] = 0.0;
+            if (pinch_relief) out[(size_t)4 * n_fluid + orig_i] = 0.0;
         }
         return;
     }
@@ -917,11 +1044,13 @@ extern "C" __global__ __launch_bounds__(256, 4) void ps_wall_map_sums_lat_f32(
         out[(size_t)n_fluid + orig_i] = (double)wgx;
         out[(size_t)2 * n_fluid + orig_i] = (double)wgy;
         out[(size_t)3 * n_fluid + orig_i] = (double)wgz;
+        if (pinch_relief) out[(size_t)4 * n_fluid + orig_i] = (double)s_lat;
     } else if (s_lat != 0.0f || wgx != 0.0f || wgy != 0.0f || wgz != 0.0f) {
         out[orig_i] += (double)s_lat;
         out[(size_t)n_fluid + orig_i] += (double)wgx;
         out[(size_t)2 * n_fluid + orig_i] += (double)wgy;
         out[(size_t)3 * n_fluid + orig_i] += (double)wgz;
+        if (pinch_relief && s_lat > 0.0f) out[(size_t)4 * n_fluid + orig_i] = fmax(out[(size_t)4 * n_fluid + orig_i], (double)s_lat);
     }
 }
 
@@ -1139,14 +1268,57 @@ extern "C" __global__ __launch_bounds__(256, 6) void ps_wall_map_guard_multi_f32
     }
 }
 
+// Probe single-body penetration in FP64 without modifying state: returns way > 0 and unit outward normal (n0, n1, n2).
+__device__ __forceinline__ double guard_probe_f64(
+    double x_cur, double y_cur, double z_cur,
+    const WallMapGuardBody &b,
+    double *n0_out, double *n1_out, double *n2_out) {
+    const double px = x_cur - b.ox, py = y_cur - b.oy, pz = z_cur - b.oz;
+    const double a0 = b.ox + b.r00 * px + b.r10 * py + b.r20 * pz;
+    const double b0 = b.oy + b.r01 * px + b.r11 * py + b.r21 * pz;
+    const double c0 = b.oz + b.r02 * px + b.r12 * py + b.r22 * pz;
+    double a = a0, b_c = b0, c = c0;
+    for (int t = 0; t < 4; ++t) {
+        double sx, sy, sz;
+        const double d = map_distance_f64_guard(a, b_c, c, b.map, b.nx, b.ny, b.nz, b.mx, b.my, b.mz, b.step, b.dp, &sx, &sy, &sz);
+        const double size = sqrt(sx * sx + sy * sy + sz * sz);
+        if (!(d < 0.0) || size < 1e-6) break;
+        const double go = (PS_GUARD_MARGIN - d) * b.dp / size;
+        a += go * sx; b_c += go * sy; c += go * sz;
+    }
+    const double da = a - a0, db = b_c - b0, dc = c - c0;
+    const double way = sqrt(da * da + db * db + dc * dc);
+    if (!(way > 0.0)) return 0.0;
+    *n0_out = (b.r00 * da + b.r01 * db + b.r02 * dc) / way;
+    *n1_out = (b.r10 * da + b.r11 * db + b.r12 * dc) / way;
+    *n2_out = (b.r20 * da + b.r21 * db + b.r22 * dc) / way;
+    return way;
+}
+
+__device__ __forceinline__ void guard_record_group_f64(
+    double X, double Y, double Z,
+    double Jx, double Jy, double Jz,
+    double dE, double way, unsigned int group, double dt,
+    double *totals, double *now) {
+    const double f[9] = {
+        1.0, Jx, Jy, Jz,
+        Y * Jz - Z * Jy, Z * Jx - X * Jz, X * Jy - Y * Jx,
+        dE, way
+    };
+    for (int q = 0; q < 9; ++q) atomicAdd(totals + 9 * (size_t)group + q, f[q]);
+    for (int q = 0; q < 6; ++q) atomicAdd(now + 6 * (size_t)group + q, f[1 + q] / dt);
+}
+
 // Companion zero-sync FP64 pushback kernel: exits immediately in ~2 us when *hit_count == 0.
-// Executes the exact 4-iteration FP64 pushback of kernels/wall_map.cu:453-475 across all bodies in pack order.
+// When pinch_relief == 0: exact 4-iteration FP64 pushback across all bodies in pack order.
+// When pinch_relief != 0: detects opposing 2-body wedges (n_0 . n_1 < -0.2) and solves the
+// simultaneous 2-plane minimum-norm projection + conservative impulse split to eliminate ping-pong.
 extern "C" __global__ void ps_wall_map_guard_pushback_f64(
     double * __restrict__ x, double * __restrict__ y, double * __restrict__ z,
     double * __restrict__ vx, double * __restrict__ vy, double * __restrict__ vz,
     const unsigned int * __restrict__ removed, unsigned int n_fluid,
     WallMapGuardPack pack,
-    double mass, double dt,
+    double mass, double dt, int pinch_relief,
     unsigned int hit_cap, const unsigned int * __restrict__ hit_count, const unsigned int * __restrict__ hit_indices,
     double * __restrict__ totals, double * __restrict__ now, unsigned int * __restrict__ touched) {
     const unsigned int n_hits = *hit_count;
@@ -1159,10 +1331,146 @@ extern "C" __global__ void ps_wall_map_guard_pushback_f64(
         const unsigned int i = overflow ? h : hit_indices[h];
         if (i >= n_fluid || removed[i]) continue;
         double xi = x[i], yi = y[i], zi = z[i];
+        if (!pinch_relief || pack.count < 2u) {
+            bool moved_any = false;
+            #pragma unroll
+            for (unsigned int bi = 0u; bi < PS_MAX_WALL_BODIES; ++bi) {
+                if (bi >= pack.count) break;
+                const WallMapGuardBody &b = pack.bodies[bi];
+                if (guard_pushback_f64(
+                        i, &xi, &yi, &zi, vx, vy, vz,
+                        b.map, b.nx, b.ny, b.nz,
+                        b.ox, b.oy, b.oz, b.mx, b.my, b.mz,
+                        b.step, b.dp,
+                        b.r00, b.r01, b.r02, b.r10, b.r11, b.r12, b.r20, b.r21, b.r22,
+                        b.wx, b.wy, b.wz,
+                        b.group, mass, dt, totals, now, touched)) {
+                    moved_any = true;
+                }
+            }
+            if (moved_any) { x[i] = xi; y[i] = yi; z[i] = zi; }
+            continue;
+        }
+
+        // Pinch-relief path: probe all bodies simultaneously.
+        int b0_idx = -1, b1_idx = -1;
+        double d0 = 0.0, d1 = 0.0;
+        double n0x = 0.0, n0y = 0.0, n0z = 0.0;
+        double n1x = 0.0, n1y = 0.0, n1z = 0.0;
+        for (unsigned int bi = 0u; bi < pack.count; ++bi) {
+            double nx_b, ny_b, nz_b;
+            const double w_b = guard_probe_f64(xi, yi, zi, pack.bodies[bi], &nx_b, &ny_b, &nz_b);
+            if (w_b > 0.0) {
+                if (w_b > d0) {
+                    b1_idx = b0_idx; d1 = d0; n1x = n0x; n1y = n0y; n1z = n0z;
+                    b0_idx = (int)bi; d0 = w_b; n0x = nx_b; n0y = ny_b; n0z = nz_b;
+                } else if (w_b > d1) {
+                    b1_idx = (int)bi; d1 = w_b; n1x = nx_b; n1y = ny_b; n1z = nz_b;
+                }
+            }
+        }
+        if (b0_idx < 0) continue;
+
+        // If only 1 body penetrated at (xi, yi, zi), check if pushing out of b0 pushes into another body b1.
+        if (b1_idx < 0) {
+            const double tx = xi + d0 * n0x, ty = yi + d0 * n0y, tz = zi + d0 * n0z;
+            for (unsigned int bi = 0u; bi < pack.count; ++bi) {
+                if ((int)bi == b0_idx) continue;
+                double nx_b, ny_b, nz_b;
+                const double w_b = guard_probe_f64(tx, ty, tz, pack.bodies[bi], &nx_b, &ny_b, &nz_b);
+                if (w_b > d1) {
+                    b1_idx = (int)bi; d1 = w_b; n1x = nx_b; n1y = ny_b; n1z = nz_b;
+                }
+            }
+            if (b1_idx >= 0) {
+                // Convert post-move penetration d1 into constraint at original (xi, yi, zi):
+                // (d0 n0) . n1 + d1_orig = d1 => d1_req = d1 + d0 * (n0 . n1)
+                const double c_tmp = n0x * n1x + n0y * n1y + n0z * n1z;
+                d1 = fmax(d1 + d0 * c_tmp, 0.0);
+            }
+        }
+
+        if (b1_idx >= 0) {
+            const double c = n0x * n1x + n0y * n1y + n0z * n1z;
+            if (c < -0.2) {
+                const WallMapGuardBody &b0 = pack.bodies[b0_idx];
+                const WallMapGuardBody &b1 = pack.bodies[b1_idx];
+                const double det = 1.0 - c * c;
+                const double max_step = 0.5 * fmin(b0.dp, b1.dp);
+                double dx_w = 0.0, dy_w = 0.0, dz_w = 0.0;
+                if (det >= 0.04) {
+                    const double a0 = fmax((d0 - c * d1) / det, 0.0);
+                    const double a1 = fmax((d1 - c * d0) / det, 0.0);
+                    dx_w = a0 * n0x + a1 * n1x;
+                    dy_w = a0 * n0y + a1 * n1y;
+                    dz_w = a0 * n0z + a1 * n1z;
+                } else {
+                    // Nearly anti-parallel opposing flanks: move along open bisecting/axial direction.
+                    double bx = n0x + n1x, by = n0y + n1y, bz = n0z + n1z;
+                    double bmag = sqrt(bx * bx + by * by + bz * bz);
+                    if (bmag > 1e-6) {
+                        bx /= bmag; by /= bmag; bz /= bmag;
+                    } else {
+                        // Axial fallback orthogonal to n0 (gear axis is z).
+                        double az_x = -n0z * n0x, az_y = -n0z * n0y, az_z = 1.0 - n0z * n0z;
+                        double amag = sqrt(az_x * az_x + az_y * az_y + az_z * az_z);
+                        if (amag > 1e-6) { bx = az_x / amag; by = az_y / amag; bz = az_z / amag; }
+                        else { bx = 0.0; by = 1.0; bz = 0.0; }
+                    }
+                    const double step = fmin(fmax(fmax(d0, d1), 0.1 * max_step), max_step);
+                    const double center = 0.5 * (d0 - d1);
+                    dx_w = step * bx + center * n0x;
+                    dy_w = step * by + center * n0y;
+                    dz_w = step * bz + center * n0z;
+                }
+                double way = sqrt(dx_w * dx_w + dy_w * dy_w + dz_w * dz_w);
+                if (way > max_step && way > 0.0) {
+                    const double s = max_step / way;
+                    dx_w *= s; dy_w *= s; dz_w *= s;
+                    way = max_step;
+                }
+                const double X = xi + dx_w, Y = yi + dy_w, Z = zi + dz_w;
+                const double q0x = X - b0.ox, q0y = Y - b0.oy, q0z = Z - b0.oz;
+                const double q1x = X - b1.ox, q1y = Y - b1.oy, q1z = Z - b1.oz;
+                const double vw0x = b0.wy * q0z - b0.wz * q0y, vw0y = b0.wz * q0x - b0.wx * q0z, vw0z = b0.wx * q0y - b0.wy * q0x;
+                const double vw1x = b1.wy * q1z - b1.wz * q1y, vw1y = b1.wz * q1x - b1.wx * q1z, vw1z = b1.wx * q1y - b1.wy * q1x;
+                const double u = vx[i], v = vy[i], w = vz[i];
+                double un = u, vn = v, wn = w;
+                double J0x = 0.0, J0y = 0.0, J0z = 0.0;
+                double J1x = 0.0, J1y = 0.0, J1z = 0.0;
+                if (det >= 0.04) {
+                    const double into0 = fmin((u - vw0x) * n0x + (v - vw0y) * n0y + (w - vw0z) * n0z, 0.0);
+                    const double into1 = fmin((u - vw1x) * n1x + (v - vw1y) * n1y + (w - vw1z) * n1z, 0.0);
+                    double beta0 = (into0 - c * into1) / det;
+                    double beta1 = (into1 - c * into0) / det;
+                    if (beta0 > 0.0) { beta0 = 0.0; beta1 = into1; }
+                    if (beta1 > 0.0) { beta1 = 0.0; beta0 = into0; }
+                    un = u - beta0 * n0x - beta1 * n1x;
+                    vn = v - beta0 * n0y - beta1 * n1y;
+                    wn = w - beta0 * n0z - beta1 * n1z;
+                    J0x = mass * beta0 * n0x; J0y = mass * beta0 * n0y; J0z = mass * beta0 * n0z;
+                    J1x = mass * beta1 * n1x; J1y = mass * beta1 * n1y; J1z = mass * beta1 * n1z;
+                } else {
+                    const double vmid_n = 0.5 * ((vw0x * n0x + vw0y * n0y + vw0z * n0z) + (vw1x * n0x + vw1y * n0y + vw1z * n0z));
+                    const double du_n = (u * n0x + v * n0y + w * n0z) - vmid_n;
+                    un = u - du_n * n0x; vn = v - du_n * n0y; wn = w - du_n * n0z;
+                    const double hJ = 0.5 * mass * du_n;
+                    J0x = hJ * n0x; J0y = hJ * n0y; J0z = hJ * n0z;
+                    J1x = J0x; J1y = J0y; J1z = J0z;
+                }
+                x[i] = X; y[i] = Y; z[i] = Z;
+                vx[i] = un; vy[i] = vn; vz[i] = wn;
+                const double dE = 0.5 * mass * (un * un + vn * vn + wn * wn - u * u - v * v - w * w);
+                guard_record_group_f64(X, Y, Z, J0x, J0y, J0z, 0.5 * dE, 0.5 * way, b0.group, dt, totals, now);
+                guard_record_group_f64(X, Y, Z, J1x, J1y, J1z, 0.5 * dE, 0.5 * way, b1.group, dt, totals, now);
+                touched[i] += 1u;
+                continue;
+            }
+        }
+
+        // Non-opposing (single-body or acute/90-deg corner): standard sequential pushback.
         bool moved_any = false;
-        #pragma unroll
-        for (unsigned int bi = 0u; bi < PS_MAX_WALL_BODIES; ++bi) {
-            if (bi >= pack.count) break;
+        for (unsigned int bi = 0u; bi < pack.count; ++bi) {
             const WallMapGuardBody &b = pack.bodies[bi];
             if (guard_pushback_f64(
                     i, &xi, &yi, &zi, vx, vy, vz,
@@ -1175,10 +1483,6 @@ extern "C" __global__ void ps_wall_map_guard_pushback_f64(
                 moved_any = true;
             }
         }
-        if (moved_any) {
-            x[i] = xi;
-            y[i] = yi;
-            z[i] = zi;
-        }
+        if (moved_any) { x[i] = xi; y[i] = yi; z[i] = zi; }
     }
 }
