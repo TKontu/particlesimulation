@@ -1,0 +1,308 @@
+{
+  "item": "M1-120",
+  "assignment": "R26/A119",
+  "authorship": "LLM-built (R26/A119), not expert-reviewed",
+  "solver_fix_commit": "684b375",
+  "device": {
+    "name": "NVIDIA RTX A2000 12GB",
+    "cuda_visible_devices": "2",
+    "pci_bus_id": "00000000:06:1B.0",
+    "clocks_mhz": {
+      "op03_2mm": [210, 1897],
+      "op10_2mm": [1897, 1912]
+    },
+    "temperature_c": {
+      "op03_2mm": [44, 52],
+      "op10_2mm": [51, 55]
+    },
+    "gq_leases": {
+      "red_test": "c3095f4b2c",
+      "host_and_deny": "3c9217683c",
+      "gpu_suite_full": "54043902c7",
+      "gpu_start_angle_green": "dd98b0e3fb",
+      "shakedown": "fabd01bc69",
+      "pre_abort_diag": "ede2ca3dd4"
+    }
+  },
+  "verdict": {
+    "solver_fix": "pass",
+    "unmodified_build_case_shakedown": "aborted_physical_squeeze_jet_above_0.1_c0",
+    "note": "start_angle_rad WallMap alignment bug is fixed (acceptance.pass=true, deep_inside=0, guard_healthy=true, ever_put_back_share < 0.08%). Real non-colliding gear-mesh squeeze jets exceed 0.1 c0 = v_tip1 (1.34x v_tip1 on OP-03, 1.44x v_tip1 on OP-10), so unmodified build_case.py needs c0 headroom in a follow-up M1-036 lane."
+  },
+  "red_to_green": {
+    "red": {
+      "test": "gpu_wall_map_start_angle::fzg_cpt_2mm_exact_wall_map_start_angle_classic_and_fast",
+      "status": "failed",
+      "classic": {
+        "pass": false,
+        "acceptance_pass": false,
+        "deep_inside": 22,
+        "housing_inside": 0,
+        "guard_uses": {
+          "pinion": 0,
+          "wheel": 36146
+        }
+      }
+    },
+    "green": {
+      "host_workspace_tests": "passed (168 unit + integration tests, 0 failed)",
+      "cargo_deny_licenses": "passed (licenses ok)",
+      "gpu_suites": {
+        "gpu_elementwise_fusions": "5/5 passed",
+        "gpu_listless_slim": "6/6 passed",
+        "gpu_wall_map": "12/12 passed",
+        "gpu_wall_map_fast": "7/7 passed",
+        "gpu_wall_map_half": "8/8 passed",
+        "gpu_wall_map_start_angle": "4/4 passed"
+      },
+      "fzg_cpt_2mm_200_steps": {
+        "classic": {
+          "pass": true,
+          "acceptance_pass": true,
+          "deep_inside": 0,
+          "housing_inside": 0,
+          "guard_uses": {
+            "pinion": 0,
+            "wheel": 0
+          }
+        },
+        "cuda_floor_030": {
+          "pass": true,
+          "acceptance_pass": true,
+          "deep_inside": 0,
+          "housing_inside": 0,
+          "guard_uses": {
+            "pinion": 0,
+            "wheel": 0
+          }
+        }
+      },
+      "tooth_pitch_periodicity": {
+        "guard_uses_0": 0,
+        "guard_uses_2pi_over_z": 0,
+        "torque_0_nm": -0.01655942,
+        "torque_2pi_over_z_nm": -0.01658155,
+        "max_u_0_m_s": 0.568381,
+        "max_u_2pi_over_z_m_s": 0.562366
+      },
+      "stationary_rotated_gear": {
+        "pass": true,
+        "deep_inside": 0,
+        "guard_uses": 0
+      },
+      "resumed_rotated_gear_pair": {
+        "bit_identical_fnv1a64": true,
+        "guard_totals_identical": true
+      }
+    }
+  },
+  "shakedown": {
+    "op03_2mm": {
+      "op": "OP-03",
+      "dp_mm": 2.0,
+      "profile": "cuda-floor-030",
+      "fluid_particles": 91440,
+      "full_run_status": "aborted_speed_guard",
+      "abort_step": 759,
+      "abort_time_s": 0.036362,
+      "abort_check_step": 800,
+      "abort_check_time_s": 0.038326,
+      "abort_max_speed_m_s": 3.132075,
+      "guard_speed_m_s": 2.333,
+      "abort_pid": 48670,
+      "pre_abort": {
+        "steps": 756,
+        "time_s": 0.036218,
+        "slice_times_s": [0.01193, 0.02395, 0.03617],
+        "max_speed_m_s": 2.305756,
+        "acceptance_pass": true,
+        "deep_inside_bodies": 0,
+        "housing_inside": 0,
+        "wall_map_guard_uses": {
+          "housing": 0,
+          "pinion": 868,
+          "wheel": 1101
+        },
+        "ever_put_back": 52,
+        "ever_put_back_share": 0.000569,
+        "guard_healthy": true,
+        "gpu_h_per_sim_s": 0.01466,
+        "peak_vram_mib": 164.0,
+        "abort_particle_pos_m": [0.122547, 0.07006, 0.029853],
+        "abort_particle_vel_m_s": [0.832089, 2.120876, 0.268944],
+        "abort_particle_speed_m_s": 2.294083,
+        "slices_png": "op03_2mm_slices.png"
+      }
+    },
+    "op10_2mm": {
+      "op": "OP-10",
+      "dp_mm": 2.0,
+      "profile": "cuda-floor-030",
+      "fluid_particles": 91440,
+      "full_run_status": "aborted_speed_guard",
+      "abort_step": 2171,
+      "abort_time_s": 0.02055,
+      "abort_check_step": 2200,
+      "abort_check_time_s": 0.020825,
+      "abort_max_speed_m_s": 17.003378,
+      "guard_speed_m_s": 11.811,
+      "abort_pid": 45689,
+      "pre_abort": {
+        "steps": 2156,
+        "time_s": 0.020408,
+        "slice_times_s": [0.00681, 0.01363, 0.0204],
+        "max_speed_m_s": 10.286932,
+        "acceptance_pass": true,
+        "deep_inside_bodies": 0,
+        "housing_inside": 0,
+        "wall_map_guard_uses": {
+          "housing": 0,
+          "pinion": 2183,
+          "wheel": 3908
+        },
+        "ever_put_back": 73,
+        "ever_put_back_share": 0.000798,
+        "guard_healthy": true,
+        "gpu_h_per_sim_s": 0.07887,
+        "peak_vram_mib": 164.0,
+        "abort_particle_pos_m": [0.116349, 0.080194, 0.024641],
+        "abort_particle_vel_m_s": [0.420138, 6.943717, -3.804965],
+        "abort_particle_speed_m_s": 7.929028,
+        "slices_png": "op10_2mm_slices.png"
+      }
+    }
+  },
+  "raw_outputs_root": "/work/particlesimulation-data/validation/runs/M1-120",
+  "raw_outputs_manifest": [
+    {
+      "path": "cases/op03_2mm.json",
+      "bytes": 3128,
+      "sha256": "785b3ed5d6905cb7e9f9bc06aab4f624866f3a948294089b15cff6189a8b7e2d"
+    },
+    {
+      "path": "cases/op10_2mm.json",
+      "bytes": 3129,
+      "sha256": "d96fafe1380495e1bc6f7a19e37b3ace3f74a0f9217c2b5e7f64d0097942fc28"
+    },
+    {
+      "path": "op03_2mm/pre_abort/analysis.json",
+      "bytes": 1758,
+      "sha256": "a72bd6519d2ba03679b5d0ceda416a721b3659f942d1e3521f86399c8baf0d81"
+    },
+    {
+      "path": "op03_2mm/pre_abort/leg1.json",
+      "bytes": 21685,
+      "sha256": "528ad4203a49fc8e1a72b9f55328f8925b1e74214f3dc7f8d3e35684a78e89b6"
+    },
+    {
+      "path": "op03_2mm/pre_abort/leg1.state_0000000249.bin",
+      "bytes": 6221480,
+      "sha256": "4b10bea72ce8a26d7c1561c1c962e31a63037b1e0898ceb2be3d1a2a61ad0b38"
+    },
+    {
+      "path": "op03_2mm/pre_abort/leg2.json",
+      "bytes": 23980,
+      "sha256": "296c8e00890cef0ab7863267e97c025527489fa59c877c369d87fd6749225a92"
+    },
+    {
+      "path": "op03_2mm/pre_abort/leg2.state_0000000500.bin",
+      "bytes": 6222173,
+      "sha256": "d54744b2e6af82667553f84ec98d1a4b9d58d4bd84868c98c6c452ee23d4af24"
+    },
+    {
+      "path": "op03_2mm/pre_abort/record.json",
+      "bytes": 25957,
+      "sha256": "0d362c8cd75bfe0866e0f2ce1f5a74674c38fab5d1f054898f3efa69d837eea6"
+    },
+    {
+      "path": "op03_2mm/pre_abort/record.state_0000000755.bin",
+      "bytes": 6222869,
+      "sha256": "5052ec5f28bbefad142d7ccfab401d968901d7c67699d6a4a025f539e3efab52"
+    },
+    {
+      "path": "op03_2mm/pre_abort/slices.png",
+      "bytes": 767157,
+      "sha256": "aee59da7d7d43300a8b5a5c8814a0e310376e6d3545ba83a3032e318a0787ff1"
+    },
+    {
+      "path": "op03_2mm/pre_abort/state_000.bin",
+      "bytes": 2560336,
+      "sha256": "86507e086387ea4cf4c643e30231c38ee175da0bb4f7c7229d3a4d0a1cd7c971"
+    },
+    {
+      "path": "op03_2mm/pre_abort/state_001.bin",
+      "bytes": 2560336,
+      "sha256": "5db71679cd80969c90ae6cce460cffc5c89daf6402088ae4115825c87b2e7b7d"
+    },
+    {
+      "path": "op03_2mm/pre_abort/state_002.bin",
+      "bytes": 2560336,
+      "sha256": "82ebffb60e7424c0ac059488018f1a8e41b43e73a13e544a27621773e976e763"
+    },
+    {
+      "path": "op10_2mm/pre_abort/analysis.json",
+      "bytes": 1766,
+      "sha256": "fd2dc6fecae569eab1f38fd26e0a51b9267d27520fff90d54cfad4f173d86eaf"
+    },
+    {
+      "path": "op10_2mm/pre_abort/leg1.json",
+      "bytes": 24379,
+      "sha256": "3423724bed7e004f9ebbfcd70d58ef453df2362e73ad2026661505e5ab4b398d"
+    },
+    {
+      "path": "op10_2mm/pre_abort/leg1.state_0000000719.bin",
+      "bytes": 6221985,
+      "sha256": "c9496e1e898dc80929219afa65662109be1b3d38a9f0f3ebcf03ee61073cfea8"
+    },
+    {
+      "path": "op10_2mm/pre_abort/leg2.json",
+      "bytes": 30734,
+      "sha256": "4a7b82ed7fcf4019f206f99145fb98ed83ff65fab3dce6ba07194f6999c3e1c9"
+    },
+    {
+      "path": "op10_2mm/pre_abort/leg2.state_0000001440.bin",
+      "bytes": 6223422,
+      "sha256": "906e14b5a64013e391a7332c93934cc37de55835da4d4aae6cf9d079bc2ce352"
+    },
+    {
+      "path": "op10_2mm/pre_abort/record.json",
+      "bytes": 35345,
+      "sha256": "dbc3ed281f5c37604d9706463f0db11dba48e6f0015aacf6068cbc0c2859df8f"
+    },
+    {
+      "path": "op10_2mm/pre_abort/record.state_0000002155.bin",
+      "bytes": 6224623,
+      "sha256": "1de887785413b71f175c5b9b5e91ab364d158b0b7baac8fb4589f281eb1d3b05"
+    },
+    {
+      "path": "op10_2mm/pre_abort/slices.png",
+      "bytes": 797764,
+      "sha256": "01777621a2382644a1a0f9526a021e166e9f6aa025cb27419ff7ed8bf316514b"
+    },
+    {
+      "path": "op10_2mm/pre_abort/state_000.bin",
+      "bytes": 2560336,
+      "sha256": "6728974126b7fa3f64d832bece88688db797f12d42984bfb9334608f4712e214"
+    },
+    {
+      "path": "op10_2mm/pre_abort/state_001.bin",
+      "bytes": 2560336,
+      "sha256": "5601ea21fecf11d25ba2094d0684ad9b024697b322e4f53759df856a5c094c7f"
+    },
+    {
+      "path": "op10_2mm/pre_abort/state_002.bin",
+      "bytes": 2560336,
+      "sha256": "fada3e9fec793cdcf3bbefd736b95dda3907d41912046006d4a48c8ed3bc444d"
+    },
+    {
+      "path": "pre_abort_diag.json",
+      "bytes": 23208,
+      "sha256": "4fb74d17635484299b10913911d5e3634af060c089c78b1c09a79a5fde7e0f17"
+    },
+    {
+      "path": "shakedown_raw.json",
+      "bytes": 1826,
+      "sha256": "ac7c50d00cbe2cd7c2d8a71a2aaa951909f9c1712e5bb045e15a3f44131bbaa0"
+    }
+  ]
+}
