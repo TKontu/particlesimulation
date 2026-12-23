@@ -69,5 +69,5 @@ All raw files live outside git under `/work/particlesimulation-data/validation/r
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
 | `diag/op03_2mm_pre667.json` | 24,784 | `b6a00ea763490c1d2167b23257784907ebf8f7764e0382b7e460068d078598e5` |
-| `diag/op03_2mm_pre667_state_000.bin` | 2,560,336 | `892c10685c06c25f56aa12b5d0fed674e0382b7e460068d078598e5` |
+| `diag/op03_2mm_pre667_state_000.bin` | 2,560,336 | `892c10685c06c25f56aa12b5d0fed674e504bed7a308b5e1dae93e5d09acb0e8` |
 | `diag/op03_2mm_sgf03_leg1.json` | 47,089 | `5615fa733f8bd0e818a6df4c15c3bb4a92c945c7cdcd324c5896aa72efceb429` |

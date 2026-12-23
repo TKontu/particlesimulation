@@ -41,7 +41,7 @@
       "crates/particlesimulation/src/wcsph.rs:2802-2806 (Solver::map_pose_at rotates each WallMap by b.rotation_matrix(t), which is identity at t=0)"
     ],
     "symptoms": [
-      "At t=0, fluid in wheel tooth spaces (cut at pi/24) immediately lies inside wheel WallMap teeth (built at 0): 16,621 wall_map_guard ejections on wheel in the first 200 steps vs 0 on pinion (start_angle_rad=0).",
+      "At t=0, fluid in wheel tooth spaces (cut at pi/24) immediately lies inside wheel WallMap teeth (built at 0): 16,619 wall_map_guard ejections on wheel in the first 200 steps vs 0 on pinion (start_angle_rad=0).",
       "Pinion and wheel WallMap teeth collide tooth-on-tooth in the meshing zone, ejecting trapped fluid at 2.81-3.16 m/s > 0.1 c0 = 2.333 m/s at t=0.0318-0.0320 s across op03_2mm, op03_15mm, and op03_15mm_no_suction.",
       "Even with speed_guard_fraction raised to 0.3 (diagnostic op03_2mm_sgf03), end-pose acceptance fails with 224 (t=0.0318 s) and 47 (t=0.20 s) fluid particles deeper than 1 dp inside bodies because BodySolid checks against the pi/24 pose while the WallMap enforces the 0 pose."
     ],
@@ -151,7 +151,7 @@
         "op03_2mm_pre667_state_000.bin": {
           "raw_path": "/work/particlesimulation-data/validation/runs/M1-036/stage1_op03/diag/op03_2mm_pre667_state_000.bin",
           "bytes": 2560336,
-          "sha256": "892c10685c06c25f56aa12b5d0fed674e0382b7e460068d078598e5"
+          "sha256": "892c10685c06c25f56aa12b5d0fed674e504bed7a308b5e1dae93e5d09acb0e8"
         }
       }
     },
