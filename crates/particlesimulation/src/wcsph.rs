@@ -2797,12 +2797,15 @@ impl Solver {
     }
 
     /// Pose of a wall map at the start of the step: rotation, origin and angular velocity of its body.
-    fn map_pose(&self, group: u32) -> ([[f64; 3]; 3], [f64; 3], [f64; 3]) { self.map_pose_at(group, self.time_s) }
+    fn map_pose(&self, map: &WallMap) -> ([[f64; 3]; 3], [f64; 3], [f64; 3]) { self.map_pose_at(map, self.time_s) }
 
-    fn map_pose_at(&self, group: u32, t: f64) -> ([[f64; 3]; 3], [f64; 3], [f64; 3]) {
-        match group {
+    fn map_pose_at(&self, map: &WallMap, t: f64) -> ([[f64; 3]; 3], [f64; 3], [f64; 3]) {
+        match map.group {
             0 => ([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], [0.0; 3], [0.0; 3]),
-            g => { let b = &self.bodies[g as usize - 1]; (b.rotation_matrix(t), b.origin_m, b.angular_velocity(t)) }
+            g => {
+                let b = &self.bodies[g as usize - 1];
+                (b.rotation_matrix_with_start_angle(t, map.start_angle_rad), b.origin_m, b.angular_velocity(t))
+            }
         }
     }
 
@@ -2814,7 +2817,7 @@ impl Solver {
     }
 
     fn build_body_f32(&self, map: &WallMap, map_ptr: u64, reach: &DeviceReach, reach_ptr: u64, central_ptr: u64, t: f64) -> WallMapBodyF32 {
-        let (r, o, w) = self.map_pose_at(map.group, t);
+        let (r, o, w) = self.map_pose_at(map, t);
         let al = map.group.checked_sub(1).map_or([0.0; 3], |k| self.bodies[k as usize].angular_acceleration(t));
         let go = self.search.origin;
         let prm = &self.prm;
@@ -2842,7 +2845,7 @@ impl Solver {
     }
 
     fn build_guard_body_f64(&self, map: &WallMap, map_ptr: u64, t: f64) -> WallMapGuardBody {
-        let (r, o, w) = self.map_pose_at(map.group, t);
+        let (r, o, w) = self.map_pose_at(map, t);
         WallMapGuardBody {
             map: map_ptr,
             ox: o[0], oy: o[1], oz: o[2],
@@ -2959,7 +2962,7 @@ impl Solver {
         let pfloor = prm.tensile_pressure_floor_pa.unwrap_or(0.0);
         let (density_only, loads, by_body) = (flag(pass == RatesPass::DensityRate), flag(self.record_loads), flag(pass == RatesPass::ByBody));
         for (k, (map, data)) in m.maps.iter().zip(&m.data).enumerate() {
-            let (r, o, w) = self.map_pose(map.group);
+            let (r, o, w) = self.map_pose(map);
             let wall_vnear = prm.wall_density_ghost_within_spacings * map.spacing;
             let wall_vramp = prm.wall_density_ghost_ramp_spacings * map.spacing;
             let wall_vmach = prm.wall_density_ghost_impact_mach;
@@ -3046,7 +3049,7 @@ impl Solver {
                 }
             } else {
                 for (k, (map, data)) in m.maps.iter().zip(&m.data).enumerate() {
-                    let (r, o, w) = self.map_pose_at(map.group, t_end);
+                    let (r, o, w) = self.map_pose_at(map, t_end);
                     let p = &mut self.particles;
                     // SAFETY: argument order/types match ps_wall_map_guard; fluid buffers and `touched` hold >= n_fluid entries, the sums 9 and 6 per wall group.
                     unsafe {
@@ -3185,7 +3188,7 @@ impl Solver {
         gpu.stream.memset_zeros(&mut m.sums)?;
         let use_lat: i32 = use_lat.into();
         for (k, (map, data)) in m.maps.iter().zip(&m.data).enumerate() {
-            let (r, o, _) = self.map_pose(map.group);
+            let (r, o, _) = self.map_pose(map);
             let (shape_kind, cyl_cx, cyl_cy, cyl_cz, cyl_r, cyl_hl) = map.shape.cylindrical_params();
             // SAFETY: argument order/types match ps_wall_map_sums; the callers run only with an option that sizes `sums` to 4 n_fluid.
             unsafe {
@@ -3296,7 +3299,7 @@ impl Solver {
         gpu.stream.memset_zeros(&mut m.surface_sums)?;
         let (n, p) = (self.n_fluid, &self.particles);
         for (k, (map, data)) in m.maps.iter().zip(&m.data).enumerate() {
-            let (r, o, _) = self.map_pose(map.group);
+            let (r, o, _) = self.map_pose(map);
             // SAFETY: argument order/types match ps_wall_map_surface_sums; caller runs only when density_reset_two_sided sizes surface_sums to 9 n_fluid.
             unsafe {
                 let mut b = gpu.stream.launch_builder(&m.f_surface_sums);
@@ -3906,7 +3909,7 @@ impl Solver {
                     applied = apply_shift;
                 } else {
                     for (k, (map, data)) in wm.maps.iter().zip(&wm.data).enumerate() {
-                        let (r, o, _) = self.map_pose(map.group);
+                        let (r, o, _) = self.map_pose(map);
                         let p = &self.particles;
                         // SAFETY: argument order/types match ps_wall_map_project_shift; fluid buffers and ax/ay/az hold n_fluid entries.
                         unsafe {
