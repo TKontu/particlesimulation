@@ -786,6 +786,33 @@ mod tests {
         }
     }
 
+    /// M1-115 CUDA floor sprint Lane 2: `listless_slim_f32` default `false` is omitted from serialized JSON
+    /// (preserving all existing `case_hash` values), while `true` changes `case_hash` in both directions.
+    #[test]
+    fn a_state_goes_on_only_with_the_listless_slim_f32_setting_it_was_made_with() {
+        let mut base = case();
+        base.wcsph.exact_wall_map = true;
+        base.wcsph.wall_map_reach_test = true;
+        base.wcsph.shift_single_precision = true;
+        base.wcsph.precision = crate::wcsph::Precision::F32;
+        base.wcsph.listless_float4 = true;
+        assert!(!base.wcsph.listless_slim_f32);
+        let h_default: Header = serde_json::from_slice(&serde_json::to_vec(&header(&base, "r")).unwrap()).unwrap();
+        assert!(h_default.case["wcsph"].get("listless_slim_f32").is_none(), "default false must be omitted from JSON");
+
+        let mut slim = base.clone();
+        slim.wcsph.listless_slim_f32 = true;
+        assert_ne!(case_hash(&base).unwrap(), case_hash(&slim).unwrap(), "listless_slim_f32=true must change case_hash");
+        for (saved, other) in [(&base, &slim), (&slim, &base)] {
+            let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
+            assert_eq!(h.case["wcsph"].get("listless_slim_f32").is_some(), saved.wcsph.listless_slim_f32);
+            let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
+            s.check(saved, true).unwrap();
+            let e = text(s.check(other, true));
+            assert!(e.contains("another case") && e.ends_with("different: wcsph.listless_slim_f32"), "{e}");
+        }
+    }
+
     #[test]
     fn states_of_another_run_are_not_touched() {
         let d = dir("names");

@@ -175,6 +175,18 @@ pub struct WcsphParams {
     /// Lifecycle: remove once promoted into `listless_float4`.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub wall_map_fast_f32: bool,
+    /// Warp-AABB compacted & algebraically slimmed 27-cell fluid pair kernels in
+    /// `kernels/listless_slim.cu` (M1-115 CUDA kernel-floor sprint Lane 2): applies warp-level
+    /// `[bmin, bmax]` `__ballot_sync` shared-memory tile compaction, deferred `sm_vel` loads,
+    /// and algebraic factoring of `second_density_rate`, `fluid_rates` (`density_rate_from_new_velocity`),
+    /// and `shift`. Default `false` (omitted from JSON when `false`; included in `case_hash` when `true`).
+    /// Requires `listless_float4 = true`. When `density_rate_from_new_velocity == false`, Pass-1 rates
+    /// cleanly retain `ps_listless_rates_f32` from `kernels/listless.cu`.
+    /// Production callers: [`validate_run_controls`], [`ListlessState::new`],
+    /// [`Solver::launch_rates_once`], [`Solver::launch_shift`].
+    /// Lifecycle: remove once promoted into `listless_float4`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub listless_slim_f32: bool,
     /// No shifting next to a wall (M1-072, after the mode NoBound of DualSPHysics 5.4): a liquid particle with a fixed or moving wall particle
     /// within 2h is not shifted; all other liquid is shifted as before ([`shift_displacement_off_walls`], `ps_particle_shift`). Shifting moves a
     /// particle and leaves its velocity, so beside a wall it can hold a particle in place while suction goes on adding speed (M1-068). Refused without
@@ -813,6 +825,7 @@ impl Default for WcsphParams {
             shift_single_precision: false,
             listless_float4: false,
             wall_map_fast_f32: false,
+            listless_slim_f32: false,
             no_shift_at_walls: false,
             shift_tangent_at_walls: false,
             shift_wall_tangent_symmetric: false,
@@ -1216,6 +1229,9 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     }
     if prm.wall_map_fast_f32 && !prm.listless_float4 {
         return Err("wcsph.wall_map_fast_f32 needs listless_float4 = true".into());
+    }
+    if prm.listless_slim_f32 && !prm.listless_float4 {
+        return Err("wcsph.listless_slim_f32 needs listless_float4 = true".into());
     }
     if !(prm.speed_guard_fraction > 0.0 && prm.speed_guard_fraction <= 0.3) {
         return Err(format!("wcsph.speed_guard_fraction must be in (0, 0.3] (got {})", prm.speed_guard_fraction));
@@ -1646,6 +1662,7 @@ unsafe impl<'a, 'b: 'a> PushKernelArg<&'b MapData> for cudarc::driver::LaunchArg
 }
 
 pub const LISTLESS_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/listless.ptx"));
+pub const LISTLESS_SLIM_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/listless_slim.ptx"));
 
 const LISTLESS_WARPS_PER_BLOCK: u32 = 4;
 const LISTLESS_BLOCK_SIZE: u32 = 32 * LISTLESS_WARPS_PER_BLOCK;
@@ -1655,6 +1672,43 @@ fn ll_warp_cfg(n_fluid: u32, dims: [u32; 3]) -> LaunchConfig {
     let max_warps = n_fluid.min(total_cells).max(1);
     let blocks = max_warps.div_ceil(LISTLESS_WARPS_PER_BLOCK).min(4096).max(1);
     LaunchConfig { grid_dim: (blocks, 1, 1), block_dim: (LISTLESS_BLOCK_SIZE, 1, 1), shared_mem_bytes: 0 }
+}
+
+/// Warp-AABB compacted & algebraically slimmed listless kernels (`kernels/listless_slim.cu`, opt-in `wcsph.listless_slim_f32`).
+/// Loaded only when `listless_slim_f32` is true (`0` extra module loads or device memory when false).
+struct ListlessSlimKernels {
+    f_dr_d0_np: CudaFunction,
+    f_dr_d0_pz: CudaFunction,
+    f_dr_d1_np: CudaFunction,
+    f_dr_d1_pz: CudaFunction,
+    f_rates_m_v0_t0_np: CudaFunction,
+    f_rates_m_v0_t0_pz: CudaFunction,
+    f_rates_m_v1_t0_np: CudaFunction,
+    f_rates_m_v1_t0_pz: CudaFunction,
+    f_rates_gen_np: CudaFunction,
+    f_rates_gen_pz: CudaFunction,
+    f_shift_np: CudaFunction,
+    f_shift_pz: CudaFunction,
+}
+
+impl ListlessSlimKernels {
+    fn new(gpu: &Gpu) -> Result<Self, DynErr> {
+        let m = gpu.ctx.load_module(Ptx::from_src(LISTLESS_SLIM_PTX))?;
+        Ok(Self {
+            f_dr_d0_np: m.load_function("ps_listless_density_rate_slim_f32_delta0_np")?,
+            f_dr_d0_pz: m.load_function("ps_listless_density_rate_slim_f32_delta0_pz")?,
+            f_dr_d1_np: m.load_function("ps_listless_density_rate_slim_f32_delta1_np")?,
+            f_dr_d1_pz: m.load_function("ps_listless_density_rate_slim_f32_delta1_pz")?,
+            f_rates_m_v0_t0_np: m.load_function("ps_listless_rates_nodrho_slim_f32_m_v0_t0_np")?,
+            f_rates_m_v0_t0_pz: m.load_function("ps_listless_rates_nodrho_slim_f32_m_v0_t0_pz")?,
+            f_rates_m_v1_t0_np: m.load_function("ps_listless_rates_nodrho_slim_f32_m_v1_t0_np")?,
+            f_rates_m_v1_t0_pz: m.load_function("ps_listless_rates_nodrho_slim_f32_m_v1_t0_pz")?,
+            f_rates_gen_np: m.load_function("ps_listless_rates_nodrho_slim_f32_gen_np")?,
+            f_rates_gen_pz: m.load_function("ps_listless_rates_nodrho_slim_f32_gen_pz")?,
+            f_shift_np: m.load_function("ps_listless_shift_map_slim_f32_np")?,
+            f_shift_pz: m.load_function("ps_listless_shift_map_slim_f32_pz")?,
+        })
+    }
 }
 
 /// Cell-sorted dyadic-cell float4 working buffers and kernels (M1-115 Tier-1 Step 2).
@@ -1675,10 +1729,11 @@ struct ListlessState {
     f_ksum: CudaFunction,
     f_surface_map: CudaFunction,
     f_reset_two_sided: CudaFunction,
+    slim: Option<ListlessSlimKernels>,
 }
 
 impl ListlessState {
-    fn new(gpu: &Gpu, nf: usize) -> Result<Self, DynErr> {
+    fn new(gpu: &Gpu, nf: usize, slim_on: bool) -> Result<Self, DynErr> {
         let s = &gpu.stream;
         let m = gpu.ctx.load_module(Ptx::from_src(LISTLESS_PTX))?;
         Ok(Self {
@@ -1697,6 +1752,7 @@ impl ListlessState {
             f_ksum: m.load_function("ps_listless_ksum_f32")?,
             f_surface_map: m.load_function("ps_listless_surface_flags_map_f32")?,
             f_reset_two_sided: m.load_function("ps_listless_density_reset_two_sided")?,
+            slim: if slim_on { Some(ListlessSlimKernels::new(gpu)?) } else { None },
         })
     }
 }
@@ -2086,7 +2142,7 @@ impl Solver {
             wx0: s.clone_htod(&col(0))?, wy0: s.clone_htod(&col(1))?, wz0: s.clone_htod(&col(2))?,
             wall_load: s.alloc_zeros(12 * nf)?,
             wall_maps: if maps.is_empty() { None } else { Some(DeviceMaps::new(gpu, maps, nf, bodies.len() + 1, &prm)?) },
-            listless: if prm.listless_float4 { Some(ListlessState::new(gpu, nf)?) } else { None },
+            listless: if prm.listless_float4 { Some(ListlessState::new(gpu, nf, prm.listless_slim_f32)?) } else { None },
             listless_rehash_before_shift,
             no_pen: if prm.wall_no_penetration { Some(s.alloc_zeros(8 * (bodies.len() + 1))?) } else { None },
             body_split: if bodies.len() > 1 {
@@ -3343,25 +3399,113 @@ impl Solver {
             let rho0_inv_c02 = (self.rho0 / (self.d.c0_m_s * self.d.c0_m_s)) as f32;
             let wcfg = ll_warp_cfg(n, self.search.dims);
             if pass == RatesPass::DensityRate {
-                // SAFETY: argument order/types match ps_listless_density_rate_f32.
-                unsafe {
-                    let mut b = s.launch_builder(&ll.f_density_rate);
-                    b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
-                        .arg(&self.search.cell_start).arg(&self.search.cell_end)
-                        .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
-                        .arg(&nx).arg(&ny).arg(&nz)
-                        .arg(&cell_f).arg(&cell_z_f).arg(&periodic_z)
-                        .arg(&hf).arg(&inv_h).arg(&dw_coef).arg(&rho0_f).arg(&c0).arg(&c02)
-                        .arg(&gx).arg(&gy).arg(&gz)
-                        .arg(&delta_hc2).arg(&rho0_inv_c02)
-                        .arg(&mut self.drho);
-                    b.launch(wcfg)?;
+                if let Some(slim) = &ll.slim {
+                    let nxy = nx * ny;
+                    let r2_max = 4.0_f32 * hf * hf;
+                    let r2_cull = r2_max * 1.0001_f32;
+                    let r_min = 1e-12_f32 * hf;
+                    let r2_min = r_min * r_min;
+                    let half_inv_h = 0.5_f32 * inv_h;
+                    let cw_coef = (5.0 * alpha / (h * h)) as f32;
+                    let f = match (delta_hc2 > 0.0, periodic_z != 0) {
+                        (false, false) => &slim.f_dr_d0_np,
+                        (false, true) => &slim.f_dr_d0_pz,
+                        (true, false) => &slim.f_dr_d1_np,
+                        (true, true) => &slim.f_dr_d1_pz,
+                    };
+                    // SAFETY: argument order/types match ps_listless_density_rate_slim_f32_*.
+                    unsafe {
+                        let mut b = s.launch_builder(f);
+                        b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
+                            .arg(&self.search.cell_start).arg(&self.search.cell_end)
+                            .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
+                            .arg(&nx).arg(&ny).arg(&nz).arg(&nxy)
+                            .arg(&cell_f).arg(&cell_z_f)
+                            .arg(&r2_max).arg(&r2_cull).arg(&r2_min).arg(&half_inv_h)
+                            .arg(&cw_coef).arg(&rho0_f).arg(&inv_c0).arg(&c02)
+                            .arg(&gx).arg(&gy).arg(&gz)
+                            .arg(&delta_hc2).arg(&rho0_inv_c02)
+                            .arg(&mut self.drho);
+                        b.launch(wcfg)?;
+                    }
+                } else {
+                    // SAFETY: argument order/types match ps_listless_density_rate_f32.
+                    unsafe {
+                        let mut b = s.launch_builder(&ll.f_density_rate);
+                        b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
+                            .arg(&self.search.cell_start).arg(&self.search.cell_end)
+                            .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
+                            .arg(&nx).arg(&ny).arg(&nz)
+                            .arg(&cell_f).arg(&cell_z_f).arg(&periodic_z)
+                            .arg(&hf).arg(&inv_h).arg(&dw_coef).arg(&rho0_f).arg(&c0).arg(&c02)
+                            .arg(&gx).arg(&gy).arg(&gz)
+                            .arg(&delta_hc2).arg(&rho0_inv_c02)
+                            .arg(&mut self.drho);
+                        b.launch(wcfg)?;
+                    }
+                }
+            } else if self.prm.density_rate_from_new_velocity {
+                if let Some(slim) = &ll.slim {
+                    let r2_max = 4.0_f32 * hf * hf;
+                    let r2_cull = r2_max * 1.0001_f32;
+                    let r_min = 1e-12_f32 * hf;
+                    let r2_min = r_min * r_min;
+                    let half_inv_h = 0.5_f32 * inv_h;
+                    let dw_over_r_coef = (-5.0 * alpha / (h * h)) as f32;
+                    let pfloor_eff = if pfloor_on != 0 { pfloor } else { -1e30_f32 };
+                    let pz = periodic_z != 0;
+                    let f = if visc_form == 0 && floor_below <= 0.0 {
+                        match (inv_vcut2 > 0.0, pz) {
+                            (false, false) => &slim.f_rates_m_v0_t0_np,
+                            (false, true) => &slim.f_rates_m_v0_t0_pz,
+                            (true, false) => &slim.f_rates_m_v1_t0_np,
+                            (true, true) => &slim.f_rates_m_v1_t0_pz,
+                        }
+                    } else if pz {
+                        &slim.f_rates_gen_pz
+                    } else {
+                        &slim.f_rates_gen_np
+                    };
+                    // SAFETY: argument order/types match ps_listless_rates_nodrho_slim_f32_*.
+                    unsafe {
+                        let mut b = s.launch_builder(f);
+                        b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
+                            .arg(&self.search.cell_start).arg(&self.search.cell_end)
+                            .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
+                            .arg(&nx).arg(&ny).arg(&nz)
+                            .arg(&cell_f).arg(&cell_z_f)
+                            .arg(&r2_max).arg(&r2_cull).arg(&r2_min).arg(&half_inv_h)
+                            .arg(&dw_over_r_coef).arg(&rho0_f).arg(&c0).arg(&inv_c0).arg(&c02)
+                            .arg(&mu).arg(&gx_d).arg(&gy_d).arg(&gz_d)
+                            .arg(&limiter).arg(&beta_min).arg(&inv_vcut2).arg(&visc_form).arg(&pfloor_eff)
+                            .arg(&self.ksum).arg(&floor_below)
+                            .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
+                        b.launch(wcfg)?;
+                    }
+                } else {
+                    // SAFETY: argument order/types match ps_listless_rates_nodrho_f32.
+                    unsafe {
+                        let mut b = s.launch_builder(&ll.f_rates_nodrho);
+                        b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
+                            .arg(&self.search.cell_start).arg(&self.search.cell_end)
+                            .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
+                            .arg(&nx).arg(&ny).arg(&nz)
+                            .arg(&cell_f).arg(&cell_z_f).arg(&periodic_z)
+                            .arg(&hf).arg(&inv_h).arg(&dw_coef).arg(&rho0_f).arg(&c0).arg(&inv_c0).arg(&c02)
+                            .arg(&mu).arg(&gx).arg(&gy).arg(&gz)
+                            .arg(&gx_d).arg(&gy_d).arg(&gz_d)
+                            .arg(&limiter).arg(&beta_min).arg(&inv_vcut2).arg(&visc_form).arg(&pfloor_on).arg(&pfloor)
+                            .arg(&self.ksum).arg(&floor_below)
+                            .arg(&delta_hc2).arg(&rho0_inv_c02)
+                            .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho);
+                        b.launch(wcfg)?;
+                    }
                 }
             } else {
-                let f = if self.prm.density_rate_from_new_velocity { &ll.f_rates_nodrho } else { &ll.f_rates };
-                // SAFETY: argument order/types match ps_listless_rates[_nodrho]_f32.
+                // When density_rate_from_new_velocity == false, cleanly retain ps_listless_rates_f32 from listless.cu.
+                // SAFETY: argument order/types match ps_listless_rates_f32.
                 unsafe {
-                    let mut b = s.launch_builder(f);
+                    let mut b = s.launch_builder(&ll.f_rates);
                     b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
                         .arg(&self.search.cell_start).arg(&self.search.cell_end)
                         .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
@@ -3483,19 +3627,44 @@ impl Solver {
             let dw_over_r_coef = (-5.0 * alpha / (h * h)) as f32;
             let inv_w_dp = (1.0 / w_dp) as f32;
             let wcfg = ll_warp_cfg(n, self.search.dims);
-            // SAFETY: argument order/types match ps_listless_shift_map_f32.
-            unsafe {
-                let mut b = s.launch_builder(&ll.f_shift_map);
-                b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
-                    .arg(&self.search.cell_start).arg(&self.search.cell_end)
-                    .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
-                    .arg(&n).arg(&nx).arg(&ny).arg(&nz)
-                    .arg(&cell_f).arg(&cell_z_f).arg(&periodic_z)
-                    .arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&wm.sums)
-                    .arg(&h).arg(&hf).arg(&inv_h).arg(&alpha_f).arg(&dw_over_r_coef).arg(&inv_w_dp)
-                    .arg(&self.prm.particle_shifting).arg(&dt_shift).arg(&SHIFT_SURFACE_LO).arg(&SHIFT_SURFACE_HI).arg(&max_shift).arg(&wall_mode)
-                    .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
-                b.launch(wcfg)?;
+            if let Some(slim) = &ll.slim {
+                let r2_max = 4.0_f32 * hf * hf;
+                let r2_cull = r2_max * 1.0001_f32;
+                let r_min = 1e-12_f32 * hf;
+                let r2_min = r_min * r_min;
+                let coef_h_dt = self.prm.particle_shifting * h * dt_shift;
+                let wn_min = 1e-12 / h;
+                let f = if periodic_z != 0 { &slim.f_shift_pz } else { &slim.f_shift_np };
+                // SAFETY: argument order/types match ps_listless_shift_map_slim_f32_*.
+                unsafe {
+                    let mut b = s.launch_builder(f);
+                    b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
+                        .arg(&self.search.cell_start).arg(&self.search.cell_end)
+                        .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
+                        .arg(&n).arg(&nx).arg(&ny).arg(&nz)
+                        .arg(&cell_f).arg(&cell_z_f)
+                        .arg(&wm.sums)
+                        .arg(&r2_max).arg(&r2_cull).arg(&r2_min).arg(&inv_h)
+                        .arg(&alpha_f).arg(&dw_over_r_coef).arg(&inv_w_dp)
+                        .arg(&coef_h_dt).arg(&wn_min).arg(&SHIFT_SURFACE_LO).arg(&SHIFT_SURFACE_HI).arg(&max_shift).arg(&wall_mode)
+                        .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
+                    b.launch(wcfg)?;
+                }
+            } else {
+                // SAFETY: argument order/types match ps_listless_shift_map_f32.
+                unsafe {
+                    let mut b = s.launch_builder(&ll.f_shift_map);
+                    b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
+                        .arg(&self.search.cell_start).arg(&self.search.cell_end)
+                        .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
+                        .arg(&n).arg(&nx).arg(&ny).arg(&nz)
+                        .arg(&cell_f).arg(&cell_z_f).arg(&periodic_z)
+                        .arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&wm.sums)
+                        .arg(&h).arg(&hf).arg(&inv_h).arg(&alpha_f).arg(&dw_over_r_coef).arg(&inv_w_dp)
+                        .arg(&self.prm.particle_shifting).arg(&dt_shift).arg(&SHIFT_SURFACE_LO).arg(&SHIFT_SURFACE_HI).arg(&max_shift).arg(&wall_mode)
+                        .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
+                    b.launch(wcfg)?;
+                }
             }
         } else {
             let max_nb = self.search.max_neighbours;

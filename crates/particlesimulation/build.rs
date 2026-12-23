@@ -33,6 +33,8 @@ fn main() {
     ptx("cell_order", &[]);
     // Cell-sorted dyadic-cell float4 listless traversal (M1-115 Tier-1 Step 2).
     ptx("listless", &[]);
+    // Warp-AABB compacted & algebraically slimmed listless kernels (M1-115 CUDA floor sprint Lane 2, opt-in listless_slim_f32).
+    ptx("listless_slim", &[]);
     ptx("wcsph", &[]);
     // Exact-wall map (M1-080): the wall terms without wall particles.
     ptx("wall_map", &[]);
