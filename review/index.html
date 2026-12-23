@@ -42,15 +42,15 @@
       <h2>Progress summary <small>&middot; <time datetime="2026-12-23">23 Dec 2026</time></small></h2>
       <ul>
         <li><strong>Speed (North Star):</strong> <strong>0.226&nbsp;GPU-h/s</strong> on one RTX&nbsp;A2000 (~51.5&times; over 11.7 default, 612&nbsp;MiB VRAM, opt-in stack) &mdash; <a href="#r26-cuda-floor-closeout">CUDA floor close-out</a>.</li>
-        <li><strong>Small-case foundation:</strong> <strong>39</strong> passing checks on <code>run.py full</code> (0 new fails, 0 new early stops; <code>ring_2mm</code> 3/3, <code>tank_h40</code> 3/3; 8/8 <a href="#r26-m1-109-gentle-reset-1s-clearance">M1-109</a> 2&nbsp;mm splash gates pass at 1.0&nbsp;s). Known items (<code>jet_032</code> wall pressure, thin-film suction, <code>blob_flight</code>) stay tracked in M1-118.</li>
-        <li><strong>Active main path:</strong> <strong>M1-036</strong> (FZG C-PT gearbox, hold lifted 23&nbsp;Dec) &mdash; Stage&nbsp;1/2a shakedowns caught a <code>WallMap</code> <code>start_angle_rad</code> phase bug (<a href="#r26-m1-036-stage1-2a-start-angle-bug">details</a>); bounded fix <strong>M1-120</strong> (<code>R26/A119</code>) is running on RTX&nbsp;A2000.</li>
-        <li><strong>On hold / next:</strong> <strong>M1-035</strong> (<code>base_1.0mm</code>) needs <strong>M1-116</strong> Phase&nbsp;1 sparse/f16 wall maps (housing 97.95&nbsp;M nodes &gt; 76.70&nbsp;M cap; <a href="#r26-m1-035-step2-15mm">1.5&nbsp;mm steady at 36&nbsp;% measured</a>); target casing + real SRB follows M1-036.</li>
+        <li><strong>Small-case foundation:</strong> <strong>39</strong> passing checks on <code>run.py full</code> (0 new fails, 0 new stops; <code>ring_2mm</code> 3/3, <code>tank_h40</code> 3/3; 8/8 <a href="#r26-m1-109-gentle-reset-1s-clearance">M1-109</a> 1.0&nbsp;s splash gates). Known misses stay in M1-118.</li>
+        <li><strong>Active main path:</strong> <strong>M1-036</strong> (FZG C-PT) &mdash; <strong>M1-120</strong> fixed <code>WallMap</code> <code>start_angle_rad</code> (<a href="#r26-m1-120-wall-map-start-angle">PR #398</a>, 0 penetration); Stage&nbsp;1 (<code>A120</code>) &amp; Stage&nbsp;2a (<code>A121</code>) running on A2000s with <code>c0</code> headroom.</li>
+        <li><strong>On hold / next:</strong> <strong>M1-035</strong> (<code>base_1.0mm</code>) needs <strong>M1-116</strong> sparse/f16 maps (97.95&nbsp;M &gt; 76.70&nbsp;M cap; <a href="#r26-m1-035-step2-15mm">1.5&nbsp;mm at 36&nbsp;% measured</a>); target casing + SRB follows M1-036.</li>
       </ul>
       <div class="stat-strip" aria-label="Backlog scope and burn-down">
         <div class="stat-card"><span class="k">Total backlog</span><span class="v">122</span><span class="s">M0-001&ndash;M1-120</span></div>
-        <div class="stat-card"><span class="k">Added (latest)</span><span class="v">+1</span><span class="s">122 cumulative</span></div>
-        <div class="stat-card"><span class="k">Burned down</span><span class="v">101</span><span class="s">98 done, 3 closed (+0)</span></div>
-        <div class="stat-card"><span class="k">Remaining open</span><span class="v">21</span><span class="s">4 run, 2 blk, 5 rdy, 10 part</span></div>
+        <div class="stat-card"><span class="k">Added (latest)</span><span class="v">+0</span><span class="s">122 cumulative</span></div>
+        <div class="stat-card"><span class="k">Burned down</span><span class="v">102</span><span class="s">99 done, 3 closed (+1)</span></div>
+        <div class="stat-card"><span class="k">Remaining open</span><span class="v">20</span><span class="s">3 run, 2 blk, 5 rdy, 10 part</span></div>
       </div>
       <table class="gate-table">
         <thead>
@@ -67,12 +67,40 @@
           <tr><td>Excluded runaways</td><td><strong>0 (0.0&nbsp;%)</strong></td><td>0 (0.0&nbsp;%)</td><td>&le;&nbsp;1.0&nbsp;%</td><td class="badge-pass">PASS</td></tr>
         </tbody>
       </table>
-      <p><small>Basis: M1-109 <code>splash_2mm_1s_cand1</code> (<code>@100, &beta; = 0.02</code>; torque 0.1369&nbsp;N&thinsp;m, window oil 91.23&nbsp;mL, M1-084 <code>BETTER</code>) and M1-108 <code>splash_2mm_cure_1s</code> (0.1363&nbsp;N&thinsp;m, 92.21&nbsp;mL); LLM-built, not expert-reviewed. Open backlog: running <code>M1-036</code>, <code>M1-115</code>, <code>M1-118</code>, <code>M1-120</code>; blocked <code>M1-116</code>, <code>M1-119</code> (parked idea); ready <code>M1-035</code>, <code>M1-040</code>, <code>M1-048</code>, <code>M1-049</code>, <code>M1-117</code>; 10 partial.</small></p>
+      <p><small>Basis: M1-109 <code>splash_2mm_1s_cand1</code> (<code>@100, &beta; = 0.02</code>; torque 0.1369&nbsp;N&thinsp;m, window oil 91.23&nbsp;mL, M1-084 <code>BETTER</code>) and M1-108 <code>splash_2mm_cure_1s</code> (0.1363&nbsp;N&thinsp;m, 92.21&nbsp;mL); LLM-built, not expert-reviewed. Open backlog: running <code>M1-036</code>, <code>M1-115</code>, <code>M1-118</code>; blocked <code>M1-116</code>, <code>M1-119</code> (parked idea); ready <code>M1-035</code>, <code>M1-040</code>, <code>M1-048</code>, <code>M1-049</code>, <code>M1-117</code>; 10 partial.</small></p>
       <figure>
-        <img src="progress_summary.png" alt="Progress summary. (a) Small set: 35 of 55 checks pass by default (38 with C_041_M2, 39 with C_041_M3 + cures). Cost of one simulated second of mixed oil: 11.7 GPU-hours by default, 4.1 with sorting, 2.18 with sort + reach test + single-precision shift, 0.88 with listless-float4 + half-precision maps, 0.41 with cfl=0.41, M=3 + merged M1-118 cures, 0.32 with wall_map_fast_f32, 0.24 with listless_slim_f32, and 0.226 with Priority #3 fusions close-out (all opt-ins). (b) Backlog burn-down: 122 numbered items in total, 101 closed, 21 open." style="max-width:100%;width:920px">
+        <img src="progress_summary.png" alt="Progress summary. (a) Small set: 35 of 55 checks pass by default (38 with C_041_M2, 39 with C_041_M3 + cures). Cost of one simulated second of mixed oil: 11.7 GPU-hours by default, 4.1 with sorting, 2.18 with sort + reach test + single-precision shift, 0.88 with listless-float4 + half-precision maps, 0.41 with cfl=0.41, M=3 + merged M1-118 cures, 0.32 with wall_map_fast_f32, 0.24 with listless_slim_f32, and 0.226 with Priority #3 fusions close-out (all opt-ins). (b) Backlog burn-down: 122 numbered items in total, 102 closed, 20 open." style="max-width:100%;width:920px">
         <figcaption>Generated by <code>scripts/render_progress_summary.py</code> from canonical <code>validation/runs/M1-*/summary.json</code> and <code>backlog/items/</code>.</figcaption>
       </figure>
     </section>
+    <article id="r26-m1-120-wall-map-start-angle">
+      <small><time datetime="2026-12-23">23 Dec 2026</time> &middot; M1-120 (R26/A119, <a href="https://github.com/TKontu/particlesimulation/pull/398">PR #398</a>, <code>8fe678d</code>, <strong>PASS</strong>) &middot; <a href="#r26-m1-120-wall-map-start-angle">Entry link</a></small>
+      <h2>WallMap <code>start_angle_rad</code> fixed (0 penetration); aligned FZG jets need <code>c0</code> headroom</h2>
+      <ul>
+        <li><strong>What changed:</strong> Propagated <code>BodySpec::start_angle_rad</code> onto <code>WallMap</code> and composed <code>R_body(t) &middot; R_z(start_angle_rad)</code> in <code>Solver::map_pose_at</code> across all 7 call sites with <strong>zero CUDA kernel edits</strong> and a bit-identical fast path at <code>0.0</code>.</li>
+        <li><strong>RED&rarr;GREEN tests:</strong> Pre-fix <code>gpu_wall_map_start_angle</code> failed on FZG 2.0&nbsp;mm (22 deep inside, 36,146 wheel guard uses); post-fix passed 4/4 (0 deep inside, 0 guard uses on classic &amp; <code>cuda-floor-030</code>, 0.13&nbsp;% tooth-pitch parity, bit-exact <code>--resume</code>) alongside 38/38 GPU tests and 168 host tests.</li>
+        <li><strong>Live FZG 2.0&nbsp;mm finding:</strong> Aligned teeth eliminated collision penetrations (<code>acceptance.pass = true</code>, 0 deep inside, wheel guard cut 53&times; to &lt;0.08&nbsp;% ever put back), exposing real symmetric meshing squeeze jets (1.34&ndash;1.44&times;&nbsp;<code>v_tip1</code>) that exceed unmodified <code>build_case.py</code>&rsquo;s <code>0.1&nbsp;c0 = v_tip1</code> guard during spin-up.</li>
+        <li><strong>Next check:</strong> Parallel RTX&nbsp;A2000 lanes <code>R26/A120</code> (Stage&nbsp;1 <code>OP-03</code> + <code>--c0-mult</code>) and <code>R26/A121</code> (Stage&nbsp;2a <code>OP-10/11</code> 2.0/1.5&nbsp;mm + sensitivities) are running now, keeping <code>speed_guard_fraction = 0.1</code> and frozen <code>RULES.md</code> unchanged.</li>
+      </ul>
+      <table class="gate-table">
+        <thead>
+          <tr><th>FZG 2.0&nbsp;mm shakedown (<code>cuda-floor-030</code>, RTX&nbsp;A2000)</th><th>Pre-abort end</th><th><code>acceptance.pass</code> / deep / housing</th><th>Guard (<code>H / P / W</code>, ever&nbsp;%)</th><th>Squeeze jet vs <code>0.1&nbsp;c0</code></th><th>Peak VRAM</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>op03_2mm</code> (pre-fix PR #393: 224 deep, 58,903 W)</td><td>0.0362&nbsp;s (step&nbsp;756)</td><td class="badge-pass"><strong>true</strong> / 0 / 0</td><td>0 / 868 / <strong>1,101</strong> (0.057&nbsp;%)</td><td>3.132 &gt; 2.333&nbsp;m/s (1.34&times; <code>v_tip1</code>)</td><td>164&nbsp;MiB</td></tr>
+          <tr><td><code>op10_2mm</code> (pre-fix PR #394: 210 deep, 48k W)</td><td>0.0204&nbsp;s (step&nbsp;2156)</td><td class="badge-pass"><strong>true</strong> / 0 / 0</td><td>0 / 2,183 / <strong>3,908</strong> (0.080&nbsp;%)</td><td>17.003 &gt; 11.811&nbsp;m/s (1.44&times; <code>v_tip1</code>)</td><td>164&nbsp;MiB</td></tr>
+        </tbody>
+      </table>
+      <figure>
+        <img src="runs/m1-120-wall-map-start-angle/op03_2mm_slices.png" alt="M1-120 OP-03 2.0 mm post-fix 6-panel 2D XY and XZ oil distribution slices showing exact wheel tooth-space alignment with zero oil inside teeth and a symmetric upward meshing squeeze jet" style="max-width:100%;width:920px">
+        <figcaption>Post-fix <code>op03_2mm</code> 6-panel 2D XY/XZ slice (<code>t = 0.012, 0.024, 0.036&nbsp;s</code>): submerged oil fills every wheel tooth space with 0 deep-inside particles and a clean symmetric upward/axial squeeze jet at the meshing pocket.</figcaption>
+      </figure>
+      <figure>
+        <img src="runs/m1-120-wall-map-start-angle/op10_2mm_slices.png" alt="M1-120 OP-10 2.0 mm post-fix 6-panel 2D XY and XZ oil distribution slices showing exact wheel tooth-space alignment and symmetric meshing squeeze jet at 2734 rpm" style="max-width:100%;width:920px">
+        <figcaption>Post-fix <code>op10_2mm</code> 6-panel 2D XY/XZ slice (<code>t = 0.007, 0.014, 0.020&nbsp;s</code>): clean tooth alignment at 2734&nbsp;rpm with symmetric upward and axial (<code>&plusmn;z</code>) meshing squeeze jets.</figcaption>
+      </figure>
+      <p>LLM-built, not expert-reviewed. Records: <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-120/SUMMARY.md">M1-120 summary</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-120/result.json">M1-120 JSON</a>, <a href="https://github.com/TKontu/particlesimulation/pull/398">PR #398</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/backlog/items/M1-120.md">M1-120</a>.</p>
+    </article>
     <article id="r26-m1-036-stage1-2a-start-angle-bug">
       <small><time datetime="2026-12-23">23 Dec 2026</time> &middot; M1-036 Stage&nbsp;1 (R26/A117, <a href="https://github.com/TKontu/particlesimulation/pull/393">PR #393</a>, <code>94f4d83</code>, <strong><code>STAGE1_FAIL</code></strong>) &amp; Stage&nbsp;2a (R26/A118, <a href="https://github.com/TKontu/particlesimulation/pull/394">PR #394</a>, <code>a114bb5</code>, <strong><code>fail_health</code></strong>) &middot; <a href="#r26-m1-036-stage1-2a-start-angle-bug">Entry link</a></small>
       <h2>FZG shakedowns catch WallMap <code>start_angle_rad</code> bug before 1.0&nbsp;mm runs; M1-120 fix running</h2>
