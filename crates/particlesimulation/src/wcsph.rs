@@ -405,6 +405,18 @@ pub struct WcsphParams {
     /// Remove the option, and make the test the only way or drop it, when validation/runs/M1-115/reach_test has said kept or rejected.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub wall_map_reach_test: bool,
+    /// Opt-in sub-`dp` multi-body pinch relief for exact-wall maps (M1-121, proposed Decision 0035):
+    /// (1) consistent floored-wall Riemann cavitation jump in continuity (`pw_eff` includes `tensile_pressure_floor_pa`),
+    /// (2) opposing-wall pinch gate `w_pinch = clamp((1 - |sum G_b|/sum |G_b| - 0.35)/0.30, 0, 1)` (identically 0 for <= 1 body and 90-deg corners)
+    ///     blending out two-wall crush `D_crush` into net-gradient flux + acoustic relaxation and blending mirrored positive wall pressure `b_p`,
+    /// (3) multi-body `ksum` solid-overlap cap so rigid-body overlap alone cannot push `ksum > 1.0`,
+    /// (4) simultaneous 2-body `wall_map_guard` wedge pushback, and gentle density relaxation for isolated airborne droplets (`ksum < 0.50`).
+    /// Needs `exact_wall_map`. Default `false` (0 ULP change when off).
+    /// Production callers: [`crate::wall_map::check_settings`], [`crate::wall_map::wall_rates`], [`DeviceMaps::new`], [`Solver::step`],
+    /// [`Solver::launch_map_rates`], [`Solver::launch_map_guard`], [`Solver::launch_map_sums`], [`Solver::launch_lattice_sum`].
+    /// Removal condition: once promoted into the locked scheme after M1-036 / target_casing_srb validation (or removed if rejected).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub wall_map_pinch_relief: bool,
     /// A whole scheme under one name (M1-074, decision 0013), see [`SchemeProfile`]. The case file gives the name alone: [`expand_profile`] fills in every
     /// term, and a case that also gives one of them another value is refused. Absent (default) leaves every case as it is. Remove it, or make it the
     /// default, when the splash runs of M1-074 and a recorded scheme decision (M1-032) have settled the scheme.
@@ -858,6 +870,7 @@ impl Default for WcsphParams {
             wall_map_corner_exact_normal: false,
             wall_map_corner_convex_only: false,
             wall_map_reach_test: false,
+            wall_map_pinch_relief: false,
             scheme_profile: None,
             tension_control: false,
             density_follows_shift: DensityFollowsShift::None,
@@ -1545,6 +1558,8 @@ pub struct Solver {
     f_sum: CudaFunction,
     /// Kernel sum over rest of each liquid particle, from the positions at the start of the step (M1-068; one entry if the option is off).
     ksum: CudaSlice<f64>,
+    /// True once `ksum` has been populated at least once (M1-121: guards airborne-droplet density relaxation).
+    ksum_valid: bool,
     /// M1-078 / M1-096: surface particles and particles on the p_j - p_i form (one entry each if the options are off); sums of the last load step.
     surface: CudaSlice<u32>,
     switched: CudaSlice<u32>,
@@ -1901,6 +1916,11 @@ struct DeviceMaps {
     central: Vec<CudaSlice<f32>>,
     /// G (3) and R T R^T (6) of all bodies at the liquid, 9 rows (one entry unless density_reset_two_sided).
     surface_sums: CudaSlice<f64>,
+    /// FP64 reference pinch-relief scratch (8 rows of n_fluid: G_vec, G_sum, Q_w, M_sum); allocated only when wall_map_pinch_relief && !wall_map_fast_f32.
+    pinch_scratch: Option<CudaSlice<f64>>,
+    f_pinch_accum: Option<CudaFunction>,
+    f_pinch_drho_finalize: Option<CudaFunction>,
+    f_guard_wedge: Option<CudaFunction>,
     f_rates: CudaFunction,
     f_sums: CudaFunction,
     f_surface_sums: CudaFunction,
@@ -1939,10 +1959,16 @@ impl DeviceMaps {
         } else { Vec::new() };
         let kernel = |name: &str| module.load_function(&if reach.is_empty() { name.to_string() } else { format!("{name}_reach") });
         let data = maps.iter_mut().map(|m| { let d = MapData::upload(s, m, prm.wall_map_half); m.data = Vec::new(); d }).collect::<Result<_, _>>()?;
-        let sums = prm.particle_shifting > 0.0 || prm.density_reset_interval_steps > 0 || prm.no_suction_below_kernel_sum > 0.0;
+        let sums = prm.particle_shifting > 0.0 || prm.density_reset_interval_steps > 0 || prm.no_suction_below_kernel_sum > 0.0 || prm.wall_map_pinch_relief;
+        let sums_rows = if prm.wall_map_pinch_relief { 5 } else { 4 };
         let central = maps.iter_mut().map(|m| std::mem::take(&mut m.central)).filter(|c| !c.is_empty()).map(|c| s.clone_htod(&c)).collect::<Result<Vec<_>, _>>()?;
-        Ok(Self { maps, data, sums: s.alloc_zeros(if sums { 4 * nf } else { 1 })?,
+        let ref_pinch = prm.wall_map_pinch_relief && !prm.wall_map_fast_f32;
+        Ok(Self { maps, data, sums: s.alloc_zeros(if sums { sums_rows * nf } else { 1 })?,
             surface_sums: s.alloc_zeros(if prm.density_reset_two_sided { 9 * nf } else { 1 })?,
+            pinch_scratch: if ref_pinch { Some(s.alloc_zeros(8 * nf)?) } else { None },
+            f_pinch_accum: if ref_pinch { Some(module.load_function("ps_wall_map_pinch_accum")?) } else { None },
+            f_pinch_drho_finalize: if ref_pinch { Some(module.load_function("ps_wall_map_pinch_drho_finalize")?) } else { None },
+            f_guard_wedge: if ref_pinch && prm.wall_map_guard { Some(module.load_function("ps_wall_map_guard_wedge_f64")?) } else { None },
             f_rates: kernel(match (prm.precision, prm.viscosity_form) {
                 (Precision::F64, ViscosityForm::Morris) => "ps_wall_map_rates",
                 (Precision::F32, ViscosityForm::Morris) => "ps_wall_map_rates_f32",
@@ -2194,7 +2220,8 @@ impl Solver {
             f_reset: module.load_function(match prm.precision { Precision::F64 => "ps_density_reset", Precision::F32 => "ps_density_reset_f32" })?,
             f_reset_two_sided: module.load_function("ps_density_reset_two_sided")?,
             f_sum: module.load_function(match prm.precision { Precision::F64 => "ps_kernel_sum", Precision::F32 => "ps_kernel_sum_f32" })?,
-            ksum: s.alloc_zeros(if prm.no_suction_below_kernel_sum > 0.0 || prm.density_reset_two_sided || (prm.exact_wall_map && prm.density_reset_interval_steps > 0) { nf } else { 1 })?,
+            ksum: s.alloc_zeros(if prm.no_suction_below_kernel_sum > 0.0 || prm.density_reset_two_sided || prm.wall_map_pinch_relief || (prm.exact_wall_map && prm.density_reset_interval_steps > 0) { nf } else { 1 })?,
+            ksum_valid: false,
             surface: s.alloc_zeros(surf_flags)?, switched: s.alloc_zeros(flags)?, tension: s.alloc_zeros(TENSION_SUMS)?,
             f_surface: module.load_function(&format!("ps_surface_flags{f32}"))?,
             f_surface_map: module.load_function(&format!("ps_surface_flags_map{f32}"))?,
@@ -2456,6 +2483,9 @@ impl Solver {
             self.timers.mark(&s, Stage::DensityReset)?;
         }
         self.launch_kernel_sum(gpu)?; // M1-068: once per step, so both rate passes see the same sums
+        if self.prm.wall_map_pinch_relief && !reset && self.prm.no_suction_below_kernel_sum == 0.0 && (!self.ksum_valid || self.steps_done % 10 == 0) {
+            self.launch_lattice_sum_with_lat(gpu, false, false)?;
+        }
         self.launch_tension_switch(gpu)?;
         self.launch_ghost_velocity(gpu)?;
         if self.prm.wall_pressure == WallPressure::Adami && nw > 0 { self.launch_wall_pressure(gpu)?; }
@@ -2500,6 +2530,11 @@ impl Solver {
             self.launch_map_rates(gpu, RatesPass::DensityRate)?;
         }
         let kicked: i32 = new_order.into();
+        let pinch_relax_alpha = if self.prm.wall_map_pinch_relief && self.ksum_valid {
+            (dt * c0 / self.d.h_m).min(0.1)
+        } else {
+            0.0
+        };
         let p = &mut self.particles;
         let u2_limit = (self.prm.speed_guard_fraction * c0).powi(2);
         let step_u64 = self.steps_done + 1;
@@ -2515,6 +2550,7 @@ impl Solver {
                     .arg(&mut self.rho).arg(&self.ax).arg(&self.ay).arg(&self.az).arg(&self.drho)
                     .arg(&n).arg(&dt).arg(&damp).arg(&self.period_z).arg(&mut self.max_u2).arg(&mut self.non_finite).arg(&mut self.removed)
                     .arg(&u2_limit).arg(&kicked)
+                    .arg(&self.ksum).arg(&pinch_relax_alpha).arg(&self.rho0)
                     .arg(ids).arg(&step_u64)
                     .arg(&pk.x0).arg(&pk.dx).arg(&pk.y0).arg(&pk.z0).arg(&pk.cell).arg(&pk.ny).arg(&pk.nz)
                     .arg(log).arg(&rows).arg(cnt);
@@ -2527,7 +2563,8 @@ impl Solver {
                 b.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz)
                     .arg(&mut self.rho).arg(&self.ax).arg(&self.ay).arg(&self.az).arg(&self.drho)
                     .arg(&n).arg(&dt).arg(&damp).arg(&self.period_z).arg(&mut self.max_u2).arg(&mut self.non_finite).arg(&mut self.removed)
-                    .arg(&u2_limit).arg(&step_no).arg(&mut self.first_over).arg(&kicked);
+                    .arg(&u2_limit).arg(&step_no).arg(&mut self.first_over).arg(&kicked)
+                    .arg(&self.ksum).arg(&pinch_relax_alpha).arg(&self.rho0);
                 b.launch(cfg(n))?;
             }
         }
@@ -2891,6 +2928,7 @@ impl Solver {
             let wall_bar_p = prm.wall_barrier_exponent as i32;
             let wall_bar_damp_f = prm.wall_barrier_damping as f32;
             let floor_below_f = prm.no_suction_below_kernel_sum as f32;
+            let pinch_relief = flag(prm.wall_map_pinch_relief);
             let by_body = flag(pass == RatesPass::ByBody);
             let n_maps = m.maps.len();
             for start in (0..n_maps).step_by(PS_MAX_WALL_BODIES) {
@@ -2910,7 +2948,7 @@ impl Solver {
                     pack.bodies[slot] = self.build_body_f32(&m.maps[k], mp, &m.reach[k], rp, cp, self.time_s);
                 }
                 if pass == RatesPass::DensityRate {
-                    let need_clamp = prm.wall_pressure_non_negative || prm.no_suction_below_kernel_sum > 0.0;
+                    let need_clamp = prm.wall_pressure_non_negative || prm.no_suction_below_kernel_sum > 0.0 || prm.wall_map_pinch_relief;
                     let f = if need_clamp { &fast.f_drho_clamp } else { &fast.f_drho_noclamp };
                     // SAFETY: argument order/types match ps_wall_map_drho_multi_f32_{noclamp,clamp}; guards keep device ptrs valid across launch.
                     unsafe {
@@ -2920,7 +2958,8 @@ impl Solver {
                             .arg(&pack)
                             .arg(&gx_f).arg(&gy_f).arg(&gz_f)
                             .arg(&reach_f).arg(&rho0_f).arg(&c0_f).arg(&inv_c0_f).arg(&c02_f)
-                            .arg(&wall_pclamp).arg(&wall_vdens).arg(&wall_vmach_f)
+                            .arg(&wall_pclamp).arg(&pfloor_on).arg(&pfloor_f).arg(&wall_vdens).arg(&wall_vmach_f)
+                            .arg(&pinch_relief)
                             .arg(&self.ksum).arg(&floor_below_f)
                             .arg(&mut self.drho);
                         b.launch(cfg(n))?;
@@ -2941,6 +2980,7 @@ impl Solver {
                             .arg(&limiter).arg(&wall_inward_damping).arg(&corner_exact_normal).arg(&corner_convex_only)
                             .arg(&wall_pclamp).arg(&pfloor_on).arg(&pfloor_f)
                             .arg(&wall_vdens).arg(&wall_vmach_f).arg(&wall_bar_k_f).arg(&wall_bar_p).arg(&wall_bar_damp_f)
+                            .arg(&pinch_relief)
                             .arg(&self.ksum).arg(&floor_below_f).arg(&by_body)
                             .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
                         let (cap, null) = (self.body_split.as_ref().map_or(0, |x| x.cap as u32), 0u64);
@@ -2956,11 +2996,30 @@ impl Solver {
             self.timers.mark(s, Stage::MapRates)?;
             return Ok(());
         }
+        let Some(mut m) = self.wall_maps.take() else { return Ok(()) };
         let (n, p, prm) = (self.n_fluid, &self.particles, &self.prm);
         let flag = |b: bool| -> i32 { b.into() };
-        let (limiter, wall_inward_damping, corner_exact_normal, corner_convex_only, clamp, pfloor_on, vdens) = (flag(prm.riemann_dissipation_limiter), flag(prm.wall_map_inward_damping), flag(prm.wall_map_corner_exact_normal), flag(prm.wall_map_corner_convex_only), flag(prm.wall_pressure_non_negative), flag(prm.tensile_pressure_floor_pa.is_some()), flag(prm.wall_density_prescribed_velocity));
+        let (limiter, wall_inward_damping, corner_exact_normal, corner_convex_only, clamp, pfloor_on, vdens, pinch_relief) = (flag(prm.riemann_dissipation_limiter), flag(prm.wall_map_inward_damping), flag(prm.wall_map_corner_exact_normal), flag(prm.wall_map_corner_convex_only), flag(prm.wall_pressure_non_negative), flag(prm.tensile_pressure_floor_pa.is_some()), flag(prm.wall_density_prescribed_velocity), flag(prm.wall_map_pinch_relief));
         let pfloor = prm.tensile_pressure_floor_pa.unwrap_or(0.0);
         let (density_only, loads, by_body) = (flag(pass == RatesPass::DensityRate), flag(self.record_loads), flag(pass == RatesPass::ByBody));
+        if prm.wall_map_pinch_relief {
+            let scratch = m.pinch_scratch.as_mut().expect("pinch_scratch");
+            let f_accum = m.f_pinch_accum.as_ref().expect("f_pinch_accum");
+            gpu.stream.memset_zeros(scratch)?;
+            for (map, data) in m.maps.iter().zip(&m.data) {
+                let (r, o, w) = self.map_pose(map);
+                // SAFETY: argument order/types match ps_wall_map_pinch_accum; scratch holds 8 * n_fluid entries.
+                unsafe {
+                    let mut b = gpu.stream.launch_builder(f_accum);
+                    b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.removed).arg(&n)
+                        .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
+                    for v in r.iter().flatten() { b.arg(v); }
+                    b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&w[0]).arg(&w[1]).arg(&w[2]).arg(&mut *scratch);
+                    b.launch(cfg(n))?;
+                }
+            }
+        }
+        let null_ptr = 0u64;
         for (k, (map, data)) in m.maps.iter().zip(&m.data).enumerate() {
             let (r, o, w) = self.map_pose(map);
             let wall_vnear = prm.wall_density_ghost_within_spacings * map.spacing;
@@ -2982,7 +3041,12 @@ impl Solver {
                 for v in r.iter().flatten() { b.arg(v); }
                 b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&w[0]).arg(&w[1]).arg(&w[2]).arg(&map.group)
                     .arg(&gx).arg(&gy).arg(&gz).arg(&al[0]).arg(&al[1]).arg(&al[2]).arg(&self.d.support_m).arg(&self.d.particle_mass_kg).arg(&self.rho0).arg(&self.d.c0_m_s).arg(&prm.viscosity_pa_s).arg(&limiter).arg(&wall_inward_damping).arg(&corner_exact_normal).arg(&corner_convex_only).arg(&clamp).arg(&pfloor_on).arg(&pfloor).arg(&vdens).arg(&wall_vnear).arg(&wall_vramp).arg(&wall_vmach).arg(&wall_bar_r).arg(&wall_bar_k).arg(&wall_bar_p).arg(&wall_bar_damp)
-                    .arg(&self.ksum).arg(&prm.no_suction_below_kernel_sum).arg(&density_only).arg(&loads).arg(&by_body)
+                    .arg(&pinch_relief);
+                match m.pinch_scratch.as_ref() {
+                    Some(sc) => { b.arg(sc); }
+                    None => { b.arg(&null_ptr); }
+                }
+                b.arg(&self.ksum).arg(&prm.no_suction_below_kernel_sum).arg(&density_only).arg(&loads).arg(&by_body)
                     .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
                 let (cap, null) = (self.body_split.as_ref().map_or(0, |x| x.cap as u32), 0u64);
                 match self.body_split.as_mut() {
@@ -2994,6 +3058,20 @@ impl Solver {
                 b.launch(cfg(n))?;
             }
         }
+        let writes_drho = pass == RatesPass::DensityRate || !prm.density_rate_from_new_velocity;
+        if prm.wall_map_pinch_relief && writes_drho {
+            let scratch = m.pinch_scratch.as_ref().expect("pinch_scratch");
+            let f_fin = m.f_pinch_drho_finalize.as_ref().expect("f_pinch_drho_finalize");
+            // SAFETY: argument order/types match ps_wall_map_pinch_drho_finalize.
+            unsafe {
+                let mut b = gpu.stream.launch_builder(f_fin);
+                b.arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho)
+                    .arg(&self.removed).arg(&n)
+                    .arg(&self.rho0).arg(&self.d.c0_m_s).arg(scratch).arg(&mut self.drho);
+                b.launch(cfg(n))?;
+            }
+        }
+        self.wall_maps = Some(m);
         self.timers.mark(&gpu.stream, Stage::MapRates)?;
         Ok(())
     }
@@ -3028,6 +3106,7 @@ impl Solver {
                         gpack.bodies[slot] = self.build_guard_body_f64(&m.maps[k], mp, t_end);
                     }
                     let p = &mut self.particles;
+                    let pinch_relief: i32 = self.prm.wall_map_pinch_relief.into();
                     // SAFETY: argument order/types match ps_wall_map_guard_multi_f32 and ps_wall_map_guard_pushback_f64.
                     unsafe {
                         let mut b = s.launch_builder(&fast.f_guard_multi);
@@ -3040,10 +3119,35 @@ impl Solver {
                         pb.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz)
                             .arg(&self.removed).arg(&n)
                             .arg(&gpack)
-                            .arg(&self.d.particle_mass_kg).arg(&dt)
+                            .arg(&self.d.particle_mass_kg).arg(&dt).arg(&pinch_relief)
                             .arg(&PS_GUARD_HIT_CAP).arg(&*hit_count).arg(&*hit_indices)
                             .arg(&mut g.totals).arg(&mut g.now).arg(&mut g.touched);
                         pb.launch(push_cfg)?;
+                    }
+                    drop(guards);
+                }
+            } else if let Some(f_wedge) = m.f_guard_wedge.as_ref() {
+                let s = &gpu.stream;
+                let n_maps = m.maps.len();
+                for start in (0..n_maps).step_by(PS_MAX_WALL_BODIES) {
+                    let end = (start + PS_MAX_WALL_BODIES).min(n_maps);
+                    let mut gpack = WallMapGuardPack { count: (end - start) as u32, ..Default::default() };
+                    let mut guards = Vec::with_capacity(end - start);
+                    for (slot, k) in (start..end).enumerate() {
+                        let (mp, g1) = Self::map_ptr(&m.data[k], s);
+                        guards.push(g1);
+                        gpack.bodies[slot] = self.build_guard_body_f64(&m.maps[k], mp, t_end);
+                    }
+                    let p = &mut self.particles;
+                    // SAFETY: argument order/types match ps_wall_map_guard_wedge_f64; guards keep map device ptrs valid.
+                    unsafe {
+                        let mut pb = s.launch_builder(f_wedge);
+                        pb.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz)
+                            .arg(&self.removed).arg(&n)
+                            .arg(&gpack)
+                            .arg(&self.d.particle_mass_kg).arg(&dt)
+                            .arg(&mut g.totals).arg(&mut g.now).arg(&mut g.touched);
+                        pb.launch(cfg(n))?;
                     }
                     drop(guards);
                 }
@@ -3123,6 +3227,7 @@ impl Solver {
             let [grid_nx, grid_ny, _] = self.search.dims;
             let (cell_f, cell_z_f) = (self.search.cell as f32, self.search.cell_z as f32);
             let n_maps = m.maps.len();
+            let pinch_relief: i32 = self.prm.wall_map_pinch_relief.into();
             if !use_lat {
                 // Multi-body overwrite on first chunk eliminates the 11 MB memset_zeros(&mut m.sums).
                 for start in (0..n_maps).step_by(PS_MAX_WALL_BODIES) {
@@ -3142,7 +3247,7 @@ impl Solver {
                         let mut b = s.launch_builder(&fast.f_sums_multi);
                         b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_keys).arg(&self.search.sorted_vals)
                             .arg(&n).arg(&grid_nx).arg(&grid_ny).arg(&cell_f).arg(&cell_z_f)
-                            .arg(&pack).arg(&overwrite).arg(&mut m.sums);
+                            .arg(&pack).arg(&overwrite).arg(&pinch_relief).arg(&mut m.sums);
                         b.launch(cfg(n))?;
                     }
                     drop(guards);
@@ -3176,7 +3281,7 @@ impl Solver {
                             .arg(&anc_rel_x).arg(&anc_rel_y).arg(&anc_rel_z)
                             .arg(&h_f).arg(&inv_h_f).arg(&alpha_f)
                             .arg(&shape_kind).arg(&cyl_rel_x).arg(&cyl_rel_y).arg(&cyl_rel_z).arg(&cyl_r_f).arg(&cyl_hl_f)
-                            .arg(&overwrite).arg(&mut m.sums);
+                            .arg(&overwrite).arg(&pinch_relief).arg(&mut m.sums);
                         b.launch(cfg(n))?;
                     }
                     drop((g1, g2));
@@ -3187,10 +3292,11 @@ impl Solver {
         }
         gpu.stream.memset_zeros(&mut m.sums)?;
         let use_lat: i32 = use_lat.into();
+        let pinch_relief: i32 = self.prm.wall_map_pinch_relief.into();
         for (k, (map, data)) in m.maps.iter().zip(&m.data).enumerate() {
             let (r, o, _) = self.map_pose(map);
             let (shape_kind, cyl_cx, cyl_cy, cyl_cz, cyl_r, cyl_hl) = map.shape.cylindrical_params();
-            // SAFETY: argument order/types match ps_wall_map_sums; the callers run only with an option that sizes `sums` to 4 n_fluid.
+            // SAFETY: argument order/types match ps_wall_map_sums; the callers run only with an option that sizes `sums` to 4 (or 5) n_fluid.
             unsafe {
                 let mut b = gpu.stream.launch_builder(&m.f_sums);
                 b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.removed).arg(&n)
@@ -3199,7 +3305,7 @@ impl Solver {
                 b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&use_lat)
                     .arg(&map.anchor[0]).arg(&map.anchor[1]).arg(&map.anchor[2]).arg(&h).arg(&alpha)
                     .arg(&shape_kind).arg(&cyl_cx).arg(&cyl_cy).arg(&cyl_cz).arg(&cyl_r).arg(&cyl_hl)
-                    .arg(&mut m.sums);
+                    .arg(&pinch_relief).arg(&mut m.sums);
                 if let Some(t) = m.reach.get(k) { t.add(&mut b); }
                 b.launch(cfg(n))?;
             }
@@ -3469,6 +3575,10 @@ impl Solver {
 
     /// The kernel sum over its lattice value, as a density into `rho` (`reset`) or as it is into `ksum`.
     fn launch_lattice_sum(&mut self, gpu: &Gpu, reset: bool) -> Result<(), DynErr> {
+        self.launch_lattice_sum_with_lat(gpu, reset, self.prm.wall_map_ksum_lattice)
+    }
+
+    fn launch_lattice_sum_with_lat(&mut self, gpu: &Gpu, reset: bool, use_lat: bool) -> Result<(), DynErr> {
         let n = self.n_fluid;
         let (h, m, rho0) = (self.d.h_m, self.d.particle_mass_kg, self.rho0);
         let (alpha, sigma0, wall_weight) = (wendland_alpha(h), lattice_number_density((m / rho0).cbrt(), h), self.d.wall_volume_m3 * rho0 / m);
@@ -3510,16 +3620,17 @@ impl Solver {
             }
         }
         if with_map { // M1-080: the walls' share from the map; the reset takes the larger of both densities only after that
-            self.launch_map_sums(gpu, self.prm.wall_map_ksum_lattice)?;
+            self.launch_map_sums(gpu, use_lat)?;
             let maps = self.wall_maps.as_ref().expect("wall maps");
-            let (weight, reset): (f64, i32) = (rho0 / m / sigma0, reset.into());
-            // SAFETY: argument order/types match ps_wall_map_kernel_sum; ksum and rho hold n_fluid entries, sums 4 n_fluid.
+            let (weight, reset, pinch_relief): (f64, i32, i32) = (rho0 / m / sigma0, reset.into(), self.prm.wall_map_pinch_relief.into());
+            // SAFETY: argument order/types match ps_wall_map_kernel_sum; ksum and rho hold n_fluid entries, sums 4 (or 5) n_fluid.
             unsafe {
                 let mut b = gpu.stream.launch_builder(&maps.f_kernel_sum);
-                b.arg(&maps.sums).arg(&self.removed).arg(&n).arg(&weight).arg(&reset).arg(&rho0).arg(&relaxation).arg(&mut self.ksum).arg(&mut self.rho);
+                b.arg(&maps.sums).arg(&self.removed).arg(&n).arg(&weight).arg(&reset).arg(&rho0).arg(&relaxation).arg(&pinch_relief).arg(&mut self.ksum).arg(&mut self.rho);
                 b.launch(cfg(n))?;
             }
         }
+        if !reset || with_map { self.ksum_valid = true; }
         Ok(())
     }
 

@@ -102,6 +102,7 @@ def build_case(
     c0_mult: float = 1.0,
     no_wall_suction: bool = False,
     monaghan_central: bool = False,
+    pinch_relief: bool = False,
     save_every_s: float | None = None,
     sample_every_steps: int = 200,
 ) -> dict[str, Any]:
@@ -194,6 +195,8 @@ def build_case(
     if monaghan_central:
         wcsph["viscosity_form"] = "monaghan_central"
         wcsph["viscous_cfl"] = 0.05
+    if pinch_relief:
+        wcsph["wall_map_pinch_relief"] = True
 
     return {
         "scene": {
@@ -277,6 +280,11 @@ def main() -> None:
         help="Set viscosity_form: monaghan_central and viscous_cfl: 0.05 (M1-118 central viscosity sensitivity)",
     )
     p.add_argument(
+        "--pinch-relief",
+        action="store_true",
+        help="Enable wall_map_pinch_relief: true (M1-121 sub-dp multi-body pinch relief)",
+    )
+    p.add_argument(
         "--save-every-s",
         type=float,
         default=None,
@@ -300,6 +308,7 @@ def main() -> None:
         c0_mult=args.c0_mult,
         no_wall_suction=args.no_wall_suction,
         monaghan_central=args.monaghan_central,
+        pinch_relief=args.pinch_relief,
         save_every_s=args.save_every_s,
         sample_every_steps=args.sample_every_steps,
     )

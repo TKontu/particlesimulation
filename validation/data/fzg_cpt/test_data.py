@@ -224,6 +224,25 @@ def check_cuda_floor_profile_and_flags() -> None:
     assert "reorder_every" not in w, "closed-housing FZG case must not set reorder_every"
     assert w.get("wall_pressure_non_negative") is None
     assert w.get("viscosity_form") is None
+    assert "wall_map_pinch_relief" not in w, "pinch_relief must remain omitted by default"
+
+    # Opt-in --pinch-relief flag (M1-121)
+    c_pr = bc.build_case("OP-11", dp_mm=2.0, profile="cuda-floor-030", pinch_relief=True)
+    assert c_pr["scene"]["wcsph"]["wall_map_pinch_relief"] is True
+    c_nopr = bc.build_case("OP-11", dp_mm=2.0, profile="cuda-floor-030")
+    assert "wall_map_pinch_relief" not in c_nopr["scene"]["wcsph"]
+    with tempfile.TemporaryDirectory() as td:
+        p_pr = pathlib.Path(td) / "pr.json"
+        subprocess.run(
+            [
+                sys.executable, "-I", str(DIR / "build_case.py"),
+                "--op", "OP-11", "--dp-mm", "2.0", "--profile", "cuda-floor-030",
+                "--pinch-relief", "--out", str(p_pr),
+            ],
+            capture_output=True, text=True, check=True,
+        )
+        d_pr = json.loads(p_pr.read_text(encoding="utf-8"))["scene"]["wcsph"]
+    assert d_pr["wall_map_pinch_relief"] is True
 
     # Sensitivity flags: --no-wall-suction and --monaghan-central
     with tempfile.TemporaryDirectory() as td:

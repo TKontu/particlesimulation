@@ -785,6 +785,7 @@ pub fn check_settings(prm: &WcsphParams) -> Result<(), String> {
         if prm.wall_map_corner_exact_normal { return Err("wcsph.wall_map_corner_exact_normal needs exact_wall_map: it acts in the wall-map rates kernel".into()); }
         if prm.wall_map_corner_convex_only { return Err("wcsph.wall_map_corner_convex_only needs exact_wall_map and wall_map_corner_exact_normal".into()); }
         if prm.wall_map_reach_test { return Err("wcsph.wall_map_reach_test needs exact_wall_map: it skips reads of the map".into()); }
+        if prm.wall_map_pinch_relief { return Err("wcsph.wall_map_pinch_relief needs exact_wall_map: it acts in the wall-map kernels".into()); }
         return Ok(());
     }
     if prm.wall_map_corner_convex_only && !prm.wall_map_corner_exact_normal {
@@ -851,6 +852,7 @@ pub fn wall_rates(prm: &WcsphParams, rho0: f64, c0: f64, reach: f64, oil: &Oil, 
     let pm = p + if size > 0.0 { rho * (dot(g, weight) / (size * size)).clamp(-most, most) } else { 0.0 };
     let pw = if (prm.wall_pressure_non_negative || oil.thin) && pm < 0.0 { 0.0 } else { pm };
     let floor = |q: f64| { let q = prm.tensile_pressure_floor_pa.map_or(q, |f| q.max(f)); if oil.thin { q.max(0.0) } else { q } };
+    let pw_eff = if prm.wall_map_pinch_relief { floor(pw) } else { pw };
     let du = if size > 0.0 { 2.0 * into / size } else { 0.0 };
     let beta = if prm.riemann_dissipation_limiter {
         if prm.wall_map_inward_damping { if du > 0.0 { 1.0 } else { 0.0 } } else { (3.0 * du.max(0.0) / c0).min(1.0) }
@@ -882,7 +884,72 @@ pub fn wall_rates(prm: &WcsphParams, rho0: f64, c0: f64, reach: f64, oil: &Oil, 
         ViscosityForm::Morris => std::array::from_fn(|i| -k * (w.l * rel[i] - wg[i])),
         ViscosityForm::MonaghanCentral => times(&w.k, rel).map(|v| -5.0 * k * v),
     };
-    (std::array::from_fn(|i| -ps / rho * g[i] - share_w * weight[i]), friction, share * rho * into - (pm - pw) / c0 * w.m)
+    (std::array::from_fn(|i| -ps / rho * g[i] - share_w * weight[i]), friction, share * rho * into - (pm - pw_eff) / c0 * w.m)
+}
+
+/// Host reference for the opposing-wall pinch gate `w_pinch` (M1-121, mirrors `wall_map_fast.cu` / `wall_map.cu`).
+/// Identically `0` for `<= 1` active body and `0` at `90 deg` corners (`phi_pinch <= 0.293 < 0.35`); ramps to `1` for opposing walls (`phi_pinch >= 0.65`).
+pub fn pinch_weight(g_bodies: &[[f64; 3]]) -> f64 {
+    let mut g_vec = [0.0f64; 3];
+    let mut g_sum = 0.0f64;
+    let mut active = 0usize;
+    for g in g_bodies {
+        let mag = (g[0] * g[0] + g[1] * g[1] + g[2] * g[2]).sqrt();
+        if mag > 0.0 {
+            for k in 0..3 { g_vec[k] += g[k]; }
+            g_sum += mag;
+            active += 1;
+        }
+    }
+    if active < 2 || g_sum <= 0.0 { return 0.0; }
+    let g_vec_mag = (g_vec[0] * g_vec[0] + g_vec[1] * g_vec[1] + g_vec[2] * g_vec[2]).sqrt();
+    let phi = 1.0 - g_vec_mag / g_sum;
+    ((phi - 0.35) / 0.30).clamp(0.0, 1.0)
+}
+
+/// Host reference for the multi-body `ksum` solid-overlap cap (M1-121, mirrors `ps_wall_map_kernel_sum`):
+/// adds the dominant wall `max_b S_b` normally and caps secondary-body overlap so rigid-body overlap alone cannot push `ksum > 1.0`.
+pub fn ksum_overlap_cap(ksum_fluid: f64, s_bodies: &[f64], weight: f64) -> f64 {
+    let sum_s: f64 = s_bodies.iter().copied().sum();
+    let max_s: f64 = s_bodies.iter().copied().fold(0.0f64, f64::max);
+    let w0 = weight * max_s;
+    let w_extra = weight * (sum_s - max_s).max(0.0);
+    let k0 = ksum_fluid + w0;
+    let room = (1.0 - k0).max(0.0);
+    k0 + w_extra.min(room)
+}
+
+/// Host reference for simultaneous 2-body `wall_map_guard` wedge pushback (M1-121, mirrors `ps_wall_map_guard_pushback_f64`):
+/// given two opposing normals `n0, n1` (`n0 . n1 < -0.2`) and positive penetration depths `d0, d1`, returns the minimum-norm
+/// displacement `dx` capped to `<= 0.5 * dp` (or bisecting/axial escape when `1 - (n0 . n1)^2 < 0.04`).
+pub fn guard_wedge_displacement(d0: f64, n0: [f64; 3], d1: f64, n1: [f64; 3], dp: f64) -> [f64; 3] {
+    let c = n0[0] * n1[0] + n0[1] * n1[1] + n0[2] * n1[2];
+    let det = 1.0 - c * c;
+    let max_step = 0.5 * dp;
+    let mut dx = if det >= 0.04 {
+        let a0 = ((d0 - c * d1) / det).max(0.0);
+        let a1 = ((d1 - c * d0) / det).max(0.0);
+        std::array::from_fn(|k| a0 * n0[k] + a1 * n1[k])
+    } else {
+        let mut b = [n0[0] + n1[0], n0[1] + n1[1], n0[2] + n1[2]];
+        let bmag = (b[0] * b[0] + b[1] * b[1] + b[2] * b[2]).sqrt();
+        if bmag > 1e-6 {
+            for k in 0..3 { b[k] /= bmag; }
+        } else {
+            let az = [-n0[2] * n0[0], -n0[2] * n0[1], 1.0 - n0[2] * n0[2]];
+            let amag = (az[0] * az[0] + az[1] * az[1] + az[2] * az[2]).sqrt();
+            b = if amag > 1e-6 { az.map(|v| v / amag) } else { [0.0, 1.0, 0.0] };
+        }
+        let step = d0.max(d1).max(0.1 * max_step).min(max_step);
+        let center = 0.5 * (d0 - d1);
+        std::array::from_fn(|k| step * b[k] + center * n0[k])
+    };
+    let way = (dx[0] * dx[0] + dx[1] * dx[1] + dx[2] * dx[2]).sqrt();
+    if way > max_step && way > 0.0 {
+        let s = max_step / way;
+        for k in 0..3 { dx[k] *= s; }
+    }
+    dx
 }
 
 /// Where the guard leaves the liquid: this far in front of the surface of the map [spacings], so that rounding does not leave it behind.
@@ -1316,5 +1383,52 @@ mod tests {
         println!("FZG C-PT pinion read accuracy: {n} sites across 6 teeth & +/-z, worst S, G, L, M, d, T = {worst:.4?}");
         assert!(worst[0] < 0.02 && worst[1] < 0.10 && worst[2] < 0.06 && worst[3] < 0.06 && worst[4] < 0.2 && worst[5] < 0.04,
             "pinion map read accuracy exceeded M1-079 bounds: {worst:?}");
+    }
+
+    #[test]
+    fn pinch_relief_floored_wall_cavitation_and_helpers() {
+        // 1. Validation: wall_map_pinch_relief requires exact_wall_map.
+        let mut bad = WcsphParams::default();
+        bad.wall_map_pinch_relief = true;
+        assert!(check_settings(&bad).is_err());
+        bad.exact_wall_map = true;
+        assert!(check_settings(&bad).is_ok());
+
+        // 2. Floored-wall Riemann cavitation jump in wall_rates (Fix 1).
+        let rho0 = 864.0;
+        let c0 = 200.0;
+        let reach = 2.0 * H;
+        let w = WallSample { s: 0.4, g: [0.0, -G0, 0.0], l: 1.0 / (DP * DP), m: 0.5 / DP, d: 0.5 * DP, t: [0.0; 6], s_lat: 0.4, k: [0.0; 6] };
+        let oil = Oil { u: [0.0; 3], rho: rho0 - 500_000.0 / (c0 * c0), thin: false }; // p = -500 kPa
+        let motion = WallMotion::default();
+        let mut prm = WcsphParams { exact_wall_map: true, tensile_pressure_floor_pa: Some(-100_000.0), ..WcsphParams::default() };
+        let (_, _, drho_off) = wall_rates(&prm, rho0, c0, reach, &oil, &w, &motion);
+        assert_eq!(drho_off, 0.0, "baseline omits pfloor from continuity");
+        prm.wall_map_pinch_relief = true;
+        let (_, _, drho_on) = wall_rates(&prm, rho0, c0, reach, &oil, &w, &motion);
+        let expected = -(-500_000.0 - (-100_000.0)) / c0 * w.m; // > 0, pulls density up out of cavitation
+        assert!((drho_on - expected).abs() < 1e-9, "drho_on={drho_on} expected={expected}");
+        assert!(drho_on > 0.0);
+
+        // 3. Opposing-wall pinch gate w_pinch (Fix 2): 0 for <=1 body and 90-deg corner, 1 for opposing walls.
+        assert_eq!(pinch_weight(&[]), 0.0);
+        assert_eq!(pinch_weight(&[[1.0, 0.0, 0.0]]), 0.0);
+        assert_eq!(pinch_weight(&[[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]), 0.0, "90-deg corner must have w_pinch == 0");
+        assert_eq!(pinch_weight(&[[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0]]), 1.0, "opposing walls must have w_pinch == 1");
+
+        // 4. Multi-body ksum overlap cap (Fix 3): single body unchanged, two overlapping bodies capped at 1.0.
+        assert!((ksum_overlap_cap(0.6, &[0.5], 1.0) - 1.1).abs() < 1e-12, "single body must add normally");
+        assert!((ksum_overlap_cap(0.6, &[0.3, 0.3], 1.0) - 1.0).abs() < 1e-12, "overlap must cap at 1.0");
+        assert!((ksum_overlap_cap(0.8, &[0.4, 0.4], 1.0) - 1.2).abs() < 1e-12, "dominant wall adds normally, secondary capped at 0");
+
+        // 5. Simultaneous 2-body wedge pushback (Fix 4): satisfies both planes for obtuse wedge, bounded for anti-parallel.
+        let n0 = [1.0, 0.0, 0.0];
+        let n1 = [-0.5, (0.75f64).sqrt(), 0.0]; // 120-deg obtuse wedge, c = -0.5 < -0.2
+        let dx = guard_wedge_displacement(1e-4, n0, 1e-4, n1, DP);
+        assert!((dx[0] * n0[0] + dx[1] * n0[1] - 1e-4).abs() < 1e-12);
+        assert!((dx[0] * n1[0] + dx[1] * n1[1] - 1e-4).abs() < 1e-12);
+        let dx_anti = guard_wedge_displacement(5e-4, [1.0, 0.0, 0.0], 5e-4, [-1.0, 0.0, 0.0], DP);
+        let way_anti = (dx_anti[0] * dx_anti[0] + dx_anti[1] * dx_anti[1] + dx_anti[2] * dx_anti[2]).sqrt();
+        assert!(way_anti <= 0.5 * DP + 1e-12 && dx_anti[2].abs() > 0.0, "anti-parallel must escape axially <= 0.5 dp");
     }
 }

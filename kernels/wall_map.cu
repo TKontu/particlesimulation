@@ -173,11 +173,11 @@ __device__ __forceinline__ void body_record(unsigned int i, unsigned int group, 
 
 #define PS_WALL_RATES_PARAMS const double *x, const double *y, const double *z, const double *vx, const double *vy, const double *vz, const double *rho, \
     const unsigned int *removed, unsigned int n_fluid, PS_MAP_PARAMS, double wx, double wy, double wz, unsigned int group, \
-    double gx, double gy, double gz, double alx, double aly, double alz, double reach, double mass, double rho0, double c0, double mu, int limiter, int wall_inward_damping, int corner_exact_normal, int corner_convex_only, int wall_pclamp, int pfloor_on, double pfloor, int wall_vdens, double wall_vnear, double wall_vramp, double wall_vmach, double wall_bar_r, double wall_bar_k, int wall_bar_p, double wall_bar_damp, const double *ksum, double floor_below, \
+    double gx, double gy, double gz, double alx, double aly, double alz, double reach, double mass, double rho0, double c0, double mu, int limiter, int wall_inward_damping, int corner_exact_normal, int corner_convex_only, int wall_pclamp, int pfloor_on, double pfloor, int wall_vdens, double wall_vnear, double wall_vramp, double wall_vmach, double wall_bar_r, double wall_bar_k, int wall_bar_p, double wall_bar_damp, int pinch_relief, const double *pinch_scratch, const double *ksum, double floor_below, \
     int density_only, int loads, int by_body, double *ax, double *ay, double *az, double *drho, double *wall_load, \
     unsigned int *body_owner, unsigned int shared_cap, unsigned int *shared_count, unsigned int *shared_key, double *shared_load
 #define PS_WALL_RATES_ARGS x, y, z, vx, vy, vz, rho, removed, n_fluid, PS_MAP_ARGS, wx, wy, wz, group, gx, gy, gz, alx, aly, alz, reach, mass, rho0, c0, mu, limiter, wall_inward_damping, corner_exact_normal, corner_convex_only, wall_pclamp, pfloor_on, pfloor, \
-    wall_vdens, wall_vnear, wall_vramp, wall_vmach, wall_bar_r, wall_bar_k, wall_bar_p, wall_bar_damp, ksum, floor_below, density_only, loads, by_body, ax, ay, az, drho, wall_load, body_owner, shared_cap, shared_count, shared_key, shared_load
+    wall_vdens, wall_vnear, wall_vramp, wall_vmach, wall_bar_r, wall_bar_k, wall_bar_p, wall_bar_damp, pinch_relief, pinch_scratch, ksum, floor_below, density_only, loads, by_body, ax, ay, az, drho, wall_load, body_owner, shared_cap, shared_count, shared_key, shared_load
 
 // density_only = 1: second pass of the update order (M1-060), writes drho alone.
 // by_body = 1: the per-body split of M1-018 (body_owner, shared records); the rates kernel before it has set every owner to 0.
@@ -208,13 +208,30 @@ __device__ __forceinline__ void wall_map_rates_impl(PS_WALL_RATES_PARAMS, const 
     const R u_in = size > R(0) ? into / size : R(0);
     const R impact = (wall_vnear > 0.0 && w.d < (R)wall_vnear && u_in > (R)wall_vmach * c) ? R(1) : R(0);
     const R vfac = wall_vdens ? (R(1) + fmax(ramp, impact)) : R(2);
-    drho[i] += (double)(vfac * ri * into - (pm - pw) / c * w.m);
+    R w_pinch = R(0);
+    if (pinch_relief && pinch_scratch != nullptr) {
+        const double gsum = pinch_scratch[(size_t)3 * n_fluid + i];
+        if (gsum > 0.0) {
+            const double gvx = pinch_scratch[(size_t)0 * n_fluid + i];
+            const double gvy = pinch_scratch[(size_t)1 * n_fluid + i];
+            const double gvz = pinch_scratch[(size_t)2 * n_fluid + i];
+            const double phi = 1.0 - sqrt(gvx * gvx + gvy * gvy + gvz * gvz) / gsum;
+            w_pinch = (R)fmin(fmax((phi - 0.35) / 0.30, 0.0), 1.0);
+        }
+    }
+    R pw_eff = pw;
+    if (pinch_relief) {
+        if (pfloor_on) pw_eff = fmax(pw_eff, (R)pfloor);
+        if (thin) pw_eff = fmax(pw_eff, R(0));
+    }
+    drho[i] += (double)((R(1) - w_pinch) * (vfac * ri * into) - (pm - pw_eff) / c * w.m);
     if (density_only) return;
     R a = p, b = pw;
     if (pfloor_on) { const R f = (R)pfloor; a = fmax(a, f); b = fmax(b, f); }
     if (thin) { a = fmax(a, R(0)); b = fmax(b, R(0)); }
     const R on = b > pm ? R(0) : R(1);  // a floored wall has one pressure and no weight along it
     if (on != R(0)) b = p;
+    if (pinch_relief && w_pinch > R(0) && b > R(0)) b *= (R(1) - w_pinch);
     const R du = size > R(0) ? R(2) * into / size : R(0);
     const R beta = limiter
         ? (wall_inward_damping ? (du > R(0) ? R(1) : R(0)) : fmin(R(3) * fmax(du, R(0)) / c, R(1)))
@@ -320,13 +337,62 @@ extern "C" __global__ void ps_wall_map_rates_central_f32_reach(PS_WALL_RATES_PAR
     wall_map_rates_impl<float, true>(PS_WALL_RATES_ARGS, central);
 }
 
-// S (or direct GPU wall-fixed S_lat when use_lat != 0, M1-103/M1-107/M1-108) and G of all bodies at every particle, 4 rows of n_fluid, added body by body (the host clears them first):
+// Pinch-relief FP64 reference helper 1 (M1-121): accumulate G_vec (0..3), G_sum (3), Q_w (4..7), M_sum (7) across bodies.
+extern "C" __global__ void ps_wall_map_pinch_accum(
+    const double *x, const double *y, const double *z, const unsigned int *removed, unsigned int n_fluid,
+    PS_MAP_PARAMS, double wx, double wy, double wz, double *pinch_scratch) {
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n_fluid || removed[i]) return;
+    const WallAt<double> w = map_read<double, 7>(x[i], y[i], z[i], PS_MAP_ARGS);
+    if (!(w.l > 0.0)) return;
+    const double size = sqrt(w.gx * w.gx + w.gy * w.gy + w.gz * w.gz);
+    if (size > 0.0) {
+        const double bx = x[i] - ox, by = y[i] - oy, bz = z[i] - oz;
+        const double vwx = wy * bz - wz * by, vwy = wz * bx - wx * bz, vwz = wx * by - wy * bx;
+        pinch_scratch[(size_t)0 * n_fluid + i] += w.gx;
+        pinch_scratch[(size_t)1 * n_fluid + i] += w.gy;
+        pinch_scratch[(size_t)2 * n_fluid + i] += w.gz;
+        pinch_scratch[(size_t)3 * n_fluid + i] += size;
+        pinch_scratch[(size_t)4 * n_fluid + i] += size * vwx;
+        pinch_scratch[(size_t)5 * n_fluid + i] += size * vwy;
+        pinch_scratch[(size_t)6 * n_fluid + i] += size * vwz;
+    }
+    pinch_scratch[(size_t)7 * n_fluid + i] += w.m;
+}
+
+// Pinch-relief FP64 reference helper 2 (M1-121): add blended net-gradient flux + acoustic relaxation to drho.
+extern "C" __global__ void ps_wall_map_pinch_drho_finalize(
+    const double *vx, const double *vy, const double *vz, const double *rho,
+    const unsigned int *removed, unsigned int n_fluid,
+    double rho0, double c0, const double *pinch_scratch, double *drho) {
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n_fluid || removed[i]) return;
+    const double gsum = pinch_scratch[(size_t)3 * n_fluid + i];
+    if (!(gsum > 0.0)) return;
+    const double gvx = pinch_scratch[(size_t)0 * n_fluid + i];
+    const double gvy = pinch_scratch[(size_t)1 * n_fluid + i];
+    const double gvz = pinch_scratch[(size_t)2 * n_fluid + i];
+    const double phi = 1.0 - sqrt(gvx * gvx + gvy * gvy + gvz * gvz) / gsum;
+    const double w_pinch = fmin(fmax((phi - 0.35) / 0.30, 0.0), 1.0);
+    if (!(w_pinch > 0.0)) return;
+    const double inv_gs = 1.0 / gsum;
+    const double qwx = pinch_scratch[(size_t)4 * n_fluid + i] * inv_gs;
+    const double qwy = pinch_scratch[(size_t)5 * n_fluid + i] * inv_gs;
+    const double qwz = pinch_scratch[(size_t)6 * n_fluid + i] * inv_gs;
+    const double msum = pinch_scratch[(size_t)7 * n_fluid + i];
+    const double ri = rho[i];
+    const double p = c0 * c0 * (ri - rho0);
+    const double dr_net = ri * ((vx[i] - qwx) * gvx + (vy[i] - qwy) * gvy + (vz[i] - qwz) * gvz);
+    drho[i] += w_pinch * (dr_net - (p / c0) * msum);
+}
+
+// S (or direct GPU wall-fixed S_lat when use_lat != 0, M1-103/M1-107/M1-108) and G of all bodies at every particle, 4 rows of n_fluid (5 with pinch_relief: row 4 = max_s), added body by body (the host clears them first):
 // for the kernel sum, the density reset and the shifting.
 // shape_kind: 0 = Box/Outside (3D wall-fixed Cartesian lattice, M1-107), 1 = Cylinder, 2 = OutsideCylinder (rotationally invariant local cylindrical lattice, M1-108).
 #define PS_WALL_SUMS_PARAMS const double *x, const double *y, const double *z, const unsigned int *removed, unsigned int n_fluid, PS_MAP_PARAMS, int use_lat, \
     double anc_x, double anc_y, double anc_z, double h, double alpha, \
-    int shape_kind, double cyl_cx, double cyl_cy, double cyl_cz, double cyl_r, double cyl_hl, double *out
-#define PS_WALL_SUMS_ARGS x, y, z, removed, n_fluid, PS_MAP_ARGS, use_lat, anc_x, anc_y, anc_z, h, alpha, shape_kind, cyl_cx, cyl_cy, cyl_cz, cyl_r, cyl_hl, out
+    int shape_kind, double cyl_cx, double cyl_cy, double cyl_cz, double cyl_r, double cyl_hl, int pinch_relief, double *out
+#define PS_WALL_SUMS_ARGS x, y, z, removed, n_fluid, PS_MAP_ARGS, use_lat, anc_x, anc_y, anc_z, h, alpha, shape_kind, cyl_cx, cyl_cy, cyl_cz, cyl_r, cyl_hl, pinch_relief, out
 __device__ __forceinline__ void wall_map_sums_impl(PS_WALL_SUMS_PARAMS) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid || removed[i]) return;
@@ -334,6 +400,7 @@ __device__ __forceinline__ void wall_map_sums_impl(PS_WALL_SUMS_PARAMS) {
     if (!use_lat) {
         const double v[4] = {w.s, w.gx, w.gy, w.gz};
         for (int q = 0; q < 4; ++q) out[(size_t)q * n_fluid + i] += v[q];
+        if (pinch_relief && w.s > 0.0) out[(size_t)4 * n_fluid + i] = fmax(out[(size_t)4 * n_fluid + i], w.s);
         return;
     }
     double s_lat = 0.0;
@@ -433,6 +500,7 @@ __device__ __forceinline__ void wall_map_sums_impl(PS_WALL_SUMS_PARAMS) {
     }
     const double v[4] = {s_lat, w.gx, w.gy, w.gz};
     for (int q = 0; q < 4; ++q) out[(size_t)q * n_fluid + i] += v[q];
+    if (pinch_relief && s_lat > 0.0) out[(size_t)4 * n_fluid + i] = fmax(out[(size_t)4 * n_fluid + i], s_lat);
 }
 extern "C" __global__ void ps_wall_map_sums(PS_WALL_SUMS_PARAMS) { wall_map_sums_impl(PS_WALL_SUMS_ARGS); }
 extern "C" __global__ void ps_wall_map_sums_reach(PS_WALL_SUMS_PARAMS, PS_REACH_PARAMS) {
@@ -472,11 +540,22 @@ extern "C" __global__ void ps_wall_map_surface_sums_reach(PS_WALL_SURFACE_PARAMS
 
 // The wall's share of the kernel sum over rest, S rho0/m / sigma0, added to the liquid's own (ps_kernel_sum without wall particles). reset = 1: also the
 // density reset of ps_density_reset from that sum (with opt-in relaxation beta in (0, 1], M1-108).
+// With pinch_relief = 1 (M1-121): dominant wall max_s adds normally and secondary overlap is capped so rigid-body overlap alone cannot push ksum > 1.0.
 extern "C" __global__ void ps_wall_map_kernel_sum(const double *wall_sums, const unsigned int *removed, unsigned int n_fluid, double weight, int reset, double rho0,
-                                                  double relaxation, double *ksum, double *rho) {
+                                                  double relaxation, int pinch_relief, double *ksum, double *rho) {
     unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= n_fluid || removed[i]) return;
-    ksum[i] += weight * wall_sums[i];
+    if (!pinch_relief) {
+        ksum[i] += weight * wall_sums[i];
+    } else {
+        const double sum_s = wall_sums[i];
+        const double max_s = wall_sums[(size_t)4 * n_fluid + i];
+        const double w0 = weight * max_s;
+        const double w_extra = weight * fmax(sum_s - max_s, 0.0);
+        const double k0 = ksum[i] + w0;
+        const double room = fmax(1.0 - k0, 0.0);
+        ksum[i] = k0 + fmin(w_extra, room);
+    }
     if (reset) {
         const double target = fmax(rho0, rho0 * ksum[i]);
         rho[i] = (relaxation == 1.0) ? target : ((1.0 - relaxation) * rho[i] + relaxation * target);
@@ -524,6 +603,183 @@ extern "C" __global__ void ps_wall_map_guard(PS_WALL_GUARD_PARAMS) { wall_map_gu
 extern "C" __global__ void ps_wall_map_guard_reach(PS_WALL_GUARD_PARAMS, PS_REACH_PARAMS) {
     if (nothing_to_read(x, y, z, removed, n_fluid, PS_MAP_ARGS, PS_REACH_ARGS, PS_REACH_BEHIND)) return;
     wall_map_guard_impl(PS_WALL_GUARD_ARGS);
+}
+
+#define PS_MAX_WALL_BODIES_REF 8
+struct WallMapGuardBodyRef {
+    const map_value *map;
+    double ox, oy, oz;
+    double mx, my, mz;
+    double step, dp;
+    double r00, r01, r02;
+    double r10, r11, r12;
+    double r20, r21, r22;
+    double wx, wy, wz;
+    unsigned int nx, ny, nz, group;
+};
+struct WallMapGuardPackRef {
+    unsigned int count;
+    unsigned int pad0;
+    WallMapGuardBodyRef bodies[PS_MAX_WALL_BODIES_REF];
+};
+
+__device__ __forceinline__ double guard_probe_ref_f64(
+    double x_cur, double y_cur, double z_cur,
+    const WallMapGuardBodyRef &b,
+    double *n0_out, double *n1_out, double *n2_out) {
+    const double px = x_cur - b.ox, py = y_cur - b.oy, pz = z_cur - b.oz;
+    const double a0 = b.ox + b.r00 * px + b.r10 * py + b.r20 * pz;
+    const double b0 = b.oy + b.r01 * px + b.r11 * py + b.r21 * pz;
+    const double c0 = b.oz + b.r02 * px + b.r12 * py + b.r22 * pz;
+    double a = a0, b_c = b0, c = c0;
+    for (int t = 0; t < 4; ++t) {
+        double sx, sy, sz;
+        const double d = map_distance(a, b_c, c, b.map, b.nx, b.ny, b.nz, b.mx, b.my, b.mz, b.step, b.dp, &sx, &sy, &sz);
+        const double size = sqrt(sx * sx + sy * sy + sz * sz);
+        if (!(d < 0.0) || size < 1e-6) break;
+        const double go = (PS_GUARD_MARGIN - d) * b.dp / size;
+        a += go * sx; b_c += go * sy; c += go * sz;
+    }
+    const double da = a - a0, db = b_c - b0, dc = c - c0;
+    const double way = sqrt(da * da + db * db + dc * dc);
+    if (!(way > 0.0)) return 0.0;
+    *n0_out = (b.r00 * da + b.r01 * db + b.r02 * dc) / way;
+    *n1_out = (b.r10 * da + b.r11 * db + b.r12 * dc) / way;
+    *n2_out = (b.r20 * da + b.r21 * db + b.r22 * dc) / way;
+    return way;
+}
+
+__device__ __forceinline__ void guard_record_ref_f64(
+    double X, double Y, double Z,
+    double Jx, double Jy, double Jz,
+    double dE, double way, unsigned int group, double dt,
+    double *totals, double *now) {
+    const double f[9] = {1.0, Jx, Jy, Jz, Y * Jz - Z * Jy, Z * Jx - X * Jz, X * Jy - Y * Jx, dE, way};
+    for (int q = 0; q < 9; ++q) atomicAdd(totals + 9 * (size_t)group + q, f[q]);
+    for (int q = 0; q < 6; ++q) atomicAdd(now + 6 * (size_t)group + q, f[1 + q] / dt);
+}
+
+// Reference FP64 simultaneous 2-body wedge guard (M1-121, parity with ps_wall_map_guard_pushback_f64).
+extern "C" __global__ void ps_wall_map_guard_wedge_f64(
+    double *x, double *y, double *z, double *vx, double *vy, double *vz,
+    const unsigned int *removed, unsigned int n_fluid,
+    WallMapGuardPackRef pack, double mass, double dt,
+    double *totals, double *now, unsigned int *touched) {
+    const unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= n_fluid || removed[i]) return;
+    double xi = x[i], yi = y[i], zi = z[i];
+    int b0_idx = -1, b1_idx = -1;
+    double d0 = 0.0, d1 = 0.0;
+    double n0x = 0.0, n0y = 0.0, n0z = 0.0;
+    double n1x = 0.0, n1y = 0.0, n1z = 0.0;
+    for (unsigned int bi = 0u; bi < pack.count; ++bi) {
+        double nx_b, ny_b, nz_b;
+        const double w_b = guard_probe_ref_f64(xi, yi, zi, pack.bodies[bi], &nx_b, &ny_b, &nz_b);
+        if (w_b > 0.0) {
+            if (w_b > d0) {
+                b1_idx = b0_idx; d1 = d0; n1x = n0x; n1y = n0y; n1z = n0z;
+                b0_idx = (int)bi; d0 = w_b; n0x = nx_b; n0y = ny_b; n0z = nz_b;
+            } else if (w_b > d1) {
+                b1_idx = (int)bi; d1 = w_b; n1x = nx_b; n1y = ny_b; n1z = nz_b;
+            }
+        }
+    }
+    if (b0_idx < 0) return;
+    if (b1_idx < 0 && pack.count >= 2u) {
+        const double tx = xi + d0 * n0x, ty = yi + d0 * n0y, tz = zi + d0 * n0z;
+        for (unsigned int bi = 0u; bi < pack.count; ++bi) {
+            if ((int)bi == b0_idx) continue;
+            double nx_b, ny_b, nz_b;
+            const double w_b = guard_probe_ref_f64(tx, ty, tz, pack.bodies[bi], &nx_b, &ny_b, &nz_b);
+            if (w_b > d1) { b1_idx = (int)bi; d1 = w_b; n1x = nx_b; n1y = ny_b; n1z = nz_b; }
+        }
+        if (b1_idx >= 0) {
+            const double c_tmp = n0x * n1x + n0y * n1y + n0z * n1z;
+            d1 = fmax(d1 + d0 * c_tmp, 0.0);
+        }
+    }
+    if (b1_idx >= 0) {
+        const double c = n0x * n1x + n0y * n1y + n0z * n1z;
+        if (c < -0.2) {
+            const WallMapGuardBodyRef &b0 = pack.bodies[b0_idx];
+            const WallMapGuardBodyRef &b1 = pack.bodies[b1_idx];
+            const double det = 1.0 - c * c;
+            const double max_step = 0.5 * fmin(b0.dp, b1.dp);
+            double dx_w = 0.0, dy_w = 0.0, dz_w = 0.0;
+            if (det >= 0.04) {
+                const double a0 = fmax((d0 - c * d1) / det, 0.0);
+                const double a1 = fmax((d1 - c * d0) / det, 0.0);
+                dx_w = a0 * n0x + a1 * n1x; dy_w = a0 * n0y + a1 * n1y; dz_w = a0 * n0z + a1 * n1z;
+            } else {
+                double bx = n0x + n1x, by = n0y + n1y, bz = n0z + n1z;
+                double bmag = sqrt(bx * bx + by * by + bz * bz);
+                if (bmag > 1e-6) { bx /= bmag; by /= bmag; bz /= bmag; }
+                else {
+                    double az_x = -n0z * n0x, az_y = -n0z * n0y, az_z = 1.0 - n0z * n0z;
+                    double amag = sqrt(az_x * az_x + az_y * az_y + az_z * az_z);
+                    if (amag > 1e-6) { bx = az_x / amag; by = az_y / amag; bz = az_z / amag; }
+                    else { bx = 0.0; by = 1.0; bz = 0.0; }
+                }
+                const double step = fmin(fmax(fmax(d0, d1), 0.1 * max_step), max_step);
+                const double center = 0.5 * (d0 - d1);
+                dx_w = step * bx + center * n0x; dy_w = step * by + center * n0y; dz_w = step * bz + center * n0z;
+            }
+            double way = sqrt(dx_w * dx_w + dy_w * dy_w + dz_w * dz_w);
+            if (way > max_step && way > 0.0) { const double s = max_step / way; dx_w *= s; dy_w *= s; dz_w *= s; way = max_step; }
+            const double X = xi + dx_w, Y = yi + dy_w, Z = zi + dz_w;
+            const double q0x = X - b0.ox, q0y = Y - b0.oy, q0z = Z - b0.oz;
+            const double q1x = X - b1.ox, q1y = Y - b1.oy, q1z = Z - b1.oz;
+            const double vw0x = b0.wy * q0z - b0.wz * q0y, vw0y = b0.wz * q0x - b0.wx * q0z, vw0z = b0.wx * q0y - b0.wy * q0x;
+            const double vw1x = b1.wy * q1z - b1.wz * q1y, vw1y = b1.wz * q1x - b1.wx * q1z, vw1z = b1.wx * q1y - b1.wy * q1x;
+            const double u = vx[i], v = vy[i], w = vz[i];
+            double un = u, vn = v, wn = w;
+            double J0x = 0.0, J0y = 0.0, J0z = 0.0, J1x = 0.0, J1y = 0.0, J1z = 0.0;
+            if (det >= 0.04) {
+                const double into0 = fmin((u - vw0x) * n0x + (v - vw0y) * n0y + (w - vw0z) * n0z, 0.0);
+                const double into1 = fmin((u - vw1x) * n1x + (v - vw1y) * n1y + (w - vw1z) * n1z, 0.0);
+                double beta0 = (into0 - c * into1) / det;
+                double beta1 = (into1 - c * into0) / det;
+                if (beta0 > 0.0) { beta0 = 0.0; beta1 = into1; }
+                if (beta1 > 0.0) { beta1 = 0.0; beta0 = into0; }
+                un = u - beta0 * n0x - beta1 * n1x; vn = v - beta0 * n0y - beta1 * n1y; wn = w - beta0 * n0z - beta1 * n1z;
+                J0x = mass * beta0 * n0x; J0y = mass * beta0 * n0y; J0z = mass * beta0 * n0z;
+                J1x = mass * beta1 * n1x; J1y = mass * beta1 * n1y; J1z = mass * beta1 * n1z;
+            } else {
+                const double vmid_n = 0.5 * ((vw0x * n0x + vw0y * n0y + vw0z * n0z) + (vw1x * n0x + vw1y * n0y + vw1z * n0z));
+                const double du_n = (u * n0x + v * n0y + w * n0z) - vmid_n;
+                un = u - du_n * n0x; vn = v - du_n * n0y; wn = w - du_n * n0z;
+                const double hJ = 0.5 * mass * du_n;
+                J0x = hJ * n0x; J0y = hJ * n0y; J0z = hJ * n0z;
+                J1x = J0x; J1y = J0y; J1z = J0z;
+            }
+            x[i] = X; y[i] = Y; z[i] = Z; vx[i] = un; vy[i] = vn; vz[i] = wn;
+            const double dE = 0.5 * mass * (un * un + vn * vn + wn * wn - u * u - v * v - w * w);
+            guard_record_ref_f64(X, Y, Z, J0x, J0y, J0z, 0.5 * dE, 0.5 * way, b0.group, dt, totals, now);
+            guard_record_ref_f64(X, Y, Z, J1x, J1y, J1z, 0.5 * dE, 0.5 * way, b1.group, dt, totals, now);
+            touched[i] += 1u;
+            return;
+        }
+    }
+    // Single-body or non-opposing fallback: sequential pushback across pack.
+    bool moved = false;
+    for (unsigned int bi = 0u; bi < pack.count; ++bi) {
+        const WallMapGuardBodyRef &b = pack.bodies[bi];
+        double nx_b, ny_b, nz_b;
+        const double way = guard_probe_ref_f64(xi, yi, zi, b, &nx_b, &ny_b, &nz_b);
+        if (!(way > 0.0)) continue;
+        const double X = xi + way * nx_b, Y = yi + way * ny_b, Z = zi + way * nz_b;
+        const double qx = X - b.ox, qy = Y - b.oy, qz = Z - b.oz;
+        const double u = vx[i], v = vy[i], w = vz[i];
+        const double into = fmin((u - (b.wy * qz - b.wz * qy)) * nx_b + (v - (b.wz * qx - b.wx * qz)) * ny_b + (w - (b.wx * qy - b.wy * qx)) * nz_b, 0.0);
+        const double un = u - into * nx_b, vn = v - into * ny_b, wn = w - into * nz_b;
+        xi = X; yi = Y; zi = Z; vx[i] = un; vy[i] = vn; vz[i] = wn;
+        const double Jx = mass * into * nx_b, Jy = mass * into * ny_b, Jz = mass * into * nz_b;
+        const double dE = 0.5 * mass * (un * un + vn * vn + wn * wn - u * u - v * v - w * w);
+        guard_record_ref_f64(X, Y, Z, Jx, Jy, Jz, dE, way, b.group, dt, totals, now);
+        touched[i] += 1u;
+        moved = true;
+    }
+    if (moved) { x[i] = xi; y[i] = yi; z[i] = zi; }
 }
 
 // Exact-normal wall-tangent shift projection (M1-103, opt-in wcsph.shift_wall_tangent_exact_normal):
