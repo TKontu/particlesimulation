@@ -153,21 +153,19 @@ __device__ __forceinline__ size_t reach_block(unsigned int i, unsigned int n, un
 }
 
 // Conservative FP32 reach-block classifier (M1-115 Lever 2C-2): returns true ONLY when `n <= 1`
-// or `q` is strictly separated by `eps = 0.05f + 1e-4f * max(|q|, scale)` from every integer
+// or `q` is strictly separated by `eps` (`>= 0.05f + 1e-4f * |q|`) from every integer
 // reach-block boundary (`0`, `1`, `1 + m*(1<<bshift)`, `n - 2`, `n - 1`). Whenever it returns
-// false, `nothing_to_read` falls through to the exact unmodified FP64 `grid_place` check.
-__device__ __forceinline__ bool reach_block_safe_f32(float q, float scale, unsigned int n, unsigned int bn, unsigned int bshift, size_t *blk) {
+// true on all 3 axes, the exact reach block is known with 100% certainty and `nothing_to_read`
+// returns `!(reach_bits[...] & bit)` immediately (skipping all FP64 `grid_place` work for BOTH
+// rejected and active threads!). Otherwise it falls through to the exact unmodified FP64 path.
+__device__ __forceinline__ bool reach_block_safe_f32(float q, float eps, unsigned int n, unsigned int bn, unsigned int bshift, size_t *blk) {
     if (n <= 1u) { *blk = 0u; return true; }
     if (!isfinite(q)) return false;
-    const float eps = 0.05f + 1e-4f * fmaxf(fabsf(q), scale);
     if (q < -eps) { *blk = 0u; return true; }
     const float last_node = (float)(n - 1u);
     if (q > last_node + eps) { *blk = (size_t)(bn - 1u); return true; }
-    if (n == 2u) {
-        if (q > eps && q < 1.0f - eps) { *blk = 0u; return true; }
-        return false;
-    }
     if (q > eps && q < 1.0f - eps) { *blk = 0u; return true; }
+    if (n == 2u) return false;
     const float last_cell = (float)(n - 2u);
     if (q > last_cell + eps && q < last_node - eps) { *blk = (size_t)(bn - 1u); return true; }
     if (q > 1.0f + eps && q < last_cell - eps) {
@@ -189,15 +187,15 @@ __device__ __forceinline__ bool nothing_to_read(const double *x, const double *y
     const float af = (float)a, bf = (float)b, cf = (float)c;
     const float inv_step = 1.0f / (float)step;
     const float d0x = (float)(ox - mx), d0y = (float)(oy - my), d0z = (float)(oz - mz);
-    const float r_scale = (fabsf(af) + fabsf(bf) + fabsf(cf)) * inv_step;
+    const float eps = 0.05f + 1e-4f * (fabsf(d0x) + fabsf(d0y) + fabsf(d0z) + fabsf(af) + fabsf(bf) + fabsf(cf)) * inv_step;
     const float qx = (d0x + (float)r00 * af + (float)r10 * bf + (float)r20 * cf) * inv_step;
     const float qy = (d0y + (float)r01 * af + (float)r11 * bf + (float)r21 * cf) * inv_step;
     const float qz = (d0z + (float)r02 * af + (float)r12 * bf + (float)r22 * cf) * inv_step;
     size_t bx, by, bz;
-    if (reach_block_safe_f32(qx, fabsf(d0x) * inv_step + r_scale, nx, bnx, bshift, &bx) &&
-        reach_block_safe_f32(qy, fabsf(d0y) * inv_step + r_scale, ny, bny, bshift, &by) &&
-        reach_block_safe_f32(qz, fabsf(d0z) * inv_step + r_scale, nz, bnz, bshift, &bz)) {
-        if (!(reach_bits[bx + (size_t)bnx * (by + (size_t)bny * bz)] & bit)) return true;
+    if (reach_block_safe_f32(qx, eps, nx, bnx, bshift, &bx) &&
+        reach_block_safe_f32(qy, eps, ny, bny, bshift, &by) &&
+        reach_block_safe_f32(qz, eps, nz, bnz, bshift, &bz)) {
+        return !(reach_bits[bx + (size_t)bnx * (by + (size_t)bny * bz)] & bit);
     }
     unsigned int i, j, k;
     double fx, fy, fz;

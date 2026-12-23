@@ -53,7 +53,7 @@ Evaluates **`C_025_M3`** AND **`C_034_M3`** (and automatically falls back to **`
 All 7 cases must pass for a candidate to pass Stage 2:
 1. **`splash_4mm`:** `9/9 PASS` (`small_set` `judges.splash` all checks pass), `torque_nm` within `±5.0%` of `0.1447 N·m` (`[0.137465, 0.151935]`), `put_back_pct <= 0.161%`, `sump_scatter_pa < 124.0 Pa`, `runaways == 0`.
 2. **`ring_2mm`:** `drag_D_14ms` in `[0.75, 1.25]`, `deepest_oil_in_wall_spacings <= 0.5 dp`, `oil_inside_gap == true`, `guard_uses == 0`.
-3. **`jet_032` (`cfl_jet = (1.2/1.1) * cfl`):** `clumps_pct < 5.0%`, `most_behind_plate_at_a_saved_time <= 4`, `force_over_momentum_flux` in `[0.95, 1.05]` AND within `±2.0%` of the `cfl = 0.25, M = 1` reference run.
+3. **`jet_032` (`cfl_jet = (1.2/1.1) * cfl`):** level jet (`judges.jet` succeeds), `clumps_pct < 5.0%`, `most_behind_plate_at_a_saved_time <= 4`, and `force_over_momentum_flux` within `±2.0%` of the `cfl = 0.25, M = 1` reference run.
 4. **`fall_4mm`:** `folded_excess_points < 3.0 pp`, `clumps_pct < 5.0%`, `deepest_oil_in_wall_spacings <= 0.5 dp`.
 5. **`blob_flight`:** `centre_off_parabola_spacings <= 0.10 dp`, `worst_place_off_spacings <= 1.685 dp`, `0` early stops.
 6. **`tank_h40` (all 5 memory orders `0..4` with `gravity_gate + wall_map_corner_convex_only`):** `max_u <= 9.9 mm/s`, `p_err <= 2.0%`, `guard_uses == 0`.

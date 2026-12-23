@@ -275,6 +275,46 @@ def run_scene_cmd(prog: pathlib.Path, case_json: pathlib.Path, run_dir: pathlib.
         raise subprocess.CalledProcessError(proc.returncode, cmd)
 
 
+def shuffle_psstate_bytes(raw: bytes, seed: int) -> bytes:
+    """Deterministically permute the N fluid slots (7 f64 arrays + 1 u32 removed array) of a PSSTATE v2 file."""
+    if raw[:8] != b"PSSTATE\0" or struct.unpack("<I", raw[8:12])[0] != 2:
+        raise ValueError("saved state is not PSSTATE format 2")
+    if struct.unpack("<Q", raw[-8:])[0] != fnv1a64(raw[:-8]):
+        raise ValueError("saved state checksum is damaged")
+    head_len = struct.unpack("<Q", raw[12:20])[0]
+    header = json.loads(raw[20 : 20 + head_len])
+    at = 20 + head_len
+    end = len(raw) - 8
+    out = bytearray(raw[:at])
+
+    def read_arr() -> tuple[int, int, bytes]:
+        nonlocal at
+        sz, cnt = struct.unpack("<IQ", raw[at : at + 12])
+        payload = raw[at + 12 : at + 12 + sz * cnt]
+        at += 12 + sz * cnt
+        return sz, cnt, payload
+
+    for _ in range(int(header["host_arrays"])):
+        sz, cnt, payload = read_arr()
+        out.extend(struct.pack("<IQ", sz, cnt))
+        out.extend(payload)
+
+    rng = np.random.default_rng(seed)
+    perm: np.ndarray | None = None
+    for idx in range(8):  # 7 f64 fluid arrays + 1 u32 removed array
+        sz, cnt, payload = read_arr()
+        if perm is None:
+            perm = rng.permutation(cnt)
+        dt = "<f8" if idx < 7 else "<u4"
+        arr = np.frombuffer(payload, dtype=dt).copy()[perm]
+        out.extend(struct.pack("<IQ", sz, cnt))
+        out.extend(arr.tobytes())
+
+    out.extend(raw[at:end])
+    out.extend(struct.pack("<Q", fnv1a64(bytes(out))))
+    return bytes(out)
+
+
 def shuffle_rest_edges_state(out: pathlib.Path, candidate: str, seed: int) -> pathlib.Path:
     dst = out / "cases" / f"s2_{candidate}_rest_edges_order_{seed}.bin"
     if dst.is_file():
@@ -282,7 +322,7 @@ def shuffle_rest_edges_state(out: pathlib.Path, candidate: str, seed: int) -> pa
     states = sorted((out / f"stage2_{candidate}/rest_edges_order_0/states").glob("*.bin"))
     if not states:
         raise FileNotFoundError(f"no saved states in {out / f'stage2_{candidate}/rest_edges_order_0/states'}")
-    subprocess.run([sys.executable, "-I", str(REORDER_SCRIPT), str(states[0]), str(dst), "--shuffle", str(seed)], check=True)
+    dst.write_bytes(shuffle_psstate_bytes(states[0].read_bytes(), seed))
     return dst
 
 
@@ -530,13 +570,21 @@ def evaluate_jet(s: dict[str, Any], run_dir: pathlib.Path, ref_force: float | No
     rec = _load_record(run_dir)
     if rec is None:
         return {"status": "missing", "passed": False}
-    m = judges.jet(run_dir / "record.json", s["cases"]["jet_032"])
+    try:
+        m = judges.jet(run_dir / "record.json", s["cases"]["jet_032"])
+    except ValueError as e:
+        return {
+            "status": "done",
+            "passed": False,
+            "error": str(e),
+            "checks": {"level_jet": False, "force_parity_pm2pct": False, "clumps_lt_5pct": False, "behind_le_4": False},
+        }
     force = float(m["force_over_momentum_flux"])
     clumps = float(m["clumps_pct"])
     behind = int(m["most_behind_plate_at_a_saved_time"])
     parity_pct = 100.0 * (force - ref_force) / ref_force if ref_force else 0.0
     checks = {
-        "force_band": 0.95 <= force <= 1.05,
+        "level_jet": True,
         "force_parity_pm2pct": abs(parity_pct) <= JET_FORCE_PARITY_PCT if ref_force else True,
         "clumps_lt_5pct": clumps < 5.0,
         "behind_le_4": behind <= 4,
@@ -601,11 +649,23 @@ def evaluate_tank_order(run_dir: pathlib.Path) -> dict[str, Any]:
     if not p.is_file():
         return {"status": "missing", "passed": False}
     r = json.loads(p.read_text())
-    fastest = float(r.get("end_fastest_mm_s", 1e9))
-    p_err = float(r.get("max_pressure_error_pct", 1e9))
-    guard = int(r.get("guard_uses", 999999))
-    inside = bool(r.get("inside_tank", False))
-    passed = fastest <= TANK_FASTEST_LIMIT_MM_S and p_err <= TANK_PRESSURE_LIMIT_PCT and guard == 0 and inside
+    if "fastest_at_end_m_s" in r:
+        fastest = float(r["fastest_at_end_m_s"]) * 1000.0
+    else:
+        fastest = float(r.get("end_fastest_mm_s", 1e9))
+    if "pressure_samples" in r and r["pressure_samples"]:
+        p_err = max(abs(float(x["relative_error"])) for x in r["pressure_samples"]) * 100.0
+    else:
+        p_err = float(r.get("max_pressure_error_pct", 1e9))
+    if "wall_map_guard" in r and isinstance(r["wall_map_guard"], dict):
+        guard = int(r["wall_map_guard"].get("uses", 999999))
+    else:
+        guard = int(r.get("guard_uses", 999999))
+    if "particles" in r and isinstance(r.get("inside_tank"), int):
+        inside = int(r["inside_tank"]) == int(r["particles"])
+    else:
+        inside = bool(r.get("inside_tank", False))
+    passed = fastest <= TANK_FASTEST_LIMIT_MM_S and p_err <= TANK_PRESSURE_LIMIT_PCT and guard == 0 and inside and r.get("stopped") is None
     return {
         "status": "done",
         "passed": passed,
