@@ -1,15 +1,14 @@
-# M1-036 — FZG C-PT Gearbox Validation Run Plan (Offline Prep)
+# M1-036 — FZG C-PT Gearbox Validation Run Plan
 
-> [!CAUTION]
-> **HOLD IN FORCE — DO NOT RUN ANY GPU SIMULATION YET.**
-> Execution of M1-036 (and M1-035 1.0 mm) is blocked on operator gate `lift-m1-035-m1-036-hold` ([decision 0033](../../../docs/decisions/0033-cost-of-a-trusted-second.md), [M1-036](../../../backlog/items/M1-036.md)). This document is the pre-staged, zero-GPU execution plan ready to launch the moment the operator lifts the hold.
+> [!NOTE]
+> **HOLD LIFTED — EXECUTION AUTHORIZED (2026-12-23T16:55Z).** Operator ruling `lift-m1-035-m1-036-hold` (Decision 0033 amendment PR #391) lifted the hold on `M1-036` (and `M1-035` 1.0 mm) and froze [RULES.md](RULES.md). Stage 1 (`OP-03`) and Stage 2a (`OP-10`/`OP-11` `2.0`/`1.5 mm` shakedown + sensitivities) run on RTX A2000 via `gq run -c gpu.a2000` using `--profile cuda-floor-030`.
 
-**Authorship & basis:** LLM-built (R26/A116), not expert-reviewed.
+**Authorship & basis:** LLM-built (R26/A116, unfrozen -> active R36), not expert-reviewed.
 **Validated solver profile:** `cuda-floor-030` ([A115 close-out](../../M1-115/cuda_floor_closeout/SUMMARY.md), PR #387, `0.22601 GPU-h/s`, `37.82 M fluid-particle-steps/s` on `mixed_2mm`, `39` passing `run.py full` checks, `0` `fails, new`, `0` new early stops).
 **Reference data & assumptions:** [validation/data/fzg_cpt/README.md](../../data/fzg_cpt/README.md), [rig.csv](../../data/fzg_cpt/rig.csv), [operating_points.csv](../../data/fzg_cpt/operating_points.csv).
-**Pre-committed draft gates:** [RULES.md](RULES.md).
+**Pre-committed frozen gates:** [RULES.md](RULES.md).
 **CPU preflight evidence:** [PREFLIGHT.md](PREFLIGHT.md) and [preflight.json](preflight.json).
-**Raw output location (once hold lifts):** `/work/particlesimulation-data/validation/runs/M1-036/` (files `> 100 kB` never committed to git; SHA-256 manifest recorded in `result.json` per [validation/RAW_OUTPUTS.md](../../RAW_OUTPUTS.md)).
+**Raw output location:** `/work/particlesimulation-data/validation/runs/M1-036/` (files `> 100 kB` never committed to git; SHA-256 manifest recorded in `result.json` per [validation/RAW_OUTPUTS.md](../../RAW_OUTPUTS.md)).
 
 ---
 
@@ -62,7 +61,7 @@
 
 ---
 
-## Launch Commands (Ready After Hold-Lift)
+## Launch Commands
 
 ```sh
 # 1. Generate case JSONs (example: Stage 1 OP-03 and Stage 2 OP-11 at 1.5 mm)
@@ -73,7 +72,7 @@ python3 -I validation/data/fzg_cpt/build_case.py --op OP-11 --dp-mm 1.5 --end-ti
 python3 -I validation/data/fzg_cpt/build_case.py --op OP-11 --dp-mm 1.5 --end-time-s 0.5 --profile cuda-floor-030 --no-wall-suction --out "$OUT/cases/op11_15mm_no_suction.json"
 python3 -I validation/data/fzg_cpt/build_case.py --op OP-11 --dp-mm 1.5 --end-time-s 0.5 --profile cuda-floor-030 --monaghan-central --out "$OUT/cases/op11_15mm_monaghan_central.json"
 
-# 2. Run on RTX A2000 via gq (ONLY after operator lifts hold!)
+# 2. Run on RTX A2000 via gq
 # Note: --save-every writes resumable PSSTATE checkpoints (record.state_<step>.bin, last 2 kept).
 # To capture multiple slice times (e.g. t = 0.10, 0.30, 0.50 s), run staged --end-time / --resume legs
 # and convert each checkpoint to state_*.bin via validation/metrics/small_set/judges.py::write_watch_state.

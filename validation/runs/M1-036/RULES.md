@@ -1,7 +1,7 @@
-# M1-036 — Pre-Committed Validation Rules (DRAFT — Awaiting Operator Hold-Lift)
+# M1-036 — Pre-Committed Validation Rules (FROZEN)
 
-> [!WARNING]
-> **STATUS: DRAFT.** These rules are pre-committed offline during R26/A116 and **await operator hold-lift (`lift-m1-035-m1-036-hold`)** before any GPU run executes. Once frozen prior to Stage 1 launch, limits may not be loosened after seeing results.
+> [!IMPORTANT]
+> **STATUS: FROZEN (2026-12-23, supervised round 36, prior to any GPU execution).** Operator ruling `lift-m1-035-m1-036-hold` (2026-12-23T16:55Z; Decision 0033 amendment PR #391) lifted the hold on `M1-036`. Limits and verdict rules below are locked and may not be loosened after seeing results.
 
 **Authorship & basis:** LLM-built (R26/A116), not expert-reviewed.
 **Reference dataset:** [validation/data/fzg_cpt/operating_points.csv](../../data/fzg_cpt/operating_points.csv) (Liu et al. 2018, CC BY 4.0; Fig. 7 pixel-digitised with `±0.5 W` reading uncertainty).
