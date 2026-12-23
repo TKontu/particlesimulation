@@ -813,19 +813,23 @@ def render_slices(out: pathlib.Path, result: dict[str, Any], png_path: pathlib.P
     else:
         ax.text(0.5, 0.5, "splash_4mm state absent", ha="center", va="center", transform=ax.transAxes)
 
-    # Panel 3: jet_032 2D x-y slice
+    # Panel 3: jet_032 2D x-y slice (from record_states/state_*.bin or frames/*.csv)
     ax = axes[0, 2]
-    jet_frames = sorted((out / f"stage2_{show_cand}/jet_032/frames").glob("frame_t*.csv"))
-    if jet_frames:
-        t_j, arr = judges.read_frame(jet_frames[-1])
-        sc = ax.scatter(arr[:, 0] * 1e3, arr[:, 1] * 1e3, c=arr[:, 2], s=2.5, cmap="turbo", vmin=0, vmax=6.0)
+    jet_cand = "C_025_M3" if (out / "stage2_C_025_M3/jet_032/record_states").is_dir() else show_cand
+    jet_states = sorted((out / f"stage2_{jet_cand}/jet_032/record_states").glob("state_*.bin"))
+    if jet_states:
+        t_j, arr = judges.m109().read_state(jet_states[-1])
+        spd = np.linalg.norm(arr[:, 3:6], axis=1)
+        z_mid = float(np.median(arr[:, 2]))
+        sel = np.abs(arr[:, 2] - z_mid) <= 0.005
+        sc = ax.scatter(arr[sel, 0] * 1e3, arr[sel, 1] * 1e3, c=spd[sel], s=2.2, cmap="turbo", vmin=0, vmax=6.0)
         plt.colorbar(sc, ax=ax, label="|u| [m/s]", fraction=0.046)
-        ax.set_title(f"jet_032 ({show_cand}, t={t_j:.3f}s) 2D slice")
+        ax.set_title(f"jet_032 ({jet_cand}, t={t_j:.3f}s) 2D slice")
         ax.set_xlabel("x [mm]")
         ax.set_ylabel("y [mm]")
         ax.set_aspect("equal", adjustable="box")
     else:
-        ax.text(0.5, 0.5, "jet_032 frame absent", ha="center", va="center", transform=ax.transAxes)
+        ax.text(0.5, 0.5, "jet_032 state absent", ha="center", va="center", transform=ax.transAxes)
 
     # Panel 4: rest_edges_4mm 2D x-y slice
     ax = axes[1, 0]
