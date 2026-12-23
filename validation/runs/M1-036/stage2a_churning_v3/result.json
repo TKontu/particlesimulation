@@ -1,0 +1,584 @@
+{
+  "authorship": "LLM-built (R26/A124), not expert-reviewed",
+  "item": "M1-036",
+  "stage": "stage2a_churning_v3",
+  "git_head": "9d959d116f442f9ac982c96fe2dfbcb6456b3ac8",
+  "raw_dir": "/work/particlesimulation-data/validation/runs/M1-036/stage2a_churning_v3",
+  "c0_mult": 2.5,
+  "verdict": {
+    "branch": "C",
+    "verdict": "fail_health",
+    "reason": "op11_15mm failed health gates (guard_impulse_ratio=0.1282374989448789, checks={'acceptance_pass': True, 'deep_inside_zero': True, 'finite': True, 'guard_healthy': False, 'housing_inside_zero': True, 'ledger_or_mass_ok': True, 'runaways_le_1pct': True, 'steady_samples_ge_10': True, 'vram_le_12gb': True})."
+  },
+  "reference_2mm_m1_121": {
+    "op10_2mm": {
+      "dp_mm": 2.0,
+      "c0_mult": 2.0,
+      "p1_w": 17.118323634911498,
+      "p2_w": 24.01354986518681,
+      "p_total_w": 41.13187350009831,
+      "f1": 0.41618147140490896,
+      "z_score": 1.2308481071498794,
+      "band_status": "within_2sd",
+      "ever_put_back": 4947,
+      "ever_put_back_share": 0.054101049868766404,
+      "guard_impulse_ratio": 0.14250023172033552,
+      "health_pass": false,
+      "gpu_h_per_sim_s": 0.189635,
+      "guard_forensics": {
+        "total_uses": 4207306,
+        "uses_per_step": 39.832482840236686,
+        "liquid_particles_ever_put_back": 4947,
+        "ever_put_back_share": 0.054101,
+        "most_uses_of_one_particle": 27952,
+        "sum_impulse_mag_n_s": 0.22338152,
+        "sum_abs_torque_about_axis_nm_s": 0.00731142,
+        "torque_impulse_ref_nm_s": 0.09280115,
+        "conservative_upper_bound_ratio": 0.1425,
+        "actual_axis_torque_ratio": 0.078786,
+        "per_body": {
+          "housing": {
+            "uses": 247195,
+            "impulse_n_s": [
+              0.0006787947266460672,
+              -0.0017230430688857732,
+              4.904257497006633e-05
+            ],
+            "impulse_mag_n_s": 0.00185258,
+            "moment_origin_nm_s": [
+              3.9199371955876156e-05,
+              8.597808601910124e-06,
+              -0.00044307524274266226
+            ],
+            "energy_j": -4.6788147788744784e-05,
+            "moved_m": 0.008058359796052843,
+            "conservative_upper_bound_nm_s": 0.00010967
+          },
+          "pinion": {
+            "uses": 1164622,
+            "impulse_n_s": [
+              -0.034594017222935196,
+              -0.036970476757419865,
+              -0.0053369107825459
+            ],
+            "impulse_mag_n_s": 0.05091213,
+            "moment_origin_nm_s": [
+              0.0004622955902765198,
+              -0.000556000237598574,
+              0.0001793297068426006
+            ],
+            "energy_j": -0.1524598621324489,
+            "moved_m": 0.3400280546422665,
+            "conservative_upper_bound_nm_s": 0.003014,
+            "centre_m": [
+              0.08425,
+              0.0855,
+              0.028
+            ],
+            "omega_rad_s": 286.3038104971498,
+            "torque_about_axis_impulse_nm_s": 0.0003363,
+            "guard_mean_torque_nm": 0.00067261,
+            "guard_signed_power_w": 0.19257,
+            "guard_abs_power_w": 0.19257
+          },
+          "wheel": {
+            "uses": 2795489,
+            "impulse_n_s": [
+              0.16951183883906001,
+              -0.018059012261743817,
+              0.0070502592039556194
+            ],
+            "impulse_mag_n_s": 0.17061682,
+            "moment_origin_nm_s": [
+              0.0013129441808457185,
+              0.003712185781354902,
+              -0.02464225417890423
+            ],
+            "energy_j": -1.4137072314969756,
+            "moved_m": 0.4581377584677195,
+            "conservative_upper_bound_nm_s": 0.01010052,
+            "centre_m": [
+              0.17575000000000002,
+              0.0855,
+              0.028
+            ],
+            "omega_rad_s": -190.86920699809983,
+            "torque_about_axis_impulse_nm_s": -0.00697512,
+            "guard_mean_torque_nm": -0.01395024,
+            "guard_signed_power_w": 2.662671,
+            "guard_abs_power_w": 2.662671
+          }
+        },
+        "f1_decomposition": {
+          "note": "wall_map_guard totals span [0, T_sim] while steady body_loads span [0.20, 0.50] s; SPH residual = steady total minus full-run mean guard torque.",
+          "t1_total_steady_nm": -0.059791,
+          "t1_guard_full_mean_nm": 0.000673,
+          "t1_sph_est_nm": -0.060463,
+          "t2_total_steady_nm": 0.125812,
+          "t2_guard_full_mean_nm": -0.01395,
+          "t2_sph_est_nm": 0.139762,
+          "p1_total_w": 17.1183,
+          "p2_total_w": 24.0135,
+          "p1_sph_est_w": 17.3109,
+          "p2_sph_est_w": 26.6762,
+          "p_total_w": 41.1319,
+          "p_sph_est_w": 43.9871,
+          "f1_total": 0.416181,
+          "f1_sph_est": 0.393545
+        }
+      }
+    },
+    "op11_2mm": {
+      "dp_mm": 2.0,
+      "c0_mult": 2.0,
+      "p1_w": 28.4555305845037,
+      "p2_w": 31.677505044538357,
+      "p_total_w": 60.133035629042055,
+      "f1": 0.47320961409705914,
+      "z_score": -1.803114621905021,
+      "band_status": "within_2sd",
+      "ever_put_back": 3624,
+      "ever_put_back_share": 0.03963254593175853,
+      "guard_impulse_ratio": 0.17322790828749837,
+      "health_pass": false,
+      "gpu_h_per_sim_s": 0.283299,
+      "guard_forensics": {
+        "total_uses": 4261553,
+        "uses_per_step": 26.89780035976899,
+        "liquid_particles_ever_put_back": 3624,
+        "ever_put_back_share": 0.039633,
+        "most_uses_of_one_particle": 67029,
+        "sum_impulse_mag_n_s": 0.25882136,
+        "sum_abs_torque_about_axis_nm_s": 0.01353575,
+        "torque_impulse_ref_nm_s": 0.08845125,
+        "conservative_upper_bound_ratio": 0.173228,
+        "actual_axis_torque_ratio": 0.153031,
+        "per_body": {
+          "housing": {
+            "uses": 234324,
+            "impulse_n_s": [
+              0.00032035888687238616,
+              -0.0009248968314223032,
+              0.0003298074996482479
+            ],
+            "impulse_mag_n_s": 0.00103288,
+            "moment_origin_nm_s": [
+              5.919599063740939e-05,
+              -3.005468966221037e-05,
+              -0.00024512807114366236
+            ],
+            "energy_j": -4.153624922889192e-05,
+            "moved_m": 0.0064569676074888605,
+            "conservative_upper_bound_nm_s": 6.115e-05
+          },
+          "pinion": {
+            "uses": 946362,
+            "impulse_n_s": [
+              -0.035545363731113284,
+              -0.026896474028926587,
+              -0.002105254146758747
+            ],
+            "impulse_mag_n_s": 0.04462427,
+            "moment_origin_nm_s": [
+              0.0005075963782590584,
+              -0.0008227925828658248,
+              0.0012712561341195008
+            ],
+            "energy_j": -0.332922936282189,
+            "moved_m": 0.1973162682679834,
+            "conservative_upper_bound_nm_s": 0.00264176,
+            "centre_m": [
+              0.08425,
+              0.0855,
+              0.028
+            ],
+            "omega_rad_s": 429.4557157457247,
+            "torque_about_axis_impulse_nm_s": 0.00049816,
+            "guard_mean_torque_nm": 0.00099631,
+            "guard_signed_power_w": 0.427871,
+            "guard_abs_power_w": 0.427871
+          },
+          "wheel": {
+            "uses": 3080867,
+            "impulse_n_s": [
+              0.21264253414574816,
+              -0.014573579976195973,
+              -0.003122007234458548
+            ],
+            "impulse_mag_n_s": 0.21316422,
+            "moment_origin_nm_s": [
+              7.008971111091452e-05,
+              0.006406069550530629,
+              -0.03377983851696603
+            ],
+            "energy_j": -3.8979953564732166,
+            "moved_m": 0.3563190895939903,
+            "conservative_upper_bound_nm_s": 0.01261932,
+            "centre_m": [
+              0.17575000000000002,
+              0.0855,
+              0.028
+            ],
+            "omega_rad_s": -286.3038104971498,
+            "torque_about_axis_impulse_nm_s": -0.0130376,
+            "guard_mean_torque_nm": -0.02607519,
+            "guard_signed_power_w": 7.465426,
+            "guard_abs_power_w": 7.465426
+          }
+        },
+        "f1_decomposition": {
+          "note": "wall_map_guard totals span [0, T_sim] while steady body_loads span [0.20, 0.50] s; SPH residual = steady total minus full-run mean guard torque.",
+          "t1_total_steady_nm": -0.06626,
+          "t1_guard_full_mean_nm": 0.000996,
+          "t1_sph_est_nm": -0.067256,
+          "t2_total_steady_nm": 0.110643,
+          "t2_guard_full_mean_nm": -0.026075,
+          "t2_sph_est_nm": 0.136718,
+          "p1_total_w": 28.4555,
+          "p2_total_w": 31.6775,
+          "p1_sph_est_w": 28.8834,
+          "p2_sph_est_w": 39.1429,
+          "p_total_w": 60.133,
+          "p_sph_est_w": 68.0263,
+          "f1_total": 0.47321,
+          "f1_sph_est": 0.424591
+        }
+      }
+    }
+  },
+  "cases": {
+    "op11_15mm": {
+      "name": "op11_15mm",
+      "op": "OP-11",
+      "dp_mm": 1.5,
+      "end_time_s": 0.5,
+      "ramp_s": 0.05,
+      "c0_mult": 2.5,
+      "extra_build_args": [],
+      "c0_m_s": 442.88,
+      "v_tip1_m_s": 17.715048,
+      "aborted": false,
+      "aborted_error": null,
+      "total_wall_s": 1907.451,
+      "gpu_h_per_sim_s": 1.059695,
+      "peak_speed_m_s": 35.39434,
+      "peak_speed_over_v_tip1": 1.997982,
+      "peak_mach": 0.079919,
+      "peak_vram_mib": 356.0,
+      "gpu_before": {
+        "timestamp_utc": "2026-12-23T23:04:12.644528+00:00",
+        "cuda_visible_devices": "4",
+        "csv_rows": [
+          "4, NVIDIA RTX A2000 12GB, 00000000:09:0D.0, 210 MHz, 71"
+        ]
+      },
+      "gpu_after": {
+        "timestamp_utc": "2026-12-23T23:36:01.519181+00:00",
+        "cuda_visible_devices": "4",
+        "csv_rows": [
+          "4, NVIDIA RTX A2000 12GB, 00000000:09:0D.0, 1807 MHz, 76"
+        ]
+      },
+      "legs": [
+        {
+          "stem": "leg1",
+          "end_t": 0.1,
+          "wall_s": 352.536,
+          "returncode": 0,
+          "steps_done": 52810,
+          "max_speed_m_s": 33.07609354894383,
+          "peak_vram_mib": 356.0,
+          "state_file": "leg1.state_0000052809.bin",
+          "watch_file": "state_000.bin"
+        },
+        {
+          "stem": "leg2",
+          "end_t": 0.3,
+          "wall_s": 754.658,
+          "returncode": 0,
+          "steps_done": 158430,
+          "max_speed_m_s": 33.537687428765516,
+          "peak_vram_mib": 356.0,
+          "state_file": "leg2.state_0000158429.bin",
+          "watch_file": "state_001.bin"
+        },
+        {
+          "stem": "record",
+          "end_t": 0.5,
+          "wall_s": 800.258,
+          "returncode": 0,
+          "steps_done": 264050,
+          "max_speed_m_s": 35.39433998526792,
+          "peak_vram_mib": 356.0,
+          "state_file": "record.state_0000264049.bin",
+          "watch_file": "state_002.bin"
+        }
+      ],
+      "analysis": {
+        "authorship": "LLM-built (R26/A116), not expert-reviewed",
+        "fig7": {
+          "band_status": "within_2sd",
+          "cfd_pinion_share": 0.13307240704500978,
+          "cfd_total_w": 102.2,
+          "measured_sd_w": 21.5,
+          "measured_w": 98.9,
+          "quantity": "churning_power_loss",
+          "z_score": -1.3691353188249045
+        },
+        "health": {
+          "checks": {
+            "acceptance_pass": true,
+            "deep_inside_zero": true,
+            "finite": true,
+            "guard_healthy": false,
+            "housing_inside_zero": true,
+            "ledger_or_mass_ok": true,
+            "runaways_le_1pct": true,
+            "steady_samples_ge_10": true,
+            "vram_le_12gb": true
+          },
+          "fluid_particles": 216300,
+          "guard": {
+            "ever_put_back": 8229,
+            "ever_put_back_share": 0.038044382801664355,
+            "impulse_ratio_upper": 0.1282374989448789,
+            "total_impulse_ns": 0.23057186876080324,
+            "total_uses": 7872049
+          },
+          "health_pass": false,
+          "housing_inside_end": 0,
+          "p_total_w": 69.46359064526456,
+          "peak_vram_mib": 356.0,
+          "runaway_count": 0,
+          "runaway_share": 0.0
+        },
+        "omega_rad_s": {
+          "pinion": 429.4557157457247,
+          "wheel": -286.3038104971498
+        },
+        "op_id": "OP-11",
+        "performance": {
+          "elapsed_s": 1859.3032237359998,
+          "end_time_s": 0.5,
+          "gpu_h_per_s": 1.0329462354088887,
+          "peak_vram_mib": 356.0
+        },
+        "power_w": {
+          "pinion": 25.54228725827806,
+          "pinion_share": 0.3677075575997354,
+          "pinion_share_ok": false,
+          "total": 69.46359064526456,
+          "wheel": 43.9213033869865
+        },
+        "slices_png": "slices.png",
+        "steady_window_s": [
+          0.2,
+          0.5
+        ],
+        "torque_nm": {
+          "pinion": {
+            "max": 0.05396393450272863,
+            "mean": -0.0594759513537394,
+            "min": -0.20297864987991018,
+            "samples": 793,
+            "sd": 0.03121238054674713
+          },
+          "wheel": {
+            "max": 0.3620237847925678,
+            "mean": 0.1534080294311128,
+            "min": -0.000698101570098475,
+            "samples": 793,
+            "sd": 0.05069449594037407
+          }
+        },
+        "verdict": "fail_health"
+      },
+      "guard_forensics": {
+        "total_uses": 7872049,
+        "uses_per_step": 29.812721075553874,
+        "liquid_particles_ever_put_back": 8229,
+        "ever_put_back_share": 0.038044,
+        "most_uses_of_one_particle": 95819,
+        "sum_impulse_mag_n_s": 0.23057187,
+        "sum_abs_torque_about_axis_nm_s": 0.01379288,
+        "torque_impulse_ref_nm_s": 0.10644199,
+        "conservative_upper_bound_ratio": 0.128237,
+        "actual_axis_torque_ratio": 0.129581,
+        "per_body": {
+          "housing": {
+            "uses": 635407,
+            "impulse_n_s": [
+              0.0008002355190986815,
+              -0.00395457917180569,
+              -0.00010881714747964763
+            ],
+            "impulse_mag_n_s": 0.0040362,
+            "moment_origin_nm_s": [
+              0.00010119459468105288,
+              3.462354349074473e-05,
+              -0.0008988180135697908
+            ],
+            "energy_j": -7.62098410914836e-05,
+            "moved_m": 0.013159669634941713,
+            "conservative_upper_bound_nm_s": 0.00023894
+          },
+          "pinion": {
+            "uses": 1367469,
+            "impulse_n_s": [
+              -0.032157581119618764,
+              0.0014854664781044928,
+              0.0001829638433848891
+            ],
+            "impulse_mag_n_s": 0.03219239,
+            "moment_origin_nm_s": [
+              -3.9823831625908425e-05,
+              -0.0008795928735220725,
+              0.004004020472058305
+            ],
+            "energy_j": -0.5253148317144629,
+            "moved_m": 0.17932970213954053,
+            "conservative_upper_bound_nm_s": 0.00190579,
+            "centre_m": [
+              0.08425,
+              0.0855,
+              0.028
+            ],
+            "omega_rad_s": 429.4557157457247,
+            "torque_about_axis_impulse_nm_s": 0.0011294,
+            "guard_mean_torque_nm": 0.00225879,
+            "guard_signed_power_w": 0.970052,
+            "guard_abs_power_w": 0.970052
+          },
+          "wheel": {
+            "uses": 5869173,
+            "impulse_n_s": [
+              0.18451872873921898,
+              0.060942925539616964,
+              0.002847376869788502
+            ],
+            "impulse_mag_n_s": 0.19434328,
+            "moment_origin_nm_s": [
+              -0.0014458104165247308,
+              0.0046030406994816125,
+              -0.017729111410071465
+            ],
+            "energy_j": -3.7015175011592727,
+            "moved_m": 0.4417886859553467,
+            "conservative_upper_bound_nm_s": 0.01150512,
+            "centre_m": [
+              0.17575000000000002,
+              0.0855,
+              0.028
+            ],
+            "omega_rad_s": -286.3038104971498,
+            "torque_about_axis_impulse_nm_s": -0.01266348,
+            "guard_mean_torque_nm": -0.02532696,
+            "guard_signed_power_w": 7.251205,
+            "guard_abs_power_w": 7.251205
+          }
+        },
+        "f1_decomposition": {
+          "note": "wall_map_guard totals span [0, T_sim] while steady body_loads span [0.20, 0.50] s; SPH residual = steady total minus full-run mean guard torque.",
+          "t1_total_steady_nm": -0.059476,
+          "t1_guard_full_mean_nm": 0.002259,
+          "t1_sph_est_nm": -0.061735,
+          "t2_total_steady_nm": 0.153408,
+          "t2_guard_full_mean_nm": -0.025327,
+          "t2_sph_est_nm": 0.178735,
+          "p1_total_w": 25.5423,
+          "p2_total_w": 43.9213,
+          "p1_sph_est_w": 26.5123,
+          "p2_sph_est_w": 51.1725,
+          "p_total_w": 69.4636,
+          "p_sph_est_w": 77.6848,
+          "f1_total": 0.367708,
+          "f1_sph_est": 0.341281
+        }
+      },
+      "slices_repo": "validation/runs/M1-036/stage2a_churning_v3/op11_15mm_slices.png"
+    }
+  },
+  "sensitivities": {},
+  "raw_manifest": [
+    {
+      "rel_path": "cases/op11_15mm.json",
+      "bytes": 3166,
+      "sha256": "3a5b67a70d4a19208475248af80fefce43e2bf742105d318479fd7e083d8dfa6"
+    },
+    {
+      "rel_path": "op11_15mm/analysis.json",
+      "bytes": 1983,
+      "sha256": "6832f1f770c77bd59f9a2612550e9b454408b4908ca89b40f80297e2b25dca4d"
+    },
+    {
+      "rel_path": "op11_15mm/case_summary.json",
+      "bytes": 7182,
+      "sha256": "4a3b61dc826b4d300890243a7beec1d9263308f801d6afc327b1da6a3b163375"
+    },
+    {
+      "rel_path": "op11_15mm/leg1.json",
+      "bytes": 370239,
+      "sha256": "1ff548c57265891a9f1a322e683f88386391f91ffda26b02aba770697b277452"
+    },
+    {
+      "rel_path": "op11_15mm/leg1.state_0000026405.bin",
+      "bytes": 14744474,
+      "sha256": "715369abbfda28743038c63fdfc20f7cd81ca1c588a7877ae73a47e8ba0e102e"
+    },
+    {
+      "rel_path": "op11_15mm/leg1.state_0000052809.bin",
+      "bytes": 14777225,
+      "sha256": "518ae83794b7a102f9a7077acf1498619b4a4f5446fb2d12bedc5dd1cbaa31d1"
+    },
+    {
+      "rel_path": "op11_15mm/leg2.json",
+      "bytes": 1069653,
+      "sha256": "d114e17c7e813b196dd042b92d74d3faf2fd4a97586ae84dcd7bc81893ba39b5"
+    },
+    {
+      "rel_path": "op11_15mm/leg2.state_0000132025.bin",
+      "bytes": 14875861,
+      "sha256": "4bfcac31593fc9e10e35f83e1c259802d0a830bbddd52b0bfa73f678fe4729cb"
+    },
+    {
+      "rel_path": "op11_15mm/leg2.state_0000158429.bin",
+      "bytes": 14908611,
+      "sha256": "d662f5797615cf95ec3d4388f4a0bb072624c71234699f6ab436e202f6afe52c"
+    },
+    {
+      "rel_path": "op11_15mm/record.json",
+      "bytes": 1769503,
+      "sha256": "f48e4878695141070e1c20045ab7902a9030d7f1631a585979e3af6f72a1df60"
+    },
+    {
+      "rel_path": "op11_15mm/record.state_0000237645.bin",
+      "bytes": 15007263,
+      "sha256": "157822451edb88a0fc9ca281852156f024d7dd2c339317bd9c7e9edeac915a9c"
+    },
+    {
+      "rel_path": "op11_15mm/record.state_0000264049.bin",
+      "bytes": 15039998,
+      "sha256": "e8e22ce443f71871ab2879b783abc559802fa96f87f025ce1d6d910a76916a65"
+    },
+    {
+      "rel_path": "op11_15mm/slices.png",
+      "bytes": 793396,
+      "sha256": "bb88c492e198074329a9869ee5dfee0641f8d52e1604e474739c1ccd077d35d7"
+    },
+    {
+      "rel_path": "op11_15mm/state_000.bin",
+      "bytes": 6056416,
+      "sha256": "b2b47f512dd51f566860e0df08ccf196d66890c9663809739971b567fee90eb9"
+    },
+    {
+      "rel_path": "op11_15mm/state_001.bin",
+      "bytes": 6056416,
+      "sha256": "69097fbd82575cb41341f6a59857c77c4398cf23e3e3c2dfdab7e7b6d782bde6"
+    },
+    {
+      "rel_path": "op11_15mm/state_002.bin",
+      "bytes": 6056416,
+      "sha256": "e6348e6eb2982a41c255484845ec9301ae238b005b66c887e591850fde9aedaa"
+    }
+  ]
+}
