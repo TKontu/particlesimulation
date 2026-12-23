@@ -674,4 +674,124 @@ mod gpu {
 
         let _ = std::fs::remove_dir_all(&tmp);
     }
+
+    /// M1-115 A112: Exact periodic-z support for `listless_float4` on thin film-ratio domains
+    /// (`period_z = 10 * dp = 3.333 * 2h`, `speed_guard_fraction = 0.3`, `cfl = 0.41`,
+    /// `shift_interval_steps = 3`): must not fail with `InvalidDomain` when widened dyadic
+    /// `cell > period_z / 3`, must still reject `period_z < 3 * support_m`, and must match
+    /// non-listless baseline closely.
+    #[test]
+    fn gpu_listless_thin_periodic_z_high_cfl_film_ratio() {
+        let gpu = Gpu::new(0).unwrap();
+        let dp = 0.0005_f64;
+        let h = 1.5 * dp;
+        let support = 2.0 * h; // 0.0015 m
+        let period_z = 10.0 * dp; // 0.005 m = 3.333 * 2h (film_roll / film_thin ratio)
+        let cfl = 0.41_f64;
+        let speed_guard_fraction = 0.3_f64;
+        let rho0 = 864.0_f64;
+        let c0 = 20.0_f64;
+        let dt = cfl * h / (1.1 * c0);
+
+        // Verify widened dyadic cell genuinely exceeds period_z / 3 (the exact bug trigger)
+        let cell_threshold = support + 2.0 * speed_guard_fraction * c0 * dt;
+        let cell_edge = dyadic_cell_f32(cell_threshold).unwrap();
+        assert!(
+            cell_edge > period_z / 3.0,
+            "test setup must trigger cell_edge ({cell_edge}) > period_z / 3 ({})",
+            period_z / 3.0
+        );
+
+        // Verify NeighbourSearch::set_periodic_z still refuses period < 3 * support
+        let dom_check = Domain { min: [-0.005, -0.005, 0.0], max: [0.005, 0.005, period_z] };
+        let mut s_bad = NeighbourSearch::new_listless(&gpu, dom_check, support, cell_edge, 256, 1024).unwrap();
+        assert!(s_bad.set_periodic_z(2.9 * support).is_err(), "period < 3 * support must still be rejected");
+        assert!(s_bad.set_periodic_z(f64::NAN).is_err(), "non-finite period must still be rejected");
+
+        // Build a periodic-z slab of fluid inside an x-y box (z periodic over [0, period_z))
+        let (nx, ny, nz) = (8usize, 8usize, 10usize);
+        let mut fluid = Vec::with_capacity(nx * ny * nz);
+        let mut vel = Vec::with_capacity(nx * ny * nz);
+        let mut rho_init = Vec::with_capacity(nx * ny * nz);
+        for k in 0..nz {
+            for j in 0..ny {
+                for i in 0..nx {
+                    let idx = (k * ny + j) * nx + i;
+                    let jx = 0.08 * dp * (((idx * 7919) % 201) as f64 / 100.0 - 1.0);
+                    let jy = 0.08 * dp * (((idx * 104729) % 201) as f64 / 100.0 - 1.0);
+                    let x = (i as f64 + 0.5) * dp + jx;
+                    let y = (j as f64 + 0.5) * dp + jy;
+                    let z = (k as f64 + 0.5) * dp;
+                    fluid.push([x, y, z]);
+                    // Non-zero z-velocity across the periodic wrap boundary
+                    vel.push([0.4 * ((j as f64) / (ny as f64) - 0.5), -0.3 * ((i as f64) / (nx as f64) - 0.5), 1.5]);
+                    rho_init.push(rho0 + 0.2 * ((idx % 5) as f64 - 2.0));
+                }
+            }
+        }
+        let d = Derived {
+            h_m: h,
+            support_m: support,
+            c0_m_s: c0,
+            particle_mass_kg: rho0 * dp.powi(3),
+            wall_volume_m3: dp.powi(3),
+            dt_s: dt,
+            dt_acoustic_s: dt,
+            dt_viscous_s: f64::INFINITY,
+            dt_body_force_s: 0.25 * (h / 9.81).sqrt(),
+            steps: 18,
+            depth_m: ny as f64 * dp,
+            pressure_scale_pa: 1000.0,
+            residual_velocity_threshold_m_s: 0.01,
+        };
+        let pad = 2.0 * support;
+        let dom = Domain {
+            min: [-pad, -pad, 0.0],
+            max: [nx as f64 * dp + pad, ny as f64 * dp + pad, period_z],
+        };
+        let wall_shapes = vec![(
+            0u32,
+            WallShape::Outside {
+                lo: [0.0, 0.0, f64::NEG_INFINITY],
+                hi: [nx as f64 * dp, ny as f64 * dp, f64::INFINITY],
+            },
+        )];
+        let maps = build_maps_for(&wall_shapes, dp, h, ViscosityForm::Morris).unwrap();
+
+        let run_slab = |listless: bool| -> particlesimulation::wcsph::Snapshot {
+            let mut prm: WcsphParams = serde_json::from_value(locked_wcsph(json!({
+                "gravity_m_s2": 9.81,
+                "hydrostatic_init": false,
+                "damping_time_s": 0.0,
+                "viscosity_pa_s": 0.01,
+                "cfl": cfl,
+                "speed_guard_fraction": speed_guard_fraction,
+                "shift_interval_steps": 3,
+                "density_reset_interval_steps": 12,
+                OPTION: listless
+            }))).unwrap();
+            prm.max_neighbours = 256;
+            let mut solver = Solver::from_particles_with_maps(
+                &gpu, &fluid, &rho_init, &[], &WallGeometry::default(), dom, period_z, &[], rho0, d.clone(), prm, maps.clone()
+            ).unwrap();
+            solver.set_velocities(&gpu, &vel).unwrap();
+            for _ in 0..18 {
+                solver.step(&gpu).unwrap();
+            }
+            solver.snapshot(&gpu).unwrap()
+        };
+
+        let snap_off = run_slab(false);
+        let snap_on = run_slab(true);
+
+        let max_v = snap_off.vel.iter().map(|v| (v[0]*v[0] + v[1]*v[1] + v[2]*v[2]).sqrt()).fold(0.0_f64, f64::max);
+        let max_v_diff = snap_off.vel.iter().zip(&snap_on.vel)
+            .map(|(a, b)| ((a[0]-b[0]).powi(2) + (a[1]-b[1]).powi(2) + (a[2]-b[2]).powi(2)).sqrt())
+            .fold(0.0_f64, f64::max);
+        let max_rho_diff = snap_off.rho.iter().zip(&snap_on.rho)
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0_f64, f64::max);
+        assert!(max_v_diff < 5e-3 * max_v.max(1.0), "thin periodic-z listless vel diff too large: {max_v_diff:e} (max_v={max_v:e})");
+        assert!(max_rho_diff < 5e-2, "thin periodic-z listless rho diff too large: {max_rho_diff:e}");
+    }
 }
