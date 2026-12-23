@@ -4,9 +4,13 @@
 Reads `rig.csv` and `operating_points.csv` (stdlib only) and emits a `SceneCase` JSON with exact
 DIN 3960 / ISO 21771 `involute_gear` geometry and meshing `start_angle_rad` alignment.
 
+Profiles:
+  legacy          Dec-16 wall-particle scheme (default, backwards-compatible).
+  cuda-floor-030  A115-validated 0.226 GPU-h/s exact-wall-map + listless_float4 + M1-118 cures stack.
+
 Examples:
   python3 -I validation/data/fzg_cpt/build_case.py --op OP-03 --dp-mm 2.0 --out /tmp/fzg_op03_2mm.json
-  python3 -I validation/data/fzg_cpt/build_case.py --op OP-11 --dp-mm 1.5 --out /tmp/fzg_op11_15mm.json
+  python3 -I validation/data/fzg_cpt/build_case.py --op OP-11 --dp-mm 1.5 --profile cuda-floor-030 --out /tmp/fzg_op11_15mm.json
 """
 from __future__ import annotations
 
@@ -15,10 +19,59 @@ import csv
 import json
 import math
 import pathlib
+import sys
 from typing import Any
 
 DIR = pathlib.Path(__file__).resolve().parent
 GRAVITY_M_S2 = 9.81
+PROFILES = ("legacy", "cuda-floor-030")
+
+# A115-validated cuda-floor-030 opt-in stack (validation/runs/M1-115/cuda_floor_closeout/result.json
+# stage2a_full_set.options_asked + locked M1-035/SCHEME.json exact-wall-map core).
+# Note: `reorder_every` is intentionally omitted (0) on closed-housing FZG C-PT because
+# `cell_order::check` refuses `reorder_every > 0` without a `circulation` particle pool.
+# `wall_layers` remains 3 because `SceneCase::validate` checks `wall_layers * dp >= 2h`;
+# `exact_wall_map = true` clears all wall particles to 0 in `SceneCase::initial_state`.
+CUDA_FLOOR_030_WCSPH: dict[str, Any] = {
+    "wall_layers": 3,
+    "cfl": 0.41,
+    "viscous_cfl": 0.125,
+    "guard_interval_steps": 50,
+    "hydrostatic_init": True,
+    "riemann_dissipation_limiter": True,
+    "riemann_dissipation_min_beta": 0.5,
+    "riemann_dissipation_gravity_cut": 0.018,
+    "riemann_dissipation_froude_scale": 40.0,
+    "wall_acceleration_pressure": True,
+    "precision": "f32",
+    "density_diffusion_delta": 0.1,
+    "density_follows_shift": "none",
+    "density_rate_from_new_velocity": True,
+    "density_reset_interval_steps": 100,
+    "density_reset_two_sided": True,
+    "density_reset_relaxation": 0.02,
+    "particle_shifting": 2.0,
+    "shift_interval_steps": 3,
+    "shift_single_precision": True,
+    "no_shift_at_walls": False,
+    "shift_tangent_at_walls": False,
+    "shift_wall_tangent_exact_normal": True,
+    "shift_wall_tangent_symmetric": False,
+    "tensile_pressure_floor_pa": -100000.0,
+    "wall_pressure": "pair",
+    "wall_dissipation_normal_only": True,
+    "exact_wall_map": True,
+    "wall_map_guard": True,
+    "wall_map_inward_damping": False,
+    "wall_map_ksum_lattice": True,
+    "wall_map_corner_exact_normal": True,
+    "wall_map_corner_convex_only": True,
+    "wall_map_reach_test": True,
+    "wall_map_half": True,
+    "listless_float4": True,
+    "wall_map_fast_f32": True,
+    "listless_slim_f32": True,
+}
 
 
 def load_rig() -> dict[str, dict[str, str]]:
@@ -45,6 +98,11 @@ def build_case(
     dp_mm: float = 2.0,
     end_time_s: float = 1.0,
     ramp_s: float = 0.05,
+    profile: str = "legacy",
+    no_wall_suction: bool = False,
+    monaghan_central: bool = False,
+    save_every_s: float | None = None,
+    sample_every_steps: int = 200,
 ) -> dict[str, Any]:
     if not (dp_mm > 0.0 and math.isfinite(dp_mm)):
         raise ValueError(f"dp_mm must be finite and > 0 (got {dp_mm})")
@@ -52,6 +110,12 @@ def build_case(
         raise ValueError(f"end_time_s must be finite and > 0 (got {end_time_s})")
     if not (ramp_s >= 0.0 and math.isfinite(ramp_s)):
         raise ValueError(f"ramp_s must be finite and >= 0 (got {ramp_s})")
+    if profile not in PROFILES:
+        raise ValueError(f"Unknown profile {profile!r}; expected one of {PROFILES}")
+    if save_every_s is not None and not (save_every_s > 0.0 and math.isfinite(save_every_s)):
+        raise ValueError(f"save_every_s must be finite and > 0 when set (got {save_every_s})")
+    if not (isinstance(sample_every_steps, int) and sample_every_steps >= 1):
+        raise ValueError(f"sample_every_steps must be an int >= 1 (got {sample_every_steps!r})")
 
     rig = load_rig()
     ops = load_operating_points()
@@ -105,6 +169,29 @@ def build_case(
     est_cells = int(math.ceil(2.5 * (lx * ly * lz) / (dp_m ** 3)))
     max_particles = max(1_000_000, est_cells)
 
+    wcsph: dict[str, Any] = {
+        "h_ratio": 1.5,
+        "viscosity_pa_s": viscosity_pa_s,
+        "gravity_m_s2": GRAVITY_M_S2,
+        "wall_layers": 3,
+        "cfl": 0.25,
+        "viscous_cfl": 0.125,
+        "damping_time_s": 0.0,
+        "end_time_s": end_time_s,
+        "max_neighbours": 256,
+        "hydrostatic_init": True,
+        "riemann_dissipation_limiter": True,
+        "wall_acceleration_pressure": True,
+        "precision": "f32",
+    }
+    if profile == "cuda-floor-030":
+        wcsph.update(CUDA_FLOOR_030_WCSPH)
+    if no_wall_suction:
+        wcsph["wall_pressure_non_negative"] = True
+    if monaghan_central:
+        wcsph["viscosity_form"] = "monaghan_central"
+        wcsph["viscous_cfl"] = 0.05
+
     return {
         "scene": {
             "housing": {"size_m": [lx, ly, lz]},
@@ -152,22 +239,8 @@ def build_case(
             "sound_speed_m_s": sound_speed_m_s,
             "clearance_spacings": 0.5,
             "max_particles": max_particles,
-            "sample_every_steps": 200,
-            "wcsph": {
-                "h_ratio": 1.5,
-                "viscosity_pa_s": viscosity_pa_s,
-                "gravity_m_s2": GRAVITY_M_S2,
-                "wall_layers": 3,
-                "cfl": 0.25,
-                "viscous_cfl": 0.125,
-                "damping_time_s": 0.0,
-                "end_time_s": end_time_s,
-                "max_neighbours": 256,
-                "hydrostatic_init": True,
-                "riemann_dissipation_limiter": True,
-                "wall_acceleration_pressure": True,
-                "precision": "f32",
-            },
+            "sample_every_steps": sample_every_steps,
+            "wcsph": wcsph,
         }
     }
 
@@ -178,10 +251,48 @@ def main() -> None:
     p.add_argument("--dp-mm", type=float, default=2.0, help="Particle spacing in mm (default: 2.0)")
     p.add_argument("--end-time-s", type=float, default=1.0, help="Simulation end time in s (default: 1.0)")
     p.add_argument("--ramp-s", type=float, default=0.05, help="Spin-up ramp duration in s (default: 0.05)")
+    p.add_argument(
+        "--profile",
+        choices=PROFILES,
+        default="legacy",
+        help="Solver profile: 'legacy' (default) or 'cuda-floor-030' (A115 0.226 GPU-h/s opt-in stack)",
+    )
+    p.add_argument(
+        "--no-wall-suction",
+        action="store_true",
+        help="Enable wall_pressure_non_negative: true (M1-118 wall-suction sensitivity)",
+    )
+    p.add_argument(
+        "--monaghan-central",
+        action="store_true",
+        help="Set viscosity_form: monaghan_central and viscous_cfl: 0.05 (M1-118 central viscosity sensitivity)",
+    )
+    p.add_argument(
+        "--save-every-s",
+        type=float,
+        default=None,
+        help="Validated checkpoint interval [s] for particlesimulation --save-every (CLI flag, not emitted into SceneCase JSON)",
+    )
+    p.add_argument(
+        "--sample-every-steps",
+        type=int,
+        default=200,
+        help="History/body_loads sampling interval in steps (default: 200)",
+    )
     p.add_argument("--out", type=pathlib.Path, default=None, help="Output JSON path (stdout if omitted)")
     args = p.parse_args()
 
-    case = build_case(args.op, dp_mm=args.dp_mm, end_time_s=args.end_time_s, ramp_s=args.ramp_s)
+    case = build_case(
+        args.op,
+        dp_mm=args.dp_mm,
+        end_time_s=args.end_time_s,
+        ramp_s=args.ramp_s,
+        profile=args.profile,
+        no_wall_suction=args.no_wall_suction,
+        monaghan_central=args.monaghan_central,
+        save_every_s=args.save_every_s,
+        sample_every_steps=args.sample_every_steps,
+    )
     text = json.dumps(case, indent=2) + "\n"
     if args.out is not None:
         args.out.parent.mkdir(parents=True, exist_ok=True)
@@ -189,6 +300,12 @@ def main() -> None:
         print(f"wrote {args.out}")
     else:
         print(text, end="")
+    if args.save_every_s is not None:
+        target = str(args.out) if args.out is not None else "<case.json>"
+        print(
+            f"note: pass `--save-every {args.save_every_s:g}` to `particlesimulation run {target}` (CLI-only flag)",
+            file=sys.stderr,
+        )
 
 
 if __name__ == "__main__":
