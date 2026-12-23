@@ -38,7 +38,10 @@ extern "C" __global__ void ps_listless_bounds_and_pack(
     unsigned int nx, unsigned int ny,
     double rho0, double mass,
     float4 * __restrict__ pos_drho_s,
-    float4 * __restrict__ vel_vol_s) {
+    float4 * __restrict__ vel_vol_s,
+    double * __restrict__ x0_out,
+    double * __restrict__ y0_out,
+    double * __restrict__ z0_out) {
     unsigned int s = blockIdx.x * blockDim.x + threadIdx.x;
     if (s >= n) return;
     unsigned int k = sorted_keys[s];
@@ -56,9 +59,17 @@ extern "C" __global__ void ps_listless_bounds_and_pack(
     unsigned int cy = rem / nx;
     unsigned int cx = rem - cy * nx;
     unsigned int i = sorted_vals[s];
-    double x_rel = x[i] - (ox + (double)cx * cell);
-    double y_rel = y[i] - (oy + (double)cy * cell);
-    double z_rel = z[i] - (oz + (double)cz * cell_z);
+    double xi = x[i];
+    double yi = y[i];
+    double zi = z[i];
+    if (x0_out != nullptr) {
+        x0_out[i] = xi;
+        y0_out[i] = yi;
+        z0_out[i] = zi;
+    }
+    double x_rel = xi - (ox + (double)cx * cell);
+    double y_rel = yi - (oy + (double)cy * cell);
+    double z_rel = zi - (oz + (double)cz * cell_z);
     if (period_z > 0.0) z_rel -= period_z * rint(z_rel / period_z);
     double r = rho[i];
     pos_drho_s[s] = make_float4((float)x_rel, (float)y_rel, (float)z_rel, (float)(r - rho0));
@@ -101,6 +112,33 @@ extern "C" __global__ void ps_listless_update_vel(
     if (w < 0.0f) return;
     unsigned int i = sorted_vals[s];
     vel_vol_s[s] = make_float4((float)vx[i], (float)vy[i], (float)vz[i], w);
+}
+
+// Fused velocity kick + vel_vol_s refresh in sorted order (M1-115 Priority #3, Fusion 3B).
+// Bit-identical to ps_wcsph_kick followed by ps_listless_update_vel.
+extern "C" __global__ void ps_listless_kick_and_update_vel(
+    const unsigned int * __restrict__ sorted_vals,
+    unsigned int n,
+    double * __restrict__ vx,
+    double * __restrict__ vy,
+    double * __restrict__ vz,
+    const double * __restrict__ ax,
+    const double * __restrict__ ay,
+    const double * __restrict__ az,
+    double dt, double damp,
+    float4 * __restrict__ vel_vol_s) {
+    unsigned int s = blockIdx.x * blockDim.x + threadIdx.x;
+    if (s >= n) return;
+    float w_vol = vel_vol_s[s].w;
+    if (w_vol < 0.0f) return;
+    unsigned int i = sorted_vals[s];
+    double u = (vx[i] + dt * ax[i]) * damp;
+    double v = (vy[i] + dt * ay[i]) * damp;
+    double w = (vz[i] + dt * az[i]) * damp;
+    vx[i] = u;
+    vy[i] = v;
+    vz[i] = w;
+    vel_vol_s[s] = make_float4((float)u, (float)v, (float)w, w_vol);
 }
 
 // Re-pack post-drift positions and rho/removed relative to step-start cell origins without re-sorting.

@@ -1503,6 +1503,10 @@ pub struct Solver {
     wz0: CudaSlice<f64>,
     /// 12 * n_fluid per-fluid wall loads (written only when `record_loads`).
     wall_load: CudaSlice<f64>,
+    /// Bounded O(blocks) GPU reduction scratch for `wall_loads` / `wall_loads_by_body` (M1-115 Priority #3, Opt 3E).
+    wall_load_reduce: std::cell::RefCell<WallLoadReduceScratch>,
+    /// Contiguous 24-word (192 B) packed guard/pool status buffer (M1-115 Priority #3, Opt 3E).
+    guard_status: CudaSlice<u64>,
     /// Sums of the no-penetration correction, 8 per wall group (M1-069); present with the option.
     no_pen: Option<CudaSlice<f64>>,
     /// Walls without wall particles (M1-080).
@@ -1549,6 +1553,10 @@ pub struct Solver {
     f_surface_map: CudaFunction,
     f_switch: CudaFunction,
     f_int: CudaFunction,
+    f_int_exclude: CudaFunction,
+    f_reduce_loads_s1: CudaFunction,
+    f_reduce_loads_s2: CudaFunction,
+    f_pack_guard_status: CudaFunction,
     f_kin: CudaFunction,
     f_shift: CudaFunction,
     f_apply_shift: CudaFunction,
@@ -1645,6 +1653,16 @@ struct BodySplit {
     used: usize,
 }
 
+const WALL_LOAD_REDUCE_MAX_BLOCKS: u32 = 256;
+const GUARD_STATUS_WORDS: usize = 24;
+
+/// Bounded GPU reduction scratch for deterministic 2-stage `wall_loads` / `wall_loads_by_body` (M1-115 Priority #3, Opt 3E).
+struct WallLoadReduceScratch {
+    partial: CudaSlice<f64>,
+    out: CudaSlice<f64>,
+    n_blocks: u32,
+}
+
 /// The numbers of one map on the device: single precision, or half floats with [`WcsphParams::wall_map_half`]. Each form has its own module of kernels.
 enum MapData { Single(CudaSlice<f32>), Half(CudaSlice<u16>) }
 
@@ -1721,6 +1739,7 @@ struct ListlessState {
     f_bounds_pack: CudaFunction,
     f_update_rho: CudaFunction,
     f_update_vel: CudaFunction,
+    f_kick_update_vel: CudaFunction,
     f_repack_pos: CudaFunction,
     f_rates: CudaFunction,
     f_rates_nodrho: CudaFunction,
@@ -1744,6 +1763,7 @@ impl ListlessState {
             f_bounds_pack: m.load_function("ps_listless_bounds_and_pack")?,
             f_update_rho: m.load_function("ps_listless_update_rho")?,
             f_update_vel: m.load_function("ps_listless_update_vel")?,
+            f_kick_update_vel: m.load_function("ps_listless_kick_and_update_vel")?,
             f_repack_pos: m.load_function("ps_listless_repack_pos")?,
             f_rates: m.load_function("ps_listless_rates_f32")?,
             f_rates_nodrho: m.load_function("ps_listless_rates_nodrho_f32")?,
@@ -1952,6 +1972,7 @@ pub struct BodyLoads {
 }
 
 /// Sums of the per-fluid load rows (12 x n: force and moment of the stationary, then of the moving walls).
+#[allow(dead_code)]
 fn load_totals(v: &[f64], n: usize) -> [WallLoad; 2] {
     let sum = |q: usize| -> f64 { v[q * n..(q + 1) * n].iter().sum() };
     let g = |b: usize| WallLoad { force_n: std::array::from_fn(|k| sum(6 * b + k)), moment_origin_nm: std::array::from_fn(|k| sum(6 * b + 3 + k)) };
@@ -1965,6 +1986,7 @@ fn add_load(l: &mut WallLoad, f: &WallLoad) {
 /// Per-body sums (M1-018) in fluid-id order: a particle owned by one body gives it its moving-wall row of `v`, a
 /// shared one its `(id, group)` records. The records arrive in arbitrary device order and are sorted first, so the
 /// result does not depend on it.
+#[allow(dead_code)]
 fn split_by_body(v: &[f64], n: usize, owner: &[u32], key: &[u32], load: &[f64], n_bodies: usize) -> Vec<WallLoad> {
     let mut sums = vec![[0.0f64; 6]; n_bodies];
     let mut order: Vec<usize> = (0..key.len() / 2).collect();
@@ -2141,6 +2163,16 @@ impl Solver {
             wvx: s.alloc_zeros(nw)?, wvy: s.alloc_zeros(nw)?, wvz: s.alloc_zeros(nw)?, wall_group: s.clone_htod(&grp)?,
             wx0: s.clone_htod(&col(0))?, wy0: s.clone_htod(&col(1))?, wz0: s.clone_htod(&col(2))?,
             wall_load: s.alloc_zeros(12 * nf)?,
+            wall_load_reduce: {
+                let n_blocks = n_fluid.div_ceil(BLOCK_SIZE).min(WALL_LOAD_REDUCE_MAX_BLOCKS).max(1);
+                let n_slots = 2 + if bodies.len() > 1 { bodies.len() } else { 0 };
+                std::cell::RefCell::new(WallLoadReduceScratch {
+                    partial: s.alloc_zeros(n_blocks as usize * n_slots * 6)?,
+                    out: s.alloc_zeros(n_slots * 6)?,
+                    n_blocks,
+                })
+            },
+            guard_status: s.alloc_zeros(GUARD_STATUS_WORDS)?,
             wall_maps: if maps.is_empty() { None } else { Some(DeviceMaps::new(gpu, maps, nf, bodies.len() + 1, &prm)?) },
             listless: if prm.listless_float4 { Some(ListlessState::new(gpu, nf, prm.listless_slim_f32)?) } else { None },
             listless_rehash_before_shift,
@@ -2168,6 +2200,10 @@ impl Solver {
             f_surface_map: module.load_function(&format!("ps_surface_flags_map{f32}"))?,
             f_switch: module.load_function("ps_tension_switch")?,
             f_int: module.load_function("ps_wcsph_integrate")?,
+            f_int_exclude: module.load_function("ps_wcsph_integrate_exclude")?,
+            f_reduce_loads_s1: module.load_function("ps_reduce_wall_loads_stage1")?,
+            f_reduce_loads_s2: module.load_function("ps_reduce_wall_loads_stage2")?,
+            f_pack_guard_status: module.load_function("ps_pack_guard_status")?,
             f_kin: module.load_function("ps_wall_kinematics")?,
             f_shift: module.load_function(match (prm.exact_wall_map, prm.shift_single_precision) {
                 (true, false) => "ps_particle_shift_map",
@@ -2222,9 +2258,12 @@ impl Solver {
         p.gauge_counts(gpu, &q.x, &q.y, &q.z, &self.removed)
     }
 
-    /// Ledger state of the pool (one small readback).
+    /// Ledger state of the pool (uses cached batched guard readback when on the same step, else one small readback).
     pub fn ledger(&self, gpu: &Gpu) -> Result<crate::pool::LedgerState, DynErr> {
         let p = self.pool.as_ref().ok_or("no pool attached")?;
+        if let Some(cached) = p.cached_ledger(self.steps_done) {
+            return Ok(cached);
+        }
         p.ledger(gpu, self.collector.as_ref().map(|c| &c.captured))
     }
 
@@ -2238,10 +2277,64 @@ impl Solver {
     /// Number of wall particles (all groups).
     pub fn n_wall(&self) -> u32 { self.particles.count - self.n_fluid }
 
+    /// Deterministic 2-stage GPU reduction of `wall_load` (+ optional `body_split`) downloading `<= 240 B` D2H.
+    fn reduce_wall_loads_gpu(&self, gpu: &Gpu, with_body_split: bool) -> Result<Vec<f64>, DynErr> {
+        let n_bodies_split: u32 = if with_body_split && self.body_split.is_some() {
+            u32::try_from(self.bodies.len())?
+        } else {
+            0
+        };
+        let n_slots = 2 + n_bodies_split as usize;
+        if self.n_fluid == 0 {
+            return Ok(vec![0.0; n_slots * 6]);
+        }
+        let s = &gpu.stream;
+        let mut scratch = self.wall_load_reduce.borrow_mut();
+        let WallLoadReduceScratch { partial, out, n_blocks } = &mut *scratch;
+        let n_blocks = *n_blocks;
+        let null: u64 = 0;
+        let cfg_s1 = LaunchConfig { grid_dim: (n_blocks, 1, 1), block_dim: (BLOCK_SIZE, 1, 1), shared_mem_bytes: 0 };
+        let cfg_s2 = LaunchConfig { grid_dim: (1, 1, 1), block_dim: (BLOCK_SIZE, 1, 1), shared_mem_bytes: 0 };
+        let (shared_used, has_split) = match &self.body_split {
+            Some(b) if with_body_split => (u32::try_from(b.used)?, true),
+            _ => (0u32, false),
+        };
+        // SAFETY: argument order/types match ps_reduce_wall_loads_stage1/stage2; partial holds >= n_blocks * n_slots * 6,
+        // out holds >= n_slots * 6, wall_load holds 12 * n_fluid, owner holds n_fluid, shared_key/load hold shared_used records.
+        unsafe {
+            let mut b1 = s.launch_builder(&self.f_reduce_loads_s1);
+            b1.arg(&self.wall_load);
+            if has_split {
+                let split = self.body_split.as_ref().expect("body_split");
+                b1.arg(&split.owner);
+            } else {
+                b1.arg(&null);
+            }
+            b1.arg(&self.n_fluid).arg(&n_bodies_split).arg(&mut *partial);
+            b1.launch(cfg_s1)?;
+
+            let mut b2 = s.launch_builder(&self.f_reduce_loads_s2);
+            b2.arg(&*partial).arg(&n_blocks).arg(&n_bodies_split);
+            if has_split && shared_used > 0 {
+                let split = self.body_split.as_ref().expect("body_split");
+                b2.arg(&split.key).arg(&split.load);
+            } else {
+                b2.arg(&null).arg(&null);
+            }
+            b2.arg(&shared_used).arg(&mut *out);
+            b2.launch(cfg_s2)?;
+        }
+        Ok(s.clone_dtoh(&out.slice(..n_slots * 6))?)
+    }
+
     /// Fluid loads of the last step taken with `record_loads` set: [stationary, all moving bodies together].
     pub fn wall_loads(&self, gpu: &Gpu) -> Result<[WallLoad; 2], DynErr> {
-        let n = self.n_fluid as usize;
-        let mut l = load_totals(&gpu.stream.clone_dtoh(&self.wall_load)?, n);
+        let out = self.reduce_wall_loads_gpu(gpu, false)?;
+        let slot = |k: usize| WallLoad {
+            force_n: [out[6 * k], out[6 * k + 1], out[6 * k + 2]],
+            moment_origin_nm: [out[6 * k + 3], out[6 * k + 4], out[6 * k + 5]],
+        };
+        let mut l = [slot(0), slot(1)];
         for (g, f) in self.guard_loads(gpu)?.iter().enumerate() { add_load(&mut l[g.min(1)], f); }
         Ok(l)
     }
@@ -2249,18 +2342,17 @@ impl Solver {
     /// As [`Solver::wall_loads`], plus the load on each moving body (M1-018). Production caller: `scene::run`.
     /// With one body its load is the moving total; with more the bodies add up to it to summation round-off.
     pub fn wall_loads_by_body(&self, gpu: &Gpu) -> Result<BodyLoads, DynErr> {
-        let n = self.n_fluid as usize;
-        let v = gpu.stream.clone_dtoh(&self.wall_load)?;
-        let [mut stationary, mut moving_total] = load_totals(&v, n);
-        let mut bodies = match &self.body_split {
-            None => vec![moving_total; self.bodies.len()],
-            Some(b) => {
-                let owner = gpu.stream.clone_dtoh(&b.owner)?;
-                let (key, load) = if b.used > 0 {
-                    (gpu.stream.clone_dtoh(&b.key.slice(..2 * b.used))?, gpu.stream.clone_dtoh(&b.load.slice(..6 * b.used))?)
-                } else { (Vec::new(), Vec::new()) };
-                split_by_body(&v, n, &owner, &key, &load, self.bodies.len())
-            }
+        let out = self.reduce_wall_loads_gpu(gpu, self.body_split.is_some())?;
+        let slot = |k: usize| WallLoad {
+            force_n: [out[6 * k], out[6 * k + 1], out[6 * k + 2]],
+            moment_origin_nm: [out[6 * k + 3], out[6 * k + 4], out[6 * k + 5]],
+        };
+        let mut stationary = slot(0);
+        let mut moving_total = slot(1);
+        let mut bodies = if self.body_split.is_some() {
+            (0..self.bodies.len()).map(|b| slot(2 + b)).collect()
+        } else {
+            vec![moving_total; self.bodies.len()]
         };
         for (g, f) in self.guard_loads(gpu)?.iter().enumerate() {
             if g == 0 { add_load(&mut stationary, f); } else { add_load(&mut moving_total, f); add_load(&mut bodies[g - 1], f); }
@@ -2354,7 +2446,7 @@ impl Solver {
             self.timers.mark(&s, Stage::CellOrder)?;
         }
         self.search.list_timed(gpu, &self.particles, Some(&mut self.timers))?;
-        self.launch_listless_bounds_and_pack(gpu)?;
+        self.launch_listless_bounds_and_pack(gpu, true)?;
         let c0 = self.d.c0_m_s;
         let (dt, damp) = (self.d.dt_s, self.damping_factor());
         // M1-064: on the new lists and before anything reads the density, so forces, loads and both rates of this step see the reset.
@@ -2378,7 +2470,11 @@ impl Solver {
             s.memcpy_dtod(&p.z.slice(..k), &mut c.pz.slice_mut(..k))?;
         }
         if self.prm.particle_shifting > 0.0 {
-            if let Some(pool) = self.pool.as_mut() { pool.save_step_start(gpu, &self.particles.x, &self.particles.y, &self.particles.z)?; }
+            if let Some(pool) = self.pool.as_mut() {
+                if !pool.is_step_start_saved() {
+                    pool.save_step_start(gpu, &self.particles.x, &self.particles.y, &self.particles.z)?;
+                }
+            }
         }
         self.timers.mark(&s, Stage::RateInputs)?;
         self.launch_rates(gpu)?;
@@ -2387,13 +2483,16 @@ impl Solver {
         // M1-060: kick first, then the density rate from the new velocity (and the ghost velocities that follow from it).
         let new_order = self.prm.density_rate_from_new_velocity;
         if new_order {
-            // SAFETY: argument order/types match ps_wcsph_kick; all buffers hold >= n_fluid entries.
-            unsafe {
-                let mut b = s.launch_builder(&self.f_kick);
-                b.arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz).arg(&self.ax).arg(&self.ay).arg(&self.az).arg(&n).arg(&dt).arg(&damp).arg(&self.removed);
-                b.launch(cfg(n))?;
+            if self.listless.is_some() {
+                self.launch_listless_kick_and_update_vel(gpu, dt, damp)?;
+            } else {
+                // SAFETY: argument order/types match ps_wcsph_kick; all buffers hold >= n_fluid entries.
+                unsafe {
+                    let mut b = s.launch_builder(&self.f_kick);
+                    b.arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz).arg(&self.ax).arg(&self.ay).arg(&self.az).arg(&n).arg(&dt).arg(&damp).arg(&self.removed);
+                    b.launch(cfg(n))?;
+                }
             }
-            self.launch_listless_update_vel(gpu)?;
             self.timers.mark(&s, Stage::Kick)?;
             self.launch_ghost_velocity(gpu)?;
             self.launch_rates_once(gpu, RatesPass::DensityRate)?;
@@ -2403,20 +2502,34 @@ impl Solver {
         let kicked: i32 = new_order.into();
         let p = &mut self.particles;
         let u2_limit = (self.prm.speed_guard_fraction * c0).powi(2);
-        let step_no = (self.steps_done + 1).min(u32::MAX as u64 - 1) as u32;
-        // SAFETY: argument order/types match ps_wcsph_integrate; fluid buffers hold >= n_fluid entries, first_over 2.
-        unsafe {
-
-            let mut b = s.launch_builder(&self.f_int);
-            b.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz)
-                .arg(&mut self.rho).arg(&self.ax).arg(&self.ay).arg(&self.az).arg(&self.drho)
-                .arg(&n).arg(&dt).arg(&damp).arg(&self.period_z).arg(&mut self.max_u2).arg(&mut self.non_finite).arg(&self.removed)
-                .arg(&u2_limit).arg(&step_no).arg(&mut self.first_over).arg(&kicked);
-            b.launch(cfg(n))?;
-        }
-        // M1-081: oil above the limit goes before the shift and the next step see it.
-        if let Some(pool) = self.pool.as_mut() {
-            pool.exclude(gpu, self.steps_done + 1, u2_limit, &mut p.x, &mut p.y, &mut p.z, &mut self.vx, &mut self.vy, &mut self.vz, &mut self.removed)?;
+        let step_u64 = self.steps_done + 1;
+        let step_no = step_u64.min(u32::MAX as u64 - 1) as u32;
+        let excludes = self.pool.as_ref().is_some_and(|pool| pool.excludes());
+        if excludes {
+            let pool = self.pool.as_mut().expect("pool");
+            let (ids, pk, log, rows, cnt) = pool.exclude_args_mut().expect("exclude args");
+            // SAFETY: argument order/types match ps_wcsph_integrate_exclude; fluid/pool buffers hold >= n_fluid entries.
+            unsafe {
+                let mut b = s.launch_builder(&self.f_int_exclude);
+                b.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz)
+                    .arg(&mut self.rho).arg(&self.ax).arg(&self.ay).arg(&self.az).arg(&self.drho)
+                    .arg(&n).arg(&dt).arg(&damp).arg(&self.period_z).arg(&mut self.max_u2).arg(&mut self.non_finite).arg(&mut self.removed)
+                    .arg(&u2_limit).arg(&kicked)
+                    .arg(ids).arg(&step_u64)
+                    .arg(&pk.x0).arg(&pk.dx).arg(&pk.y0).arg(&pk.z0).arg(&pk.cell).arg(&pk.ny).arg(&pk.nz)
+                    .arg(log).arg(&rows).arg(cnt);
+                b.launch(cfg(n))?;
+            }
+        } else {
+            // SAFETY: argument order/types match ps_wcsph_integrate; fluid buffers hold >= n_fluid entries, first_over 2.
+            unsafe {
+                let mut b = s.launch_builder(&self.f_int);
+                b.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz)
+                    .arg(&mut self.rho).arg(&self.ax).arg(&self.ay).arg(&self.az).arg(&self.drho)
+                    .arg(&n).arg(&dt).arg(&damp).arg(&self.period_z).arg(&mut self.max_u2).arg(&mut self.non_finite).arg(&mut self.removed)
+                    .arg(&u2_limit).arg(&step_no).arg(&mut self.first_over).arg(&kicked);
+                b.launch(cfg(n))?;
+            }
         }
         self.timers.mark(&s, Stage::Integrate)?;
         if self.prm.particle_shifting > 0.0
@@ -2424,7 +2537,7 @@ impl Solver {
         {
             if self.listless_rehash_before_shift {
                 self.search.sort_timed(gpu, &self.particles, None)?;
-                self.launch_listless_bounds_and_pack(gpu)?;
+                self.launch_listless_bounds_and_pack(gpu, false)?;
             } else {
                 self.launch_listless_repack_pos(gpu)?;
             }
@@ -2456,12 +2569,41 @@ impl Solver {
         self.steps_done += 1;
         self.time_s = self.time_offset_s + (self.steps_done - self.step_offset) as f64 * dt;
         if !guard { return Ok(self.last_umax); }
-        // Guard readback: max |u|^2 and the non-finite count accumulate on the device since the last one.
+        // Guard readback: pack non_finite, max_u2, optional pool cnt/led/captured, and first_over into 192 B
+        // and reset non_finite, max_u2, and (when !excludes) first_over on GPU in a single 1-thread launch.
         let t_guard = std::time::Instant::now();
-        let bad = s.clone_dtoh(&self.non_finite)?[0];
-        let umax = f64::from_bits(s.clone_dtoh(&self.max_u2)?[0]).sqrt();
-        s.memset_zeros(&mut self.max_u2)?;
-        s.memset_zeros(&mut self.non_finite)?;
+        let null: u64 = 0;
+        let reset_first_over: i32 = (!excludes).into();
+        // SAFETY: argument order/types match ps_pack_guard_status; guard_status holds 24 u64 words.
+        unsafe {
+            let mut b = s.launch_builder(&self.f_pack_guard_status);
+            b.arg(&mut self.non_finite).arg(&mut self.max_u2);
+            if let Some(pool) = self.pool.as_ref() {
+                let (cnt, led) = pool.status_slices();
+                b.arg(cnt).arg(led);
+            } else {
+                b.arg(&null).arg(&null);
+            }
+            if let Some(c) = self.collector.as_ref() {
+                b.arg(&c.captured);
+            } else {
+                b.arg(&null);
+            }
+            if !excludes {
+                b.arg(&mut self.first_over);
+            } else {
+                b.arg(&null);
+            }
+            b.arg(&reset_first_over).arg(&mut self.guard_status);
+            b.launch(cfg(1))?;
+        }
+        let gs = s.clone_dtoh(&self.guard_status)?;
+        let bad = gs[0] as u32;
+        let umax = f64::from_bits(gs[1]).sqrt();
+        if let Some(pool) = self.pool.as_mut() {
+            let cached = crate::pool::DevicePool::decode_ledger(&gs[2..10], &gs[10..20], gs[20]);
+            pool.cache_ledger(self.steps_done, cached);
+        }
         let overflow = self.search.check_overflow(gpu);
         if let Some(entries) = self.search.pool_entries() {
             let (max_step_demand, max_step_time_s) = self.search.pool_peak(gpu)?;
@@ -2478,21 +2620,20 @@ impl Solver {
         }
         let fr = self.prm.speed_guard_fraction;
         // M1-081: where runaways are taken out, the run goes on until too much oil is gone. `umax` contains their last speed.
-        let excludes = self.pool.as_ref().is_some_and(|p| p.excludes());
         if let Some(pool) = self.pool.as_ref().filter(|_| excludes) {
-            let (gone, n0) = (pool.excluded_count(gpu)?, pool.initial);
+            let (gone, n0) = (gs[2 + 5], pool.initial);
             if crate::pool::too_much_excluded(gone, n0) {
                 return Err(format!("run failed at step {}: {gone} of {n0} oil particles passed the speed limit {fr} c0 = {} m/s and were taken out, {:.3} %, above {} % of the initial oil",
                     self.steps_done, fr * c0, 100.0 * gone as f64 / n0 as f64, crate::pool::EXCLUDED_LIMIT_PERCENT).into());
             }
         }
         if !excludes && umax > fr * c0 {
-            let fo = s.clone_dtoh(&self.first_over)?;
-            self.first_exceed = (fo[0] != u32::MAX).then(|| (fo[0], fo[1] as u64));
+            let fo0 = gs[21] as u32;
+            let fo1 = gs[22] as u32;
+            self.first_exceed = (fo0 != u32::MAX).then(|| (fo0, fo1 as u64));
             let first = self.first_exceed.map(|(i, k)| format!("; first exceeding particle {i} at step {k}")).unwrap_or_default();
             return Err(format!("max |u| = {umax} m/s exceeds {fr} c0 = {} m/s at step {}{first}: sound speed assumption broken", fr * c0, self.steps_done).into());
         }
-        s.memcpy_htod(&[u32::MAX, u32::MAX], &mut self.first_over)?;
         Ok(umax)
     }
 
@@ -2510,8 +2651,10 @@ impl Solver {
     }
 
     /// Mark cell bounds, compact non-empty cell keys, and pack step-start cell-relative `float4` working arrays
-    /// (M1-115 Tier-1 Step 2; no-op when `listless_float4` is false).
-    fn launch_listless_bounds_and_pack(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+    /// (M1-115 Tier-1 Step 2; no-op when `listless_float4` is false). When `save_step_start` is true and the pool
+    /// uses step-start positions under particle shifting, also writes `(x0_out, y0_out, z0_out)` from already-loaded
+    /// registers (M1-115 Priority #3, Fusion 3A).
+    fn launch_listless_bounds_and_pack(&mut self, gpu: &Gpu, save_step_start: bool) -> Result<(), DynErr> {
         let Some(ll) = self.listless.as_mut() else { return Ok(()) };
         let n = self.n_fluid;
         if n == 0 { return Ok(()); }
@@ -2520,6 +2663,17 @@ impl Solver {
         let [ox, oy, oz] = self.search.origin;
         let [nx, ny, _] = self.search.dims;
         let p = &self.particles;
+        let null: u64 = 0;
+        let want_start = save_step_start && self.prm.particle_shifting > 0.0;
+        let mut wrote_start = false;
+        let start_bufs = if want_start {
+            match self.pool.as_mut() {
+                Some(pool) => pool.step_start_buffers_mut(gpu)?,
+                None => None,
+            }
+        } else {
+            None
+        };
         // SAFETY: argument order/types match ps_listless_bounds_and_pack; all fluid/sorted buffers hold >= n_fluid entries.
         unsafe {
             let mut b = s.launch_builder(&ll.f_bounds_pack);
@@ -2531,7 +2685,18 @@ impl Solver {
                 .arg(&ox).arg(&oy).arg(&oz).arg(&self.search.cell).arg(&self.search.cell_z).arg(&self.period_z)
                 .arg(&nx).arg(&ny).arg(&self.rho0).arg(&self.d.particle_mass_kg)
                 .arg(&mut ll.pos_drho_s).arg(&mut ll.vel_vol_s);
+            if let Some([x0, y0, z0]) = start_bufs {
+                b.arg(x0).arg(y0).arg(z0);
+                wrote_start = true;
+            } else {
+                b.arg(&null).arg(&null).arg(&null);
+            }
             b.launch(cfg(n))?;
+        }
+        if wrote_start {
+            if let Some(pool) = self.pool.as_mut() {
+                pool.mark_step_start_saved();
+            }
         }
         Ok(())
     }
@@ -2552,7 +2717,25 @@ impl Solver {
         Ok(())
     }
 
+    /// Fused velocity kick + `vel_vol_s` refresh in sorted order (M1-115 Priority #3, Fusion 3B).
+    fn launch_listless_kick_and_update_vel(&mut self, gpu: &Gpu, dt: f64, damp: f64) -> Result<(), DynErr> {
+        let Some(ll) = self.listless.as_mut() else { return Ok(()) };
+        let n = self.n_fluid;
+        if n == 0 { return Ok(()); }
+        // SAFETY: argument order/types match ps_listless_kick_and_update_vel; all buffers hold >= n_fluid entries.
+        unsafe {
+            let mut b = gpu.stream.launch_builder(&ll.f_kick_update_vel);
+            b.arg(&self.search.sorted_vals).arg(&n)
+                .arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz)
+                .arg(&self.ax).arg(&self.ay).arg(&self.az)
+                .arg(&dt).arg(&damp).arg(&mut ll.vel_vol_s);
+            b.launch(cfg(n))?;
+        }
+        Ok(())
+    }
+
     /// Refresh velocities in `vel_vol_s` after kick (no-op when `listless_float4` is false).
+    #[allow(dead_code)]
     fn launch_listless_update_vel(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
         let Some(ll) = self.listless.as_mut() else { return Ok(()) };
         let n = self.n_fluid;
@@ -3341,7 +3524,7 @@ impl Solver {
     /// reads back. No time advance.
     pub fn density_reset_preview(&mut self, gpu: &Gpu) -> Result<Vec<f64>, DynErr> {
         self.search.update(gpu, &self.particles)?;
-        self.launch_listless_bounds_and_pack(gpu)?;
+        self.launch_listless_bounds_and_pack(gpu, false)?;
         self.launch_density_reset(gpu)?;
         self.launch_listless_update_rho(gpu)?;
         let mut v = gpu.stream.clone_dtoh(&self.rho)?;
@@ -3353,7 +3536,7 @@ impl Solver {
     /// reads back; zeros if the option is off. No time advance.
     pub fn kernel_sum_preview(&mut self, gpu: &Gpu) -> Result<Vec<f64>, DynErr> {
         self.search.update(gpu, &self.particles)?;
-        self.launch_listless_bounds_and_pack(gpu)?;
+        self.launch_listless_bounds_and_pack(gpu, false)?;
         self.launch_kernel_sum(gpu)?;
         let mut v = gpu.stream.clone_dtoh(&self.ksum)?;
         v.resize(self.n_fluid as usize, 0.0);
@@ -3575,14 +3758,14 @@ impl Solver {
         self.search.sort_timed(gpu, &self.particles, None)?;
         self.launch_cell_order(gpu)?;
         self.search.list_timed(gpu, &self.particles, None)?;
-        self.launch_listless_bounds_and_pack(gpu)
+        self.launch_listless_bounds_and_pack(gpu, false)
     }
 
     /// Accelerations the next step would use (verification, tests/gpu_wcsph.rs, M1-017): rebuilds the neighbour
     /// lists, runs the wall pressure (adami) and rates kernels and reads back. No time advance.
     pub fn rates_preview(&mut self, gpu: &Gpu) -> Result<Vec<[f64; 3]>, DynErr> {
         self.search.update(gpu, &self.particles)?;
-        self.launch_listless_bounds_and_pack(gpu)?;
+        self.launch_listless_bounds_and_pack(gpu, false)?;
         self.launch_kernel_sum(gpu)?;
         self.launch_tension_switch(gpu)?;
         if self.prm.wall_pressure == WallPressure::Adami && self.n_wall() > 0 { self.launch_wall_pressure(gpu)?; }
@@ -3847,7 +4030,7 @@ impl Solver {
     /// neighbour lists, runs `ps_particle_shift` and reads back. Does not move particles or advance time.
     pub fn shift_preview(&mut self, gpu: &Gpu) -> Result<Vec<[f64; 3]>, DynErr> {
         self.search.update(gpu, &self.particles)?;
-        self.launch_listless_bounds_and_pack(gpu)?;
+        self.launch_listless_bounds_and_pack(gpu, false)?;
         self.launch_shift(gpu, false)?;
         let s = &gpu.stream;
         let (a, b, c) = (s.clone_dtoh(&self.ax)?, s.clone_dtoh(&self.ay)?, s.clone_dtoh(&self.az)?);

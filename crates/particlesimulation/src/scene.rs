@@ -882,7 +882,8 @@ pub fn run_timed(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: 
     };
     let mut mem_min = gpu.ctx.mem_get_info()?.0;
     let frame = |name: &str, solver: &Solver| -> Result<(), DynErr> {
-        let (Some(dir), Some((ids, rem))) = (frames, solver.pool_ids(gpu)?) else { return Ok(()) };
+        let Some(dir) = frames else { return Ok(()) };
+        let Some((ids, rem)) = solver.pool_ids(gpu)? else { return Ok(()) };
         let s = solver.snapshot(gpu)?;
         crate::tank_drain::write_frame(dir, name, solver.time_s, &s.pos, &s.vel, &ids, &rem)
     };
