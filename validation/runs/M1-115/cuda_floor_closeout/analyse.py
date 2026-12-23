@@ -264,8 +264,12 @@ def _parse_mixed_run(run_dir: pathlib.Path, state_elapsed_s: float) -> dict[str,
     stages_ms: dict[str, float] = {}
     for k in KEY_STAGES:
         st = raw_stages.get(k) or {}
-        if "ms_per_step" in st:
+        if "mean_ms_per_step" in st:
+            stages_ms[k] = round(float(st["mean_ms_per_step"]), 4)
+        elif "ms_per_step" in st:
             stages_ms[k] = round(float(st["ms_per_step"]), 4)
+        elif "total_s_estimate" in st and steps > 0:
+            stages_ms[k] = round(1000.0 * float(st["total_s_estimate"]) / steps, 4)
         elif "total_s" in st and steps > 0:
             stages_ms[k] = round(1000.0 * float(st["total_s"]) / steps, 4)
         else:
@@ -532,6 +536,29 @@ def _find_latest_file(base: pathlib.Path, pattern: str) -> pathlib.Path | None:
     return cands[-1] if cands else None
 
 
+def _read_slice_points(path: pathlib.Path, z_half_m: float | None = None) -> tuple[np.ndarray, np.ndarray, np.ndarray] | None:
+    if not path.is_file():
+        return None
+    if path.suffix == ".csv":
+        data = _read_csv_xy(path)
+        return data
+    if path.name.startswith("record.state_"):
+        _, f = judges.read_saved(path)
+        pos, vel = f[:, :3], f[:, 3:6]
+    else:
+        _, arr = judges.m109().read_state(path)
+        pos, vel = arr[:, :3], arr[:, 3:6]
+    if pos.shape[0] == 0:
+        return None
+    spd = np.linalg.norm(vel, axis=1)
+    if z_half_m is not None:
+        z_mid = float(np.median(pos[:, 2]))
+        sel = np.abs(pos[:, 2] - z_mid) <= z_half_m
+        if np.any(sel):
+            pos, spd = pos[sel], spd[sel]
+    return pos[:, 0], pos[:, 1], spd
+
+
 def render_slices(out: pathlib.Path, res: dict[str, Any], dest: pathlib.Path) -> None:
     import matplotlib
     matplotlib.use("Agg")
@@ -541,25 +568,23 @@ def render_slices(out: pathlib.Path, res: dict[str, Any], dest: pathlib.Path) ->
     fig.patch.set_facecolor("white")
 
     f2a = out / "full_set_2a"
-    # Panels 1-4: 2D spatial particle slices from Stage 2a raw outputs
+    # Panels 1-4: 2D spatial particle slices from Stage 1 B2 & Stage 2a raw outputs
     slice_specs = [
-        ("mixed_2mm (Stage 1 B2)", _find_latest_file(out / "stage1_mixed/B2", "*.bin"), "bin"),
-        ("splash_4mm (Stage 2a)", _find_latest_file(f2a / "splash_4mm", "*.bin"), "bin"),
-        ("jet_032 (Stage 2a)", _find_latest_file(f2a / "jet_032/frames", "*.csv"), "csv"),
-        ("fall_4mm (Stage 2a)", _find_latest_file(f2a / "fall_4mm/frames", "*.csv"), "csv"),
+        ("mixed_2mm (Stage 1 B2, mid-z slice)", _find_latest_file(out / "stage1_mixed/B2", "record.state_*.bin"), 0.004),
+        ("splash_4mm (Stage 2a, mid-z slice)", _find_latest_file(f2a / "splash_4mm/watch", "state_*.bin"), 0.008),
+        ("jet_032 (Stage 2a, end state)", _find_latest_file(f2a / "jet_032/record_states", "state_*.bin"), 0.006),
+        ("fall_4mm (Stage 2a, end state)", _find_latest_file(f2a / "fall_4mm/record_states", "state_*.bin"), 0.008),
     ]
-    for idx, (title, fpath, kind) in enumerate(slice_specs):
+    for idx, (title, fpath, z_half) in enumerate(slice_specs):
         ax = axes[idx // 3][idx % 3]
-        data = None
-        if fpath is not None:
-            data = _read_state_bin_xy(fpath) if kind == "bin" else _read_csv_xy(fpath)
+        data = _read_slice_points(fpath, z_half_m=z_half) if fpath is not None else None
         if data is not None:
             xs, ys, spd = data
             step = max(1, len(xs) // 45000)
-            sc = ax.scatter(xs[::step] * 1e3, ys[::step] * 1e3, c=spd[::step], s=0.7, cmap="viridis", alpha=0.8, linewidths=0)
+            sc = ax.scatter(xs[::step] * 1e3, ys[::step] * 1e3, c=spd[::step], s=1.4, cmap="turbo", alpha=0.85, linewidths=0)
             cb = fig.colorbar(sc, ax=ax, fraction=0.042, pad=0.02)
             cb.set_label("|u| [m/s]", fontsize=8)
-            ax.set_aspect("equal", adjustable="box")
+            ax.set_aspect("auto" if "jet_032" in title else "equal", adjustable="box")
             ax.set_xlabel("x [mm]", fontsize=8)
             ax.set_ylabel("y [mm]", fontsize=8)
         else:
@@ -607,7 +632,7 @@ def render_slices(out: pathlib.Path, res: dict[str, Any], dest: pathlib.Path) ->
     for i, v in enumerate(ladder_vals):
         ax6.text(i, v * 1.12, f"{v:.3f}" if v < 1.0 else f"{v:.2f}", ha="center", va="bottom", fontsize=7)
     ax6.set_xticks(x6)
-    ax6.set_xticklabels(ladder_labels, fontsize=7)
+    ax6.set_xticklabels(ladder_labels, fontsize=6.5, rotation=20, ha="right")
     ax6.set_ylabel("GPU-h / simulated s (log)", fontsize=8)
     ax6.set_ylim(0.1, 25.0)
     ax6.legend(fontsize=8, loc="upper right", frameon=False)
