@@ -255,6 +255,7 @@ impl SceneCase {
 
     /// The walls without wall particles (M1-080), per wall group: the housing from its last whole spacing on (as its wall particles), then every body, cut
     /// at the housing so that no wall counts twice; the box with the window has the hole of [`Window`]. Legacy `Shape::Gear` is refused; `Shape::InvoluteGear` uses `WallShape::InvoluteGear` (M1-114).
+    /// Exact-wall shapes for all walls of the scene, in canonical unrotated rest frames.
     pub fn wall_shapes(&self) -> Result<Vec<(u32, WallShape)>, String> {
         let dp = self.spacing_m;
         let space: [f64; 3] = std::array::from_fn(|d| (self.housing.size_m[d] / dp * (1.0 + 1e-9)).floor() * dp); // as lattice_state
@@ -282,6 +283,19 @@ impl SceneCase {
             }));
         }
         Ok(v)
+    }
+
+    /// Build exact-wall maps for all walls of the scene, propagating each body's `start_angle_rad`
+    /// onto its map (`group >= 1`) while leaving the housing map (`group == 0`) at `0.0`.
+    /// Production caller: [`build_solver`].
+    pub fn build_wall_maps(&self, h_m: f64) -> Result<Vec<crate::wall_map::WallMap>, String> {
+        let mut maps = crate::wall_map::build_maps_for(&self.wall_shapes()?, self.spacing_m, h_m, self.wcsph.viscosity_form)?;
+        for m in &mut maps {
+            if m.group >= 1 {
+                m.start_angle_rad = self.bodies[m.group as usize - 1].start_angle_rad;
+            }
+        }
+        Ok(maps)
     }
 
     /// Whether a rule of this case reads the wall normals; a case that cannot give them is refused then.
@@ -634,7 +648,7 @@ pub fn build_solver(gpu: &Gpu, case: &SceneCase) -> Result<(Solver, LatticeState
         if case.wcsph.wall_no_penetration || case.wcsph.wall_velocity == WallVelocity::Extrapolated || case.wcsph.scheme_profile.is_some() { depths = d; }
     }
     let wg = WallGeometry { groups: st.groups.clone(), normals, depths };
-    let maps = if case.wcsph.exact_wall_map { crate::wall_map::build_maps_for(&case.wall_shapes()?, case.spacing_m, d.h_m, case.wcsph.viscosity_form)? } else { Vec::new() };
+    let maps = if case.wcsph.exact_wall_map { case.build_wall_maps(d.h_m)? } else { Vec::new() };
     let mut solver = Solver::from_particles_with_maps(gpu, &st.fluid, &rho_init, &st.walls, &wg, st.domain, 0.0, &case.motions(), rho0, d, case.wcsph.clone(), maps)?;
     solver.gravity = [0.0, -g, 0.0];
     if let Some(c) = &case.circulation {
@@ -1435,10 +1449,16 @@ mod tests {
         assert_eq!(shapes[2].0, 2);
         let h = c.wcsph.h_ratio * c.spacing_m;
         let t0 = std::time::Instant::now();
-        let maps = crate::wall_map::build_maps(&shapes, c.spacing_m, h)
-            .expect("build_maps should succeed within MAX_MAP_NODES");
-        println!("FZG C-PT build_maps (housing + pinion + wheel, dp=2mm, h=2.6mm): elapsed={:.2?}", t0.elapsed());
+        let maps = c.build_wall_maps(h)
+            .expect("build_wall_maps should succeed within MAX_MAP_NODES");
+        println!("FZG C-PT build_wall_maps (housing + pinion + wheel, dp=2mm, h=2.6mm): elapsed={:.2?}", t0.elapsed());
         assert_eq!(maps.len(), 3);
+        assert_eq!(maps[0].group, 0);
+        assert_eq!(maps[0].start_angle_rad, 0.0);
+        assert_eq!(maps[1].group, 1);
+        assert_eq!(maps[1].start_angle_rad, 0.0);
+        assert_eq!(maps[2].group, 2);
+        assert_eq!(maps[2].start_angle_rad, PI / 24.0);
         for m in &maps {
             let nodes: u64 = m.dims.iter().map(|&d| d as u64).product();
             assert!(nodes <= crate::wall_map::MAX_MAP_NODES);

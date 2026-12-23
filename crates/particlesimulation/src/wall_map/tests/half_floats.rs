@@ -18,7 +18,7 @@ fn coarse(x: f32, bits: u32) -> f32 {
 }
 
 fn stored_as(map: &WallMap, f: impl Fn(f32) -> f32) -> WallMap {
-    WallMap { group: map.group, shape: map.shape.clone(), spacing: map.spacing, origin: map.origin, anchor: map.anchor, step: map.step, dims: map.dims,
+    WallMap { group: map.group, start_angle_rad: map.start_angle_rad, shape: map.shape.clone(), spacing: map.spacing, origin: map.origin, anchor: map.anchor, step: map.step, dims: map.dims,
         data: map.data.iter().map(|v| f(*v)).collect(), central: Vec::new() }
 }
 

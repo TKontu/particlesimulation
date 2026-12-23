@@ -520,6 +520,8 @@ pub fn exact_sample(shape: &WallShape, p: [f64; 3], h: f64) -> WallSample {
 pub struct WallMap {
     /// Wall group: 0 = stationary, k >= 1 = moves with body k - 1.
     pub group: u32,
+    /// Starting angle [rad] about +z applied on top of the canonical unrotated rest frame (`angle = 0`).
+    pub start_angle_rad: f64,
     pub shape: WallShape,
     pub spacing: f64,
     /// Position of node 0; nodes lie `step` apart. One node along an axis: the wall does not change along it.
@@ -700,7 +702,14 @@ impl WallMap {
             }
         }
         let anchor = wall_lattice_anchor(&shape);
-        Ok(WallMap { group, shape, spacing, origin, anchor, step, dims, data, central: central_table })
+        Ok(WallMap { group, start_angle_rad: 0.0, shape, spacing, origin, anchor, step, dims, data, central: central_table })
+    }
+
+    /// Set the body's starting angle [rad] about +z relative to the canonical rest frame.
+    /// Production caller: `scene::SceneCase::build_wall_maps`.
+    pub fn with_start_angle(mut self, start_angle_rad: f64) -> Self {
+        self.start_angle_rad = start_angle_rad;
+        self
     }
 
     pub fn bytes(&self) -> u64 { self.data.len() as u64 * 4 }

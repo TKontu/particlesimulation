@@ -85,6 +85,23 @@ impl RotatingBody {
          [z * x * k - y * s, z * y * k + x * s, c + z * z * k]]
     }
 
+    /// Rotation matrix from canonical unrotated rest frame to world frame at time `t`, composing
+    /// `R_total = self.rotation_matrix(t) * R_z(start_angle_rad)`.
+    /// Fast-paths `start_angle_rad == 0.0` to `self.rotation_matrix(t)` bit-for-bit.
+    /// Production caller: `wcsph::Solver::map_pose_at`.
+    pub fn rotation_matrix_with_start_angle(&self, t: f64, start_angle_rad: f64) -> [[f64; 3]; 3] {
+        let r = self.rotation_matrix(t);
+        if start_angle_rad == 0.0 {
+            return r;
+        }
+        let (s, c) = start_angle_rad.sin_cos();
+        std::array::from_fn(|i| [
+            r[i][0] * c + r[i][1] * s,
+            -r[i][0] * s + r[i][1] * c,
+            r[i][2],
+        ])
+    }
+
     /// Position at time t of the body point that was at `p0` at t = 0.
     pub fn position(&self, p0: [f64; 3], t: f64) -> [f64; 3] {
         let r = self.rotation_matrix(t);
@@ -163,5 +180,39 @@ mod tests {
         assert!(RotatingBody { axis: [0.0; 3], ..body(0.0) }.validate().is_err());
         assert!(RotatingBody { ramp_s: -1.0, ..body(0.0) }.validate().is_err());
         assert!(body(0.1).validate().is_ok());
+    }
+
+    #[test]
+    fn rotation_matrix_with_start_angle_matches_rz_composition_and_fast_path() {
+        let b = RotatingBody { axis: [1.0, 2.0, -0.5], ..body(0.3) };
+        // Bit-identical fast path for start_angle_rad == 0.0.
+        assert_eq!(b.rotation_matrix_with_start_angle(0.9, 0.0), b.rotation_matrix(0.9));
+
+        // Exact R_body(t) * R_z(start_angle) algebra for general axis and time.
+        let a0 = PI / 24.0;
+        let r = b.rotation_matrix(0.9);
+        let (s, c) = a0.sin_cos();
+        let rz = [[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]];
+        let expected: [[f64; 3]; 3] = std::array::from_fn(|i| {
+            std::array::from_fn(|j| (0..3).map(|k| r[i][k] * rz[k][j]).sum())
+        });
+        let got = b.rotation_matrix_with_start_angle(0.9, a0);
+        for i in 0..3 {
+            for j in 0..3 {
+                assert!((got[i][j] - expected[i][j]).abs() < 1e-15, "({i},{j}): got={} expected={}", got[i][j], expected[i][j]);
+            }
+        }
+
+        // At t = 0, R_total^T * (p - o) matches case::turn_back(p, o, start_angle_rad).
+        let z_body = RotatingBody { origin_m: [0.17575, 0.0855, 0.028], axis: [0.0, 0.0, 1.0], omega_rad_s: -37.7, ramp_s: 0.05 };
+        let r0 = z_body.rotation_matrix_with_start_angle(0.0, a0);
+        let p = [0.21, 0.11, 0.025];
+        let o = z_body.origin_m;
+        let d = [p[0] - o[0], p[1] - o[1], p[2] - o[2]];
+        let q: [f64; 3] = std::array::from_fn(|i| o[i] + r0[0][i] * d[0] + r0[1][i] * d[1] + r0[2][i] * d[2]);
+        let turn_back = [o[0] + c * d[0] + s * d[1], o[1] - s * d[0] + c * d[1], p[2]];
+        for i in 0..3 {
+            assert!((q[i] - turn_back[i]).abs() < 1e-15, "axis {i}: q={q:?} turn_back={turn_back:?}");
+        }
     }
 }
