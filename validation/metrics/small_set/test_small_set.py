@@ -187,7 +187,7 @@ def refusal(block, case, q):
     if block == "dam_break" and not w.get("gravity_m_s2", G) > 0:
         return "dam_break.wcsph.gravity_m_s2 must be finite and > 0 (got 0)"
     if block == "dam_break" and not w.get("exact_wall_map"):
-        for k in ("listless_float4", "wall_map_fast_f32", "wall_map_half", "wall_map_reach_test", "wall_map_corner_convex_only"):
+        for k in ("listless_float4", "wall_map_fast_f32", "listless_slim_f32", "wall_map_half", "wall_map_reach_test", "wall_map_corner_convex_only"):
             if w.get(k):
                 return f"wcsph.{k} needs exact_wall_map: made up"
     if block == "dam_break" and w.get("riemann_dissipation_min_beta", 0) > 0 and not w.get("riemann_dissipation_limiter"):
@@ -200,6 +200,8 @@ def refusal(block, case, q):
                 return f"wcsph.listless_float4 needs {req} = true"
     if block == "dam_break" and w.get("wall_map_fast_f32") and not w.get("listless_float4"):
         return "wcsph.wall_map_fast_f32 needs listless_float4 = true"
+    if block == "dam_break" and w.get("listless_slim_f32") and not w.get("listless_float4"):
+        return "wcsph.listless_slim_f32 needs listless_float4 = true"
     if block == "dam_break" and w.get("shift_interval_steps", 1) > 1 and not w.get("particle_shifting", 0):
         return "wcsph.shift_interval_steps > 1 needs particle_shifting > 0"
     return None
@@ -1840,6 +1842,27 @@ for v in ([0.02364, 0.04, 0, 0, 0.1, 0], [0.02, 0.04, 0, 0, 0.2311, 0]): print(j
         self.assertFalse(q["options"]["cases"]["emitter_n10"]["wall_map_fast_f32"]["on"])
         head, _ = judges.read_saved(out / "start_options.bin")
         self.assertTrue(head["case"]["wcsph"]["wall_map_fast_f32"])
+
+    def test_options_listless_slim_f32(self):
+        """--with accepts listless_slim_f32 on exact_wall_map+listless_float4 cases, rewrites start_options.bin, and skips tank_drain cleanly."""
+        with_slim = (
+            "--with", "wall_map_reach_test", "wall_map_half",
+            "shift_single_precision", "listless_float4", "wall_map_fast_f32", "listless_slim_f32",
+        )
+        chk = self.call("check", "--group", "full", "--binary", self.good, *with_slim, lease=False)
+        if not CURVES.exists():
+            self.skipTest("the dam-break curves are absent")
+        self.assertEqual(chk.returncode, 0, chk.stderr)
+        self.assertIn("listless_slim_f32", chk.stdout)
+        out = self.out()
+        r = self.call("full", "--binary", self.good, "--out", out, *with_slim)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        q = json.loads((out / "result.json").read_text())
+        self.assertTrue(q["options"]["cases"]["mixed_2mm"]["listless_slim_f32"]["on"])
+        self.assertFalse(q["options"]["cases"]["drain_n10"]["listless_slim_f32"]["on"])
+        self.assertFalse(q["options"]["cases"]["emitter_n10"]["listless_slim_f32"]["on"])
+        head, _ = judges.read_saved(out / "start_options.bin")
+        self.assertTrue(head["case"]["wcsph"]["listless_slim_f32"])
 
     @needs_curves
     def test_options_m118_foundation_cures(self):
