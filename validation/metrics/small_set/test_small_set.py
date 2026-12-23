@@ -196,6 +196,8 @@ def refusal(block, case, q):
         for req in ("wall_map_reach_test", "shift_single_precision"):
             if not w.get(req):
                 return f"wcsph.listless_float4 needs {req} = true"
+    if block == "dam_break" and w.get("shift_interval_steps", 1) > 1 and not w.get("particle_shifting", 0):
+        return "wcsph.shift_interval_steps > 1 needs particle_shifting > 0"
     return None
 
 
@@ -216,12 +218,15 @@ def mark_options(rec, block, case, q):
 def program(argv, cfg):
     """What the release program does with these cases, as far as run.py can see it."""
     case_path = pathlib.Path(argv[1])
-    opt = {a: argv[k + 1] for k, a in enumerate(argv) if a.startswith("--") and a not in ("--init-only", "--allow-other-revision") and k + 1 < len(argv)}
+    opt = {a: argv[k + 1] for k, a in enumerate(argv) if a.startswith("--") and a not in ("--init-only", "--allow-other-revision", "--allow-other-cfl") and k + 1 < len(argv)}
     name, raw = case_path.stem, json.loads(case_path.read_text())
     block, case = ("wcsph", raw) if "wcsph" in raw else next(iter(raw.items()))
     q = {**GOOD[name], **cfg.get(name, {})}
     c = run.load_set()["cases"][name]
-    n, steps, revision = q.get("particles", c["particles"]), q.get("steps", c["steps"]), cfg.get("revision", REV)
+    base_cfl = (c.get("own_options") or {}).get("cfl", 0.25)
+    case_cfl = float(case["wcsph"].get("cfl", 0.25))
+    default_steps = c["steps"] if abs(case_cfl - base_cfl) <= 1e-12 else max(1, round(c["steps"] * (base_cfl / case_cfl)))
+    n, steps, revision = q.get("particles", c["particles"]), q.get("steps", default_steps), cfg.get("revision", REV)
     if refused := refusal(block, case, {**q, **cfg}):
         print(f"error: {case_path}: {refused}", file=sys.stderr)
         return 1
@@ -283,16 +288,19 @@ def program(argv, cfg):
             if name == "jet_032":
                 np.savetxt(out.with_name("record_probes.csv"), jet_history(case, q), fmt="%.6g", delimiter=",", header="t_s,front_x_m," + ",".join(f"p_{p['name']}_pa" for p in case["probes"]), comments="")
         elif block == "wcsph":
-            body |= {"pressure_samples": [{"relative_error": e} for e in q.get("errors", [-0.012, 0.005, None if q.get("dry") else 0.003])],
+            body |= {"derived": {"steps": q.get("steps_wanted", steps)},
+                     "pressure_samples": [{"relative_error": e} for e in q.get("errors", [-0.012, 0.005, None if q.get("dry") else 0.003])],
                      "acceptance": {"residual_velocity_m_s": q.get("fastest", 0.0003), "mass_conserved": not q.get("lost")}}
         elif "film" in case:
             torque, up = q.get("torque", 0.01), q.get("ratio", 1.2333) * 2.2274e-3
-            body |= {"torque": {"relative_error": torque, "mean_per_length_n": 0.0438 * (1 + torque), "weight_moment_mean_per_length_n": 0.0438 * (1 + torque)}, "averaging_window_s": [1.0, 1.25], "wall_map_guard": {"uses": 3},
+            body |= {"derived": {"steps": q.get("steps_wanted", steps)},
+                     "torque": {"relative_error": torque, "mean_per_length_n": 0.0438 * (1 + torque), "weight_moment_mean_per_length_n": 0.0438 * (1 + torque)}, "averaging_window_s": [1.0, 1.25], "wall_map_guard": {"uses": 3},
                      "film": {"stopped": q.get("film_stopped"), "thickness": {"rising_m": up, "top_m": 2.4081e-3, "falling_m": 2.2274e-3, "rising_over_falling": q.get("ratio", 1.2333)}, "analytic": {"rising_m": 2.7471e-3, "top_m": 2.4081e-3, "falling_m": 2.2274e-3},
                               "thrown_off": {"particles_ever": q.get("thrown_off", 0), "first_time_s": None}, "lost": {"particles_ever": q.get("lost", 0), "first_time_outside_the_domain_s": None},
                               "last_layer": [[0.081 * math.cos(k / 20), 0.081 * math.sin(k / 20), 0.1] for k in range(125)]}}
         elif block == "couette":
-            body["acceptance"] = {"profile_max_abs_error_over_omega_r1": q.get("profile", 0.002), "torque_relative_error": q.get("torque", -0.01), "fluid_conserved_inside_gap": True}
+            body |= {"derived": {"steps": q.get("steps_wanted", steps)},
+                     "acceptance": {"profile_max_abs_error_over_omega_r1": q.get("profile", 0.002), "torque_relative_error": q.get("torque", -0.01), "fluid_conserved_inside_gap": True}}
         for key in q.get("without", ()):
             del (body["acceptance"] if key in body.get("acceptance", {}) else body)[key]
         out.write_text(json.dumps(mark_options(rec, block, case, q)))
@@ -302,7 +310,7 @@ def program(argv, cfg):
         push = -q["D"] * exact / 0.014
         perf |= {"wall_time_s": loop, "particle_steps_per_second": q["psps"], "stages": {"rates": {"kind": "gpu (made up)", "total_s_estimate": 0.5 * loop}, "guard_readback": {"kind": "host", "total_s": loop},
                                                                                               "io": {"kind": "host", "total_s": 0.1 * loop}}}
-        rec["couette"] = {"steps": steps, "fluid_particles": n, "final_fluid_inside_gap": n - q.get("lost", 0), "history": [[k * 1e-3, 1.0, push, 0.0] for k in range(1, 29)], "wall_time_s": loop,
+        rec["couette"] = {"steps": steps, "derived": {"steps": q.get("steps_wanted", steps)}, "fluid_particles": n, "final_fluid_inside_gap": n - q.get("lost", 0), "history": [[k * 1e-3, 1.0, push, 0.0] for k in range(1, 29)], "wall_time_s": loop,
                           "wall_map": {"deepest_oil_in_a_wall_spacings": q.get("deepest", -0.3), "bytes": 5}, "wall_map_guard": {"uses": 0}, "performance": perf, "device_memory": {"peak_used_bytes": 34 << 20}}
         out.write_text(json.dumps(mark_options(rec, block, case, q)))
         print("error: Couette acceptance not met (record written)")
@@ -311,9 +319,16 @@ def program(argv, cfg):
     if "--resume" in opt:
         head, _ = judges.read_saved(pathlib.Path(opt["--resume"]))
         for opt_k in run.STATE_OPTIONS:
-            if bool(head["case"]["wcsph"].get(opt_k)) != bool(case["wcsph"].get(opt_k)):
+            if opt_k == "shift_interval_steps":
+                if int(head["case"]["wcsph"].get(opt_k, 1)) != int(case["wcsph"].get(opt_k, 1)):
+                    print(f"error: {opt['--resume']} belongs to another case; different: wcsph.{opt_k}", file=sys.stderr)
+                    return 1
+            elif bool(head["case"]["wcsph"].get(opt_k)) != bool(case["wcsph"].get(opt_k)):
                 print(f"error: {opt['--resume']} belongs to another case; different: wcsph.{opt_k}", file=sys.stderr)
                 return 1
+        if abs(float(head["case"]["wcsph"].get("cfl", 0.25)) - case_cfl) > 1e-12 and "--allow-other-cfl" not in argv:
+            print(f"error: {opt['--resume']} belongs to another case; different: wcsph.cfl", file=sys.stderr)
+            return 1
         if os.environ.get("CUDA_VISIBLE_DEVICES") == "":
             print('error: DriverError(CUDA_ERROR_NO_DEVICE, "no CUDA-capable device is detected")', file=sys.stderr)
             return 1
@@ -323,7 +338,7 @@ def program(argv, cfg):
     if c.get("resume"):
         steps += first
     end = float(opt.get("--end-time", case["wcsph"]["end_time_s"]))
-    dt = end / steps
+    dt = (end - resumes[-1]["time_s"]) / (steps - first) if resumes else end / steps
     every = max(math.ceil(float(opt["--save-every"]) / dt - 1e-6), 1) if "--save-every" in opt else None
     s, spread = q.get("scatter", 1.0), q.get("spread", 0.01)
 
@@ -349,7 +364,7 @@ def program(argv, cfg):
     if "wall_time" in q:                                                                     # the newer field of assignment A55
         perf |= {"wall_time_s": q["wall_time"], "particle_steps_per_second": 1.0}
     ledger = {"excluded": q.get("runaways", 0), "steps_not_closing": 0}
-    rec["scene"] = {"steps": steps, "end_time_s": end, "initial_state": {"fluid_particles": n}, "performance": perf, "acceptance": {"pass": q.get("accept", True)}, "resumes": resumes,
+    rec["scene"] = {"steps": steps, "dt_s": dt, "end_time_s": end, "initial_state": {"fluid_particles": n}, "performance": perf, "acceptance": {"pass": q.get("accept", True)}, "resumes": resumes,
                     "saved_states": {"written": len(written), "seconds_per_save_mean": saving, "kept": []}, "final_state_fnv1a64": q.get("hash", "same"), "wall_map": {"bytes": 956000000},
                     "wall_map_guard": {"uses": 7, "share_of_liquid_per_step": 1e-6, "liquid_particles_ever_put_back": q.get("put_back", 0), "totals": [{"uses": q.get("housing_uses", 0)}, {"uses": 7, "impulse_n_s": [0.0, q.get("guard_impulse", -0.25), 0.0]}]},
                     "body_loads": {"bodies": [{"label": b["label"], "series": [[k * dt, [0, 0, 0], v if k * dt >= q.get("from", 0.0) else 9.9, [0, 0, 0]] for k in range(first, steps, max((steps - first) // 60, 1))]}
@@ -1659,7 +1674,10 @@ for v in ([0.02364, 0.04, 0, 0, 0.1, 0], [0.02, 0.04, 0, 0, 0.2311, 0]): print(j
         self.assertEqual((r.returncode, out.exists(), "#   rest_4mm: wall_map_reach_test, wall_map_half; off: reorder_every" in r.stdout), (0, False, True), r.stdout + r.stderr)
 
     def test_options_wrong_calls(self):
-        for a in (("--with",), ("--with", "cfl=1"), ("--with", "reorder_every"), ("--with", "reorder_every=0"), ("--with", "wall_map_half=1"), ("--with", "wall_map_half", "wall_map_half")):
+        for a in (("--with",), ("--with", "unknown_opt=1"), ("--with", "reorder_every"), ("--with", "reorder_every=0"),
+                  ("--with", "shift_interval_steps"), ("--with", "shift_interval_steps=0"),
+                  ("--with", "cfl"), ("--with", "cfl=0"), ("--with", "cfl=-0.2"), ("--with", "cfl=nan"), ("--with", "cfl=inf"),
+                  ("--with", "wall_map_half=1"), ("--with", "wall_map_half", "wall_map_half")):
             r = self.call("full", "--binary", self.good, "--out", self.out(), "--dry-run", *a, lease=False)
             self.assertEqual(r.returncode, 2, a)
         for m in (("quick",), ("drift", "--quick", "Q"), ("speed", "--against", "A")):
@@ -1739,6 +1757,51 @@ for v in ([0.02364, 0.04, 0, 0, 0.1, 0], [0.02, 0.04, 0, 0, 0.2311, 0]): print(j
         self.assertTrue(np.array_equal(oil, judges.read_saved(self.state)[1]))
         self.assertEqual(run.sha256(out / "start_options.bin"), q["state_options_sha256"])
         self.assertEqual(json.loads((out / "mixed_2mm/leg.json").read_text())["state"], str(out / "start_options.bin"))
+
+    @needs_curves
+    def test_options_shift_interval_steps_and_cfl(self):
+        """--with accepts shift_interval_steps=M and cfl=X: rewrites start_options.bin (omitting M=1), scales jet_032 cfl, wires --allow-other-cfl, and validates derived steps."""
+        with_sprint = ("--with", "reorder_every=1000", "wall_map_reach_test", "wall_map_half", "shift_single_precision", "listless_float4", "shift_interval_steps=3", "cfl=0.41")
+        # Dry-run shows start_options.bin with shift_interval_steps and --allow-other-cfl on resumed mixed_2mm only
+        dry = self.call("full", "--binary", self.good, "--out", self.out(), "--dry-run", *with_sprint, lease=False)
+        self.assertEqual(dry.returncode, 0, dry.stderr)
+        self.assertIn("shift_interval_steps", dry.stdout)
+        self.assertEqual(dry.stdout.count("--allow-other-cfl"), 1)
+        # shift_interval_steps=1 is omitted from start state header
+        dry_m1 = self.call("full", "--binary", self.good, "--out", self.out(), "--dry-run", "--with", "wall_map_half", "shift_interval_steps=1", lease=False)
+        self.assertEqual(dry_m1.returncode, 0, dry_m1.stderr)
+        self.assertIn("start_half.bin", dry_m1.stdout)
+        self.assertNotIn("start_options.bin", dry_m1.stdout)
+        # check --group full passes with --allow-other-cfl and rewritten start_options.bin
+        chk = self.call("check", "--group", "full", "--binary", self.good, *with_sprint, lease=False)
+        self.assertEqual(chk.returncode, 0, chk.stderr)
+        self.assertIn("the mixed case goes on from its state with wall_map_half, shift_single_precision, listless_float4, shift_interval_steps", chk.stdout)
+        # full run executes all 16 GPU cases + wall_read with scaled steps and jet_032 proportional cfl
+        out = self.out()
+        r = self.call("full", "--binary", self.good, "--out", out, *with_sprint)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)                               # 1: one draw of dam_5mm
+        q = json.loads((out / "result.json").read_text())
+        self.assertEqual({c["case"]: c["word"] for c in q["cases"] if c["word"] != "passes"}, {"dam_5mm": "cannot be told", "drain_n10": "fails, known", "wall_read": "fails, known"})
+        # Verify jet_032 proportional cfl scaling: (own_cfl / 0.25) * 0.41
+        jet_case = json.loads((out / "cases/jet_032.json").read_text())["dam_break"]["wcsph"]
+        self.assertAlmostEqual(jet_case["cfl"], (0.2727272727272727 / 0.25) * 0.41, 12)
+        self.assertEqual(jet_case["shift_interval_steps"], 3)
+        # Verify mixed_2mm received --allow-other-cfl and start_options.bin has shift_interval_steps: 3
+        mixed_leg = json.loads((out / "mixed_2mm/leg.json").read_text())
+        self.assertIn("--allow-other-cfl", mixed_leg["command"])
+        head, oil = judges.read_saved(out / "start_options.bin")
+        self.assertEqual(head["case"]["wcsph"]["shift_interval_steps"], 3)
+        self.assertTrue(np.array_equal(oil, judges.read_saved(self.state)[1]))
+        # Verify non-resumed short run is still caught as stopped under cfl override
+        bad_out = self.out()
+        r_bad = self.call("cases", "--group", "files", "--only", "tank_h40", "--binary", self.program("short_cfl", tank_h40={"steps": 100, "steps_wanted": 15032}), "--out", bad_out, "--with", "cfl=0.41")
+        self.assertEqual(r_bad.returncode, 1, r_bad.stderr)
+        self.assertEqual(json.loads((bad_out / "result.json").read_text())["cases"][0]["status"], "stopped")
+        # Verify resumed short run is caught as stopped under cfl override
+        mixed_rec = json.loads((out / "mixed_2mm/record.json").read_text())
+        mixed_rec["scene"]["steps_done"] = mixed_rec["scene"]["resumes"][-1]["step"] + 50
+        (out / "mixed_2mm/record.json").write_text(json.dumps(mixed_rec))
+        self.assertEqual(run.read_leg(run.load_set(), "mixed_2mm", out / "mixed_2mm")["status"], "stopped")
 
     def test_launcher_of_the_known_cases(self):
         out = self.out()
