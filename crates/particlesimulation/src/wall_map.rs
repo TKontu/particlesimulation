@@ -21,6 +21,10 @@ use std::f64::consts::PI;
 pub mod reach;
 
 pub const WALL_MAP_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/wall_map.ptx"));
+/// Clean multi-body FP32 exact-wall map kernels (M1-115 CUDA floor sprint Lane 1, opt-in `wcsph.wall_map_fast_f32`).
+pub const WALL_MAP_FAST_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/wall_map_fast.ptx"));
+/// The same multi-body FP32 kernels for half-float maps (`wcsph.wall_map_fast_f32` + `wcsph.wall_map_half`).
+pub const WALL_MAP_FAST_HALF_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/wall_map_fast_half.ptx"));
 
 /// Nodes per spacing. One node per spacing misses the limits of M1-079.
 pub const NODES_PER_SPACING: f64 = 2.0;

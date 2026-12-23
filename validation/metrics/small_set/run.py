@@ -36,8 +36,8 @@ BAD = WORDS[:6]
 GROUPS = ("files", "film", "known", "jet_fall")                                               # what `cases` can run: a word in "sets" of cases.json
 NO_CARD = "no CUDA-capable device"                                                           # what the program says when a case is fine and no card is there
 REVISION_CASE = "rest_4mm"                                                                   # read, never run, when no case of a group is a scene: only scenes tell the revision without a card
-OPTIONS = ("reorder_every", "wall_map_reach_test", "wall_map_half", "shift_single_precision", "listless_float4", "shift_interval_steps", "cfl", "wall_map_corner_convex_only", "riemann_dissipation_gravity_gate") # what --with takes: opt-ins of M1-115 and M1-118 foundation cures
-STATE_OPTIONS = ("wall_map_half", "shift_single_precision", "listless_float4", "shift_interval_steps", "wall_map_corner_convex_only", "riemann_dissipation_gravity_gate") # options of --with that are part of case_fnv1a64 in a saved state header
+OPTIONS = ("reorder_every", "wall_map_reach_test", "wall_map_half", "shift_single_precision", "listless_float4", "wall_map_fast_f32", "shift_interval_steps", "cfl", "wall_map_corner_convex_only", "riemann_dissipation_gravity_gate") # what --with takes: opt-ins of M1-115 and M1-118 foundation cures
+STATE_OPTIONS = ("wall_map_half", "shift_single_precision", "listless_float4", "wall_map_fast_f32", "shift_interval_steps", "wall_map_corner_convex_only", "riemann_dissipation_gravity_gate") # options of --with that are part of case_fnv1a64 in a saved state header
 OPTION_EXPANSIONS = {
     "riemann_dissipation_gravity_gate": {
         "riemann_dissipation_min_beta": 0.5,

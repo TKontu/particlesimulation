@@ -12,14 +12,14 @@
 use serde::{Deserialize, Serialize};
 use std::f64::consts::PI;
 
-use cudarc::driver::{CudaFunction, CudaSlice, LaunchArgs, LaunchConfig, PushKernelArg};
+use cudarc::driver::{CudaFunction, CudaSlice, DevicePtr, DeviceRepr, LaunchArgs, LaunchConfig, PushKernelArg};
 use cudarc::nvrtc::Ptx;
 
 use crate::cell_order::{self, CellOrder};
 use crate::collector::{Collector, DeviceCollector};
 use crate::pool::{DevicePool, PoolLayout};
 use crate::kinematics::RotatingBody;
-use crate::wall_map::{reach::ReachMap, GuardTotals, WallMap, WALL_MAP_PTX};
+use crate::wall_map::{reach::ReachMap, GuardTotals, WallMap, WALL_MAP_FAST_HALF_PTX, WALL_MAP_FAST_PTX, WALL_MAP_PTX};
 use crate::neighbours::{Domain, NeighbourSearch, WallLists};
 use crate::timing::Stage;
 use crate::{DeviceParticles, FillPlan, Gpu, TankCase, BLOCK_SIZE};
@@ -164,6 +164,17 @@ pub struct WcsphParams {
     /// [`Solver::step`], [`validate_run_controls`]. Remove or promote once kept after full small-set verification.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub listless_float4: bool,
+    /// Clean multi-body FP32 exact-wall map kernels in `kernels/wall_map_fast.cu` (M1-115 CUDA
+    /// kernel-floor sprint Lane 1): eliminates SM_86's 1:64 FP64 ALU floor and per-body launch/DRAM
+    /// overhead by reading L2-hot sorted `pos_drho_s` with single-pass `grid_place_f32` and
+    /// separable-lerp distance interpolation. Default `false` (omitted from JSON when `false`;
+    /// included in `case_hash` when `true`). Requires `listless_float4 = true`.
+    /// Production callers: [`validate_run_controls`], [`DeviceMaps::new`],
+    /// [`Solver::launch_map_rates`], [`Solver::launch_map_guard`], [`Solver::launch_map_sums`],
+    /// [`Solver::launch_shift`], [`Solver::step`].
+    /// Lifecycle: remove once promoted into `listless_float4`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub wall_map_fast_f32: bool,
     /// No shifting next to a wall (M1-072, after the mode NoBound of DualSPHysics 5.4): a liquid particle with a fixed or moving wall particle
     /// within 2h is not shifted; all other liquid is shifted as before ([`shift_displacement_off_walls`], `ps_particle_shift`). Shifting moves a
     /// particle and leaves its velocity, so beside a wall it can hold a particle in place while suction goes on adding speed (M1-068). Refused without
@@ -801,6 +812,7 @@ impl Default for WcsphParams {
             shift_interval_steps: 1,
             shift_single_precision: false,
             listless_float4: false,
+            wall_map_fast_f32: false,
             no_shift_at_walls: false,
             shift_tangent_at_walls: false,
             shift_wall_tangent_symmetric: false,
@@ -1201,6 +1213,9 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
         if !prm.density_follows_shift.is_none() { return Err("wcsph.listless_float4 cannot be combined with density_follows_shift".into()); }
         if prm.tension_control { return Err("wcsph.listless_float4 cannot be combined with tension_control".into()); }
         if prm.wall_no_penetration { return Err("wcsph.listless_float4 cannot be combined with wall_no_penetration".into()); }
+    }
+    if prm.wall_map_fast_f32 && !prm.listless_float4 {
+        return Err("wcsph.wall_map_fast_f32 needs listless_float4 = true".into());
     }
     if !(prm.speed_guard_fraction > 0.0 && prm.speed_guard_fraction <= 0.3) {
         return Err(format!("wcsph.speed_guard_fraction must be in (0, 0.3] (got {})", prm.speed_guard_fraction));
@@ -1686,6 +1701,117 @@ impl ListlessState {
     }
 }
 
+const PS_MAX_WALL_BODIES: usize = 8;
+const PS_GUARD_HIT_CAP: u32 = 4096;
+
+/// By-value constant-memory body descriptor matching `WallMapBodyF32` in `kernels/wall_map_fast.cu`.
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct WallMapBodyF32 {
+    map: u64,
+    reach_bits: u64,
+    central: u64,
+    nx: u32, ny: u32, nz: u32,
+    bnx: u32, bny: u32, bnz: u32,
+    bshift: u32, group: u32,
+    rel_ox: f32, rel_oy: f32, rel_oz: f32,
+    mox: f32, moy: f32, moz: f32,
+    inv_step: f32, dp: f32, inv_dp: f32, dp_over_step: f32,
+    r00: f32, r01: f32, r02: f32,
+    r10: f32, r11: f32, r12: f32,
+    r20: f32, r21: f32, r22: f32,
+    wx: f32, wy: f32, wz: f32,
+    alx: f32, aly: f32, alz: f32,
+    wall_vnear: f32, wall_vramp: f32, wall_bar_r: f32,
+    pad0: f32, pad1: f32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct WallMapPackF32 {
+    count: u32,
+    pad0: u32,
+    bodies: [WallMapBodyF32; PS_MAX_WALL_BODIES],
+}
+
+/// Companion FP64 pushback descriptor matching `WallMapGuardBody` in `kernels/wall_map_fast.cu`.
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct WallMapGuardBody {
+    map: u64,
+    ox: f64, oy: f64, oz: f64,
+    mx: f64, my: f64, mz: f64,
+    step: f64, dp: f64,
+    r00: f64, r01: f64, r02: f64,
+    r10: f64, r11: f64, r12: f64,
+    r20: f64, r21: f64, r22: f64,
+    wx: f64, wy: f64, wz: f64,
+    nx: u32, ny: u32, nz: u32, group: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct WallMapGuardPack {
+    count: u32,
+    pad0: u32,
+    bodies: [WallMapGuardBody; PS_MAX_WALL_BODIES],
+}
+
+const _: () = assert!(std::mem::size_of::<WallMapBodyF32>() == 176);
+const _: () = assert!(std::mem::size_of::<WallMapPackF32>() == 1416);
+const _: () = assert!(std::mem::size_of::<WallMapGuardBody>() == 184);
+const _: () = assert!(std::mem::size_of::<WallMapGuardPack>() == 1480);
+
+// SAFETY: `#[repr(C)]` plain-old-data structs matching CUDA C++ layouts byte-for-byte with no hidden padding.
+unsafe impl DeviceRepr for WallMapBodyF32 {}
+unsafe impl DeviceRepr for WallMapPackF32 {}
+unsafe impl DeviceRepr for WallMapGuardBody {}
+unsafe impl DeviceRepr for WallMapGuardPack {}
+
+/// Multi-body FP32 exact-wall map kernels (`kernels/wall_map_fast.cu`, opt-in `wcsph.wall_map_fast_f32`).
+/// Loaded only when `wall_map_fast_f32` is true (`0` extra module loads or memory when false).
+struct FastWallMaps {
+    f_rates: [CudaFunction; 8], // index = (write_drho as usize) | ((record_loads as usize) << 1) | ((central as usize) << 2)
+    f_drho_noclamp: CudaFunction,
+    f_drho_clamp: CudaFunction,
+    f_sums_multi: CudaFunction,
+    f_sums_lat: CudaFunction,
+    f_project_shift_apply: CudaFunction,
+    f_guard_multi: CudaFunction,
+    f_guard_pushback: CudaFunction,
+    guard_hit_count: Option<CudaSlice<u32>>,
+    guard_hit_indices: Option<CudaSlice<u32>>,
+}
+
+impl FastWallMaps {
+    fn new(gpu: &Gpu, prm: &WcsphParams) -> Result<Self, DynErr> {
+        let s = &gpu.stream;
+        let m = gpu.ctx.load_module(Ptx::from_src(if prm.wall_map_half { WALL_MAP_FAST_HALF_PTX } else { WALL_MAP_FAST_PTX }))?;
+        let f_rates = [
+            m.load_function("ps_wall_map_rates_multi_f32_000")?,
+            m.load_function("ps_wall_map_rates_multi_f32_100")?,
+            m.load_function("ps_wall_map_rates_multi_f32_010")?,
+            m.load_function("ps_wall_map_rates_multi_f32_110")?,
+            m.load_function("ps_wall_map_rates_multi_f32_001")?,
+            m.load_function("ps_wall_map_rates_multi_f32_101")?,
+            m.load_function("ps_wall_map_rates_multi_f32_011")?,
+            m.load_function("ps_wall_map_rates_multi_f32_111")?,
+        ];
+        Ok(Self {
+            f_rates,
+            f_drho_noclamp: m.load_function("ps_wall_map_drho_multi_f32_noclamp")?,
+            f_drho_clamp: m.load_function("ps_wall_map_drho_multi_f32_clamp")?,
+            f_sums_multi: m.load_function("ps_wall_map_sums_multi_f32")?,
+            f_sums_lat: m.load_function("ps_wall_map_sums_lat_f32")?,
+            f_project_shift_apply: m.load_function("ps_wall_map_project_shift_and_apply_multi_f32")?,
+            f_guard_multi: m.load_function("ps_wall_map_guard_multi_f32")?,
+            f_guard_pushback: m.load_function("ps_wall_map_guard_pushback_f64")?,
+            guard_hit_count: if prm.wall_map_guard { Some(s.alloc_zeros(1)?) } else { None },
+            guard_hit_indices: if prm.wall_map_guard { Some(s.alloc_zeros(PS_GUARD_HIT_CAP as usize)?) } else { None },
+        })
+    }
+}
+
 /// The exact-wall maps on the device (M1-080); present with [`WcsphParams::exact_wall_map`].
 struct DeviceMaps {
     /// The maps without their values, which lie in `data`.
@@ -1705,6 +1831,7 @@ struct DeviceMaps {
     f_kernel_sum: CudaFunction,
     f_project_shift: CudaFunction,
     guard: Option<MapGuard>,
+    fast: Option<FastWallMaps>,
 }
 
 /// One [`ReachMap`] on the device.
@@ -1752,7 +1879,9 @@ impl DeviceMaps {
             f_project_shift: kernel("ps_wall_map_project_shift")?,
             guard: if prm.wall_map_guard {
                 Some(MapGuard { f: kernel("ps_wall_map_guard")?, totals: s.alloc_zeros(9 * groups)?, now: s.alloc_zeros(6 * groups)?, touched: s.alloc_zeros(nf)? })
-            } else { None }, reach, central })
+            } else { None },
+            fast: if prm.wall_map_fast_f32 { Some(FastWallMaps::new(gpu, prm)?) } else { None },
+            reach, central })
     }
 }
 
@@ -2243,16 +2372,18 @@ impl Solver {
             } else {
                 self.launch_listless_repack_pos(gpu)?;
             }
-            self.launch_shift(gpu)?;
-            self.launch_density_follows_shift(gpu)?;
-            let p = &mut self.particles;
-            // SAFETY: argument order/types match ps_apply_shift; shift buffers (ax/ay/az) hold n_fluid entries.
-            unsafe {
-                let mut b = s.launch_builder(&self.f_apply_shift);
-                b.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&self.ax).arg(&self.ay).arg(&self.az).arg(&n).arg(&self.period_z);
-                b.launch(cfg(n))?;
+            let applied = self.launch_shift(gpu, true)?;
+            if !applied {
+                self.launch_density_follows_shift(gpu)?;
+                let p = &mut self.particles;
+                // SAFETY: argument order/types match ps_apply_shift; shift buffers (ax/ay/az) hold n_fluid entries.
+                unsafe {
+                    let mut b = s.launch_builder(&self.f_apply_shift);
+                    b.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&self.ax).arg(&self.ay).arg(&self.az).arg(&n).arg(&self.period_z);
+                    b.launch(cfg(n))?;
+                }
+                self.timers.mark(&s, Stage::Shift)?;
             }
-            self.timers.mark(&s, Stage::Shift)?;
         }
         self.launch_map_guard(gpu)?;
         let p = &mut self.particles;
@@ -2436,9 +2567,153 @@ impl Solver {
         }
     }
 
+    fn map_ptr<'a>(data: &'a MapData, s: &'a std::sync::Arc<cudarc::driver::CudaStream>) -> (u64, cudarc::driver::SyncOnDrop<'a>) {
+        match data {
+            MapData::Single(v) => v.device_ptr(s),
+            MapData::Half(v) => v.device_ptr(s),
+        }
+    }
+
+    fn build_body_f32(&self, map: &WallMap, map_ptr: u64, reach: &DeviceReach, reach_ptr: u64, central_ptr: u64, t: f64) -> WallMapBodyF32 {
+        let (r, o, w) = self.map_pose_at(map.group, t);
+        let al = map.group.checked_sub(1).map_or([0.0; 3], |k| self.bodies[k as usize].angular_acceleration(t));
+        let go = self.search.origin;
+        let prm = &self.prm;
+        WallMapBodyF32 {
+            map: map_ptr,
+            reach_bits: reach_ptr,
+            central: central_ptr,
+            nx: map.dims[0], ny: map.dims[1], nz: map.dims[2],
+            bnx: reach.dims[0], bny: reach.dims[1], bnz: reach.dims[2],
+            bshift: reach.shift, group: map.group,
+            rel_ox: (go[0] - o[0]) as f32, rel_oy: (go[1] - o[1]) as f32, rel_oz: (go[2] - o[2]) as f32,
+            mox: (o[0] - map.origin[0]) as f32, moy: (o[1] - map.origin[1]) as f32, moz: (o[2] - map.origin[2]) as f32,
+            inv_step: (1.0 / map.step) as f32, dp: map.spacing as f32, inv_dp: (1.0 / map.spacing) as f32,
+            dp_over_step: (map.spacing / map.step) as f32,
+            r00: r[0][0] as f32, r01: r[0][1] as f32, r02: r[0][2] as f32,
+            r10: r[1][0] as f32, r11: r[1][1] as f32, r12: r[1][2] as f32,
+            r20: r[2][0] as f32, r21: r[2][1] as f32, r22: r[2][2] as f32,
+            wx: w[0] as f32, wy: w[1] as f32, wz: w[2] as f32,
+            alx: al[0] as f32, aly: al[1] as f32, alz: al[2] as f32,
+            wall_vnear: (prm.wall_density_ghost_within_spacings * map.spacing) as f32,
+            wall_vramp: (prm.wall_density_ghost_ramp_spacings * map.spacing) as f32,
+            wall_bar_r: (prm.wall_barrier_spacings * map.spacing) as f32,
+            pad0: 0.0, pad1: 0.0,
+        }
+    }
+
+    fn build_guard_body_f64(&self, map: &WallMap, map_ptr: u64, t: f64) -> WallMapGuardBody {
+        let (r, o, w) = self.map_pose_at(map.group, t);
+        WallMapGuardBody {
+            map: map_ptr,
+            ox: o[0], oy: o[1], oz: o[2],
+            mx: map.origin[0], my: map.origin[1], mz: map.origin[2],
+            step: map.step, dp: map.spacing,
+            r00: r[0][0], r01: r[0][1], r02: r[0][2],
+            r10: r[1][0], r11: r[1][1], r12: r[1][2],
+            r20: r[2][0], r21: r[2][1], r22: r[2][2],
+            wx: w[0], wy: w[1], wz: w[2],
+            nx: map.dims[0], ny: map.dims[1], nz: map.dims[2], group: map.group,
+        }
+    }
+
     /// What the walls without wall particles add to the rates just computed (`ps_wall_map_rates`, M1-080): one launch per body; none without the option.
     fn launch_map_rates(&mut self, gpu: &Gpu, pass: RatesPass) -> Result<(), DynErr> {
         let Some(m) = &self.wall_maps else { return Ok(()) };
+        if let Some(fast) = &m.fast {
+            let ll = self.listless.as_ref().expect("wall_map_fast_f32 requires listless_float4");
+            let s = &gpu.stream;
+            let (n, prm) = (self.n_fluid, &self.prm);
+            let [grid_nx, grid_ny, _] = self.search.dims;
+            let [grid_ox, grid_oy, grid_oz] = self.search.origin;
+            let (cell_d, cell_z_d) = (self.search.cell, self.search.cell_z);
+            let (cell_f, cell_z_f) = (cell_d as f32, cell_z_d as f32);
+            let [gx_d, gy_d, gz_d] = self.gravity;
+            let (gx_f, gy_f, gz_f) = (gx_d as f32, gy_d as f32, gz_d as f32);
+            let reach_f = self.d.support_m as f32;
+            let rho0_f = self.rho0 as f32;
+            let c0_f = self.d.c0_m_s as f32;
+            let inv_c0_f = (1.0 / self.d.c0_m_s) as f32;
+            let c02_f = (self.d.c0_m_s * self.d.c0_m_s) as f32;
+            let mu_f = prm.viscosity_pa_s as f32;
+            let flag = |b: bool| -> i32 { b.into() };
+            let (limiter, wall_inward_damping, corner_exact_normal, corner_convex_only, wall_pclamp, pfloor_on, wall_vdens) = (
+                flag(prm.riemann_dissipation_limiter), flag(prm.wall_map_inward_damping),
+                flag(prm.wall_map_corner_exact_normal), flag(prm.wall_map_corner_convex_only),
+                flag(prm.wall_pressure_non_negative), flag(prm.tensile_pressure_floor_pa.is_some()),
+                flag(prm.wall_density_prescribed_velocity),
+            );
+            let pfloor_f = prm.tensile_pressure_floor_pa.unwrap_or(0.0) as f32;
+            let wall_vmach_f = prm.wall_density_ghost_impact_mach as f32;
+            let wall_bar_k_f = prm.wall_barrier_stiffness as f32;
+            let wall_bar_p = prm.wall_barrier_exponent as i32;
+            let wall_bar_damp_f = prm.wall_barrier_damping as f32;
+            let floor_below_f = prm.no_suction_below_kernel_sum as f32;
+            let by_body = flag(pass == RatesPass::ByBody);
+            let n_maps = m.maps.len();
+            for start in (0..n_maps).step_by(PS_MAX_WALL_BODIES) {
+                let end = (start + PS_MAX_WALL_BODIES).min(n_maps);
+                let mut pack = WallMapPackF32 { count: (end - start) as u32, ..Default::default() };
+                let mut guards = Vec::with_capacity(3 * (end - start));
+                for (slot, k) in (start..end).enumerate() {
+                    let (mp, g1) = Self::map_ptr(&m.data[k], s);
+                    let (rp, g2) = m.reach[k].bits.device_ptr(s);
+                    let cp = if let Some(c) = m.central.get(k) {
+                        let (p, g3) = c.device_ptr(s);
+                        guards.push(g3);
+                        p
+                    } else { 0u64 };
+                    guards.push(g1);
+                    guards.push(g2);
+                    pack.bodies[slot] = self.build_body_f32(&m.maps[k], mp, &m.reach[k], rp, cp, self.time_s);
+                }
+                if pass == RatesPass::DensityRate {
+                    let need_clamp = prm.wall_pressure_non_negative || prm.no_suction_below_kernel_sum > 0.0;
+                    let f = if need_clamp { &fast.f_drho_clamp } else { &fast.f_drho_noclamp };
+                    // SAFETY: argument order/types match ps_wall_map_drho_multi_f32_{noclamp,clamp}; guards keep device ptrs valid across launch.
+                    unsafe {
+                        let mut b = s.launch_builder(f);
+                        b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_keys).arg(&self.search.sorted_vals)
+                            .arg(&n).arg(&grid_nx).arg(&grid_ny).arg(&cell_f).arg(&cell_z_f)
+                            .arg(&pack)
+                            .arg(&gx_f).arg(&gy_f).arg(&gz_f)
+                            .arg(&reach_f).arg(&rho0_f).arg(&c0_f).arg(&inv_c0_f).arg(&c02_f)
+                            .arg(&wall_pclamp).arg(&wall_vdens).arg(&wall_vmach_f)
+                            .arg(&self.ksum).arg(&floor_below_f)
+                            .arg(&mut self.drho);
+                        b.launch(cfg(n))?;
+                    }
+                } else {
+                    let write_drho = !prm.density_rate_from_new_velocity;
+                    let central = prm.viscosity_form == ViscosityForm::MonaghanCentral;
+                    let idx = (write_drho as usize) | ((self.record_loads as usize) << 1) | ((central as usize) << 2);
+                    // SAFETY: argument order/types match ps_wall_map_rates_multi_f32_*; guards keep device ptrs valid across launch.
+                    unsafe {
+                        let mut b = s.launch_builder(&fast.f_rates[idx]);
+                        b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_keys).arg(&self.search.sorted_vals)
+                            .arg(&n).arg(&grid_nx).arg(&grid_ny).arg(&cell_f).arg(&cell_z_f)
+                            .arg(&grid_ox).arg(&grid_oy).arg(&grid_oz).arg(&cell_d).arg(&cell_z_d).arg(&self.period_z)
+                            .arg(&pack)
+                            .arg(&gx_f).arg(&gy_f).arg(&gz_f)
+                            .arg(&reach_f).arg(&self.d.particle_mass_kg).arg(&rho0_f).arg(&c0_f).arg(&inv_c0_f).arg(&c02_f).arg(&mu_f)
+                            .arg(&limiter).arg(&wall_inward_damping).arg(&corner_exact_normal).arg(&corner_convex_only)
+                            .arg(&wall_pclamp).arg(&pfloor_on).arg(&pfloor_f)
+                            .arg(&wall_vdens).arg(&wall_vmach_f).arg(&wall_bar_k_f).arg(&wall_bar_p).arg(&wall_bar_damp_f)
+                            .arg(&self.ksum).arg(&floor_below_f).arg(&by_body)
+                            .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
+                        let (cap, null) = (self.body_split.as_ref().map_or(0, |x| x.cap as u32), 0u64);
+                        match self.body_split.as_mut() {
+                            Some(x) => { b.arg(&mut x.owner).arg(&cap).arg(&mut x.count).arg(&mut x.key).arg(&mut x.load); }
+                            None => { b.arg(&null).arg(&cap).arg(&null).arg(&null).arg(&null); }
+                        }
+                        b.launch(cfg(n))?;
+                    }
+                }
+                drop(guards);
+            }
+            self.timers.mark(s, Stage::MapRates)?;
+            return Ok(());
+        }
         let (n, p, prm) = (self.n_fluid, &self.particles, &self.prm);
         let flag = |b: bool| -> i32 { b.into() };
         let (limiter, wall_inward_damping, corner_exact_normal, corner_convex_only, clamp, pfloor_on, vdens) = (flag(prm.riemann_dissipation_limiter), flag(prm.wall_map_inward_damping), flag(prm.wall_map_corner_exact_normal), flag(prm.wall_map_corner_convex_only), flag(prm.wall_pressure_non_negative), flag(prm.tensile_pressure_floor_pa.is_some()), flag(prm.wall_density_prescribed_velocity));
@@ -2488,19 +2763,63 @@ impl Solver {
         if let Some(g) = m.guard.as_mut() {
             gpu.stream.memset_zeros(&mut g.now)?;
             let (n, dt) = (self.n_fluid, self.d.dt_s);
-            for (k, (map, data)) in m.maps.iter().zip(&m.data).enumerate() {
-                let (r, o, w) = self.map_pose_at(map.group, (self.steps_done + 1) as f64 * dt);
-                let p = &mut self.particles;
-                // SAFETY: argument order/types match ps_wall_map_guard; fluid buffers and `touched` hold >= n_fluid entries, the sums 9 and 6 per wall group.
-                unsafe {
-                    let mut b = gpu.stream.launch_builder(&g.f);
-                    b.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz).arg(&self.removed).arg(&n)
-                        .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
-                    for v in r.iter().flatten() { b.arg(v); }
-                    b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&w[0]).arg(&w[1]).arg(&w[2]).arg(&map.group).arg(&self.d.particle_mass_kg).arg(&dt)
-                        .arg(&mut g.totals).arg(&mut g.now).arg(&mut g.touched);
-                    if let Some(t) = m.reach.get(k) { t.add(&mut b); }
-                    b.launch(cfg(n))?;
+            let t_end = (self.steps_done + 1) as f64 * dt;
+            if let Some(fast) = m.fast.as_mut() {
+                let s = &gpu.stream;
+                let [grid_ox, grid_oy, grid_oz] = self.search.origin;
+                let hit_count = fast.guard_hit_count.as_mut().expect("guard_hit_count");
+                let hit_indices = fast.guard_hit_indices.as_mut().expect("guard_hit_indices");
+                let n_maps = m.maps.len();
+                let push_cfg = LaunchConfig { grid_dim: (16, 1, 1), block_dim: (BLOCK_SIZE, 1, 1), shared_mem_bytes: 0 };
+                for start in (0..n_maps).step_by(PS_MAX_WALL_BODIES) {
+                    let end = (start + PS_MAX_WALL_BODIES).min(n_maps);
+                    s.memset_zeros(hit_count)?;
+                    let mut pack = WallMapPackF32 { count: (end - start) as u32, ..Default::default() };
+                    let mut gpack = WallMapGuardPack { count: (end - start) as u32, ..Default::default() };
+                    let mut guards = Vec::with_capacity(2 * (end - start));
+                    for (slot, k) in (start..end).enumerate() {
+                        let (mp, g1) = Self::map_ptr(&m.data[k], s);
+                        let (rp, g2) = m.reach[k].bits.device_ptr(s);
+                        guards.push(g1);
+                        guards.push(g2);
+                        pack.bodies[slot] = self.build_body_f32(&m.maps[k], mp, &m.reach[k], rp, 0u64, t_end);
+                        gpack.bodies[slot] = self.build_guard_body_f64(&m.maps[k], mp, t_end);
+                    }
+                    let p = &mut self.particles;
+                    // SAFETY: argument order/types match ps_wall_map_guard_multi_f32 and ps_wall_map_guard_pushback_f64.
+                    unsafe {
+                        let mut b = s.launch_builder(&fast.f_guard_multi);
+                        b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.removed).arg(&n)
+                            .arg(&grid_ox).arg(&grid_oy).arg(&grid_oz)
+                            .arg(&pack)
+                            .arg(&PS_GUARD_HIT_CAP).arg(&mut *hit_count).arg(&mut *hit_indices);
+                        b.launch(cfg(n))?;
+                        let mut pb = s.launch_builder(&fast.f_guard_pushback);
+                        pb.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz)
+                            .arg(&self.removed).arg(&n)
+                            .arg(&gpack)
+                            .arg(&self.d.particle_mass_kg).arg(&dt)
+                            .arg(&PS_GUARD_HIT_CAP).arg(&*hit_count).arg(&*hit_indices)
+                            .arg(&mut g.totals).arg(&mut g.now).arg(&mut g.touched);
+                        pb.launch(push_cfg)?;
+                    }
+                    drop(guards);
+                }
+            } else {
+                for (k, (map, data)) in m.maps.iter().zip(&m.data).enumerate() {
+                    let (r, o, w) = self.map_pose_at(map.group, t_end);
+                    let p = &mut self.particles;
+                    // SAFETY: argument order/types match ps_wall_map_guard; fluid buffers and `touched` hold >= n_fluid entries, the sums 9 and 6 per wall group.
+                    unsafe {
+                        let mut b = gpu.stream.launch_builder(&g.f);
+                        b.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz).arg(&self.removed).arg(&n)
+                            .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
+                        for v in r.iter().flatten() { b.arg(v); }
+                        b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&w[0]).arg(&w[1]).arg(&w[2]).arg(&map.group).arg(&self.d.particle_mass_kg).arg(&dt)
+                            .arg(&mut g.totals).arg(&mut g.now).arg(&mut g.touched);
+                        if let Some(t) = m.reach.get(k) { t.add(&mut b); }
+                        b.launch(cfg(n))?;
+                    }
                 }
             }
             self.timers.mark(&gpu.stream, Stage::MapGuard)?;
@@ -2554,10 +2873,78 @@ impl Solver {
     /// S (or direct GPU wall-fixed S_lat when `use_lat`, M1-103/M1-107) and G of all walls at the current positions, bodies as at the start of the step (`ps_wall_map_sums`, M1-080).
     fn launch_map_sums(&mut self, gpu: &Gpu, use_lat: bool) -> Result<(), DynErr> {
         let Some(mut m) = self.wall_maps.take() else { return Ok(()) };
-        gpu.stream.memset_zeros(&mut m.sums)?;
         let (n, p) = (self.n_fluid, &self.particles);
-        let use_lat: i32 = use_lat.into();
         let (h, alpha) = (self.d.h_m, wendland_alpha(self.d.h_m));
+        if let Some(fast) = &m.fast {
+            let ll = self.listless.as_ref().expect("wall_map_fast_f32 requires listless_float4");
+            let s = &gpu.stream;
+            let [grid_nx, grid_ny, _] = self.search.dims;
+            let (cell_f, cell_z_f) = (self.search.cell as f32, self.search.cell_z as f32);
+            let n_maps = m.maps.len();
+            if !use_lat {
+                // Multi-body overwrite on first chunk eliminates the 11 MB memset_zeros(&mut m.sums).
+                for start in (0..n_maps).step_by(PS_MAX_WALL_BODIES) {
+                    let end = (start + PS_MAX_WALL_BODIES).min(n_maps);
+                    let overwrite: i32 = (start == 0).into();
+                    let mut pack = WallMapPackF32 { count: (end - start) as u32, ..Default::default() };
+                    let mut guards = Vec::with_capacity(2 * (end - start));
+                    for (slot, k) in (start..end).enumerate() {
+                        let (mp, g1) = Self::map_ptr(&m.data[k], s);
+                        let (rp, g2) = m.reach[k].bits.device_ptr(s);
+                        guards.push(g1);
+                        guards.push(g2);
+                        pack.bodies[slot] = self.build_body_f32(&m.maps[k], mp, &m.reach[k], rp, 0u64, self.time_s);
+                    }
+                    // SAFETY: argument order/types match ps_wall_map_sums_multi_f32.
+                    unsafe {
+                        let mut b = s.launch_builder(&fast.f_sums_multi);
+                        b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_keys).arg(&self.search.sorted_vals)
+                            .arg(&n).arg(&grid_nx).arg(&grid_ny).arg(&cell_f).arg(&cell_z_f)
+                            .arg(&pack).arg(&overwrite).arg(&mut m.sums);
+                        b.launch(cfg(n))?;
+                    }
+                    drop(guards);
+                }
+            } else {
+                let (h_f, inv_h_f, alpha_f) = (h as f32, (1.0 / h) as f32, alpha as f32);
+                for k in 0..n_maps {
+                    let overwrite: i32 = (k == 0).into();
+                    let (mp, g1) = Self::map_ptr(&m.data[k], s);
+                    let (rp, g2) = m.reach[k].bits.device_ptr(s);
+                    let map = &m.maps[k];
+                    let body = self.build_body_f32(map, mp, &m.reach[k], rp, 0u64, self.time_s);
+                    let (anc_rel_x, anc_rel_y, anc_rel_z) = (
+                        (map.anchor[0] - map.origin[0]) as f32,
+                        (map.anchor[1] - map.origin[1]) as f32,
+                        (map.anchor[2] - map.origin[2]) as f32,
+                    );
+                    let (shape_kind, cyl_cx, cyl_cy, cyl_cz, cyl_r, cyl_hl) = map.shape.cylindrical_params();
+                    let (cyl_rel_x, cyl_rel_y, cyl_rel_z) = (
+                        (cyl_cx - map.origin[0]) as f32,
+                        (cyl_cy - map.origin[1]) as f32,
+                        (cyl_cz - map.origin[2]) as f32,
+                    );
+                    let (cyl_r_f, cyl_hl_f) = (cyl_r as f32, cyl_hl as f32);
+                    // SAFETY: argument order/types match ps_wall_map_sums_lat_f32.
+                    unsafe {
+                        let mut b = s.launch_builder(&fast.f_sums_lat);
+                        b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_keys).arg(&self.search.sorted_vals)
+                            .arg(&n).arg(&grid_nx).arg(&grid_ny).arg(&cell_f).arg(&cell_z_f)
+                            .arg(&body)
+                            .arg(&anc_rel_x).arg(&anc_rel_y).arg(&anc_rel_z)
+                            .arg(&h_f).arg(&inv_h_f).arg(&alpha_f)
+                            .arg(&shape_kind).arg(&cyl_rel_x).arg(&cyl_rel_y).arg(&cyl_rel_z).arg(&cyl_r_f).arg(&cyl_hl_f)
+                            .arg(&overwrite).arg(&mut m.sums);
+                        b.launch(cfg(n))?;
+                    }
+                    drop((g1, g2));
+                }
+            }
+            self.wall_maps = Some(m);
+            return Ok(());
+        }
+        gpu.stream.memset_zeros(&mut m.sums)?;
+        let use_lat: i32 = use_lat.into();
         for (k, (map, data)) in m.maps.iter().zip(&m.data).enumerate() {
             let (r, o, _) = self.map_pose(map.group);
             let (shape_kind, cyl_cx, cyl_cy, cyl_cz, cyl_r, cyl_hl) = map.shape.cylindrical_params();
@@ -3071,7 +3458,8 @@ impl Solver {
 
     /// Particle shift of every fluid particle from the current positions, velocities and the last neighbour
     /// lists, into the ax/ay/az buffers (consumed by the integrator already; overwritten by the next rates).
-    fn launch_shift(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
+    /// Returns `true` when `apply_shift` was already fused into `ps_wall_map_project_shift_and_apply_multi_f32`.
+    fn launch_shift(&mut self, gpu: &Gpu, apply_shift: bool) -> Result<bool, DynErr> {
         self.launch_map_sums(gpu, false)?;
         let s = &gpu.stream;
         if self.wall_maps.is_some() { self.timers.mark(s, Stage::MapSums)?; }
@@ -3126,28 +3514,65 @@ impl Solver {
             }
         }
         self.timers.mark(s, Stage::Shift)?;
+        let mut applied = false;
         if self.prm.shift_wall_tangent_exact_normal {
             if let Some(wm) = self.wall_maps.take() {
                 let reach_dp = 2.0 * h / dp;
-                for (k, (map, data)) in wm.maps.iter().zip(&wm.data).enumerate() {
-                    let (r, o, _) = self.map_pose(map.group);
-                    let p = &self.particles;
-                    // SAFETY: argument order/types match ps_wall_map_project_shift; fluid buffers and ax/ay/az hold n_fluid entries.
-                    unsafe {
-                        let mut b = gpu.stream.launch_builder(&wm.f_project_shift);
-                        b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.removed).arg(&n)
-                            .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
-                        for v in r.iter().flatten() { b.arg(v); }
-                        b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&reach_dp).arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
-                        if let Some(t) = wm.reach.get(k) { t.add(&mut b); }
-                        b.launch(cfg(n))?;
+                if let Some(fast) = &wm.fast {
+                    let ll = self.listless.as_ref().expect("wall_map_fast_f32 requires listless_float4");
+                    let s = &gpu.stream;
+                    let [grid_nx, grid_ny, _] = self.search.dims;
+                    let (cell_f, cell_z_f) = (self.search.cell as f32, self.search.cell_z as f32);
+                    let reach_dp_f = reach_dp as f32;
+                    let n_maps = wm.maps.len();
+                    for start in (0..n_maps).step_by(PS_MAX_WALL_BODIES) {
+                        let end = (start + PS_MAX_WALL_BODIES).min(n_maps);
+                        let do_apply: i32 = (apply_shift && end == n_maps).into();
+                        let mut pack = WallMapPackF32 { count: (end - start) as u32, ..Default::default() };
+                        let mut guards = Vec::with_capacity(2 * (end - start));
+                        for (slot, k) in (start..end).enumerate() {
+                            let (mp, g1) = Self::map_ptr(&wm.data[k], s);
+                            let (rp, g2) = wm.reach[k].bits.device_ptr(s);
+                            guards.push(g1);
+                            guards.push(g2);
+                            pack.bodies[slot] = self.build_body_f32(&wm.maps[k], mp, &wm.reach[k], rp, 0u64, self.time_s);
+                        }
+                        let p = &mut self.particles;
+                        // SAFETY: argument order/types match ps_wall_map_project_shift_and_apply_multi_f32.
+                        unsafe {
+                            let mut b = s.launch_builder(&fast.f_project_shift_apply);
+                            b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_keys).arg(&self.search.sorted_vals)
+                                .arg(&n).arg(&grid_nx).arg(&grid_ny).arg(&cell_f).arg(&cell_z_f)
+                                .arg(&pack).arg(&reach_dp_f)
+                                .arg(&do_apply).arg(&self.period_z)
+                                .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az)
+                                .arg(&mut p.x).arg(&mut p.y).arg(&mut p.z);
+                            b.launch(cfg(n))?;
+                        }
+                        drop(guards);
+                    }
+                    applied = apply_shift;
+                } else {
+                    for (k, (map, data)) in wm.maps.iter().zip(&wm.data).enumerate() {
+                        let (r, o, _) = self.map_pose(map.group);
+                        let p = &self.particles;
+                        // SAFETY: argument order/types match ps_wall_map_project_shift; fluid buffers and ax/ay/az hold n_fluid entries.
+                        unsafe {
+                            let mut b = gpu.stream.launch_builder(&wm.f_project_shift);
+                            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.removed).arg(&n)
+                                .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
+                            for v in r.iter().flatten() { b.arg(v); }
+                            b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&reach_dp).arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
+                            if let Some(t) = wm.reach.get(k) { t.add(&mut b); }
+                            b.launch(cfg(n))?;
+                        }
                     }
                 }
                 self.wall_maps = Some(wm);
                 self.timers.mark(s, Stage::ShiftProjection)?;
             }
         }
-        Ok(())
+        Ok(applied)
     }
 
     /// M1-083: density change from the particle shifts in ax/ay/az, evaluated at the pre-shift positions with
@@ -3254,7 +3679,7 @@ impl Solver {
     pub fn shift_preview(&mut self, gpu: &Gpu) -> Result<Vec<[f64; 3]>, DynErr> {
         self.search.update(gpu, &self.particles)?;
         self.launch_listless_bounds_and_pack(gpu)?;
-        self.launch_shift(gpu)?;
+        self.launch_shift(gpu, false)?;
         let s = &gpu.stream;
         let (a, b, c) = (s.clone_dtoh(&self.ax)?, s.clone_dtoh(&self.ay)?, s.clone_dtoh(&self.az)?);
         Ok((0..self.n_fluid as usize).map(|i| [a[i], b[i], c[i]]).collect())
