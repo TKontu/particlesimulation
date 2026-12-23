@@ -36,8 +36,15 @@ BAD = WORDS[:6]
 GROUPS = ("files", "film", "known", "jet_fall")                                               # what `cases` can run: a word in "sets" of cases.json
 NO_CARD = "no CUDA-capable device"                                                           # what the program says when a case is fine and no card is there
 REVISION_CASE = "rest_4mm"                                                                   # read, never run, when no case of a group is a scene: only scenes tell the revision without a card
-OPTIONS = ("reorder_every", "wall_map_reach_test", "wall_map_half", "shift_single_precision", "listless_float4", "shift_interval_steps", "cfl") # what --with takes: opt-ins of M1-115. Goes when they are the only way
-STATE_OPTIONS = ("wall_map_half", "shift_single_precision", "listless_float4", "shift_interval_steps") # options of --with that are part of case_fnv1a64 in a saved state header
+OPTIONS = ("reorder_every", "wall_map_reach_test", "wall_map_half", "shift_single_precision", "listless_float4", "shift_interval_steps", "cfl", "wall_map_corner_convex_only", "riemann_dissipation_gravity_gate") # what --with takes: opt-ins of M1-115 and M1-118 foundation cures
+STATE_OPTIONS = ("wall_map_half", "shift_single_precision", "listless_float4", "shift_interval_steps", "wall_map_corner_convex_only", "riemann_dissipation_gravity_gate") # options of --with that are part of case_fnv1a64 in a saved state header
+OPTION_EXPANSIONS = {
+    "riemann_dissipation_gravity_gate": {
+        "riemann_dissipation_min_beta": 0.5,
+        "riemann_dissipation_gravity_cut": 0.018,
+        "riemann_dissipation_froude_scale": 40.0,
+    },
+}
 CONTROLS_CASE = "blob_flight"                                                                # dam_break checks the solver's controls before it asks for a card; tanks and scenes do not
 HALF_MAP_CHECK = "validation/runs/M1-115/half_map/check_half_map.py"
 POLL_S = 0.1                                                                                 # the program keeps only its last two saved states
@@ -213,7 +220,8 @@ def option(text):
     """One word of --with: NAME, reorder_every=N, shift_interval_steps=N, or cfl=X."""
     name, sep, value = text.partition("=")
     if name not in OPTIONS:
-        raise argparse.ArgumentTypeError(f"'{text}': it takes reorder_every=N, shift_interval_steps=N, cfl=X, {', '.join(OPTIONS[1:5])}")
+        bool_opts = [k for k in OPTIONS if k not in ("reorder_every", "shift_interval_steps", "cfl")]
+        raise argparse.ArgumentTypeError(f"'{text}': it takes reorder_every=N, shift_interval_steps=N, cfl=X, {', '.join(bool_opts)}")
     if name in ("reorder_every", "shift_interval_steps"):
         if not sep or not (value.isdigit() and int(value) > 0):
             raise argparse.ArgumentTypeError(f"'{text}': {name} requires a positive integer (=N, N >= 1)")
@@ -254,6 +262,21 @@ def refusal(program, path, scene):
     return r.stderr.strip().removeprefix("error: ").removeprefix(f"{path}: ")[-400:] or f"exit {r.returncode}"
 
 
+def expand_solver_options(opts, own=None):
+    """Expand high-level --with flags (e.g. riemann_dissipation_gravity_gate) and scale own_options.cfl."""
+    out = {}
+    own = own or {}
+    for k, v in opts.items():
+        if k in OPTION_EXPANSIONS:
+            if v:
+                out.update(OPTION_EXPANSIONS[k])
+        elif k == "cfl" and "cfl" in own:
+            out[k] = (own["cfl"] / 0.25) * v
+        else:
+            out[k] = v
+    return out
+
+
 def where_options_go(program, paths, s, asked):
     """For each case and option: whether the program takes it there, and its words if not. The case itself is asked, and then its solver options inside a dam_break
     case: for a tank or a scene the program would name a fault of the wall options only once it has a card."""
@@ -264,11 +287,7 @@ def where_options_go(program, paths, s, asked):
         def ask(name, extra):
             c, d = s["cases"][name], pathlib.Path(tempfile.mkdtemp(dir=t))
             case = json.loads(paths[name].read_text())
-            scaled = dict(extra)
-            own = c.get("own_options") or {}
-            if "cfl" in scaled and "cfl" in own:
-                scaled["cfl"] = (own["cfl"] / 0.25) * scaled["cfl"]
-            solver_options(case, c["block"]).update(scaled)
+            solver_options(case, c["block"]).update(expand_solver_options(extra, c.get("own_options")))
             own = d / f"{name}.json"
             own.write_text(json.dumps(case))
             if why := refusal(program, own, c["block"] == "scene"):
@@ -281,11 +300,19 @@ def where_options_go(program, paths, s, asked):
 
         def one(name):
             on, off = dict(asked), {}
-            if "scheme_not_tested" in s["cases"][name] and "cfl" in on:
-                off["cfl"] = "scheme_not_tested case keeps its committed cfl"
-                del on["cfl"]
+            if "scheme_not_tested" in s["cases"][name]:
+                if "cfl" in on:
+                    off["cfl"] = "scheme_not_tested case keeps its committed cfl"
+                    del on["cfl"]
+                if "riemann_dissipation_gravity_gate" in on:
+                    off["riemann_dissipation_gravity_gate"] = "scheme_not_tested case keeps its committed dissipation options"
+                    del on["riemann_dissipation_gravity_gate"]
             while why := ask(name, on):                                                      # the program names what it refuses: that one goes, and the rest is asked again
-                hits = [(m.start(), k) for k in on if (m := re.search(rf"\b{k}\b", why))]
+                hits = []
+                for k in on:
+                    for token in (k, *OPTION_EXPANSIONS.get(k, ())):
+                        if m := re.search(rf"\b{token}\b", why):
+                            hits.append((m.start(), k))
                 k = min(hits)[1] if hits else None
                 need(k is not None, 4, f"{program} refuses case {name} with {options_text(on) or 'no option'} and names none of them: {why}")
                 need("unknown field" not in why, 4, f"{program} does not know {k}: {why}")
@@ -301,16 +328,8 @@ def write_options(paths, s, asked, taken):
     """The options that are on, written into the case files. Cases with own_options.cfl scale proportionally to (own_cfl / 0.25) * asked['cfl']."""
     for n, q in taken.items():
         case = json.loads(paths[n].read_text())
-        own = s["cases"][n].get("own_options") or {}
-        updates = {}
-        for k, v in q.items():
-            if not v["on"]:
-                continue
-            if k == "cfl" and "cfl" in own:
-                updates[k] = (own["cfl"] / 0.25) * asked[k]
-            else:
-                updates[k] = asked[k]
-        solver_options(case, s["cases"][n]["block"]).update(updates)
+        selected = {k: asked[k] for k, v in q.items() if v["on"]}
+        solver_options(case, s["cases"][n]["block"]).update(expand_solver_options(selected, s["cases"][n].get("own_options")))
         paths[n].write_text(json.dumps(case, indent=1) + "\n")
 
 
@@ -389,8 +408,8 @@ def start_state(state, taken, s, folder, asked=None):
     if not active:
         return state
     dest = folder / ("start_half.bin" if active == ["wall_map_half"] else "start_options.bin")
-    opts = {k: (asked[k] if asked is not None and k in asked else True) for k in active}
-    dest.write_bytes(state_with_options(state.read_bytes(), opts))
+    raw_opts = {k: (asked[k] if asked is not None and k in asked else True) for k in active}
+    dest.write_bytes(state_with_options(state.read_bytes(), expand_solver_options(raw_opts)))
     return dest
 
 
@@ -454,10 +473,10 @@ def command(s, name, program, case, d, state=None, save=None, options=(), allow_
 
 
 def loggers(card, d):
-    """Clock once a second, and who is on the card every five seconds."""
+    """Clock once a second, and who is on the card once a second."""
     ask = ["nvidia-smi", "-i", card]
     return [([*ask, f"--query-gpu={SMI}", "--format=csv,noheader,nounits", "-l", "1"], d / "smi.csv"),
-            ([*ask, "--query-compute-apps=timestamp,pid", "--format=csv,noheader", "-l", "5"], d / "apps.csv")]
+            ([*ask, "--query-compute-apps=timestamp,pid", "--format=csv,noheader", "-l", "1"], d / "apps.csv")]
 
 
 class Keeper(threading.Thread):

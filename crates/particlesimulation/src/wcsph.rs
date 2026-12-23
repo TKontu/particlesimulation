@@ -1478,6 +1478,9 @@ pub struct Solver {
     wall_maps: Option<DeviceMaps>,
     /// Cell-sorted dyadic-cell float4 listless traversal state (M1-115 Tier-1 Step 2); None when `listless_float4` is false.
     listless: Option<ListlessState>,
+    /// True only for thin periodic-z `listless_float4` cases where `cell_z < cell_threshold`, so post-drift
+    /// shifting re-sorts and re-packs at `x(t + dt)` instead of relying on the widened cell margin (M1-115 A112).
+    listless_rehash_before_shift: bool,
     /// Per-body split of the moving-body loads (M1-018); present with two or more bodies.
     body_split: Option<BodySplit>,
     /// Wall normals into the fluid (current and rest; extrapolated mode, M1-056) and depths below the surface (extrapolated mode).
@@ -1908,14 +1911,18 @@ impl Solver {
         pos.extend_from_slice(walls);
         let particles = gpu.upload(&pos)?;
         let n = particles.count;
-        let mut search = if prm.listless_float4 {
+        let (mut search, listless_rehash_before_shift) = if prm.listless_float4 {
             let cell_threshold = d.support_m + 2.0 * prm.speed_guard_fraction * d.c0_m_s * d.dt_s;
             let cell_edge = crate::neighbours::dyadic_cell_f32(cell_threshold)?;
-            NeighbourSearch::new_listless(gpu, domain, d.support_m, cell_edge, prm.max_neighbours, n)?
+            let mut search = NeighbourSearch::new_listless(gpu, domain, d.support_m, cell_edge, prm.max_neighbours, n)?;
+            if period_z > 0.0 { search.set_periodic_z(period_z)?; }
+            let rehash = period_z > 0.0 && search.cell_z() < cell_threshold;
+            (search, rehash)
         } else {
-            NeighbourSearch::with_layout(gpu, domain, d.support_m, prm.max_neighbours, n, prm.list_pool_entries())?
+            let mut search = NeighbourSearch::with_layout(gpu, domain, d.support_m, prm.max_neighbours, n, prm.list_pool_entries())?;
+            if period_z > 0.0 { search.set_periodic_z(period_z)?; }
+            (search, false)
         };
-        if period_z > 0.0 { search.set_periodic_z(period_z)?; }
         search.use_f32 = prm.precision == Precision::F32;
         search.defer_overflow_check = true; // enforced at every guard readback in `step`
         search.wall_lists = WallLists::FluidOnly(u32::try_from(fluid.len())?); // M1-014: wall kernels read fluid only
@@ -1951,6 +1958,7 @@ impl Solver {
             wall_load: s.alloc_zeros(12 * nf)?,
             wall_maps: if maps.is_empty() { None } else { Some(DeviceMaps::new(gpu, maps, nf, bodies.len() + 1, &prm)?) },
             listless: if prm.listless_float4 { Some(ListlessState::new(gpu, nf)?) } else { None },
+            listless_rehash_before_shift,
             no_pen: if prm.wall_no_penetration { Some(s.alloc_zeros(8 * (bodies.len() + 1))?) } else { None },
             body_split: if bodies.len() > 1 {
                 Some(BodySplit { owner: s.alloc_zeros(nf)?, count: s.alloc_zeros(1)?, key: s.alloc_zeros(2 * SHARED_CAP0)?,
@@ -2229,7 +2237,12 @@ impl Solver {
         if self.prm.particle_shifting > 0.0
             && (self.steps_done + 1) % (self.prm.shift_interval_steps as u64) == 0
         {
-            self.launch_listless_repack_pos(gpu)?;
+            if self.listless_rehash_before_shift {
+                self.search.sort_timed(gpu, &self.particles, None)?;
+                self.launch_listless_bounds_and_pack(gpu)?;
+            } else {
+                self.launch_listless_repack_pos(gpu)?;
+            }
             self.launch_shift(gpu)?;
             self.launch_density_follows_shift(gpu)?;
             let p = &mut self.particles;

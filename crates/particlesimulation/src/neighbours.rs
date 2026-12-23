@@ -410,15 +410,25 @@ impl NeighbourSearch {
 
     pub fn grid_dims(&self) -> [u32; 3] { self.dims }
 
+    /// z cell edge [m] (= `cell` unless periodic in z; production caller: `wcsph::Solver::from_particles_with_maps`).
+    pub fn cell_z(&self) -> f64 { self.cell_z }
+
     /// Make z periodic over [domain.min z, + period) (M1-002 Couette; production caller:
     /// `wcsph::Solver::from_particles`). Needs at least 3 cells of edge >= radius along the period, and
     /// must be called before the first update. The z cell count is re-derived so cells tile the period.
     pub fn set_periodic_z(&mut self, period: f64) -> Result<(), NeighbourError> {
-        let nz = (period / self.cell).floor();
-        if !(period.is_finite() && nz >= 3.0) {
-            return Err(NeighbourError::InvalidDomain(Domain { min: self.origin, max: [self.origin[0], self.origin[1], self.origin[2] + period] }));
-        }
-        let nz = nz as u32;
+        let nz = if self.listless {
+            if !(period.is_finite() && period >= 3.0 * self.radius) {
+                return Err(NeighbourError::InvalidDomain(Domain { min: self.origin, max: [self.origin[0], self.origin[1], self.origin[2] + period] }));
+            }
+            ((period / self.cell).floor() as u32).max(3)
+        } else {
+            let nz = (period / self.cell).floor();
+            if !(period.is_finite() && nz >= 3.0) {
+                return Err(NeighbourError::InvalidDomain(Domain { min: self.origin, max: [self.origin[0], self.origin[1], self.origin[2] + period] }));
+            }
+            nz as u32
+        };
         let cells = self.dims[0] as u64 * self.dims[1] as u64 * nz as u64;
         if cells > self.cell_start.len() as u64 {
             return Err(NeighbourError::TooManyCells { cells, limit: self.cell_start.len() as u64 });

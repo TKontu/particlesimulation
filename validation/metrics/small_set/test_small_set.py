@@ -187,9 +187,11 @@ def refusal(block, case, q):
     if block == "dam_break" and not w.get("gravity_m_s2", G) > 0:
         return "dam_break.wcsph.gravity_m_s2 must be finite and > 0 (got 0)"
     if block == "dam_break" and not w.get("exact_wall_map"):
-        for k in ("listless_float4", "wall_map_half", "wall_map_reach_test"):
+        for k in ("listless_float4", "wall_map_half", "wall_map_reach_test", "wall_map_corner_convex_only"):
             if w.get(k):
                 return f"wcsph.{k} needs exact_wall_map: made up"
+    if block == "dam_break" and w.get("riemann_dissipation_min_beta", 0) > 0 and not w.get("riemann_dissipation_limiter"):
+        return "wcsph.riemann_dissipation_min_beta > 0 needs riemann_dissipation_limiter (without it beta is already 1)"
     if block == "dam_break" and w.get("shift_single_precision") and not w.get("particle_shifting", 0):
         return "wcsph.shift_single_precision needs particle_shifting (there is no shift to calculate)"
     if block == "dam_break" and w.get("listless_float4"):
@@ -319,7 +321,12 @@ def program(argv, cfg):
     if "--resume" in opt:
         head, _ = judges.read_saved(pathlib.Path(opt["--resume"]))
         for opt_k in run.STATE_OPTIONS:
-            if opt_k == "shift_interval_steps":
+            if opt_k in run.OPTION_EXPANSIONS:
+                for ek in run.OPTION_EXPANSIONS[opt_k]:
+                    if float(head["case"]["wcsph"].get(ek, 0.0)) != float(case["wcsph"].get(ek, 0.0)):
+                        print(f"error: {opt['--resume']} belongs to another case; different: wcsph.{ek}", file=sys.stderr)
+                        return 1
+            elif opt_k == "shift_interval_steps":
                 if int(head["case"]["wcsph"].get(opt_k, 1)) != int(case["wcsph"].get(opt_k, 1)):
                     print(f"error: {opt['--resume']} belongs to another case; different: wcsph.{opt_k}", file=sys.stderr)
                     return 1
@@ -1802,6 +1809,48 @@ for v in ([0.02364, 0.04, 0, 0, 0.1, 0], [0.02, 0.04, 0, 0, 0.2311, 0]): print(j
         mixed_rec["scene"]["steps_done"] = mixed_rec["scene"]["resumes"][-1]["step"] + 50
         (out / "mixed_2mm/record.json").write_text(json.dumps(mixed_rec))
         self.assertEqual(run.read_leg(run.load_set(), "mixed_2mm", out / "mixed_2mm")["status"], "stopped")
+
+    def test_loggers_poll_apps_every_one_second(self):
+        """Both smi.csv and apps.csv poll every 1 second so fast listless_float4 runs (e.g. ring_2mm) are logged."""
+        cmds = run.loggers("2", pathlib.Path("/tmp/example"))
+        self.assertEqual(len(cmds), 2)
+        for cmd, _ in cmds:
+            idx = cmd.index("-l")
+            self.assertEqual(cmd[idx + 1], "1", cmd)
+
+    @needs_curves
+    def test_options_m118_foundation_cures(self):
+        """--with accepts wall_map_corner_convex_only and riemann_dissipation_gravity_gate, rewrites start_options.bin, and skips tank_drain cleanly."""
+        with_cures = (
+            "--with", "reorder_every=1000", "wall_map_reach_test", "wall_map_half",
+            "shift_single_precision", "listless_float4", "shift_interval_steps=3", "cfl=0.41",
+            "wall_map_corner_convex_only", "riemann_dissipation_gravity_gate",
+        )
+        chk = self.call("check", "--group", "full", "--binary", self.good, *with_cures, lease=False)
+        self.assertEqual(chk.returncode, 0, chk.stderr)
+        self.assertIn("wall_map_corner_convex_only", chk.stdout)
+        self.assertIn("riemann_dissipation_gravity_gate", chk.stdout)
+        out = self.out()
+        r = self.call("full", "--binary", self.good, "--out", out, *with_cures)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)  # 1: one draw of dam_5mm
+        q = json.loads((out / "result.json").read_text())
+        for k in ("wall_map_corner_convex_only", "riemann_dissipation_gravity_gate"):
+            self.assertTrue(q["options"]["cases"]["tank_h40"][k]["on"], k)
+            self.assertTrue(q["options"]["cases"]["mixed_2mm"][k]["on"], k)
+            self.assertFalse(q["options"]["cases"]["drain_n10"][k]["on"], k)
+            self.assertFalse(q["options"]["cases"]["emitter_n10"][k]["on"], k)
+            self.assertTrue(q["options"]["cases"]["drain_n10"][k]["why"], k)
+        tank_w = json.loads((out / "cases/tank_h40.json").read_text())["wcsph"]
+        self.assertTrue(tank_w["wall_map_corner_convex_only"])
+        self.assertEqual(tank_w["riemann_dissipation_min_beta"], 0.5)
+        self.assertEqual(tank_w["riemann_dissipation_gravity_cut"], 0.018)
+        self.assertEqual(tank_w["riemann_dissipation_froude_scale"], 40.0)
+        head, oil = judges.read_saved(out / "start_options.bin")
+        self.assertTrue(head["case"]["wcsph"]["wall_map_corner_convex_only"])
+        self.assertEqual(head["case"]["wcsph"]["riemann_dissipation_min_beta"], 0.5)
+        self.assertEqual(head["case"]["wcsph"]["riemann_dissipation_gravity_cut"], 0.018)
+        self.assertEqual(head["case"]["wcsph"]["riemann_dissipation_froude_scale"], 40.0)
+        self.assertTrue(np.array_equal(oil, judges.read_saved(self.state)[1]))
 
     def test_launcher_of_the_known_cases(self):
         out = self.out()
