@@ -564,35 +564,121 @@ extern "C" __global__ void ps_wcsph_kick(double *vx, double *vy, double *vz, con
 }
 
 // Symplectic Euler (kick, then drift) with optional velocity relaxation u *= damp (damp = 1: off).
-// Also folds max |u|^2 (non-negative doubles order like their bit patterns) and a non-finite flag.
+// Also folds max |u|^2 (non-negative doubles order like their bit patterns) via a block-level reduction
+// (1 global atomicMax per block, bit-identical to per-thread atomicMax) and a non-finite flag.
 // Particles removed by the collector (removed[i] != 0, M1-004; parked outside the grid) are not advanced.
-// kicked = 1 (M1-060): the velocity already holds the kick and the damping (ps_wcsph_kick).
+// kicked = 1 (M1-060): the velocity already holds the kick and the damping (ps_wcsph_kick); skip dead vx/vy/vz write.
+// EXCLUDE = true (M1-115 Priority #3, Fusion 3C): fuses M1-081 runaway exclusion (pool.cu::ps_pool_exclude)
+// directly after folding u2 into max_u2_bits and drifting (x, y, z).
+template <bool EXCLUDE>
+__device__ __forceinline__ void wcsph_integrate_impl(
+    double *x, double *y, double *z, double *vx, double *vy, double *vz, double *rho,
+    const double *ax, const double *ay, const double *az, const double *drho,
+    unsigned int n_fluid, double dt, double damp, double period_z,
+    unsigned long long *max_u2_bits, unsigned int *non_finite, unsigned int *removed,
+    double u2_limit, unsigned int step, unsigned int *first_over, int kicked,
+    const unsigned long long *exclude_ids, unsigned long long step_u64,
+    double park_x0, double park_dx, double py0, double pz0, double pcell, unsigned int pny, unsigned int pnz,
+    double *exclude_log, unsigned long long exclude_log_cap, unsigned long long *exclude_cnt) {
+    unsigned long long u2_bits = 0ull;
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n_fluid && !removed[i]) {
+        double u = kicked ? vx[i] : (vx[i] + dt * ax[i]) * damp;
+        double v = kicked ? vy[i] : (vy[i] + dt * ay[i]) * damp;
+        double w = kicked ? vz[i] : (vz[i] + dt * az[i]) * damp;
+        if (!kicked) { vx[i] = u; vy[i] = v; vz[i] = w; }
+        rho[i] += dt * drho[i];
+        x[i] += dt * u; y[i] += dt * v; z[i] += dt * w;
+        if (period_z > 0.0) z[i] -= period_z * floor(z[i] / period_z);
+        double u2 = u * u + v * v + w * w;
+        if (!isfinite(u2) || !isfinite(rho[i]) || !isfinite(x[i]) || !isfinite(y[i]) || !isfinite(z[i])) {
+            atomicAdd(non_finite, 1u);
+        } else {
+            u2_bits = (unsigned long long)__double_as_longlong(u2);
+            if (EXCLUDE) {
+                if (u2 > u2_limit) {
+                    unsigned long long k = atomicAdd(&exclude_cnt[5], 1ull);  // C_EXCLUDED = 5
+                    if (k < exclude_log_cap) {
+                        double *r = exclude_log + 8 * k;  // EXCLUDED_ROW = 8
+                        r[0] = (double)step_u64; r[1] = (double)exclude_ids[i];
+                        r[2] = x[i]; r[3] = y[i]; r[4] = z[i]; r[5] = u; r[6] = v; r[7] = w;
+                    }
+                    removed[i] = 1u;
+#ifdef __CUDACC__
+                    x[i] = __dadd_rn(park_x0, __dmul_rn((double)i, park_dx));
+                    y[i] = __dadd_rn(py0, __dmul_rn(__dadd_rn((double)(i % pny), 0.5), pcell));
+                    z[i] = __dadd_rn(pz0, __dmul_rn(__dadd_rn((double)((i / pny) % pnz), 0.5), pcell));
+#else
+                    x[i] = park_x0 + (double)i * park_dx;
+                    y[i] = py0 + ((double)(i % pny) + 0.5) * pcell;
+                    z[i] = pz0 + ((double)((i / pny) % pnz) + 0.5) * pcell;
+#endif
+                    vx[i] = 0.0; vy[i] = 0.0; vz[i] = 0.0;
+                }
+            } else {
+                // M1-017: record the first particle over the speed guard (first_over[0] = id, [1] = step; reset to
+                // 0xffffffff by the host). Among several crossing in the same step the winner is arbitrary.
+                if (u2 > u2_limit && first_over[0] == 0xffffffffu) {
+                    if (atomicCAS(first_over, 0xffffffffu, i) == 0xffffffffu) first_over[1] = step;
+                }
+            }
+        }
+    }
+#ifdef __CUDACC__
+    // Warp + block max reduction (256-thread block = 8 warps; bit-identical to per-thread atomicMax).
+    #pragma unroll
+    for (int off = 16; off >= 1; off >>= 1) {
+        unsigned long long other = __shfl_xor_sync(0xffffffffu, u2_bits, off);
+        if (other > u2_bits) u2_bits = other;
+    }
+    __shared__ unsigned long long sm_max[32];
+    unsigned int lane = threadIdx.x & 31u;
+    unsigned int warp = threadIdx.x >> 5;
+    unsigned int n_warps = (blockDim.x + 31u) >> 5;
+    if (lane == 0) sm_max[warp] = u2_bits;
+    __syncthreads();
+    if (warp == 0) {
+        unsigned long long v = (lane < n_warps) ? sm_max[lane] : 0ull;
+        #pragma unroll
+        for (int off = 16; off >= 1; off >>= 1) {
+            unsigned long long other = __shfl_xor_sync(0xffffffffu, v, off);
+            if (other > v) v = other;
+        }
+        if (lane == 0 && v > 0ull) {
+            atomicMax(max_u2_bits, v);
+        }
+    }
+#else
+    if (u2_bits > 0ull) atomicMax(max_u2_bits, u2_bits);
+#endif
+}
+
 extern "C" __global__ void ps_wcsph_integrate(
     double *x, double *y, double *z, double *vx, double *vy, double *vz, double *rho,
     const double *ax, const double *ay, const double *az, const double *drho,
     unsigned int n_fluid, double dt, double damp, double period_z,
-    unsigned long long *max_u2_bits, unsigned int *non_finite, const unsigned int *removed,
+    unsigned long long *max_u2_bits, unsigned int *non_finite, unsigned int *removed,
     double u2_limit, unsigned int step, unsigned int *first_over, int kicked) {
-    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i >= n_fluid || removed[i]) return;
-    double u = kicked ? vx[i] : (vx[i] + dt * ax[i]) * damp;
-    double v = kicked ? vy[i] : (vy[i] + dt * ay[i]) * damp;
-    double w = kicked ? vz[i] : (vz[i] + dt * az[i]) * damp;
-    vx[i] = u; vy[i] = v; vz[i] = w;
-    rho[i] += dt * drho[i];
-    x[i] += dt * u; y[i] += dt * v; z[i] += dt * w;
-    if (period_z > 0.0) z[i] -= period_z * floor(z[i] / period_z);
-    double u2 = u * u + v * v + w * w;
-    if (!isfinite(u2) || !isfinite(rho[i]) || !isfinite(x[i]) || !isfinite(y[i]) || !isfinite(z[i])) {
-        atomicAdd(non_finite, 1u);
-    } else {
-        atomicMax(max_u2_bits, (unsigned long long)__double_as_longlong(u2));
-        // M1-017: record the first particle over the speed guard (first_over[0] = id, [1] = step; reset to
-        // 0xffffffff by the host). Among several crossing in the same step the winner is arbitrary.
-        if (u2 > u2_limit && first_over[0] == 0xffffffffu) {
-            if (atomicCAS(first_over, 0xffffffffu, i) == 0xffffffffu) first_over[1] = step;
-        }
-    }
+    wcsph_integrate_impl<false>(
+        x, y, z, vx, vy, vz, rho, ax, ay, az, drho, n_fluid, dt, damp, period_z,
+        max_u2_bits, non_finite, removed, u2_limit, step, first_over, kicked,
+        nullptr, 0ull, 0.0, 0.0, 0.0, 0.0, 0.0, 1u, 1u, nullptr, 0ull, nullptr);
+}
+
+extern "C" __global__ void ps_wcsph_integrate_exclude(
+    double *x, double *y, double *z, double *vx, double *vy, double *vz, double *rho,
+    const double *ax, const double *ay, const double *az, const double *drho,
+    unsigned int n_fluid, double dt, double damp, double period_z,
+    unsigned long long *max_u2_bits, unsigned int *non_finite, unsigned int *removed,
+    double u2_limit, int kicked,
+    const unsigned long long *exclude_ids, unsigned long long step_u64,
+    double park_x0, double park_dx, double py0, double pz0, double pcell, unsigned int pny, unsigned int pnz,
+    double *exclude_log, unsigned long long exclude_log_cap, unsigned long long *exclude_cnt) {
+    wcsph_integrate_impl<true>(
+        x, y, z, vx, vy, vz, rho, ax, ay, az, drho, n_fluid, dt, damp, period_z,
+        max_u2_bits, non_finite, removed, u2_limit, 0u, nullptr, kicked,
+        exclude_ids, step_u64, park_x0, park_dx, py0, pz0, pcell, pny, pnz,
+        exclude_log, exclude_log_cap, exclude_cnt);
 }
 
 // Particle shifting (M1-015, opt-in; Lind et al. 2012 with the tensile-instability term, free-surface
@@ -1053,4 +1139,133 @@ extern "C" __global__ void ps_tension_switch(
         if (dx * dx + dy * dy + dz * dz < 4.0 * h * h) return;
     }
     switched[i] = 1;
+}
+
+#ifdef __CUDACC__
+// Deterministic 2-stage GPU reduction for wall_loads / wall_loads_by_body (M1-115 Priority #3, Opt 3E).
+// Slot layout (n_slots = 2 + n_bodies_split, 6 f64 each):
+//   slot 0: stationary [0..6) summed independently from wall_load[0..6)
+//   slot 1: moving_total [0..6) summed independently from wall_load[6..12) (preserves SumCheck independence!)
+//   slot 2 + b: moving body b (group = b + 1) summed from wall_load[6..12) where owner[i] == b + 1,
+//               plus shared_load records in stage 2.
+extern "C" __global__ void ps_reduce_wall_loads_stage1(
+    const double * __restrict__ wall_load,
+    const unsigned int * __restrict__ owner,
+    unsigned int n_fluid,
+    unsigned int n_bodies_split,
+    double * __restrict__ partial) {
+    __shared__ double sm[256];
+    const unsigned int tid = threadIdx.x;
+    const unsigned int stride = gridDim.x * blockDim.x;
+    const unsigned int start = blockIdx.x * blockDim.x + tid;
+    const unsigned int n_slots = 2u + n_bodies_split;
+    double *blk_out = partial + (size_t)blockIdx.x * n_slots * 6;
+
+    // Slots 0 (stationary) and 1 (moving_total): 12 rows of wall_load.
+    for (unsigned int q = 0; q < 12; ++q) {
+        const double *row = wall_load + (size_t)q * n_fluid;
+        double acc = 0.0;
+        for (unsigned int i = start; i < n_fluid; i += stride) {
+            acc += row[i];
+        }
+        sm[tid] = acc;
+        __syncthreads();
+        for (unsigned int s = blockDim.x >> 1; s > 0; s >>= 1) {
+            if (tid < s) sm[tid] += sm[tid + s];
+            __syncthreads();
+        }
+        if (tid == 0) blk_out[q] = sm[0];
+    }
+
+    // Per-body slots 2 .. 2 + n_bodies_split (sole-owner particles).
+    if (n_bodies_split > 0 && owner != nullptr) {
+        for (unsigned int b = 0; b < n_bodies_split; ++b) {
+            const unsigned int grp = b + 1u;
+            for (unsigned int q = 0; q < 6; ++q) {
+                const double *row = wall_load + (size_t)(6u + q) * n_fluid;
+                double acc = 0.0;
+                for (unsigned int i = start; i < n_fluid; i += stride) {
+                    if (owner[i] == grp) acc += row[i];
+                }
+                sm[tid] = acc;
+                __syncthreads();
+                for (unsigned int s = blockDim.x >> 1; s > 0; s >>= 1) {
+                    if (tid < s) sm[tid] += sm[tid + s];
+                    __syncthreads();
+                }
+                if (tid == 0) blk_out[(size_t)(2u + b) * 6 + q] = sm[0];
+            }
+        }
+    }
+}
+
+extern "C" __global__ void ps_reduce_wall_loads_stage2(
+    const double * __restrict__ partial,
+    unsigned int n_blocks,
+    unsigned int n_bodies_split,
+    const unsigned int * __restrict__ shared_key,
+    const double * __restrict__ shared_load,
+    unsigned int shared_used,
+    double * __restrict__ out) {
+    __shared__ double sm[256];
+    const unsigned int tid = threadIdx.x;
+    const unsigned int n_slots = 2u + n_bodies_split;
+
+    for (unsigned int slot = 0; slot < n_slots; ++slot) {
+        const unsigned int grp = (slot >= 2u) ? (slot - 1u) : 0u;
+        for (unsigned int q = 0; q < 6; ++q) {
+            double acc = 0.0;
+            for (unsigned int blk = tid; blk < n_blocks; blk += blockDim.x) {
+                acc += partial[(size_t)(blk * n_slots + slot) * 6 + q];
+            }
+            if (grp > 0u && shared_used > 0u && shared_key != nullptr && shared_load != nullptr) {
+                for (unsigned int r = tid; r < shared_used; r += blockDim.x) {
+                    if (shared_key[2u * r + 1u] == grp) {
+                        acc += shared_load[6u * r + q];
+                    }
+                }
+            }
+            sm[tid] = acc;
+            __syncthreads();
+            for (unsigned int s = blockDim.x >> 1; s > 0; s >>= 1) {
+                if (tid < s) sm[tid] += sm[tid + s];
+                __syncthreads();
+            }
+            if (tid == 0) out[(size_t)slot * 6 + q] = sm[0];
+        }
+    }
+}
+#endif
+
+// Pack scalar guard and optional pool status into one contiguous u64[24] buffer (192 B)
+// and reset non_finite, max_u2_bits, and optionally first_over in the same 1-thread launch (M1-115 Priority #3, Opt 3E).
+extern "C" __global__ void ps_pack_guard_status(
+    unsigned int *non_finite,
+    unsigned long long *max_u2_bits,
+    const unsigned long long *pool_cnt,
+    const unsigned long long *pool_led,
+    const unsigned int *captured,
+    unsigned int *first_over,
+    int reset_first_over,
+    unsigned long long *out) {
+    if (blockIdx.x != 0 || threadIdx.x != 0) return;
+    out[0] = (unsigned long long)(*non_finite);
+    out[1] = *max_u2_bits;
+    *non_finite = 0u;
+    *max_u2_bits = 0ull;
+    for (int k = 0; k < 8; ++k) out[2 + k] = pool_cnt ? pool_cnt[k] : 0ull;
+    for (int k = 0; k < 10; ++k) out[10 + k] = pool_led ? pool_led[k] : 0ull;
+    out[20] = captured ? (unsigned long long)(*captured) : 0ull;
+    if (first_over) {
+        out[21] = (unsigned long long)first_over[0];
+        out[22] = (unsigned long long)first_over[1];
+        if (reset_first_over) {
+            first_over[0] = 0xffffffffu;
+            first_over[1] = 0xffffffffu;
+        }
+    } else {
+        out[21] = 0xffffffffull;
+        out[22] = 0xffffffffull;
+    }
+    out[23] = 0ull;
 }

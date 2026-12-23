@@ -232,3 +232,121 @@ extern "C" __global__ void ps_pool_gauge(
     }
     if (threadIdx.x == 0 && sa[0]) atomicAdd(out, (unsigned long long)sa[0]);
 }
+
+// Multi-outlet fused drain + active/escaped count in one pass (M1-115 Priority #3, Fusion 3D).
+// Compiled with -fmad=false so every outlet crossing decision is 100% bit-identical to ps_pool_drain.
+#define PS_MAX_POOL_OUTLETS 4
+
+struct PoolOutletDesc {
+    double cx, cy, cz;
+    double nx, ny, nz;
+    double ux, uy, uz;
+    double wx, wy, wz;
+    double ha, hb;
+};
+
+struct PoolOutletPack {
+    unsigned int count;
+    unsigned int pad0;
+    PoolOutletDesc outlets[PS_MAX_POOL_OUTLETS];
+};
+
+extern "C" __global__ void ps_pool_drain_and_count(
+    double *x, double *y, double *z, double *vx, double *vy, double *vz,
+    const double *sx, const double *sy, const double *sz,
+    unsigned int *removed, unsigned int cap, double dt,
+    PoolOutletPack pack,
+    double park_x0, double park_dx, double py0, double pz0, double pcell, unsigned int pny, unsigned int pnz,
+    unsigned int *freed_mask, unsigned int *freed_group, unsigned long long *cnt,
+    double lx, double ly, double lz, double hx, double hy, double hz, unsigned long long *count_out) {
+    __shared__ unsigned int sa[256], se[256];
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    unsigned int a = 0, e = 0;
+    if (i < cap && !removed[i]) {
+        double bx = x[i], by = y[i], bz = z[i];
+        bool drained = false;
+        if (pack.count > 0) {
+            double ax, ay, az;
+            if (sx) { ax = sx[i]; ay = sy[i]; az = sz[i]; }
+            else { ax = bx - dt * vx[i]; ay = by - dt * vy[i]; az = bz - dt * vz[i]; }
+            for (unsigned int o = 0; o < pack.count; ++o) {
+                const PoolOutletDesc &od = pack.outlets[o];
+                double d0 = ((ax - od.cx) * od.nx + (ay - od.cy) * od.ny) + (az - od.cz) * od.nz;
+                double d1 = ((bx - od.cx) * od.nx + (by - od.cy) * od.ny) + (bz - od.cz) * od.nz;
+                if (!(d0 < 0.0 && d1 >= 0.0)) continue;
+                double t = d0 / (d0 - d1);
+                double rx = (ax + t * (bx - ax)) - od.cx;
+                double ry = (ay + t * (by - ay)) - od.cy;
+                double rz = (az + t * (bz - az)) - od.cz;
+                double su = (rx * od.ux + ry * od.uy) + rz * od.uz;
+                double sv = (rx * od.wx + ry * od.wy) + rz * od.wz;
+                if (!(fabs(su) <= od.ha && fabs(sv) <= od.hb)) continue;
+                removed[i] = 1u;
+                park(i, x, y, z, park_x0, park_dx, py0, pz0, pcell, pny, pnz);
+                vx[i] = 0.0; vy[i] = 0.0; vz[i] = 0.0;
+                atomicOr(&freed_mask[i / 32], 1u << (i % 32));
+                atomicAdd(&freed_group[i / GROUP_SLOTS], 1u);
+                atomicAdd(&cnt[C_FREE_TOP], 1ull);
+                atomicAdd(&cnt[C_DRAINED], 1ull);
+                drained = true;
+                break;
+            }
+        }
+        if (!drained) {
+            a = 1;
+            if (!(bx >= lx && bx <= hx && by >= ly && by <= hy && bz >= lz && bz <= hz)) e = 1;
+        }
+    }
+    sa[threadIdx.x] = a; se[threadIdx.x] = e;
+    __syncthreads();
+    for (unsigned int s = blockDim.x / 2; s > 0; s >>= 1) {
+        if (threadIdx.x < s) { sa[threadIdx.x] += sa[threadIdx.x + s]; se[threadIdx.x] += se[threadIdx.x + s]; }
+        __syncthreads();
+    }
+    if (threadIdx.x == 0) {
+        if (sa[0]) atomicAdd(&count_out[0], (unsigned long long)sa[0]);
+        if (se[0]) atomicAdd(&count_out[1], (unsigned long long)se[0]);
+    }
+}
+
+// Multi-gauge box count in one pass (up to 8 gauges per launch, M1-115 Priority #3, Fusion 3D).
+#define PS_MAX_POOL_GAUGES 8
+
+struct PoolGaugeDesc {
+    double lx, ly, lz;
+    double hx, hy, hz;
+};
+
+struct PoolGaugePack {
+    unsigned int count;
+    unsigned int pad0;
+    PoolGaugeDesc gauges[PS_MAX_POOL_GAUGES];
+};
+
+extern "C" __global__ void ps_pool_gauges_multi(
+    const double *x, const double *y, const double *z, const unsigned int *removed, unsigned int cap,
+    PoolGaugePack pack, unsigned long long *out) {
+    __shared__ unsigned int sm[PS_MAX_POOL_GAUGES][8];
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+    unsigned int lane = threadIdx.x & 31u;
+    unsigned int warp = threadIdx.x >> 5;
+    bool active = (i < cap && !removed[i]);
+    double px = 0.0, py = 0.0, pz = 0.0;
+    if (active) {
+        px = x[i]; py = y[i]; pz = z[i];
+    }
+    for (unsigned int g = 0; g < pack.count; ++g) {
+        const PoolGaugeDesc &gd = pack.gauges[g];
+        bool hit = active && (px >= gd.lx && px < gd.hx && py >= gd.ly && py < gd.hy && pz >= gd.lz && pz < gd.hz);
+        unsigned int m = __ballot_sync(0xffffffffu, hit);
+        if (lane == 0) sm[g][warp] = __popc(m);
+    }
+    __syncthreads();
+    if (threadIdx.x < pack.count) {
+        unsigned int g = threadIdx.x;
+        unsigned int n_warps = (blockDim.x + 31u) >> 5;
+        unsigned int sum = 0;
+        for (unsigned int w = 0; w < n_warps; ++w) sum += sm[g][w];
+        if (sum) atomicAdd(&out[g], (unsigned long long)sum);
+    }
+}

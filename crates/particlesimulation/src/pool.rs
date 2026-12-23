@@ -31,7 +31,7 @@
 //! `scene::run` for a `"scene"` with a `"circulation"` block (window in a fixed tank, [`ReturnFlow`]; M1-050).
 use serde::{Deserialize, Serialize};
 
-use cudarc::driver::{CudaFunction, CudaSlice, LaunchConfig, PushKernelArg};
+use cudarc::driver::{CudaFunction, CudaSlice, DeviceRepr, LaunchConfig, PushKernelArg};
 use cudarc::nvrtc::Ptx;
 
 use crate::collector::{Collector, Frame};
@@ -59,6 +59,53 @@ pub fn too_much_excluded(excluded: u64, initial: u64) -> bool { excluded * 100 >
 
 /// Slots per thread block of ps_pool_push_freed (kernels/pool.cu): 256 mask words of 32 slots.
 const GROUP_SLOTS: u32 = 32 * BLOCK_SIZE;
+
+/// Maximum outlets packed into constant memory for `ps_pool_drain_and_count` (`kernels/pool.cu: PS_MAX_POOL_OUTLETS`).
+const PS_MAX_POOL_OUTLETS: usize = 4;
+/// Maximum gauges packed into constant memory for `ps_pool_gauges_multi` (`kernels/pool.cu: PS_MAX_POOL_GAUGES`).
+const PS_MAX_POOL_GAUGES: usize = 8;
+
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct PoolOutletDesc {
+    cx: f64, cy: f64, cz: f64,
+    nx: f64, ny: f64, nz: f64,
+    ux: f64, uy: f64, uz: f64,
+    wx: f64, wy: f64, wz: f64,
+    ha: f64, hb: f64,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct PoolOutletPack {
+    count: u32,
+    pad0: u32,
+    outlets: [PoolOutletDesc; PS_MAX_POOL_OUTLETS],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct PoolGaugeDesc {
+    lx: f64, ly: f64, lz: f64,
+    hx: f64, hy: f64, hz: f64,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct PoolGaugePack {
+    count: u32,
+    pad0: u32,
+    gauges: [PoolGaugeDesc; PS_MAX_POOL_GAUGES],
+}
+
+const _: () = assert!(std::mem::size_of::<PoolOutletDesc>() == 112);
+const _: () = assert!(std::mem::size_of::<PoolOutletPack>() == 456);
+const _: () = assert!(std::mem::size_of::<PoolGaugeDesc>() == 48);
+const _: () = assert!(std::mem::size_of::<PoolGaugePack>() == 392);
+
+// SAFETY: plain #[repr(C)] POD structs matching PoolOutletPack / PoolGaugePack in kernels/pool.cu.
+unsafe impl DeviceRepr for PoolOutletPack {}
+unsafe impl DeviceRepr for PoolGaugePack {}
 
 /// Relative tolerance for "extent is a whole number of lattice spacings".
 const LATTICE_EPS: f64 = 1e-6;
@@ -402,14 +449,19 @@ pub struct DevicePool {
     excluded: Option<CudaSlice<f64>>,
     /// Particles the pool started with.
     pub initial: u64,
+    /// Cached ledger state from the batched guard readback on `steps_done` (invalidated on any pool mutation or restore).
+    cached_ledger: Option<(u64, LedgerState)>,
     f_exclude: CudaFunction,
     f_emit: CudaFunction,
     f_commit: CudaFunction,
     f_drain: CudaFunction,
+    f_drain_count: CudaFunction,
     f_push: CudaFunction,
     f_count: CudaFunction,
     f_ledger: CudaFunction,
+    #[allow(dead_code)]
     f_gauge: CudaFunction,
+    f_gauges_multi: CudaFunction,
 }
 
 impl DevicePool {
@@ -448,10 +500,14 @@ impl DevicePool {
             freed_mask: s.alloc_zeros(capacity.div_ceil(32).max(1) as usize)?, freed_group: s.alloc_zeros(capacity.div_ceil(GROUP_SLOTS).max(1) as usize)?,
             cnt: s.clone_htod(&cnt)?, count: s.alloc_zeros(2)?, led: s.clone_htod(&led)?, gauge_out: s.alloc_zeros(gauges.len().max(1))?,
             parking, bounds, spacing, rho0, emitters: em, outlets: ou, gauges: gauges.to_vec(), drain_lookback_steps: 1.0, start: None, start_saved: false,
-            excluded: None, initial: n_active as u64, f_exclude: module.load_function("ps_pool_exclude")?,
+            excluded: None, initial: n_active as u64, cached_ledger: None,
+            f_exclude: module.load_function("ps_pool_exclude")?,
             f_emit: module.load_function("ps_pool_emit")?, f_commit: module.load_function("ps_pool_emit_commit")?,
-            f_drain: module.load_function("ps_pool_drain")?, f_push: module.load_function("ps_pool_push_freed")?, f_count: module.load_function("ps_pool_count")?,
+            f_drain: module.load_function("ps_pool_drain")?,
+            f_drain_count: module.load_function("ps_pool_drain_and_count")?,
+            f_push: module.load_function("ps_pool_push_freed")?, f_count: module.load_function("ps_pool_count")?,
             f_ledger: module.load_function("ps_pool_ledger")?, f_gauge: module.load_function("ps_pool_gauge")?,
+            f_gauges_multi: module.load_function("ps_pool_gauges_multi")?,
         })
     }
 
@@ -460,6 +516,7 @@ impl DevicePool {
     pub fn emit(&mut self, gpu: &Gpu, t: f64, dt: f64, x: &mut CudaSlice<f64>, y: &mut CudaSlice<f64>, z: &mut CudaSlice<f64>,
                 vx: &mut CudaSlice<f64>, vy: &mut CudaSlice<f64>, vz: &mut CudaSlice<f64>, rho: &mut CudaSlice<f64>,
                 removed: &mut CudaSlice<u32>) -> Result<u64, DynErr> {
+        self.cached_ledger = None;
         let s = gpu.stream.clone();
         let mut requested = 0u64;
         for de in &mut self.emitters {
@@ -499,7 +556,7 @@ impl DevicePool {
     }
 
     /// Whether the drain test needs the stored start of the step when particle shifting is on.
-    fn uses_step_start(&self) -> bool { !self.outlets.is_empty() && self.drain_lookback_steps == 1.0 }
+    pub(crate) fn uses_step_start(&self) -> bool { !self.outlets.is_empty() && self.drain_lookback_steps == 1.0 }
 
     /// Allocate the step-start buffers if the drain test will use them. Caller: `wcsph::Solver::attach_pool`.
     pub fn reserve_step_start(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
@@ -509,6 +566,42 @@ impl DevicePool {
         }
         Ok(())
     }
+
+    /// Mutable access to step-start buffers for fused `ps_listless_bounds_and_pack` (M1-115 Priority #3, Fusion 3A).
+    /// Caller: `wcsph::Solver::launch_listless_bounds_and_pack`.
+    pub(crate) fn step_start_buffers_mut(&mut self, gpu: &Gpu) -> Result<Option<&mut [CudaSlice<f64>; 3]>, DynErr> {
+        if !self.uses_step_start() { return Ok(None); }
+        self.reserve_step_start(gpu)?;
+        Ok(self.start.as_mut())
+    }
+
+    pub(crate) fn mark_step_start_saved(&mut self) { self.start_saved = true; }
+    pub(crate) fn is_step_start_saved(&self) -> bool { self.start_saved }
+
+    /// Device pointers for fused runaway exclusion inside `ps_wcsph_integrate_exclude` (M1-115 Priority #3, Fusion 3C).
+    /// Caller: `wcsph::Solver::step`.
+    #[allow(clippy::type_complexity)]
+    pub(crate) fn exclude_args_mut(&mut self) -> Option<(&CudaSlice<u64>, Parking, &mut CudaSlice<f64>, u64, &mut CudaSlice<u64>)> {
+        self.cached_ledger = None;
+        let log = self.excluded.as_mut()?;
+        let rows = (log.len() / EXCLUDED_ROW) as u64;
+        Some((&self.ids, self.parking, log, rows, &mut self.cnt))
+    }
+
+    /// Raw device slices for `ps_pack_guard_status` (M1-115 Priority #3, Opt 3E). Caller: `wcsph::Solver::step`.
+    pub(crate) fn status_slices(&self) -> (&CudaSlice<u64>, &CudaSlice<u64>) { (&self.cnt, &self.led) }
+
+    /// Decode a [`LedgerState`] from raw `cnt[0..8]`, `led[0..10]`, and `captured`. Caller: `wcsph::Solver::step`.
+    pub(crate) fn decode_ledger(c: &[u64], l: &[u64], cap: u64) -> LedgerState {
+        LedgerState {
+            active: l[0], emitted: c[C_EMITTED], drained: c[C_DRAINED], captured: cap, excluded: c[C_EXCLUDED], emit_deficit: c[C_DEFICIT],
+            free_slots: c[C_FREE_TOP], next_id: c[C_NEXT_ID], max_abs_residual: l[4], steps_not_closing: l[5], steps_checked: l[6],
+            min_active: l[7], max_active: l[8], max_escaped: l[9],
+        }
+    }
+
+    pub(crate) fn cache_ledger(&mut self, step: u64, state: LedgerState) { self.cached_ledger = Some((step, state)); }
+    pub(crate) fn cached_ledger(&self, step: u64) -> Option<LedgerState> { self.cached_ledger.and_then(|(s, st)| (s == step).then_some(st)) }
 
     /// Device bytes of the step-start buffers (0 when not allocated). Caller: the memory record of `tank_drain::run`.
     pub fn step_start_bytes_per_slot(&self) -> usize { if self.start.is_some() { 24 } else { 0 } }
@@ -539,6 +632,7 @@ impl DevicePool {
     #[allow(clippy::too_many_arguments)]
     pub fn exclude(&mut self, gpu: &Gpu, step: u64, u2_limit: f64, x: &mut CudaSlice<f64>, y: &mut CudaSlice<f64>, z: &mut CudaSlice<f64>,
                    vx: &mut CudaSlice<f64>, vy: &mut CudaSlice<f64>, vz: &mut CudaSlice<f64>, removed: &mut CudaSlice<u32>) -> Result<(), DynErr> {
+        self.cached_ledger = None;
         let Some(log) = self.excluded.as_mut() else { return Ok(()) };
         let (pk, rows) = (self.parking, (log.len() / EXCLUDED_ROW) as u64);
         // SAFETY: argument order/types match ps_pool_exclude; slot buffers and ids hold >= capacity entries, log `rows` rows, cnt 8.
@@ -578,28 +672,57 @@ impl DevicePool {
     pub fn drain_and_ledger(&mut self, gpu: &Gpu, dt: f64, x: &mut CudaSlice<f64>, y: &mut CudaSlice<f64>, z: &mut CudaSlice<f64>,
                             vx: &mut CudaSlice<f64>, vy: &mut CudaSlice<f64>, vz: &mut CudaSlice<f64>, removed: &mut CudaSlice<u32>,
                             captured: Option<&CudaSlice<u32>>) -> Result<(), DynErr> {
+        self.cached_ledger = None;
         let s = gpu.stream.clone();
         let cap = self.capacity;
         let pk = self.parking;
         let reach = dt * self.drain_lookback_steps;
         let start = self.start.as_ref().filter(|_| std::mem::take(&mut self.start_saved));
         let null: u64 = 0;
+        let (lo, hi) = (self.bounds.min, self.bounds.max);
+        let fused = !self.outlets.is_empty() && self.outlets.len() <= PS_MAX_POOL_OUTLETS;
         if !self.outlets.is_empty() { s.memset_zeros(&mut self.freed_group)?; }
-        for o in &self.outlets {
-            let (c, f, h) = (o.o.centre_m, o.frame, o.o.capture());
-            let geo = [c, f.n, f.u, f.v];
-            // SAFETY: argument order/types match ps_pool_drain; slot buffers hold >= capacity entries,
-            // freed_mask one bit and freed_group one counter per GROUP_SLOTS of them; the start pointers are all null
-            // or hold capacity entries.
+        if fused {
+            let mut pack = PoolOutletPack { count: self.outlets.len() as u32, pad0: 0, outlets: [PoolOutletDesc::default(); PS_MAX_POOL_OUTLETS] };
+            for (k, o) in self.outlets.iter().enumerate() {
+                let (c, f, h) = (o.o.centre_m, o.frame, o.o.capture());
+                pack.outlets[k] = PoolOutletDesc {
+                    cx: c[0], cy: c[1], cz: c[2],
+                    nx: f.n[0], ny: f.n[1], nz: f.n[2],
+                    ux: f.u[0], uy: f.u[1], uz: f.u[2],
+                    wx: f.v[0], wy: f.v[1], wz: f.v[2],
+                    ha: h[0], hb: h[1],
+                };
+            }
+            // SAFETY: argument order/types match ps_pool_drain_and_count; slot buffers hold >= capacity entries,
+            // freed_mask/freed_group cover capacity, count has 2 entries, start pointers are all null or capacity.
             unsafe {
-                let mut b = s.launch_builder(&self.f_drain);
+                let mut b = s.launch_builder(&self.f_drain_count);
                 b.arg(&mut *x).arg(&mut *y).arg(&mut *z).arg(&mut *vx).arg(&mut *vy).arg(&mut *vz);
                 match start { Some([a, c, d]) => { b.arg(a).arg(c).arg(d); } None => { b.arg(&null).arg(&null).arg(&null); } }
-                b.arg(&mut *removed).arg(&cap).arg(&reach);
-                for v in &geo { for k in v { b.arg(k); } }
-                b.arg(&h[0]).arg(&h[1]).arg(&pk.x0).arg(&pk.dx).arg(&pk.y0).arg(&pk.z0).arg(&pk.cell).arg(&pk.ny).arg(&pk.nz)
-                    .arg(&mut self.freed_mask).arg(&mut self.freed_group).arg(&mut self.cnt);
+                b.arg(&mut *removed).arg(&cap).arg(&reach).arg(&pack)
+                    .arg(&pk.x0).arg(&pk.dx).arg(&pk.y0).arg(&pk.z0).arg(&pk.cell).arg(&pk.ny).arg(&pk.nz)
+                    .arg(&mut self.freed_mask).arg(&mut self.freed_group).arg(&mut self.cnt)
+                    .arg(&lo[0]).arg(&lo[1]).arg(&lo[2]).arg(&hi[0]).arg(&hi[1]).arg(&hi[2]).arg(&mut self.count);
                 b.launch(cfg(cap))?;
+            }
+        } else {
+            for o in &self.outlets {
+                let (c, f, h) = (o.o.centre_m, o.frame, o.o.capture());
+                let geo = [c, f.n, f.u, f.v];
+                // SAFETY: argument order/types match ps_pool_drain; slot buffers hold >= capacity entries,
+                // freed_mask one bit and freed_group one counter per GROUP_SLOTS of them; the start pointers are all null
+                // or hold capacity entries.
+                unsafe {
+                    let mut b = s.launch_builder(&self.f_drain);
+                    b.arg(&mut *x).arg(&mut *y).arg(&mut *z).arg(&mut *vx).arg(&mut *vy).arg(&mut *vz);
+                    match start { Some([a, c, d]) => { b.arg(a).arg(c).arg(d); } None => { b.arg(&null).arg(&null).arg(&null); } }
+                    b.arg(&mut *removed).arg(&cap).arg(&reach);
+                    for v in &geo { for k in v { b.arg(k); } }
+                    b.arg(&h[0]).arg(&h[1]).arg(&pk.x0).arg(&pk.dx).arg(&pk.y0).arg(&pk.z0).arg(&pk.cell).arg(&pk.ny).arg(&pk.nz)
+                        .arg(&mut self.freed_mask).arg(&mut self.freed_group).arg(&mut self.cnt);
+                    b.launch(cfg(cap))?;
+                }
             }
         }
         if !self.outlets.is_empty() {
@@ -613,12 +736,13 @@ impl DevicePool {
                 b.launch(cfg(words))?;
             }
         }
-        let (lo, hi) = (self.bounds.min, self.bounds.max);
         // SAFETY: ps_pool_count / ps_pool_ledger argument order/types match; count has 2 entries, led 16, cnt 8.
         unsafe {
-            let mut b = s.launch_builder(&self.f_count);
-            b.arg(&*x).arg(&*y).arg(&*z).arg(&*removed).arg(&cap).arg(&lo[0]).arg(&lo[1]).arg(&lo[2]).arg(&hi[0]).arg(&hi[1]).arg(&hi[2]).arg(&mut self.count);
-            b.launch(cfg(cap))?;
+            if !fused {
+                let mut b = s.launch_builder(&self.f_count);
+                b.arg(&*x).arg(&*y).arg(&*z).arg(&*removed).arg(&cap).arg(&lo[0]).arg(&lo[1]).arg(&lo[2]).arg(&hi[0]).arg(&hi[1]).arg(&hi[2]).arg(&mut self.count);
+                b.launch(cfg(cap))?;
+            }
             let mut l = s.launch_builder(&self.f_ledger);
             l.arg(&mut self.count).arg(&self.cnt);
             match captured { Some(c) => { l.arg(c); } None => { l.arg(&null); } }
@@ -633,25 +757,29 @@ impl DevicePool {
         let c = gpu.stream.clone_dtoh(&self.cnt)?;
         let l = gpu.stream.clone_dtoh(&self.led)?;
         let cap = match captured { Some(v) => gpu.stream.clone_dtoh(v)?[0] as u64, None => 0 };
-        Ok(LedgerState {
-            active: l[0], emitted: c[C_EMITTED], drained: c[C_DRAINED], captured: cap, excluded: c[C_EXCLUDED], emit_deficit: c[C_DEFICIT],
-            free_slots: c[C_FREE_TOP], next_id: c[C_NEXT_ID], max_abs_residual: l[4], steps_not_closing: l[5], steps_checked: l[6],
-            min_active: l[7], max_active: l[8], max_escaped: l[9],
-        })
+        Ok(Self::decode_ledger(&c, &l, cap))
     }
 
-    /// Active-particle counts in each gauge box (one launch per gauge, one readback).
+    /// Active-particle counts in each gauge box (fused up to 8 gauges per pass, one readback).
     pub fn gauge_counts(&mut self, gpu: &Gpu, x: &CudaSlice<f64>, y: &CudaSlice<f64>, z: &CudaSlice<f64>, removed: &CudaSlice<u32>) -> Result<Vec<u64>, DynErr> {
+        if self.gauges.is_empty() { return Ok(Vec::new()); }
         let s = gpu.stream.clone();
         s.memset_zeros(&mut self.gauge_out)?;
         let cap = self.capacity;
-        for (k, g) in self.gauges.iter().enumerate() {
-            let (lo, hi) = (g.min_m, g.max_m);
-            let mut out = self.gauge_out.slice_mut(k..k + 1);
-            // SAFETY: ps_pool_gauge argument order/types match; out is one element.
+        for (chunk_idx, chunk) in self.gauges.chunks(PS_MAX_POOL_GAUGES).enumerate() {
+            let base = chunk_idx * PS_MAX_POOL_GAUGES;
+            let mut pack = PoolGaugePack { count: chunk.len() as u32, pad0: 0, gauges: [PoolGaugeDesc::default(); PS_MAX_POOL_GAUGES] };
+            for (k, g) in chunk.iter().enumerate() {
+                pack.gauges[k] = PoolGaugeDesc {
+                    lx: g.min_m[0], ly: g.min_m[1], lz: g.min_m[2],
+                    hx: g.max_m[0], hy: g.max_m[1], hz: g.max_m[2],
+                };
+            }
+            let mut out = self.gauge_out.slice_mut(base..base + chunk.len());
+            // SAFETY: ps_pool_gauges_multi argument order/types match; out holds chunk.len() entries.
             unsafe {
-                let mut b = s.launch_builder(&self.f_gauge);
-                b.arg(x).arg(y).arg(z).arg(removed).arg(&cap).arg(&lo[0]).arg(&lo[1]).arg(&lo[2]).arg(&hi[0]).arg(&hi[1]).arg(&hi[2]).arg(&mut out);
+                let mut b = s.launch_builder(&self.f_gauges_multi);
+                b.arg(x).arg(y).arg(z).arg(removed).arg(&cap).arg(&pack).arg(&mut out);
                 b.launch(cfg(cap))?;
             }
         }
@@ -662,7 +790,10 @@ impl DevicePool {
 
     /// Ids, counters and ledger: with `free_stack`, [`Self::schedules`] and [`Self::excluded_rows`] all a step reads from the one before (M1-063;
     /// the freed-slot marks, the count and the step start are used up within a step). Caller: `saved_state`.
-    pub fn carried_u64(&mut self) -> [&mut CudaSlice<u64>; 3] { [&mut self.ids, &mut self.cnt, &mut self.led] }
+    pub fn carried_u64(&mut self) -> [&mut CudaSlice<u64>; 3] {
+        self.cached_ledger = None;
+        [&mut self.ids, &mut self.cnt, &mut self.led]
+    }
 
     /// Emission schedules and set flows as [travel, layers, flow is set, flow] per emitter, floats as bits. Caller: `saved_state`.
     pub fn schedules(&self) -> Vec<u64> {
