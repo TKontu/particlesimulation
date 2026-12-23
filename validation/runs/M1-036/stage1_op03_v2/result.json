@@ -1,0 +1,469 @@
+{
+  "assignment": "R26/A120",
+  "authorship": "LLM-built (R26/A120), not expert-reviewed",
+  "calibrated_c0_mult": null,
+  "calibration_trials": [
+    {
+      "c0_mult": 2.5,
+      "check_step": 2200,
+      "dt_s": 1.917e-05,
+      "first_exceeding_particle": 48530,
+      "first_exceeding_step": 2197,
+      "first_exceeding_time_s": 0.04212,
+      "gq_lease": "cc1dd5e3b0",
+      "mach_at_abort": 0.1076,
+      "peak_max_speed_m_s": 6.276213,
+      "peak_max_speed_over_vtip1": 2.6906,
+      "run_key": "op03_2mm",
+      "sound_speed_m_s": 58.32,
+      "speed_guard_limit_m_s": 5.832,
+      "status": "aborted_speed_guard"
+    },
+    {
+      "c0_mult": 3.5,
+      "check_step": 3200,
+      "dt_s": 1.369e-05,
+      "first_exceeding_particle": 45630,
+      "first_exceeding_step": 3160,
+      "first_exceeding_time_s": 0.04326,
+      "gq_lease": "43a1a3a414",
+      "mach_at_abort": 0.1358,
+      "peak_max_speed_m_s": 11.084407,
+      "peak_max_speed_over_vtip1": 4.7519,
+      "run_key": "op03_2mm_c0_35",
+      "sound_speed_m_s": 81.65,
+      "speed_guard_limit_m_s": 8.165,
+      "status": "aborted_speed_guard"
+    },
+    {
+      "c0_mult": 4.5,
+      "check_step": 4350,
+      "dt_s": 1.065e-05,
+      "first_exceeding_particle": 48594,
+      "first_exceeding_step": 4348,
+      "first_exceeding_time_s": 0.04631,
+      "gq_lease": "744faf2090",
+      "mach_at_abort": 0.1157,
+      "peak_max_speed_m_s": 12.145661,
+      "peak_max_speed_over_vtip1": 5.2068,
+      "run_key": "op03_2mm_c0_45",
+      "sound_speed_m_s": 104.97,
+      "speed_guard_limit_m_s": 10.497,
+      "status": "aborted_speed_guard"
+    }
+  ],
+  "code_revision": "8fe678d1377f946fc6e4ee700c1edee866a55fb9",
+  "diagnostics": {
+    "diag_c0_25_pre2197": {
+      "acceptance_pass": true,
+      "c0_mult": 2.5,
+      "end_time_s": 0.0415,
+      "fluid_deeper_than_spacing_inside_bodies": 0,
+      "gq_lease": "259166b35a",
+      "housing_inside_end": 0,
+      "max_speed_m_s": 5.491907,
+      "max_speed_over_vtip1": 2.3544,
+      "peak_vram_mib": 164.0,
+      "snapshot_time_s": 0.041481,
+      "sound_speed_m_s": 58.32,
+      "steps": 2165,
+      "top5_fastest_particles": [
+        {
+          "particle_id": 45630,
+          "pos_mm": [
+            124.73,
+            80.33,
+            22.27
+          ],
+          "speed_m_s": 4.622,
+          "speed_over_vtip1": 1.982,
+          "vel_m_s": [
+            -0.418,
+            3.252,
+            -3.258
+          ]
+        },
+        {
+          "particle_id": 48610,
+          "pos_mm": [
+            124.97,
+            79.8,
+            31.06
+          ],
+          "speed_m_s": 4.275,
+          "speed_over_vtip1": 1.832,
+          "vel_m_s": [
+            0.029,
+            2.059,
+            3.746
+          ]
+        },
+        {
+          "particle_id": 48611,
+          "pos_mm": [
+            126.35,
+            78.69,
+            34.79
+          ],
+          "speed_m_s": 3.617,
+          "speed_over_vtip1": 1.551,
+          "vel_m_s": [
+            0.188,
+            1.911,
+            3.065
+          ]
+        },
+        {
+          "particle_id": 45631,
+          "pos_mm": [
+            125.8,
+            77.54,
+            23.62
+          ],
+          "speed_m_s": 2.943,
+          "speed_over_vtip1": 1.262,
+          "vel_m_s": [
+            -0.373,
+            2.171,
+            -1.952
+          ]
+        },
+        {
+          "particle_id": 45551,
+          "pos_mm": [
+            125.31,
+            79.36,
+            26.24
+          ],
+          "speed_m_s": 2.94,
+          "speed_over_vtip1": 1.261,
+          "vel_m_s": [
+            -0.686,
+            2.537,
+            -1.319
+          ]
+        }
+      ],
+      "wall_map_guard_ever_put_back": 44,
+      "wall_map_guard_ever_put_back_share": 0.000481,
+      "wall_map_guard_most_uses_one_particle": 455,
+      "wall_map_guard_uses_by_group": {
+        "housing": 0,
+        "pinion": 2291,
+        "wheel": 2076
+      }
+    },
+    "diag_c0_45_pre4348": {
+      "acceptance_pass": true,
+      "c0_mult": 4.5,
+      "end_time_s": 0.045506,
+      "fluid_deeper_than_spacing_inside_bodies": 0,
+      "gq_lease": "259166b35a+c7ce1a8e71",
+      "housing_inside_end": 0,
+      "max_speed_m_s": 8.361278,
+      "max_speed_over_vtip1": 3.5845,
+      "peak_vram_mib": 164.0,
+      "snapshot_time_s": 0.045495,
+      "sound_speed_m_s": 104.97,
+      "steps": 4273,
+      "top5_fastest_particles": [
+        {
+          "particle_id": 48669,
+          "pos_mm": [
+            117.52,
+            80.3,
+            35.73
+          ],
+          "speed_m_s": 3.999,
+          "speed_over_vtip1": 1.714,
+          "vel_m_s": [
+            1.434,
+            3.219,
+            1.891
+          ]
+        },
+        {
+          "particle_id": 45616,
+          "pos_mm": [
+            123.33,
+            71.89,
+            23.24
+          ],
+          "speed_m_s": 3.895,
+          "speed_over_vtip1": 1.67,
+          "vel_m_s": [
+            0.575,
+            2.772,
+            -2.676
+          ]
+        },
+        {
+          "particle_id": 48596,
+          "pos_mm": [
+            123.36,
+            71.89,
+            32.64
+          ],
+          "speed_m_s": 3.864,
+          "speed_over_vtip1": 1.656,
+          "vel_m_s": [
+            0.666,
+            2.776,
+            2.604
+          ]
+        },
+        {
+          "particle_id": 45689,
+          "pos_mm": [
+            117.34,
+            79.42,
+            19.94
+          ],
+          "speed_m_s": 3.222,
+          "speed_over_vtip1": 1.381,
+          "vel_m_s": [
+            1.146,
+            1.376,
+            -2.678
+          ]
+        },
+        {
+          "particle_id": 42208,
+          "pos_mm": [
+            126.31,
+            70.88,
+            22.66
+          ],
+          "speed_m_s": 3.191,
+          "speed_over_vtip1": 1.368,
+          "vel_m_s": [
+            -0.149,
+            2.036,
+            -2.452
+          ]
+        }
+      ],
+      "wall_map_guard_ever_put_back": 42,
+      "wall_map_guard_ever_put_back_share": 0.000459,
+      "wall_map_guard_most_uses_one_particle": 655,
+      "wall_map_guard_uses_by_group": {
+        "housing": 0,
+        "pinion": 3634,
+        "wheel": 1819
+      }
+    }
+  },
+  "gates_stage2b_1mm_churning": false,
+  "gpu_session_end": {
+    "csv_rows": [
+      "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 1905 MHz, 59"
+    ],
+    "cuda_visible_devices": "2",
+    "timestamp_utc": "2026-12-23T19:27:35.662113+00:00"
+  },
+  "gpu_session_start": {
+    "csv_rows": [
+      "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 210 MHz, 49"
+    ],
+    "cuda_visible_devices": "2",
+    "timestamp_utc": "2026-12-23T19:27:16.849079+00:00"
+  },
+  "item": "M1-036-stage1-op03-c0",
+  "no_wall_suction_deltas": {},
+  "operating_point": "OP-03",
+  "profile": "cuda-floor-030",
+  "ramp_s": 0.05,
+  "raw_manifest": {
+    "cases/op03_2mm.json": {
+      "bytes": 3128,
+      "raw_path": "/work/particlesimulation-data/validation/runs/M1-036/stage1_op03_v2/cases/op03_2mm.json",
+      "sha256": "1bef609dd58920d2d95220c73c4f33f3e5c8b750451140c8befd3948be68a99b"
+    },
+    "cases/op03_2mm_c0_35.json": {
+      "bytes": 3128,
+      "raw_path": "/work/particlesimulation-data/validation/runs/M1-036/stage1_op03_v2/cases/op03_2mm_c0_35.json",
+      "sha256": "8dd2082ffa143dea8c8a41d1ffdb85e031427b8ce85f23e38bd3cbeb9698e580"
+    },
+    "cases/op03_2mm_c0_45.json": {
+      "bytes": 3129,
+      "raw_path": "/work/particlesimulation-data/validation/runs/M1-036/stage1_op03_v2/cases/op03_2mm_c0_45.json",
+      "sha256": "fd964c3c5056c4c0cd2b51f70863d0e4a645db9467e80e348d122daf00bf3585"
+    },
+    "diag/op03_2mm_c0_25_pre2197/record.json": {
+      "bytes": 34153,
+      "raw_path": "/work/particlesimulation-data/validation/runs/M1-036/stage1_op03_v2/diag/op03_2mm_c0_25_pre2197/record.json",
+      "sha256": "da501e73c5b99051c420573184301f6ff32b460ea5e6b1bc2940384afca5046e"
+    },
+    "diag/op03_2mm_c0_25_pre2197/record.state_0000002164.bin": {
+      "bytes": 6223726,
+      "raw_path": "/work/particlesimulation-data/validation/runs/M1-036/stage1_op03_v2/diag/op03_2mm_c0_25_pre2197/record.state_0000002164.bin",
+      "sha256": "520250a6faaf3213a1a67eedc59d0cbe5562ed2066c6267d529f2c7cd8ca9825"
+    },
+    "diag/op03_2mm_c0_25_pre2197/state_000.bin": {
+      "bytes": 2560336,
+      "raw_path": "/work/particlesimulation-data/validation/runs/M1-036/stage1_op03_v2/diag/op03_2mm_c0_25_pre2197/state_000.bin",
+      "sha256": "dd40f831d3ac8978d56792b8b7529b800f940984075730ff7353b93ba087e017"
+    },
+    "diag/op03_2mm_c0_45_pre4348/analysis.json": {
+      "bytes": 1782,
+      "raw_path": "/work/particlesimulation-data/validation/runs/M1-036/stage1_op03_v2/diag/op03_2mm_c0_45_pre4348/analysis.json",
+      "sha256": "c9b52c59da9aab07b8b20f646b63574748530c98033dd9e02baf812f6230e2fd"
+    },
+    "diag/op03_2mm_c0_45_pre4348/leg1.json": {
+      "bytes": 32658,
+      "raw_path": "/work/particlesimulation-data/validation/runs/M1-036/stage1_op03_v2/diag/op03_2mm_c0_45_pre4348/leg1.json",
+      "sha256": "421aff663d2279b32ce29b264032bfbf6970daa39c855423842089ae1ff72d1f"
+    },
+    "diag/op03_2mm_c0_45_pre4348/leg1.state_0000001877.bin": {
+      "bytes": 6223480,
+      "raw_path": "/work/particlesimulation-data/validation/runs/M1-036/stage1_op03_v2/diag/op03_2mm_c0_45_pre4348/leg1.state_0000001877.bin",
+      "sha256": "9aba430e8c3cc1f5a4b76c8d0ac091ceac3cabb2f4915f04025d7a60636884ee"
+    },
+    "diag/op03_2mm_c0_45_pre4348/leg2.json": {
+      "bytes": 42891,
+      "raw_path": "/work/particlesimulation-data/validation/runs/M1-036/stage1_op03_v2/diag/op03_2mm_c0_45_pre4348/leg2.json",
+      "sha256": "a2da01a9955cd45f3a94bc769cfbe54721a174ebc9c4dd87ef8bacb2fc954626"
+    },
+    "diag/op03_2mm_c0_45_pre4348/leg2.state_0000003286.bin": {
+      "bytes": 6225672,
+      "raw_path": "/work/particlesimulation-data/validation/runs/M1-036/stage1_op03_v2/diag/op03_2mm_c0_45_pre4348/leg2.state_0000003286.bin",
+      "sha256": "cdca3b53afe64d25b8de618f670f779fe067c53ed13362a0124112789b0ea675"
+    },
+    "diag/op03_2mm_c0_45_pre4348/record.json": {
+      "bytes": 50200,
+      "raw_path": "/work/particlesimulation-data/validation/runs/M1-036/stage1_op03_v2/diag/op03_2mm_c0_45_pre4348/record.json",
+      "sha256": "a0df66595167e7b1fb567ce00cb80bcab1357c4f6bb556c155e17e9a754769bc"
+    },
+    "diag/op03_2mm_c0_45_pre4348/record.state_0000004272.bin": {
+      "bytes": 6227371,
+      "raw_path": "/work/particlesimulation-data/validation/runs/M1-036/stage1_op03_v2/diag/op03_2mm_c0_45_pre4348/record.state_0000004272.bin",
+      "sha256": "bffd46f01cbf93d418c10ae02f6fe964a10d225c31dd7746e8c01e5788fca423"
+    },
+    "diag/op03_2mm_c0_45_pre4348/state_000.bin": {
+      "bytes": 2560336,
+      "raw_path": "/work/particlesimulation-data/validation/runs/M1-036/stage1_op03_v2/diag/op03_2mm_c0_45_pre4348/state_000.bin",
+      "sha256": "1431d2dde75a43959f7d08596906363e44c712a290e6ea00ce4eda1d8d2c678b"
+    },
+    "diag/op03_2mm_c0_45_pre4348/state_001.bin": {
+      "bytes": 2560336,
+      "raw_path": "/work/particlesimulation-data/validation/runs/M1-036/stage1_op03_v2/diag/op03_2mm_c0_45_pre4348/state_001.bin",
+      "sha256": "7f3753b5b06e39f4f965dbd32e7aaa53aeca5af85992831fcb44c4433b212b38"
+    },
+    "diag/op03_2mm_c0_45_pre4348/state_002.bin": {
+      "bytes": 2560336,
+      "raw_path": "/work/particlesimulation-data/validation/runs/M1-036/stage1_op03_v2/diag/op03_2mm_c0_45_pre4348/state_002.bin",
+      "sha256": "e8a8485c855349cd6509ea393205a2d0bf24c3f20a2d3f420f023435462aabe6"
+    }
+  },
+  "raw_output_root": "/work/particlesimulation-data/validation/runs/M1-036/stage1_op03_v2",
+  "runs": {
+    "op03_2mm": {
+      "baseline": true,
+      "c0_mult": 2.5,
+      "dp_mm": 2.0,
+      "failed_leg": "leg1",
+      "gpu_after": {
+        "csv_rows": [
+          "4, NVIDIA RTX A2000 12GB, 00000000:09:0D.0, 1852 MHz, 56"
+        ],
+        "cuda_visible_devices": "4",
+        "timestamp_utc": "2026-12-23T19:26:35.581148+00:00"
+      },
+      "gpu_before": {
+        "csv_rows": [
+          "4, NVIDIA RTX A2000 12GB, 00000000:09:0D.0, 210 MHz, 46"
+        ],
+        "cuda_visible_devices": "4",
+        "timestamp_utc": "2026-12-23T19:26:22.144461+00:00"
+      },
+      "legs_completed": [],
+      "name": "op03_2mm",
+      "no_wall_suction": false,
+      "returncode": 1,
+      "sound_speed_m_s": 58.32,
+      "speed_guard_limit_m_s": 5.832,
+      "status": "failed",
+      "stderr_tail": "scene: 2 bodies, 91440 fluid + 0 wall particles, dt = 1.917e-5 s, 10432 steps to t = 0.2 s\nerror: max |u| = 6.276212984379333 m/s exceeds 0.1 c0 = 5.832000000000001 m/s at step 2200; first exceeding particle 48530 at step 2197: sound speed assumption broken\n",
+      "stdout_tail": "",
+      "total_wall_s": 13.377,
+      "wall_s": 13.377
+    },
+    "op03_2mm_c0_35": {
+      "baseline": true,
+      "c0_mult": 3.5,
+      "dp_mm": 2.0,
+      "failed_leg": "leg1",
+      "gpu_after": {
+        "csv_rows": [
+          "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 1912 MHz, 57"
+        ],
+        "cuda_visible_devices": "2",
+        "timestamp_utc": "2026-12-23T19:27:03.494204+00:00"
+      },
+      "gpu_before": {
+        "csv_rows": [
+          "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 210 MHz, 48"
+        ],
+        "cuda_visible_devices": "2",
+        "timestamp_utc": "2026-12-23T19:26:48.068261+00:00"
+      },
+      "legs_completed": [],
+      "name": "op03_2mm_c0_35",
+      "no_wall_suction": false,
+      "returncode": 1,
+      "sound_speed_m_s": 81.65,
+      "speed_guard_limit_m_s": 8.165,
+      "status": "failed",
+      "stderr_tail": "scene: 2 bodies, 91440 fluid + 0 wall particles, dt = 1.369e-5 s, 14605 steps to t = 0.2 s\nerror: max |u| = 11.084407261392327 m/s exceeds 0.1 c0 = 8.165000000000001 m/s at step 3200; first exceeding particle 45630 at step 3160: sound speed assumption broken\n",
+      "stdout_tail": "",
+      "total_wall_s": 15.365,
+      "wall_s": 15.365
+    },
+    "op03_2mm_c0_45": {
+      "baseline": true,
+      "c0_mult": 4.5,
+      "dp_mm": 2.0,
+      "failed_leg": "leg1",
+      "gpu_after": {
+        "csv_rows": [
+          "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 1905 MHz, 59"
+        ],
+        "cuda_visible_devices": "2",
+        "timestamp_utc": "2026-12-23T19:27:35.604829+00:00"
+      },
+      "gpu_before": {
+        "csv_rows": [
+          "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 210 MHz, 49"
+        ],
+        "cuda_visible_devices": "2",
+        "timestamp_utc": "2026-12-23T19:27:17.242568+00:00"
+      },
+      "legs_completed": [],
+      "name": "op03_2mm_c0_45",
+      "no_wall_suction": false,
+      "returncode": 1,
+      "sound_speed_m_s": 104.97,
+      "speed_guard_limit_m_s": 10.497,
+      "status": "failed",
+      "stderr_tail": "scene: 2 bodies, 91440 fluid + 0 wall particles, dt = 1.065e-5 s, 18776 steps to t = 0.2 s\nerror: max |u| = 12.145661068044465 m/s exceeds 0.1 c0 = 10.497 m/s at step 4350; first exceeding particle 48594 at step 4348: sound speed assumption broken\n",
+      "stdout_tail": "",
+      "total_wall_s": 18.301,
+      "wall_s": 18.301
+    }
+  },
+  "slice_times_s": [
+    0.2,
+    0.5,
+    1.0
+  ],
+  "slices_png": "validation/runs/M1-036/stage1_op03_v2/op03_2mm_c0_45_pre4348_slices.png",
+  "slices_png_bytes": 791078,
+  "stage1_verdict": "STAGE1_FAIL",
+  "steady_window_s": [
+    0.4,
+    1.0
+  ],
+  "stopped_reason": "op03_2mm hit 0.1 c0 speed guard at c0_mult=2.5 (step 2197, 6.276 m/s = 2.69x v_tip1), c0_mult=3.5 (step 3160, 11.084 m/s = 4.75x v_tip1), and c0_mult=4.5 (step 4348, 12.146 m/s = 5.21x v_tip1). Peak speed in the sub-dp tooth-mesh pinch scales proportionally to c0 (Ma ~ 0.11-0.14); stopped at c0_mult=4.5 per spec and skipped 1.5/1.0 mm.",
+  "t_sim_s": 1.0,
+  "v_tip1_m_s": 2.332633
+}

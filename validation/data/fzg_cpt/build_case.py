@@ -99,6 +99,7 @@ def build_case(
     end_time_s: float = 1.0,
     ramp_s: float = 0.05,
     profile: str = "legacy",
+    c0_mult: float = 1.0,
     no_wall_suction: bool = False,
     monaghan_central: bool = False,
     save_every_s: float | None = None,
@@ -112,6 +113,8 @@ def build_case(
         raise ValueError(f"ramp_s must be finite and >= 0 (got {ramp_s})")
     if profile not in PROFILES:
         raise ValueError(f"Unknown profile {profile!r}; expected one of {PROFILES}")
+    if not (c0_mult >= 1.0 and math.isfinite(c0_mult)):
+        raise ValueError(f"c0_mult must be finite and >= 1.0 (got {c0_mult})")
     if save_every_s is not None and not (save_every_s > 0.0 and math.isfinite(save_every_s)):
         raise ValueError(f"save_every_s must be finite and > 0 when set (got {save_every_s})")
     if not (isinstance(sample_every_steps, int) and sample_every_steps >= 1):
@@ -163,7 +166,7 @@ def build_case(
     ra1 = 0.5 * da1
     ra2 = 0.5 * da2
     u_scale = max(abs(omega1) * ra1, abs(omega2) * ra2, math.sqrt(2.0 * GRAVITY_M_S2 * h_oil))
-    sound_speed_m_s = math.ceil(10.0 * u_scale * 100.0) / 100.0
+    sound_speed_m_s = math.ceil(10.0 * c0_mult * u_scale * 100.0) / 100.0
 
     dp_m = dp_mm * 1e-3
     est_cells = int(math.ceil(2.5 * (lx * ly * lz) / (dp_m ** 3)))
@@ -258,6 +261,12 @@ def main() -> None:
         help="Solver profile: 'legacy' (default) or 'cuda-floor-030' (A115 0.226 GPU-h/s opt-in stack)",
     )
     p.add_argument(
+        "--c0-mult",
+        type=float,
+        default=1.0,
+        help="Sound-speed headroom multiplier >= 1.0 applied to 10 * u_scale (default: 1.0)",
+    )
+    p.add_argument(
         "--no-wall-suction",
         action="store_true",
         help="Enable wall_pressure_non_negative: true (M1-118 wall-suction sensitivity)",
@@ -288,6 +297,7 @@ def main() -> None:
         end_time_s=args.end_time_s,
         ramp_s=args.ramp_s,
         profile=args.profile,
+        c0_mult=args.c0_mult,
         no_wall_suction=args.no_wall_suction,
         monaghan_central=args.monaghan_central,
         save_every_s=args.save_every_s,

@@ -284,16 +284,84 @@ def check_render_gear_outlines() -> None:
         assert out_png.exists() and out_png.stat().st_size > 2000, "rendered gear slice PNG is empty"
 
 
+def check_c0_mult_flag() -> None:
+    bc = _load_module("fzg_cpt_build_case", DIR / "build_case.py")
+    # Default c0_mult=1.0 must match omitted c0_mult identically
+    base = bc.build_case("OP-03", dp_mm=2.0, profile="cuda-floor-030")
+    explicit = bc.build_case("OP-03", dp_mm=2.0, profile="cuda-floor-030", c0_mult=1.0)
+    assert base == explicit, "default c0_mult=1.0 must be 100% identical to omitted c0_mult"
+    assert abs(base["scene"]["sound_speed_m_s"] - 23.33) < 1e-12
+
+    # API + CLI check for --c0-mult 2.5
+    scaled = bc.build_case("OP-03", dp_mm=2.0, profile="cuda-floor-030", c0_mult=2.5)
+    pin = base["scene"]["bodies"][0]
+    whl = base["scene"]["bodies"][1]
+    u_scale = max(
+        abs(pin["omega_rad_s"]) * 0.5 * pin["shape"]["involute_gear"]["tip_diameter_m"],
+        abs(whl["omega_rad_s"]) * 0.5 * whl["shape"]["involute_gear"]["tip_diameter_m"],
+        math.sqrt(2.0 * 9.81 * base["scene"]["fill_height_m"]),
+    )
+    expected_scaled = math.ceil(10.0 * 2.5 * u_scale * 100.0) / 100.0
+    assert abs(scaled["scene"]["sound_speed_m_s"] - expected_scaled) < 1e-12
+    assert abs(expected_scaled - 58.32) < 1e-12
+    # All other fields must be unchanged
+    scaled_copy = json.loads(json.dumps(scaled))
+    scaled_copy["scene"]["sound_speed_m_s"] = base["scene"]["sound_speed_m_s"]
+    assert scaled_copy == base, "c0_mult must only change sound_speed_m_s"
+
+    with tempfile.TemporaryDirectory() as td:
+        out_path = pathlib.Path(td) / "op03_c0_25.json"
+        subprocess.run(
+            [
+                sys.executable,
+                "-I",
+                str(DIR / "build_case.py"),
+                "--op",
+                "OP-03",
+                "--dp-mm",
+                "2.0",
+                "--profile",
+                "cuda-floor-030",
+                "--c0-mult",
+                "2.5",
+                "--out",
+                str(out_path),
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        cli_data = json.loads(out_path.read_text(encoding="utf-8"))
+    assert cli_data == scaled
+
+    # Validation error for c0_mult < 1.0 or non-finite
+    for bad in (0.99, 0.0, -2.0, float("nan"), float("inf")):
+        try:
+            bc.build_case("OP-03", dp_mm=2.0, c0_mult=bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"expected ValueError for c0_mult={bad!r}")
+
+    bad_cli = subprocess.run(
+        [sys.executable, "-I", str(DIR / "build_case.py"), "--op", "OP-03", "--c0-mult", "0.5"],
+        capture_output=True,
+        text=True,
+    )
+    assert bad_cli.returncode != 0, "CLI must reject --c0-mult < 1.0"
+
+
 def main() -> None:
     check_rig()
     check_operating_points()
     check_estimate()
     check_build_case()
     check_cuda_floor_profile_and_flags()
+    check_c0_mult_flag()
     check_render_gear_outlines()
     print(
         "OK: validation/data/fzg_cpt/ self-checks passed "
-        "(rig.csv, operating_points.csv, estimate.py, build_case.py [legacy + cuda-floor-030 + flags], render_2d_slices.py)"
+        "(rig.csv, operating_points.csv, estimate.py, build_case.py [legacy + cuda-floor-030 + flags + c0_mult], render_2d_slices.py)"
     )
 
 
