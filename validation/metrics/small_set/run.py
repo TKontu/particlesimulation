@@ -36,8 +36,8 @@ BAD = WORDS[:6]
 GROUPS = ("files", "film", "known", "jet_fall")                                               # what `cases` can run: a word in "sets" of cases.json
 NO_CARD = "no CUDA-capable device"                                                           # what the program says when a case is fine and no card is there
 REVISION_CASE = "rest_4mm"                                                                   # read, never run, when no case of a group is a scene: only scenes tell the revision without a card
-OPTIONS = ("reorder_every", "wall_map_reach_test", "wall_map_half", "shift_single_precision", "listless_float4") # what --with takes: opt-ins of M1-115 that claim to change rounding at most. Goes when they are the only way
-STATE_OPTIONS = ("wall_map_half", "shift_single_precision", "listless_float4")                 # options of --with that are part of case_fnv1a64 in a saved state header
+OPTIONS = ("reorder_every", "wall_map_reach_test", "wall_map_half", "shift_single_precision", "listless_float4", "shift_interval_steps", "cfl") # what --with takes: opt-ins of M1-115. Goes when they are the only way
+STATE_OPTIONS = ("wall_map_half", "shift_single_precision", "listless_float4", "shift_interval_steps") # options of --with that are part of case_fnv1a64 in a saved state header
 CONTROLS_CASE = "blob_flight"                                                                # dam_break checks the solver's controls before it asks for a card; tanks and scenes do not
 HALF_MAP_CHECK = "validation/runs/M1-115/half_map/check_half_map.py"
 POLL_S = 0.1                                                                                 # the program keeps only its last two saved states
@@ -210,11 +210,36 @@ def identify(program, paths, s):
 # ---- speed options of M1-115 on top of the locked scheme
 
 def option(text):
-    """One word of --with: NAME, or reorder_every=N."""
-    name, _, value = text.partition("=")
-    if name not in OPTIONS or (name == "reorder_every") != bool(value) or value and not (value.isdigit() and int(value) > 0):
-        raise argparse.ArgumentTypeError(f"'{text}': it takes reorder_every=N, {', '.join(OPTIONS[1:])}")
-    return name, int(value) if value else True
+    """One word of --with: NAME, reorder_every=N, shift_interval_steps=N, or cfl=X."""
+    name, sep, value = text.partition("=")
+    if name not in OPTIONS:
+        raise argparse.ArgumentTypeError(f"'{text}': it takes reorder_every=N, shift_interval_steps=N, cfl=X, {', '.join(OPTIONS[1:5])}")
+    if name in ("reorder_every", "shift_interval_steps"):
+        if not sep or not (value.isdigit() and int(value) > 0):
+            raise argparse.ArgumentTypeError(f"'{text}': {name} requires a positive integer (=N, N >= 1)")
+        return name, int(value)
+    if name == "cfl":
+        if not sep:
+            raise argparse.ArgumentTypeError(f"'{text}': cfl requires a positive finite float (=X)")
+        try:
+            val = float(value)
+        except ValueError:
+            raise argparse.ArgumentTypeError(f"'{text}': cfl requires a positive finite float (=X)") from None
+        if not (math.isfinite(val) and val > 0.0):
+            raise argparse.ArgumentTypeError(f"'{text}': cfl requires a positive finite float (=X)")
+        return name, val
+    if sep:
+        raise argparse.ArgumentTypeError(f"'{text}': {name} takes no value")
+    return name, True
+
+
+def cfl_overridden(asked, taken=None, name=None):
+    """True when cfl was explicitly overridden to a value other than the locked 0.25."""
+    if not asked or "cfl" not in asked:
+        return False
+    if taken is not None and name is not None and not taken.get(name, {}).get("cfl", {}).get("on"):
+        return False
+    return abs(float(asked["cfl"]) - 0.25) > 1e-12
 
 
 def options_text(options):
@@ -239,7 +264,11 @@ def where_options_go(program, paths, s, asked):
         def ask(name, extra):
             c, d = s["cases"][name], pathlib.Path(tempfile.mkdtemp(dir=t))
             case = json.loads(paths[name].read_text())
-            solver_options(case, c["block"]).update(extra)
+            scaled = dict(extra)
+            own = c.get("own_options") or {}
+            if "cfl" in scaled and "cfl" in own:
+                scaled["cfl"] = (own["cfl"] / 0.25) * scaled["cfl"]
+            solver_options(case, c["block"]).update(scaled)
             own = d / f"{name}.json"
             own.write_text(json.dumps(case))
             if why := refusal(program, own, c["block"] == "scene"):
@@ -252,6 +281,9 @@ def where_options_go(program, paths, s, asked):
 
         def one(name):
             on, off = dict(asked), {}
+            if "scheme_not_tested" in s["cases"][name] and "cfl" in on:
+                off["cfl"] = "scheme_not_tested case keeps its committed cfl"
+                del on["cfl"]
             while why := ask(name, on):                                                      # the program names what it refuses: that one goes, and the rest is asked again
                 hits = [(m.start(), k) for k in on if (m := re.search(rf"\b{k}\b", why))]
                 k = min(hits)[1] if hits else None
@@ -266,15 +298,24 @@ def where_options_go(program, paths, s, asked):
 
 
 def write_options(paths, s, asked, taken):
-    """The options that are on, written into the case files."""
+    """The options that are on, written into the case files. Cases with own_options.cfl scale proportionally to (own_cfl / 0.25) * asked['cfl']."""
     for n, q in taken.items():
         case = json.loads(paths[n].read_text())
-        solver_options(case, s["cases"][n]["block"]).update({k: asked[k] for k, v in q.items() if v["on"]})
+        own = s["cases"][n].get("own_options") or {}
+        updates = {}
+        for k, v in q.items():
+            if not v["on"]:
+                continue
+            if k == "cfl" and "cfl" in own:
+                updates[k] = (own["cfl"] / 0.25) * asked[k]
+            else:
+                updates[k] = asked[k]
+        solver_options(case, s["cases"][n]["block"]).update(updates)
         paths[n].write_text(json.dumps(case, indent=1) + "\n")
 
 
-def _insert_wcsph_bools(case_text, opts):
-    """Insert boolean keys into the sorted compact JSON `wcsph` object of `case_text` without altering any other bytes."""
+def _insert_wcsph_values(case_text, opts):
+    """Insert key/value pairs into the sorted compact JSON `wcsph` object of `case_text` without altering any other bytes."""
     dec = json.JSONDecoder()
     wpos = case_text.index('"wcsph":{') + len('"wcsph":{')
     pos, keys = wpos, []
@@ -285,20 +326,27 @@ def _insert_wcsph_bools(case_text, opts):
         keys.append((k, pos))
         pos = val_end + (1 if case_text[val_end] == "," else 0)
     end_brace = pos
+    items = opts.items() if isinstance(opts, dict) else [(k, True) for k in opts]
     out = case_text
-    for opt in sorted(opts, reverse=True):
+    for opt, val in sorted(items, key=lambda kv: kv[0], reverse=True):
         need(not any(k == opt for k, _ in keys), 4, f"the start state already has {opt}")
+        val_json = json.dumps(val, separators=(",", ":"))
         spot = next((p for k, p in keys if k > opt), None)
         if spot is not None:
-            out = out[:spot] + f'"{opt}":true,' + out[spot:]
+            out = out[:spot] + f'"{opt}":{val_json},' + out[spot:]
         else:
-            prefix = "," if keys else ""
-            out = out[:end_brace] + f'{prefix}"{opt}":true' + out[end_brace:]
+            prefix = "," if keys or out[end_brace - 1] != "{" else ""
+            out = out[:end_brace] + f'{prefix}"{opt}":{val_json}' + out[end_brace:]
     return out
 
 
+def _insert_wcsph_bools(case_text, opts):
+    """Backwards-compatible wrapper around `_insert_wcsph_values` for boolean wcsph keys."""
+    return _insert_wcsph_values(case_text, {k: True for k in opts})
+
+
 def state_with_options(old, opts):
-    """Copy a saved state with exact liquid bits and extra boolean wcsph options in its header, updating case_fnv1a64 and checksum."""
+    """Copy a saved state with exact liquid bits and extra wcsph options (sequence of bool keys or dict of key->value) in its header, updating case_fnv1a64 and checksum."""
     checksum = judges.tool(REORDER).checksum
     need(old[:8] == b"PSSTATE\0" and struct.unpack("<I", old[8:12])[0] == 2, 4, "the start state has another format")
     need(struct.unpack("<Q", old[-8:])[0] == checksum(old[:-8]), 4, "the start state is damaged")
@@ -311,7 +359,7 @@ def state_with_options(old, opts):
     case_text = tail[:end]
     case = case_text.encode()
     need(f"{checksum(case):016x}".encode() == hash_, 4, "the hash in the start state is not that of its case")
-    new = _insert_wcsph_bools(case_text, opts).encode()
+    new = _insert_wcsph_values(case_text, opts).encode()
     need(head.count(hash_) == 1, 4, "the hash stands more than once in the header of the start state")
     head = (head[:at] + new + head[at + len(case):]).replace(hash_, f"{checksum(new):016x}".encode())
     out = old[:12] + struct.pack("<Q", len(head)) + head + rest
@@ -323,26 +371,34 @@ def half_state(state, out):
     out.write_bytes(state_with_options(state.read_bytes(), ("wall_map_half",)))
 
 
-def resume_state_options(taken, s):
-    """The STATE_OPTIONS active on any resumed case, in canonical order."""
-    return [k for k in STATE_OPTIONS if any(q.get(k, {}).get("on") and s["cases"][n].get("resume") for n, q in taken.items())]
+def resume_state_options(taken, s, asked=None):
+    """The STATE_OPTIONS active on any resumed case, in canonical order (omitting shift_interval_steps when <= 1)."""
+    out = []
+    for k in STATE_OPTIONS:
+        if not any(q.get(k, {}).get("on") and s["cases"][n].get("resume") for n, q in taken.items()):
+            continue
+        if k == "shift_interval_steps" and asked is not None and asked.get(k, 1) <= 1:
+            continue
+        out.append(k)
+    return out
 
 
-def start_state(state, taken, s, folder):
+def start_state(state, taken, s, folder, asked=None):
     """The start state of the resumed case: as it is, or a rewritten copy with active STATE_OPTIONS in its header."""
-    active = resume_state_options(taken, s)
+    active = resume_state_options(taken, s, asked)
     if not active:
         return state
     dest = folder / ("start_half.bin" if active == ["wall_map_half"] else "start_options.bin")
-    dest.write_bytes(state_with_options(state.read_bytes(), active))
+    opts = {k: (asked[k] if asked is not None and k in asked else True) for k in active}
+    dest.write_bytes(state_with_options(state.read_bytes(), opts))
     return dest
 
 
-def goes_on(program, paths, s, state):
+def goes_on(program, paths, s, state, allow_other_cfl=False):
     """Whether the program goes on from that state: without a card it gets as far as asking for one."""
     for n, p in paths.items():
         if s["cases"][n].get("resume"):
-            r = subprocess.run(command(s, n, program, p, p.parent, state), env={**os.environ, "CUDA_VISIBLE_DEVICES": ""}, capture_output=True, text=True, timeout=300)
+            r = subprocess.run(command(s, n, program, p, p.parent, state, allow_other_cfl=allow_other_cfl), env={**os.environ, "CUDA_VISIBLE_DEVICES": ""}, capture_output=True, text=True, timeout=300)
             need(r.returncode != 0 and NO_CARD in r.stderr, 4, f"{program} does not go on from {state}: {r.stderr.strip()[-400:]}")
 
 
@@ -381,7 +437,7 @@ def check_card(s):
 
 # ---- running
 
-def command(s, name, program, case, d, state=None, save=None, options=()):
+def command(s, name, program, case, d, state=None, save=None, options=(), allow_other_cfl=False):
     c = s["cases"][name]
     cmd = [str(program), "run", str(case), "--out", str(d / "record.json")]
     if save:
@@ -390,6 +446,8 @@ def command(s, name, program, case, d, state=None, save=None, options=()):
         cmd += ["--frames", str(d / "frames")]
     if state:
         cmd += ["--resume", str(state), "--allow-other-revision"]
+        if allow_other_cfl:
+            cmd += ["--allow-other-cfl"]
     if c.get("end_time_s"):
         cmd += ["--end-time", str(c["end_time_s"])]
     return [*cmd, *options]
@@ -425,10 +483,10 @@ class Keeper(threading.Thread):
         self.sweep()
 
 
-def run_leg(s, name, program, case, d, card, state=None, save=None, options=()):
+def run_leg(s, name, program, case, d, card, state=None, save=None, options=(), allow_other_cfl=False):
     """One run of the program with its logs. What went wrong stands in leg.json; nothing is raised for a bad run."""
     d.mkdir(parents=True)
-    cmd = command(s, name, program, case, d, state, save, options)
+    cmd = command(s, name, program, case, d, state, save, options, allow_other_cfl=allow_other_cfl)
     env = {**os.environ, "CUDA_DEVICE_ORDER": "PCI_BUS_ID"}
     keeper, children, files = Keeper(d), [], []
     leg = {"case": name, "command": cmd, "card": card, "state": str(state) if state else None, "timed_out": False}
@@ -474,11 +532,19 @@ def run_leg(s, name, program, case, d, card, state=None, save=None, options=()):
 
 # ---- reading one run
 
-def read_leg(s, name, d):
+def read_leg(s, name, d, cfl_override=None):
     """Status (done, missing, refused, stopped) with its reason, the record, speed and clock."""
     c, leg_file = s["cases"][name], d / "leg.json"
     if not leg_file.exists():
         return {"status": "missing", "why": "not run"}
+    if cfl_override is None:
+        run_meta = d.parent / "run.json"
+        if run_meta.is_file():
+            with contextlib.suppress(OSError, ValueError):
+                opts = json.loads(run_meta.read_text()).get("options") or {}
+                cfl_override = cfl_overridden(opts.get("asked"), opts.get("cases"), name)
+        else:
+            cfl_override = False
     leg = json.loads(leg_file.read_text())
     log = (d / "run.log").read_text(errors="replace")
     last = next((x for x in reversed(log.splitlines()) if x.strip()), "no output")[-300:]
@@ -498,7 +564,23 @@ def read_leg(s, name, d):
         v = judges.speed(rec, before)
     except (OSError, ValueError, KeyError, TypeError, IndexError) as e:
         return {**out, "status": "stopped", "why": f"the record cannot be read: {type(e).__name__} {e}"}
-    if v["steps"] != c["steps"] and not (leg["state"] and not c.get("resume")):              # a drift leg starts later than its case
+    if cfl_override:
+        if leg["state"] and c.get("resume"):
+            resumes = body.get("resumes") or []
+            before_time_s = float(resumes[-1]["time_s"]) if resumes else 0.0
+            end_time_s = float(body.get("end_time_s", c.get("end_time_s", 0.0)))
+            dt_s = float(body.get("dt_s") or (body.get("derived") or {}).get("dt_s") or 0.0)
+            if not (dt_s > 0.0 and end_time_s > before_time_s):
+                return {**out, "status": "stopped", "why": "missing dt_s or end_time_s for resumed cfl-override run"}
+            steps_expected = round((end_time_s - before_time_s) / dt_s)
+            if abs(v["steps"] - steps_expected) > 1:
+                return {**out, "status": "stopped", "why": f"{v['steps']} steps, expected {steps_expected} for resumed cfl-override run"}
+        elif not (leg["state"] and not c.get("resume")):
+            derived_steps = (body.get("derived") or {}).get("steps")
+            expected = derived_steps if derived_steps is not None else body.get("steps")
+            if expected is None or v["steps"] != expected:
+                return {**out, "status": "stopped", "why": f"{v['steps']} steps, the record derived {expected}"}
+    elif v["steps"] != c["steps"] and not (leg["state"] and not c.get("resume")):            # a drift leg starts later than its case
         return {**out, "status": "stopped", "why": f"{v['steps']} steps, the set says {c['steps']}"}
     if v["particles"] != c["particles"]:
         return {**out, "status": "refused", "why": f"another case: {v['particles']} particles, the set says {c['particles']}"}
@@ -1013,11 +1095,14 @@ def print_plan(s, o, out, state):
         print(f"#   {n}: {s['cases'][n]['file']}.json of {' '.join(s['cases'][n]['make'])}" + ("; unchanged, wall particles and older scheme, locked scheme not tested" if "scheme_not_tested" in s["cases"][n] else ""))
     if getattr(o, "options", None):
         print_options(s, o, wanted)
-        state_opts = [k for k in STATE_OPTIONS if k in dict(o.options)]
+        asked = dict(o.options)
+        state_opts = [k for k in STATE_OPTIONS if k in asked and not (k == "shift_interval_steps" and asked[k] <= 1)]
         if state_opts and any(s["cases"][n].get("resume") for n in wanted):
             fname = "start_half.bin" if state_opts == ["wall_map_half"] else "start_options.bin"
             print(f"# {fname}: the liquid of {state}, with {', '.join(state_opts)} in its header")
             state = out / fname
+    else:
+        asked = {}
     programs = {k: out / f"program_{k}" for k in (("against", "binary") if o.mode == "speed" else ("binary",))}
     for k, p in programs.items():
         print("cp", getattr(o, k), p)
@@ -1029,7 +1114,7 @@ def print_plan(s, o, out, state):
             print(*["python3", ROOT / REORDER, start["from"], start["to"]])
             start = start["to"]
         print(*[f"{' '.join(q)} > {p} &" for q, p in loggers("<card>", d)], sep="\n")
-        print(*command(s, n, program, out / "cases" / f"{n}.json", d, start, save, new_options(s, o, n, d)), ">", d / "run.log", "2>&1")
+        print(*command(s, n, program, out / "cases" / f"{n}.json", d, start, save, new_options(s, o, n, d), allow_other_cfl=cfl_overridden(asked)), ">", d / "run.log", "2>&1")
         total += s["cases"][n]["estimate_s"]
     if o.mode in ("quick", "full"):
         print("# wall_read, no card\n" + f"python3 {HERE / 'run.py'} wall-read --out {out / 'wall_read.log'}")
@@ -1080,13 +1165,14 @@ def run_mode(o):
         meta["group"], meta["cases"] = o.group, wanted
     if getattr(o, "reorder_every", None) is not None:
         meta["new_options"] = ["--reorder-every", str(o.reorder_every)]
+    asked, taken = {}, {}
     if getattr(o, "options", None):
         asked, chosen = dict(o.options), {n: paths[n] for n in wanted}
         taken = where_options_go(programs["binary"], chosen, s, asked)
         write_options(chosen, s, asked, taken)
         meta["options"] = {"asked": asked, "cases": taken}
-        before, state = state, start_state(state, taken, s, out)
-        goes_on(programs["binary"], chosen, s, state)
+        before, state = state, start_state(state, taken, s, out, asked)
+        goes_on(programs["binary"], chosen, s, state, allow_other_cfl=cfl_overridden(asked))
         if state != before:
             key = "state_half_sha256" if state.name == "start_half.bin" else "state_options_sha256"
             meta[key] = sha256(state)
@@ -1100,7 +1186,7 @@ def run_mode(o):
             run_leg(s, n, program, paths[n], d, card, start["to"], save)
     else:
         for n, d, program, start, save in plan(s, o.mode, programs, out, state, wanted):
-            run_leg(s, n, program, paths[n], d, card, start, save, new_options(s, o, n, d))
+            run_leg(s, n, program, paths[n], d, card, start, save, new_options(s, o, n, d), allow_other_cfl=cfl_overridden(asked, taken, n))
     return 0 if o.judge_later else judge(out, getattr(o, "wall_read", None))
 
 
@@ -1126,9 +1212,9 @@ def check(o):
             lines = [f"on top of the locked scheme: {options_text(asked)}", *(f"  {x}" for x in options_lines(asked, taken))]
             if any(s["cases"][n].get("resume") for n in wanted):
                 state = (o.state or pathlib.Path(s["state"]["path"])).absolute()
-                start = start_state(state, taken, s, pathlib.Path(t))
-                goes_on(o.binary, chosen, s, start)
-                lines.append("the mixed case goes on from its state" + ("" if start == state else " with half maps" if start.name == "start_half.bin" else f" with {', '.join(resume_state_options(taken, s))}"))
+                start = start_state(state, taken, s, pathlib.Path(t), asked)
+                goes_on(o.binary, chosen, s, start, allow_other_cfl=cfl_overridden(asked))
+                lines.append("the mixed case goes on from its state" + ("" if start == state else " with half maps" if start.name == "start_half.bin" else f" with {', '.join(resume_state_options(taken, s, asked))}"))
     scenes = ", ".join(f"{n} {s['cases'][n]['particles']}" for n in wanted if s["cases"][n]["block"] == "scene")
     if o.group:
         others = ", ".join(n for n in wanted if s["cases"][n]["block"] != "scene")
