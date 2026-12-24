@@ -39,18 +39,18 @@
     <h1>particlesimulation</h1>
     <p>Review each increment here. To give feedback, send the entry link in the project conversation.</p>
     <section id="progress-summary" aria-label="Project progress summary">
-      <h2>Progress summary <small>&middot; <time datetime="2026-12-23">23 Dec 2026</time></small></h2>
+      <h2>Progress summary <small>&middot; <time datetime="2026-12-24">24 Dec 2026</time></small></h2>
       <ul>
         <li><strong>Speed (North Star):</strong> <strong>0.226&nbsp;GPU-h/s</strong> on one RTX&nbsp;A2000 (~51.5&times; over 11.7 default, 612&nbsp;MiB VRAM, opt-in stack) &mdash; <a href="#r26-cuda-floor-closeout">CUDA floor close-out</a>.</li>
         <li><strong>Small-case foundation:</strong> <strong>39</strong> passing checks on <code>run.py full</code> (0 new fails, 0 new stops; <code>ring_2mm</code> 3/3, <code>tank_h40</code> 3/3; 8/8 <a href="#r26-m1-109-gentle-reset-1s-clearance">M1-109</a> 1.0&nbsp;s splash gates). Known misses stay in M1-118.</li>
-        <li><strong>Active main path:</strong> <strong>M1-036</strong> (FZG C-PT) &mdash; <a href="#r26-m1-121-wall-map-pinch-relief">M1-121 pinch relief</a> merged (PR #404, 4/4 2.0&nbsp;mm runs complete, <code>c0</code>-invariant); Stage&nbsp;1 v3 (<code>OP-03</code> 2/1.5/1&nbsp;mm) and Stage&nbsp;2a v3 (<code>OP-11</code> 1.5&nbsp;mm gate) running now on both A2000s.</li>
+        <li><strong>Active main path:</strong> <strong>M1-036</strong> (FZG C-PT) &mdash; <a href="#r26-m1-036-stage1-pass-stage2a-forensics">Stage&nbsp;1 <code>OP-03</code> PASSED</a> (4/4 cases incl. 1.0&nbsp;mm pass 9/9 gates); <code>op11_15mm</code> hit 69.5&nbsp;W (pure SPH 77.7&ndash;79.0&nbsp;W in &plusmn;1&nbsp;SD) with 12.82&nbsp;% wheel guard from trailing-flank suction. <code>--no-wall-suction</code> ablation &amp; <strong>M1-122</strong> contact-layer cure launching now.</li>
         <li><strong>On hold / next:</strong> <strong>M1-035</strong> (<code>base_1.0mm</code>) needs <strong>M1-116</strong> sparse/f16 maps (97.95&nbsp;M &gt; 76.70&nbsp;M cap; <a href="#r26-m1-035-step2-15mm">1.5&nbsp;mm at 36&nbsp;% measured</a>); target casing + SRB follows M1-036.</li>
       </ul>
       <div class="stat-strip" aria-label="Backlog scope and burn-down">
-        <div class="stat-card"><span class="k">Total backlog</span><span class="v">123</span><span class="s">M0-001&ndash;M1-121</span></div>
-        <div class="stat-card"><span class="k">Added (latest)</span><span class="v">+2</span><span class="s">123 cumulative</span></div>
+        <div class="stat-card"><span class="k">Total backlog</span><span class="v">124</span><span class="s">M0-001&ndash;M1-122</span></div>
+        <div class="stat-card"><span class="k">Added (latest)</span><span class="v">+3</span><span class="s">124 cumulative</span></div>
         <div class="stat-card"><span class="k">Burned down</span><span class="v">103</span><span class="s">100 done, 3 closed</span></div>
-        <div class="stat-card"><span class="k">Remaining open</span><span class="v">20</span><span class="s">3 run, 2 blk, 5 rdy, 10 part</span></div>
+        <div class="stat-card"><span class="k">Remaining open</span><span class="v">21</span><span class="s">4 run, 2 blk, 5 rdy, 10 part</span></div>
       </div>
       <table class="gate-table">
         <thead>
@@ -67,12 +67,47 @@
           <tr><td>Excluded runaways</td><td><strong>0 (0.0&nbsp;%)</strong></td><td>0 (0.0&nbsp;%)</td><td>&le;&nbsp;1.0&nbsp;%</td><td class="badge-pass">PASS</td></tr>
         </tbody>
       </table>
-      <p><small>Basis: M1-109 <code>splash_2mm_1s_cand1</code> (<code>@100, &beta; = 0.02</code>; torque 0.1369&nbsp;N&thinsp;m, window oil 91.23&nbsp;mL, M1-084 <code>BETTER</code>) and M1-108 <code>splash_2mm_cure_1s</code> (0.1363&nbsp;N&thinsp;m, 92.21&nbsp;mL); LLM-built, not expert-reviewed. Open backlog: running <code>M1-036</code>, <code>M1-115</code>, <code>M1-118</code>; blocked <code>M1-116</code>, <code>M1-119</code> (parked idea); ready <code>M1-035</code>, <code>M1-040</code>, <code>M1-048</code>, <code>M1-049</code>, <code>M1-117</code>; 10 partial.</small></p>
+      <p><small>Basis: M1-109 <code>splash_2mm_1s_cand1</code> (<code>@100, &beta; = 0.02</code>; torque 0.1369&nbsp;N&thinsp;m, window oil 91.23&nbsp;mL, M1-084 <code>BETTER</code>) and M1-108 <code>splash_2mm_cure_1s</code> (0.1363&nbsp;N&thinsp;m, 92.21&nbsp;mL); LLM-built, not expert-reviewed. Open backlog: running <code>M1-036</code>, <code>M1-115</code>, <code>M1-118</code>, <code>M1-122</code>; blocked <code>M1-116</code>, <code>M1-119</code> (parked idea); ready <code>M1-035</code>, <code>M1-040</code>, <code>M1-048</code>, <code>M1-049</code>, <code>M1-117</code>; 10 partial.</small></p>
       <figure>
-        <img src="progress_summary.png" alt="Progress summary. (a) Small set: 35 of 55 checks pass by default (38 with C_041_M2, 39 with C_041_M3 + cures). Cost of one simulated second of mixed oil: 11.7 GPU-hours by default, 4.1 with sorting, 2.18 with sort + reach test + single-precision shift, 0.88 with listless-float4 + half-precision maps, 0.41 with cfl=0.41, M=3 + merged M1-118 cures, 0.32 with wall_map_fast_f32, 0.24 with listless_slim_f32, and 0.226 with Priority #3 fusions close-out (all opt-ins). (b) Backlog burn-down: 123 numbered items in total, 103 closed, 20 open." style="max-width:100%;width:920px">
+        <img src="progress_summary.png" alt="Progress summary. (a) Small set: 35 of 55 checks pass by default (38 with C_041_M2, 39 with C_041_M3 + cures). Cost of one simulated second of mixed oil: 11.7 GPU-hours by default, 4.1 with sorting, 2.18 with sort + reach test + single-precision shift, 0.88 with listless-float4 + half-precision maps, 0.41 with cfl=0.41, M=3 + merged M1-118 cures, 0.32 with wall_map_fast_f32, 0.24 with listless_slim_f32, and 0.226 with Priority #3 fusions close-out (all opt-ins). (b) Backlog burn-down: 124 numbered items in total, 103 closed, 21 open." style="max-width:100%;width:920px">
         <figcaption>Generated by <code>scripts/render_progress_summary.py</code> from canonical <code>validation/runs/M1-*/summary.json</code> and <code>backlog/items/</code>.</figcaption>
       </figure>
     </section>
+    <article id="r26-m1-036-stage1-pass-stage2a-forensics">
+      <small><time datetime="2026-12-24">24 Dec 2026</time> &middot; M1-036 Stage&nbsp;1 v3 (R26/A123, <a href="https://github.com/TKontu/particlesimulation/pull/407">PR #407</a>, <code>4b1c1a7</code>, <strong><code>STAGE1_PASS</code></strong>) &amp; Stage&nbsp;2a v3 (R26/A124, <a href="https://github.com/TKontu/particlesimulation/pull/406">PR #406</a>, <code>0e1dbc5</code>, Branch&nbsp;C) &middot; <a href="#r26-m1-036-stage1-pass-stage2a-forensics">Entry link</a></small>
+      <h2>FZG Stage&nbsp;1 <code>OP-03</code> passes through 1.0&nbsp;mm; <code>OP-11</code> 1.5&nbsp;mm isolates suction guard pinning</h2>
+      <ul>
+        <li><strong>Stage&nbsp;1 <code>OP-03</code> PASSED (4/4 cases, 9/9 gates):</strong> <code>op03_2mm</code>, <code>op03_15mm</code>, <code>op03_15mm_no_suction</code>, and <code>op03_1mm</code> (747,735 fluid particles, 1,060&nbsp;MiB VRAM, 0.717&nbsp;GPU-h/s solver) all completed 1.00&nbsp;s on RTX&nbsp;A2000 with 0 aborts and monotonic convergence (<code>P_total</code> 2.00&rarr;1.95&rarr;1.80&nbsp;W; <code>guard_impulse_ratio</code> 4.97&rarr;2.53&rarr;2.42&nbsp;%).</li>
+        <li><strong>Stage&nbsp;2a <code>op11_15mm</code> (4101&nbsp;rpm, 356&nbsp;MiB, 1.033&nbsp;GPU-h/s):</strong> Completed 100&nbsp;% of 0.50&nbsp;s (<code>P_total = 69.46&nbsp;W</code>, <code>z = &minus;1.37</code> <code>within_2sd</code>; <code>f_1</code> dropped 47.3&rarr;36.8&nbsp;%) and passed 8/9 gates, stopping per Branch&nbsp;C on <code>guard_impulse_ratio = 12.82&nbsp;%</code> (&gt;5&nbsp;% limit; actual axial torque ratio 12.96&nbsp;%).</li>
+        <li><strong>Root cause isolated:</strong> Wheel guard torque (&minus;0.0253&nbsp;N&thinsp;m / 7.25&nbsp;W opposing drag; &minus;3.70&nbsp;J <code>dE</code>; 0.1&nbsp;&mu;m mean penetration; 78&nbsp;% of tooth-ring particles at <code>p &lt; 0</code>) comes from negative wall suction pulling oil into trailing tooth flanks &mdash; confirmed by <code>op03_15mm_no_suction</code> cutting guard uses &minus;80.4&nbsp;% and flipping wheel <code>Lz</code>/<code>dE</code> sign. Removing that wheel guard torque puts pure SPH <code>P_total = 77.7&ndash;79.0&nbsp;W</code> (<code>z = &minus;0.99..&minus;0.93</code>, inside &plusmn;1&nbsp;SD of Liu Fig.&nbsp;7).</li>
+        <li><strong>Next check:</strong> Launching two parallel RTX&nbsp;A2000 lanes: pre-committed <code>RULES.md</code> &sect;4 <code>--no-wall-suction</code> ablation on <code>OP-10</code>/<code>OP-11</code> (<code>R26/A125</code>) and <strong>M1-122</strong> contact-layer non-tensile ramp + single-body steric barrier inside opt-in <code>wall_map_pinch_relief</code> (<code>R26/A126</code>) to clear <code>&le;5&nbsp;%</code> guard before Stage&nbsp;2b 1.0&nbsp;mm.</li>
+      </ul>
+      <table class="gate-table">
+        <thead>
+          <tr><th>Case (<code>cuda-floor-030 --pinch-relief --c0-mult 2.5</code>)</th><th><code>dp</code> (mm)</th><th>Peak <code>Ma</code></th><th>Guard ever / impulse</th><th><code>P_total</code> (W) / <code>f_1</code></th><th><code>RULES.md</code> health</th><th>Solver GPU-h/s</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>op03_2mm</code> (1.0&nbsp;s)</td><td>2.0</td><td>0.0744</td><td>7.01&nbsp;% / 4.97&nbsp;%</td><td>2.002 / 38.7&nbsp;%</td><td class="badge-pass"><strong>9/9 PASS</strong></td><td>0.044</td></tr>
+          <tr><td><code>op03_15mm</code> (1.0&nbsp;s)</td><td>1.5</td><td>0.0954</td><td>5.48&nbsp;% / 2.53&nbsp;%</td><td>1.949 / 37.8&nbsp;%</td><td class="badge-pass"><strong>9/9 PASS</strong></td><td>0.135</td></tr>
+          <tr><td><code>op03_15mm_no_suction</code> (1.0&nbsp;s)</td><td>1.5</td><td>0.0740</td><td>2.72&nbsp;% / <strong>1.44&nbsp;%</strong></td><td>1.472 (&minus;24.5&nbsp;%) / 36.9&nbsp;%</td><td class="badge-pass"><strong>9/9 PASS</strong></td><td>0.126</td></tr>
+          <tr><td><code>op03_1mm</code> (1.0&nbsp;s, 747k pts, 1.06&nbsp;GiB)</td><td>1.0</td><td>0.0877</td><td>4.04&nbsp;% / <strong>2.42&nbsp;%</strong></td><td>1.798 / 38.1&nbsp;%</td><td class="badge-pass"><strong>9/9 PASS</strong></td><td>0.717</td></tr>
+          <tr><td><code>op11_15mm</code> (0.5&nbsp;s, 216k pts, 356&nbsp;MiB)</td><td>1.5</td><td>0.0799</td><td>3.80&nbsp;% / 12.82&nbsp;%</td><td>69.46 (<code>z=&minus;1.37</code>) / 36.8&nbsp;%</td><td class="badge-miss">8/9 (guard)</td><td>1.033</td></tr>
+        </tbody>
+      </table>
+      <figure>
+        <img src="runs/m1-036-stage1-2a-v3/op03_1mm_slices.png" alt="M1-036 OP-03 1.0 mm 6-panel 2D XY and XZ oil slices at 0.20, 0.50, 1.00 s showing 747,735 fluid particles, clean gear teeth, upward mesh tracks, ceiling dripping, and axial spreading" style="max-width:100%;width:920px">
+        <figcaption><code>op03_1mm</code> (747,735 fluid particles, 1,060&nbsp;MiB VRAM, 9/9 <code>RULES.md</code> health PASS): 2D XY/XZ oil distribution at Liu Fig.&nbsp;4 times (0.20, 0.50, 1.00&nbsp;s) with 0 particles inside gears or housing.</figcaption>
+      </figure>
+      <figure>
+        <img src="runs/m1-036-stage1-2a-v3/op03_15mm_no_suction_slices.png" alt="M1-036 OP-03 1.5 mm no-wall-suction 6-panel 2D XY and XZ oil slices at 0.20, 0.50, 1.00 s" style="max-width:100%;width:920px">
+        <figcaption><code>op03_15mm_no_suction</code> (9/9 PASS): disabling tensile wall suction preserves macroscopic mesh circulation while cutting guard uses &minus;80.4&nbsp;% and <code>P_total</code> &minus;24.5&nbsp;%.</figcaption>
+      </figure>
+      <figure>
+        <img src="runs/m1-036-stage1-2a-v3/op11_15mm_slices.png" alt="M1-036 OP-11 1.5 mm 6-panel 2D XY and XZ oil slices at 0.10, 0.30, 0.50 s at 4101 rpm" style="max-width:100%;width:920px">
+        <figcaption><code>op11_15mm</code> (4101&nbsp;rpm, <code>T_sim = 0.50&nbsp;s</code>, 69.46&nbsp;W reported / 77.7&ndash;79.0&nbsp;W pure SPH): clean churning with 0 deep-inside particles; 12.82&nbsp;% wheel guard impulse traced to negative-pressure trailing-flank suction.</figcaption>
+      </figure>
+      <p>LLM-built, not expert-reviewed. Records: <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-036/stage1_op03_v3/SUMMARY.md">Stage&nbsp;1 v3 summary</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-036/stage1_op03_v3/result.json">Stage&nbsp;1 v3 JSON</a> (<a href="https://github.com/TKontu/particlesimulation/pull/407">PR #407</a>), <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-036/stage2a_churning_v3/SUMMARY.md">Stage&nbsp;2a v3 summary</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-036/stage2a_churning_v3/result.json">Stage&nbsp;2a v3 JSON</a> (<a href="https://github.com/TKontu/particlesimulation/pull/406">PR #406</a>), <a href="https://github.com/TKontu/particlesimulation/blob/main/backlog/items/M1-036.md">M1-036</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/backlog/items/M1-122.md">M1-122</a>.</p>
+    </article>
     <article id="r26-m1-121-wall-map-pinch-relief">
       <small><time datetime="2026-12-23">23 Dec 2026</time> &middot; M1-121 (R26/A122, <a href="https://github.com/TKontu/particlesimulation/pull/404">PR #404</a>, <code>9d959d1</code>, <strong>Stage&nbsp;1 GO / Stage&nbsp;2 CONDITIONAL GO</strong>) &middot; <a href="#r26-m1-121-wall-map-pinch-relief">Entry link</a></small>
       <h2>Opt-in pinch relief completes full-duration 2.0&nbsp;mm FZG C-PT proof with <code>c0</code>-invariance</h2>
