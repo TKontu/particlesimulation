@@ -252,7 +252,7 @@ pub fn run(gpu: &Gpu, case: &CouetteCase, film: &FilmCase, mem_free_at_start: us
     let (rho0, dp, length, n) = (case.density_kg_m3, case.spacing_m, geo.length_z_m, geo.fluid.len());
     let flow = FilmFlow::of(case, film);
     let body = case.body();
-    let maps = crate::wall_map::build_maps_for(&case.wall_shapes(), dp, d.h_m, case.wcsph.viscosity_form)?;
+    let maps = crate::wall_map::build_maps_with_sparse(&case.wall_shapes(), dp, d.h_m, case.wcsph.viscosity_form, case.wcsph.wall_map_sparse)?;
     let mut solver = Solver::from_particles_with_maps(gpu, &geo.fluid, &vec![rho0; n], &geo.walls, &geo.wall, geo.domain, length, &[body], rho0, d, case.wcsph.clone(), maps)?;
     solver.gravity = [0.0, -flow.gravity_m_s2, 0.0];
     solver.set_velocities(gpu, &geo.velocity)?;

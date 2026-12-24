@@ -289,7 +289,13 @@ impl SceneCase {
     /// onto its map (`group >= 1`) while leaving the housing map (`group == 0`) at `0.0`.
     /// Production caller: [`build_solver`].
     pub fn build_wall_maps(&self, h_m: f64) -> Result<Vec<crate::wall_map::WallMap>, String> {
-        let mut maps = crate::wall_map::build_maps_for(&self.wall_shapes()?, self.spacing_m, h_m, self.wcsph.viscosity_form)?;
+        let mut maps = crate::wall_map::build_maps_with_sparse(
+            &self.wall_shapes()?,
+            self.spacing_m,
+            h_m,
+            self.wcsph.viscosity_form,
+            self.wcsph.wall_map_sparse,
+        )?;
         for m in &mut maps {
             if m.group >= 1 {
                 m.start_angle_rad = self.bodies[m.group as usize - 1].start_angle_rad;

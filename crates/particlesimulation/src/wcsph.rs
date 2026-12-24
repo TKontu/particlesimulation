@@ -367,6 +367,15 @@ pub struct WcsphParams {
     /// storage or drop them, when validation/runs/M1-115/half_map has said kept or rejected.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub wall_map_half: bool,
+    /// Store and build exact-wall maps in block-sparse `4 x 4 x 4` node bricks around the surface band (M1-116 Phase 1, opt-in `wcsph.wall_map_sparse`):
+    /// eliminates dense bounding-box allocation on host and device via a `u32` brick table with two constant sentinel bricks (brick 0 = far outside,
+    /// brick 1 = deep inside) plus allocated narrow-band bricks. Bit-identical to dense `WallMap` at every in-reach node. Needs `exact_wall_map`.
+    /// Default `false` (omitted from JSON; keeps all existing runs and case hashes bit-identical).
+    /// Production callers: [`crate::wall_map::check_settings`], [`crate::wall_map::build_maps_with_sparse`], [`crate::scene::SceneCase::build_wall_maps`],
+    /// [`DeviceMaps::new`], [`FastWallMaps::new`], [`Solver::wall_map_report`].
+    /// Lifecycle: promoted or folded into the default wall-map path in M1-123.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub wall_map_sparse: bool,
     /// Wall-only inward Riemann damping at exact-wall maps (M1-099): when `riemann_dissipation_limiter` is `true`, use full acoustic
     /// dissipation (`beta = 1`) for inward wall approach (`du > 0`) and zero (`beta = 0`) for outward motion (`du <= 0`) in
     /// `ps_wall_map_rates`, leaving fluid-fluid pairs unchanged. Needs `exact_wall_map`. Production callers: [`Solver::launch_map_rates`],
@@ -865,6 +874,7 @@ impl Default for WcsphParams {
             exact_wall_map: false,
             wall_map_guard: false,
             wall_map_half: false,
+            wall_map_sparse: false,
             wall_map_inward_damping: false,
             wall_map_ksum_lattice: false,
             wall_map_corner_exact_normal: false,
@@ -1684,7 +1694,11 @@ enum MapData { Single(CudaSlice<f32>), Half(CudaSlice<u16>) }
 impl MapData {
     /// `half`: the map has been rounded ([`WallMap::round_to_half`]). The host then holds both forms of this one map until the upload is done.
     fn upload(s: &std::sync::Arc<cudarc::driver::CudaStream>, m: &WallMap, half: bool) -> Result<Self, DynErr> {
-        Ok(if half { MapData::Half(s.clone_htod(&m.to_halves())?) } else { MapData::Single(s.clone_htod(&m.data)?) })
+        let src: &[f32] = match &m.sparse {
+            Some(sp) => &sp.data,
+            None => &m.data,
+        };
+        Ok(if half { MapData::Half(s.clone_htod(&m.to_halves())?) } else { MapData::Single(s.clone_htod(src)?) })
     }
     fn bytes(&self) -> u64 { match self { MapData::Single(v) => v.num_bytes() as u64, MapData::Half(v) => v.num_bytes() as u64 } }
 }
@@ -1848,16 +1862,81 @@ struct WallMapGuardPack {
     bodies: [WallMapGuardBody; PS_MAX_WALL_BODIES],
 }
 
+/// Sparse (`-DPS_MAP_SPARSE`) by-value constant-memory body descriptor matching `WallMapBodyF32` in `kernels/wall_map_fast.cu`.
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct WallMapBodySparseF32 {
+    map: u64,
+    reach_bits: u64,
+    central: u64,
+    block_table: u64,
+    nx: u32, ny: u32, nz: u32,
+    tnx: u32, tny: u32,
+    bnx: u32, bny: u32, bnz: u32,
+    bshift: u32, group: u32,
+    rel_ox: f32, rel_oy: f32, rel_oz: f32,
+    mox: f32, moy: f32, moz: f32,
+    inv_step: f32, dp: f32, inv_dp: f32, dp_over_step: f32,
+    r00: f32, r01: f32, r02: f32,
+    r10: f32, r11: f32, r12: f32,
+    r20: f32, r21: f32, r22: f32,
+    wx: f32, wy: f32, wz: f32,
+    alx: f32, aly: f32, alz: f32,
+    wall_vnear: f32, wall_vramp: f32, wall_bar_r: f32,
+    pad0: f32, pad1: f32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct WallMapPackSparseF32 {
+    count: u32,
+    pad0: u32,
+    bodies: [WallMapBodySparseF32; PS_MAX_WALL_BODIES],
+}
+
+/// Sparse (`-DPS_MAP_SPARSE`) companion FP64 pushback descriptor matching `WallMapGuardBody` / `WallMapGuardBodyRef`.
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct WallMapGuardBodySparse {
+    map: u64,
+    block_table: u64,
+    ox: f64, oy: f64, oz: f64,
+    mx: f64, my: f64, mz: f64,
+    step: f64, dp: f64,
+    r00: f64, r01: f64, r02: f64,
+    r10: f64, r11: f64, r12: f64,
+    r20: f64, r21: f64, r22: f64,
+    wx: f64, wy: f64, wz: f64,
+    nx: u32, ny: u32, nz: u32, group: u32,
+    tnx: u32, tny: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+struct WallMapGuardPackSparse {
+    count: u32,
+    pad0: u32,
+    bodies: [WallMapGuardBodySparse; PS_MAX_WALL_BODIES],
+}
+
 const _: () = assert!(std::mem::size_of::<WallMapBodyF32>() == 176);
 const _: () = assert!(std::mem::size_of::<WallMapPackF32>() == 1416);
 const _: () = assert!(std::mem::size_of::<WallMapGuardBody>() == 184);
 const _: () = assert!(std::mem::size_of::<WallMapGuardPack>() == 1480);
+const _: () = assert!(std::mem::size_of::<WallMapBodySparseF32>() == 192);
+const _: () = assert!(std::mem::size_of::<WallMapPackSparseF32>() == 1544);
+const _: () = assert!(std::mem::size_of::<WallMapGuardBodySparse>() == 200);
+const _: () = assert!(std::mem::size_of::<WallMapGuardPackSparse>() == 1608);
 
 // SAFETY: `#[repr(C)]` plain-old-data structs matching CUDA C++ layouts byte-for-byte with no hidden padding.
 unsafe impl DeviceRepr for WallMapBodyF32 {}
 unsafe impl DeviceRepr for WallMapPackF32 {}
 unsafe impl DeviceRepr for WallMapGuardBody {}
 unsafe impl DeviceRepr for WallMapGuardPack {}
+unsafe impl DeviceRepr for WallMapBodySparseF32 {}
+unsafe impl DeviceRepr for WallMapPackSparseF32 {}
+unsafe impl DeviceRepr for WallMapGuardBodySparse {}
+unsafe impl DeviceRepr for WallMapGuardPackSparse {}
 
 /// Multi-body FP32 exact-wall map kernels (`kernels/wall_map_fast.cu`, opt-in `wcsph.wall_map_fast_f32`).
 /// Loaded only when `wall_map_fast_f32` is true (`0` extra module loads or memory when false).
@@ -1877,7 +1956,13 @@ struct FastWallMaps {
 impl FastWallMaps {
     fn new(gpu: &Gpu, prm: &WcsphParams) -> Result<Self, DynErr> {
         let s = &gpu.stream;
-        let m = gpu.ctx.load_module(Ptx::from_src(if prm.wall_map_half { WALL_MAP_FAST_HALF_PTX } else { WALL_MAP_FAST_PTX }))?;
+        let ptx = match (prm.wall_map_sparse, prm.wall_map_half) {
+            (false, false) => WALL_MAP_FAST_PTX,
+            (false, true) => WALL_MAP_FAST_HALF_PTX,
+            (true, false) => crate::wall_map::sparse::WALL_MAP_FAST_SPARSE_PTX,
+            (true, true) => crate::wall_map::sparse::WALL_MAP_FAST_SPARSE_HALF_PTX,
+        };
+        let m = gpu.ctx.load_module(Ptx::from_src(ptx))?;
         let f_rates = [
             m.load_function("ps_wall_map_rates_multi_f32_000")?,
             m.load_function("ps_wall_map_rates_multi_f32_100")?,
@@ -1908,6 +1993,8 @@ struct DeviceMaps {
     /// The maps without their values, which lie in `data`.
     maps: Vec<WallMap>,
     data: Vec<MapData>,
+    /// Per map the `u32` brick table when `wcsph.wall_map_sparse` is enabled; empty for dense maps.
+    block_tables: Vec<CudaSlice<u32>>,
     /// Per map what its blocks hold; empty without [`WcsphParams::wall_map_reach_test`].
     reach: Vec<DeviceReach>,
     /// S and G of all bodies at the liquid, 4 rows (one entry if no option reads them).
@@ -1952,18 +2039,40 @@ impl DeviceMaps {
         // First of all, so that whatever is made from the maps below is made from the values the device reads.
         if prm.wall_map_half { for m in &mut maps { m.round_to_half()?; } }
         let s = &gpu.stream;
-        let module = gpu.ctx.load_module(Ptx::from_src(if prm.wall_map_half { crate::wall_map::half::WALL_MAP_HALF_PTX } else { WALL_MAP_PTX }))?;
+        let ptx = match (prm.wall_map_sparse, prm.wall_map_half) {
+            (false, false) => WALL_MAP_PTX,
+            (false, true) => crate::wall_map::half::WALL_MAP_HALF_PTX,
+            (true, false) => crate::wall_map::sparse::WALL_MAP_SPARSE_PTX,
+            (true, true) => crate::wall_map::sparse::WALL_MAP_SPARSE_HALF_PTX,
+        };
+        let module = gpu.ctx.load_module(Ptx::from_src(ptx))?;
         // The test needs the values of the maps, which are dropped from the host below.
         let reach = if prm.wall_map_reach_test {
             maps.iter().map(|m| { let r = ReachMap::build(m); Ok(DeviceReach { bits: s.clone_htod(&r.bits)?, dims: r.dims, shift: r.shift }) }).collect::<Result<Vec<_>, DynErr>>()?
         } else { Vec::new() };
         let kernel = |name: &str| module.load_function(&if reach.is_empty() { name.to_string() } else { format!("{name}_reach") });
-        let data = maps.iter_mut().map(|m| { let d = MapData::upload(s, m, prm.wall_map_half); m.data = Vec::new(); d }).collect::<Result<_, _>>()?;
+        let mut data = Vec::with_capacity(maps.len());
+        let mut block_tables = Vec::with_capacity(if prm.wall_map_sparse { maps.len() } else { 0 });
+        let mut central = Vec::new();
+        for m in &mut maps {
+            data.push(MapData::upload(s, m, prm.wall_map_half)?);
+            if let Some(mut sp) = m.sparse.take() {
+                block_tables.push(s.clone_htod(&sp.block_table)?);
+                if !sp.central.is_empty() {
+                    central.push(s.clone_htod(&std::mem::take(&mut sp.central))?);
+                }
+            } else {
+                m.data = Vec::new();
+                let c = std::mem::take(&mut m.central);
+                if !c.is_empty() {
+                    central.push(s.clone_htod(&c)?);
+                }
+            }
+        }
         let sums = prm.particle_shifting > 0.0 || prm.density_reset_interval_steps > 0 || prm.no_suction_below_kernel_sum > 0.0 || prm.wall_map_pinch_relief;
         let sums_rows = if prm.wall_map_pinch_relief { 5 } else { 4 };
-        let central = maps.iter_mut().map(|m| std::mem::take(&mut m.central)).filter(|c| !c.is_empty()).map(|c| s.clone_htod(&c)).collect::<Result<Vec<_>, _>>()?;
         let ref_pinch = prm.wall_map_pinch_relief && !prm.wall_map_fast_f32;
-        Ok(Self { maps, data, sums: s.alloc_zeros(if sums { sums_rows * nf } else { 1 })?,
+        Ok(Self { maps, data, block_tables, sums: s.alloc_zeros(if sums { sums_rows * nf } else { 1 })?,
             surface_sums: s.alloc_zeros(if prm.density_reset_two_sided { 9 * nf } else { 1 })?,
             pinch_scratch: if ref_pinch { Some(s.alloc_zeros(8 * nf)?) } else { None },
             f_pinch_accum: if ref_pinch { Some(module.load_function("ps_wall_map_pinch_accum")?) } else { None },
@@ -2092,7 +2201,7 @@ impl Solver {
         // M1-080: the side walls go on above the rim of the tank, where no liquid of this case comes.
         let maps = if prm.exact_wall_map {
             let space = crate::wall_map::WallShape::Outside { lo: [0.0; 3], hi: [plan_m(case.tank_length_x_m), plan_m(case.tank_width_y_m), f64::INFINITY] };
-            crate::wall_map::build_maps_for(&[(0, space)], case.spacing_m, d.h_m, prm.viscosity_form)?
+            crate::wall_map::build_maps_with_sparse(&[(0, space)], case.spacing_m, d.h_m, prm.viscosity_form, prm.wall_map_sparse)?
         } else { Vec::new() };
         Self::from_particles_with_maps(gpu, &pos, &rho_init, &walls, &geo, solver_domain(case, prm.wall_layers), 0.0, &[], rho0, d, prm, maps)
     }
@@ -2123,7 +2232,8 @@ impl Solver {
             for m in &maps {
                 if m.group as usize > bodies.len() { return Err(format!("wall map of group {} needs a body (have {})", m.group, bodies.len()).into()); }
                 if period_z > 0.0 && m.dims[2] != 1 { return Err("wcsph.exact_wall_map: along a periodic axis the walls must not change".into()); }
-                if (prm.viscosity_form == ViscosityForm::MonaghanCentral) == m.central.is_empty() { return Err("wall map built for the other viscosity form (wall_map::build_maps_for)".into()); }
+                if m.is_sparse() != prm.wall_map_sparse { return Err("wall map storage (dense vs sparse) does not match wcsph.wall_map_sparse".into()); }
+                if (prm.viscosity_form == ViscosityForm::MonaghanCentral) != m.has_central() { return Err("wall map built for the other viscosity form (wall_map::build_maps_for)".into()); }
                 if (2.0 * d.h_m - d.support_m).abs() > 1e-12 * d.h_m || (m.spacing - d.wall_volume_m3.cbrt()).abs() > 1e-9 * m.spacing { return Err("wall map of another spacing".into()); }
             }
         }
@@ -2896,6 +3006,43 @@ impl Solver {
         }
     }
 
+    fn build_body_sparse_f32(&self, map: &WallMap, map_ptr: u64, reach: &DeviceReach, reach_ptr: u64, central_ptr: u64, bt_ptr: u64, t: f64) -> WallMapBodySparseF32 {
+        let b = self.build_body_f32(map, map_ptr, reach, reach_ptr, central_ptr, t);
+        let meta = map.sparse_meta.expect("sparse_meta");
+        WallMapBodySparseF32 {
+            map: b.map, reach_bits: b.reach_bits, central: b.central, block_table: bt_ptr,
+            nx: b.nx, ny: b.ny, nz: b.nz, tnx: meta.brick_dims[0], tny: meta.brick_dims[1],
+            bnx: b.bnx, bny: b.bny, bnz: b.bnz, bshift: b.bshift, group: b.group,
+            rel_ox: b.rel_ox, rel_oy: b.rel_oy, rel_oz: b.rel_oz,
+            mox: b.mox, moy: b.moy, moz: b.moz,
+            inv_step: b.inv_step, dp: b.dp, inv_dp: b.inv_dp, dp_over_step: b.dp_over_step,
+            r00: b.r00, r01: b.r01, r02: b.r02,
+            r10: b.r10, r11: b.r11, r12: b.r12,
+            r20: b.r20, r21: b.r21, r22: b.r22,
+            wx: b.wx, wy: b.wy, wz: b.wz,
+            alx: b.alx, aly: b.aly, alz: b.alz,
+            wall_vnear: b.wall_vnear, wall_vramp: b.wall_vramp, wall_bar_r: b.wall_bar_r,
+            pad0: 0.0, pad1: 0.0,
+        }
+    }
+
+    fn build_guard_body_sparse_f64(&self, map: &WallMap, map_ptr: u64, bt_ptr: u64, t: f64) -> WallMapGuardBodySparse {
+        let g = self.build_guard_body_f64(map, map_ptr, t);
+        let meta = map.sparse_meta.expect("sparse_meta");
+        WallMapGuardBodySparse {
+            map: g.map, block_table: bt_ptr,
+            ox: g.ox, oy: g.oy, oz: g.oz,
+            mx: g.mx, my: g.my, mz: g.mz,
+            step: g.step, dp: g.dp,
+            r00: g.r00, r01: g.r01, r02: g.r02,
+            r10: g.r10, r11: g.r11, r12: g.r12,
+            r20: g.r20, r21: g.r21, r22: g.r22,
+            wx: g.wx, wy: g.wy, wz: g.wz,
+            nx: g.nx, ny: g.ny, nz: g.nz, group: g.group,
+            tnx: meta.brick_dims[0], tny: meta.brick_dims[1],
+        }
+    }
+
     /// What the walls without wall particles add to the rates just computed (`ps_wall_map_rates`, M1-080): one launch per body; none without the option.
     fn launch_map_rates(&mut self, gpu: &Gpu, pass: RatesPass) -> Result<(), DynErr> {
         let Some(m) = &self.wall_maps else { return Ok(()) };
@@ -2934,7 +3081,8 @@ impl Solver {
             for start in (0..n_maps).step_by(PS_MAX_WALL_BODIES) {
                 let end = (start + PS_MAX_WALL_BODIES).min(n_maps);
                 let mut pack = WallMapPackF32 { count: (end - start) as u32, ..Default::default() };
-                let mut guards = Vec::with_capacity(3 * (end - start));
+                let mut pack_sparse = WallMapPackSparseF32 { count: (end - start) as u32, ..Default::default() };
+                let mut guards = Vec::with_capacity(4 * (end - start));
                 for (slot, k) in (start..end).enumerate() {
                     let (mp, g1) = Self::map_ptr(&m.data[k], s);
                     let (rp, g2) = m.reach[k].bits.device_ptr(s);
@@ -2945,7 +3093,13 @@ impl Solver {
                     } else { 0u64 };
                     guards.push(g1);
                     guards.push(g2);
-                    pack.bodies[slot] = self.build_body_f32(&m.maps[k], mp, &m.reach[k], rp, cp, self.time_s);
+                    if prm.wall_map_sparse {
+                        let (btp, g4) = m.block_tables[k].device_ptr(s);
+                        guards.push(g4);
+                        pack_sparse.bodies[slot] = self.build_body_sparse_f32(&m.maps[k], mp, &m.reach[k], rp, cp, btp, self.time_s);
+                    } else {
+                        pack.bodies[slot] = self.build_body_f32(&m.maps[k], mp, &m.reach[k], rp, cp, self.time_s);
+                    }
                 }
                 if pass == RatesPass::DensityRate {
                     let need_clamp = prm.wall_pressure_non_negative || prm.no_suction_below_kernel_sum > 0.0 || prm.wall_map_pinch_relief;
@@ -2954,9 +3108,9 @@ impl Solver {
                     unsafe {
                         let mut b = s.launch_builder(f);
                         b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_keys).arg(&self.search.sorted_vals)
-                            .arg(&n).arg(&grid_nx).arg(&grid_ny).arg(&cell_f).arg(&cell_z_f)
-                            .arg(&pack)
-                            .arg(&gx_f).arg(&gy_f).arg(&gz_f)
+                            .arg(&n).arg(&grid_nx).arg(&grid_ny).arg(&cell_f).arg(&cell_z_f);
+                        if prm.wall_map_sparse { b.arg(&pack_sparse); } else { b.arg(&pack); }
+                        b.arg(&gx_f).arg(&gy_f).arg(&gz_f)
                             .arg(&reach_f).arg(&rho0_f).arg(&c0_f).arg(&inv_c0_f).arg(&c02_f)
                             .arg(&wall_pclamp).arg(&pfloor_on).arg(&pfloor_f).arg(&wall_vdens).arg(&wall_vmach_f)
                             .arg(&pinch_relief)
@@ -2973,9 +3127,9 @@ impl Solver {
                         let mut b = s.launch_builder(&fast.f_rates[idx]);
                         b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_keys).arg(&self.search.sorted_vals)
                             .arg(&n).arg(&grid_nx).arg(&grid_ny).arg(&cell_f).arg(&cell_z_f)
-                            .arg(&grid_ox).arg(&grid_oy).arg(&grid_oz).arg(&cell_d).arg(&cell_z_d).arg(&self.period_z)
-                            .arg(&pack)
-                            .arg(&gx_f).arg(&gy_f).arg(&gz_f)
+                            .arg(&grid_ox).arg(&grid_oy).arg(&grid_oz).arg(&cell_d).arg(&cell_z_d).arg(&self.period_z);
+                        if prm.wall_map_sparse { b.arg(&pack_sparse); } else { b.arg(&pack); }
+                        b.arg(&gx_f).arg(&gy_f).arg(&gz_f)
                             .arg(&reach_f).arg(&self.d.particle_mass_kg).arg(&rho0_f).arg(&c0_f).arg(&inv_c0_f).arg(&c02_f).arg(&mu_f)
                             .arg(&limiter).arg(&wall_inward_damping).arg(&corner_exact_normal).arg(&corner_convex_only)
                             .arg(&wall_pclamp).arg(&pfloor_on).arg(&pfloor_f)
@@ -3006,13 +3160,17 @@ impl Solver {
             let scratch = m.pinch_scratch.as_mut().expect("pinch_scratch");
             let f_accum = m.f_pinch_accum.as_ref().expect("f_pinch_accum");
             gpu.stream.memset_zeros(scratch)?;
-            for (map, data) in m.maps.iter().zip(&m.data) {
+            for (k, (map, data)) in m.maps.iter().zip(&m.data).enumerate() {
                 let (r, o, w) = self.map_pose(map);
                 // SAFETY: argument order/types match ps_wall_map_pinch_accum; scratch holds 8 * n_fluid entries.
                 unsafe {
                     let mut b = gpu.stream.launch_builder(f_accum);
-                    b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.removed).arg(&n)
-                        .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
+                    b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.removed).arg(&n).arg(data);
+                    if let Some(bt) = m.block_tables.get(k) {
+                        let meta = map.sparse_meta.as_ref().expect("sparse_meta");
+                        b.arg(bt).arg(&meta.brick_dims[0]).arg(&meta.brick_dims[1]);
+                    }
+                    b.arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
                     for v in r.iter().flatten() { b.arg(v); }
                     b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&w[0]).arg(&w[1]).arg(&w[2]).arg(&mut *scratch);
                     b.launch(cfg(n))?;
@@ -3036,8 +3194,12 @@ impl Solver {
             // viscosity form take one more table, of CENTRAL_FIELDS numbers per node; `central` holds one per map exactly when f_rates is one of them.
             unsafe {
                 let mut b = gpu.stream.launch_builder(&m.f_rates);
-                b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho).arg(&self.removed).arg(&n)
-                    .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
+                b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&self.rho).arg(&self.removed).arg(&n).arg(data);
+                if let Some(bt) = m.block_tables.get(k) {
+                    let meta = map.sparse_meta.as_ref().expect("sparse_meta");
+                    b.arg(bt).arg(&meta.brick_dims[0]).arg(&meta.brick_dims[1]);
+                }
+                b.arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
                 for v in r.iter().flatten() { b.arg(v); }
                 b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&w[0]).arg(&w[1]).arg(&w[2]).arg(&map.group)
                     .arg(&gx).arg(&gy).arg(&gz).arg(&al[0]).arg(&al[1]).arg(&al[2]).arg(&self.d.support_m).arg(&self.d.particle_mass_kg).arg(&self.rho0).arg(&self.d.c0_m_s).arg(&prm.viscosity_pa_s).arg(&limiter).arg(&wall_inward_damping).arg(&corner_exact_normal).arg(&corner_convex_only).arg(&clamp).arg(&pfloor_on).arg(&pfloor).arg(&vdens).arg(&wall_vnear).arg(&wall_vramp).arg(&wall_vmach).arg(&wall_bar_r).arg(&wall_bar_k).arg(&wall_bar_p).arg(&wall_bar_damp)
@@ -3096,14 +3258,23 @@ impl Solver {
                     s.memset_zeros(hit_count)?;
                     let mut pack = WallMapPackF32 { count: (end - start) as u32, ..Default::default() };
                     let mut gpack = WallMapGuardPack { count: (end - start) as u32, ..Default::default() };
-                    let mut guards = Vec::with_capacity(2 * (end - start));
+                    let mut pack_sparse = WallMapPackSparseF32 { count: (end - start) as u32, ..Default::default() };
+                    let mut gpack_sparse = WallMapGuardPackSparse { count: (end - start) as u32, ..Default::default() };
+                    let mut guards = Vec::with_capacity(3 * (end - start));
                     for (slot, k) in (start..end).enumerate() {
                         let (mp, g1) = Self::map_ptr(&m.data[k], s);
                         let (rp, g2) = m.reach[k].bits.device_ptr(s);
                         guards.push(g1);
                         guards.push(g2);
-                        pack.bodies[slot] = self.build_body_f32(&m.maps[k], mp, &m.reach[k], rp, 0u64, t_end);
-                        gpack.bodies[slot] = self.build_guard_body_f64(&m.maps[k], mp, t_end);
+                        if self.prm.wall_map_sparse {
+                            let (btp, g3) = m.block_tables[k].device_ptr(s);
+                            guards.push(g3);
+                            pack_sparse.bodies[slot] = self.build_body_sparse_f32(&m.maps[k], mp, &m.reach[k], rp, 0u64, btp, t_end);
+                            gpack_sparse.bodies[slot] = self.build_guard_body_sparse_f64(&m.maps[k], mp, btp, t_end);
+                        } else {
+                            pack.bodies[slot] = self.build_body_f32(&m.maps[k], mp, &m.reach[k], rp, 0u64, t_end);
+                            gpack.bodies[slot] = self.build_guard_body_f64(&m.maps[k], mp, t_end);
+                        }
                     }
                     let p = &mut self.particles;
                     let pinch_relief: i32 = self.prm.wall_map_pinch_relief.into();
@@ -3111,15 +3282,15 @@ impl Solver {
                     unsafe {
                         let mut b = s.launch_builder(&fast.f_guard_multi);
                         b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.removed).arg(&n)
-                            .arg(&grid_ox).arg(&grid_oy).arg(&grid_oz)
-                            .arg(&pack)
-                            .arg(&PS_GUARD_HIT_CAP).arg(&mut *hit_count).arg(&mut *hit_indices);
+                            .arg(&grid_ox).arg(&grid_oy).arg(&grid_oz);
+                        if self.prm.wall_map_sparse { b.arg(&pack_sparse); } else { b.arg(&pack); }
+                        b.arg(&PS_GUARD_HIT_CAP).arg(&mut *hit_count).arg(&mut *hit_indices);
                         b.launch(cfg(n))?;
                         let mut pb = s.launch_builder(&fast.f_guard_pushback);
                         pb.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz)
-                            .arg(&self.removed).arg(&n)
-                            .arg(&gpack)
-                            .arg(&self.d.particle_mass_kg).arg(&dt).arg(&pinch_relief)
+                            .arg(&self.removed).arg(&n);
+                        if self.prm.wall_map_sparse { pb.arg(&gpack_sparse); } else { pb.arg(&gpack); }
+                        pb.arg(&self.d.particle_mass_kg).arg(&dt).arg(&pinch_relief)
                             .arg(&PS_GUARD_HIT_CAP).arg(&*hit_count).arg(&*hit_indices)
                             .arg(&mut g.totals).arg(&mut g.now).arg(&mut g.touched);
                         pb.launch(push_cfg)?;
@@ -3132,20 +3303,27 @@ impl Solver {
                 for start in (0..n_maps).step_by(PS_MAX_WALL_BODIES) {
                     let end = (start + PS_MAX_WALL_BODIES).min(n_maps);
                     let mut gpack = WallMapGuardPack { count: (end - start) as u32, ..Default::default() };
-                    let mut guards = Vec::with_capacity(end - start);
+                    let mut gpack_sparse = WallMapGuardPackSparse { count: (end - start) as u32, ..Default::default() };
+                    let mut guards = Vec::with_capacity(2 * (end - start));
                     for (slot, k) in (start..end).enumerate() {
                         let (mp, g1) = Self::map_ptr(&m.data[k], s);
                         guards.push(g1);
-                        gpack.bodies[slot] = self.build_guard_body_f64(&m.maps[k], mp, t_end);
+                        if self.prm.wall_map_sparse {
+                            let (btp, g2) = m.block_tables[k].device_ptr(s);
+                            guards.push(g2);
+                            gpack_sparse.bodies[slot] = self.build_guard_body_sparse_f64(&m.maps[k], mp, btp, t_end);
+                        } else {
+                            gpack.bodies[slot] = self.build_guard_body_f64(&m.maps[k], mp, t_end);
+                        }
                     }
                     let p = &mut self.particles;
                     // SAFETY: argument order/types match ps_wall_map_guard_wedge_f64; guards keep map device ptrs valid.
                     unsafe {
                         let mut pb = s.launch_builder(f_wedge);
                         pb.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz)
-                            .arg(&self.removed).arg(&n)
-                            .arg(&gpack)
-                            .arg(&self.d.particle_mass_kg).arg(&dt)
+                            .arg(&self.removed).arg(&n);
+                        if self.prm.wall_map_sparse { pb.arg(&gpack_sparse); } else { pb.arg(&gpack); }
+                        pb.arg(&self.d.particle_mass_kg).arg(&dt)
                             .arg(&mut g.totals).arg(&mut g.now).arg(&mut g.touched);
                         pb.launch(cfg(n))?;
                     }
@@ -3158,8 +3336,12 @@ impl Solver {
                     // SAFETY: argument order/types match ps_wall_map_guard; fluid buffers and `touched` hold >= n_fluid entries, the sums 9 and 6 per wall group.
                     unsafe {
                         let mut b = gpu.stream.launch_builder(&g.f);
-                        b.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz).arg(&self.removed).arg(&n)
-                            .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
+                        b.arg(&mut p.x).arg(&mut p.y).arg(&mut p.z).arg(&mut self.vx).arg(&mut self.vy).arg(&mut self.vz).arg(&self.removed).arg(&n).arg(data);
+                        if let Some(bt) = m.block_tables.get(k) {
+                            let meta = map.sparse_meta.as_ref().expect("sparse_meta");
+                            b.arg(bt).arg(&meta.brick_dims[0]).arg(&meta.brick_dims[1]);
+                        }
+                        b.arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
                         for v in r.iter().flatten() { b.arg(v); }
                         b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&w[0]).arg(&w[1]).arg(&w[2]).arg(&map.group).arg(&self.d.particle_mass_kg).arg(&dt)
                             .arg(&mut g.totals).arg(&mut g.now).arg(&mut g.touched);
@@ -3234,20 +3416,28 @@ impl Solver {
                     let end = (start + PS_MAX_WALL_BODIES).min(n_maps);
                     let overwrite: i32 = (start == 0).into();
                     let mut pack = WallMapPackF32 { count: (end - start) as u32, ..Default::default() };
-                    let mut guards = Vec::with_capacity(2 * (end - start));
+                    let mut pack_sparse = WallMapPackSparseF32 { count: (end - start) as u32, ..Default::default() };
+                    let mut guards = Vec::with_capacity(3 * (end - start));
                     for (slot, k) in (start..end).enumerate() {
                         let (mp, g1) = Self::map_ptr(&m.data[k], s);
                         let (rp, g2) = m.reach[k].bits.device_ptr(s);
                         guards.push(g1);
                         guards.push(g2);
-                        pack.bodies[slot] = self.build_body_f32(&m.maps[k], mp, &m.reach[k], rp, 0u64, self.time_s);
+                        if self.prm.wall_map_sparse {
+                            let (btp, g3) = m.block_tables[k].device_ptr(s);
+                            guards.push(g3);
+                            pack_sparse.bodies[slot] = self.build_body_sparse_f32(&m.maps[k], mp, &m.reach[k], rp, 0u64, btp, self.time_s);
+                        } else {
+                            pack.bodies[slot] = self.build_body_f32(&m.maps[k], mp, &m.reach[k], rp, 0u64, self.time_s);
+                        }
                     }
                     // SAFETY: argument order/types match ps_wall_map_sums_multi_f32.
                     unsafe {
                         let mut b = s.launch_builder(&fast.f_sums_multi);
                         b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_keys).arg(&self.search.sorted_vals)
-                            .arg(&n).arg(&grid_nx).arg(&grid_ny).arg(&cell_f).arg(&cell_z_f)
-                            .arg(&pack).arg(&overwrite).arg(&pinch_relief).arg(&mut m.sums);
+                            .arg(&n).arg(&grid_nx).arg(&grid_ny).arg(&cell_f).arg(&cell_z_f);
+                        if self.prm.wall_map_sparse { b.arg(&pack_sparse); } else { b.arg(&pack); }
+                        b.arg(&overwrite).arg(&pinch_relief).arg(&mut m.sums);
                         b.launch(cfg(n))?;
                     }
                     drop(guards);
@@ -3259,7 +3449,6 @@ impl Solver {
                     let (mp, g1) = Self::map_ptr(&m.data[k], s);
                     let (rp, g2) = m.reach[k].bits.device_ptr(s);
                     let map = &m.maps[k];
-                    let body = self.build_body_f32(map, mp, &m.reach[k], rp, 0u64, self.time_s);
                     let (anc_rel_x, anc_rel_y, anc_rel_z) = (
                         (map.anchor[0] - map.origin[0]) as f32,
                         (map.anchor[1] - map.origin[1]) as f32,
@@ -3272,19 +3461,38 @@ impl Solver {
                         (cyl_cz - map.origin[2]) as f32,
                     );
                     let (cyl_r_f, cyl_hl_f) = (cyl_r as f32, cyl_hl as f32);
-                    // SAFETY: argument order/types match ps_wall_map_sums_lat_f32.
-                    unsafe {
-                        let mut b = s.launch_builder(&fast.f_sums_lat);
-                        b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_keys).arg(&self.search.sorted_vals)
-                            .arg(&n).arg(&grid_nx).arg(&grid_ny).arg(&cell_f).arg(&cell_z_f)
-                            .arg(&body)
-                            .arg(&anc_rel_x).arg(&anc_rel_y).arg(&anc_rel_z)
-                            .arg(&h_f).arg(&inv_h_f).arg(&alpha_f)
-                            .arg(&shape_kind).arg(&cyl_rel_x).arg(&cyl_rel_y).arg(&cyl_rel_z).arg(&cyl_r_f).arg(&cyl_hl_f)
-                            .arg(&overwrite).arg(&pinch_relief).arg(&mut m.sums);
-                        b.launch(cfg(n))?;
+                    if self.prm.wall_map_sparse {
+                        let (btp, g3) = m.block_tables[k].device_ptr(s);
+                        let body = self.build_body_sparse_f32(map, mp, &m.reach[k], rp, 0u64, btp, self.time_s);
+                        // SAFETY: argument order/types match ps_wall_map_sums_lat_f32 (sparse).
+                        unsafe {
+                            let mut b = s.launch_builder(&fast.f_sums_lat);
+                            b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_keys).arg(&self.search.sorted_vals)
+                                .arg(&n).arg(&grid_nx).arg(&grid_ny).arg(&cell_f).arg(&cell_z_f)
+                                .arg(&body)
+                                .arg(&anc_rel_x).arg(&anc_rel_y).arg(&anc_rel_z)
+                                .arg(&h_f).arg(&inv_h_f).arg(&alpha_f)
+                                .arg(&shape_kind).arg(&cyl_rel_x).arg(&cyl_rel_y).arg(&cyl_rel_z).arg(&cyl_r_f).arg(&cyl_hl_f)
+                                .arg(&overwrite).arg(&pinch_relief).arg(&mut m.sums);
+                            b.launch(cfg(n))?;
+                        }
+                        drop((g1, g2, g3));
+                    } else {
+                        let body = self.build_body_f32(map, mp, &m.reach[k], rp, 0u64, self.time_s);
+                        // SAFETY: argument order/types match ps_wall_map_sums_lat_f32.
+                        unsafe {
+                            let mut b = s.launch_builder(&fast.f_sums_lat);
+                            b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_keys).arg(&self.search.sorted_vals)
+                                .arg(&n).arg(&grid_nx).arg(&grid_ny).arg(&cell_f).arg(&cell_z_f)
+                                .arg(&body)
+                                .arg(&anc_rel_x).arg(&anc_rel_y).arg(&anc_rel_z)
+                                .arg(&h_f).arg(&inv_h_f).arg(&alpha_f)
+                                .arg(&shape_kind).arg(&cyl_rel_x).arg(&cyl_rel_y).arg(&cyl_rel_z).arg(&cyl_r_f).arg(&cyl_hl_f)
+                                .arg(&overwrite).arg(&pinch_relief).arg(&mut m.sums);
+                            b.launch(cfg(n))?;
+                        }
+                        drop((g1, g2));
                     }
-                    drop((g1, g2));
                 }
             }
             self.wall_maps = Some(m);
@@ -3299,8 +3507,12 @@ impl Solver {
             // SAFETY: argument order/types match ps_wall_map_sums; the callers run only with an option that sizes `sums` to 4 (or 5) n_fluid.
             unsafe {
                 let mut b = gpu.stream.launch_builder(&m.f_sums);
-                b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.removed).arg(&n)
-                    .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
+                b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.removed).arg(&n).arg(data);
+                if let Some(bt) = m.block_tables.get(k) {
+                    let meta = map.sparse_meta.as_ref().expect("sparse_meta");
+                    b.arg(bt).arg(&meta.brick_dims[0]).arg(&meta.brick_dims[1]);
+                }
+                b.arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
                 for v in r.iter().flatten() { b.arg(v); }
                 b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&use_lat)
                     .arg(&map.anchor[0]).arg(&map.anchor[1]).arg(&map.anchor[2]).arg(&h).arg(&alpha)
@@ -3317,6 +3529,50 @@ impl Solver {
     /// The exact-wall maps of this run for its record (M1-080); None without the option. Production callers: the run records of scene, couette, dam break and tank.
     pub fn wall_map_report(&self) -> Option<serde_json::Value> {
         let mut v = self.wall_map_sizes()?;
+        if self.prm.wall_map_sparse {
+            let m = self.wall_maps.as_ref()?;
+            let mut total_data = 0u64;
+            let mut total_table = 0u64;
+            let mut total_dense_eq = 0u64;
+            for (k, entry) in v["maps"].as_array_mut()?.iter_mut().enumerate() {
+                let meta = m.maps[k].sparse_meta.expect("sparse_meta");
+                let data_bytes = m.data[k].bytes();
+                let table_bytes = meta.table_bytes;
+                let dense_eq_bytes = m.maps[k].dims.iter().map(|d| *d as u64).product::<u64>()
+                    * crate::wall_map::FIELDS as u64
+                    * if self.prm.wall_map_half { 2 } else { 4 };
+                let total = data_bytes + table_bytes;
+                total_data += data_bytes;
+                total_table += table_bytes;
+                total_dense_eq += dense_eq_bytes;
+                entry["bytes"] = total.into();
+                entry["sparse"] = serde_json::json!({
+                    "brick_edge": crate::wall_map::sparse::BRICK_EDGE,
+                    "brick_dims": meta.brick_dims,
+                    "allocated_bricks": meta.allocated_bricks,
+                    "active_bricks": meta.active_bricks,
+                    "total_bricks": meta.total_bricks,
+                    "table_bytes": table_bytes,
+                    "data_bytes": data_bytes,
+                    "dense_equivalent_bytes": dense_eq_bytes,
+                    "compression_ratio": if total > 0 { dense_eq_bytes as f64 / total as f64 } else { 1.0 },
+                });
+            }
+            let total_sparse = total_data + total_table;
+            v["bytes"] = total_sparse.into();
+            v["sparse"] = serde_json::json!({
+                "brick_edge": crate::wall_map::sparse::BRICK_EDGE,
+                "table_bytes": total_table,
+                "data_bytes": total_data,
+                "dense_equivalent_bytes": total_dense_eq,
+                "compression_ratio": if total_sparse > 0 { total_dense_eq as f64 / total_sparse as f64 } else { 1.0 },
+                "bound_bricks_per_body": crate::wall_map::sparse::MAX_SPARSE_BRICKS,
+            });
+            if self.prm.wall_map_half {
+                v["stored_as"] = "IEEE half floats, rounded to nearest even (M1-115)".into();
+            }
+            return Some(v);
+        }
         if self.prm.wall_map_half { // the bytes that lie on the device
             let bytes: Vec<u64> = self.wall_maps.as_ref()?.data.iter().map(MapData::bytes).collect();
             for (map, b) in v["maps"].as_array_mut()?.iter_mut().zip(&bytes) { map["bytes"] = (*b).into(); }
@@ -3409,8 +3665,12 @@ impl Solver {
             // SAFETY: argument order/types match ps_wall_map_surface_sums; caller runs only when density_reset_two_sided sizes surface_sums to 9 n_fluid.
             unsafe {
                 let mut b = gpu.stream.launch_builder(&m.f_surface_sums);
-                b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.removed).arg(&n)
-                    .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
+                b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.removed).arg(&n).arg(data);
+                if let Some(bt) = m.block_tables.get(k) {
+                    let meta = map.sparse_meta.as_ref().expect("sparse_meta");
+                    b.arg(bt).arg(&meta.brick_dims[0]).arg(&meta.brick_dims[1]);
+                }
+                b.arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
                 for v in r.iter().flatten() { b.arg(v); }
                 b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&mut m.surface_sums);
                 if let Some(t) = m.reach.get(k) { t.add(&mut b); }
@@ -3995,21 +4255,29 @@ impl Solver {
                         let end = (start + PS_MAX_WALL_BODIES).min(n_maps);
                         let do_apply: i32 = (apply_shift && end == n_maps).into();
                         let mut pack = WallMapPackF32 { count: (end - start) as u32, ..Default::default() };
-                        let mut guards = Vec::with_capacity(2 * (end - start));
+                        let mut pack_sparse = WallMapPackSparseF32 { count: (end - start) as u32, ..Default::default() };
+                        let mut guards = Vec::with_capacity(3 * (end - start));
                         for (slot, k) in (start..end).enumerate() {
                             let (mp, g1) = Self::map_ptr(&wm.data[k], s);
                             let (rp, g2) = wm.reach[k].bits.device_ptr(s);
                             guards.push(g1);
                             guards.push(g2);
-                            pack.bodies[slot] = self.build_body_f32(&wm.maps[k], mp, &wm.reach[k], rp, 0u64, self.time_s);
+                            if self.prm.wall_map_sparse {
+                                let (btp, g3) = wm.block_tables[k].device_ptr(s);
+                                guards.push(g3);
+                                pack_sparse.bodies[slot] = self.build_body_sparse_f32(&wm.maps[k], mp, &wm.reach[k], rp, 0u64, btp, self.time_s);
+                            } else {
+                                pack.bodies[slot] = self.build_body_f32(&wm.maps[k], mp, &wm.reach[k], rp, 0u64, self.time_s);
+                            }
                         }
                         let p = &mut self.particles;
                         // SAFETY: argument order/types match ps_wall_map_project_shift_and_apply_multi_f32.
                         unsafe {
                             let mut b = s.launch_builder(&fast.f_project_shift_apply);
                             b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_keys).arg(&self.search.sorted_vals)
-                                .arg(&n).arg(&grid_nx).arg(&grid_ny).arg(&cell_f).arg(&cell_z_f)
-                                .arg(&pack).arg(&reach_dp_f)
+                                .arg(&n).arg(&grid_nx).arg(&grid_ny).arg(&cell_f).arg(&cell_z_f);
+                            if self.prm.wall_map_sparse { b.arg(&pack_sparse); } else { b.arg(&pack); }
+                            b.arg(&reach_dp_f)
                                 .arg(&do_apply).arg(&self.period_z)
                                 .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az)
                                 .arg(&mut p.x).arg(&mut p.y).arg(&mut p.z);
@@ -4025,8 +4293,12 @@ impl Solver {
                         // SAFETY: argument order/types match ps_wall_map_project_shift; fluid buffers and ax/ay/az hold n_fluid entries.
                         unsafe {
                             let mut b = gpu.stream.launch_builder(&wm.f_project_shift);
-                            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.removed).arg(&n)
-                                .arg(data).arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
+                            b.arg(&p.x).arg(&p.y).arg(&p.z).arg(&self.removed).arg(&n).arg(data);
+                            if let Some(bt) = wm.block_tables.get(k) {
+                                let meta = map.sparse_meta.as_ref().expect("sparse_meta");
+                                b.arg(bt).arg(&meta.brick_dims[0]).arg(&meta.brick_dims[1]);
+                            }
+                            b.arg(&map.dims[0]).arg(&map.dims[1]).arg(&map.dims[2]).arg(&map.origin[0]).arg(&map.origin[1]).arg(&map.origin[2]).arg(&map.step).arg(&map.spacing);
                             for v in r.iter().flatten() { b.arg(v); }
                             b.arg(&o[0]).arg(&o[1]).arg(&o[2]).arg(&reach_dp).arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
                             if let Some(t) = wm.reach.get(k) { t.add(&mut b); }
