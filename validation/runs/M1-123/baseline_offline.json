@@ -1,0 +1,362 @@
+{
+  "authorship": "LLM-built (R26/A134), not expert-reviewed",
+  "cargo_check_all_targets": {
+    "exit_code": 0,
+    "status": "passed",
+    "total_warnings": 1,
+    "warnings_by_code": {
+      "dead_code": 1
+    },
+    "warnings_by_crate": {
+      "particlesimulation": 1
+    },
+    "warnings_by_file": {
+      "crates/particlesimulation/tests/tension_control.rs": 1
+    }
+  },
+  "cargo_clippy": {
+    "reason": "cargo-clippy is not installed for toolchain stable-x86_64-unknown-linux-gnu (install via `rustup component add clippy` before M1-123 Gate 1)",
+    "status": "unavailable",
+    "total_warnings": null
+  },
+  "cargo_deny_licenses": {
+    "exit_code": 0,
+    "note": "licenses ok (1 advisory warning: missing license expression in crates/particlesimulation/Cargo.toml manifest; uses license-file)",
+    "status": "passed"
+  },
+  "git_base_sha": "87cfd783cb4c6d8f799f04120be6182b7f7e6c90",
+  "gpu_used": false,
+  "gq_leases": [
+    "e34ba46309 (cpu:4)",
+    "0ecc25b65f (cpu:2)"
+  ],
+  "ptxas_sm86": {
+    "by_ptx_file": {
+      "cell_order.ptx": {
+        "kernel_count": 7,
+        "kernels_with_stack_or_spill": 0,
+        "max_registers": 20,
+        "max_spill_loads_bytes": 0,
+        "max_spill_stores_bytes": 0,
+        "max_stack_frame_bytes": 0
+      },
+      "collector.ptx": {
+        "kernel_count": 1,
+        "kernels_with_stack_or_spill": 0,
+        "max_registers": 40,
+        "max_spill_loads_bytes": 0,
+        "max_spill_stores_bytes": 0,
+        "max_stack_frame_bytes": 0
+      },
+      "listless.ptx": {
+        "kernel_count": 12,
+        "kernels_with_stack_or_spill": 0,
+        "max_registers": 64,
+        "max_spill_loads_bytes": 0,
+        "max_spill_stores_bytes": 0,
+        "max_stack_frame_bytes": 0
+      },
+      "listless_slim.ptx": {
+        "kernel_count": 12,
+        "kernels_with_stack_or_spill": 0,
+        "max_registers": 55,
+        "max_spill_loads_bytes": 0,
+        "max_spill_stores_bytes": 0,
+        "max_stack_frame_bytes": 0
+      },
+      "neighbours.ptx": {
+        "kernel_count": 8,
+        "kernels_with_stack_or_spill": 2,
+        "max_registers": 54,
+        "max_spill_loads_bytes": 0,
+        "max_spill_stores_bytes": 0,
+        "max_stack_frame_bytes": 1024
+      },
+      "pool.ptx": {
+        "kernel_count": 10,
+        "kernels_with_stack_or_spill": 0,
+        "max_registers": 57,
+        "max_spill_loads_bytes": 0,
+        "max_spill_stores_bytes": 0,
+        "max_stack_frame_bytes": 0
+      },
+      "probes.ptx": {
+        "kernel_count": 2,
+        "kernels_with_stack_or_spill": 0,
+        "max_registers": 40,
+        "max_spill_loads_bytes": 0,
+        "max_spill_stores_bytes": 0,
+        "max_stack_frame_bytes": 0
+      },
+      "tank_fill.ptx": {
+        "kernel_count": 1,
+        "kernels_with_stack_or_spill": 0,
+        "max_registers": 17,
+        "max_spill_loads_bytes": 0,
+        "max_spill_stores_bytes": 0,
+        "max_stack_frame_bytes": 0
+      },
+      "wall_map.ptx": {
+        "kernel_count": 20,
+        "kernels_with_stack_or_spill": 0,
+        "max_registers": 120,
+        "max_spill_loads_bytes": 0,
+        "max_spill_stores_bytes": 0,
+        "max_stack_frame_bytes": 0
+      },
+      "wall_map_fast.ptx": {
+        "kernel_count": 15,
+        "kernels_with_stack_or_spill": 0,
+        "max_registers": 140,
+        "max_spill_loads_bytes": 0,
+        "max_spill_stores_bytes": 0,
+        "max_stack_frame_bytes": 0
+      },
+      "wall_map_fast_half.ptx": {
+        "kernel_count": 15,
+        "kernels_with_stack_or_spill": 0,
+        "max_registers": 142,
+        "max_spill_loads_bytes": 0,
+        "max_spill_stores_bytes": 0,
+        "max_stack_frame_bytes": 0
+      },
+      "wall_map_fast_sparse.ptx": {
+        "kernel_count": 15,
+        "kernels_with_stack_or_spill": 0,
+        "max_registers": 138,
+        "max_spill_loads_bytes": 0,
+        "max_spill_stores_bytes": 0,
+        "max_stack_frame_bytes": 0
+      },
+      "wall_map_fast_sparse_half.ptx": {
+        "kernel_count": 15,
+        "kernels_with_stack_or_spill": 0,
+        "max_registers": 134,
+        "max_spill_loads_bytes": 0,
+        "max_spill_stores_bytes": 0,
+        "max_stack_frame_bytes": 0
+      },
+      "wall_map_half.ptx": {
+        "kernel_count": 20,
+        "kernels_with_stack_or_spill": 0,
+        "max_registers": 120,
+        "max_spill_loads_bytes": 0,
+        "max_spill_stores_bytes": 0,
+        "max_stack_frame_bytes": 0
+      },
+      "wall_map_sparse.ptx": {
+        "kernel_count": 20,
+        "kernels_with_stack_or_spill": 0,
+        "max_registers": 126,
+        "max_spill_loads_bytes": 0,
+        "max_spill_stores_bytes": 0,
+        "max_stack_frame_bytes": 0
+      },
+      "wall_map_sparse_half.ptx": {
+        "kernel_count": 20,
+        "kernels_with_stack_or_spill": 0,
+        "max_registers": 126,
+        "max_spill_loads_bytes": 0,
+        "max_spill_stores_bytes": 0,
+        "max_stack_frame_bytes": 0
+      },
+      "wcsph.ptx": {
+        "kernel_count": 46,
+        "kernels_with_stack_or_spill": 15,
+        "max_registers": 157,
+        "max_spill_loads_bytes": 0,
+        "max_spill_stores_bytes": 0,
+        "max_stack_frame_bytes": 256
+      }
+    },
+    "gpu_name": "sm_86",
+    "kernels_with_spill_count": 0,
+    "kernels_with_stack_frame_count": 17,
+    "max_registers": 157,
+    "offending_kernels": [
+      {
+        "arch": "sm_86",
+        "cmem0_bytes": 544,
+        "kernel": "ps_neighbours_pooled_f32",
+        "ptx_file": "neighbours.ptx",
+        "registers": 40,
+        "spill_loads_bytes": 0,
+        "spill_stores_bytes": 0,
+        "stack_frame_bytes": 1024
+      },
+      {
+        "arch": "sm_86",
+        "cmem0_bytes": 544,
+        "kernel": "ps_neighbours_pooled",
+        "ptx_file": "neighbours.ptx",
+        "registers": 54,
+        "spill_loads_bytes": 0,
+        "spill_stores_bytes": 0,
+        "stack_frame_bytes": 1024
+      },
+      {
+        "arch": "sm_86",
+        "cmem0_bytes": 696,
+        "kernel": "ps_wall_mirror_point_f32",
+        "ptx_file": "wcsph.ptx",
+        "registers": 152,
+        "spill_loads_bytes": 0,
+        "spill_stores_bytes": 0,
+        "stack_frame_bytes": 256
+      },
+      {
+        "arch": "sm_86",
+        "cmem0_bytes": 696,
+        "kernel": "ps_wall_mirror_point",
+        "ptx_file": "wcsph.ptx",
+        "registers": 152,
+        "spill_loads_bytes": 0,
+        "spill_stores_bytes": 0,
+        "stack_frame_bytes": 256
+      },
+      {
+        "arch": "sm_86",
+        "cmem0_bytes": 576,
+        "kernel": "ps_wall_no_penetration",
+        "ptx_file": "wcsph.ptx",
+        "registers": 86,
+        "spill_loads_bytes": 0,
+        "spill_stores_bytes": 0,
+        "stack_frame_bytes": 72
+      },
+      {
+        "arch": "sm_86",
+        "cmem0_bytes": 864,
+        "kernel": "ps_wcsph_rates_bodies_profile_f32",
+        "ptx_file": "wcsph.ptx",
+        "registers": 108,
+        "spill_loads_bytes": 0,
+        "spill_stores_bytes": 0,
+        "stack_frame_bytes": 96
+      },
+      {
+        "arch": "sm_86",
+        "cmem0_bytes": 864,
+        "kernel": "ps_wcsph_rates_bodies_profile",
+        "ptx_file": "wcsph.ptx",
+        "registers": 130,
+        "spill_loads_bytes": 0,
+        "spill_stores_bytes": 0,
+        "stack_frame_bytes": 96
+      },
+      {
+        "arch": "sm_86",
+        "cmem0_bytes": 880,
+        "kernel": "ps_wcsph_rates_bodies_tension_f32",
+        "ptx_file": "wcsph.ptx",
+        "registers": 138,
+        "spill_loads_bytes": 0,
+        "spill_stores_bytes": 0,
+        "stack_frame_bytes": 240
+      },
+      {
+        "arch": "sm_86",
+        "cmem0_bytes": 880,
+        "kernel": "ps_wcsph_rates_bodies_tension",
+        "ptx_file": "wcsph.ptx",
+        "registers": 157,
+        "spill_loads_bytes": 0,
+        "spill_stores_bytes": 0,
+        "stack_frame_bytes": 240
+      },
+      {
+        "arch": "sm_86",
+        "cmem0_bytes": 840,
+        "kernel": "ps_wcsph_rates_tension_f32",
+        "ptx_file": "wcsph.ptx",
+        "registers": 94,
+        "spill_loads_bytes": 0,
+        "spill_stores_bytes": 0,
+        "stack_frame_bytes": 240
+      },
+      {
+        "arch": "sm_86",
+        "cmem0_bytes": 840,
+        "kernel": "ps_wcsph_rates_tension",
+        "ptx_file": "wcsph.ptx",
+        "registers": 119,
+        "spill_loads_bytes": 0,
+        "spill_stores_bytes": 0,
+        "stack_frame_bytes": 240
+      },
+      {
+        "arch": "sm_86",
+        "cmem0_bytes": 864,
+        "kernel": "ps_wcsph_rates_bodies_f32",
+        "ptx_file": "wcsph.ptx",
+        "registers": 126,
+        "spill_loads_bytes": 0,
+        "spill_stores_bytes": 0,
+        "stack_frame_bytes": 96
+      },
+      {
+        "arch": "sm_86",
+        "cmem0_bytes": 864,
+        "kernel": "ps_wcsph_rates_bodies",
+        "ptx_file": "wcsph.ptx",
+        "registers": 155,
+        "spill_loads_bytes": 0,
+        "spill_stores_bytes": 0,
+        "stack_frame_bytes": 96
+      },
+      {
+        "arch": "sm_86",
+        "cmem0_bytes": 824,
+        "kernel": "ps_wcsph_rates_profile_f32",
+        "ptx_file": "wcsph.ptx",
+        "registers": 71,
+        "spill_loads_bytes": 0,
+        "spill_stores_bytes": 0,
+        "stack_frame_bytes": 96
+      },
+      {
+        "arch": "sm_86",
+        "cmem0_bytes": 824,
+        "kernel": "ps_wcsph_rates_profile",
+        "ptx_file": "wcsph.ptx",
+        "registers": 101,
+        "spill_loads_bytes": 0,
+        "spill_stores_bytes": 0,
+        "stack_frame_bytes": 96
+      },
+      {
+        "arch": "sm_86",
+        "cmem0_bytes": 824,
+        "kernel": "ps_wcsph_rates_f32",
+        "ptx_file": "wcsph.ptx",
+        "registers": 88,
+        "spill_loads_bytes": 0,
+        "spill_stores_bytes": 0,
+        "stack_frame_bytes": 96
+      },
+      {
+        "arch": "sm_86",
+        "cmem0_bytes": 824,
+        "kernel": "ps_wcsph_rates",
+        "ptx_file": "wcsph.ptx",
+        "registers": 115,
+        "spill_loads_bytes": 0,
+        "spill_stores_bytes": 0,
+        "stack_frame_bytes": 96
+      }
+    ],
+    "promoted_default_stack_zero_stack_and_spill": true,
+    "total_kernels": 239,
+    "total_ptx_files": 17,
+    "total_spill_loads_bytes": 0,
+    "total_spill_stores_bytes": 0
+  },
+  "schema_version": "1.0",
+  "toolchain": {
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "cargo_deny": "cargo-deny 0.22.3",
+    "nvcc": "Cuda compilation tools, release 12.8, V12.8.61",
+    "ptxas": "Cuda 12.8 V12.8.61",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  }
+}
