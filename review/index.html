@@ -43,14 +43,14 @@
       <ul>
         <li><strong>Speed (North Star):</strong> <strong>0.226&nbsp;GPU-h/s</strong> on one RTX&nbsp;A2000 (~51.5&times; over 11.7 default, 612&nbsp;MiB VRAM, opt-in stack) &mdash; <a href="#r26-cuda-floor-closeout">CUDA floor close-out</a>.</li>
         <li><strong>Small-case foundation:</strong> <strong>39</strong> passing checks on <code>run.py full</code> (0 new fails, 0 new stops; <code>ring_2mm</code> 3/3, <code>tank_h40</code> 3/3; 8/8 <a href="#r26-m1-109-gentle-reset-1s-clearance">M1-109</a> 1.0&nbsp;s splash gates). Known misses stay in M1-118.</li>
-        <li><strong>Active main path:</strong> <strong>M1-036</strong> (FZG C-PT) &mdash; <a href="#r26-m1-036-stage1-pass-stage2a-forensics">Stage&nbsp;1 <code>OP-03</code> PASSED</a> (4/4 cases incl. 1.0&nbsp;mm pass 9/9 gates); <a href="#r26-m1-036-stage2a-no-suction"><code>--no-wall-suction</code> ablation</a> proved suction drives 85&ndash;90&nbsp;% of guard uses but drops <code>OP-11</code> power &minus;58&nbsp;% (<code>outside_2sd</code>). <strong>M1-122</strong> contact-layer cure running on A2000s now.</li>
+        <li><strong>Active main path:</strong> <strong>M1-036</strong> (FZG C-PT) &mdash; <a href="#r26-m1-036-stage1-pass-stage2a-forensics">Stage&nbsp;1 <code>OP-03</code> PASSED</a> through 1.0&nbsp;mm and <a href="#r26-m1-122-suction-cure-go"><strong>M1-122</strong> contact-layer cure PASSED 5/5 cases at 9/9 gates</a> (<code>op11_15mm</code> guard 12.8&rarr;2.1&nbsp;%, 68.9&nbsp;W <code>within_2sd</code>). Stage&nbsp;2b (<code>op11_1mm</code> primary gate + <code>op10_15mm</code>/<code>1.0&nbsp;mm</code> + <code>monaghan_central</code>) running on both A2000s now.</li>
         <li><strong>On hold / next:</strong> <strong>M1-035</strong> (<code>base_1.0mm</code>) needs <strong>M1-116</strong> sparse/f16 maps (97.95&nbsp;M &gt; 76.70&nbsp;M cap; <a href="#r26-m1-035-step2-15mm">1.5&nbsp;mm at 36&nbsp;% measured</a>); target casing + SRB follows M1-036.</li>
       </ul>
       <div class="stat-strip" aria-label="Backlog scope and burn-down">
         <div class="stat-card"><span class="k">Total backlog</span><span class="v">124</span><span class="s">M0-001&ndash;M1-122</span></div>
         <div class="stat-card"><span class="k">Added (latest)</span><span class="v">+1</span><span class="s">124 cumulative</span></div>
-        <div class="stat-card"><span class="k">Burned down</span><span class="v">103</span><span class="s">100 done, 3 closed</span></div>
-        <div class="stat-card"><span class="k">Remaining open</span><span class="v">21</span><span class="s">4 run, 2 blk, 5 rdy, 10 part</span></div>
+        <div class="stat-card"><span class="k">Burned down</span><span class="v">104</span><span class="s">101 done, 3 closed</span></div>
+        <div class="stat-card"><span class="k">Remaining open</span><span class="v">20</span><span class="s">3 run, 2 blk, 5 rdy, 10 part</span></div>
       </div>
       <table class="gate-table">
         <thead>
@@ -67,12 +67,47 @@
           <tr><td>Excluded runaways</td><td><strong>0 (0.0&nbsp;%)</strong></td><td>0 (0.0&nbsp;%)</td><td>&le;&nbsp;1.0&nbsp;%</td><td class="badge-pass">PASS</td></tr>
         </tbody>
       </table>
-      <p><small>Basis: M1-109 <code>splash_2mm_1s_cand1</code> (<code>@100, &beta; = 0.02</code>; torque 0.1369&nbsp;N&thinsp;m, window oil 91.23&nbsp;mL, M1-084 <code>BETTER</code>) and M1-108 <code>splash_2mm_cure_1s</code> (0.1363&nbsp;N&thinsp;m, 92.21&nbsp;mL); LLM-built, not expert-reviewed. Open backlog: running <code>M1-036</code>, <code>M1-115</code>, <code>M1-118</code>, <code>M1-122</code>; blocked <code>M1-116</code>, <code>M1-119</code> (parked idea); ready <code>M1-035</code>, <code>M1-040</code>, <code>M1-048</code>, <code>M1-049</code>, <code>M1-117</code>; 10 partial.</small></p>
+      <p><small>Basis: M1-109 <code>splash_2mm_1s_cand1</code> (<code>@100, &beta; = 0.02</code>; torque 0.1369&nbsp;N&thinsp;m, window oil 91.23&nbsp;mL, M1-084 <code>BETTER</code>) and M1-108 <code>splash_2mm_cure_1s</code> (0.1363&nbsp;N&thinsp;m, 92.21&nbsp;mL); LLM-built, not expert-reviewed. Open backlog: running <code>M1-036</code>, <code>M1-115</code>, <code>M1-118</code>; blocked <code>M1-116</code>, <code>M1-119</code> (parked idea); ready <code>M1-035</code>, <code>M1-040</code>, <code>M1-048</code>, <code>M1-049</code>, <code>M1-117</code>; 10 partial.</small></p>
       <figure>
-        <img src="progress_summary.png" alt="Progress summary. (a) Small set: 35 of 55 checks pass by default (38 with C_041_M2, 39 with C_041_M3 + cures). Cost of one simulated second of mixed oil: 11.7 GPU-hours by default, 4.1 with sorting, 2.18 with sort + reach test + single-precision shift, 0.88 with listless-float4 + half-precision maps, 0.41 with cfl=0.41, M=3 + merged M1-118 cures, 0.32 with wall_map_fast_f32, 0.24 with listless_slim_f32, and 0.226 with Priority #3 fusions close-out (all opt-ins). (b) Backlog burn-down: 124 numbered items in total, 103 closed, 21 open." style="max-width:100%;width:920px">
+        <img src="progress_summary.png" alt="Progress summary. (a) Small set: 35 of 55 checks pass by default (38 with C_041_M2, 39 with C_041_M3 + cures). Cost of one simulated second of mixed oil: 11.7 GPU-hours by default, 4.1 with sorting, 2.18 with sort + reach test + single-precision shift, 0.88 with listless-float4 + half-precision maps, 0.41 with cfl=0.41, M=3 + merged M1-118 cures, 0.32 with wall_map_fast_f32, 0.24 with listless_slim_f32, and 0.226 with Priority #3 fusions close-out (all opt-ins). (b) Backlog burn-down: 124 numbered items in total, 104 closed, 20 open." style="max-width:100%;width:920px">
         <figcaption>Generated by <code>scripts/render_progress_summary.py</code> from canonical <code>validation/runs/M1-*/summary.json</code> and <code>backlog/items/</code>.</figcaption>
       </figure>
     </section>
+    <article id="r26-m1-122-suction-cure-go">
+      <small><time datetime="2026-12-24">24 Dec 2026</time> &middot; M1-122 (R26/A126, <a href="https://github.com/TKontu/particlesimulation/pull/411">PR #411</a>, <code>44d976c</code>, <strong>Stage&nbsp;2a/2b GO</strong>) &middot; <a href="#r26-m1-122-suction-cure-go">Entry link</a></small>
+      <h2>Contact-layer cure clears FZG guard pinning: 5/5 proof cases pass 9/9 gates</h2>
+      <ul>
+        <li><strong>What changed:</strong> Extended opt-in <code>wcsph.wall_map_pinch_relief</code> (zero new JSON flags, 0&nbsp;ULP default change, 0&nbsp;B spill across all 15 kernels in <code>wall_map_fast.cu</code>, 50/50 GPU tests + <code>small_set</code> quick 0 regressions) with a <code>(1&minus;w_pinch)</code>-gated contact-layer non-tensile ramp (<code>w.d &lt; 0.45&nbsp;dp</code>) and single-body close-range steric/damping barrier (<code>w.d &lt; 0.35&nbsp;dp</code>).</li>
+        <li><strong>Suction pinning eliminated while preserving wake drag:</strong> On <code>op11_15mm</code> (4101&nbsp;rpm, 356&nbsp;MiB, 1.067&nbsp;GPU-h/s), <code>guard_impulse_ratio</code> dropped &minus;83.3&nbsp;% (12.82&rarr;<strong>2.14&nbsp;%</strong>), single-particle max guard uses fell &minus;98.9&nbsp;% (95,819&rarr;<strong>1,062</strong>), and wheel guard power dropped &minus;98.8&nbsp;% (7.25&rarr;<strong>0.09&nbsp;W</strong>), while churning power stayed intact at <strong>68.89&nbsp;W</strong> (<code>z = &minus;1.40</code>, <code>within_2sd</code>, <code>pass_primary_within_2sd</code>, <code>f_1 = 37.2&nbsp;%</code>).</li>
+        <li><strong>5/5 cases pass 9/9 frozen <code>RULES.md</code> gates:</strong> <code>op03_2mm</code> (1.84&nbsp;%), <code>op10_2mm</code> (2.59&nbsp;%, 40.77&nbsp;W <code>within_2sd</code>), <code>op11_2mm</code> (2.64&nbsp;%, 52.22&nbsp;W), <code>op11_2mm_c0_30</code> (2.80&nbsp;%, &minus;3.9&nbsp;% <code>c0</code>-invariance shift), and <code>op11_15mm</code> all finished with 0 aborts, 0 housing leaks, 0 deep-inside particles, and 0 runaways.</li>
+        <li><strong>Next check:</strong> Two parallel RTX&nbsp;A2000 Stage&nbsp;2b lanes are now running off <code>44d976c</code>: <code>R26/A127</code> (<code>op11_1mm</code> primary quantitative gate, 747k particles) and <code>R26/A128</code> (<code>op10_15mm</code>, <code>op11_15mm_monaghan_central</code> <code>RULES.md</code> &sect;4 viscosity sensitivity, and <code>op10_1mm</code>).</li>
+      </ul>
+      <table class="gate-table">
+        <thead>
+          <tr><th>Case (<code>cuda-floor-030 --pinch-relief</code>)</th><th><code>c0_mult</code> / <code>Ma</code></th><th>Guard impulse (vs prior)</th><th><code>most_uses</code> / housing</th><th><code>P_total</code> (W) &amp; Fig.&nbsp;7</th><th><code>f_1</code></th><th>Health</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>op03_2mm</code> (1.0&nbsp;s)</td><td>3.0&times; / 0.090</td><td><strong>1.84&nbsp;%</strong> (was 4.40&nbsp;%)</td><td>652 / 0</td><td>1.98 (qualitative)</td><td>38.7&nbsp;%</td><td class="badge-pass"><strong>9/9 PASS</strong></td></tr>
+          <tr><td><code>op10_2mm</code> (0.5&nbsp;s)</td><td>2.5&times; / 0.083</td><td><strong>2.59&nbsp;%</strong> (was 14.25&nbsp;%)</td><td>693 / 0</td><td><strong>40.77</strong> (<code>z=+1.20</code>, 2&sigma;)</td><td>41.2&nbsp;%</td><td class="badge-pass"><strong>9/9 PASS</strong></td></tr>
+          <tr><td><code>op11_2mm</code> (0.5&nbsp;s)</td><td>2.5&times; / 0.082</td><td><strong>2.64&nbsp;%</strong> (was 17.32&nbsp;%)</td><td>889 / 0</td><td>52.22 (<code>z=&minus;2.17</code>)</td><td>46.2&nbsp;%</td><td class="badge-pass"><strong>9/9 PASS</strong></td></tr>
+          <tr><td><code>op11_2mm_c0_30</code> (0.5&nbsp;s)</td><td>3.0&times; / 0.073</td><td><strong>2.80&nbsp;%</strong> (was 18.21&nbsp;%)</td><td>823 / 0</td><td>50.17 (&minus;3.9&nbsp;% <code>c0</code>)</td><td>46.2&nbsp;%</td><td class="badge-pass"><strong>9/9 PASS</strong></td></tr>
+          <tr><td><strong><code>op11_15mm</code></strong> (0.5&nbsp;s, 1.5&nbsp;mm)</td><td>2.5&times; / 0.081</td><td><strong>2.14&nbsp;%</strong> (was 12.82&nbsp;%)</td><td><strong>1,062</strong> / 0</td><td><strong>68.89</strong> (<code>z=&minus;1.40</code>, 2&sigma;)</td><td><strong>37.2&nbsp;%</strong></td><td class="badge-pass"><strong>9/9 PASS</strong></td></tr>
+        </tbody>
+      </table>
+      <figure>
+        <img src="runs/m1-122-pinch-relief-suction-cure/op11_15mm_slices.png" alt="M1-122 OP-11 1.5 mm 6-panel 2D XY and XZ oil slices at 0.10, 0.30, 0.50 s passing 9/9 RULES.md gates" style="max-width:100%;width:920px">
+        <figcaption><code>op11_15mm</code> (4101&nbsp;rpm, 216k fluid particles, 356&nbsp;MiB VRAM, 1.067&nbsp;GPU-h/s, <strong>9/9 PASS</strong>): guard impulse down &minus;83.3&nbsp;% to 2.14&nbsp;% (wheel guard 0.09&nbsp;W) with clean gear teeth, 0 housing leaks, and 68.89&nbsp;W (<code>within_2sd</code> of Liu Fig.&nbsp;7).</figcaption>
+      </figure>
+      <figure>
+        <img src="runs/m1-122-pinch-relief-suction-cure/op10_2mm_slices.png" alt="M1-122 OP-10 2.0 mm 6-panel 2D XY and XZ oil slices at 0.10, 0.30, 0.50 s passing 9/9 RULES.md gates" style="max-width:100%;width:920px">
+        <figcaption><code>op10_2mm</code> (2734&nbsp;rpm, 164&nbsp;MiB VRAM, <strong>9/9 PASS</strong>): 40.77&nbsp;W (<code>z = +1.20</code>, <code>within_2sd</code>), guard impulse down from 14.25&nbsp;% to 2.59&nbsp;%.</figcaption>
+      </figure>
+      <figure>
+        <img src="runs/m1-122-pinch-relief-suction-cure/op03_2mm_slices.png" alt="M1-122 OP-03 2.0 mm 6-panel 2D XY and XZ oil slices at 0.20, 0.50, 1.00 s passing 9/9 RULES.md gates" style="max-width:100%;width:920px">
+        <figcaption><code>op03_2mm</code> (540&nbsp;rpm, <code>c0_mult = 3.0</code>, 164&nbsp;MiB VRAM, <strong>9/9 PASS</strong>): 1.98&nbsp;W, guard impulse down from 4.40&nbsp;% to 1.84&nbsp;%.</figcaption>
+      </figure>
+      <p>LLM-built, not expert-reviewed. Records: <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-122/SUMMARY.md">M1-122 summary</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-122/result.json">M1-122 JSON</a> (<a href="https://github.com/TKontu/particlesimulation/pull/411">PR #411</a>), <a href="https://github.com/TKontu/particlesimulation/blob/main/backlog/items/M1-122.md">M1-122</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/backlog/items/M1-036.md">M1-036</a>.</p>
+    </article>
     <article id="r26-m1-036-stage2a-no-suction">
       <small><time datetime="2026-12-24">24 Dec 2026</time> &middot; M1-036 Stage&nbsp;2a <code>--no-wall-suction</code> ablation (R26/A125, <a href="https://github.com/TKontu/particlesimulation/pull/409">PR #409</a>, <code>30d49c9</code>, <code>RULES.md</code> &sect;4 sensitivity) &middot; <a href="#r26-m1-036-stage2a-no-suction">Entry link</a></small>
       <h2>FZG <code>OP-10</code>/<code>OP-11</code> suction ablation confirms guard root cause and wake-drag loss</h2>
