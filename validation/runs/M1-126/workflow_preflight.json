@@ -1,0 +1,143 @@
+{
+  "schema_version": "1.0",
+  "authorship": "LLM-built (R26/A138), not expert-reviewed",
+  "m1_075_non_proprietary_verified": true,
+  "precision_boundaries": {
+    "state_pos_vel_rho": "f64",
+    "mass_ledger_and_bearings": "f64",
+    "kinematics": "f64",
+    "fluid_wall_rates": "f32",
+    "sparse_wall_map_storage": "f16"
+  },
+  "stl_intake_preflight": {
+    "fixture_box_mm": [
+      120.0,
+      100.0,
+      60.0
+    ],
+    "expected_volume_m3": 0.00072,
+    "binary_stl": {
+      "format": "binary",
+      "units_source": "mm",
+      "scale_to_m": 0.001,
+      "stl_sha256": "b917018396c3c0e8089582b6b808e92a5ceb87296b63001185bdb970c102349d",
+      "triangle_count": 12,
+      "unique_vertex_count": 8,
+      "degenerate_triangles": 0,
+      "open_edges": 0,
+      "non_manifold_edges": 0,
+      "orientation_mismatches": 0,
+      "watertight": true,
+      "signed_volume_m3": 0.00072,
+      "volume_m3": 0.00072,
+      "area_m2": 0.0504,
+      "min_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_m": [
+        0.12,
+        0.1,
+        0.06
+      ],
+      "extents_m": [
+        0.12,
+        0.1,
+        0.06
+      ],
+      "winding_fixed": false
+    },
+    "ascii_stl": {
+      "format": "ascii",
+      "units_source": "mm",
+      "scale_to_m": 0.001,
+      "stl_sha256": "3880e587d2b9f1b3b4ca702bb87b07003c0d2299952e68c45ba5be778ae33abc",
+      "triangle_count": 12,
+      "unique_vertex_count": 8,
+      "degenerate_triangles": 0,
+      "open_edges": 0,
+      "non_manifold_edges": 0,
+      "orientation_mismatches": 0,
+      "watertight": true,
+      "signed_volume_m3": 0.00072,
+      "volume_m3": 0.00072,
+      "area_m2": 0.0504,
+      "min_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_m": [
+        0.12,
+        0.1,
+        0.06
+      ],
+      "extents_m": [
+        0.12,
+        0.1,
+        0.06
+      ],
+      "winding_fixed": false
+    },
+    "binary_volume_rel_err": 1.506e-16,
+    "ascii_volume_rel_err": 1.506e-16,
+    "fix_winding_recovered_positive_volume": true,
+    "malformed_rejections": {
+      "open_hole_missing_face": true,
+      "inverted_normals": true,
+      "degenerate_zero_area_triangle": true,
+      "unknown_unit_ft": true,
+      "missing_unit_none": true
+    }
+  },
+  "provenance_and_vtk_preflight": {
+    "case_sha256": "7b695ccaf90c207e59d9d7b23503fd6dc8299ff88d3ea0f24811a9cd18e35bbd",
+    "manifest_sha256": "703a3eaf48b03a0a8933c388a10b05ff8997f92f5da8b9d473e86da4d1d2d76d",
+    "vtu_sha256": "b987212ae22832da75dd574dbf1a6af995afb55050d1ac9dbb3e039e2fb44974",
+    "vtp_sha256": "a259951a6f886b4a80ff66affd826371c8efa0f3f54bbd18bbd5ff5d250e5de7",
+    "pvd_sha256": "ab43be1829116fe1987baecdc901d3695e29b7ab7f67e236971cd142f07f79f3",
+    "audit_intact": {
+      "passed": true,
+      "checked_files": 6,
+      "mismatches": [],
+      "path_leaks": []
+    },
+    "tamper_detected": true,
+    "vtu_round_trip": {
+      "n_points": 64,
+      "n_cells": 64,
+      "units": "SI",
+      "precision_encoding": "Float64",
+      "point_data_arrays": [
+        "body_tag",
+        "density",
+        "pressure",
+        "source_id",
+        "speed",
+        "velocity"
+      ],
+      "max_bound_abs_diff": 0.0
+    },
+    "vtp_round_trip": {
+      "n_points": 36,
+      "n_polys": 12,
+      "body_label": "housing_box",
+      "units": "SI"
+    },
+    "pvd_round_trip": {
+      "dataset_count": 2,
+      "files": [
+        "paraview/particles_0001.vtu",
+        "paraview/housing_0001.vtp"
+      ]
+    }
+  },
+  "repeatability_check": {
+    "case_sha256_identical": true,
+    "manifest_sha256_identical": true,
+    "vtu_sha256_identical": true,
+    "vtp_sha256_identical": true,
+    "pvd_sha256_identical": true
+  }
+}
