@@ -43,14 +43,14 @@
       <ul>
         <li><strong>Speed (North Star):</strong> <strong>0.226&nbsp;GPU-h/s</strong> on one RTX&nbsp;A2000 (~51.5&times; over 11.7 default, 612&nbsp;MiB VRAM, opt-in stack) &mdash; <a href="#r26-cuda-floor-closeout">CUDA floor close-out</a>.</li>
         <li><strong>Small-case foundation:</strong> <strong>39</strong> passing checks on <code>run.py full</code> (0 new fails, 0 new stops; <code>ring_2mm</code> 3/3, <code>tank_h40</code> 3/3; 8/8 <a href="#r26-m1-109-gentle-reset-1s-clearance">M1-109</a> 1.0&nbsp;s splash gates). Known misses stay in M1-118.</li>
-        <li><strong>Active main path:</strong> <strong>M1-036</strong> (FZG C-PT) &mdash; <a href="#r26-m1-036-stage1-pass-stage2a-forensics">Stage&nbsp;1 <code>OP-03</code></a> and <a href="#r26-m1-036-stage2b-op10-and-visc">Stage&nbsp;2b <code>OP-10</code> + <code>monaghan_central</code></a> passed 9/9 gates (<strong><code>op10_1mm</code> 31.99&nbsp;W, <code>z = +0.58</code> <code>within_1sd</code></strong>; <code>op11_15mm_monaghan</code> &minus;17.2&nbsp;% triggers 1.0&nbsp;mm). Running <code>op11_1mm</code> primary gate (<code>A127</code>) + <code>op11_1mm_monaghan</code> (<code>A129</code>) on both A2000s.</li>
-        <li><strong>On hold / next:</strong> <strong>M1-035</strong> (<code>base_1.0mm</code>) needs <strong>M1-116</strong> sparse/f16 maps (97.95&nbsp;M &gt; 76.70&nbsp;M cap; <a href="#r26-m1-035-step2-15mm">1.5&nbsp;mm at 36&nbsp;% measured</a>); target casing + SRB follows M1-036.</li>
+        <li><strong>Active main path:</strong> <strong>M1-036</strong> (FZG C-PT) &mdash; <a href="#r26-m1-036-stage1-pass-stage2a-forensics">Stage&nbsp;1 <code>OP-03</code></a>, <a href="#r26-m1-036-stage2b-op10-and-visc"><code>OP-10</code> 1.0&nbsp;mm</a> (<strong>31.99&nbsp;W, <code>within_1sd</code></strong>), and <a href="#r26-m1-036-stage2b-op11-1mm">primary gate <code>OP-11</code> 1.0&nbsp;mm</a> (<strong>58.99&nbsp;W, <code>z = &minus;1.86</code>, <code>pass_primary_within_2sd</code></strong>) all passed 9/9 health gates. Running <code>op11_1mm_monaghan</code> (<code>A129</code>) + Stage&nbsp;3 <code>OP-12</code> (<code>A130</code>) on both A2000s.</li>
+        <li><strong>Burn-down mode (<a href="https://github.com/TKontu/particlesimulation/pull/417">Decision&nbsp;0036</a>):</strong> Closed 17 finished/superseded items (<code>M1-115</code>, <code>M1-118</code>, <code>M1-119</code>, historical partials), leaving only <strong>3 open core items</strong>: <strong>M1-036</strong> (running) &rarr; <strong>M1-035</strong> (ready, via <strong>M1-116</strong> sparse maps only if needed) &rarr; target casing + SRB.</li>
       </ul>
       <div class="stat-strip" aria-label="Backlog scope and burn-down">
         <div class="stat-card"><span class="k">Total backlog</span><span class="v">124</span><span class="s">M0-001&ndash;M1-122</span></div>
         <div class="stat-card"><span class="k">Added (latest)</span><span class="v">+1</span><span class="s">124 cumulative</span></div>
-        <div class="stat-card"><span class="k">Burned down</span><span class="v">104</span><span class="s">101 done, 3 closed</span></div>
-        <div class="stat-card"><span class="k">Remaining open</span><span class="v">20</span><span class="s">3 run, 2 blk, 5 rdy, 10 part</span></div>
+        <div class="stat-card"><span class="k">Burned down</span><span class="v">121</span><span class="s">105 done, 16 closed</span></div>
+        <div class="stat-card"><span class="k">Remaining open</span><span class="v">3</span><span class="s">1 run, 1 blk, 1 rdy, 0 part</span></div>
       </div>
       <table class="gate-table">
         <thead>
@@ -67,12 +67,38 @@
           <tr><td>Excluded runaways</td><td><strong>0 (0.0&nbsp;%)</strong></td><td>0 (0.0&nbsp;%)</td><td>&le;&nbsp;1.0&nbsp;%</td><td class="badge-pass">PASS</td></tr>
         </tbody>
       </table>
-      <p><small>Basis: M1-109 <code>splash_2mm_1s_cand1</code> (<code>@100, &beta; = 0.02</code>; torque 0.1369&nbsp;N&thinsp;m, window oil 91.23&nbsp;mL, M1-084 <code>BETTER</code>) and M1-108 <code>splash_2mm_cure_1s</code> (0.1363&nbsp;N&thinsp;m, 92.21&nbsp;mL); LLM-built, not expert-reviewed. Open backlog: running <code>M1-036</code>, <code>M1-115</code>, <code>M1-118</code>; blocked <code>M1-116</code>, <code>M1-119</code> (parked idea); ready <code>M1-035</code>, <code>M1-040</code>, <code>M1-048</code>, <code>M1-049</code>, <code>M1-117</code>; 10 partial.</small></p>
+      <p><small>Basis: M1-109 <code>splash_2mm_1s_cand1</code> (<code>@100, &beta; = 0.02</code>; torque 0.1369&nbsp;N&thinsp;m, window oil 91.23&nbsp;mL, M1-084 <code>BETTER</code>) and M1-108 <code>splash_2mm_cure_1s</code> (0.1363&nbsp;N&thinsp;m, 92.21&nbsp;mL); LLM-built, not expert-reviewed. Open backlog (burn-down mode, Decision&nbsp;0036): running <code>M1-036</code>; blocked <code>M1-116</code>; ready <code>M1-035</code>; 0 partial.</small></p>
       <figure>
-        <img src="progress_summary.png" alt="Progress summary. (a) Small set: 35 of 55 checks pass by default (38 with C_041_M2, 39 with C_041_M3 + cures). Cost of one simulated second of mixed oil: 11.7 GPU-hours by default, 4.1 with sorting, 2.18 with sort + reach test + single-precision shift, 0.88 with listless-float4 + half-precision maps, 0.41 with cfl=0.41, M=3 + merged M1-118 cures, 0.32 with wall_map_fast_f32, 0.24 with listless_slim_f32, and 0.226 with Priority #3 fusions close-out (all opt-ins). (b) Backlog burn-down: 124 numbered items in total, 104 closed, 20 open." style="max-width:100%;width:920px">
+        <img src="progress_summary.png" alt="Progress summary. (a) Small set: 35 of 55 checks pass by default (38 with C_041_M2, 39 with C_041_M3 + cures). Cost of one simulated second of mixed oil: 11.7 GPU-hours by default, 4.1 with sorting, 2.18 with sort + reach test + single-precision shift, 0.88 with listless-float4 + half-precision maps, 0.41 with cfl=0.41, M=3 + merged M1-118 cures, 0.32 with wall_map_fast_f32, 0.24 with listless_slim_f32, and 0.226 with Priority #3 fusions close-out (all opt-ins). (b) Backlog burn-down: 124 numbered items in total, 121 closed, 3 open." style="max-width:100%;width:920px">
         <figcaption>Generated by <code>scripts/render_progress_summary.py</code> from canonical <code>validation/runs/M1-*/summary.json</code> and <code>backlog/items/</code>.</figcaption>
       </figure>
     </section>
+    <article id="r26-m1-036-stage2b-op11-1mm">
+      <small><time datetime="2026-12-24">24 Dec 2026</time> &middot; M1-036 Stage&nbsp;2b primary gate (R26/A127, <a href="https://github.com/TKontu/particlesimulation/pull/415">PR #415</a>, <code>c1ab990</code>, <strong><code>pass_primary_within_2sd</code></strong>) &middot; <a href="#r26-m1-036-stage2b-op11-1mm">Entry link</a></small>
+      <h2>FZG primary gate <code>OP-11</code> 1.0&nbsp;mm passes 9/9 health and lands within &plusmn;2&nbsp;SD</h2>
+      <ul>
+        <li><strong>What changed:</strong> Zero code edits; completed the 747,735-particle <code>op11_1mm</code> primary quantitative gate (4101&nbsp;rpm, <code>T_sim = 0.50&nbsp;s</code>, 396,075 steps across 3 resumable RTX&nbsp;A2000 legs; <code>--profile cuda-floor-030 --pinch-relief --c0-mult 2.5</code>). Peak VRAM stayed at <strong>1,060&nbsp;MiB</strong> and solver cost measured <strong>5.551&nbsp;GPU-h/s</strong> (2h&nbsp;48m wall).</li>
+        <li><strong>Frozen <code>RULES.md</code> &sect;5 verdict &mdash; <code>pass_primary_within_2sd</code>:</strong> All <strong>9/9</strong> mandatory health gates passed (0 aborts, 0 housing leaks, 0 deep-inside particles, 0 runaways, 1.55&nbsp;% ever put back, 2.06&nbsp;% guard impulse upper bound, <strong>0.390&nbsp;%</strong> actual axial guard torque / 0.205&nbsp;W).</li>
+        <li><strong>Fig.&nbsp;7 comparison &amp; spacing trend:</strong> Steady-window (<code>[0.20, 0.50]&nbsp;s</code>) churning power reached <strong>58.99&nbsp;W</strong> (<code>P_1 = 24.85&nbsp;W</code>, <code>P_2 = 34.13&nbsp;W</code>, <strong><code>z = &minus;1.86</code>, <code>within_2sd</code></strong> of Liu Fig.&nbsp;7 98.9&nbsp;&plusmn;&nbsp;21.5&nbsp;W; <code>f_1 = 42.1&nbsp;%</code> above the 10&ndash;30&nbsp;% CFD band). Wheel power dipped non-monotonically from 1.5&nbsp;mm (43.29&rarr;34.13&nbsp;W) despite negligible guard torque, pointing to a pure SPH physics signal.</li>
+        <li><strong>Next check:</strong> With Stage&nbsp;2 health cleared and <code>OP-11</code> primary convergence reviewed, Stage&nbsp;3 <code>OP-12</code> (<code>R26/A130</code>: 5225&nbsp;rpm, 2.0/1.5&nbsp;mm + health-gated 1.0&nbsp;mm) is now running on GPU&nbsp;4 in parallel with <code>R26/A129</code> (<code>op11_1mm_monaghan_central</code> on GPU&nbsp;2).</li>
+      </ul>
+      <table class="gate-table">
+        <thead>
+          <tr><th><code>OP-11</code> case (<code>T_sim = 0.50&nbsp;s</code>)</th><th>Particles / VRAM</th><th>Guard impulse (actual axis)</th><th><code>P_1</code> / <code>P_2</code> / <code>P_total</code> (W)</th><th>Fig.&nbsp;7 <code>z</code> / band</th><th><code>f_1</code></th><th>Health</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>op11_2mm</code> (M1-122)</td><td>91k / 164&nbsp;MiB</td><td>2.64&nbsp;% (0.24&nbsp;%)</td><td>24.13 / 28.10 / 52.22</td><td>&minus;2.17 (<code>outside_2sd</code>)</td><td>46.2&nbsp;%</td><td class="badge-pass"><strong>9/9 PASS</strong></td></tr>
+          <tr><td><code>op11_15mm</code> (M1-122)</td><td>216k / 356&nbsp;MiB</td><td>2.14&nbsp;% (0.19&nbsp;%)</td><td>25.60 / 43.29 / 68.89</td><td>&minus;1.40 (<code>within_2sd</code>)</td><td>37.2&nbsp;%</td><td class="badge-pass"><strong>9/9 PASS</strong></td></tr>
+          <tr><td><strong><code>op11_1mm</code> (Stage&nbsp;2b)</strong></td><td><strong>748k / 1,060&nbsp;MiB</strong></td><td><strong>2.06&nbsp;% (0.39&nbsp;%)</strong></td><td><strong>24.85 / 34.13 / 58.99</strong></td><td><strong>&minus;1.86 (<code>within_2sd</code>)</strong></td><td>42.1&nbsp;%</td><td class="badge-pass"><strong>9/9 PASS</strong></td></tr>
+          <tr><td>Liu et al. 2018 (Exp / CFD)</td><td>&mdash;</td><td>&mdash;</td><td>13.6 / 88.6 / 98.9&plusmn;21.5 (102.2 CFD)</td><td>0.00 (ref)</td><td>13.3&nbsp;%</td><td>&mdash;</td></tr>
+        </tbody>
+      </table>
+      <figure>
+        <img src="runs/m1-036-stage2b-op11-1mm/op11_1mm_slices.png" alt="M1-036 OP-11 1.0 mm 6-panel 2D XY and XZ oil slices at 0.10, 0.30, 0.50 s passing 9/9 RULES.md gates" style="max-width:100%;width:920px">
+        <figcaption><code>op11_1mm</code> (4101&nbsp;rpm, 747,735 fluid particles, 1,060&nbsp;MiB VRAM, 5.551&nbsp;GPU-h/s, <strong>9/9 PASS</strong>, <strong><code>pass_primary_within_2sd</code></strong>): 58.99&nbsp;W (<code>z = &minus;1.86</code>), 0 housing leaks, 0 deep-inside particles, 0.39&nbsp;% actual axial guard torque.</figcaption>
+      </figure>
+      <p>LLM-built, not expert-reviewed. Records: <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-036/stage2b_op11_1mm/SUMMARY.md">Stage&nbsp;2b OP-11 1.0&nbsp;mm summary</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-036/stage2b_op11_1mm/result.json">Stage&nbsp;2b OP-11 1.0&nbsp;mm JSON</a> (<a href="https://github.com/TKontu/particlesimulation/pull/415">PR #415</a>), <a href="https://github.com/TKontu/particlesimulation/blob/main/backlog/items/M1-036.md">M1-036</a>.</p>
+    </article>
     <article id="r26-m1-036-stage2b-op10-and-visc">
       <small><time datetime="2026-12-24">24 Dec 2026</time> &middot; M1-036 Stage&nbsp;2b (R26/A128, <a href="https://github.com/TKontu/particlesimulation/pull/413">PR #413</a>, <code>f46f619</code>, <strong>3/3 cases 9/9 PASS</strong>) &middot; <a href="#r26-m1-036-stage2b-op10-and-visc">Entry link</a></small>
       <h2>FZG Stage&nbsp;2b <code>OP-10</code> 1.0&nbsp;mm lands inside &plusmn;1&nbsp;SD; <code>monaghan_central</code> triggers 1.0&nbsp;mm check</h2>
