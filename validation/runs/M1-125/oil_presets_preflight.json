@@ -1,0 +1,515 @@
+{
+  "authorship": "LLM-built (R26/A136), not expert-reviewed",
+  "bearing_ode_preflight": {
+    "saturation_clamp_check": {
+      "bypassed_particles": 75737,
+      "capacity_m3": 0.0005,
+      "max_mass_ledger_err_kg": 0.0,
+      "max_particle_ledger_err": 0,
+      "n_steps": 3000,
+      "particle_vol_m3": 8e-09,
+      "peak_hold_up_m3": 0.0005,
+      "q_in_m3_s": 0.0008,
+      "saturated_steps": 2020,
+      "saturation_bound_ok": true
+    },
+    "steady_ode_check": {
+      "analytic_v_ss_m3": 0.0002,
+      "bearing_name": "B_preflight_SRB",
+      "capacity_bound_ok": true,
+      "capacity_m3": 0.0005,
+      "checkpoint_resume_bit_identical": true,
+      "checkpoint_split_step": 5000,
+      "discrete_final_v_h_m3": 0.000199792,
+      "dt_s": 0.001,
+      "hold_up_particles": 24974,
+      "inflow_particles": 249999,
+      "k_eff_per_s": 1.0,
+      "max_mass_ledger_err_kg": 0.0,
+      "max_particle_ledger_err": 0,
+      "n_steps": 10000,
+      "omega_rad_s": 104.719755,
+      "outflow_by_exit": [
+        101261,
+        123764
+      ],
+      "outflow_particles": 225025,
+      "peak_hold_up_m3": 0.000199992,
+      "q_in_m3_s": 0.0002,
+      "steady_rel_error": 0.00104,
+      "tau_s": 1.0,
+      "total_time_s": 10.0
+    }
+  },
+  "constants": {
+    "a2000_vram_mib": 12288.0,
+    "h_ratio": 1.5,
+    "viscous_cfl": 0.125,
+    "walther_c_offset_cst": 0.7
+  },
+  "inputs": {
+    "m1_124_preflight_budget_json": "validation/runs/M1-124/preflight_budget.json"
+  },
+  "m1_075_non_proprietary_verified": true,
+  "oil_presets": {
+    "FVA3": {
+      "alpha_rho_per_k": 0.00065,
+      "anchor_100c_rel_err": 2.51e-15,
+      "anchor_40c_rel_err": 1.141e-15,
+      "c_offset_cst": 0.7,
+      "curve_20_to_100c": [
+        {
+          "mu_pa_s": 0.2822740181737,
+          "nu_cst": 319.993672,
+          "nu_m2_s": 0.0003199936722866,
+          "rho_kg_m3": 882.12375,
+          "temperature_c": 20.0,
+          "temperature_k": 293.15
+        },
+        {
+          "mu_pa_s": 0.08270878125,
+          "nu_cst": 95.0,
+          "nu_m2_s": 9.5e-05,
+          "rho_kg_m3": 870.61875,
+          "temperature_c": 40.0,
+          "temperature_k": 313.15
+        },
+        {
+          "mu_pa_s": 0.03272686459257,
+          "nu_cst": 38.09375,
+          "nu_m2_s": 3.809375020778e-05,
+          "rho_kg_m3": 859.11375,
+          "temperature_c": 60.0,
+          "temperature_k": 333.15
+        },
+        {
+          "mu_pa_s": 0.01596200478077,
+          "nu_cst": 18.831807,
+          "nu_m2_s": 1.883180745924e-05,
+          "rho_kg_m3": 847.60875,
+          "temperature_c": 80.0,
+          "temperature_k": 353.15
+        },
+        {
+          "mu_pa_s": 0.0090299205,
+          "nu_cst": 10.8,
+          "nu_m2_s": 1.08e-05,
+          "rho_kg_m3": 836.10375,
+          "temperature_c": 100.0,
+          "temperature_k": 373.15
+        }
+      ],
+      "m1_075_non_proprietary": true,
+      "model": "walther_d341",
+      "provenance": "FVA3 standard reference mineral gear oil (ISO VG 100 class, non-proprietary)",
+      "rho_ref_kg_m3": 885.0,
+      "strictly_monotone_nu_decreases": true,
+      "t_ref_k": 288.15,
+      "valid_range_k": [
+        273.15,
+        413.15
+      ],
+      "walther_a": 9.189841599455,
+      "walther_b": 3.563244644411
+    },
+    "ISO_VG_100": {
+      "alpha_rho_per_k": 0.00065,
+      "anchor_100c_rel_err": 4.538e-16,
+      "anchor_40c_rel_err": 2.033e-15,
+      "c_offset_cst": 0.7,
+      "curve_20_to_100c": [
+        {
+          "mu_pa_s": 0.2992520813732,
+          "nu_cst": 339.240477,
+          "nu_m2_s": 0.0003392404766034,
+          "rho_kg_m3": 882.12375,
+          "temperature_c": 20.0,
+          "temperature_k": 293.15
+        },
+        {
+          "mu_pa_s": 0.087061875,
+          "nu_cst": 100.0,
+          "nu_m2_s": 0.0001,
+          "rho_kg_m3": 870.61875,
+          "temperature_c": 40.0,
+          "temperature_k": 313.15
+        },
+        {
+          "mu_pa_s": 0.03424360317977,
+          "nu_cst": 39.859219,
+          "nu_m2_s": 3.985921908452e-05,
+          "rho_kg_m3": 859.11375,
+          "temperature_c": 60.0,
+          "temperature_k": 333.15
+        },
+        {
+          "mu_pa_s": 0.01661968402369,
+          "nu_cst": 19.607731,
+          "nu_m2_s": 1.96077305994e-05,
+          "rho_kg_m3": 847.60875,
+          "temperature_c": 80.0,
+          "temperature_k": 353.15
+        },
+        {
+          "mu_pa_s": 0.009364362,
+          "nu_cst": 11.2,
+          "nu_m2_s": 1.12e-05,
+          "rho_kg_m3": 836.10375,
+          "temperature_c": 100.0,
+          "temperature_k": 373.15
+        }
+      ],
+      "m1_075_non_proprietary": true,
+      "model": "walther_d341",
+      "provenance": "ISO 3448 VG 100 midpoint reference (generic mineral VI~97, non-proprietary)",
+      "rho_ref_kg_m3": 885.0,
+      "strictly_monotone_nu_decreases": true,
+      "t_ref_k": 288.15,
+      "valid_range_k": [
+        273.15,
+        413.15
+      ],
+      "walther_a": 9.154816089649,
+      "walther_b": 3.54727844543
+    },
+    "ISO_VG_32": {
+      "alpha_rho_per_k": 0.00065,
+      "anchor_100c_rel_err": 2.98e-15,
+      "anchor_40c_rel_err": 5.929e-15,
+      "c_offset_cst": 0.7,
+      "curve_20_to_100c": [
+        {
+          "mu_pa_s": 0.07481778527689,
+          "nu_cst": 86.277857,
+          "nu_m2_s": 8.627785737773e-05,
+          "rho_kg_m3": 867.1725,
+          "temperature_c": 20.0,
+          "temperature_k": 293.15
+        },
+        {
+          "mu_pa_s": 0.0273876,
+          "nu_cst": 32.0,
+          "nu_m2_s": 3.2e-05,
+          "rho_kg_m3": 855.8625,
+          "temperature_c": 40.0,
+          "temperature_k": 313.15
+        },
+        {
+          "mu_pa_s": 0.01282528375247,
+          "nu_cst": 15.185893,
+          "nu_m2_s": 1.518589282782e-05,
+          "rho_kg_m3": 844.5525,
+          "temperature_c": 60.0,
+          "temperature_k": 333.15
+        },
+        {
+          "mu_pa_s": 0.007110237142612,
+          "nu_cst": 8.533215,
+          "nu_m2_s": 8.533214691536e-06,
+          "rho_kg_m3": 833.2425,
+          "temperature_c": 80.0,
+          "temperature_k": 353.15
+        },
+        {
+          "mu_pa_s": 0.0044384355,
+          "nu_cst": 5.4,
+          "nu_m2_s": 5.4e-06,
+          "rho_kg_m3": 821.9325,
+          "temperature_c": 100.0,
+          "temperature_k": 373.15
+        }
+      ],
+      "m1_075_non_proprietary": true,
+      "model": "walther_d341",
+      "provenance": "ISO 3448 VG 32 midpoint reference (generic mineral VI~98, non-proprietary)",
+      "rho_ref_kg_m3": 870.0,
+      "strictly_monotone_nu_decreases": true,
+      "t_ref_k": 288.15,
+      "valid_range_k": [
+        273.15,
+        413.15
+      ],
+      "walther_a": 9.530815124688,
+      "walther_b": 3.746578424089
+    },
+    "ISO_VG_46": {
+      "alpha_rho_per_k": 0.00065,
+      "anchor_100c_rel_err": 4.983e-15,
+      "anchor_40c_rel_err": 1.178e-15,
+      "c_offset_cst": 0.7,
+      "curve_20_to_100c": [
+        {
+          "mu_pa_s": 0.1167278056303,
+          "nu_cst": 133.838181,
+          "nu_m2_s": 0.0001338381805213,
+          "rho_kg_m3": 872.15625,
+          "temperature_c": 20.0,
+          "temperature_k": 293.15
+        },
+        {
+          "mu_pa_s": 0.0395959375,
+          "nu_cst": 46.0,
+          "nu_m2_s": 4.6e-05,
+          "rho_kg_m3": 860.78125,
+          "temperature_c": 40.0,
+          "temperature_k": 313.15
+        },
+        {
+          "mu_pa_s": 0.01751709066705,
+          "nu_cst": 20.622748,
+          "nu_m2_s": 2.062274755696e-05,
+          "rho_kg_m3": 849.40625,
+          "temperature_c": 60.0,
+          "temperature_k": 333.15
+        },
+        {
+          "mu_pa_s": 0.009304334660438,
+          "nu_cst": 11.102611,
+          "nu_m2_s": 1.110261062513e-05,
+          "rho_kg_m3": 838.03125,
+          "temperature_c": 80.0,
+          "temperature_k": 353.15
+        },
+        {
+          "mu_pa_s": 0.0056212625,
+          "nu_cst": 6.8,
+          "nu_m2_s": 6.8e-06,
+          "rho_kg_m3": 826.65625,
+          "temperature_c": 100.0,
+          "temperature_k": 373.15
+        }
+      ],
+      "m1_075_non_proprietary": true,
+      "model": "walther_d341",
+      "provenance": "ISO 3448 VG 46 midpoint reference (generic mineral VI~98, non-proprietary)",
+      "rho_ref_kg_m3": 875.0,
+      "strictly_monotone_nu_decreases": true,
+      "t_ref_k": 288.15,
+      "valid_range_k": [
+        273.15,
+        413.15
+      ],
+      "walther_a": 9.417992554331,
+      "walther_b": 3.684441497538
+    },
+    "ISO_VG_68": {
+      "alpha_rho_per_k": 0.00065,
+      "anchor_100c_rel_err": 5.257e-15,
+      "anchor_40c_rel_err": 7.573e-15,
+      "c_offset_cst": 0.7,
+      "curve_20_to_100c": [
+        {
+          "mu_pa_s": 0.1883752032309,
+          "nu_cst": 214.760703,
+          "nu_m2_s": 0.0002147607032296,
+          "rho_kg_m3": 877.14,
+          "temperature_c": 20.0,
+          "temperature_k": 293.15
+        },
+        {
+          "mu_pa_s": 0.0588676,
+          "nu_cst": 68.0,
+          "nu_m2_s": 6.8e-05,
+          "rho_kg_m3": 865.7,
+          "temperature_c": 40.0,
+          "temperature_k": 313.15
+        },
+        {
+          "mu_pa_s": 0.02448200825525,
+          "nu_cst": 28.658732,
+          "nu_m2_s": 2.865873183252e-05,
+          "rho_kg_m3": 854.26,
+          "temperature_c": 60.0,
+          "temperature_k": 333.15
+        },
+        {
+          "mu_pa_s": 0.01240905574564,
+          "nu_cst": 14.723257,
+          "nu_m2_s": 1.472325733328e-05,
+          "rho_kg_m3": 842.82,
+          "temperature_c": 80.0,
+          "temperature_k": 353.15
+        },
+        {
+          "mu_pa_s": 0.007233006,
+          "nu_cst": 8.7,
+          "nu_m2_s": 8.7e-06,
+          "rho_kg_m3": 831.38,
+          "temperature_c": 100.0,
+          "temperature_k": 373.15
+        }
+      ],
+      "m1_075_non_proprietary": true,
+      "model": "walther_d341",
+      "provenance": "ISO 3448 VG 68 midpoint reference (generic mineral VI~98, non-proprietary)",
+      "rho_ref_kg_m3": 880.0,
+      "strictly_monotone_nu_decreases": true,
+      "t_ref_k": 288.15,
+      "valid_range_k": [
+        273.15,
+        413.15
+      ],
+      "walther_a": 9.309694802417,
+      "walther_b": 3.624396320772
+    }
+  },
+  "schema_version": "1.0",
+  "target_casing_dt_and_a2000_budget": {
+    "tier_b_full_casing_1p0mm_reference": {
+      "a2000_vram_headroom_mib": 3703.7,
+      "c0_m_s": 172.79,
+      "dp_mm": 1.0,
+      "estimated_peak_vram_mib": 8584.3,
+      "fits_a2000_12gb": true,
+      "iso_vg_100_temperatures": {
+        "20c": {
+          "dt_acoustic_us": 3.236,
+          "dt_effective_us": 3.236,
+          "dt_limiter": "acoustic",
+          "dt_viscous_us": 829.1,
+          "gpu_h_per_1s_a2000": 32.03,
+          "gpu_h_per_5s_a2000": 160.16,
+          "mu_pa_s": 0.299252,
+          "nu_cst": 339.2405,
+          "rho_kg_m3": 882.12375,
+          "temperature_c": 20.0,
+          "temperature_k": 293.15,
+          "viscous_margin_ratio": 256.2
+        },
+        "40c": {
+          "dt_acoustic_us": 3.236,
+          "dt_effective_us": 3.236,
+          "dt_limiter": "acoustic",
+          "dt_viscous_us": 2812.5,
+          "gpu_h_per_1s_a2000": 32.03,
+          "gpu_h_per_5s_a2000": 160.16,
+          "mu_pa_s": 0.087062,
+          "nu_cst": 100.0,
+          "rho_kg_m3": 870.61875,
+          "temperature_c": 40.0,
+          "temperature_k": 313.15,
+          "viscous_margin_ratio": 869.1
+        },
+        "80c": {
+          "dt_acoustic_us": 3.236,
+          "dt_effective_us": 3.236,
+          "dt_limiter": "acoustic",
+          "dt_viscous_us": 14343.8,
+          "gpu_h_per_1s_a2000": 32.03,
+          "gpu_h_per_5s_a2000": 160.16,
+          "mu_pa_s": 0.01662,
+          "nu_cst": 19.6077,
+          "rho_kg_m3": 847.60875,
+          "temperature_c": 80.0,
+          "temperature_k": 353.15,
+          "viscous_margin_ratio": 4432.6
+        }
+      },
+      "nu_viscous_crossover_cst": 86912.9
+    },
+    "tier_b_full_casing_1p5mm": {
+      "a2000_vram_headroom_mib": 10179.0,
+      "c0_m_s": 172.79,
+      "dp_mm": 1.5,
+      "estimated_peak_vram_mib": 2109.0,
+      "fits_a2000_12gb": true,
+      "iso_vg_100_temperatures": {
+        "20c": {
+          "dt_acoustic_us": 4.854,
+          "dt_effective_us": 4.854,
+          "dt_limiter": "acoustic",
+          "dt_viscous_us": 1865.4,
+          "gpu_h_per_1s_a2000": 6.43,
+          "gpu_h_per_5s_a2000": 32.16,
+          "mu_pa_s": 0.299252,
+          "nu_cst": 339.2405,
+          "rho_kg_m3": 882.12375,
+          "temperature_c": 20.0,
+          "temperature_k": 293.15,
+          "viscous_margin_ratio": 384.3
+        },
+        "40c": {
+          "dt_acoustic_us": 4.854,
+          "dt_effective_us": 4.854,
+          "dt_limiter": "acoustic",
+          "dt_viscous_us": 6328.1,
+          "gpu_h_per_1s_a2000": 6.43,
+          "gpu_h_per_5s_a2000": 32.16,
+          "mu_pa_s": 0.087062,
+          "nu_cst": 100.0,
+          "rho_kg_m3": 870.61875,
+          "temperature_c": 40.0,
+          "temperature_k": 313.15,
+          "viscous_margin_ratio": 1303.7
+        },
+        "80c": {
+          "dt_acoustic_us": 4.854,
+          "dt_effective_us": 4.854,
+          "dt_limiter": "acoustic",
+          "dt_viscous_us": 32273.6,
+          "gpu_h_per_1s_a2000": 6.43,
+          "gpu_h_per_5s_a2000": 32.16,
+          "mu_pa_s": 0.01662,
+          "nu_cst": 19.6077,
+          "rho_kg_m3": 847.60875,
+          "temperature_c": 80.0,
+          "temperature_k": 353.15,
+          "viscous_margin_ratio": 6648.9
+        }
+      },
+      "nu_viscous_crossover_cst": 130369.3
+    },
+    "tier_b_full_casing_2p0mm": {
+      "a2000_vram_headroom_mib": 11312.5,
+      "c0_m_s": 172.79,
+      "dp_mm": 2.0,
+      "estimated_peak_vram_mib": 975.5,
+      "fits_a2000_12gb": true,
+      "iso_vg_100_temperatures": {
+        "20c": {
+          "dt_acoustic_us": 6.471,
+          "dt_effective_us": 6.471,
+          "dt_limiter": "acoustic",
+          "dt_viscous_us": 3316.2,
+          "gpu_h_per_1s_a2000": 1.72,
+          "gpu_h_per_5s_a2000": 8.61,
+          "mu_pa_s": 0.299252,
+          "nu_cst": 339.2405,
+          "rho_kg_m3": 882.12375,
+          "temperature_c": 20.0,
+          "temperature_k": 293.15,
+          "viscous_margin_ratio": 512.5
+        },
+        "40c": {
+          "dt_acoustic_us": 6.471,
+          "dt_effective_us": 6.471,
+          "dt_limiter": "acoustic",
+          "dt_viscous_us": 11250.0,
+          "gpu_h_per_1s_a2000": 1.72,
+          "gpu_h_per_5s_a2000": 8.61,
+          "mu_pa_s": 0.087062,
+          "nu_cst": 100.0,
+          "rho_kg_m3": 870.61875,
+          "temperature_c": 40.0,
+          "temperature_k": 313.15,
+          "viscous_margin_ratio": 1738.5
+        },
+        "80c": {
+          "dt_acoustic_us": 6.471,
+          "dt_effective_us": 6.471,
+          "dt_limiter": "acoustic",
+          "dt_viscous_us": 57375.3,
+          "gpu_h_per_1s_a2000": 1.72,
+          "gpu_h_per_5s_a2000": 8.61,
+          "mu_pa_s": 0.01662,
+          "nu_cst": 19.6077,
+          "rho_kg_m3": 847.60875,
+          "temperature_c": 80.0,
+          "temperature_k": 353.15,
+          "viscous_margin_ratio": 8866.5
+        }
+      },
+      "nu_viscous_crossover_cst": 173852.6
+    }
+  }
+}
