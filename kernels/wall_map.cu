@@ -232,6 +232,12 @@ __device__ __forceinline__ void wall_map_rates_impl(PS_WALL_RATES_PARAMS, const 
     const R on = b > pm ? R(0) : R(1);  // a floored wall has one pressure and no weight along it
     if (on != R(0)) b = p;
     if (pinch_relief && w_pinch > R(0) && b > R(0)) b *= (R(1) - w_pinch);
+    if (pinch_relief && w_pinch < R(1) && w.d < R(0.45) * (R)dp) {
+        const R s_c = fmin(fmax((w.d - R(0.15) * (R)dp) / (R(0.30) * (R)dp), R(0)), R(1));
+        const R s_eff = R(1) - (R(1) - w_pinch) * (R(1) - s_c);
+        if (a < R(0)) a *= s_eff;
+        if (b < R(0)) b *= s_eff;
+    }
     const R du = size > R(0) ? R(2) * into / size : R(0);
     const R beta = limiter
         ? (wall_inward_damping ? (du > R(0) ? R(1) : R(0)) : fmin(R(3) * fmax(du, R(0)) / c, R(1)))
@@ -242,6 +248,10 @@ __device__ __forceinline__ void wall_map_rates_impl(PS_WALL_RATES_PARAMS, const 
         const R sb2 = sb * sb;
         dp_bar = (R)wall_bar_k * (R)rho0 * c * c * ((wall_bar_p == 3) ? (sb2 * sb) : sb2);
         if (u_in > R(0) && wall_bar_damp > 0.0) dp_bar += (R)wall_bar_damp * ri * c * u_in * sb2;
+    }
+    if (pinch_relief && w_pinch < R(1) && w.d < R(0.35) * (R)dp) {
+        const R s_bar = R(1) - fmax(w.d, R(0)) / (R(0.35) * (R)dp);
+        dp_bar += (R(1) - w_pinch) * (R(0.001) * (R)rho0 * c * c * s_bar * s_bar + R(0.35) * ri * c * fmax(u_in, R(0)) * s_bar);
     }
     const R push = -(a + b + R(2) * dp_bar + beta * ri * c * du) / ri;
     const R k = R(4) * (R)mu / ri, ux = (R)wx, uy = (R)wy, uz = (R)wz;
