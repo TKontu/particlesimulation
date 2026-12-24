@@ -1,0 +1,179 @@
+{
+  "assumptions": {
+    "a2000_vram_mib": 12288.0,
+    "current_max_bodies_cap": 64,
+    "legacy_cfl": 0.25,
+    "max_bodies_required": 78,
+    "multibody_throughput_derating": 0.75,
+    "pool_headroom_factor": 1.35,
+    "promoted_cfl": 0.41
+  },
+  "authorship": "LLM-built (R26/A135), not expert-reviewed",
+  "estimate_notice": "Updated post-M1-115/M1-116 LLM-built sizing & compute budget estimate anchored to repo measurements; not a direct M1-124 GPU measurement.",
+  "geometry_basis": "standing_defaults_m1_113",
+  "inputs": {
+    "baseline_params_csv": "validation/data/target_casing_srb/baseline_params.csv",
+    "m1_115_result_json": "validation/runs/M1-115/cuda_floor_closeout/result.json",
+    "m1_116_comparison_json": "validation/runs/M1-116/phase1/comparison.json"
+  },
+  "measured_anchors": {
+    "m1_113_pre_speedup_a2000_m_psps_range": [
+      2.75,
+      3.59
+    ],
+    "m1_115_cuda_floor_030": {
+      "max_vram_mib": 612.0,
+      "mean_gpu_h_per_s": 0.22601,
+      "mean_m_psps": 37.8195,
+      "promoted_cfl": 0.41
+    },
+    "m1_116_base_1p0mm_sparse_f16": {
+      "compression_ratio_vs_dense_f16": 3.569,
+      "m_psps": 26.36,
+      "peak_device_memory_mib": 1796.0
+    },
+    "m1_116_casing_1p5mm_sparse_f16": {
+      "compression_ratio_vs_dense_f16": 4.576,
+      "m_psps": 25.93,
+      "peak_device_memory_mib": 1412.0,
+      "steps_done": 1014,
+      "wall_map_mib": 768.24
+    },
+    "m1_116_casing_2p0mm_sparse_f16": {
+      "compression_ratio_vs_dense_f16": 3.914,
+      "m_psps": 30.64,
+      "peak_device_memory_mib": 676.0,
+      "wall_map_mib": 387.48
+    }
+  },
+  "scenarios": {
+    "tier_a_single_srb_1p0mm": {
+      "a2000_vram_headroom_mib": 11411.2,
+      "c0_m_s": 94.25,
+      "domain_mm": [
+        200.0,
+        200.0,
+        80.0
+      ],
+      "dp_mm": 1.0,
+      "dt_limiter": "acoustic",
+      "dt_promoted_us": 5.932,
+      "effective_m_psps": 19.77,
+      "estimated_peak_vram_mib": 876.8,
+      "fits_a2000_12gb": true,
+      "fluid_volume_L": 0.45,
+      "gpu_h_per_1s_legacy_cfl": 1.75,
+      "gpu_h_per_1s_pre_m115_m113_basis": 10.9,
+      "gpu_h_per_1s_promoted": 1.07,
+      "instanced_roller_prototype_f16_mib": 2.35,
+      "moving_bodies": 38,
+      "n_fluid_initial": 450000,
+      "pool_capacity": 607500,
+      "sparse_wall_maps_mib": 230.2,
+      "speedup_vs_m113_basis": 10.2,
+      "steps_per_1s_promoted": 168574,
+      "tier": "Tier A (Isolated Single ISO 22220 SRB Rig)",
+      "uninstanced_36_rollers_dense_f32_mib": 253.83
+    },
+    "tier_b_full_casing_1p0mm_reference": {
+      "a2000_vram_headroom_mib": 3703.7,
+      "c0_m_s": 172.79,
+      "domain_mm": [
+        420.0,
+        440.0,
+        260.0
+      ],
+      "dp_mm": 1.0,
+      "dt_limiter": "acoustic",
+      "dt_promoted_us": 3.236,
+      "effective_m_psps": 19.77,
+      "estimated_peak_vram_mib": 8584.3,
+      "fits_a2000_12gb": true,
+      "fluid_volume_L": 7.377,
+      "gpu_h_per_1s_legacy_cfl": 52.53,
+      "gpu_h_per_1s_pre_m115_m113_basis": 327.64,
+      "gpu_h_per_1s_promoted": 32.03,
+      "gpu_h_per_5s_promoted": 160.16,
+      "instanced_roller_prototype_f16_mib": 2.35,
+      "measurement_anchor": "Extrapolated from M1-116 scale_base10mm_sparse_f16 (26.36 M ps/s) & 1.5 mm sparse ratio",
+      "moving_bodies": 78,
+      "n_fluid_initial": 7377015,
+      "pool_capacity": 9958970,
+      "sparse_wall_maps_mib": 3371.5,
+      "speedup_vs_m113_basis": 10.2,
+      "steps_per_1s_promoted": 309051,
+      "tier": "Tier B (Full Target 3D Casing CASING.png, dp=1.0 mm)",
+      "uninstanced_72_rollers_dense_f32_mib": 507.66
+    },
+    "tier_b_full_casing_1p5mm": {
+      "a2000_vram_headroom_mib": 10179.0,
+      "c0_m_s": 172.79,
+      "domain_mm": [
+        420.0,
+        440.0,
+        260.0
+      ],
+      "dp_mm": 1.5,
+      "dt_limiter": "acoustic",
+      "dt_promoted_us": 4.854,
+      "effective_m_psps": 19.45,
+      "estimated_peak_vram_mib": 2109.0,
+      "fits_a2000_12gb": true,
+      "fluid_volume_L": 7.377,
+      "gpu_h_per_1s_legacy_cfl": 10.55,
+      "gpu_h_per_1s_pre_m115_m113_basis": 64.72,
+      "gpu_h_per_1s_promoted": 6.43,
+      "gpu_h_per_5s_promoted": 32.16,
+      "instanced_roller_prototype_f16_mib": 1.28,
+      "measurement_anchor": "M1-116 scale_casing15mm_sparse_f16_1000steps (1014 steps, 1412 MiB, 25.93 M ps/s)",
+      "moving_bodies": 78,
+      "n_fluid_initial": 2185782,
+      "pool_capacity": 2950806,
+      "sparse_wall_maps_mib": 1091.7,
+      "speedup_vs_m113_basis": 10.1,
+      "steps_per_1s_promoted": 206034,
+      "tier": "Tier B (Full Target 3D Casing CASING.png, dp=1.5 mm)",
+      "uninstanced_72_rollers_dense_f32_mib": 277.28
+    },
+    "tier_b_full_casing_2p0mm": {
+      "a2000_vram_headroom_mib": 11312.5,
+      "c0_m_s": 172.79,
+      "domain_mm": [
+        420.0,
+        440.0,
+        260.0
+      ],
+      "dp_mm": 2.0,
+      "dt_limiter": "acoustic",
+      "dt_promoted_us": 6.471,
+      "effective_m_psps": 22.98,
+      "estimated_peak_vram_mib": 975.5,
+      "fits_a2000_12gb": true,
+      "fluid_volume_L": 7.377,
+      "gpu_h_per_1s_legacy_cfl": 2.82,
+      "gpu_h_per_1s_pre_m115_m113_basis": 20.48,
+      "gpu_h_per_1s_promoted": 1.72,
+      "gpu_h_per_5s_promoted": 8.61,
+      "instanced_roller_prototype_f16_mib": 0.64,
+      "measurement_anchor": "M1-116 scale_casing20mm_sparse_f16 (676 MiB, 30.64 M ps/s)",
+      "moving_bodies": 78,
+      "n_fluid_initial": 922127,
+      "pool_capacity": 1244871,
+      "sparse_wall_maps_mib": 529.4,
+      "speedup_vs_m113_basis": 11.9,
+      "steps_per_1s_promoted": 154526,
+      "tier": "Tier B (Full Target 3D Casing CASING.png, dp=2.0 mm)",
+      "uninstanced_72_rollers_dense_f32_mib": 137.8
+    }
+  },
+  "schema_version": "1.0",
+  "srb_kinematics_check": {
+    "iso_default": "ISO 15 22220",
+    "omega_c_rad_s": 45.36185,
+    "omega_i_rad_s": 104.719755,
+    "omega_r_rel_rad_s": -378.917912,
+    "total_rollers_both_bearings": 72,
+    "v_inner_slip_residual_m_s": 0.0,
+    "v_outer_slip_residual_m_s": 4.440892098500626e-16
+  }
+}
