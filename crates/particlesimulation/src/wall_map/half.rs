@@ -37,16 +37,27 @@ pub fn from_half(h: u16) -> f32 {
 impl WallMap {
     /// Round every stored number to the nearest half float, in place. Refused if one is beyond the largest half float or is no number; the map is then not to be used.
     pub fn round_to_half(&mut self) -> Result<(), String> {
-        for v in &mut self.data {
+        let group = self.group;
+        let values: &mut [f32] = match &mut self.sparse {
+            Some(sp) => &mut sp.data,
+            None => &mut self.data,
+        };
+        for v in values {
             let r = from_half(to_half(*v));
-            if !r.is_finite() { return Err(format!("wcsph.wall_map_half: the wall map of group {} holds {v}, beyond the largest half float (65504); run without the option", self.group)); }
+            if !r.is_finite() { return Err(format!("wcsph.wall_map_half: the wall map of group {group} holds {v}, beyond the largest half float (65504); run without the option")); }
             *v = r;
         }
         Ok(())
     }
 
     /// The 16-bit patterns of a map that [`WallMap::round_to_half`] has rounded.
-    pub fn to_halves(&self) -> Vec<u16> { self.data.iter().map(|v| to_half(*v)).collect() }
+    pub fn to_halves(&self) -> Vec<u16> {
+        let values: &[f32] = match &self.sparse {
+            Some(sp) => &sp.data,
+            None => &self.data,
+        };
+        values.iter().map(|v| to_half(*v)).collect()
+    }
 }
 
 #[cfg(test)]

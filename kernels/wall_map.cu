@@ -16,9 +16,29 @@ typedef float map_value;
 #define PS_SHARED 0xffffffffu
 #define PS_MAP_FIELDS 14
 
-#define PS_MAP_PARAMS const map_value *map, unsigned int nx, unsigned int ny, unsigned int nz, double mx, double my, double mz, double step, double dp, \
+#ifdef PS_MAP_SPARSE
+__device__ __forceinline__ size_t map_node_idx(
+    unsigned int x, unsigned int y, unsigned int z,
+    unsigned int nx, unsigned int ny,
+    const unsigned int *block_table, unsigned int tnx, unsigned int tny) {
+    const unsigned int bx = x >> 2, by = y >> 2, bz = z >> 2;
+    const unsigned int bid = block_table[(size_t)bx + (size_t)tnx * ((size_t)by + (size_t)tny * (size_t)bz)];
+    return ((size_t)bid << 6) | (size_t)((x & 3u) | ((y & 3u) << 2) | ((z & 3u) << 4));
+}
+#define PS_MAP_SPARSE_PARAMS , const unsigned int *block_table, unsigned int tnx, unsigned int tny
+#define PS_MAP_SPARSE_ARGS , block_table, tnx, tny
+#define PS_MAP_SPARSE_BODY_ARGS(b) , (b).block_table, (b).tnx, (b).tny
+#define PS_MAP_NODE_IDX(x, y, z, nx, ny) map_node_idx((x), (y), (z), (nx), (ny), block_table, tnx, tny)
+#else
+#define PS_MAP_SPARSE_PARAMS
+#define PS_MAP_SPARSE_ARGS
+#define PS_MAP_SPARSE_BODY_ARGS(b)
+#define PS_MAP_NODE_IDX(x, y, z, nx, ny) ((size_t)(x) + (size_t)(nx) * ((size_t)(y) + (size_t)(ny) * (size_t)(z)))
+#endif
+
+#define PS_MAP_PARAMS const map_value *map PS_MAP_SPARSE_PARAMS, unsigned int nx, unsigned int ny, unsigned int nz, double mx, double my, double mz, double step, double dp, \
     double r00, double r01, double r02, double r10, double r11, double r12, double r20, double r21, double r22, double ox, double oy, double oz
-#define PS_MAP_ARGS map, nx, ny, nz, mx, my, mz, step, dp, r00, r01, r02, r10, r11, r12, r20, r21, r22, ox, oy, oz
+#define PS_MAP_ARGS map PS_MAP_SPARSE_ARGS, nx, ny, nz, mx, my, mz, step, dp, r00, r01, r02, r10, r11, r12, r20, r21, r22, ox, oy, oz
 
 // T in the rest frame; tensor_times turns it. s_lat (M1-103) is populated when N == 14.
 template <typename R> struct WallAt { R s, gx, gy, gz, l, m, d, t[6], s_lat; };
@@ -33,7 +53,7 @@ __device__ __forceinline__ void grid_place(double v, double o, double step, unsi
 }
 
 // Distance to the wall in the rest frame without slope (in spacings), used by direct GPU S_lat (M1-107).
-__device__ __forceinline__ double map_distance_only(double a, double b, double c, const map_value *map, unsigned int nx, unsigned int ny, unsigned int nz, double mx, double my, double mz,
+__device__ __forceinline__ double map_distance_only(double a, double b, double c, const map_value *map PS_MAP_SPARSE_PARAMS, unsigned int nx, unsigned int ny, unsigned int nz, double mx, double my, double mz,
                                                     double step) {
     unsigned int i, j, k;
     double fx, fy, fz, d = 0.0;
@@ -44,14 +64,14 @@ __device__ __forceinline__ double map_distance_only(double a, double b, double c
         const int bx = q & 1, by = (q >> 1) & 1, bz = q >> 2;
         if ((bx && nx == 1) || (by && ny == 1) || (bz && nz == 1)) continue;
         const double wx = bx ? fx : 1.0 - fx, wy = by ? fy : 1.0 - fy, wz = bz ? fz : 1.0 - fz;
-        const double v = PS_MAP_NUMBER(map[PS_MAP_FIELDS * ((size_t)(i + bx) + (size_t)nx * ((size_t)(j + by) + (size_t)ny * (size_t)(k + bz))) + 6]);
+        const double v = PS_MAP_NUMBER(map[PS_MAP_FIELDS * PS_MAP_NODE_IDX(i + bx, j + by, k + bz, nx, ny) + 6]);
         d += wx * wy * wz * v;
     }
     return d;
 }
 
 // Distance to the wall and its slope in the cell of a place (a, b, c) of the rest frame, both without units.
-__device__ __forceinline__ double map_distance(double a, double b, double c, const map_value *map, unsigned int nx, unsigned int ny, unsigned int nz, double mx, double my, double mz,
+__device__ __forceinline__ double map_distance(double a, double b, double c, const map_value *map PS_MAP_SPARSE_PARAMS, unsigned int nx, unsigned int ny, unsigned int nz, double mx, double my, double mz,
                                                double step, double dp, double *sx, double *sy, double *sz) {
     unsigned int i, j, k;
     double fx, fy, fz, d = 0.0;
@@ -63,7 +83,7 @@ __device__ __forceinline__ double map_distance(double a, double b, double c, con
         const int bx = q & 1, by = (q >> 1) & 1, bz = q >> 2;
         if ((bx && nx == 1) || (by && ny == 1) || (bz && nz == 1)) continue;
         const double wx = bx ? fx : 1.0 - fx, wy = by ? fy : 1.0 - fy, wz = bz ? fz : 1.0 - fz;
-        const double v = PS_MAP_NUMBER(map[PS_MAP_FIELDS * ((size_t)(i + bx) + (size_t)nx * ((size_t)(j + by) + (size_t)ny * (size_t)(k + bz))) + 6]);
+        const double v = PS_MAP_NUMBER(map[PS_MAP_FIELDS * PS_MAP_NODE_IDX(i + bx, j + by, k + bz, nx, ny) + 6]);
         d += wx * wy * wz * v;
         if (nx > 1) *sx += (bx ? v : -v) * wy * wz;
         if (ny > 1) *sy += (by ? v : -v) * wz * wx;
@@ -90,7 +110,7 @@ __device__ __forceinline__ WallAt<R> map_read(double x, double y, double z, PS_M
         const int bx = q & 1, by = (q >> 1) & 1, bz = q >> 2;
         if ((bx && nx == 1) || (by && ny == 1) || (bz && nz == 1)) continue;
         const R w = (R)((bx ? fx : 1.0 - fx) * (by ? fy : 1.0 - fy) * (bz ? fz : 1.0 - fz));
-        const map_value *n = map + PS_MAP_FIELDS * ((size_t)(i + bx) + (size_t)nx * ((size_t)(j + by) + (size_t)ny * (size_t)(k + bz)));
+        const map_value *n = map + PS_MAP_FIELDS * PS_MAP_NODE_IDX(i + bx, j + by, k + bz, nx, ny);
         for (int e = 0; e < N; ++e) v[e] += w * (R)PS_MAP_NUMBER(n[e]);
     }
     const R u = (R)(1.0 / dp);
@@ -129,7 +149,7 @@ __device__ __forceinline__ void central_read(const float *central, double x, dou
         const int bx = q & 1, by = (q >> 1) & 1, bz = q >> 2;
         if ((bx && nx == 1) || (by && ny == 1) || (bz && nz == 1)) continue;
         const R w = (R)((bx ? fx : 1.0 - fx) * (by ? fy : 1.0 - fy) * (bz ? fz : 1.0 - fz));
-        const float *n = central + PS_CENTRAL_FIELDS * ((size_t)(i + bx) + (size_t)nx * ((size_t)(j + by) + (size_t)ny * (size_t)(k + bz)));
+        const float *n = central + PS_CENTRAL_FIELDS * PS_MAP_NODE_IDX(i + bx, j + by, k + bz, nx, ny);
         for (int e = 0; e < PS_CENTRAL_FIELDS; ++e) t[e] += w * (R)n[e];
     }
     const R u = (R)(1.0 / dp);
@@ -270,7 +290,7 @@ __device__ __forceinline__ void wall_map_rates_impl(PS_WALL_RATES_PARAMS, const 
             const double b0 = oy + r01 * bx + r11 * by + r21 * bz;
             const double c0_r = oz + r02 * bx + r12 * by + r22 * bz;
             double dgx, dgy, dgz;
-            map_distance(a0, b0, c0_r, map, nx, ny, nz, mx, my, mz, step, dp, &dgx, &dgy, &dgz);
+            map_distance(a0, b0, c0_r, map PS_MAP_SPARSE_ARGS, nx, ny, nz, mx, my, mz, step, dp, &dgx, &dgy, &dgz);
             const double gnorm = sqrt(dgx * dgx + dgy * dgy + dgz * dgz);
             if (gnorm > 1e-12) {
                 const double inv_g = 1.0 / gnorm;
@@ -421,7 +441,7 @@ __device__ __forceinline__ void wall_map_sums_impl(PS_WALL_SUMS_PARAMS) {
         const double b0 = oy + r01 * px + r11 * py + r21 * pz;
         const double c0 = oz + r02 * px + r12 * py + r22 * pz;
         if (shape_kind == 0) {
-            const double d_p = map_distance_only(a0, b0, c0, map, nx, ny, nz, mx, my, mz, step);
+            const double d_p = map_distance_only(a0, b0, c0, map PS_MAP_SPARSE_ARGS, nx, ny, nz, mx, my, mz, step);
             if (d_p * dp < reach) {
                 const long long x0 = (long long)floor((a0 - anc_x - reach) / dp - 0.5);
                 const long long x1 = (long long)ceil((a0 - anc_x + reach) / dp - 0.5);
@@ -446,7 +466,7 @@ __device__ __forceinline__ void wall_map_sums_impl(PS_WALL_SUMS_PARAMS) {
                             const double dz = c0 - qz;
                             const double r2 = dxy2 + dz * dz;
                             if (r2 >= reach2) continue;
-                            if (map_distance_only(qx, qy, qz, map, nx, ny, nz, mx, my, mz, step) < 0.0) {
+                            if (map_distance_only(qx, qy, qz, map PS_MAP_SPARSE_ARGS, nx, ny, nz, mx, my, mz, step) < 0.0) {
                                 const double q = sqrt(r2) / h;
                                 const double t = 1.0 - 0.5 * q;
                                 sum += alpha * t * t * t * t * (2.0 * q + 1.0);
@@ -588,7 +608,7 @@ __device__ __forceinline__ void wall_map_guard_impl(PS_WALL_GUARD_PARAMS) {
     double a = a0, b = b0, c = c0;
     for (int t = 0; t < 4; ++t) {
         double sx, sy, sz;
-        const double d = map_distance(a, b, c, map, nx, ny, nz, mx, my, mz, step, dp, &sx, &sy, &sz);
+        const double d = map_distance(a, b, c, map PS_MAP_SPARSE_ARGS, nx, ny, nz, mx, my, mz, step, dp, &sx, &sy, &sz);
         const double size = sqrt(sx * sx + sy * sy + sz * sz);
         if (!(d < 0.0) || size < 1e-6) break;
         const double go = (PS_GUARD_MARGIN - d) * dp / size;
@@ -618,6 +638,9 @@ extern "C" __global__ void ps_wall_map_guard_reach(PS_WALL_GUARD_PARAMS, PS_REAC
 #define PS_MAX_WALL_BODIES_REF 8
 struct WallMapGuardBodyRef {
     const map_value *map;
+#ifdef PS_MAP_SPARSE
+    const unsigned int *block_table;
+#endif
     double ox, oy, oz;
     double mx, my, mz;
     double step, dp;
@@ -626,6 +649,9 @@ struct WallMapGuardBodyRef {
     double r20, r21, r22;
     double wx, wy, wz;
     unsigned int nx, ny, nz, group;
+#ifdef PS_MAP_SPARSE
+    unsigned int tnx, tny;
+#endif
 };
 struct WallMapGuardPackRef {
     unsigned int count;
@@ -644,7 +670,7 @@ __device__ __forceinline__ double guard_probe_ref_f64(
     double a = a0, b_c = b0, c = c0;
     for (int t = 0; t < 4; ++t) {
         double sx, sy, sz;
-        const double d = map_distance(a, b_c, c, b.map, b.nx, b.ny, b.nz, b.mx, b.my, b.mz, b.step, b.dp, &sx, &sy, &sz);
+        const double d = map_distance(a, b_c, c, b.map PS_MAP_SPARSE_BODY_ARGS(b), b.nx, b.ny, b.nz, b.mx, b.my, b.mz, b.step, b.dp, &sx, &sy, &sz);
         const double size = sqrt(sx * sx + sy * sy + sz * sz);
         if (!(d < 0.0) || size < 1e-6) break;
         const double go = (PS_GUARD_MARGIN - d) * b.dp / size;
@@ -803,7 +829,7 @@ __device__ __forceinline__ void wall_map_project_shift_impl(PS_WALL_SHIFT_PARAMS
     const double px = x[i] - ox, py = y[i] - oy, pz = z[i] - oz;
     const double a0 = ox + r00 * px + r10 * py + r20 * pz, b0 = oy + r01 * px + r11 * py + r21 * pz, c0 = oz + r02 * px + r12 * py + r22 * pz;
     double gx, gy, gz;
-    const double d = map_distance(a0, b0, c0, map, nx, ny, nz, mx, my, mz, step, dp, &gx, &gy, &gz);
+    const double d = map_distance(a0, b0, c0, map PS_MAP_SPARSE_ARGS, nx, ny, nz, mx, my, mz, step, dp, &gx, &gy, &gz);
     if (!(d < reach_dp)) return;
     const double gnorm = sqrt(gx * gx + gy * gy + gz * gz);
     if (!(gnorm > 1e-12)) return;

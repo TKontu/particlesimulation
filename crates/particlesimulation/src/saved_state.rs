@@ -813,6 +813,29 @@ mod tests {
         }
     }
 
+    /// M1-116 Phase 1: `wall_map_sparse` default `false` is omitted from serialized JSON
+    /// (preserving all existing `case_hash` values), while `true` changes `case_hash` in both directions.
+    #[test]
+    fn a_state_goes_on_only_with_the_wall_map_sparse_setting_it_was_made_with() {
+        let mut base = case();
+        base.wcsph.exact_wall_map = true;
+        assert!(!base.wcsph.wall_map_sparse);
+        let h_default: Header = serde_json::from_slice(&serde_json::to_vec(&header(&base, "r")).unwrap()).unwrap();
+        assert!(h_default.case["wcsph"].get("wall_map_sparse").is_none(), "default false must be omitted from JSON");
+
+        let mut sparse = base.clone();
+        sparse.wcsph.wall_map_sparse = true;
+        assert_ne!(case_hash(&base).unwrap(), case_hash(&sparse).unwrap(), "wall_map_sparse=true must change case_hash");
+        for (saved, other) in [(&base, &sparse), (&sparse, &base)] {
+            let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
+            assert_eq!(h.case["wcsph"].get("wall_map_sparse").is_some(), saved.wcsph.wall_map_sparse);
+            let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
+            s.check(saved, true).unwrap();
+            let e = text(s.check(other, true));
+            assert!(e.contains("another case") && e.ends_with("different: wcsph.wall_map_sparse"), "{e}");
+        }
+    }
+
     #[test]
     fn states_of_another_run_are_not_touched() {
         let d = dir("names");

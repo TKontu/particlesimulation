@@ -19,6 +19,7 @@ use std::collections::HashMap;
 use std::f64::consts::PI;
 
 pub mod reach;
+pub mod sparse;
 
 pub const WALL_MAP_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/wall_map.ptx"));
 /// Clean multi-body FP32 exact-wall map kernels (M1-115 CUDA floor sprint Lane 1, opt-in `wcsph.wall_map_fast_f32`).
@@ -534,6 +535,10 @@ pub struct WallMap {
     pub data: Vec<f32>,
     /// [`CENTRAL_FIELDS`] numbers per node in the same order; empty unless built for the central viscosity form (M1-118).
     pub central: Vec<f32>,
+    /// Block-sparse 4x4x4 tiled storage (M1-116 Phase 1, opt-in `wcsph.wall_map_sparse`). `None` for dense maps.
+    pub sparse: Option<sparse::SparseWallData>,
+    /// Retained sparse metadata after host buffers are dropped upon GPU upload (`None` for dense maps).
+    pub sparse_meta: Option<sparse::SparseMapMeta>,
 }
 
 /// Origin, nodes per axis and node distance of the map of `shape`; an error above [`MAX_MAP_NODES`].
@@ -702,7 +707,15 @@ impl WallMap {
             }
         }
         let anchor = wall_lattice_anchor(&shape);
-        Ok(WallMap { group, start_angle_rad: 0.0, shape, spacing, origin, anchor, step, dims, data, central: central_table })
+        Ok(WallMap { group, start_angle_rad: 0.0, shape, spacing, origin, anchor, step, dims, data, central: central_table, sparse: None, sparse_meta: None })
+    }
+
+    /// Whether this map uses block-sparse `4 x 4 x 4` tiled storage (`wcsph.wall_map_sparse`).
+    pub fn is_sparse(&self) -> bool { self.sparse_meta.is_some() || self.sparse.is_some() }
+
+    /// Whether this map includes the central-viscosity `K_kl` table (`ViscosityForm::MonaghanCentral`).
+    pub fn has_central(&self) -> bool {
+        !self.central.is_empty() || self.sparse.as_ref().is_some_and(|s| !s.central.is_empty())
     }
 
     /// Set the body's starting angle [rad] about +z relative to the canonical rest frame.
@@ -712,7 +725,11 @@ impl WallMap {
         self
     }
 
-    pub fn bytes(&self) -> u64 { self.data.len() as u64 * 4 }
+    pub fn bytes(&self) -> u64 {
+        if let Some(sp) = &self.sparse { sp.bytes() }
+        else if let Some(meta) = self.sparse_meta { meta.table_bytes + meta.data_bytes_f32 }
+        else { self.data.len() as u64 * 4 }
+    }
 
     /// First node of the cell around `p` and the place in it, 0 to 1 per axis; beyond the grid the place at its edge.
     fn cell(&self, p: [f64; 3]) -> ([usize; 3], [f64; 3]) {
@@ -730,6 +747,7 @@ impl WallMap {
     /// Host oracle of `map_distance` in kernels/wall_map.cu: distance and its slope in the same cell, in the rest frame; both without units. The slope is
     /// that of the interpolated distance, so a step along it lands on the surface that the map shows.
     pub fn distance(&self, p: [f64; 3]) -> (f64, [f64; 3]) {
+        if let Some(sp) = &self.sparse { return sp.distance(self, p); }
         let (i, f) = self.cell(p);
         let (nx, ny) = (self.dims[0] as usize, self.dims[1] as usize);
         let (mut d, mut s) = (0.0, [0.0f64; 3]);
@@ -746,6 +764,7 @@ impl WallMap {
 
     /// Host oracle of `map_read` and `central_read` in kernels/wall_map.cu: linear interpolation at `p` in the rest frame; beyond the grid the value at its edge.
     pub fn read(&self, p: [f64; 3]) -> WallSample {
+        if let Some(sp) = &self.sparse { return sp.read(self, p); }
         let (i, f) = self.cell(p);
         let (nx, ny) = (self.dims[0] as usize, self.dims[1] as usize);
         let (mut v, mut t) = ([0.0f64; FIELDS], [0.0f64; CENTRAL_FIELDS]);
@@ -767,6 +786,16 @@ pub fn build_maps(shapes: &[(u32, WallShape)], spacing: f64, h: f64) -> Result<V
 
 /// [`build_maps`] for the viscosity form of a case (M1-118). Production callers: those of the module text.
 pub fn build_maps_for(shapes: &[(u32, WallShape)], spacing: f64, h: f64, form: ViscosityForm) -> Result<Vec<WallMap>, String> {
+    build_maps_with_sparse(shapes, spacing, h, form, false)
+}
+
+/// Build dense (`sparse = false`) or block-sparse `4 x 4 x 4` (`sparse = true`, M1-116 Phase 1) wall maps for all bodies.
+/// Production callers: `scene::SceneCase::build_wall_maps`, `wcsph::Solver::new`, `couette::run`, `dam_break::build_solver`, `film::run`.
+pub fn build_maps_with_sparse(shapes: &[(u32, WallShape)], spacing: f64, h: f64, form: ViscosityForm, sparse: bool) -> Result<Vec<WallMap>, String> {
+    if sparse {
+        for (_, s) in shapes { sparse::map_size_sparse(s, spacing, h)?; }
+        return shapes.iter().map(|(g, s)| sparse::build_sparse_map(*g, s.clone(), spacing, h, form)).collect();
+    }
     for (_, s) in shapes { map_size(s, spacing, h)?; }
     shapes.iter().map(|(g, s)| WallMap::build_for(*g, s.clone(), spacing, h, form)).collect()
 }
@@ -777,6 +806,7 @@ pub fn check_settings(prm: &WcsphParams) -> Result<(), String> {
     if !prm.exact_wall_map {
         if prm.wall_map_guard { return Err("wcsph.wall_map_guard needs exact_wall_map: it reads the surface from the map".into()); }
         if prm.wall_map_half { return Err("wcsph.wall_map_half needs exact_wall_map: it says how the numbers of the map are stored".into()); }
+        if prm.wall_map_sparse { return Err("wcsph.wall_map_sparse needs exact_wall_map: it stores the wall maps in sparse 4x4x4 bricks".into()); }
         if prm.shift_tangent_at_walls { return Err("wcsph.shift_tangent_at_walls needs exact_wall_map: it reads the wall normal from the map".into()); }
         if prm.shift_wall_tangent_symmetric { return Err("wcsph.shift_wall_tangent_symmetric needs exact_wall_map: it reads the wall normal from the map".into()); }
         if prm.shift_wall_tangent_exact_normal { return Err("wcsph.shift_wall_tangent_exact_normal needs exact_wall_map: it reads the exact distance gradient from the map".into()); }

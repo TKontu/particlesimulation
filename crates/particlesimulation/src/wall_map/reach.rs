@@ -58,8 +58,61 @@ impl ReachMap {
     fn with_blocks(map: &WallMap, shift: u32) -> Self {
         let dims = map.dims.map(|n| blocks(n, shift));
         let nodes = |k: usize, b: u32| nodes(b, map.dims[k], shift);
-        let (nx, ny) = (map.dims[0] as usize, map.dims[1] as usize);
         let mut bits = Vec::with_capacity(dims.iter().map(|d| *d as usize).product());
+        if let Some(sp) = &map.sparse {
+            use super::sparse::{BRICK_NODES, BRICK_SHIFT, SENTINEL_INSIDE, SENTINEL_OUTSIDE};
+            let (tnx, tny) = (sp.brick_dims[0] as usize, sp.brick_dims[1] as usize);
+            let eval_sentinel = |bid: u32| -> u8 {
+                let v = &sp.data[bid as usize * BRICK_NODES * PER_NODE..][..7];
+                let mut b = if v[6].abs() <= FLAT_UP_TO { 0 } else { SLOPE };
+                if !(v[4] <= 0.0 && v[..4].iter().all(|q| *q == 0.0)) { b |= FIELDS; }
+                if !(v[6] >= 0.0) { b |= BEHIND; }
+                b
+            };
+            let bits_out = eval_sentinel(SENTINEL_OUTSIDE);
+            let bits_in = eval_sentinel(SENTINEL_INSIDE);
+            for bz in 0..dims[2] {
+                let rz = nodes(2, bz);
+                let (sbz0, sbz1) = (*rz.start() >> BRICK_SHIFT, *rz.end() >> BRICK_SHIFT);
+                for by in 0..dims[1] {
+                    let ry = nodes(1, by);
+                    let (sby0, sby1) = (*ry.start() >> BRICK_SHIFT, *ry.end() >> BRICK_SHIFT);
+                    for bx in 0..dims[0] {
+                        let rx = nodes(0, bx);
+                        let (sbx0, sbx1) = (*rx.start() >> BRICK_SHIFT, *rx.end() >> BRICK_SHIFT);
+                        let mut all_out = true;
+                        let mut all_in = true;
+                        'check: for sbz in sbz0..=sbz1 {
+                            for sby in sby0..=sby1 {
+                                for sbx in sbx0..=sbx1 {
+                                    let bid = sp.block_table[sbx + tnx * (sby + tny * sbz)];
+                                    if bid != SENTINEL_OUTSIDE { all_out = false; }
+                                    if bid != SENTINEL_INSIDE { all_in = false; }
+                                    if !all_out && !all_in { break 'check; }
+                                }
+                            }
+                        }
+                        if all_out { bits.push(bits_out); continue; }
+                        if all_in { bits.push(bits_in); continue; }
+                        let first = sp.node_slice(*rx.start(), *ry.start(), *rz.start())[6];
+                        let mut b = if first.abs() <= FLAT_UP_TO { 0 } else { SLOPE };
+                        for k in rz.clone() {
+                            for j in ry.clone() {
+                                for i in rx.clone() {
+                                    let v = &sp.node_slice(i, j, k)[..7];
+                                    if !(v[4] <= 0.0 && v[..4].iter().all(|q| *q == 0.0)) { b |= FIELDS; }
+                                    if v[6] != first { b |= SLOPE; }
+                                    if !(v[6] >= 0.0) { b |= BEHIND; }
+                                }
+                            }
+                        }
+                        bits.push(b);
+                    }
+                }
+            }
+            return ReachMap { shift, dims, bits };
+        }
+        let (nx, ny) = (map.dims[0] as usize, map.dims[1] as usize);
         for bz in 0..dims[2] { for by in 0..dims[1] { for bx in 0..dims[0] {
             let at = |i: usize, j: usize, k: usize| PER_NODE * (i + nx * (j + ny * k));
             let first = map.data[at(*nodes(0, bx).start(), *nodes(1, by).start(), *nodes(2, bz).start()) + 6];

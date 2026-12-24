@@ -230,7 +230,7 @@ pub fn run(gpu: &Gpu, case: &CouetteCase, mem_free_at_start: usize) -> Result<se
     let rho0 = case.density_kg_m3;
     let rho_init = vec![rho0; geo.fluid.len()];
     let body = case.body();
-    let maps = if case.wcsph.exact_wall_map { crate::wall_map::build_maps_for(&case.wall_shapes(), case.spacing_m, d.h_m, case.wcsph.viscosity_form)? } else { Vec::new() };
+    let maps = if case.wcsph.exact_wall_map { crate::wall_map::build_maps_with_sparse(&case.wall_shapes(), case.spacing_m, d.h_m, case.wcsph.viscosity_form, case.wcsph.wall_map_sparse)? } else { Vec::new() };
     let mut solver = Solver::from_particles_with_maps(gpu, &geo.fluid, &rho_init, &geo.walls, &geo.wall, geo.domain, geo.length_z_m,
         &[body], rho0, d, case.wcsph.clone(), maps)?;
     let mem_after_alloc = gpu.ctx.mem_get_info()?.0;
