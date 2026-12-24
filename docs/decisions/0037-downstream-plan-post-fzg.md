@@ -1,0 +1,45 @@
+# Decision 0037: Bounded post-FZG downstream plan and engineering quality bar
+
+- **Date:** 2026-12-24
+- **Status:** Accepted by operator rulings `downstream-plan-post-fzg` and `downstream-quality-bar` (`2026-12-24T07:04Z`, supervised round 49; `.agent-runs/loop-manager/ruling-downstream-plan.md`)
+- **Written down by:** R26 planner (LLM-built, not expert-reviewed)
+- **Builds on:** [Decision 0026](0026-target-casing-srb.md), [Decision 0033](0033-cost-of-a-trusted-second.md), and proposed [Decision 0036](https://github.com/TKontu/particlesimulation/pull/417) (`burn-down-mode`)
+
+## Context
+
+Following `burn-down-mode` (Decision 0036, supervised round 48) and the primary `M1-036` `OP-11 1.0 mm` pass (`PR #415`, `pass_primary_within_2sd`, `58.99 W`, `9/9` frozen health gates), only three core backlog items remained open (`M1-036`, `M1-116`, `M1-035`). The operator approved a bounded, ordered post-FZG delivery plan (`downstream-plan-post-fzg`) paired with an explicit engineering quality bar (`downstream-quality-bar`) so the project finishes the core validation items and delivers a clean, auditable target-casing product path without widening into speculative `M4`–`M7` work.
+
+## Rulings
+
+Operator instruction via `loop-manager-particlesimulation` (`2026-12-24T07:04Z`, refs `downstream-plan-post-fzg` and `downstream-quality-bar`):
+
+- Keep `burn-down-mode` (Decision 0036) in force — do **not** widen into speculative `M4`–`M7` work (DFSPH/IISPH, multi-resolution zones, wall film, air coupling, learning) unless a hard blocker stops the active path.
+- Promote **only** the bounded, ordered Phase A + Phase B delivery plan below into numbered `backlog/items/`.
+- Enforce the engineering quality bar (architecture, reliability, precision, auditability, good code) across all Phase A and Phase B items.
+
+## Ordered Delivery Plan
+
+### Phase A — Finish active core 3 items
+1. **[M1-036](../../backlog/items/M1-036.md)** — FZG C-PT `op11_1mm_monaghan` (`R26/A129`), Stage 3 `OP-12` (`R26/A130`), and close-out (in progress; do **not** interrupt in-flight GPU runs).
+2. **[M1-116](../../backlog/items/M1-116.md) Phase 1 ONLY** — sparse/tiled exact wall maps to remove the `76.7 M` `MAX_MAP_NODES` cap for `1.0 mm` housings (`M1-035 base_1.0mm` and `M1-124` target casing). Keep Phases 0, 2, 3, and 4 (ISPH/DFSPH, multi-resolution zones) **deferred** per Decision 0033 unless a real `1.0 mm` case fails and requires them.
+3. **[M1-035](../../backlog/items/M1-035.md)** — `base_1.0mm` splash-collector comparison unblocked by `M1-116` Phase 1 to close or explain the 36% flow gap (`64.3` vs `177.5 mL/s`).
+
+### Phase B — Bounded post-M1 delivery milestone (exactly 4 numbered items)
+4. **[M1-123](../../backlog/items/M1-123.md) — Default-stack promotion, architecture cleanup & code quality:** promote the validated `0.226 GPU-h/s` (`cuda-floor-030` + `pinch_relief`) opt-in stack to default (verified against small-set + FZG regressions), retire dead/superseded opt-in flags and legacy code paths, tighten module boundaries (`wcsph.rs`, `wall_map.rs`, `listless.cu`, `wall_map.cu` / `wall_map_fast.cu`), and enforce clean lint/test/precision hygiene (no silent precision drift, clean deterministic/reproducible behavior).
+5. **[M1-124](../../backlog/items/M1-124.md) — Target 3D casing + SRB hold-up & flow simulation (Decision 0026 / `M1-113` follow-on):** build and run the target 3D casing + spherical roller bearing case using standing defaults (`ISO 15 22220 SRB`, `420×440×260 mm`, `1000 rpm`, `2+2 L/min` unless operator supplies CAD/dims) with fixed-flow supply, head-driven drains, steady hold-up verification, and full SHA-256/config auditability.
+6. **[M1-125](../../backlog/items/M1-125.md) — Bearing sink/pumping element & oil viscosity–temperature library (`M2`/`M3` essentials):** implement cleanly decoupled bearing sink/hold-up/pumping module and oil viscosity–temperature library (clear trait/schema boundaries, physical units, conservation/ledger checks), wired into the target casing case with host + GPU tests.
+7. **[M1-126](../../backlog/items/M1-126.md) — End-to-end CAD-to-case workflow, auditability & ParaView/report export (`C3`/`C4`):** documented, tested pipeline from CAD/STL geometry → versioned/hashed case config → reproducible GPU simulation (full provenance: git SHA, config hash, input/output SHA-256s, solver precision/options manifest) → ParaView VTK/VTU + summary report.
+
+## Engineering Quality Bar (Mandatory Across Phase A & Phase B)
+
+- **Architecture:** clean module boundaries, single responsibility, no flag-soup accumulation — retire superseded paths rather than stacking conditionals.
+- **Reliability:** checkpoint/restart resilience, zero silent fallbacks, strict bounds/conservation/ledger checks, full local host + GPU test gates.
+- **Precision:** explicit precision boundaries (FP64 state/ledgers vs validated FP32/FP16 hot loops), verified parity tolerances, deterministic/repeatable checks where feasible.
+- **Auditability:** every run records code revision, full config/options, units, pre-committed acceptance rules, and SHA-256 manifests of inputs/outputs.
+- **Good code:** readable, idiomatic Rust/CUDA/Python, dead-code removal, clear error messages, and focused unit + integration tests.
+
+## Guardrails
+
+- **Do not interrupt** in-flight `M1-036` GPU runs (`R26/A129`, `R26/A130`).
+- **Stay in `burn-down-mode`:** no additional speculative items beyond `M1-123`–`M1-126` (`M4`–`M7`, DFSPH, wall film, air coupling, learning remain deferred) unless a hard blocker stops the active path.
+- **Keep `no-halt-for-operator-rulings` and `review-log-concise` in force:** proceed as recommended through the queue, record decisions in small non-blocking operator-owned PRs, and keep `review/index.html` concise.
