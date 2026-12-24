@@ -540,10 +540,6 @@ __device__ __forceinline__ void wall_map_rates_multi_f32_impl(PS_FAST_RATES_PARA
         if (pinch_relief && w_pinch > 0.0f && b_p > 0.0f) {
             b_p *= (1.0f - w_pinch);
         }
-        const float du = 2.0f * u_in;
-        const float beta = limiter
-            ? (wall_inward_damping ? (du > 0.0f ? 1.0f : 0.0f) : fminf(3.0f * fmaxf(du, 0.0f) * inv_c0_f, 1.0f))
-            : 1.0f;
         float dp_bar = 0.0f;
         if (b.wall_bar_r > 0.0f && w.d < b.wall_bar_r) {
             const float sb = 1.0f - fmaxf(w.d, 0.0f) / b.wall_bar_r;
@@ -551,6 +547,23 @@ __device__ __forceinline__ void wall_map_rates_multi_f32_impl(PS_FAST_RATES_PARA
             dp_bar = wall_bar_k_f * rho0_f * c02_f * ((wall_bar_p == 3) ? (sb2 * sb) : sb2);
             if (u_in > 0.0f && wall_bar_damp_f > 0.0f) dp_bar += wall_bar_damp_f * ri * c0_f * u_in * sb2;
         }
+        if (pinch_relief && w_pinch < 1.0f) {
+            const float d_dp = w.d * b.inv_dp;
+            if (d_dp < 0.45f) {
+                const float s_c = fminf(fmaxf((d_dp - 0.15f) * (1.0f / 0.30f), 0.0f), 1.0f);
+                const float s_eff = 1.0f - (1.0f - w_pinch) * (1.0f - s_c);
+                if (a_p < 0.0f) a_p *= s_eff;
+                if (b_p < 0.0f) b_p *= s_eff;
+                if (d_dp < 0.35f) {
+                    const float s_bar = 1.0f - fmaxf(d_dp, 0.0f) * (1.0f / 0.35f);
+                    dp_bar += (1.0f - w_pinch) * (0.001f * rho0_f * c02_f * s_bar * s_bar + 0.35f * ri * c0_f * fmaxf(u_in, 0.0f) * s_bar);
+                }
+            }
+        }
+        const float du = 2.0f * u_in;
+        const float beta = limiter
+            ? (wall_inward_damping ? (du > 0.0f ? 1.0f : 0.0f) : fminf(3.0f * fmaxf(du, 0.0f) * inv_c0_f, 1.0f))
+            : 1.0f;
         const float push = -(a_p + b_p + 2.0f * dp_bar + beta * ri * c0_f * du) / ri;
         float pgx = w.gx, pgy = w.gy, pgz = w.gz;
         if (corner_exact_normal && size > 0.0f && push < 0.0f) {
@@ -655,7 +668,7 @@ extern "C" __global__ __launch_bounds__(256, 4) void ps_wall_map_rates_multi_f32
 extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_multi_f32_010(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<false, true,  false>(PS_FAST_RATES_ARGS); }
 extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_multi_f32_110(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<true,  true,  false>(PS_FAST_RATES_ARGS); }
 extern "C" __global__ __launch_bounds__(256, 4) void ps_wall_map_rates_multi_f32_001(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<false, false, true>(PS_FAST_RATES_ARGS); }
-extern "C" __global__ __launch_bounds__(256, 4) void ps_wall_map_rates_multi_f32_101(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<true,  false, true>(PS_FAST_RATES_ARGS); }
+extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_multi_f32_101(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<true,  false, true>(PS_FAST_RATES_ARGS); }
 extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_multi_f32_011(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<false, true,  true>(PS_FAST_RATES_ARGS); }
 extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_multi_f32_111(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<true,  true,  true>(PS_FAST_RATES_ARGS); }
 

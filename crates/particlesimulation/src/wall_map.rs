@@ -859,8 +859,14 @@ pub fn wall_rates(prm: &WcsphParams, rho0: f64, c0: f64, reach: f64, oil: &Oil, 
     } else {
         1.0
     };
-    let (b, share_w) = if floor(pw) > pm { (floor(pw), 0.0) } else { (p, 1.0) };
+    let (mut b, share_w) = if floor(pw) > pm { (floor(pw), 0.0) } else { (p, 1.0) };
+    let mut a = floor(p);
     let dp = reach / (2.0 * prm.h_ratio);
+    if prm.wall_map_pinch_relief && w.d < 0.45 * dp {
+        let s_c = ((w.d - 0.15 * dp) / (0.30 * dp)).clamp(0.0, 1.0);
+        if a < 0.0 { a *= s_c; }
+        if b < 0.0 { b *= s_c; }
+    }
     let wall_vnear = prm.wall_density_ghost_within_spacings * dp;
     let wall_vramp = prm.wall_density_ghost_ramp_spacings * dp;
     let ramp = if wall_vramp > 0.0 { (1.0 - w.d / wall_vramp).clamp(0.0, 1.0) } else { 0.0 };
@@ -877,7 +883,11 @@ pub fn wall_rates(prm: &WcsphParams, rho0: f64, c0: f64, reach: f64, oil: &Oil, 
             dp_bar += prm.wall_barrier_damping * rho * c0 * u_in * sb2;
         }
     }
-    let ps = floor(p) + b + 2.0 * dp_bar + beta * rho * c0 * du;
+    if prm.wall_map_pinch_relief && w.d < 0.35 * dp {
+        let s_bar = 1.0 - w.d.max(0.0) / (0.35 * dp);
+        dp_bar += 0.001 * rho0 * c0 * c0 * s_bar * s_bar + 0.35 * rho * c0 * u_in.max(0.0) * s_bar;
+    }
+    let ps = a + b + 2.0 * dp_bar + beta * rho * c0 * du;
     let k = 4.0 * prm.viscosity_pa_s / rho;
     let wg = [omega[1] * g[2] - omega[2] * g[1], omega[2] * g[0] - omega[0] * g[2], omega[0] * g[1] - omega[1] * g[0]];
     let friction = match prm.viscosity_form {
@@ -1405,10 +1415,23 @@ mod tests {
         let (_, _, drho_off) = wall_rates(&prm, rho0, c0, reach, &oil, &w, &motion);
         assert_eq!(drho_off, 0.0, "baseline omits pfloor from continuity");
         prm.wall_map_pinch_relief = true;
-        let (_, _, drho_on) = wall_rates(&prm, rho0, c0, reach, &oil, &w, &motion);
+        let (acc_on_rest, _, drho_on) = wall_rates(&prm, rho0, c0, reach, &oil, &w, &motion);
         let expected = -(-500_000.0 - (-100_000.0)) / c0 * w.m; // > 0, pulls density up out of cavitation
         assert!((drho_on - expected).abs() < 1e-9, "drho_on={drho_on} expected={expected}");
         assert!(drho_on > 0.0);
+
+        // 2b. M1-122 contact-layer non-tensile ramp (w.d < 0.45*dp) & steric barrier (w.d < 0.35*dp).
+        // At w.d = 0.50*dp (>= 0.45*dp), pressure acceleration is identical to pinch_relief = false.
+        let mut prm_off = prm.clone();
+        prm_off.wall_map_pinch_relief = false;
+        let (acc_off_rest, _, _) = wall_rates(&prm_off, rho0, c0, reach, &oil, &w, &motion);
+        assert_eq!(acc_on_rest, acc_off_rest, "must be 0 change at w.d = 0.50*dp");
+        // At w.d = 0.10*dp (< 0.15*dp), negative pressure is zeroed and steric barrier pushes away (+y).
+        let w_close = WallSample { d: 0.10 * DP, ..w };
+        let (acc_off_close, _, _) = wall_rates(&prm_off, rho0, c0, reach, &oil, &w_close, &motion);
+        let (acc_on_close, _, _) = wall_rates(&prm, rho0, c0, reach, &oil, &w_close, &motion);
+        assert!(acc_off_close[1] < 0.0, "pre-fix pulls particle into solid (-y)");
+        assert!(acc_on_close[1] > 0.0, "M1-122 pushes particle away from solid (+y)");
 
         // 3. Opposing-wall pinch gate w_pinch (Fix 2): 0 for <=1 body and 90-deg corner, 1 for opposing walls.
         assert_eq!(pinch_weight(&[]), 0.0);

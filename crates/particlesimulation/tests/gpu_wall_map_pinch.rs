@@ -162,8 +162,8 @@ fn sub_dp_dual_gear_pinch_bounded_and_c0_invariant() {
 fn pinch_relief_fast_f32_matches_fp64_reference() {
     let gpu = Gpu::new(0).expect("CUDA GPU required");
     let free = gpu.ctx.mem_get_info().unwrap().0;
-    let c_fast = dual_gear_pinch_case(200.0, 0.005, true, true);
-    let c_ref = dual_gear_pinch_case(200.0, 0.005, false, true);
+    let c_fast = dual_gear_pinch_case(355.0, 0.005, true, true);
+    let c_ref = dual_gear_pinch_case(355.0, 0.005, false, true);
     let (r_fast, p_fast) = scene::run(&gpu, &c_fast, free, None).expect("fast_f32 pinch_relief");
     let (r_ref, p_ref) = scene::run(&gpu, &c_ref, free, None).expect("fp64 ref pinch_relief");
     assert!(p_fast && p_ref, "both fast and ref must pass acceptance");
@@ -173,4 +173,94 @@ fn pinch_relief_fast_f32_matches_fp64_reference() {
     let g_ref = r_ref["wall_map_guard"]["uses"].as_u64().unwrap();
     eprintln!("[parity] max_u=(fast={u_fast:.3}, ref={u_ref:.3}) m/s, guard_uses=(fast={g_fast}, ref={g_ref})");
     assert!((u_fast - u_ref).abs() <= 0.15 * u_ref.max(1.0), "max_u diverged: fast={u_fast} vs ref={u_ref}");
+}
+
+/// M1-122 synthetic moving-wall negative-pressure suction test:
+/// single FZG C-PT 24-tooth wheel spinning at OP-11 speed (2734 rpm, v_tip = 16.95 m/s) in oil
+/// with `wall_pressure_non_negative = false`, `tensile_pressure_floor_pa = -100 kPa`,
+/// and `wall_map_pinch_relief = true`.
+fn single_wheel_suction_case(end_time_s: f64, fast_f32: bool) -> SceneCase {
+    let omega2 = -2.0 * PI * 4101.0 / 60.0 * (16.0 / 24.0); // OP-11 wheel speed (-286.3 rad/s)
+    SceneCase {
+        housing: Housing { size_m: [0.180, 0.171, 0.036] },
+        bodies: vec![BodySpec {
+            label: "wheel".into(),
+            shape: Shape::InvoluteGear(InvoluteGear {
+                centre_m: [0.090, 0.0855, 0.018],
+                module_m: 4.5e-3,
+                teeth: 24,
+                pressure_angle_deg: 20.0,
+                profile_shift: 0.171,
+                tip_diameter_m: 118.4e-3,
+                root_diameter_m: 98.29e-3,
+                face_width_m: 14.0e-3,
+            }),
+            start_angle_rad: 0.0,
+            omega_rad_s: Some(omega2),
+            ramp_s: 0.005,
+        }],
+        circulation: None,
+        fill_height_m: 0.086,
+        spacing_m: 0.002,
+        density_kg_m3: 864.0,
+        sound_speed_m_s: 443.0, // 2.5x OP-11 v_tip1
+        clearance_spacings: 0.5,
+        max_particles: 500_000,
+        sample_every_steps: 50,
+        step_average_body_loads: false,
+        wcsph: cuda_floor_030_params(end_time_s, fast_f32, true),
+    }
+}
+
+#[test]
+fn moving_wall_negative_pressure_suction_pinning_cured() {
+    let gpu = Gpu::new(0).expect("CUDA GPU required");
+    let free = gpu.ctx.mem_get_info().unwrap().0;
+
+    // 1. Fast F32 path (0.025 s, 20 ms at full speed): suction pinning must be eliminated.
+    let case_fast = single_wheel_suction_case(0.025, true);
+    let (res, pass) = scene::run(&gpu, &case_fast, free, None).expect("fast_f32 suction case");
+    assert!(pass, "fast_f32 suction case failed acceptance: {}", res["acceptance"]);
+    let guard = &res["wall_map_guard"];
+    let uses = guard["uses"].as_u64().unwrap();
+    let most_uses = guard["most_uses_of_one_particle"].as_u64().unwrap();
+    let wheel_g = &guard["totals"][1];
+    let wheel_uses = wheel_g["uses"].as_u64().unwrap();
+    let wheel_de = wheel_g["energy_j"].as_f64().unwrap();
+    let jx = wheel_g["impulse_n_s"][0].as_f64().unwrap();
+    let jy = wheel_g["impulse_n_s"][1].as_f64().unwrap();
+    let mz0 = wheel_g["moment_origin_nm_s"][2].as_f64().unwrap();
+    // Angular impulse about wheel centre (0.090, 0.0855): M_z_centre = M_z_origin - (cx*Jy - cy*Jx)
+    let wheel_imp_z = mz0 - (0.090 * jy - 0.0855 * jx);
+    let max_u = res["max_speed_m_s"].as_f64().unwrap();
+    eprintln!(
+        "[suction fast_f32 0.025s] uses={uses}, wheel_uses={wheel_uses}, most_uses={most_uses}, wheel_dE={wheel_de:.6} J, wheel_Lz={wheel_imp_z:.6} N*m*s, max_u={max_u:.2} m/s"
+    );
+    // Pre-fix RED has thousands of wheel guard uses, strongly negative wheel_dE, and assisting (negative) wheel_Lz.
+    assert!(
+        wheel_uses < 500,
+        "persistent suction pinning on moving wheel: wheel_uses={wheel_uses} (most_uses={most_uses}, wheel_dE={wheel_de:.6} J, wheel_Lz={wheel_imp_z:.6} N*m*s)"
+    );
+    assert!(
+        wheel_imp_z.abs() < 1e-4,
+        "excessive wheel guard angular impulse: wheel_Lz={wheel_imp_z:.6} N*m*s"
+    );
+    assert!(
+        wheel_de > -5e-3,
+        "suction-pinning energy drain on wheel guard: wheel_dE={wheel_de:.6} J"
+    );
+
+    // 2. FP64 reference parity on 0.010 s window.
+    let (r_fast_s, p_fs) = scene::run(&gpu, &single_wheel_suction_case(0.010, true), free, None).expect("fast_f32 0.010s");
+    let (r_ref_s, p_rs) = scene::run(&gpu, &single_wheel_suction_case(0.010, false), free, None).expect("fp64 ref 0.010s");
+    assert!(p_fs && p_rs, "both fast_f32 and fp64 ref must pass acceptance");
+    let wu_fast = r_fast_s["wall_map_guard"]["totals"][1]["uses"].as_u64().unwrap();
+    let wu_ref = r_ref_s["wall_map_guard"]["totals"][1]["uses"].as_u64().unwrap();
+    let u_fast = r_fast_s["max_speed_m_s"].as_f64().unwrap();
+    let u_ref = r_ref_s["max_speed_m_s"].as_f64().unwrap();
+    eprintln!(
+        "[suction parity 0.010s] max_u=(fast={u_fast:.3}, ref={u_ref:.3}) m/s, wheel_uses=(fast={wu_fast}, ref={wu_ref})"
+    );
+    assert!((u_fast - u_ref).abs() <= 0.15 * u_ref.max(1.0), "max_u diverged: fast={u_fast} vs ref={u_ref}");
+    assert!(wu_fast < 500 && wu_ref < 500, "both fast and ref must eliminate suction pinning: fast={wu_fast}, ref={wu_ref}");
 }
