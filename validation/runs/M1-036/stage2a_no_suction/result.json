@@ -1,0 +1,1592 @@
+{
+  "authorship": "LLM-built (R26/A125), not expert-reviewed",
+  "item": "M1-036",
+  "stage": "stage2a_no_suction",
+  "git_head": "2d78d7cf7d672faf5f6645cb484846b2b8c02084",
+  "raw_dir": "/work/particlesimulation-data/validation/runs/M1-036/stage2a_no_suction",
+  "c0_mult": 2.5,
+  "verdict": {
+    "verdict": "fail_health",
+    "op10_15mm_conditional_triggered": false,
+    "reason": "op11_15mm_no_suction failed frozen RULES.md health gates (guard_impulse_ratio=0.05081383717423589, checks={'acceptance_pass': True, 'deep_inside_zero': True, 'finite': True, 'guard_healthy': False, 'housing_inside_zero': True, 'ledger_or_mass_ok': True, 'runaways_le_1pct': True, 'steady_samples_ge_10': True, 'vram_le_12gb': True}); conditional op10_15mm_no_suction skipped."
+  },
+  "baselines": {
+    "op10_2mm": {
+      "dp_mm": 2.0,
+      "c0_mult": 2.0,
+      "p1_w": 17.118323634911498,
+      "p2_w": 24.01354986518681,
+      "p_total_w": 41.13187350009831,
+      "f1": 0.41618147140490896,
+      "z_score": 1.2308481071498794,
+      "band_status": "within_2sd",
+      "ever_put_back": 4947,
+      "ever_put_back_share": 0.054101049868766404,
+      "guard_impulse_ratio": 0.14250023172033552,
+      "health_pass": false,
+      "gpu_h_per_sim_s": 0.189635,
+      "guard_forensics": {
+        "total_uses": 4207306,
+        "uses_per_step": 39.832482840236686,
+        "liquid_particles_ever_put_back": 4947,
+        "ever_put_back_share": 0.054101,
+        "most_uses_of_one_particle": 27952,
+        "sum_impulse_mag_n_s": 0.22338152,
+        "sum_abs_torque_about_axis_nm_s": 0.00731142,
+        "torque_impulse_ref_nm_s": 0.09280115,
+        "conservative_upper_bound_ratio": 0.1425,
+        "actual_axis_torque_ratio": 0.078786,
+        "per_body": {
+          "housing": {
+            "uses": 247195,
+            "impulse_n_s": [
+              0.0006787947266460672,
+              -0.0017230430688857732,
+              4.904257497006633e-05
+            ],
+            "impulse_mag_n_s": 0.00185258,
+            "moment_origin_nm_s": [
+              3.9199371955876156e-05,
+              8.597808601910124e-06,
+              -0.00044307524274266226
+            ],
+            "energy_j": -4.6788147788744784e-05,
+            "moved_m": 0.008058359796052843,
+            "conservative_upper_bound_nm_s": 0.00010967
+          },
+          "pinion": {
+            "uses": 1164622,
+            "impulse_n_s": [
+              -0.034594017222935196,
+              -0.036970476757419865,
+              -0.0053369107825459
+            ],
+            "impulse_mag_n_s": 0.05091213,
+            "moment_origin_nm_s": [
+              0.0004622955902765198,
+              -0.000556000237598574,
+              0.0001793297068426006
+            ],
+            "energy_j": -0.1524598621324489,
+            "moved_m": 0.3400280546422665,
+            "conservative_upper_bound_nm_s": 0.003014,
+            "centre_m": [
+              0.08425,
+              0.0855,
+              0.028
+            ],
+            "omega_rad_s": 286.3038104971498,
+            "torque_about_axis_impulse_nm_s": 0.0003363,
+            "guard_mean_torque_nm": 0.00067261,
+            "guard_signed_power_w": 0.19257,
+            "guard_abs_power_w": 0.19257
+          },
+          "wheel": {
+            "uses": 2795489,
+            "impulse_n_s": [
+              0.16951183883906001,
+              -0.018059012261743817,
+              0.0070502592039556194
+            ],
+            "impulse_mag_n_s": 0.17061682,
+            "moment_origin_nm_s": [
+              0.0013129441808457185,
+              0.003712185781354902,
+              -0.02464225417890423
+            ],
+            "energy_j": -1.4137072314969756,
+            "moved_m": 0.4581377584677195,
+            "conservative_upper_bound_nm_s": 0.01010052,
+            "centre_m": [
+              0.17575000000000002,
+              0.0855,
+              0.028
+            ],
+            "omega_rad_s": -190.86920699809983,
+            "torque_about_axis_impulse_nm_s": -0.00697512,
+            "guard_mean_torque_nm": -0.01395024,
+            "guard_signed_power_w": 2.662671,
+            "guard_abs_power_w": 2.662671
+          }
+        },
+        "f1_decomposition": {
+          "note": "wall_map_guard totals span [0, T_sim] while steady body_loads span [0.20, 0.50] s; SPH residual = steady total minus full-run mean guard torque.",
+          "t1_total_steady_nm": -0.059791,
+          "t1_guard_full_mean_nm": 0.000673,
+          "t1_sph_est_nm": -0.060463,
+          "t2_total_steady_nm": 0.125812,
+          "t2_guard_full_mean_nm": -0.01395,
+          "t2_sph_est_nm": 0.139762,
+          "p1_total_w": 17.1183,
+          "p2_total_w": 24.0135,
+          "p1_sph_est_w": 17.3109,
+          "p2_sph_est_w": 26.6762,
+          "p_total_w": 41.1319,
+          "p_sph_est_w": 43.9871,
+          "f1_total": 0.416181,
+          "f1_sph_est": 0.393545
+        }
+      }
+    },
+    "op11_2mm": {
+      "dp_mm": 2.0,
+      "c0_mult": 2.0,
+      "p1_w": 28.4555305845037,
+      "p2_w": 31.677505044538357,
+      "p_total_w": 60.133035629042055,
+      "f1": 0.47320961409705914,
+      "z_score": -1.803114621905021,
+      "band_status": "within_2sd",
+      "ever_put_back": 3624,
+      "ever_put_back_share": 0.03963254593175853,
+      "guard_impulse_ratio": 0.17322790828749837,
+      "health_pass": false,
+      "gpu_h_per_sim_s": 0.283299,
+      "guard_forensics": {
+        "total_uses": 4261553,
+        "uses_per_step": 26.89780035976899,
+        "liquid_particles_ever_put_back": 3624,
+        "ever_put_back_share": 0.039633,
+        "most_uses_of_one_particle": 67029,
+        "sum_impulse_mag_n_s": 0.25882136,
+        "sum_abs_torque_about_axis_nm_s": 0.01353575,
+        "torque_impulse_ref_nm_s": 0.08845125,
+        "conservative_upper_bound_ratio": 0.173228,
+        "actual_axis_torque_ratio": 0.153031,
+        "per_body": {
+          "housing": {
+            "uses": 234324,
+            "impulse_n_s": [
+              0.00032035888687238616,
+              -0.0009248968314223032,
+              0.0003298074996482479
+            ],
+            "impulse_mag_n_s": 0.00103288,
+            "moment_origin_nm_s": [
+              5.919599063740939e-05,
+              -3.005468966221037e-05,
+              -0.00024512807114366236
+            ],
+            "energy_j": -4.153624922889192e-05,
+            "moved_m": 0.0064569676074888605,
+            "conservative_upper_bound_nm_s": 6.115e-05
+          },
+          "pinion": {
+            "uses": 946362,
+            "impulse_n_s": [
+              -0.035545363731113284,
+              -0.026896474028926587,
+              -0.002105254146758747
+            ],
+            "impulse_mag_n_s": 0.04462427,
+            "moment_origin_nm_s": [
+              0.0005075963782590584,
+              -0.0008227925828658248,
+              0.0012712561341195008
+            ],
+            "energy_j": -0.332922936282189,
+            "moved_m": 0.1973162682679834,
+            "conservative_upper_bound_nm_s": 0.00264176,
+            "centre_m": [
+              0.08425,
+              0.0855,
+              0.028
+            ],
+            "omega_rad_s": 429.4557157457247,
+            "torque_about_axis_impulse_nm_s": 0.00049816,
+            "guard_mean_torque_nm": 0.00099631,
+            "guard_signed_power_w": 0.427871,
+            "guard_abs_power_w": 0.427871
+          },
+          "wheel": {
+            "uses": 3080867,
+            "impulse_n_s": [
+              0.21264253414574816,
+              -0.014573579976195973,
+              -0.003122007234458548
+            ],
+            "impulse_mag_n_s": 0.21316422,
+            "moment_origin_nm_s": [
+              7.008971111091452e-05,
+              0.006406069550530629,
+              -0.03377983851696603
+            ],
+            "energy_j": -3.8979953564732166,
+            "moved_m": 0.3563190895939903,
+            "conservative_upper_bound_nm_s": 0.01261932,
+            "centre_m": [
+              0.17575000000000002,
+              0.0855,
+              0.028
+            ],
+            "omega_rad_s": -286.3038104971498,
+            "torque_about_axis_impulse_nm_s": -0.0130376,
+            "guard_mean_torque_nm": -0.02607519,
+            "guard_signed_power_w": 7.465426,
+            "guard_abs_power_w": 7.465426
+          }
+        },
+        "f1_decomposition": {
+          "note": "wall_map_guard totals span [0, T_sim] while steady body_loads span [0.20, 0.50] s; SPH residual = steady total minus full-run mean guard torque.",
+          "t1_total_steady_nm": -0.06626,
+          "t1_guard_full_mean_nm": 0.000996,
+          "t1_sph_est_nm": -0.067256,
+          "t2_total_steady_nm": 0.110643,
+          "t2_guard_full_mean_nm": -0.026075,
+          "t2_sph_est_nm": 0.136718,
+          "p1_total_w": 28.4555,
+          "p2_total_w": 31.6775,
+          "p1_sph_est_w": 28.8834,
+          "p2_sph_est_w": 39.1429,
+          "p_total_w": 60.133,
+          "p_sph_est_w": 68.0263,
+          "f1_total": 0.47321,
+          "f1_sph_est": 0.424591
+        }
+      }
+    },
+    "op11_15mm": {
+      "dp_mm": 1.5,
+      "c0_mult": 2.5,
+      "p1_w": 25.54228725827806,
+      "p2_w": 43.9213033869865,
+      "p_total_w": 69.46359064526456,
+      "f1": 0.3677075575997354,
+      "z_score": -1.3691353188249045,
+      "band_status": "within_2sd",
+      "ever_put_back": 8229,
+      "ever_put_back_share": 0.038044382801664355,
+      "guard_impulse_ratio": 0.1282374989448789,
+      "health_pass": false,
+      "gpu_h_per_sim_s": 1.059695,
+      "peak_mach": 0.079919,
+      "peak_vram_mib": 356.0,
+      "guard_forensics": {
+        "total_uses": 7872049,
+        "uses_per_step": 29.812721075553874,
+        "liquid_particles_ever_put_back": 8229,
+        "ever_put_back_share": 0.038044,
+        "most_uses_of_one_particle": 95819,
+        "sum_impulse_mag_n_s": 0.23057187,
+        "sum_abs_torque_about_axis_nm_s": 0.01379288,
+        "torque_impulse_ref_nm_s": 0.10644199,
+        "conservative_upper_bound_ratio": 0.128237,
+        "actual_axis_torque_ratio": 0.129581,
+        "per_body": {
+          "housing": {
+            "uses": 635407,
+            "impulse_n_s": [
+              0.0008002355190986815,
+              -0.00395457917180569,
+              -0.00010881714747964763
+            ],
+            "impulse_mag_n_s": 0.0040362,
+            "moment_origin_nm_s": [
+              0.00010119459468105288,
+              3.462354349074473e-05,
+              -0.0008988180135697908
+            ],
+            "energy_j": -7.62098410914836e-05,
+            "moved_m": 0.013159669634941713,
+            "conservative_upper_bound_nm_s": 0.00023894
+          },
+          "pinion": {
+            "uses": 1367469,
+            "impulse_n_s": [
+              -0.032157581119618764,
+              0.0014854664781044928,
+              0.0001829638433848891
+            ],
+            "impulse_mag_n_s": 0.03219239,
+            "moment_origin_nm_s": [
+              -3.9823831625908425e-05,
+              -0.0008795928735220725,
+              0.004004020472058305
+            ],
+            "energy_j": -0.5253148317144629,
+            "moved_m": 0.17932970213954053,
+            "conservative_upper_bound_nm_s": 0.00190579,
+            "centre_m": [
+              0.08425,
+              0.0855,
+              0.028
+            ],
+            "omega_rad_s": 429.4557157457247,
+            "torque_about_axis_impulse_nm_s": 0.0011294,
+            "guard_mean_torque_nm": 0.00225879,
+            "guard_signed_power_w": 0.970052,
+            "guard_abs_power_w": 0.970052
+          },
+          "wheel": {
+            "uses": 5869173,
+            "impulse_n_s": [
+              0.18451872873921898,
+              0.060942925539616964,
+              0.002847376869788502
+            ],
+            "impulse_mag_n_s": 0.19434328,
+            "moment_origin_nm_s": [
+              -0.0014458104165247308,
+              0.0046030406994816125,
+              -0.017729111410071465
+            ],
+            "energy_j": -3.7015175011592727,
+            "moved_m": 0.4417886859553467,
+            "conservative_upper_bound_nm_s": 0.01150512,
+            "centre_m": [
+              0.17575000000000002,
+              0.0855,
+              0.028
+            ],
+            "omega_rad_s": -286.3038104971498,
+            "torque_about_axis_impulse_nm_s": -0.01266348,
+            "guard_mean_torque_nm": -0.02532696,
+            "guard_signed_power_w": 7.251205,
+            "guard_abs_power_w": 7.251205
+          }
+        },
+        "f1_decomposition": {
+          "note": "wall_map_guard totals span [0, T_sim] while steady body_loads span [0.20, 0.50] s; SPH residual = steady total minus full-run mean guard torque.",
+          "t1_total_steady_nm": -0.059476,
+          "t1_guard_full_mean_nm": 0.002259,
+          "t1_sph_est_nm": -0.061735,
+          "t2_total_steady_nm": 0.153408,
+          "t2_guard_full_mean_nm": -0.025327,
+          "t2_sph_est_nm": 0.178735,
+          "p1_total_w": 25.5423,
+          "p2_total_w": 43.9213,
+          "p1_sph_est_w": 26.5123,
+          "p2_sph_est_w": 51.1725,
+          "p_total_w": 69.4636,
+          "p_sph_est_w": 77.6848,
+          "f1_total": 0.367708,
+          "f1_sph_est": 0.341281
+        }
+      }
+    }
+  },
+  "cases": {
+    "op11_2mm_no_suction": {
+      "name": "op11_2mm_no_suction",
+      "op": "OP-11",
+      "dp_mm": 2.0,
+      "end_time_s": 0.5,
+      "ramp_s": 0.05,
+      "c0_mult": 2.5,
+      "wall_pressure_non_negative": true,
+      "wall_map_pinch_relief": true,
+      "extra_build_args": [
+        "--no-wall-suction"
+      ],
+      "c0_m_s": 442.88,
+      "v_tip1_m_s": 17.715048,
+      "aborted": false,
+      "aborted_error": null,
+      "total_wall_s": 572.376,
+      "gpu_h_per_sim_s": 0.317987,
+      "peak_speed_m_s": 33.857658,
+      "peak_speed_over_v_tip1": 1.911237,
+      "peak_mach": 0.076449,
+      "peak_vram_mib": 164.0,
+      "gpu_before": {
+        "timestamp_utc": "2026-12-24T00:34:17.485054+00:00",
+        "cuda_visible_devices": "2",
+        "csv_rows": [
+          "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 360 MHz, 50"
+        ]
+      },
+      "gpu_after": {
+        "timestamp_utc": "2026-12-24T00:43:50.470158+00:00",
+        "cuda_visible_devices": "2",
+        "csv_rows": [
+          "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 1882 MHz, 72"
+        ]
+      },
+      "legs": [
+        {
+          "stem": "leg1",
+          "end_t": 0.1,
+          "wall_s": 112.128,
+          "returncode": 0,
+          "steps_done": 39608,
+          "max_speed_m_s": 30.780901629715213,
+          "peak_vram_mib": 164.0,
+          "state_file": "leg1.state_0000039607.bin",
+          "watch_file": "state_000.bin"
+        },
+        {
+          "stem": "leg2",
+          "end_t": 0.3,
+          "wall_s": 226.491,
+          "returncode": 0,
+          "steps_done": 118824,
+          "max_speed_m_s": 32.4265863466287,
+          "peak_vram_mib": 164.0,
+          "state_file": "leg2.state_0000118823.bin",
+          "watch_file": "state_001.bin"
+        },
+        {
+          "stem": "record",
+          "end_t": 0.5,
+          "wall_s": 233.757,
+          "returncode": 0,
+          "steps_done": 198040,
+          "max_speed_m_s": 33.85765834526085,
+          "peak_vram_mib": 164.0,
+          "state_file": "record.state_0000198039.bin",
+          "watch_file": "state_002.bin"
+        }
+      ],
+      "analysis": {
+        "authorship": "LLM-built (R26/A116), not expert-reviewed",
+        "fig7": {
+          "band_status": "outside_2sd",
+          "cfd_pinion_share": 0.13307240704500978,
+          "cfd_total_w": 102.2,
+          "measured_sd_w": 21.5,
+          "measured_w": 98.9,
+          "quantity": "churning_power_loss",
+          "z_score": -2.994473500871929
+        },
+        "health": {
+          "checks": {
+            "acceptance_pass": true,
+            "deep_inside_zero": true,
+            "finite": true,
+            "guard_healthy": false,
+            "housing_inside_zero": true,
+            "ledger_or_mass_ok": true,
+            "runaways_le_1pct": true,
+            "steady_samples_ge_10": true,
+            "vram_le_12gb": true
+          },
+          "fluid_particles": 91440,
+          "guard": {
+            "ever_put_back": 2167,
+            "ever_put_back_share": 0.02369860017497813,
+            "impulse_ratio_upper": 0.06477128222381982,
+            "total_impulse_ns": 0.056967994516793255,
+            "total_uses": 419016
+          },
+          "health_pass": false,
+          "housing_inside_end": 0,
+          "p_total_w": 34.51881973125354,
+          "peak_vram_mib": 164.0,
+          "runaway_count": 0,
+          "runaway_share": 0.0
+        },
+        "omega_rad_s": {
+          "pinion": 429.4557157457247,
+          "wheel": -286.3038104971498
+        },
+        "op_id": "OP-11",
+        "performance": {
+          "elapsed_s": 549.133485444,
+          "end_time_s": 0.5,
+          "gpu_h_per_s": 0.30507415858000003,
+          "peak_vram_mib": 164.0
+        },
+        "power_w": {
+          "pinion": 14.1130134459474,
+          "pinion_share": 0.40884982614771725,
+          "pinion_share_ok": false,
+          "total": 34.51881973125354,
+          "wheel": 20.405806285306134
+        },
+        "slices_png": "slices.png",
+        "steady_window_s": [
+          0.2,
+          0.5
+        ],
+        "torque_nm": {
+          "pinion": {
+            "max": 0.06135312473481053,
+            "mean": -0.032862558183539316,
+            "min": -0.1971997750711244,
+            "samples": 595,
+            "sd": 0.027211743201868466
+          },
+          "wheel": {
+            "max": 0.2770748552741775,
+            "mean": 0.07127326126003229,
+            "min": -0.2512387894273457,
+            "samples": 595,
+            "sd": 0.04218023326063396
+          }
+        },
+        "verdict": "fail_health"
+      },
+      "guard_forensics": {
+        "total_uses": 419016,
+        "uses_per_step": 2.115814986871339,
+        "liquid_particles_ever_put_back": 2167,
+        "ever_put_back_share": 0.023699,
+        "most_uses_of_one_particle": 3364,
+        "sum_impulse_mag_n_s": 0.05696799,
+        "sum_abs_torque_about_axis_nm_s": 0.00042968,
+        "torque_impulse_ref_nm_s": 0.05206791,
+        "conservative_upper_bound_ratio": 0.064771,
+        "actual_axis_torque_ratio": 0.008252,
+        "per_body": {
+          "housing": {
+            "uses": 221,
+            "impulse_n_s": [
+              0.0,
+              0.0,
+              -6.184794126041162e-06
+            ],
+            "impulse_mag_n_s": 6.18e-06,
+            "moment_origin_nm_s": [
+              -9.991359822676188e-07,
+              5.272065606742354e-07,
+              0.0
+            ],
+            "energy_j": -1.8074904775298078e-08,
+            "moved_m": 5.367301401028611e-06,
+            "conservative_upper_bound_nm_s": 3.7e-07
+          },
+          "pinion": {
+            "uses": 93977,
+            "impulse_n_s": [
+              -0.011243387414934648,
+              -0.007697839931995723,
+              0.00021153399909107804
+            ],
+            "impulse_mag_n_s": 0.01362774,
+            "moment_origin_nm_s": [
+              0.00022998785674407745,
+              -0.00034090178254477123,
+              -4.7815551404692646e-05
+            ],
+            "energy_j": 0.11482761211277968,
+            "moved_m": 0.08677565352016058,
+            "conservative_upper_bound_nm_s": 0.00080676,
+            "centre_m": [
+              0.08425,
+              0.0855,
+              0.028
+            ],
+            "omega_rad_s": 429.4557157457247,
+            "torque_about_axis_impulse_nm_s": -0.00036058,
+            "guard_mean_torque_nm": -0.00072116,
+            "guard_signed_power_w": -0.309708,
+            "guard_abs_power_w": 0.309708
+          },
+          "wheel": {
+            "uses": 324818,
+            "impulse_n_s": [
+              0.04285030615457072,
+              -0.006437845028012419,
+              0.000497165749472102
+            ],
+            "impulse_mag_n_s": 0.04333407,
+            "moment_origin_nm_s": [
+              0.0002562554110406442,
+              0.001106578218944052,
+              -0.004864250297401532
+            ],
+            "energy_j": -0.08221938201850523,
+            "moved_m": 0.03479855738058959,
+            "conservative_upper_bound_nm_s": 0.00256538,
+            "centre_m": [
+              0.17575000000000002,
+              0.0855,
+              0.028
+            ],
+            "omega_rad_s": -286.3038104971498,
+            "torque_about_axis_impulse_nm_s": -6.91e-05,
+            "guard_mean_torque_nm": -0.0001382,
+            "guard_signed_power_w": 0.039566,
+            "guard_abs_power_w": 0.039566
+          }
+        },
+        "f1_decomposition": {
+          "note": "wall_map_guard totals span [0, T_sim] while steady body_loads span [0.20, 0.50] s; SPH residual = steady total minus full-run mean guard torque.",
+          "t1_total_steady_nm": -0.032863,
+          "t1_guard_full_mean_nm": -0.000721,
+          "t1_sph_est_nm": -0.032141,
+          "t2_total_steady_nm": 0.071273,
+          "t2_guard_full_mean_nm": -0.000138,
+          "t2_sph_est_nm": 0.071411,
+          "p1_total_w": 14.113,
+          "p2_total_w": 20.4058,
+          "p1_sph_est_w": 13.8033,
+          "p2_sph_est_w": 20.4454,
+          "p_total_w": 34.5188,
+          "p_sph_est_w": 34.2487,
+          "f1_total": 0.40885,
+          "f1_sph_est": 0.403032
+        }
+      },
+      "slices_repo": "validation/runs/M1-036/stage2a_no_suction/op11_2mm_no_suction_slices.png"
+    },
+    "op10_2mm_no_suction": {
+      "name": "op10_2mm_no_suction",
+      "op": "OP-10",
+      "dp_mm": 2.0,
+      "end_time_s": 0.5,
+      "ramp_s": 0.05,
+      "c0_mult": 2.5,
+      "wall_pressure_non_negative": true,
+      "wall_map_pinch_relief": true,
+      "extra_build_args": [
+        "--no-wall-suction"
+      ],
+      "c0_m_s": 295.26,
+      "v_tip1_m_s": 11.810032,
+      "aborted": false,
+      "aborted_error": null,
+      "total_wall_s": 400.64,
+      "gpu_h_per_sim_s": 0.222578,
+      "peak_speed_m_s": 27.117509,
+      "peak_speed_over_v_tip1": 2.296142,
+      "peak_mach": 0.091843,
+      "peak_vram_mib": 164.0,
+      "gpu_before": {
+        "timestamp_utc": "2026-12-24T00:43:53.201842+00:00",
+        "cuda_visible_devices": "2",
+        "csv_rows": [
+          "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 382 MHz, 69"
+        ]
+      },
+      "gpu_after": {
+        "timestamp_utc": "2026-12-24T00:50:34.465086+00:00",
+        "cuda_visible_devices": "2",
+        "csv_rows": [
+          "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 1882 MHz, 73"
+        ]
+      },
+      "legs": [
+        {
+          "stem": "leg1",
+          "end_t": 0.1,
+          "wall_s": 80.887,
+          "returncode": 0,
+          "steps_done": 26406,
+          "max_speed_m_s": 23.35941742955406,
+          "peak_vram_mib": 164.0,
+          "state_file": "leg1.state_0000026405.bin",
+          "watch_file": "state_000.bin"
+        },
+        {
+          "stem": "leg2",
+          "end_t": 0.3,
+          "wall_s": 158.789,
+          "returncode": 0,
+          "steps_done": 79218,
+          "max_speed_m_s": 27.117508986980802,
+          "peak_vram_mib": 164.0,
+          "state_file": "leg2.state_0000079217.bin",
+          "watch_file": "state_001.bin"
+        },
+        {
+          "stem": "record",
+          "end_t": 0.5,
+          "wall_s": 160.964,
+          "returncode": 0,
+          "steps_done": 132030,
+          "max_speed_m_s": 27.117508986980802,
+          "peak_vram_mib": 164.0,
+          "state_file": "record.state_0000132029.bin",
+          "watch_file": "state_002.bin"
+        }
+      ],
+      "analysis": {
+        "authorship": "LLM-built (R26/A116), not expert-reviewed",
+        "fig7": {
+          "band_status": "within_1sd",
+          "cfd_pinion_share": 0.23297491039426524,
+          "cfd_total_w": 27.9,
+          "measured_sd_w": 14.0,
+          "measured_w": 23.9,
+          "quantity": "churning_power_loss",
+          "z_score": -0.07327752397168195
+        },
+        "health": {
+          "checks": {
+            "acceptance_pass": true,
+            "deep_inside_zero": true,
+            "finite": true,
+            "guard_healthy": false,
+            "housing_inside_zero": true,
+            "ledger_or_mass_ok": true,
+            "runaways_le_1pct": true,
+            "steady_samples_ge_10": true,
+            "vram_le_12gb": true
+          },
+          "fluid_particles": 91440,
+          "guard": {
+            "ever_put_back": 2903,
+            "ever_put_back_share": 0.031747594050743656,
+            "impulse_ratio_upper": 0.08112291473131433,
+            "total_impulse_ns": 0.07013341264061869,
+            "total_uses": 633287
+          },
+          "health_pass": false,
+          "housing_inside_end": 0,
+          "p_total_w": 22.87411466439645,
+          "peak_vram_mib": 164.0,
+          "runaway_count": 0,
+          "runaway_share": 0.0
+        },
+        "omega_rad_s": {
+          "pinion": 286.3038104971498,
+          "wheel": -190.86920699809983
+        },
+        "op_id": "OP-10",
+        "performance": {
+          "elapsed_s": 374.718625331,
+          "end_time_s": 0.5,
+          "gpu_h_per_s": 0.20817701407277778,
+          "peak_vram_mib": 164.0
+        },
+        "power_w": {
+          "pinion": 10.009843185395239,
+          "pinion_share": 0.43760570987149744,
+          "pinion_share_ok": false,
+          "total": 22.87411466439645,
+          "wheel": 12.864271479001214
+        },
+        "slices_png": "slices.png",
+        "steady_window_s": [
+          0.2,
+          0.5
+        ],
+        "torque_nm": {
+          "pinion": {
+            "max": -0.004226721751685772,
+            "mean": -0.03496231212575806,
+            "min": -0.14212189224913463,
+            "samples": 397,
+            "sd": 0.020021088172772095
+          },
+          "wheel": {
+            "max": 0.2937039845762747,
+            "mean": 0.06739835975286093,
+            "min": -0.06882450478192861,
+            "samples": 397,
+            "sd": 0.03227713268749777
+          }
+        },
+        "verdict": "fail_health"
+      },
+      "guard_forensics": {
+        "total_uses": 633287,
+        "uses_per_step": 4.796538665454821,
+        "liquid_particles_ever_put_back": 2903,
+        "ever_put_back_share": 0.031748,
+        "most_uses_of_one_particle": 6159,
+        "sum_impulse_mag_n_s": 0.07013341,
+        "sum_abs_torque_about_axis_nm_s": 0.00111373,
+        "torque_impulse_ref_nm_s": 0.05118034,
+        "conservative_upper_bound_ratio": 0.081123,
+        "actual_axis_torque_ratio": 0.021761,
+        "per_body": {
+          "housing": {
+            "uses": 684,
+            "impulse_n_s": [
+              0.0,
+              0.0,
+              1.3498971035332988e-05
+            ],
+            "impulse_mag_n_s": 1.35e-05,
+            "moment_origin_nm_s": [
+              1.309900815889141e-06,
+              -1.7710819048953137e-06,
+              0.0
+            ],
+            "energy_j": -2.167805268203952e-08,
+            "moved_m": 1.6810943902260955e-05,
+            "conservative_upper_bound_nm_s": 8e-07
+          },
+          "pinion": {
+            "uses": 122972,
+            "impulse_n_s": [
+              -0.012585049512322758,
+              -0.009943173849439504,
+              -5.067717266686396e-05
+            ],
+            "impulse_mag_n_s": 0.0160391,
+            "moment_origin_nm_s": [
+              0.00026560228047157173,
+              -0.0003521297357346405,
+              -0.00016326780903777165
+            ],
+            "energy_j": 0.09403703747731164,
+            "moved_m": 0.14082819640406619,
+            "conservative_upper_bound_nm_s": 0.00094951,
+            "centre_m": [
+              0.08425,
+              0.0855,
+              0.028
+            ],
+            "omega_rad_s": 286.3038104971498,
+            "torque_about_axis_impulse_nm_s": -0.00040158,
+            "guard_mean_torque_nm": -0.00080315,
+            "guard_signed_power_w": -0.229946,
+            "guard_abs_power_w": 0.229946
+          },
+          "wheel": {
+            "uses": 509631,
+            "impulse_n_s": [
+              0.05292719843388175,
+              -0.011069812098813577,
+              0.0009514602339249869
+            ],
+            "impulse_mag_n_s": 0.05408081,
+            "moment_origin_nm_s": [
+              0.0004068763830449587,
+              0.001381650542088894,
+              -0.007182942946071794
+            ],
+            "energy_j": -0.1664582803207077,
+            "moved_m": 0.06956999334935904,
+            "conservative_upper_bound_nm_s": 0.00320158,
+            "centre_m": [
+              0.17575000000000002,
+              0.0855,
+              0.028
+            ],
+            "omega_rad_s": -190.86920699809983,
+            "torque_about_axis_impulse_nm_s": -0.00071215,
+            "guard_mean_torque_nm": -0.0014243,
+            "guard_signed_power_w": 0.271854,
+            "guard_abs_power_w": 0.271854
+          }
+        },
+        "f1_decomposition": {
+          "note": "wall_map_guard totals span [0, T_sim] while steady body_loads span [0.20, 0.50] s; SPH residual = steady total minus full-run mean guard torque.",
+          "t1_total_steady_nm": -0.034962,
+          "t1_guard_full_mean_nm": -0.000803,
+          "t1_sph_est_nm": -0.034159,
+          "t2_total_steady_nm": 0.067398,
+          "t2_guard_full_mean_nm": -0.001424,
+          "t2_sph_est_nm": 0.068823,
+          "p1_total_w": 10.0098,
+          "p2_total_w": 12.8643,
+          "p1_sph_est_w": 9.7799,
+          "p2_sph_est_w": 13.1361,
+          "p_total_w": 22.8741,
+          "p_sph_est_w": 22.916,
+          "f1_total": 0.437606,
+          "f1_sph_est": 0.426771
+        }
+      },
+      "slices_repo": "validation/runs/M1-036/stage2a_no_suction/op10_2mm_no_suction_slices.png"
+    },
+    "op11_15mm_no_suction": {
+      "name": "op11_15mm_no_suction",
+      "op": "OP-11",
+      "dp_mm": 1.5,
+      "end_time_s": 0.5,
+      "ramp_s": 0.05,
+      "c0_mult": 2.5,
+      "wall_pressure_non_negative": true,
+      "wall_map_pinch_relief": true,
+      "extra_build_args": [
+        "--no-wall-suction"
+      ],
+      "c0_m_s": 442.88,
+      "v_tip1_m_s": 17.715048,
+      "aborted": false,
+      "aborted_error": null,
+      "total_wall_s": 1743.463,
+      "gpu_h_per_sim_s": 0.96859,
+      "peak_speed_m_s": 32.698595,
+      "peak_speed_over_v_tip1": 1.845809,
+      "peak_mach": 0.073832,
+      "peak_vram_mib": 356.0,
+      "gpu_before": {
+        "timestamp_utc": "2026-12-24T00:50:51.219755+00:00",
+        "cuda_visible_devices": "2",
+        "csv_rows": [
+          "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 210 MHz, 63"
+        ]
+      },
+      "gpu_after": {
+        "timestamp_utc": "2026-12-24T01:19:55.838891+00:00",
+        "cuda_visible_devices": "2",
+        "csv_rows": [
+          "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 1882 MHz, 72"
+        ]
+      },
+      "legs": [
+        {
+          "stem": "leg1",
+          "end_t": 0.1,
+          "wall_s": 332.556,
+          "returncode": 0,
+          "steps_done": 52810,
+          "max_speed_m_s": 31.681449236197558,
+          "peak_vram_mib": 356.0,
+          "state_file": "leg1.state_0000052809.bin",
+          "watch_file": "state_000.bin"
+        },
+        {
+          "stem": "leg2",
+          "end_t": 0.3,
+          "wall_s": 686.413,
+          "returncode": 0,
+          "steps_done": 158430,
+          "max_speed_m_s": 32.698595116080405,
+          "peak_vram_mib": 356.0,
+          "state_file": "leg2.state_0000158429.bin",
+          "watch_file": "state_001.bin"
+        },
+        {
+          "stem": "record",
+          "end_t": 0.5,
+          "wall_s": 724.493,
+          "returncode": 0,
+          "steps_done": 264050,
+          "max_speed_m_s": 32.698595116080405,
+          "peak_vram_mib": 356.0,
+          "state_file": "record.state_0000264049.bin",
+          "watch_file": "state_002.bin"
+        }
+      ],
+      "analysis": {
+        "authorship": "LLM-built (R26/A116), not expert-reviewed",
+        "fig7": {
+          "band_status": "outside_2sd",
+          "cfd_pinion_share": 0.13307240704500978,
+          "cfd_total_w": 102.2,
+          "measured_sd_w": 21.5,
+          "measured_w": 98.9,
+          "quantity": "churning_power_loss",
+          "z_score": -3.2369660392929718
+        },
+        "health": {
+          "checks": {
+            "acceptance_pass": true,
+            "deep_inside_zero": true,
+            "finite": true,
+            "guard_healthy": false,
+            "housing_inside_zero": true,
+            "ledger_or_mass_ok": true,
+            "runaways_le_1pct": true,
+            "steady_samples_ge_10": true,
+            "vram_le_12gb": true
+          },
+          "fluid_particles": 216300,
+          "guard": {
+            "ever_put_back": 3404,
+            "ever_put_back_share": 0.015737401756819234,
+            "impulse_ratio_upper": 0.05081383717423589,
+            "total_impulse_ns": 0.037584074336208084,
+            "total_uses": 862806
+          },
+          "health_pass": false,
+          "housing_inside_end": 0,
+          "p_total_w": 29.30523015520111,
+          "peak_vram_mib": 356.0,
+          "runaway_count": 0,
+          "runaway_share": 0.0
+        },
+        "omega_rad_s": {
+          "pinion": 429.4557157457247,
+          "wheel": -286.3038104971498
+        },
+        "op_id": "OP-11",
+        "performance": {
+          "elapsed_s": 1709.722480768,
+          "end_time_s": 0.5,
+          "gpu_h_per_s": 0.9498458226488888,
+          "peak_vram_mib": 356.0
+        },
+        "power_w": {
+          "pinion": 12.697660937966708,
+          "pinion_share": 0.4332899237002962,
+          "pinion_share_ok": false,
+          "total": 29.30523015520111,
+          "wheel": 16.6075692172344
+        },
+        "slices_png": "slices.png",
+        "steady_window_s": [
+          0.2,
+          0.5
+        ],
+        "torque_nm": {
+          "pinion": {
+            "max": 0.02752804218316418,
+            "mean": -0.029566869114590694,
+            "min": -0.12727491191512438,
+            "samples": 793,
+            "sd": 0.019481839832460133
+          },
+          "wheel": {
+            "max": 0.1941821736042756,
+            "mean": 0.0580068046890341,
+            "min": -0.1398255128659518,
+            "samples": 793,
+            "sd": 0.02921441705542359
+          }
+        },
+        "verdict": "fail_health"
+      },
+      "guard_forensics": {
+        "total_uses": 862806,
+        "uses_per_step": 3.267585684529445,
+        "liquid_particles_ever_put_back": 3404,
+        "ever_put_back_share": 0.015737,
+        "most_uses_of_one_particle": 4867,
+        "sum_impulse_mag_n_s": 0.03758407,
+        "sum_abs_torque_about_axis_nm_s": 0.00084398,
+        "torque_impulse_ref_nm_s": 0.04378684,
+        "conservative_upper_bound_ratio": 0.050814,
+        "actual_axis_torque_ratio": 0.019275,
+        "per_body": {
+          "housing": {
+            "uses": 3342,
+            "impulse_n_s": [
+              0.0,
+              1.1639877622033062e-05,
+              3.4799603115027897e-06
+            ],
+            "impulse_mag_n_s": 1.215e-05,
+            "moment_origin_nm_s": [
+              1.241583693188232e-07,
+              -5.414262040840728e-07,
+              1.4664414725537204e-06
+            ],
+            "energy_j": -8.433300286018046e-08,
+            "moved_m": 6.047850966932214e-05,
+            "conservative_upper_bound_nm_s": 7.2e-07
+          },
+          "pinion": {
+            "uses": 100339,
+            "impulse_n_s": [
+              -0.005280792354658299,
+              -0.0016862533128861462,
+              -7.08343057094046e-05
+            ],
+            "impulse_mag_n_s": 0.00554394,
+            "moment_origin_nm_s": [
+              4.130816054385385e-05,
+              -0.0001426254746126388,
+              0.00025807872731054357
+            ],
+            "energy_j": 0.010773198743741235,
+            "moved_m": 0.06707431057146457,
+            "conservative_upper_bound_nm_s": 0.0003282,
+            "centre_m": [
+              0.08425,
+              0.0855,
+              0.028
+            ],
+            "omega_rad_s": 429.4557157457247,
+            "torque_about_axis_impulse_nm_s": -5.136e-05,
+            "guard_mean_torque_nm": -0.00010272,
+            "guard_signed_power_w": -0.044116,
+            "guard_abs_power_w": 0.044116
+          },
+          "wheel": {
+            "uses": 759125,
+            "impulse_n_s": [
+              0.030997658540621816,
+              0.00805531674708896,
+              -0.00022155823661214913
+            ],
+            "impulse_mag_n_s": 0.03202799,
+            "moment_origin_nm_s": [
+              -0.00024420889908437665,
+              0.0009093516151423358,
+              -0.0020271995147774884
+            ],
+            "energy_j": -0.26510588562477017,
+            "moved_m": 0.048288403294100314,
+            "conservative_upper_bound_nm_s": 0.00189606,
+            "centre_m": [
+              0.17575000000000002,
+              0.0855,
+              0.028
+            ],
+            "omega_rad_s": -286.3038104971498,
+            "torque_about_axis_impulse_nm_s": -0.00079262,
+            "guard_mean_torque_nm": -0.00158524,
+            "guard_signed_power_w": 0.453861,
+            "guard_abs_power_w": 0.453861
+          }
+        },
+        "f1_decomposition": {
+          "note": "wall_map_guard totals span [0, T_sim] while steady body_loads span [0.20, 0.50] s; SPH residual = steady total minus full-run mean guard torque.",
+          "t1_total_steady_nm": -0.029567,
+          "t1_guard_full_mean_nm": -0.000103,
+          "t1_sph_est_nm": -0.029464,
+          "t2_total_steady_nm": 0.058007,
+          "t2_guard_full_mean_nm": -0.001585,
+          "t2_sph_est_nm": 0.059592,
+          "p1_total_w": 12.6977,
+          "p2_total_w": 16.6076,
+          "p1_sph_est_w": 12.6535,
+          "p2_sph_est_w": 17.0614,
+          "p_total_w": 29.3052,
+          "p_sph_est_w": 29.715,
+          "f1_total": 0.43329,
+          "f1_sph_est": 0.425831
+        }
+      },
+      "slices_repo": "validation/runs/M1-036/stage2a_no_suction/op11_15mm_no_suction_slices.png"
+    }
+  },
+  "paired_deltas": {
+    "op11_2mm_no_suction": {
+      "baseline_key": "op11_2mm",
+      "p1_base_w": 28.4555305845037,
+      "p1_no_suction_w": 14.1130134459474,
+      "delta_p1_pct": -50.403,
+      "p2_base_w": 31.677505044538357,
+      "p2_no_suction_w": 20.405806285306134,
+      "delta_p2_pct": -35.583,
+      "p_total_base_w": 60.133035629042055,
+      "p_total_no_suction_w": 34.51881973125354,
+      "delta_p_total_pct": -42.596,
+      "f1_base": 0.47320961409705914,
+      "f1_no_suction": 0.40884982614771725,
+      "delta_f1_pp": -6.436,
+      "guard_impulse_ratio_base": 0.17322790828749837,
+      "guard_impulse_ratio_no_suction": 0.06477128222381982,
+      "guard_impulse_ratio_delta_pct": -62.609,
+      "actual_axis_torque_ratio_base": 0.153031,
+      "actual_axis_torque_ratio_no_suction": 0.008252,
+      "guard_total_uses_base": 4261553,
+      "guard_total_uses_no_suction": 419016,
+      "guard_uses_ratio": 0.0983,
+      "guard_uses_delta_pct": -90.168,
+      "most_uses_one_particle_base": 67029,
+      "most_uses_one_particle_no_suction": 3364,
+      "ever_put_back_base": 3624,
+      "ever_put_back_no_suction": 2167,
+      "per_body": {
+        "housing": {
+          "uses_base": 234324,
+          "uses_no_suction": 221,
+          "uses_delta_pct": -99.906,
+          "impulse_mag_base_n_s": 0.00103288,
+          "impulse_mag_no_suction_n_s": 6.18e-06,
+          "impulse_mag_delta_pct": -99.402,
+          "energy_base_j": -4.153624922889192e-05,
+          "energy_no_suction_j": -1.8074904775298078e-08,
+          "l_axis_z_base_nm_s": null,
+          "l_axis_z_no_suction_nm_s": null,
+          "t_guard_base_nm": null,
+          "t_guard_no_suction_nm": null
+        },
+        "pinion": {
+          "uses_base": 946362,
+          "uses_no_suction": 93977,
+          "uses_delta_pct": -90.07,
+          "impulse_mag_base_n_s": 0.04462427,
+          "impulse_mag_no_suction_n_s": 0.01362774,
+          "impulse_mag_delta_pct": -69.461,
+          "energy_base_j": -0.332922936282189,
+          "energy_no_suction_j": 0.11482761211277968,
+          "l_axis_z_base_nm_s": 0.00049816,
+          "l_axis_z_no_suction_nm_s": -0.00036058,
+          "t_guard_base_nm": 0.00099631,
+          "t_guard_no_suction_nm": -0.00072116
+        },
+        "wheel": {
+          "uses_base": 3080867,
+          "uses_no_suction": 324818,
+          "uses_delta_pct": -89.457,
+          "impulse_mag_base_n_s": 0.21316422,
+          "impulse_mag_no_suction_n_s": 0.04333407,
+          "impulse_mag_delta_pct": -79.671,
+          "energy_base_j": -3.8979953564732166,
+          "energy_no_suction_j": -0.08221938201850523,
+          "l_axis_z_base_nm_s": -0.0130376,
+          "l_axis_z_no_suction_nm_s": -6.91e-05,
+          "t_guard_base_nm": -0.02607519,
+          "t_guard_no_suction_nm": -0.0001382
+        }
+      }
+    },
+    "op10_2mm_no_suction": {
+      "baseline_key": "op10_2mm",
+      "p1_base_w": 17.118323634911498,
+      "p1_no_suction_w": 10.009843185395239,
+      "delta_p1_pct": -41.526,
+      "p2_base_w": 24.01354986518681,
+      "p2_no_suction_w": 12.864271479001214,
+      "delta_p2_pct": -46.429,
+      "p_total_base_w": 41.13187350009831,
+      "p_total_no_suction_w": 22.87411466439645,
+      "delta_p_total_pct": -44.388,
+      "f1_base": 0.41618147140490896,
+      "f1_no_suction": 0.43760570987149744,
+      "delta_f1_pp": 2.142,
+      "guard_impulse_ratio_base": 0.14250023172033552,
+      "guard_impulse_ratio_no_suction": 0.08112291473131433,
+      "guard_impulse_ratio_delta_pct": -43.072,
+      "actual_axis_torque_ratio_base": 0.078786,
+      "actual_axis_torque_ratio_no_suction": 0.021761,
+      "guard_total_uses_base": 4207306,
+      "guard_total_uses_no_suction": 633287,
+      "guard_uses_ratio": 0.1505,
+      "guard_uses_delta_pct": -84.948,
+      "most_uses_one_particle_base": 27952,
+      "most_uses_one_particle_no_suction": 6159,
+      "ever_put_back_base": 4947,
+      "ever_put_back_no_suction": 2903,
+      "per_body": {
+        "housing": {
+          "uses_base": 247195,
+          "uses_no_suction": 684,
+          "uses_delta_pct": -99.723,
+          "impulse_mag_base_n_s": 0.00185258,
+          "impulse_mag_no_suction_n_s": 1.35e-05,
+          "impulse_mag_delta_pct": -99.271,
+          "energy_base_j": -4.6788147788744784e-05,
+          "energy_no_suction_j": -2.167805268203952e-08,
+          "l_axis_z_base_nm_s": null,
+          "l_axis_z_no_suction_nm_s": null,
+          "t_guard_base_nm": null,
+          "t_guard_no_suction_nm": null
+        },
+        "pinion": {
+          "uses_base": 1164622,
+          "uses_no_suction": 122972,
+          "uses_delta_pct": -89.441,
+          "impulse_mag_base_n_s": 0.05091213,
+          "impulse_mag_no_suction_n_s": 0.0160391,
+          "impulse_mag_delta_pct": -68.497,
+          "energy_base_j": -0.1524598621324489,
+          "energy_no_suction_j": 0.09403703747731164,
+          "l_axis_z_base_nm_s": 0.0003363,
+          "l_axis_z_no_suction_nm_s": -0.00040158,
+          "t_guard_base_nm": 0.00067261,
+          "t_guard_no_suction_nm": -0.00080315
+        },
+        "wheel": {
+          "uses_base": 2795489,
+          "uses_no_suction": 509631,
+          "uses_delta_pct": -81.77,
+          "impulse_mag_base_n_s": 0.17061682,
+          "impulse_mag_no_suction_n_s": 0.05408081,
+          "impulse_mag_delta_pct": -68.303,
+          "energy_base_j": -1.4137072314969756,
+          "energy_no_suction_j": -0.1664582803207077,
+          "l_axis_z_base_nm_s": -0.00697512,
+          "l_axis_z_no_suction_nm_s": -0.00071215,
+          "t_guard_base_nm": -0.01395024,
+          "t_guard_no_suction_nm": -0.0014243
+        }
+      }
+    },
+    "op11_15mm_no_suction": {
+      "baseline_key": "op11_15mm",
+      "p1_base_w": 25.54228725827806,
+      "p1_no_suction_w": 12.697660937966708,
+      "delta_p1_pct": -50.288,
+      "p2_base_w": 43.9213033869865,
+      "p2_no_suction_w": 16.6075692172344,
+      "delta_p2_pct": -62.188,
+      "p_total_base_w": 69.46359064526456,
+      "p_total_no_suction_w": 29.30523015520111,
+      "delta_p_total_pct": -57.812,
+      "f1_base": 0.3677075575997354,
+      "f1_no_suction": 0.4332899237002962,
+      "delta_f1_pp": 6.558,
+      "guard_impulse_ratio_base": 0.1282374989448789,
+      "guard_impulse_ratio_no_suction": 0.05081383717423589,
+      "guard_impulse_ratio_delta_pct": -60.375,
+      "actual_axis_torque_ratio_base": 0.129581,
+      "actual_axis_torque_ratio_no_suction": 0.019275,
+      "guard_total_uses_base": 7872049,
+      "guard_total_uses_no_suction": 862806,
+      "guard_uses_ratio": 0.1096,
+      "guard_uses_delta_pct": -89.04,
+      "most_uses_one_particle_base": 95819,
+      "most_uses_one_particle_no_suction": 4867,
+      "ever_put_back_base": 8229,
+      "ever_put_back_no_suction": 3404,
+      "per_body": {
+        "housing": {
+          "uses_base": 635407,
+          "uses_no_suction": 3342,
+          "uses_delta_pct": -99.474,
+          "impulse_mag_base_n_s": 0.0040362,
+          "impulse_mag_no_suction_n_s": 1.215e-05,
+          "impulse_mag_delta_pct": -99.699,
+          "energy_base_j": -7.62098410914836e-05,
+          "energy_no_suction_j": -8.433300286018046e-08,
+          "l_axis_z_base_nm_s": null,
+          "l_axis_z_no_suction_nm_s": null,
+          "t_guard_base_nm": null,
+          "t_guard_no_suction_nm": null
+        },
+        "pinion": {
+          "uses_base": 1367469,
+          "uses_no_suction": 100339,
+          "uses_delta_pct": -92.662,
+          "impulse_mag_base_n_s": 0.03219239,
+          "impulse_mag_no_suction_n_s": 0.00554394,
+          "impulse_mag_delta_pct": -82.779,
+          "energy_base_j": -0.5253148317144629,
+          "energy_no_suction_j": 0.010773198743741235,
+          "l_axis_z_base_nm_s": 0.0011294,
+          "l_axis_z_no_suction_nm_s": -5.136e-05,
+          "t_guard_base_nm": 0.00225879,
+          "t_guard_no_suction_nm": -0.00010272
+        },
+        "wheel": {
+          "uses_base": 5869173,
+          "uses_no_suction": 759125,
+          "uses_delta_pct": -87.066,
+          "impulse_mag_base_n_s": 0.19434328,
+          "impulse_mag_no_suction_n_s": 0.03202799,
+          "impulse_mag_delta_pct": -83.52,
+          "energy_base_j": -3.7015175011592727,
+          "energy_no_suction_j": -0.26510588562477017,
+          "l_axis_z_base_nm_s": -0.01266348,
+          "l_axis_z_no_suction_nm_s": -0.00079262,
+          "t_guard_base_nm": -0.02532696,
+          "t_guard_no_suction_nm": -0.00158524
+        }
+      }
+    }
+  },
+  "raw_manifest": [
+    {
+      "rel_path": "cases/op10_2mm_no_suction.json",
+      "bytes": 3208,
+      "sha256": "7cef34297ef10cb664f88b8cc01c46493c3ec7335b361590fe2f375afe9a3ca8"
+    },
+    {
+      "rel_path": "cases/op11_15mm_no_suction.json",
+      "bytes": 3208,
+      "sha256": "ddcf3be3dd625d7436fce1ecb7ef9e11787e110129951d25cc789ea3fba2e871"
+    },
+    {
+      "rel_path": "cases/op11_2mm_no_suction.json",
+      "bytes": 3207,
+      "sha256": "14bcbf2259f53a414ef34fa288a43b7796ab2222dfcf34abac07d96928b4562c"
+    },
+    {
+      "rel_path": "op10_2mm_no_suction/analysis.json",
+      "bytes": 1987,
+      "sha256": "8d31128d155732886a3a859b30b74757a8c7c7f220aca35e5c34aa55752fe4df"
+    },
+    {
+      "rel_path": "op10_2mm_no_suction/case_summary.json",
+      "bytes": 7242,
+      "sha256": "97b45b8361eea20cab379cd98bbb5a0e4ce736141ca0674f3967ffa3bfa17e4f"
+    },
+    {
+      "rel_path": "op10_2mm_no_suction/leg1.json",
+      "bytes": 195776,
+      "sha256": "ca23e008f1f53ba76b1b08a756f5923d60588f53a5b8d6f54a41186f0c890ae1"
+    },
+    {
+      "rel_path": "op10_2mm_no_suction/leg1.state_0000013203.bin",
+      "bytes": 6237625,
+      "sha256": "b676d4f7692cc5b9b8fd21a91557952a7fa9cba832582760e8fe1077a79e95a5"
+    },
+    {
+      "rel_path": "op10_2mm_no_suction/leg1.state_0000026405.bin",
+      "bytes": 6254008,
+      "sha256": "936ba739e3aeda19e38f73dc5f1776a3fed961f287795727a808feecbd03bb86"
+    },
+    {
+      "rel_path": "op10_2mm_no_suction/leg2.json",
+      "bytes": 545834,
+      "sha256": "eb63d625e3c81ec1c840e2db8f67a2c49733282daf2aeef5ac1cfbb3a7b72254"
+    },
+    {
+      "rel_path": "op10_2mm_no_suction/leg2.state_0000066015.bin",
+      "bytes": 6303539,
+      "sha256": "fe83d84b27341b517a4e2181fd1c66859fa655797fcad7a9f9f6bb74fa9ab0ad"
+    },
+    {
+      "rel_path": "op10_2mm_no_suction/leg2.state_0000079217.bin",
+      "bytes": 6319922,
+      "sha256": "6df01021e471a346e8e7b21113e95c552cec52b3e8b17a9114c720512fb4c1b2"
+    },
+    {
+      "rel_path": "op10_2mm_no_suction/record.json",
+      "bytes": 896373,
+      "sha256": "ddbe267316f79d45962a4e92031c315c3cb8ddff1c48405725ac8edec24fbf2e"
+    },
+    {
+      "rel_path": "op10_2mm_no_suction/record.state_0000118827.bin",
+      "bytes": 6369456,
+      "sha256": "f74515b03f676c5d978584e74f7bdebc8795a9a6568b0bc16b7565b60eb1b6ad"
+    },
+    {
+      "rel_path": "op10_2mm_no_suction/record.state_0000132029.bin",
+      "bytes": 6385839,
+      "sha256": "a082f810a5cac907488b0dc774894867d30cd3c23e5a075e44bbf9250a890b7e"
+    },
+    {
+      "rel_path": "op10_2mm_no_suction/slices.png",
+      "bytes": 809158,
+      "sha256": "ce5878d96cc00304316932ce38fe7775d6c36f97aef3cca17d5cd63d06b3037d"
+    },
+    {
+      "rel_path": "op10_2mm_no_suction/state_000.bin",
+      "bytes": 2560336,
+      "sha256": "72519dc9c44cd0d19e5c5bdd75f95eeb33ecc213819892fb485dc446e02d923b"
+    },
+    {
+      "rel_path": "op10_2mm_no_suction/state_001.bin",
+      "bytes": 2560336,
+      "sha256": "d511a45df07a8d4d544843955aa432881fb7987fc2bbe8b0e4d4f6b11d84f75a"
+    },
+    {
+      "rel_path": "op10_2mm_no_suction/state_002.bin",
+      "bytes": 2560336,
+      "sha256": "2db7585b82d67fbad7bf7e3df588f50fded7dcbade99fe30c5e0cf720e2b4a99"
+    },
+    {
+      "rel_path": "op11_15mm_no_suction/analysis.json",
+      "bytes": 1983,
+      "sha256": "894734f8f3ef4982b3661a9c9683673258faf5dbdcf81dc1947d80479e79e9be"
+    },
+    {
+      "rel_path": "op11_15mm_no_suction/case_summary.json",
+      "bytes": 7289,
+      "sha256": "b424a5d0a66d745e714e72f06eb6dd8a230761241b3fafe512fe272a085f196c"
+    },
+    {
+      "rel_path": "op11_15mm_no_suction/leg1.json",
+      "bytes": 370965,
+      "sha256": "405167630450d37cd95bff1307cb66016ba912100164146acf3b5c5ee4827f32"
+    },
+    {
+      "rel_path": "op11_15mm_no_suction/leg1.state_0000026405.bin",
+      "bytes": 14744473,
+      "sha256": "e0c5d6e42995b4e1d7771bc8d9e4789b4a951a850bb9515e67df7aedcb082227"
+    },
+    {
+      "rel_path": "op11_15mm_no_suction/leg1.state_0000052809.bin",
+      "bytes": 14777224,
+      "sha256": "70b57a7c15cf7ef391a851862f2a105e0e4bd44e287a8795c819686cf752cbee"
+    },
+    {
+      "rel_path": "op11_15mm_no_suction/leg2.json",
+      "bytes": 1071891,
+      "sha256": "c8ae7eee3144243cdf497b0074565345faee6613289f9fffdf66aeaedda1735f"
+    },
+    {
+      "rel_path": "op11_15mm_no_suction/leg2.state_0000132025.bin",
+      "bytes": 14875860,
+      "sha256": "7f7988614c576a2e77add206679ecb7731b5d1bd95d59a4628dca74db2caf6ba"
+    },
+    {
+      "rel_path": "op11_15mm_no_suction/leg2.state_0000158429.bin",
+      "bytes": 14908610,
+      "sha256": "3ec314a5e544c1962a510518133a3b78af50d639d03cdf8c5b4f2fbfff2f9994"
+    },
+    {
+      "rel_path": "op11_15mm_no_suction/record.json",
+      "bytes": 1773363,
+      "sha256": "114af844c66cb19252ebaec1b8e1ab6f540cc9714f1b63a9945d5ee44a801ecf"
+    },
+    {
+      "rel_path": "op11_15mm_no_suction/record.state_0000237645.bin",
+      "bytes": 15007262,
+      "sha256": "9a46580ab063d5a076873a0f1940e9216abd1d942057ba5eae32bf1f6f15642f"
+    },
+    {
+      "rel_path": "op11_15mm_no_suction/record.state_0000264049.bin",
+      "bytes": 15039997,
+      "sha256": "451a178ef28c711960540a260fdde262b9af8b00663cb0ce6ed0f39cb56492cf"
+    },
+    {
+      "rel_path": "op11_15mm_no_suction/slices.png",
+      "bytes": 742814,
+      "sha256": "544f9f5145182b2b2d4cc0e183a2145ee8a357fdfa205d05cd4c09a13e04d19f"
+    },
+    {
+      "rel_path": "op11_15mm_no_suction/state_000.bin",
+      "bytes": 6056416,
+      "sha256": "4862ae88fe91978a02776a68fadd6171ab35ee62cf5a1091530d8b25d3f86f0d"
+    },
+    {
+      "rel_path": "op11_15mm_no_suction/state_001.bin",
+      "bytes": 6056416,
+      "sha256": "a24caa7bb19802624f1859f522bbf8d7d50954105c925538af757c7f0d369a48"
+    },
+    {
+      "rel_path": "op11_15mm_no_suction/state_002.bin",
+      "bytes": 6056416,
+      "sha256": "0fb0f294d4df139c1e914c9b76de5ace77067bff314d7c66b5704341a52da841"
+    },
+    {
+      "rel_path": "op11_2mm_no_suction/analysis.json",
+      "bytes": 1981,
+      "sha256": "daf4778113415935a10dfc014e083841acfde541b40274e17d9357f73df736f4"
+    },
+    {
+      "rel_path": "op11_2mm_no_suction/case_summary.json",
+      "bytes": 7236,
+      "sha256": "5619af95cc7c88cc337a2645b6b3016bb6714d20e6faac7c757ce40c697c5f9a"
+    },
+    {
+      "rel_path": "op11_2mm_no_suction/leg1.json",
+      "bytes": 282621,
+      "sha256": "2a332dee862737930e2ff4121244b06e16b1b74fcb2efbda8c7a2c500412703f"
+    },
+    {
+      "rel_path": "op11_2mm_no_suction/leg1.state_0000019804.bin",
+      "bytes": 6245824,
+      "sha256": "4083a73792bf4d809eb2750e5600a64be2e1b9bd0bfa40a7c2952634192c4fe4"
+    },
+    {
+      "rel_path": "op11_2mm_no_suction/leg1.state_0000039607.bin",
+      "bytes": 6270375,
+      "sha256": "3dda5262ec4b9c061f57bdd81e33137ea82f102849bf91fef1bf9deb9c213798"
+    },
+    {
+      "rel_path": "op11_2mm_no_suction/leg2.json",
+      "bytes": 807114,
+      "sha256": "7e6cdd9f49d67052b9c32fe5eabba6237c85a8cdb8b56f81a725cee82a0c9809"
+    },
+    {
+      "rel_path": "op11_2mm_no_suction/leg2.state_0000099020.bin",
+      "bytes": 6344459,
+      "sha256": "d3963ba477d7826721d0978fcb53363e6653581da11cc8022166c68463481a64"
+    },
+    {
+      "rel_path": "op11_2mm_no_suction/leg2.state_0000118823.bin",
+      "bytes": 6369027,
+      "sha256": "c6a26a65309129f12db8c95baed6e30b1fe10772503d2a555a3752f3ce95e386"
+    },
+    {
+      "rel_path": "op11_2mm_no_suction/record.json",
+      "bytes": 1331917,
+      "sha256": "bb1fdefde3a8c2348cfe980de8a286d7d9d505197a17562b93e5be9ebf6d7900"
+    },
+    {
+      "rel_path": "op11_2mm_no_suction/record.state_0000178236.bin",
+      "bytes": 6443112,
+      "sha256": "2307ebad6225d657503826c43d1789982a6a3ff2439b4ccaa92420fb8505157c"
+    },
+    {
+      "rel_path": "op11_2mm_no_suction/record.state_0000198039.bin",
+      "bytes": 6467678,
+      "sha256": "e895af2d685759e2affd270a02863d0fcff71ed1a2988a050accc402d92810a0"
+    },
+    {
+      "rel_path": "op11_2mm_no_suction/slices.png",
+      "bytes": 797183,
+      "sha256": "ed5d2af2df8f380ba7598c93e7ed935d149b2e666db14650f4ea11768156993f"
+    },
+    {
+      "rel_path": "op11_2mm_no_suction/state_000.bin",
+      "bytes": 2560336,
+      "sha256": "0c57e23e68a8efe0697398bed11cd9112c536ad427a4c45eb7a0f7eb9848e6d7"
+    },
+    {
+      "rel_path": "op11_2mm_no_suction/state_001.bin",
+      "bytes": 2560336,
+      "sha256": "ffd8add0831c319abcb5b9eaa98ec2a4c633ca29d14c08e5dafecb7b8eaab25e"
+    },
+    {
+      "rel_path": "op11_2mm_no_suction/state_002.bin",
+      "bytes": 2560336,
+      "sha256": "c2397ebbcb2773e35a9622dcdd1f2d5caaed34a561d591f81e465b9b6160ed87"
+    }
+  ]
+}
