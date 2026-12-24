@@ -1,0 +1,250 @@
+{
+  "authorship": "LLM-built (R26/A132), not expert-reviewed",
+  "execution_environment": "CPU-only --init-only under gq cpu:4 lease e1a761d591 (zero GPU lease, zero GPU execution)",
+  "code_revision": "765ae25bc11bdafc30c01cc208f9f75a3700e745",
+  "throughput_basis": {
+    "source": "validation/runs/M1-115/cuda_floor_closeout/result.json",
+    "mixed_2mm_gpu_h_per_s": 0.22601,
+    "mixed_2mm_m_psps": 37.8195
+  },
+  "max_map_nodes_cap": 76695844,
+  "cases": [
+    {
+      "case": "base_2mm",
+      "dp_mm": 2.0,
+      "schema_mode": "cuda-floor-030 (--no-sparse for pre-A131 CPU --init-only)",
+      "init_only": {
+        "pass": true,
+        "code_revision": "765ae25bc11bdafc30c01cc208f9f75a3700e745",
+        "case_fnv1a64": "c2d5060bded6098c",
+        "fluid_particles": 344068,
+        "wall_particles": 0,
+        "excluded_inside_bodies": 54336,
+        "excluded_by_clearance": 1112,
+        "fluid_inside_bodies": 0,
+        "realised_mass_kg": 2.436001,
+        "rest_check_ok": true,
+        "rest_level_m": 0.078
+      },
+      "derived": {
+        "c0_m_s": 100.0,
+        "cfl": 0.41,
+        "dt_s": 1.1181818181818181e-05,
+        "dt_us": 11.1818,
+        "steps_3s": 268293,
+        "limiter": "acoustic",
+        "end_time_s": 3.0
+      },
+      "dense_wall_map": {
+        "max_map_nodes_cap": 76695844,
+        "bodies": [
+          {
+            "label": "housing",
+            "dims": [
+              409,
+              281,
+              119
+            ],
+            "nodes": 13676551,
+            "f32_gib": 0.7133,
+            "f16_gib": 0.3566,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "disk",
+            "dims": [
+              177,
+              177,
+              41
+            ],
+            "nodes": 1284489,
+            "f32_gib": 0.067,
+            "f16_gib": 0.0335,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "collector_tank",
+            "dims": [
+              95,
+              281,
+              79
+            ],
+            "nodes": 2108905,
+            "f32_gib": 0.11,
+            "f16_gib": 0.055,
+            "exceeds_max_map_nodes": false
+          }
+        ],
+        "total_nodes": 17069945,
+        "total_f32_gib": 0.8903,
+        "total_f16_gib": 0.4451,
+        "any_body_exceeds_cap": false,
+        "requires_wall_map_sparse": false
+      },
+      "projected_a2000_cost_llm_estimate": {
+        "gpu_h_per_s_nominal": 0.226,
+        "gpu_h_per_s_1p2x": 0.271,
+        "total_3s_gpu_h_nominal": 0.68,
+        "total_3s_gpu_h_1p2x": 0.81
+      }
+    },
+    {
+      "case": "base_1.5mm",
+      "dp_mm": 1.5,
+      "schema_mode": "cuda-floor-030 (--no-sparse for pre-A131 CPU --init-only)",
+      "init_only": {
+        "pass": true,
+        "code_revision": "765ae25bc11bdafc30c01cc208f9f75a3700e745",
+        "case_fnv1a64": "517925e46f395a78",
+        "fluid_particles": 807514,
+        "wall_particles": 0,
+        "excluded_inside_bodies": 129524,
+        "excluded_by_clearance": 3018,
+        "fluid_inside_bodies": 0,
+        "realised_mass_kg": 2.411943,
+        "rest_check_ok": true,
+        "rest_level_m": 0.078
+      },
+      "derived": {
+        "c0_m_s": 100.0,
+        "cfl": 0.41,
+        "dt_s": 8.386363636363636e-06,
+        "dt_us": 8.3864,
+        "steps_3s": 357724,
+        "limiter": "acoustic",
+        "end_time_s": 3.0
+      },
+      "dense_wall_map": {
+        "max_map_nodes_cap": 76695844,
+        "bodies": [
+          {
+            "label": "housing",
+            "dims": [
+              543,
+              372,
+              156
+            ],
+            "nodes": 31511376,
+            "f32_gib": 1.6434,
+            "f16_gib": 0.8217,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "disk",
+            "dims": [
+              233,
+              233,
+              51
+            ],
+            "nodes": 2768739,
+            "f32_gib": 0.1444,
+            "f16_gib": 0.0722,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "collector_tank",
+            "dims": [
+              124,
+              372,
+              103
+            ],
+            "nodes": 4751184,
+            "f32_gib": 0.2478,
+            "f16_gib": 0.1239,
+            "exceeds_max_map_nodes": false
+          }
+        ],
+        "total_nodes": 39031299,
+        "total_f32_gib": 2.0356,
+        "total_f16_gib": 1.0178,
+        "any_body_exceeds_cap": false,
+        "requires_wall_map_sparse": false
+      },
+      "projected_a2000_cost_llm_estimate": {
+        "gpu_h_per_s_nominal": 0.707,
+        "gpu_h_per_s_1p2x": 0.849,
+        "total_3s_gpu_h_nominal": 2.12,
+        "total_3s_gpu_h_1p2x": 2.55
+      }
+    },
+    {
+      "case": "base_1mm",
+      "dp_mm": 1.0,
+      "schema_mode": "cuda-floor-030 (--no-sparse for pre-A131 CPU --init-only)",
+      "init_only": {
+        "pass": true,
+        "code_revision": "765ae25bc11bdafc30c01cc208f9f75a3700e745",
+        "case_fnv1a64": "a3e5c653abe69fd5",
+        "fluid_particles": 2757248,
+        "wall_particles": 0,
+        "excluded_inside_bodies": 436010,
+        "excluded_by_clearance": 2870,
+        "fluid_inside_bodies": 0,
+        "realised_mass_kg": 2.440164,
+        "rest_check_ok": true,
+        "rest_level_m": 0.078
+      },
+      "derived": {
+        "c0_m_s": 100.0,
+        "cfl": 0.41,
+        "dt_s": 5.590909090909091e-06,
+        "dt_us": 5.5909,
+        "steps_3s": 536586,
+        "limiter": "acoustic",
+        "end_time_s": 3.0
+      },
+      "dense_wall_map": {
+        "max_map_nodes_cap": 76695844,
+        "bodies": [
+          {
+            "label": "housing",
+            "dims": [
+              803,
+              547,
+              223
+            ],
+            "nodes": 97950743,
+            "f32_gib": 5.1085,
+            "f16_gib": 2.5543,
+            "exceeds_max_map_nodes": true
+          },
+          {
+            "label": "disk",
+            "dims": [
+              337,
+              337,
+              65
+            ],
+            "nodes": 7381985,
+            "f32_gib": 0.385,
+            "f16_gib": 0.1925,
+            "exceeds_max_map_nodes": false
+          },
+          {
+            "label": "collector_tank",
+            "dims": [
+              175,
+              547,
+              143
+            ],
+            "nodes": 13688675,
+            "f32_gib": 0.7139,
+            "f16_gib": 0.357,
+            "exceeds_max_map_nodes": false
+          }
+        ],
+        "total_nodes": 119021403,
+        "total_f32_gib": 6.2074,
+        "total_f16_gib": 3.1037,
+        "any_body_exceeds_cap": true,
+        "requires_wall_map_sparse": true
+      },
+      "projected_a2000_cost_llm_estimate": {
+        "gpu_h_per_s_nominal": 3.622,
+        "gpu_h_per_s_1p2x": 4.347,
+        "total_3s_gpu_h_nominal": 10.87,
+        "total_3s_gpu_h_1p2x": 13.04
+      }
+    }
+  ]
+}
