@@ -1,0 +1,393 @@
+{
+  "authorship": "LLM-built (R26/A129), not expert-reviewed",
+  "item": "M1-036-stage2b-op11-1mm-monaghan",
+  "git_head": "f46f619ff757eea4d6f68937c3c5577eb3947aee",
+  "code_base_sha": "f46f619ff757eea4d6f68937c3c5577eb3947aee",
+  "raw_dir": "/work/particlesimulation-data/validation/runs/M1-036/stage2b_op11_1mm_monaghan",
+  "references": {
+    "r26_a128_op11_15mm_monaghan_central": {
+      "source": "R26/A128 PR #413 (f46f619ff757eea4d6f68937c3c5577eb3947aee)",
+      "dp_mm": 1.5,
+      "fluid_particles": 216300,
+      "p_total_w": 57.037609,
+      "p_pinion_w": 23.602216,
+      "p_wheel_w": 33.435393,
+      "t1_mean_nm": -0.054958,
+      "t2_mean_nm": 0.116783,
+      "f1": 0.413801,
+      "z_score": -1.947088,
+      "band_status": "within_2sd",
+      "guard_impulse_ratio_upper": 0.024881,
+      "actual_axial_guard_torque_ratio": 0.002297,
+      "peak_vram_mib": 580.0,
+      "gpu_h_per_sim_s": 1.075138
+    },
+    "m1_122_op11_15mm_morris": {
+      "source": "M1-122 PR #411 (44d976c5958063bd76dd03d2177a0148016a148d)",
+      "dp_mm": 1.5,
+      "fluid_particles": 216300,
+      "p_total_w": 68.89279,
+      "p_pinion_w": 25.604657,
+      "p_wheel_w": 43.288133,
+      "f1": 0.371659,
+      "z_score": -1.395684,
+      "band_status": "within_2sd",
+      "guard_impulse_ratio_upper": 0.021431,
+      "peak_vram_mib": 356.0,
+      "gpu_h_per_sim_s": 1.066851
+    },
+    "paired_1mm_morris_note": "Paired 1.0 mm monaghan_central vs Morris delta P_total table will be finalized at reconciliation once R26/A127 (op11_1mm Morris baseline) merges to main."
+  },
+  "monaghan_central_spacing_convergence": {
+    "coarse_baseline": "R26/A128 op11_15mm_monaghan_central (f46f619ff757eea4d6f68937c3c5577eb3947aee)",
+    "delta_p_total_pct_15_to_10mm": 3.56,
+    "delta_p_pinion_pct_15_to_10mm": 1.61,
+    "delta_p_wheel_pct_15_to_10mm": 4.94,
+    "delta_f1_pp_15_to_10mm": -0.78,
+    "gpu_h_per_sim_s_ratio_10_over_15mm": 5.163
+  },
+  "case": {
+    "name": "op11_1mm_monaghan_central",
+    "op": "OP-11",
+    "dp_mm": 1.0,
+    "end_time_s": 0.5,
+    "ramp_s": 0.05,
+    "c0_mult": 2.5,
+    "monaghan_central": true,
+    "c0_m_s": 442.88,
+    "v_tip1_m_s": 17.715048,
+    "completed": true,
+    "aborted": false,
+    "aborted_error": null,
+    "total_wall_s": 9991.836,
+    "gpu_h_per_sim_s": 5.55102,
+    "peak_speed_m_s": 38.452883,
+    "peak_speed_over_v_tip1": 2.170634,
+    "peak_mach": 0.086825,
+    "peak_vram_mib": 1700.0,
+    "legs": [
+      {
+        "stem": "leg1",
+        "end_t": 0.1,
+        "wall_s": 1809.499,
+        "returncode": 0,
+        "steps_done": 79215,
+        "max_speed_m_s": 32.90863787471182,
+        "max_speed_over_v_tip1": 1.857666,
+        "mach": 0.074306,
+        "peak_vram_mib": 1700.0,
+        "acceptance_pass": true,
+        "deep_inside": 0,
+        "housing_uses": 0,
+        "finite_loads": true,
+        "leg1_health_ok": true,
+        "state_file": "leg1.state_0000079214.bin",
+        "watch_file": "state_000.bin",
+        "gpu_before": {
+          "timestamp_utc": "2026-12-24T05:14:00.609464+00:00",
+          "cuda_visible_devices": "2",
+          "csv_rows": [
+            "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 210 MHz, 41"
+          ]
+        },
+        "gpu_after": {
+          "timestamp_utc": "2026-12-24T05:44:10.206840+00:00",
+          "cuda_visible_devices": "2",
+          "csv_rows": [
+            "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 1200 MHz, 71"
+          ]
+        }
+      },
+      {
+        "stem": "leg2",
+        "end_t": 0.3,
+        "wall_s": 3964.414,
+        "returncode": 0,
+        "steps_done": 237645,
+        "max_speed_m_s": 36.114961013253975,
+        "max_speed_over_v_tip1": 2.03866,
+        "mach": 0.081546,
+        "peak_vram_mib": 1700.0,
+        "acceptance_pass": true,
+        "deep_inside": 0,
+        "housing_uses": 0,
+        "finite_loads": true,
+        "leg1_health_ok": null,
+        "state_file": "leg2.state_0000237644.bin",
+        "watch_file": "state_001.bin",
+        "gpu_before": {
+          "timestamp_utc": "2026-12-24T05:44:45.878942+00:00",
+          "cuda_visible_devices": "2",
+          "csv_rows": [
+            "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 210 MHz, 59"
+          ]
+        },
+        "gpu_after": {
+          "timestamp_utc": "2026-12-24T06:50:50.363474+00:00",
+          "cuda_visible_devices": "2",
+          "csv_rows": [
+            "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 1680 MHz, 70"
+          ]
+        }
+      },
+      {
+        "stem": "record",
+        "end_t": 0.5,
+        "wall_s": 4217.923,
+        "returncode": 0,
+        "steps_done": 396075,
+        "max_speed_m_s": 38.452883484512974,
+        "max_speed_over_v_tip1": 2.170634,
+        "mach": 0.086825,
+        "peak_vram_mib": 1700.0,
+        "acceptance_pass": true,
+        "deep_inside": 0,
+        "housing_uses": 0,
+        "finite_loads": true,
+        "leg1_health_ok": null,
+        "state_file": "record.state_0000396074.bin",
+        "watch_file": "state_002.bin",
+        "gpu_before": {
+          "timestamp_utc": "2026-12-24T06:50:59.534761+00:00",
+          "cuda_visible_devices": "2",
+          "csv_rows": [
+            "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 210 MHz, 64"
+          ]
+        },
+        "gpu_after": {
+          "timestamp_utc": "2026-12-24T08:01:17.524152+00:00",
+          "cuda_visible_devices": "2",
+          "csv_rows": [
+            "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 1200 MHz, 69"
+          ]
+        }
+      }
+    ],
+    "guard_breakdown": {
+      "uses": 2970561,
+      "uses_per_step": 7.5,
+      "liquid_particles_ever_put_back": 11228,
+      "most_uses_of_one_particle": 2024,
+      "actual_axial_guard_torque_ratio": 0.003511,
+      "actual_guard_power_ratio": 0.003131,
+      "guard_impulse_ratio_upper": 0.020775,
+      "per_group": [
+        {
+          "group": 0,
+          "label": "housing",
+          "uses": 0,
+          "energy_j": 0.0,
+          "moved_m": 0.0,
+          "mean_way_um": 0.0,
+          "lz_centre_nm_s": 0.0,
+          "t_guard_mean_nm": null,
+          "p_guard_mean_w": null
+        },
+        {
+          "group": 1,
+          "label": "pinion",
+          "uses": 129694,
+          "energy_j": 0.004414,
+          "moved_m": 0.024085,
+          "mean_way_um": 0.186,
+          "lz_centre_nm_s": -2e-05,
+          "t_guard_mean_nm": -4e-05,
+          "p_guard_mean_w": 0.017
+        },
+        {
+          "group": 2,
+          "label": "wheel",
+          "uses": 2840867,
+          "energy_j": 0.075657,
+          "moved_m": 0.091317,
+          "mean_way_um": 0.032,
+          "lz_centre_nm_s": 0.000293,
+          "t_guard_mean_nm": 0.000587,
+          "p_guard_mean_w": 0.168
+        }
+      ]
+    },
+    "analysis": {
+      "authorship": "LLM-built (R26/A116), not expert-reviewed",
+      "fig7": {
+        "band_status": "within_2sd",
+        "cfd_pinion_share": 0.13307240704500978,
+        "cfd_total_w": 102.2,
+        "measured_sd_w": 21.5,
+        "measured_w": 98.9,
+        "quantity": "churning_power_loss",
+        "z_score": -1.8525523177073913
+      },
+      "health": {
+        "checks": {
+          "acceptance_pass": true,
+          "deep_inside_zero": true,
+          "finite": true,
+          "guard_healthy": true,
+          "housing_inside_zero": true,
+          "ledger_or_mass_ok": true,
+          "runaways_le_1pct": true,
+          "steady_samples_ge_10": true,
+          "vram_le_12gb": true
+        },
+        "fluid_particles": 747735,
+        "guard": {
+          "ever_put_back": 11228,
+          "ever_put_back_share": 0.015016015032063498,
+          "impulse_ratio_upper": 0.020774549990131928,
+          "total_impulse_ns": 0.031301892673996135,
+          "total_uses": 2970561
+        },
+        "health_pass": true,
+        "housing_inside_end": 0,
+        "p_total_w": 59.070125169291096,
+        "peak_vram_mib": 1700.0,
+        "runaway_count": 0,
+        "runaway_share": 0.0
+      },
+      "omega_rad_s": {
+        "pinion": 429.4557157457247,
+        "wheel": -286.3038104971498
+      },
+      "op_id": "OP-11",
+      "performance": {
+        "elapsed_s": 9923.623079855,
+        "end_time_s": 0.5,
+        "gpu_h_per_s": 5.513123933252778,
+        "peak_vram_mib": 1700.0
+      },
+      "power_w": {
+        "pinion": 23.982049050660265,
+        "pinion_share": 0.40599285987509404,
+        "pinion_share_ok": false,
+        "total": 59.070125169291096,
+        "wheel": 35.08807611863083
+      },
+      "slices_png": "slices.png",
+      "steady_window_s": [
+        0.2,
+        0.5
+      ],
+      "torque_nm": {
+        "pinion": {
+          "max": -0.010433593702709687,
+          "mean": -0.05584289176130033,
+          "min": -0.14086678750060727,
+          "samples": 1189,
+          "sd": 0.019719782440936372
+        },
+        "wheel": {
+          "max": 0.2584798706604374,
+          "mean": 0.12255539336938072,
+          "min": 0.058736166134119555,
+          "samples": 1189,
+          "sd": 0.03128788822589533
+        }
+      },
+      "verdict": "pass_primary_within_2sd"
+    },
+    "slices_repo": "validation/runs/M1-036/stage2b_op11_1mm_monaghan/op11_1mm_monaghan_central_slices.png"
+  },
+  "raw_manifest": [
+    {
+      "rel_path": "cases/op11_1mm_monaghan_central.json",
+      "bytes": 3208,
+      "sha256": "f347e5fbdde0826579d70189c693aa518f423c1f6310be37067726d23279c86a"
+    },
+    {
+      "rel_path": "op11_1mm_monaghan_central/analysis.json",
+      "bytes": 2005,
+      "sha256": "f76557e358e46b65c31edb992bec40097dbd6676dbbb0fbd0304fb6e2692329a"
+    },
+    {
+      "rel_path": "op11_1mm_monaghan_central/case_summary.json",
+      "bytes": 6740,
+      "sha256": "235199389ff654c21f77c518096b2b276f8d64f0a2f2eef15a1228268753b8e8"
+    },
+    {
+      "rel_path": "op11_1mm_monaghan_central/init.json",
+      "bytes": 4431,
+      "sha256": "11d521aaf2837b6fd63d4abb4902326c7fcc8cfda4a9439b2301cbef4e754f24"
+    },
+    {
+      "rel_path": "op11_1mm_monaghan_central/leg1.json",
+      "bytes": 545488,
+      "sha256": "e4d3f7298cfbc9c2aa3e887059208284d238e447c5d72fa8e51bd131282b1138"
+    },
+    {
+      "rel_path": "op11_1mm_monaghan_central/leg1.state_0000039608.bin",
+      "bytes": 50898445,
+      "sha256": "898c9574de62d157f265fdf7a315ff5dfb053ad974b5c804fcd12fb6da4493c0"
+    },
+    {
+      "rel_path": "op11_1mm_monaghan_central/leg1.state_0000079214.bin",
+      "bytes": 50947549,
+      "sha256": "dac4e29bc01b175b23bf480641169614bd3ec101bb18a53ff144738d2eca530d"
+    },
+    {
+      "rel_path": "op11_1mm_monaghan_central/leg1_meta.json",
+      "bytes": 821,
+      "sha256": "fbfeccef69eb32f6f188e9532449a667f54d5ca6c0f9b72dd79f9cd530b0d828"
+    },
+    {
+      "rel_path": "op11_1mm_monaghan_central/leg2.json",
+      "bytes": 1595912,
+      "sha256": "cb16b37142cb8023f2a5557c14b3e3c105d05afa418a1c7286b7351edb58b045"
+    },
+    {
+      "rel_path": "op11_1mm_monaghan_central/leg2.state_0000198040.bin",
+      "bytes": 51095304,
+      "sha256": "05be667115fd528f86fac2932278a11417e57394c39b27199e374d1f8746e707"
+    },
+    {
+      "rel_path": "op11_1mm_monaghan_central/leg2.state_0000237644.bin",
+      "bytes": 51144409,
+      "sha256": "134ed2808de12eeb942e6330b7b83b8835a2e1c6ff6892d921242e41df06ad1b"
+    },
+    {
+      "rel_path": "op11_1mm_monaghan_central/leg2_meta.json",
+      "bytes": 822,
+      "sha256": "f2d50bf708c443bc6f41e5e827ef39931408a02f983b9f1952fbfb992f4fcd1d"
+    },
+    {
+      "rel_path": "op11_1mm_monaghan_central/record.json",
+      "bytes": 2645272,
+      "sha256": "cfbc7f6921fd01852c2eaf13bf5358577a5dc0c9433bfe76e89cb826ea4244db"
+    },
+    {
+      "rel_path": "op11_1mm_monaghan_central/record.state_0000356472.bin",
+      "bytes": 51292164,
+      "sha256": "7560bb065753ff7ecc6905b5454b988f1fb6dae8d035b6f15df8d70d0d383a4a"
+    },
+    {
+      "rel_path": "op11_1mm_monaghan_central/record.state_0000396074.bin",
+      "bytes": 51341269,
+      "sha256": "573d5926b08ccfb883c68ea9e0031ee9e53a31b398ee1fba08052d5a229f70e4"
+    },
+    {
+      "rel_path": "op11_1mm_monaghan_central/record_meta.json",
+      "bytes": 827,
+      "sha256": "f94ba7514be935935e6b4678733335f30091806603c908a68fe6b62e9517ab66"
+    },
+    {
+      "rel_path": "op11_1mm_monaghan_central/slices.png",
+      "bytes": 815278,
+      "sha256": "3b4e70342b394c2bf9e05ffdbdf52867a9d451674a2415fe4ae4a74b14534bde"
+    },
+    {
+      "rel_path": "op11_1mm_monaghan_central/state_000.bin",
+      "bytes": 20936596,
+      "sha256": "018efa4eed97658e7acd9df00c62ad912b834b178d0568e03a7ad97ec1baa84d"
+    },
+    {
+      "rel_path": "op11_1mm_monaghan_central/state_001.bin",
+      "bytes": 20936596,
+      "sha256": "91e56ad0602d49922bb10e1e09a358fd14f49008bfd539fd2c72ae6164f0e86e"
+    },
+    {
+      "rel_path": "op11_1mm_monaghan_central/state_002.bin",
+      "bytes": 20936596,
+      "sha256": "e151b238065e6495d0f1846ebd6d669c7f98e61ffb615d03ca4b2a94250fc711"
+    }
+  ]
+}
