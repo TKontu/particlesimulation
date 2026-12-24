@@ -1,0 +1,2962 @@
+{
+  "code_revision": "232f59a7f2718ddca490a17e30c00733912bcbca",
+  "raw_data_dir": "/work/particlesimulation-data/validation/runs/M1-116/phase1",
+  "scale": {
+    "scale_base15mm_dense_f32": {
+      "metrics": {
+        "steps_done": 108,
+        "dt_s": 5.092592592592593e-06,
+        "end_time_s": 0.00055,
+        "n_fluid": 807514,
+        "acceptance_pass": true,
+        "stopped": null,
+        "wall_map_bytes": 2162571936,
+        "wall_map_sparse": null,
+        "wall_map_bodies": [
+          {
+            "bytes": 1742171480,
+            "node_distance_m": 0.00075,
+            "nodes": [
+              541,
+              371,
+              155
+            ],
+            "wall_group": 0
+          },
+          {
+            "bytes": 155049384,
+            "node_distance_m": 0.00075,
+            "nodes": [
+              233,
+              233,
+              51
+            ],
+            "wall_group": 1
+          },
+          {
+            "bytes": 265351072,
+            "node_distance_m": 0.00075,
+            "nodes": [
+              124,
+              371,
+              103
+            ],
+            "wall_group": 2
+          }
+        ],
+        "peak_device_memory_mib": 2786.0,
+        "peak_host_rss_mib": 2409.21,
+        "total_wall_s": 78.1291,
+        "solver_wall_s": 23.592530239,
+        "fluid_particle_steps_per_s": 3696573.072770027,
+        "ledger": {
+          "active": 807514,
+          "captured": 0,
+          "drained": 0,
+          "emit_deficit": 0,
+          "emitted": 0,
+          "excluded": 0,
+          "free_slots": 0,
+          "max_abs_residual": 0,
+          "max_active": 807514,
+          "max_escaped": 0,
+          "min_active": 807514,
+          "next_id": 807514,
+          "steps_checked": 108,
+          "steps_not_closing": 0
+        },
+        "inside": {
+          "housing_walls": {
+            "deeper_than_spacing": 0,
+            "inside": 0,
+            "max_depth_m": 0.0
+          },
+          "bodies": [
+            {
+              "deeper_than_spacing": 0,
+              "inside": 0,
+              "label": "disk"
+            },
+            {
+              "deeper_than_spacing": 0,
+              "inside": 0,
+              "label": "collector_tank"
+            }
+          ]
+        }
+      },
+      "record_path": "/work/particlesimulation-data/validation/runs/M1-116/phase1/records/scale_base15mm_dense_f32/scale_base15mm_dense_f32.json"
+    },
+    "scale_base15mm_sparse_f32": {
+      "metrics": {
+        "steps_done": 108,
+        "dt_s": 5.092592592592593e-06,
+        "end_time_s": 0.00055,
+        "n_fluid": 807514,
+        "acceptance_pass": true,
+        "stopped": null,
+        "wall_map_bytes": 892690860,
+        "wall_map_sparse": {
+          "bound_bricks_per_body": 1198372,
+          "brick_edge": 4,
+          "compression_ratio": 2.4225317328778297,
+          "data_bytes": 890236928,
+          "dense_equivalent_bytes": 2162571936,
+          "table_bytes": 2453932
+        },
+        "wall_map_bodies": [
+          {
+            "bytes": 621879648,
+            "node_distance_m": 0.00075,
+            "nodes": [
+              541,
+              371,
+              155
+            ],
+            "sparse": {
+              "active_bricks": 172963,
+              "allocated_bricks": 172965,
+              "brick_dims": [
+                136,
+                93,
+                39
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 2.801460838287475,
+              "data_bytes": 619906560,
+              "dense_equivalent_bytes": 1742171480,
+              "table_bytes": 1973088,
+              "total_bricks": 493272
+            },
+            "wall_group": 0
+          },
+          {
+            "bytes": 102009620,
+            "node_distance_m": 0.00075,
+            "nodes": [
+              233,
+              233,
+              51
+            ],
+            "sparse": {
+              "active_bricks": 28410,
+              "allocated_bricks": 28412,
+              "brick_dims": [
+                59,
+                59,
+                13
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 1.5199486479804551,
+              "data_bytes": 101828608,
+              "dense_equivalent_bytes": 155049384,
+              "table_bytes": 181012,
+              "total_bricks": 45253
+            },
+            "wall_group": 1
+          },
+          {
+            "bytes": 168801592,
+            "node_distance_m": 0.00075,
+            "nodes": [
+              124,
+              371,
+              103
+            ],
+            "sparse": {
+              "active_bricks": 47013,
+              "allocated_bricks": 47015,
+              "brick_dims": [
+                31,
+                93,
+                26
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 1.5719701980061893,
+              "data_bytes": 168501760,
+              "dense_equivalent_bytes": 265351072,
+              "table_bytes": 299832,
+              "total_bricks": 74958
+            },
+            "wall_group": 2
+          }
+        ],
+        "peak_device_memory_mib": 1570.0,
+        "peak_host_rss_mib": 1156.68,
+        "total_wall_s": 73.7414,
+        "solver_wall_s": 23.953642489,
+        "fluid_particle_steps_per_s": 3640845.522347981,
+        "ledger": {
+          "active": 807514,
+          "captured": 0,
+          "drained": 0,
+          "emit_deficit": 0,
+          "emitted": 0,
+          "excluded": 0,
+          "free_slots": 0,
+          "max_abs_residual": 0,
+          "max_active": 807514,
+          "max_escaped": 0,
+          "min_active": 807514,
+          "next_id": 807514,
+          "steps_checked": 108,
+          "steps_not_closing": 0
+        },
+        "inside": {
+          "housing_walls": {
+            "deeper_than_spacing": 0,
+            "inside": 0,
+            "max_depth_m": 0.0
+          },
+          "bodies": [
+            {
+              "deeper_than_spacing": 0,
+              "inside": 0,
+              "label": "disk"
+            },
+            {
+              "deeper_than_spacing": 0,
+              "inside": 0,
+              "label": "collector_tank"
+            }
+          ]
+        }
+      },
+      "record_path": "/work/particlesimulation-data/validation/runs/M1-116/phase1/records/scale_base15mm_sparse_f32/scale_base15mm_sparse_f32.json"
+    },
+    "scale_base15mm_sparse_f16": {
+      "metrics": {
+        "steps_done": 108,
+        "dt_s": 5.092592592592593e-06,
+        "end_time_s": 0.00055,
+        "n_fluid": 807514,
+        "acceptance_pass": true,
+        "stopped": null,
+        "wall_map_bytes": 447572396,
+        "wall_map_sparse": {
+          "bound_bricks_per_body": 1198372,
+          "brick_edge": 4,
+          "compression_ratio": 2.4158906529168522,
+          "data_bytes": 445118464,
+          "dense_equivalent_bytes": 1081285968,
+          "table_bytes": 2453932
+        },
+        "wall_map_bodies": [
+          {
+            "bytes": 311926368,
+            "node_distance_m": 0.00075,
+            "nodes": [
+              541,
+              371,
+              155
+            ],
+            "sparse": {
+              "active_bricks": 172963,
+              "allocated_bricks": 172965,
+              "brick_dims": [
+                136,
+                93,
+                39
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 2.792600528083602,
+              "data_bytes": 309953280,
+              "dense_equivalent_bytes": 871085740,
+              "table_bytes": 1973088,
+              "total_bricks": 493272
+            },
+            "wall_group": 0
+          },
+          {
+            "bytes": 51095316,
+            "node_distance_m": 0.00075,
+            "nodes": [
+              233,
+              233,
+              51
+            ],
+            "sparse": {
+              "active_bricks": 28410,
+              "allocated_bricks": 28412,
+              "brick_dims": [
+                59,
+                59,
+                13
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 1.5172563371562278,
+              "data_bytes": 50914304,
+              "dense_equivalent_bytes": 77524692,
+              "table_bytes": 181012,
+              "total_bricks": 45253
+            },
+            "wall_group": 1
+          },
+          {
+            "bytes": 84550712,
+            "node_distance_m": 0.00075,
+            "nodes": [
+              124,
+              371,
+              103
+            ],
+            "sparse": {
+              "active_bricks": 47013,
+              "allocated_bricks": 47015,
+              "brick_dims": [
+                31,
+                93,
+                26
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 1.5691829537757174,
+              "data_bytes": 84250880,
+              "dense_equivalent_bytes": 132675536,
+              "table_bytes": 299832,
+              "total_bricks": 74958
+            },
+            "wall_group": 2
+          }
+        ],
+        "peak_device_memory_mib": 1122.0,
+        "peak_host_rss_mib": 1441.88,
+        "total_wall_s": 76.0197,
+        "solver_wall_s": 23.98687933,
+        "fluid_particle_steps_per_s": 3635800.672533754,
+        "ledger": {
+          "active": 807514,
+          "captured": 0,
+          "drained": 0,
+          "emit_deficit": 0,
+          "emitted": 0,
+          "excluded": 0,
+          "free_slots": 0,
+          "max_abs_residual": 0,
+          "max_active": 807514,
+          "max_escaped": 0,
+          "min_active": 807514,
+          "next_id": 807514,
+          "steps_checked": 108,
+          "steps_not_closing": 0
+        },
+        "inside": {
+          "housing_walls": {
+            "deeper_than_spacing": 0,
+            "inside": 0,
+            "max_depth_m": 0.0
+          },
+          "bodies": [
+            {
+              "deeper_than_spacing": 0,
+              "inside": 0,
+              "label": "disk"
+            },
+            {
+              "deeper_than_spacing": 0,
+              "inside": 0,
+              "label": "collector_tank"
+            }
+          ]
+        }
+      },
+      "record_path": "/work/particlesimulation-data/validation/runs/M1-116/phase1/records/scale_base15mm_sparse_f16/scale_base15mm_sparse_f16.json"
+    },
+    "scale_base10mm_init_only": {
+      "metrics": {
+        "steps_done": null,
+        "dt_s": null,
+        "end_time_s": null,
+        "n_fluid": null,
+        "acceptance_pass": null,
+        "stopped": null,
+        "wall_map_bytes": null,
+        "wall_map_sparse": null,
+        "wall_map_bodies": null,
+        "peak_device_memory_mib": null,
+        "peak_host_rss_mib": 110.04,
+        "total_wall_s": 1.9782,
+        "solver_wall_s": null,
+        "fluid_particle_steps_per_s": null,
+        "ledger": null,
+        "inside": {
+          "housing_walls": null,
+          "bodies": null
+        }
+      },
+      "record_path": "/work/particlesimulation-data/validation/runs/M1-116/phase1/records/scale_base10mm_init_only/scale_base10mm_init_only.json"
+    },
+    "scale_base10mm_sparse_f16": {
+      "metrics": {
+        "steps_done": 101,
+        "dt_s": 5.544554455445544e-06,
+        "end_time_s": 0.00056,
+        "n_fluid": 2757248,
+        "acceptance_pass": true,
+        "stopped": null,
+        "wall_map_bytes": 933660100,
+        "wall_map_sparse": {
+          "bound_bricks_per_body": 1198372,
+          "brick_edge": 4,
+          "compression_ratio": 3.5693924202180214,
+          "data_bytes": 926132480,
+          "dense_equivalent_bytes": 3332599284,
+          "table_bytes": 7527620
+        },
+        "wall_map_bodies": [
+          {
+            "bytes": 628017376,
+            "node_distance_m": 0.0005,
+            "nodes": [
+              803,
+              547,
+              223
+            ],
+            "sparse": {
+              "active_bricks": 347012,
+              "allocated_bricks": 347014,
+              "brick_dims": [
+                201,
+                137,
+                56
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 4.367109746976173,
+              "data_bytes": 621849088,
+              "dense_equivalent_bytes": 2742620804,
+              "table_bytes": 6168288,
+              "total_bricks": 1542072
+            },
+            "wall_group": 0
+          },
+          {
+            "bytes": 116023332,
+            "node_distance_m": 0.0005,
+            "nodes": [
+              337,
+              337,
+              65
+            ],
+            "sparse": {
+              "active_bricks": 64469,
+              "allocated_bricks": 64471,
+              "brick_dims": [
+                85,
+                85,
+                17
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 1.7815001210273809,
+              "data_bytes": 115532032,
+              "dense_equivalent_bytes": 206695580,
+              "table_bytes": 491300,
+              "total_bricks": 122825
+            },
+            "wall_group": 1
+          },
+          {
+            "bytes": 189619392,
+            "node_distance_m": 0.0005,
+            "nodes": [
+              175,
+              547,
+              143
+            ],
+            "sparse": {
+              "active_bricks": 105328,
+              "allocated_bricks": 105330,
+              "brick_dims": [
+                44,
+                137,
+                36
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 2.021327544389553,
+              "data_bytes": 188751360,
+              "dense_equivalent_bytes": 383282900,
+              "table_bytes": 868032,
+              "total_bricks": 217008
+            },
+            "wall_group": 2
+          }
+        ],
+        "peak_device_memory_mib": 1796.0,
+        "peak_host_rss_mib": 2771.6,
+        "total_wall_s": 91.3078,
+        "solver_wall_s": 10.564276729,
+        "fluid_particle_steps_per_s": 26360730.14213447,
+        "ledger": {
+          "active": 2757248,
+          "captured": 0,
+          "drained": 0,
+          "emit_deficit": 0,
+          "emitted": 0,
+          "excluded": 0,
+          "free_slots": 0,
+          "max_abs_residual": 0,
+          "max_active": 2757248,
+          "max_escaped": 0,
+          "min_active": 2757248,
+          "next_id": 2757248,
+          "steps_checked": 101,
+          "steps_not_closing": 0
+        },
+        "inside": {
+          "housing_walls": {
+            "deeper_than_spacing": 0,
+            "inside": 0,
+            "max_depth_m": 0.0
+          },
+          "bodies": [
+            {
+              "deeper_than_spacing": 0,
+              "inside": 0,
+              "label": "disk"
+            },
+            {
+              "deeper_than_spacing": 0,
+              "inside": 0,
+              "label": "collector_tank"
+            }
+          ]
+        }
+      },
+      "record_path": "/work/particlesimulation-data/validation/runs/M1-116/phase1/records/scale_base10mm_sparse_f16/scale_base10mm_sparse_f16.json",
+      "telemetry": {
+        "cuda_visible_devices": "4",
+        "gpus": [
+          {
+            "index": 0,
+            "name": "NVIDIA GeForce RTX 3090",
+            "uuid": "GPU-094f1ca3-2155-7b04-b5aa-4abae3b5ffeb",
+            "graphics_clock_mhz": 210,
+            "mem_clock_mhz": 405,
+            "temp_c": 30,
+            "mem_used_mib": 1,
+            "mem_total_mib": 24576
+          },
+          {
+            "index": 1,
+            "name": "NVIDIA GeForce RTX 3090",
+            "uuid": "GPU-a8c640ca-4d44-440b-5caf-28eca88ea7c1",
+            "graphics_clock_mhz": 210,
+            "mem_clock_mhz": 405,
+            "temp_c": 37,
+            "mem_used_mib": 1,
+            "mem_total_mib": 24576
+          },
+          {
+            "index": 2,
+            "name": "NVIDIA RTX A2000 12GB",
+            "uuid": "GPU-689f1c3c-d1f7-f348-29d3-90c12a0b5d43",
+            "graphics_clock_mhz": 1222,
+            "mem_clock_mhz": 5701,
+            "temp_c": 73,
+            "mem_used_mib": 1167,
+            "mem_total_mib": 12282
+          },
+          {
+            "index": 3,
+            "name": "NVIDIA RTX A2000 12GB",
+            "uuid": "GPU-690062e6-be81-ab00-ebd3-7181cafcea4a",
+            "graphics_clock_mhz": 210,
+            "mem_clock_mhz": 405,
+            "temp_c": 39,
+            "mem_used_mib": 5377,
+            "mem_total_mib": 12282
+          },
+          {
+            "index": 4,
+            "name": "NVIDIA RTX A2000 12GB",
+            "uuid": "GPU-037627b2-a49d-77c6-4b97-dc914ce581e9",
+            "graphics_clock_mhz": 1200,
+            "mem_clock_mhz": 6001,
+            "temp_c": 61,
+            "mem_used_mib": 1,
+            "mem_total_mib": 12282
+          }
+        ]
+      }
+    },
+    "scale_base10mm_sparse_f32": {
+      "metrics": {
+        "steps_done": 22,
+        "dt_s": 5.4545454545454545e-06,
+        "end_time_s": 0.00012,
+        "n_fluid": 2757248,
+        "acceptance_pass": true,
+        "stopped": null,
+        "wall_map_bytes": 1859792580,
+        "wall_map_sparse": {
+          "bound_bricks_per_body": 1198372,
+          "brick_edge": 4,
+          "compression_ratio": 3.5838397462581555,
+          "data_bytes": 1852264960,
+          "dense_equivalent_bytes": 6665198568,
+          "table_bytes": 7527620
+        },
+        "wall_map_bodies": [
+          {
+            "bytes": 1249866464,
+            "node_distance_m": 0.0005,
+            "nodes": [
+              803,
+              547,
+              223
+            ],
+            "sparse": {
+              "active_bricks": 347012,
+              "allocated_bricks": 347014,
+              "brick_dims": [
+                201,
+                137,
+                56
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 4.388662121908089,
+              "data_bytes": 1243698176,
+              "dense_equivalent_bytes": 5485241608,
+              "table_bytes": 6168288,
+              "total_bricks": 1542072
+            },
+            "wall_group": 0
+          },
+          {
+            "bytes": 231555364,
+            "node_distance_m": 0.0005,
+            "nodes": [
+              337,
+              337,
+              65
+            ],
+            "sparse": {
+              "active_bricks": 64469,
+              "allocated_bricks": 64471,
+              "brick_dims": [
+                85,
+                85,
+                17
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 1.785279998955239,
+              "data_bytes": 231064064,
+              "dense_equivalent_bytes": 413391160,
+              "table_bytes": 491300,
+              "total_bricks": 122825
+            },
+            "wall_group": 1
+          },
+          {
+            "bytes": 378370752,
+            "node_distance_m": 0.0005,
+            "nodes": [
+              175,
+              547,
+              143
+            ],
+            "sparse": {
+              "active_bricks": 105328,
+              "allocated_bricks": 105330,
+              "brick_dims": [
+                44,
+                137,
+                36
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 2.0259647341874882,
+              "data_bytes": 377502720,
+              "dense_equivalent_bytes": 766565800,
+              "table_bytes": 868032,
+              "total_bricks": 217008
+            },
+            "wall_group": 2
+          }
+        ],
+        "peak_device_memory_mib": 2692.0,
+        "peak_host_rss_mib": 2231.07,
+        "total_wall_s": 57.476,
+        "solver_wall_s": 2.378864614,
+        "fluid_particle_steps_per_s": 25499330.917366784,
+        "ledger": {
+          "active": 2757248,
+          "captured": 0,
+          "drained": 0,
+          "emit_deficit": 0,
+          "emitted": 0,
+          "excluded": 0,
+          "free_slots": 0,
+          "max_abs_residual": 0,
+          "max_active": 2757248,
+          "max_escaped": 0,
+          "min_active": 2757248,
+          "next_id": 2757248,
+          "steps_checked": 22,
+          "steps_not_closing": 0
+        },
+        "inside": {
+          "housing_walls": {
+            "deeper_than_spacing": 0,
+            "inside": 0,
+            "max_depth_m": 0.0
+          },
+          "bodies": [
+            {
+              "deeper_than_spacing": 0,
+              "inside": 0,
+              "label": "disk"
+            },
+            {
+              "deeper_than_spacing": 0,
+              "inside": 0,
+              "label": "collector_tank"
+            }
+          ]
+        }
+      },
+      "record_path": "/work/particlesimulation-data/validation/runs/M1-116/phase1/records/scale_base10mm_sparse_f32/scale_base10mm_sparse_f32.json"
+    },
+    "scale_casing20mm_dense_f32": {
+      "metrics": {
+        "steps_done": 112,
+        "dt_s": 4.464285714285714e-05,
+        "end_time_s": 0.005,
+        "n_fluid": 928200,
+        "acceptance_pass": true,
+        "stopped": null,
+        "wall_map_bytes": 3180786000,
+        "wall_map_sparse": null,
+        "wall_map_bodies": [
+          {
+            "bytes": 3048045000,
+            "node_distance_m": 0.001,
+            "nodes": [
+              435,
+              455,
+              275
+            ],
+            "wall_group": 0
+          },
+          {
+            "bytes": 132741000,
+            "node_distance_m": 0.001,
+            "nodes": [
+              105,
+              105,
+              215
+            ],
+            "wall_group": 1
+          }
+        ],
+        "peak_device_memory_mib": 3332.0,
+        "peak_host_rss_mib": 3968.92,
+        "total_wall_s": 36.9721,
+        "solver_wall_s": 3.611873433,
+        "fluid_particle_steps_per_s": 28782403.904350765,
+        "ledger": null,
+        "inside": {
+          "housing_walls": {
+            "deeper_than_spacing": 0,
+            "inside": 0,
+            "max_depth_m": 0.0
+          },
+          "bodies": [
+            {
+              "deeper_than_spacing": 0,
+              "inside": 0,
+              "label": "shaft_stub"
+            }
+          ]
+        }
+      },
+      "record_path": "/work/particlesimulation-data/validation/runs/M1-116/phase1/records/scale_casing20mm_dense_f32/scale_casing20mm_dense_f32.json"
+    },
+    "scale_casing20mm_sparse_f32": {
+      "metrics": {
+        "steps_done": 112,
+        "dt_s": 4.464285714285714e-05,
+        "end_time_s": 0.005,
+        "n_fluid": 928200,
+        "acceptance_pass": true,
+        "stopped": null,
+        "wall_map_bytes": 809019360,
+        "wall_map_sparse": {
+          "bound_bricks_per_body": 1198372,
+          "brick_edge": 4,
+          "compression_ratio": 3.9316562214283723,
+          "data_bytes": 805432320,
+          "dense_equivalent_bytes": 3180786000,
+          "table_bytes": 3587040
+        },
+        "wall_map_bodies": [
+          {
+            "bytes": 735733960,
+            "node_distance_m": 0.001,
+            "nodes": [
+              435,
+              455,
+              275
+            ],
+            "sparse": {
+              "active_bricks": 204324,
+              "allocated_bricks": 204326,
+              "brick_dims": [
+                109,
+                114,
+                69
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 4.142862999011219,
+              "data_bytes": 732304384,
+              "dense_equivalent_bytes": 3048045000,
+              "table_bytes": 3429576,
+              "total_bricks": 857394
+            },
+            "wall_group": 0
+          },
+          {
+            "bytes": 73285400,
+            "node_distance_m": 0.001,
+            "nodes": [
+              105,
+              105,
+              215
+            ],
+            "sparse": {
+              "active_bricks": 20402,
+              "allocated_bricks": 20404,
+              "brick_dims": [
+                27,
+                27,
+                54
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 1.8112884694632219,
+              "data_bytes": 73127936,
+              "dense_equivalent_bytes": 132741000,
+              "table_bytes": 157464,
+              "total_bricks": 39366
+            },
+            "wall_group": 1
+          }
+        ],
+        "peak_device_memory_mib": 1060.0,
+        "peak_host_rss_mib": 1134.7,
+        "total_wall_s": 20.7704,
+        "solver_wall_s": 3.526509413,
+        "fluid_particle_steps_per_s": 29479121.654055826,
+        "ledger": null,
+        "inside": {
+          "housing_walls": {
+            "deeper_than_spacing": 0,
+            "inside": 0,
+            "max_depth_m": 0.0
+          },
+          "bodies": [
+            {
+              "deeper_than_spacing": 0,
+              "inside": 0,
+              "label": "shaft_stub"
+            }
+          ]
+        }
+      },
+      "record_path": "/work/particlesimulation-data/validation/runs/M1-116/phase1/records/scale_casing20mm_sparse_f32/scale_casing20mm_sparse_f32.json"
+    },
+    "scale_casing20mm_sparse_f16": {
+      "metrics": {
+        "steps_done": 112,
+        "dt_s": 4.464285714285714e-05,
+        "end_time_s": 0.005,
+        "n_fluid": 928200,
+        "acceptance_pass": true,
+        "stopped": null,
+        "wall_map_bytes": 406303200,
+        "wall_map_sparse": {
+          "bound_bricks_per_body": 1198372,
+          "brick_edge": 4,
+          "compression_ratio": 3.9143009456976956,
+          "data_bytes": 402716160,
+          "dense_equivalent_bytes": 1590393000,
+          "table_bytes": 3587040
+        },
+        "wall_map_bodies": [
+          {
+            "bytes": 369581768,
+            "node_distance_m": 0.001,
+            "nodes": [
+              435,
+              455,
+              275
+            ],
+            "sparse": {
+              "active_bricks": 204324,
+              "allocated_bricks": 204326,
+              "brick_dims": [
+                109,
+                114,
+                69
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 4.123640915100553,
+              "data_bytes": 366152192,
+              "dense_equivalent_bytes": 1524022500,
+              "table_bytes": 3429576,
+              "total_bricks": 857394
+            },
+            "wall_group": 0
+          },
+          {
+            "bytes": 36721432,
+            "node_distance_m": 0.001,
+            "nodes": [
+              105,
+              105,
+              215
+            ],
+            "sparse": {
+              "active_bricks": 20402,
+              "allocated_bricks": 20404,
+              "brick_dims": [
+                27,
+                27,
+                54
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 1.8074050053385717,
+              "data_bytes": 36563968,
+              "dense_equivalent_bytes": 66370500,
+              "table_bytes": 157464,
+              "total_bricks": 39366
+            },
+            "wall_group": 1
+          }
+        ],
+        "peak_device_memory_mib": 676.0,
+        "peak_host_rss_mib": 1408.41,
+        "total_wall_s": 20.971,
+        "solver_wall_s": 3.392781233,
+        "fluid_particle_steps_per_s": 30641056.07188732,
+        "ledger": null,
+        "inside": {
+          "housing_walls": {
+            "deeper_than_spacing": 0,
+            "inside": 0,
+            "max_depth_m": 0.0
+          },
+          "bodies": [
+            {
+              "deeper_than_spacing": 0,
+              "inside": 0,
+              "label": "shaft_stub"
+            }
+          ]
+        }
+      },
+      "record_path": "/work/particlesimulation-data/validation/runs/M1-116/phase1/records/scale_casing20mm_sparse_f16/scale_casing20mm_sparse_f16.json"
+    },
+    "scale_casing15mm_sparse_f16_1000steps": {
+      "metrics": {
+        "steps_done": 1014,
+        "dt_s": 3.3530571992110454e-05,
+        "end_time_s": 0.034,
+        "n_fluid": 2172015,
+        "acceptance_pass": true,
+        "stopped": null,
+        "wall_map_bytes": 805560084,
+        "wall_map_sparse": {
+          "bound_bricks_per_body": 1198372,
+          "brick_edge": 4,
+          "compression_ratio": 4.575881274673486,
+          "data_bytes": 797237504,
+          "dense_equivalent_bytes": 3686147304,
+          "table_bytes": 8322580
+        },
+        "wall_map_bodies": [
+          {
+            "bytes": 739775988,
+            "node_distance_m": 0.00075,
+            "nodes": [
+              577,
+              603,
+              363
+            ],
+            "sparse": {
+              "active_bricks": 408372,
+              "allocated_bricks": 408374,
+              "brick_dims": [
+                145,
+                151,
+                91
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 4.780326397941967,
+              "data_bytes": 731806208,
+              "dense_equivalent_bytes": 3536370684,
+              "table_bytes": 7969780,
+              "total_bricks": 1992445
+            },
+            "wall_group": 0
+          },
+          {
+            "bytes": 65784096,
+            "node_distance_m": 0.00075,
+            "nodes": [
+              137,
+              137,
+              285
+            ],
+            "sparse": {
+              "active_bricks": 36511,
+              "allocated_bricks": 36513,
+              "brick_dims": [
+                35,
+                35,
+                72
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 2.2767907306957595,
+              "data_bytes": 65431296,
+              "dense_equivalent_bytes": 149776620,
+              "table_bytes": 352800,
+              "total_bricks": 88200
+            },
+            "wall_group": 1
+          }
+        ],
+        "peak_device_memory_mib": 1412.0,
+        "peak_host_rss_mib": 2579.79,
+        "total_wall_s": 113.8179,
+        "solver_wall_s": 84.941459893,
+        "fluid_particle_steps_per_s": 25928718.5877706,
+        "ledger": null,
+        "inside": {
+          "housing_walls": {
+            "deeper_than_spacing": 0,
+            "inside": 0,
+            "max_depth_m": 0.0
+          },
+          "bodies": [
+            {
+              "deeper_than_spacing": 0,
+              "inside": 0,
+              "label": "shaft_stub"
+            }
+          ]
+        }
+      },
+      "record_path": "/work/particlesimulation-data/validation/runs/M1-116/phase1/records/scale_casing15mm_sparse_f16_1000steps/scale_casing15mm_sparse_f16_1000steps.json",
+      "telemetry": {
+        "cuda_visible_devices": "4",
+        "gpus": [
+          {
+            "index": 0,
+            "name": "NVIDIA GeForce RTX 3090",
+            "uuid": "GPU-094f1ca3-2155-7b04-b5aa-4abae3b5ffeb",
+            "graphics_clock_mhz": 210,
+            "mem_clock_mhz": 405,
+            "temp_c": 30,
+            "mem_used_mib": 1,
+            "mem_total_mib": 24576
+          },
+          {
+            "index": 1,
+            "name": "NVIDIA GeForce RTX 3090",
+            "uuid": "GPU-a8c640ca-4d44-440b-5caf-28eca88ea7c1",
+            "graphics_clock_mhz": 210,
+            "mem_clock_mhz": 405,
+            "temp_c": 34,
+            "mem_used_mib": 1,
+            "mem_total_mib": 24576
+          },
+          {
+            "index": 2,
+            "name": "NVIDIA RTX A2000 12GB",
+            "uuid": "GPU-689f1c3c-d1f7-f348-29d3-90c12a0b5d43",
+            "graphics_clock_mhz": 1147,
+            "mem_clock_mhz": 5701,
+            "temp_c": 73,
+            "mem_used_mib": 1167,
+            "mem_total_mib": 12282
+          },
+          {
+            "index": 3,
+            "name": "NVIDIA RTX A2000 12GB",
+            "uuid": "GPU-690062e6-be81-ab00-ebd3-7181cafcea4a",
+            "graphics_clock_mhz": 210,
+            "mem_clock_mhz": 405,
+            "temp_c": 39,
+            "mem_used_mib": 5377,
+            "mem_total_mib": 12282
+          },
+          {
+            "index": 4,
+            "name": "NVIDIA RTX A2000 12GB",
+            "uuid": "GPU-037627b2-a49d-77c6-4b97-dc914ce581e9",
+            "graphics_clock_mhz": 1200,
+            "mem_clock_mhz": 6001,
+            "temp_c": 69,
+            "mem_used_mib": 1,
+            "mem_total_mib": 12282
+          }
+        ]
+      }
+    },
+    "scale_casing15mm_sparse_f32_50steps": {
+      "metrics": {
+        "steps_done": 54,
+        "dt_s": 3.3333333333333335e-05,
+        "end_time_s": 0.0018000000000000002,
+        "n_fluid": 2172015,
+        "acceptance_pass": true,
+        "stopped": null,
+        "wall_map_bytes": 1602797588,
+        "wall_map_sparse": {
+          "bound_bricks_per_body": 1198372,
+          "brick_edge": 4,
+          "compression_ratio": 4.599641691000598,
+          "data_bytes": 1594475008,
+          "dense_equivalent_bytes": 7372294608,
+          "table_bytes": 8322580
+        },
+        "wall_map_bodies": [
+          {
+            "bytes": 1471582196,
+            "node_distance_m": 0.00075,
+            "nodes": [
+              577,
+              603,
+              363
+            ],
+            "sparse": {
+              "active_bricks": 408372,
+              "allocated_bricks": 408374,
+              "brick_dims": [
+                145,
+                151,
+                91
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 4.806215641385757,
+              "data_bytes": 1463612416,
+              "dense_equivalent_bytes": 7072741368,
+              "table_bytes": 7969780,
+              "total_bricks": 1992445
+            },
+            "wall_group": 0
+          },
+          {
+            "bytes": 131215392,
+            "node_distance_m": 0.00075,
+            "nodes": [
+              137,
+              137,
+              285
+            ],
+            "sparse": {
+              "active_bricks": 36511,
+              "allocated_bricks": 36513,
+              "brick_dims": [
+                35,
+                35,
+                72
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 2.2829123583306448,
+              "data_bytes": 130862592,
+              "dense_equivalent_bytes": 299553240,
+              "table_bytes": 352800,
+              "total_bricks": 88200
+            },
+            "wall_group": 1
+          }
+        ],
+        "peak_device_memory_mib": 2180.0,
+        "peak_host_rss_mib": 2088.83,
+        "total_wall_s": 22.7162,
+        "solver_wall_s": 4.383564638,
+        "fluid_particle_steps_per_s": 26756491.505395703,
+        "ledger": null,
+        "inside": {
+          "housing_walls": {
+            "deeper_than_spacing": 0,
+            "inside": 0,
+            "max_depth_m": 0.0
+          },
+          "bodies": [
+            {
+              "deeper_than_spacing": 0,
+              "inside": 0,
+              "label": "shaft_stub"
+            }
+          ]
+        }
+      },
+      "record_path": "/work/particlesimulation-data/validation/runs/M1-116/phase1/records/scale_casing15mm_sparse_f32_50steps/scale_casing15mm_sparse_f32_50steps.json"
+    }
+  },
+  "raw_manifest_gt_100kb": [
+    {
+      "path": "records/parity_base2mm_fast030_dense/parity_base2mm_fast030_dense.json",
+      "bytes": 414972,
+      "sha256": "2638ed462c6d7f563f74db3541a9f61544e05f47fb14e10a8fe4f7ee015f44d9"
+    },
+    {
+      "path": "records/parity_base2mm_fast030_dense/parity_base2mm_fast030_dense.state_0000026829.bin",
+      "bytes": 27592843,
+      "sha256": "de9f9cdc8d962e684c0cd6ca4eeff36e59ab656a63cf85f2a29c799a68b1b432"
+    },
+    {
+      "path": "records/parity_base2mm_fast030_sparse/parity_base2mm_fast030_sparse.json",
+      "bytes": 416584,
+      "sha256": "7aa2328b2499d7bd76e4cd2bfd865a41f3f96ce5c4dcab679e2ecb01876527b8"
+    },
+    {
+      "path": "records/parity_base2mm_fast030_sparse/parity_base2mm_fast030_sparse.state_0000026829.bin",
+      "bytes": 27592866,
+      "sha256": "d8f02f2820843dd993da30b48491fda5131c03b5f360e2b270b368a4c5ee8f42"
+    },
+    {
+      "path": "records/parity_base2mm_locked_dense/parity_base2mm_locked_dense.json",
+      "bytes": 648646,
+      "sha256": "8e8a1600fa88f8cebe5ed2f4bf34bac9c76b16d16b69a0da55bdc56cdd3a402d"
+    },
+    {
+      "path": "records/parity_base2mm_locked_dense/parity_base2mm_locked_dense.state_0000043999.bin",
+      "bytes": 27632517,
+      "sha256": "7ba1ec7635472b8c84f175b25d3cdb2bf9a94b4ceae9acb5d52404ed505b6d06"
+    },
+    {
+      "path": "records/parity_base2mm_locked_sparse/parity_base2mm_locked_sparse.json",
+      "bytes": 650246,
+      "sha256": "0111cc7f8577639b62929924073f21a3c47b0447b3f093bf0cb809ef9b53aeb6"
+    },
+    {
+      "path": "records/parity_base2mm_locked_sparse/parity_base2mm_locked_sparse.state_0000043999.bin",
+      "bytes": 27632540,
+      "sha256": "80ac094c7f91d1a9f52261b1c7ef5fdcdeaf2d0563ab8f59acba8c1f6ce9a12d"
+    },
+    {
+      "path": "records/scale_casing15mm_sparse_f16_1000steps/scale_casing15mm_sparse_f16_1000steps.state_0000001013.bin",
+      "bytes": 147700515,
+      "sha256": "e6ccfd0dba1ae36e3b4eedf83d012132c032368cb3dd96bc29bdd0059f50bac1"
+    }
+  ],
+  "throughput": {
+    "base2mm_locked_wall_map_cu": {
+      "trials": [
+        {
+          "trial": "dense_1",
+          "sparse": false,
+          "fluid_particle_steps_per_s": 3901439.2275051605,
+          "steps_done": 3667,
+          "solver_wall_s": 323.392800048,
+          "total_wall_s": 338.8,
+          "peak_device_memory_mib": 1218.0,
+          "telemetry_before": {
+            "cuda_visible_devices": "4",
+            "gpus": [
+              {
+                "index": 0,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-094f1ca3-2155-7b04-b5aa-4abae3b5ffeb",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 30,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 1,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-a8c640ca-4d44-440b-5caf-28eca88ea7c1",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 34,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 2,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-689f1c3c-d1f7-f348-29d3-90c12a0b5d43",
+                "graphics_clock_mhz": 1117,
+                "mem_clock_mhz": 5701,
+                "temp_c": 73,
+                "mem_used_mib": 1167,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 3,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-690062e6-be81-ab00-ebd3-7181cafcea4a",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 39,
+                "mem_used_mib": 5377,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 4,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-037627b2-a49d-77c6-4b97-dc914ce581e9",
+                "graphics_clock_mhz": 1815,
+                "mem_clock_mhz": 6001,
+                "temp_c": 74,
+                "mem_used_mib": 1,
+                "mem_total_mib": 12282
+              }
+            ]
+          },
+          "telemetry_after": {
+            "cuda_visible_devices": "4",
+            "gpus": [
+              {
+                "index": 0,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-094f1ca3-2155-7b04-b5aa-4abae3b5ffeb",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 30,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 1,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-a8c640ca-4d44-440b-5caf-28eca88ea7c1",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 33,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 2,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-689f1c3c-d1f7-f348-29d3-90c12a0b5d43",
+                "graphics_clock_mhz": 1140,
+                "mem_clock_mhz": 5701,
+                "temp_c": 74,
+                "mem_used_mib": 1167,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 3,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-690062e6-be81-ab00-ebd3-7181cafcea4a",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 39,
+                "mem_used_mib": 5377,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 4,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-037627b2-a49d-77c6-4b97-dc914ce581e9",
+                "graphics_clock_mhz": 1807,
+                "mem_clock_mhz": 6001,
+                "temp_c": 78,
+                "mem_used_mib": 1,
+                "mem_total_mib": 12282
+              }
+            ]
+          },
+          "record_path": "/work/particlesimulation-data/validation/runs/M1-116/phase1/records/tput_base2mm_locked_wall_map_cu_dense_1/tput_base2mm_locked_wall_map_cu_dense_1.json"
+        },
+        {
+          "trial": "sparse_1",
+          "sparse": true,
+          "fluid_particle_steps_per_s": 3882895.171926578,
+          "steps_done": 3667,
+          "solver_wall_s": 324.937269778,
+          "total_wall_s": 339.4388,
+          "peak_device_memory_mib": 770.0,
+          "telemetry_before": {
+            "cuda_visible_devices": "4",
+            "gpus": [
+              {
+                "index": 0,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-094f1ca3-2155-7b04-b5aa-4abae3b5ffeb",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 30,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 1,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-a8c640ca-4d44-440b-5caf-28eca88ea7c1",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 33,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 2,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-689f1c3c-d1f7-f348-29d3-90c12a0b5d43",
+                "graphics_clock_mhz": 1162,
+                "mem_clock_mhz": 5701,
+                "temp_c": 74,
+                "mem_used_mib": 1167,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 3,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-690062e6-be81-ab00-ebd3-7181cafcea4a",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 39,
+                "mem_used_mib": 5377,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 4,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-037627b2-a49d-77c6-4b97-dc914ce581e9",
+                "graphics_clock_mhz": 1807,
+                "mem_clock_mhz": 6001,
+                "temp_c": 77,
+                "mem_used_mib": 1,
+                "mem_total_mib": 12282
+              }
+            ]
+          },
+          "telemetry_after": {
+            "cuda_visible_devices": "4",
+            "gpus": [
+              {
+                "index": 0,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-094f1ca3-2155-7b04-b5aa-4abae3b5ffeb",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 30,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 1,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-a8c640ca-4d44-440b-5caf-28eca88ea7c1",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 33,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 2,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-689f1c3c-d1f7-f348-29d3-90c12a0b5d43",
+                "graphics_clock_mhz": 1117,
+                "mem_clock_mhz": 5701,
+                "temp_c": 74,
+                "mem_used_mib": 1167,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 3,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-690062e6-be81-ab00-ebd3-7181cafcea4a",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 39,
+                "mem_used_mib": 5377,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 4,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-037627b2-a49d-77c6-4b97-dc914ce581e9",
+                "graphics_clock_mhz": 1807,
+                "mem_clock_mhz": 6001,
+                "temp_c": 77,
+                "mem_used_mib": 1,
+                "mem_total_mib": 12282
+              }
+            ]
+          },
+          "record_path": "/work/particlesimulation-data/validation/runs/M1-116/phase1/records/tput_base2mm_locked_wall_map_cu_sparse_1/tput_base2mm_locked_wall_map_cu_sparse_1.json"
+        },
+        {
+          "trial": "dense_2",
+          "sparse": false,
+          "fluid_particle_steps_per_s": 3895437.5843848945,
+          "steps_done": 3667,
+          "solver_wall_s": 323.891046556,
+          "total_wall_s": 342.8118,
+          "peak_device_memory_mib": 1218.0,
+          "telemetry_before": {
+            "cuda_visible_devices": "4",
+            "gpus": [
+              {
+                "index": 0,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-094f1ca3-2155-7b04-b5aa-4abae3b5ffeb",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 30,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 1,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-a8c640ca-4d44-440b-5caf-28eca88ea7c1",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 33,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 2,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-689f1c3c-d1f7-f348-29d3-90c12a0b5d43",
+                "graphics_clock_mhz": 1132,
+                "mem_clock_mhz": 5701,
+                "temp_c": 74,
+                "mem_used_mib": 1167,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 3,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-690062e6-be81-ab00-ebd3-7181cafcea4a",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 39,
+                "mem_used_mib": 5377,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 4,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-037627b2-a49d-77c6-4b97-dc914ce581e9",
+                "graphics_clock_mhz": 1807,
+                "mem_clock_mhz": 6001,
+                "temp_c": 77,
+                "mem_used_mib": 1,
+                "mem_total_mib": 12282
+              }
+            ]
+          },
+          "telemetry_after": {
+            "cuda_visible_devices": "4",
+            "gpus": [
+              {
+                "index": 0,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-094f1ca3-2155-7b04-b5aa-4abae3b5ffeb",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 30,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 1,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-a8c640ca-4d44-440b-5caf-28eca88ea7c1",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 33,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 2,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-689f1c3c-d1f7-f348-29d3-90c12a0b5d43",
+                "graphics_clock_mhz": 1132,
+                "mem_clock_mhz": 5701,
+                "temp_c": 74,
+                "mem_used_mib": 1167,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 3,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-690062e6-be81-ab00-ebd3-7181cafcea4a",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 39,
+                "mem_used_mib": 5377,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 4,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-037627b2-a49d-77c6-4b97-dc914ce581e9",
+                "graphics_clock_mhz": 1807,
+                "mem_clock_mhz": 6001,
+                "temp_c": 78,
+                "mem_used_mib": 1,
+                "mem_total_mib": 12282
+              }
+            ]
+          },
+          "record_path": "/work/particlesimulation-data/validation/runs/M1-116/phase1/records/tput_base2mm_locked_wall_map_cu_dense_2/tput_base2mm_locked_wall_map_cu_dense_2.json"
+        },
+        {
+          "trial": "sparse_2",
+          "sparse": true,
+          "fluid_particle_steps_per_s": 3880167.2067769133,
+          "steps_done": 3667,
+          "solver_wall_s": 325.165718064,
+          "total_wall_s": 333.8974,
+          "peak_device_memory_mib": 770.0,
+          "telemetry_before": {
+            "cuda_visible_devices": "4",
+            "gpus": [
+              {
+                "index": 0,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-094f1ca3-2155-7b04-b5aa-4abae3b5ffeb",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 30,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 1,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-a8c640ca-4d44-440b-5caf-28eca88ea7c1",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 33,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 2,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-689f1c3c-d1f7-f348-29d3-90c12a0b5d43",
+                "graphics_clock_mhz": 1140,
+                "mem_clock_mhz": 5701,
+                "temp_c": 74,
+                "mem_used_mib": 1167,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 3,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-690062e6-be81-ab00-ebd3-7181cafcea4a",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 39,
+                "mem_used_mib": 5377,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 4,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-037627b2-a49d-77c6-4b97-dc914ce581e9",
+                "graphics_clock_mhz": 1807,
+                "mem_clock_mhz": 6001,
+                "temp_c": 78,
+                "mem_used_mib": 1,
+                "mem_total_mib": 12282
+              }
+            ]
+          },
+          "telemetry_after": {
+            "cuda_visible_devices": "4",
+            "gpus": [
+              {
+                "index": 0,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-094f1ca3-2155-7b04-b5aa-4abae3b5ffeb",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 30,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 1,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-a8c640ca-4d44-440b-5caf-28eca88ea7c1",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 33,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 2,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-689f1c3c-d1f7-f348-29d3-90c12a0b5d43",
+                "graphics_clock_mhz": 1192,
+                "mem_clock_mhz": 5701,
+                "temp_c": 74,
+                "mem_used_mib": 1167,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 3,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-690062e6-be81-ab00-ebd3-7181cafcea4a",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 39,
+                "mem_used_mib": 5377,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 4,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-037627b2-a49d-77c6-4b97-dc914ce581e9",
+                "graphics_clock_mhz": 1807,
+                "mem_clock_mhz": 6001,
+                "temp_c": 79,
+                "mem_used_mib": 1,
+                "mem_total_mib": 12282
+              }
+            ]
+          },
+          "record_path": "/work/particlesimulation-data/validation/runs/M1-116/phase1/records/tput_base2mm_locked_wall_map_cu_sparse_2/tput_base2mm_locked_wall_map_cu_sparse_2.json"
+        }
+      ],
+      "dense_mean_ps_s": 3898438.4059450272,
+      "sparse_mean_ps_s": 3881531.189351746,
+      "ratio_sparse_over_dense": 0.99566,
+      "pass_ge_097x": true
+    },
+    "base2mm_cuda_floor_030": {
+      "trials": [
+        {
+          "trial": "dense_1",
+          "sparse": false,
+          "fluid_particle_steps_per_s": 29634125.065457717,
+          "steps_done": 4472,
+          "solver_wall_s": 51.922305538,
+          "total_wall_s": 62.1326,
+          "peak_device_memory_mib": 580.0,
+          "telemetry_before": {
+            "cuda_visible_devices": "4",
+            "gpus": [
+              {
+                "index": 0,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-094f1ca3-2155-7b04-b5aa-4abae3b5ffeb",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 30,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 1,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-a8c640ca-4d44-440b-5caf-28eca88ea7c1",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 33,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 2,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-689f1c3c-d1f7-f348-29d3-90c12a0b5d43",
+                "graphics_clock_mhz": 1162,
+                "mem_clock_mhz": 5701,
+                "temp_c": 74,
+                "mem_used_mib": 1167,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 3,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-690062e6-be81-ab00-ebd3-7181cafcea4a",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 39,
+                "mem_used_mib": 5377,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 4,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-037627b2-a49d-77c6-4b97-dc914ce581e9",
+                "graphics_clock_mhz": 1620,
+                "mem_clock_mhz": 6001,
+                "temp_c": 75,
+                "mem_used_mib": 1,
+                "mem_total_mib": 12282
+              }
+            ]
+          },
+          "telemetry_after": {
+            "cuda_visible_devices": "4",
+            "gpus": [
+              {
+                "index": 0,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-094f1ca3-2155-7b04-b5aa-4abae3b5ffeb",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 30,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 1,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-a8c640ca-4d44-440b-5caf-28eca88ea7c1",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 33,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 2,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-689f1c3c-d1f7-f348-29d3-90c12a0b5d43",
+                "graphics_clock_mhz": 1200,
+                "mem_clock_mhz": 5701,
+                "temp_c": 73,
+                "mem_used_mib": 1167,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 3,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-690062e6-be81-ab00-ebd3-7181cafcea4a",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 39,
+                "mem_used_mib": 5377,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 4,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-037627b2-a49d-77c6-4b97-dc914ce581e9",
+                "graphics_clock_mhz": 1807,
+                "mem_clock_mhz": 6001,
+                "temp_c": 78,
+                "mem_used_mib": 1,
+                "mem_total_mib": 12282
+              }
+            ]
+          },
+          "record_path": "/work/particlesimulation-data/validation/runs/M1-116/phase1/records/tput_base2mm_cuda_floor_030_dense_1/tput_base2mm_cuda_floor_030_dense_1.json"
+        },
+        {
+          "trial": "sparse_1",
+          "sparse": true,
+          "fluid_particle_steps_per_s": 29236431.249139845,
+          "steps_done": 4472,
+          "solver_wall_s": 52.628588041,
+          "total_wall_s": 61.1154,
+          "peak_device_memory_mib": 356.0,
+          "telemetry_before": {
+            "cuda_visible_devices": "4",
+            "gpus": [
+              {
+                "index": 0,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-094f1ca3-2155-7b04-b5aa-4abae3b5ffeb",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 30,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 1,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-a8c640ca-4d44-440b-5caf-28eca88ea7c1",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 33,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 2,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-689f1c3c-d1f7-f348-29d3-90c12a0b5d43",
+                "graphics_clock_mhz": 1132,
+                "mem_clock_mhz": 5701,
+                "temp_c": 73,
+                "mem_used_mib": 1167,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 3,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-690062e6-be81-ab00-ebd3-7181cafcea4a",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 39,
+                "mem_used_mib": 5377,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 4,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-037627b2-a49d-77c6-4b97-dc914ce581e9",
+                "graphics_clock_mhz": 1807,
+                "mem_clock_mhz": 6001,
+                "temp_c": 78,
+                "mem_used_mib": 1,
+                "mem_total_mib": 12282
+              }
+            ]
+          },
+          "telemetry_after": {
+            "cuda_visible_devices": "4",
+            "gpus": [
+              {
+                "index": 0,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-094f1ca3-2155-7b04-b5aa-4abae3b5ffeb",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 30,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 1,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-a8c640ca-4d44-440b-5caf-28eca88ea7c1",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 33,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 2,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-689f1c3c-d1f7-f348-29d3-90c12a0b5d43",
+                "graphics_clock_mhz": 1132,
+                "mem_clock_mhz": 5701,
+                "temp_c": 73,
+                "mem_used_mib": 1167,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 3,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-690062e6-be81-ab00-ebd3-7181cafcea4a",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 39,
+                "mem_used_mib": 5377,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 4,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-037627b2-a49d-77c6-4b97-dc914ce581e9",
+                "graphics_clock_mhz": 1800,
+                "mem_clock_mhz": 6001,
+                "temp_c": 78,
+                "mem_used_mib": 1,
+                "mem_total_mib": 12282
+              }
+            ]
+          },
+          "record_path": "/work/particlesimulation-data/validation/runs/M1-116/phase1/records/tput_base2mm_cuda_floor_030_sparse_1/tput_base2mm_cuda_floor_030_sparse_1.json"
+        },
+        {
+          "trial": "dense_2",
+          "sparse": false,
+          "fluid_particle_steps_per_s": 29613688.118628412,
+          "steps_done": 4472,
+          "solver_wall_s": 51.958138069,
+          "total_wall_s": 62.6448,
+          "peak_device_memory_mib": 580.0,
+          "telemetry_before": {
+            "cuda_visible_devices": "4",
+            "gpus": [
+              {
+                "index": 0,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-094f1ca3-2155-7b04-b5aa-4abae3b5ffeb",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 30,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 1,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-a8c640ca-4d44-440b-5caf-28eca88ea7c1",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 33,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 2,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-689f1c3c-d1f7-f348-29d3-90c12a0b5d43",
+                "graphics_clock_mhz": 1132,
+                "mem_clock_mhz": 5701,
+                "temp_c": 73,
+                "mem_used_mib": 1167,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 3,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-690062e6-be81-ab00-ebd3-7181cafcea4a",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 39,
+                "mem_used_mib": 5377,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 4,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-037627b2-a49d-77c6-4b97-dc914ce581e9",
+                "graphics_clock_mhz": 1800,
+                "mem_clock_mhz": 6001,
+                "temp_c": 78,
+                "mem_used_mib": 1,
+                "mem_total_mib": 12282
+              }
+            ]
+          },
+          "telemetry_after": {
+            "cuda_visible_devices": "4",
+            "gpus": [
+              {
+                "index": 0,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-094f1ca3-2155-7b04-b5aa-4abae3b5ffeb",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 30,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 1,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-a8c640ca-4d44-440b-5caf-28eca88ea7c1",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 33,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 2,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-689f1c3c-d1f7-f348-29d3-90c12a0b5d43",
+                "graphics_clock_mhz": 1147,
+                "mem_clock_mhz": 5701,
+                "temp_c": 73,
+                "mem_used_mib": 1167,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 3,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-690062e6-be81-ab00-ebd3-7181cafcea4a",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 39,
+                "mem_used_mib": 5377,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 4,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-037627b2-a49d-77c6-4b97-dc914ce581e9",
+                "graphics_clock_mhz": 1807,
+                "mem_clock_mhz": 6001,
+                "temp_c": 77,
+                "mem_used_mib": 1,
+                "mem_total_mib": 12282
+              }
+            ]
+          },
+          "record_path": "/work/particlesimulation-data/validation/runs/M1-116/phase1/records/tput_base2mm_cuda_floor_030_dense_2/tput_base2mm_cuda_floor_030_dense_2.json"
+        },
+        {
+          "trial": "sparse_2",
+          "sparse": true,
+          "fluid_particle_steps_per_s": 29236164.141867038,
+          "steps_done": 4472,
+          "solver_wall_s": 52.629068866,
+          "total_wall_s": 62.0958,
+          "peak_device_memory_mib": 356.0,
+          "telemetry_before": {
+            "cuda_visible_devices": "4",
+            "gpus": [
+              {
+                "index": 0,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-094f1ca3-2155-7b04-b5aa-4abae3b5ffeb",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 30,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 1,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-a8c640ca-4d44-440b-5caf-28eca88ea7c1",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 33,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 2,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-689f1c3c-d1f7-f348-29d3-90c12a0b5d43",
+                "graphics_clock_mhz": 1155,
+                "mem_clock_mhz": 5701,
+                "temp_c": 73,
+                "mem_used_mib": 1167,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 3,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-690062e6-be81-ab00-ebd3-7181cafcea4a",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 39,
+                "mem_used_mib": 5377,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 4,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-037627b2-a49d-77c6-4b97-dc914ce581e9",
+                "graphics_clock_mhz": 1807,
+                "mem_clock_mhz": 6001,
+                "temp_c": 77,
+                "mem_used_mib": 1,
+                "mem_total_mib": 12282
+              }
+            ]
+          },
+          "telemetry_after": {
+            "cuda_visible_devices": "4",
+            "gpus": [
+              {
+                "index": 0,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-094f1ca3-2155-7b04-b5aa-4abae3b5ffeb",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 29,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 1,
+                "name": "NVIDIA GeForce RTX 3090",
+                "uuid": "GPU-a8c640ca-4d44-440b-5caf-28eca88ea7c1",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 33,
+                "mem_used_mib": 1,
+                "mem_total_mib": 24576
+              },
+              {
+                "index": 2,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-689f1c3c-d1f7-f348-29d3-90c12a0b5d43",
+                "graphics_clock_mhz": 1132,
+                "mem_clock_mhz": 5701,
+                "temp_c": 73,
+                "mem_used_mib": 1167,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 3,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-690062e6-be81-ab00-ebd3-7181cafcea4a",
+                "graphics_clock_mhz": 210,
+                "mem_clock_mhz": 405,
+                "temp_c": 39,
+                "mem_used_mib": 5377,
+                "mem_total_mib": 12282
+              },
+              {
+                "index": 4,
+                "name": "NVIDIA RTX A2000 12GB",
+                "uuid": "GPU-037627b2-a49d-77c6-4b97-dc914ce581e9",
+                "graphics_clock_mhz": 1807,
+                "mem_clock_mhz": 6001,
+                "temp_c": 79,
+                "mem_used_mib": 1,
+                "mem_total_mib": 12282
+              }
+            ]
+          },
+          "record_path": "/work/particlesimulation-data/validation/runs/M1-116/phase1/records/tput_base2mm_cuda_floor_030_sparse_2/tput_base2mm_cuda_floor_030_sparse_2.json"
+        }
+      ],
+      "dense_mean_ps_s": 29623906.592043065,
+      "sparse_mean_ps_s": 29236297.695503443,
+      "ratio_sparse_over_dense": 0.98692,
+      "pass_ge_097x": true
+    }
+  },
+  "parity": {
+    "fast030_dense": {
+      "metrics": {
+        "steps_done": 26830,
+        "dt_s": 1.1181513231457323e-05,
+        "end_time_s": 0.3,
+        "n_fluid": 344068,
+        "acceptance_pass": true,
+        "stopped": null,
+        "wall_map_bytes": 477958460,
+        "wall_map_sparse": null,
+        "wall_map_bodies": [
+          {
+            "bytes": 382943428,
+            "node_distance_m": 0.001,
+            "nodes": [
+              409,
+              281,
+              119
+            ],
+            "wall_group": 0
+          },
+          {
+            "bytes": 35965692,
+            "node_distance_m": 0.001,
+            "nodes": [
+              177,
+              177,
+              41
+            ],
+            "wall_group": 1
+          },
+          {
+            "bytes": 59049340,
+            "node_distance_m": 0.001,
+            "nodes": [
+              95,
+              281,
+              79
+            ],
+            "wall_group": 2
+          }
+        ],
+        "peak_device_memory_mib": 580.0,
+        "peak_host_rss_mib": 1530.61,
+        "total_wall_s": 332.4312,
+        "solver_wall_s": 322.022245311,
+        "fluid_particle_steps_per_s": 28666791.112783615,
+        "ledger": {
+          "active": 342887,
+          "captured": 0,
+          "drained": 2470,
+          "emit_deficit": 0,
+          "emitted": 1296,
+          "excluded": 7,
+          "free_slots": 1174,
+          "max_abs_residual": 0,
+          "max_active": 344068,
+          "max_escaped": 0,
+          "min_active": 342887,
+          "next_id": 345364,
+          "steps_checked": 26830,
+          "steps_not_closing": 0
+        },
+        "inside": {
+          "housing_walls": {
+            "deeper_than_spacing": 0,
+            "inside": 0,
+            "max_depth_m": 0.0
+          },
+          "bodies": [
+            {
+              "deeper_than_spacing": 0,
+              "inside": 0,
+              "label": "disk"
+            },
+            {
+              "deeper_than_spacing": 0,
+              "inside": 0,
+              "label": "collector_tank"
+            }
+          ]
+        }
+      },
+      "record_path": "/work/particlesimulation-data/validation/runs/M1-116/phase1/records/parity_base2mm_fast030_dense/parity_base2mm_fast030_dense.json",
+      "telemetry": {
+        "cuda_visible_devices": "4",
+        "gpus": [
+          {
+            "index": 0,
+            "name": "NVIDIA GeForce RTX 3090",
+            "uuid": "GPU-094f1ca3-2155-7b04-b5aa-4abae3b5ffeb",
+            "graphics_clock_mhz": 210,
+            "mem_clock_mhz": 405,
+            "temp_c": 29,
+            "mem_used_mib": 1,
+            "mem_total_mib": 24576
+          },
+          {
+            "index": 1,
+            "name": "NVIDIA GeForce RTX 3090",
+            "uuid": "GPU-a8c640ca-4d44-440b-5caf-28eca88ea7c1",
+            "graphics_clock_mhz": 210,
+            "mem_clock_mhz": 405,
+            "temp_c": 33,
+            "mem_used_mib": 1,
+            "mem_total_mib": 24576
+          },
+          {
+            "index": 2,
+            "name": "NVIDIA RTX A2000 12GB",
+            "uuid": "GPU-689f1c3c-d1f7-f348-29d3-90c12a0b5d43",
+            "graphics_clock_mhz": 1117,
+            "mem_clock_mhz": 5701,
+            "temp_c": 73,
+            "mem_used_mib": 1167,
+            "mem_total_mib": 12282
+          },
+          {
+            "index": 3,
+            "name": "NVIDIA RTX A2000 12GB",
+            "uuid": "GPU-690062e6-be81-ab00-ebd3-7181cafcea4a",
+            "graphics_clock_mhz": 210,
+            "mem_clock_mhz": 405,
+            "temp_c": 38,
+            "mem_used_mib": 5377,
+            "mem_total_mib": 12282
+          },
+          {
+            "index": 4,
+            "name": "NVIDIA RTX A2000 12GB",
+            "uuid": "GPU-037627b2-a49d-77c6-4b97-dc914ce581e9",
+            "graphics_clock_mhz": 1807,
+            "mem_clock_mhz": 6001,
+            "temp_c": 77,
+            "mem_used_mib": 1,
+            "mem_total_mib": 12282
+          }
+        ]
+      }
+    },
+    "fast030_sparse": {
+      "metrics": {
+        "steps_done": 26830,
+        "dt_s": 1.1181513231457323e-05,
+        "end_time_s": 0.3,
+        "n_fluid": 344068,
+        "acceptance_pass": true,
+        "stopped": null,
+        "wall_map_bytes": 238888836,
+        "wall_map_sparse": {
+          "bound_bricks_per_body": 1198372,
+          "brick_edge": 4,
+          "compression_ratio": 2.0007567871442933,
+          "data_bytes": 237785856,
+          "dense_equivalent_bytes": 477958460,
+          "table_bytes": 1102980
+        },
+        "wall_map_bodies": [
+          {
+            "bytes": 164200440,
+            "node_distance_m": 0.001,
+            "nodes": [
+              409,
+              281,
+              119
+            ],
+            "sparse": {
+              "active_bricks": 91138,
+              "allocated_bricks": 91140,
+              "brick_dims": [
+                103,
+                71,
+                30
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 2.332170534987604,
+              "data_bytes": 163322880,
+              "dense_equivalent_bytes": 382943428,
+              "table_bytes": 877560,
+              "total_bricks": 219390
+            },
+            "wall_group": 0
+          },
+          {
+            "bytes": 28569356,
+            "node_distance_m": 0.001,
+            "nodes": [
+              177,
+              177,
+              41
+            ],
+            "sparse": {
+              "active_bricks": 15891,
+              "allocated_bricks": 15893,
+              "brick_dims": [
+                45,
+                45,
+                11
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 1.2588905399197658,
+              "data_bytes": 28480256,
+              "dense_equivalent_bytes": 35965692,
+              "table_bytes": 89100,
+              "total_bricks": 22275
+            },
+            "wall_group": 1
+          },
+          {
+            "bytes": 46119040,
+            "node_distance_m": 0.001,
+            "nodes": [
+              95,
+              281,
+              79
+            ],
+            "sparse": {
+              "active_bricks": 25658,
+              "allocated_bricks": 25660,
+              "brick_dims": [
+                24,
+                71,
+                20
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 1.2803679348052344,
+              "data_bytes": 45982720,
+              "dense_equivalent_bytes": 59049340,
+              "table_bytes": 136320,
+              "total_bricks": 34080
+            },
+            "wall_group": 2
+          }
+        ],
+        "peak_device_memory_mib": 356.0,
+        "peak_host_rss_mib": 862.63,
+        "total_wall_s": 334.7066,
+        "solver_wall_s": 326.147465245,
+        "fluid_particle_steps_per_s": 28304204.152147774,
+        "ledger": {
+          "active": 342887,
+          "captured": 0,
+          "drained": 2470,
+          "emit_deficit": 0,
+          "emitted": 1296,
+          "excluded": 7,
+          "free_slots": 1174,
+          "max_abs_residual": 0,
+          "max_active": 344068,
+          "max_escaped": 0,
+          "min_active": 342887,
+          "next_id": 345364,
+          "steps_checked": 26830,
+          "steps_not_closing": 0
+        },
+        "inside": {
+          "housing_walls": {
+            "deeper_than_spacing": 0,
+            "inside": 0,
+            "max_depth_m": 0.0
+          },
+          "bodies": [
+            {
+              "deeper_than_spacing": 0,
+              "inside": 0,
+              "label": "disk"
+            },
+            {
+              "deeper_than_spacing": 0,
+              "inside": 0,
+              "label": "collector_tank"
+            }
+          ]
+        }
+      },
+      "record_path": "/work/particlesimulation-data/validation/runs/M1-116/phase1/records/parity_base2mm_fast030_sparse/parity_base2mm_fast030_sparse.json",
+      "telemetry": {
+        "cuda_visible_devices": "4",
+        "gpus": [
+          {
+            "index": 0,
+            "name": "NVIDIA GeForce RTX 3090",
+            "uuid": "GPU-094f1ca3-2155-7b04-b5aa-4abae3b5ffeb",
+            "graphics_clock_mhz": 210,
+            "mem_clock_mhz": 405,
+            "temp_c": 29,
+            "mem_used_mib": 1,
+            "mem_total_mib": 24576
+          },
+          {
+            "index": 1,
+            "name": "NVIDIA GeForce RTX 3090",
+            "uuid": "GPU-a8c640ca-4d44-440b-5caf-28eca88ea7c1",
+            "graphics_clock_mhz": 210,
+            "mem_clock_mhz": 405,
+            "temp_c": 32,
+            "mem_used_mib": 1,
+            "mem_total_mib": 24576
+          },
+          {
+            "index": 2,
+            "name": "NVIDIA RTX A2000 12GB",
+            "uuid": "GPU-689f1c3c-d1f7-f348-29d3-90c12a0b5d43",
+            "graphics_clock_mhz": 1117,
+            "mem_clock_mhz": 5701,
+            "temp_c": 73,
+            "mem_used_mib": 1167,
+            "mem_total_mib": 12282
+          },
+          {
+            "index": 3,
+            "name": "NVIDIA RTX A2000 12GB",
+            "uuid": "GPU-690062e6-be81-ab00-ebd3-7181cafcea4a",
+            "graphics_clock_mhz": 210,
+            "mem_clock_mhz": 405,
+            "temp_c": 38,
+            "mem_used_mib": 5377,
+            "mem_total_mib": 12282
+          },
+          {
+            "index": 4,
+            "name": "NVIDIA RTX A2000 12GB",
+            "uuid": "GPU-037627b2-a49d-77c6-4b97-dc914ce581e9",
+            "graphics_clock_mhz": 1807,
+            "mem_clock_mhz": 6001,
+            "temp_c": 76,
+            "mem_used_mib": 1,
+            "mem_total_mib": 12282
+          }
+        ]
+      }
+    },
+    "fast030_diff": {
+      "byte_identical_stripped": true,
+      "leaf_diff_count": 0,
+      "max_abs_leaf_diff": 0.0,
+      "diff_scene_keys": [],
+      "sample_diffs": []
+    },
+    "locked_dense": {
+      "metrics": {
+        "steps_done": 44000,
+        "dt_s": 6.818181818181818e-06,
+        "end_time_s": 0.3,
+        "n_fluid": 344068,
+        "acceptance_pass": true,
+        "stopped": null,
+        "wall_map_bytes": 955916920,
+        "wall_map_sparse": null,
+        "wall_map_bodies": [
+          {
+            "bytes": 765886856,
+            "node_distance_m": 0.001,
+            "nodes": [
+              409,
+              281,
+              119
+            ],
+            "wall_group": 0
+          },
+          {
+            "bytes": 71931384,
+            "node_distance_m": 0.001,
+            "nodes": [
+              177,
+              177,
+              41
+            ],
+            "wall_group": 1
+          },
+          {
+            "bytes": 118098680,
+            "node_distance_m": 0.001,
+            "nodes": [
+              95,
+              281,
+              79
+            ],
+            "wall_group": 2
+          }
+        ],
+        "peak_device_memory_mib": 1218.0,
+        "peak_host_rss_mib": 1196.29,
+        "total_wall_s": 4141.5952,
+        "solver_wall_s": 4132.292326258,
+        "fluid_particle_steps_per_s": 3663582.0519767352,
+        "ledger": {
+          "active": 343280,
+          "captured": 0,
+          "drained": 2516,
+          "emit_deficit": 0,
+          "emitted": 1728,
+          "excluded": 0,
+          "free_slots": 788,
+          "max_abs_residual": 0,
+          "max_active": 344068,
+          "max_escaped": 0,
+          "min_active": 342872,
+          "next_id": 345796,
+          "steps_checked": 44000,
+          "steps_not_closing": 0
+        },
+        "inside": {
+          "housing_walls": {
+            "deeper_than_spacing": 0,
+            "inside": 0,
+            "max_depth_m": 0.0
+          },
+          "bodies": [
+            {
+              "deeper_than_spacing": 0,
+              "inside": 10,
+              "label": "disk"
+            },
+            {
+              "deeper_than_spacing": 0,
+              "inside": 0,
+              "label": "collector_tank"
+            }
+          ]
+        }
+      },
+      "record_path": "/work/particlesimulation-data/validation/runs/M1-116/phase1/records/parity_base2mm_locked_dense/parity_base2mm_locked_dense.json",
+      "telemetry": {
+        "cuda_visible_devices": "4",
+        "gpus": [
+          {
+            "index": 0,
+            "name": "NVIDIA GeForce RTX 3090",
+            "uuid": "GPU-094f1ca3-2155-7b04-b5aa-4abae3b5ffeb",
+            "graphics_clock_mhz": 210,
+            "mem_clock_mhz": 405,
+            "temp_c": 29,
+            "mem_used_mib": 1,
+            "mem_total_mib": 24576
+          },
+          {
+            "index": 1,
+            "name": "NVIDIA GeForce RTX 3090",
+            "uuid": "GPU-a8c640ca-4d44-440b-5caf-28eca88ea7c1",
+            "graphics_clock_mhz": 210,
+            "mem_clock_mhz": 405,
+            "temp_c": 32,
+            "mem_used_mib": 1,
+            "mem_total_mib": 24576
+          },
+          {
+            "index": 2,
+            "name": "NVIDIA RTX A2000 12GB",
+            "uuid": "GPU-689f1c3c-d1f7-f348-29d3-90c12a0b5d43",
+            "graphics_clock_mhz": 210,
+            "mem_clock_mhz": 405,
+            "temp_c": 41,
+            "mem_used_mib": 1,
+            "mem_total_mib": 12282
+          },
+          {
+            "index": 3,
+            "name": "NVIDIA RTX A2000 12GB",
+            "uuid": "GPU-690062e6-be81-ab00-ebd3-7181cafcea4a",
+            "graphics_clock_mhz": 210,
+            "mem_clock_mhz": 405,
+            "temp_c": 37,
+            "mem_used_mib": 5377,
+            "mem_total_mib": 12282
+          },
+          {
+            "index": 4,
+            "name": "NVIDIA RTX A2000 12GB",
+            "uuid": "GPU-037627b2-a49d-77c6-4b97-dc914ce581e9",
+            "graphics_clock_mhz": 1807,
+            "mem_clock_mhz": 6001,
+            "temp_c": 76,
+            "mem_used_mib": 1,
+            "mem_total_mib": 12282
+          }
+        ]
+      }
+    },
+    "locked_sparse": {
+      "metrics": {
+        "steps_done": 44000,
+        "dt_s": 6.818181818181818e-06,
+        "end_time_s": 0.3,
+        "n_fluid": 344068,
+        "acceptance_pass": true,
+        "stopped": null,
+        "wall_map_bytes": 476674692,
+        "wall_map_sparse": {
+          "bound_bricks_per_body": 1198372,
+          "brick_edge": 4,
+          "compression_ratio": 2.0053863484743175,
+          "data_bytes": 475571712,
+          "dense_equivalent_bytes": 955916920,
+          "table_bytes": 1102980
+        },
+        "wall_map_bodies": [
+          {
+            "bytes": 327523320,
+            "node_distance_m": 0.001,
+            "nodes": [
+              409,
+              281,
+              119
+            ],
+            "sparse": {
+              "active_bricks": 91138,
+              "allocated_bricks": 91140,
+              "brick_dims": [
+                103,
+                71,
+                30
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 2.338419310112025,
+              "data_bytes": 326645760,
+              "dense_equivalent_bytes": 765886856,
+              "table_bytes": 877560,
+              "total_bricks": 219390
+            },
+            "wall_group": 0
+          },
+          {
+            "bytes": 57049612,
+            "node_distance_m": 0.001,
+            "nodes": [
+              177,
+              177,
+              41
+            ],
+            "sparse": {
+              "active_bricks": 15891,
+              "allocated_bricks": 15893,
+              "brick_dims": [
+                45,
+                45,
+                11
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 1.260856673310942,
+              "data_bytes": 56960512,
+              "dense_equivalent_bytes": 71931384,
+              "table_bytes": 89100,
+              "total_bricks": 22275
+            },
+            "wall_group": 1
+          },
+          {
+            "bytes": 92101760,
+            "node_distance_m": 0.001,
+            "nodes": [
+              95,
+              281,
+              79
+            ],
+            "sparse": {
+              "active_bricks": 25658,
+              "allocated_bricks": 25660,
+              "brick_dims": [
+                24,
+                71,
+                20
+              ],
+              "brick_edge": 4,
+              "compression_ratio": 1.2822630099576815,
+              "data_bytes": 91965440,
+              "dense_equivalent_bytes": 118098680,
+              "table_bytes": 136320,
+              "total_bricks": 34080
+            },
+            "wall_group": 2
+          }
+        ],
+        "peak_device_memory_mib": 770.0,
+        "peak_host_rss_mib": 725.46,
+        "total_wall_s": 4154.9018,
+        "solver_wall_s": 4146.860845884,
+        "fluid_particle_steps_per_s": 3650711.3603839222,
+        "ledger": {
+          "active": 343280,
+          "captured": 0,
+          "drained": 2516,
+          "emit_deficit": 0,
+          "emitted": 1728,
+          "excluded": 0,
+          "free_slots": 788,
+          "max_abs_residual": 0,
+          "max_active": 344068,
+          "max_escaped": 0,
+          "min_active": 342872,
+          "next_id": 345796,
+          "steps_checked": 44000,
+          "steps_not_closing": 0
+        },
+        "inside": {
+          "housing_walls": {
+            "deeper_than_spacing": 0,
+            "inside": 0,
+            "max_depth_m": 0.0
+          },
+          "bodies": [
+            {
+              "deeper_than_spacing": 0,
+              "inside": 10,
+              "label": "disk"
+            },
+            {
+              "deeper_than_spacing": 0,
+              "inside": 0,
+              "label": "collector_tank"
+            }
+          ]
+        }
+      },
+      "record_path": "/work/particlesimulation-data/validation/runs/M1-116/phase1/records/parity_base2mm_locked_sparse/parity_base2mm_locked_sparse.json",
+      "telemetry": {
+        "cuda_visible_devices": "4",
+        "gpus": [
+          {
+            "index": 0,
+            "name": "NVIDIA GeForce RTX 3090",
+            "uuid": "GPU-094f1ca3-2155-7b04-b5aa-4abae3b5ffeb",
+            "graphics_clock_mhz": 210,
+            "mem_clock_mhz": 405,
+            "temp_c": 29,
+            "mem_used_mib": 1,
+            "mem_total_mib": 24576
+          },
+          {
+            "index": 1,
+            "name": "NVIDIA GeForce RTX 3090",
+            "uuid": "GPU-a8c640ca-4d44-440b-5caf-28eca88ea7c1",
+            "graphics_clock_mhz": 210,
+            "mem_clock_mhz": 405,
+            "temp_c": 32,
+            "mem_used_mib": 1,
+            "mem_total_mib": 24576
+          },
+          {
+            "index": 2,
+            "name": "NVIDIA RTX A2000 12GB",
+            "uuid": "GPU-689f1c3c-d1f7-f348-29d3-90c12a0b5d43",
+            "graphics_clock_mhz": 210,
+            "mem_clock_mhz": 405,
+            "temp_c": 41,
+            "mem_used_mib": 1,
+            "mem_total_mib": 12282
+          },
+          {
+            "index": 3,
+            "name": "NVIDIA RTX A2000 12GB",
+            "uuid": "GPU-690062e6-be81-ab00-ebd3-7181cafcea4a",
+            "graphics_clock_mhz": 210,
+            "mem_clock_mhz": 405,
+            "temp_c": 37,
+            "mem_used_mib": 5377,
+            "mem_total_mib": 12282
+          },
+          {
+            "index": 4,
+            "name": "NVIDIA RTX A2000 12GB",
+            "uuid": "GPU-037627b2-a49d-77c6-4b97-dc914ce581e9",
+            "graphics_clock_mhz": 1807,
+            "mem_clock_mhz": 6001,
+            "temp_c": 77,
+            "mem_used_mib": 1,
+            "mem_total_mib": 12282
+          }
+        ]
+      }
+    },
+    "locked_diff": {
+      "byte_identical_stripped": false,
+      "leaf_diff_count": 219,
+      "max_abs_leaf_diff": 5.551115123125783e-17,
+      "diff_scene_keys": [
+        "body_loads",
+        "history",
+        "wall_map_guard"
+      ],
+      "sample_diffs": [
+        {
+          "path": "scene.body_loads.bodies[0].series[65][3][1]",
+          "dense": 0.0038527102512157406,
+          "sparse": 0.003852710251215741
+        },
+        {
+          "path": "scene.body_loads.bodies[0].series[75][3][1]",
+          "dense": -0.003967258198911066,
+          "sparse": -0.003967258198911059
+        },
+        {
+          "path": "scene.body_loads.bodies[0].series[78][1][2]",
+          "dense": -0.07966099139793312,
+          "sparse": -0.07966099139793313
+        },
+        {
+          "path": "scene.body_loads.bodies[0].series[78][3][1]",
+          "dense": 0.009671639631859805,
+          "sparse": 0.009671639631859807
+        },
+        {
+          "path": "scene.body_loads.bodies[0].series[79][3][1]",
+          "dense": -0.007756235126780855,
+          "sparse": -0.007756235126780853
+        },
+        {
+          "path": "scene.body_loads.bodies[0].series[82][1][2]",
+          "dense": 0.10457681744857147,
+          "sparse": 0.10457681744857146
+        },
+        {
+          "path": "scene.body_loads.bodies[0].series[83][3][0]",
+          "dense": -0.002930548528535867,
+          "sparse": -0.0029305485285358677
+        },
+        {
+          "path": "scene.body_loads.bodies[0].series[83][3][1]",
+          "dense": 0.004913055547868334,
+          "sparse": 0.004913055547868335
+        },
+        {
+          "path": "scene.body_loads.bodies[0].series[84][3][0]",
+          "dense": 0.01770979140781966,
+          "sparse": 0.017709791407819656
+        },
+        {
+          "path": "scene.body_loads.bodies[0].series[86][1][2]",
+          "dense": 0.08879969311866934,
+          "sparse": 0.08879969311866932
+        }
+      ]
+    }
+  },
+  "leases": {
+    "cpu_host_tests_deny_spill": "339ecddbae",
+    "gpu_test_suite_25_tests": "7923ab27a5",
+    "gpu_scale_throughput_parity_fast": "b2a57683d9",
+    "gpu_parity_locked": "ebf59d635d"
+  }
+}

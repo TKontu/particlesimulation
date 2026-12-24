@@ -8,82 +8,133 @@
 //!   `wall_map_half` + `wall_map_fast_f32` + `wall_map_pinch_relief` + `wall_map_sparse`).
 #![cfg(feature = "gpu")]
 
-use particlesimulation::case::{BodySpec, Geometry, Housing, SceneCase, Shape};
-use particlesimulation::gpu::Gpu;
-use particlesimulation::scene::build_solver;
+use particlesimulation::kinematics::RotatingBody;
+use particlesimulation::neighbours::Domain;
 use particlesimulation::wall_map::{build_maps_with_sparse, WallShape};
-use particlesimulation::wcsph::{Precision, Solver, ViscosityForm, WcsphParams};
+use particlesimulation::wcsph::*;
+use particlesimulation::Gpu;
 
-fn multi_body_scene(prm: WcsphParams) -> SceneCase {
-    let mut case = SceneCase {
-        name: "sparse_parity_test".into(),
-        spacing_m: 0.004,
-        density_kg_m3: 885.0,
-        fill_height_m: 0.032,
-        housing: Housing {
-            size_m: [0.096, 0.064, 0.048],
-            gravity_m_s2: [0.0, -9.81, 0.0],
-        },
-        bodies: vec![
-            BodySpec {
-                label: "disk".into(),
-                shape: Shape::Cylinder {
-                    centre_m: [0.048, 0.032, 0.024],
-                    radius_m: 0.016,
-                    length_m: 0.012,
-                },
-                axis: [0.0, 0.0, 1.0],
-                omega_rad_s: 120.0,
-                ramp_s: 0.01,
-                start_angle_rad: 0.0,
+const DP: f64 = 0.002;
+const H: f64 = 1.5 * DP;
+const RHO0: f64 = 885.0;
+const MASS: f64 = RHO0 * DP * DP * DP;
+const C0: f64 = 30.0;
+const GRAVITY: [f64; 3] = [0.0, -9.81, 0.0];
+
+fn multi_body_scene() -> (Vec<(u32, WallShape)>, Vec<RotatingBody>, Vec<[f64; 3]>, Vec<[f64; 3]>, Vec<f64>) {
+    let shapes = vec![
+        (0, WallShape::Outside { lo: [0.0, 0.0, 0.0], hi: [0.06, 0.05, 0.04] }),
+        (1, WallShape::Cylinder { centre: [0.03, 0.025, 0.02], radius: 0.011, half_length: 0.008 }),
+        (
+            2,
+            WallShape::Box {
+                lo: [0.044, 0.006, 0.010],
+                hi: [0.056, 0.032, 0.030],
+                hole: Some(([0.044, 0.014, 0.016], [0.050, 0.024, 0.024])),
             },
-            BodySpec {
-                label: "baffle".into(),
-                shape: Shape::Box {
-                    lo_m: [0.072, 0.008, 0.012],
-                    hi_m: [0.084, 0.036, 0.036],
-                },
-                axis: [0.0, 0.0, 1.0],
-                omega_rad_s: 0.0,
-                ramp_s: 0.0,
-                start_angle_rad: 0.0,
-            },
-        ],
-        collector: None,
-        circulation: None,
-        wcsph: prm,
+        ),
+    ];
+    let bodies = vec![
+        RotatingBody { origin_m: [0.03, 0.025, 0.02], axis: [0.0, 0.0, 1.0], omega_rad_s: 120.0, ramp_s: 0.01 },
+        RotatingBody { origin_m: [0.05, 0.019, 0.02], axis: [0.0, 0.0, 1.0], omega_rad_s: 0.0, ramp_s: 0.0 },
+    ];
+    let mut x = Vec::new();
+    let mut v = Vec::new();
+    let mut rho = Vec::new();
+    for ix in 1..29 {
+        for iy in 1..24 {
+            for iz in 1..19 {
+                let p = [
+                    (ix as f64 + 0.5) * DP + 1.3e-4,
+                    (iy as f64 + 0.5) * DP - 1.1e-4,
+                    (iz as f64 + 0.5) * DP + 1.7e-4,
+                ];
+                if !shapes.iter().all(|(_, s)| s.signed_distance(p) > 0.45 * DP) {
+                    continue;
+                }
+                x.push(p);
+                v.push([0.4 * (p[1] - 0.025), -0.3 * (p[0] - 0.03), 0.1 * (p[2] - 0.02)]);
+                rho.push(RHO0 * (1.0 + 1.5e-3 * (0.025 - p[1]) / 0.025));
+            }
+        }
+    }
+    (shapes, bodies, x, v, rho)
+}
+
+fn make_solver(
+    gpu: &Gpu,
+    shapes: &[(u32, WallShape)],
+    bodies: &[RotatingBody],
+    x: &[[f64; 3]],
+    v: &[[f64; 3]],
+    rho: &[f64],
+    prm: WcsphParams,
+) -> Solver {
+    let maps = build_maps_with_sparse(shapes, DP, H, prm.viscosity_form, prm.wall_map_sparse).unwrap();
+    let dt = prm.cfl * H / C0;
+    let d = Derived {
+        h_m: H,
+        support_m: 2.0 * H,
+        c0_m_s: C0,
+        particle_mass_kg: MASS,
+        wall_volume_m3: DP.powi(3),
+        dt_s: dt,
+        dt_acoustic_s: dt,
+        dt_viscous_s: f64::INFINITY,
+        dt_body_force_s: 1.0,
+        steps: 100,
+        depth_m: 0.05,
+        pressure_scale_pa: 1.0,
+        residual_velocity_threshold_m_s: 0.0,
     };
-    case.wcsph.exact_wall_map = true;
-    case
+    let mut s = Solver::from_particles_with_maps(
+        gpu,
+        x,
+        rho,
+        &[],
+        &WallGeometry::default(),
+        Domain { min: [-0.01; 3], max: [0.07, 0.06, 0.05] },
+        0.0,
+        bodies,
+        RHO0,
+        d,
+        prm,
+        maps,
+    )
+    .unwrap();
+    s.gravity = GRAVITY;
+    s.set_velocities(gpu, v).unwrap();
+    s.record_loads = true;
+    s
 }
 
 fn assert_solver_bit_identical(label: &str, gpu: &Gpu, a: &Solver, b: &Solver) {
-    let (pa, va, ra) = a.read_state(gpu).unwrap();
-    let (pb, vb, rb) = b.read_state(gpu).unwrap();
-    assert_eq!(pa.len(), pb.len(), "{label}: particle count");
-    for i in 0..pa.len() {
+    let sta = a.snapshot(gpu).unwrap();
+    let stb = b.snapshot(gpu).unwrap();
+    assert_eq!(sta.pos.len(), stb.pos.len(), "{label}: particle count");
+    for i in 0..sta.pos.len() {
         for k in 0..3 {
             assert_eq!(
-                pa[i][k].to_bits(),
-                pb[i][k].to_bits(),
+                sta.pos[i][k].to_bits(),
+                stb.pos[i][k].to_bits(),
                 "{label}: pos[{i}][{k}] {} vs {}",
-                pa[i][k],
-                pb[i][k]
+                sta.pos[i][k],
+                stb.pos[i][k]
             );
             assert_eq!(
-                va[i][k].to_bits(),
-                vb[i][k].to_bits(),
+                sta.vel[i][k].to_bits(),
+                stb.vel[i][k].to_bits(),
                 "{label}: vel[{i}][{k}] {} vs {}",
-                va[i][k],
-                vb[i][k]
+                sta.vel[i][k],
+                stb.vel[i][k]
             );
         }
         assert_eq!(
-            ra[i].to_bits(),
-            rb[i].to_bits(),
+            sta.rho[i].to_bits(),
+            stb.rho[i].to_bits(),
             "{label}: rho[{i}] {} vs {}",
-            ra[i],
-            rb[i]
+            sta.rho[i],
+            stb.rho[i]
         );
     }
     let la = a.wall_loads(gpu).unwrap();
@@ -105,16 +156,14 @@ fn assert_solver_bit_identical(label: &str, gpu: &Gpu, a: &Solver, b: &Solver) {
 }
 
 fn run_dense_vs_sparse(label: &str, gpu: &Gpu, base_prm: WcsphParams, steps: u32) {
+    let (shapes, bodies, x, v, rho) = multi_body_scene();
     let mut prm_dense = base_prm.clone();
     prm_dense.wall_map_sparse = false;
     let mut prm_sparse = base_prm;
     prm_sparse.wall_map_sparse = true;
 
-    let case_dense = multi_body_scene(prm_dense);
-    let case_sparse = multi_body_scene(prm_sparse);
-
-    let (mut s_dense, _, _) = build_solver(gpu, &case_dense).unwrap();
-    let (mut s_sparse, _, _) = build_solver(gpu, &case_sparse).unwrap();
+    let mut s_dense = make_solver(gpu, &shapes, &bodies, &x, &v, &rho, prm_dense);
+    let mut s_sparse = make_solver(gpu, &shapes, &bodies, &x, &v, &rho, prm_sparse);
 
     for _ in 0..steps {
         s_dense.step(gpu).unwrap();
@@ -123,7 +172,6 @@ fn run_dense_vs_sparse(label: &str, gpu: &Gpu, base_prm: WcsphParams, steps: u32
 
     assert_solver_bit_identical(label, gpu, &s_dense, &s_sparse);
 
-    // Verify wall_map_report reports sparse metadata and smaller or valid bytes.
     let rep_sparse = s_sparse.wall_map_report().expect("sparse report");
     assert!(rep_sparse.get("sparse").is_some(), "{label}: missing sparse report block");
     let rep_dense = s_dense.wall_map_report().expect("dense report");
@@ -132,9 +180,8 @@ fn run_dense_vs_sparse(label: &str, gpu: &Gpu, base_prm: WcsphParams, steps: u32
 
 #[test]
 fn gpu_sparse_matches_dense_wall_map_cu_variants() {
-    let gpu = Gpu::new().expect("CUDA GPU");
+    let gpu = Gpu::new(0).expect("CUDA GPU");
 
-    // 1. Classic FP64 + Morris + reach + guard + exact-normal shift + two-sided reset + ksum_lattice.
     let prm_f64 = WcsphParams {
         exact_wall_map: true,
         wall_map_reach_test: true,
@@ -154,7 +201,6 @@ fn gpu_sparse_matches_dense_wall_map_cu_variants() {
     };
     run_dense_vs_sparse("wall_map.cu_f64_morris", &gpu, prm_f64.clone(), 20);
 
-    // 2. FP32 + Half bricks + MonaghanCentral viscosity + pinch relief.
     let prm_central_half = WcsphParams {
         precision: Precision::F32,
         wall_map_half: true,
@@ -169,9 +215,8 @@ fn gpu_sparse_matches_dense_wall_map_cu_variants() {
 
 #[test]
 fn gpu_sparse_matches_dense_wall_map_fast_cuda_floor_030() {
-    let gpu = Gpu::new().expect("CUDA GPU");
+    let gpu = Gpu::new(0).expect("CUDA GPU");
 
-    // Full cuda-floor-030 stack: listless_float4 + wall_map_reach_test + wall_map_half + wall_map_fast_f32 + wall_map_pinch_relief.
     let prm_fast_half = WcsphParams {
         exact_wall_map: true,
         wall_map_reach_test: true,
@@ -195,7 +240,6 @@ fn gpu_sparse_matches_dense_wall_map_fast_cuda_floor_030() {
     };
     run_dense_vs_sparse("wall_map_fast_half_cuda_floor_030", &gpu, prm_fast_half.clone(), 30);
 
-    // Also test wall_map_fast with f32 bricks + MonaghanCentral.
     let prm_fast_f32_central = WcsphParams {
         wall_map_half: false,
         viscosity_form: ViscosityForm::MonaghanCentral,
@@ -207,25 +251,36 @@ fn gpu_sparse_matches_dense_wall_map_fast_cuda_floor_030() {
 
 #[test]
 fn gpu_sparse_rejects_mismatched_storage_flag() {
-    let gpu = Gpu::new().expect("CUDA GPU");
+    let gpu = Gpu::new(0).expect("CUDA GPU");
     let shape = WallShape::Outside { lo: [0.0; 3], hi: [0.04, 0.04, 0.04] };
-    let dp = 0.004;
-    let h = 1.5 * dp;
-    let dense_maps = build_maps_with_sparse(&[(0, shape.clone())], dp, h, ViscosityForm::Morris, false).unwrap();
+    let dense_maps = build_maps_with_sparse(&[(0, shape)], DP, H, ViscosityForm::Morris, false).unwrap();
     let prm_sparse = WcsphParams { exact_wall_map: true, wall_map_sparse: true, ..WcsphParams::default() };
-    let case = multi_body_scene(prm_sparse.clone());
-    let st = case.initial_state().unwrap();
-    let d = particlesimulation::wcsph::derive_for(&case.housing, dp, case.density_kg_m3, case.fill_height_m, &prm_sparse, 0.0).unwrap();
+    let dt = prm_sparse.cfl * H / C0;
+    let d = Derived {
+        h_m: H,
+        support_m: 2.0 * H,
+        c0_m_s: C0,
+        particle_mass_kg: MASS,
+        wall_volume_m3: DP.powi(3),
+        dt_s: dt,
+        dt_acoustic_s: dt,
+        dt_viscous_s: f64::INFINITY,
+        dt_body_force_s: 1.0,
+        steps: 10,
+        depth_m: 0.04,
+        pressure_scale_pa: 1.0,
+        residual_velocity_threshold_m_s: 0.0,
+    };
     let err = Solver::from_particles_with_maps(
         &gpu,
-        &st.fluid,
-        &vec![case.density_kg_m3; st.fluid.len()],
+        &[[0.02, 0.02, 0.02]],
+        &[RHO0],
         &[],
-        &Default::default(),
-        particlesimulation::neighbours::Domain { min: [0.0; 3], max: case.housing.size_m },
+        &WallGeometry::default(),
+        Domain { min: [0.0; 3], max: [0.04; 3] },
         0.0,
         &[],
-        case.density_kg_m3,
+        RHO0,
         d,
         prm_sparse,
         dense_maps,

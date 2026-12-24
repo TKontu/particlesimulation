@@ -27,13 +27,29 @@ typedef float map_value;
 #define PS_GUARD_MARGIN 1e-5
 #define PS_MAX_WALL_BODIES 8
 
-// By-value constant-memory pack (176 B/body, 8 bodies = 1416 B in cmem[0]).
+#ifdef PS_MAP_SPARSE
+__device__ __forceinline__ size_t fast_map_node_idx(
+    unsigned int x, unsigned int y, unsigned int z,
+    const unsigned int *block_table, unsigned int tnx, unsigned int tny) {
+    const unsigned int bx = x >> 2, by = y >> 2, bz = z >> 2;
+    const unsigned int bid = block_table[(size_t)bx + (size_t)tnx * ((size_t)by + (size_t)tny * (size_t)bz)];
+    return ((size_t)bid << 6) | (size_t)((x & 3u) | ((y & 3u) << 2) | ((z & 3u) << 4));
+}
+#endif
+
+// By-value constant-memory pack (176 B/body dense, 192 B/body sparse; 8 bodies = 1416/1544 B in cmem[0]).
 // All large-offset subtractions (grid_origin - body_origin, body_origin - map_origin) and reciprocals are computed in FP64 on the host before casting to f32.
 struct WallMapBodyF32 {
     const map_value *map;
     const unsigned char *reach_bits;
     const float *central;
+#ifdef PS_MAP_SPARSE
+    const unsigned int *block_table;
+#endif
     unsigned int nx, ny, nz;
+#ifdef PS_MAP_SPARSE
+    unsigned int tnx, tny;
+#endif
     unsigned int bnx, bny, bnz;
     unsigned int bshift, group;
     float rel_ox, rel_oy, rel_oz;
@@ -54,9 +70,12 @@ struct WallMapPackF32 {
     WallMapBodyF32 bodies[PS_MAX_WALL_BODIES];
 };
 
-// Companion pack for map_guard FP64 pushback (184 B/body, 8 bodies = 1480 B in cmem[0]).
+// Companion pack for map_guard FP64 pushback (184 B/body dense, 200 B/body sparse; 8 bodies = 1480/1608 B in cmem[0]).
 struct WallMapGuardBody {
     const map_value *map;
+#ifdef PS_MAP_SPARSE
+    const unsigned int *block_table;
+#endif
     double ox, oy, oz;
     double mx, my, mz;
     double step, dp;
@@ -65,6 +84,9 @@ struct WallMapGuardBody {
     double r20, r21, r22;
     double wx, wy, wz;
     unsigned int nx, ny, nz, group;
+#ifdef PS_MAP_SPARSE
+    unsigned int tnx, tny;
+#endif
 };
 
 struct WallMapGuardPack {
@@ -102,28 +124,42 @@ __device__ __forceinline__ bool reach_hit_f32(
 
 // Separable trilinear lerp for distance d only (0 ULP on constant cells).
 __device__ __forceinline__ float map_distance_only_at_f32(
-    const map_value *map, unsigned int nx, unsigned int ny, unsigned int nz,
+    const WallMapBodyF32 &b,
     unsigned int ic, unsigned int jc, unsigned int kc,
     float fx, float fy, float fz) {
-    const unsigned int dx = (nx > 1u) ? 1u : 0u;
-    const unsigned int dy = (ny > 1u) ? 1u : 0u;
-    const unsigned int dz = (nz > 1u) ? 1u : 0u;
-    const size_t sy = (size_t)nx;
-    const size_t sz = (size_t)nx * (size_t)ny;
+    const unsigned int dx = (b.nx > 1u) ? 1u : 0u;
+    const unsigned int dy = (b.ny > 1u) ? 1u : 0u;
+    const unsigned int dz = (b.nz > 1u) ? 1u : 0u;
+#ifdef PS_MAP_SPARSE
+    const float d000 = PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * fast_map_node_idx(ic, jc, kc, b.block_table, b.tnx, b.tny) + 6]);
+    const float d100 = dx ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * fast_map_node_idx(ic + 1u, jc, kc, b.block_table, b.tnx, b.tny) + 6]) : d000;
+    const float d010 = dy ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * fast_map_node_idx(ic, jc + 1u, kc, b.block_table, b.tnx, b.tny) + 6]) : d000;
+    const float d110 = (dx && dy) ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * fast_map_node_idx(ic + 1u, jc + 1u, kc, b.block_table, b.tnx, b.tny) + 6]) : (dy ? d010 : d100);
+#else
+    const size_t sy = (size_t)b.nx;
+    const size_t sz = (size_t)b.nx * (size_t)b.ny;
     const size_t b0 = (size_t)ic + sy * (size_t)jc + sz * (size_t)kc;
-    const float d000 = PS_MAP_NUMBER(map[PS_MAP_FIELDS * b0 + 6]);
-    const float d100 = dx ? PS_MAP_NUMBER(map[PS_MAP_FIELDS * (b0 + dx) + 6]) : d000;
-    const float d010 = dy ? PS_MAP_NUMBER(map[PS_MAP_FIELDS * (b0 + sy) + 6]) : d000;
-    const float d110 = (dx && dy) ? PS_MAP_NUMBER(map[PS_MAP_FIELDS * (b0 + dx + sy) + 6]) : (dy ? d010 : d100);
+    const float d000 = PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * b0 + 6]);
+    const float d100 = dx ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * (b0 + dx) + 6]) : d000;
+    const float d010 = dy ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * (b0 + sy) + 6]) : d000;
+    const float d110 = (dx && dy) ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * (b0 + dx + sy) + 6]) : (dy ? d010 : d100);
+#endif
     const float c00 = d000 + fx * (d100 - d000);
     const float c10 = d010 + fx * (d110 - d010);
     const float c0 = c00 + fy * (c10 - c00);
     if (!dz) return c0;
+#ifdef PS_MAP_SPARSE
+    const float d001 = PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * fast_map_node_idx(ic, jc, kc + 1u, b.block_table, b.tnx, b.tny) + 6]);
+    const float d101 = dx ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * fast_map_node_idx(ic + 1u, jc, kc + 1u, b.block_table, b.tnx, b.tny) + 6]) : d001;
+    const float d011 = dy ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * fast_map_node_idx(ic, jc + 1u, kc + 1u, b.block_table, b.tnx, b.tny) + 6]) : d001;
+    const float d111 = (dx && dy) ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * fast_map_node_idx(ic + 1u, jc + 1u, kc + 1u, b.block_table, b.tnx, b.tny) + 6]) : (dy ? d011 : d101);
+#else
     const size_t b1 = b0 + sz;
-    const float d001 = PS_MAP_NUMBER(map[PS_MAP_FIELDS * b1 + 6]);
-    const float d101 = dx ? PS_MAP_NUMBER(map[PS_MAP_FIELDS * (b1 + dx) + 6]) : d001;
-    const float d011 = dy ? PS_MAP_NUMBER(map[PS_MAP_FIELDS * (b1 + sy) + 6]) : d001;
-    const float d111 = (dx && dy) ? PS_MAP_NUMBER(map[PS_MAP_FIELDS * (b1 + dx + sy) + 6]) : (dy ? d011 : d101);
+    const float d001 = PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * b1 + 6]);
+    const float d101 = dx ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * (b1 + dx) + 6]) : d001;
+    const float d011 = dy ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * (b1 + sy) + 6]) : d001;
+    const float d111 = (dx && dy) ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * (b1 + dx + sy) + 6]) : (dy ? d011 : d101);
+#endif
     const float c01 = d001 + fx * (d101 - d001);
     const float c11 = d011 + fx * (d111 - d011);
     const float c1 = c01 + fy * (c11 - c01);
@@ -132,20 +168,27 @@ __device__ __forceinline__ float map_distance_only_at_f32(
 
 // Separable trilinear lerp for distance d and dimensionless slope (sx, sy, sz) (Safeguard B).
 __device__ __forceinline__ float map_distance_at_f32(
-    const map_value *map, unsigned int nx, unsigned int ny, unsigned int nz,
+    const WallMapBodyF32 &b,
     unsigned int ic, unsigned int jc, unsigned int kc,
     float fx, float fy, float fz, float dp_over_step,
     float *sx, float *sy, float *sz) {
-    const unsigned int dx = (nx > 1u) ? 1u : 0u;
-    const unsigned int dy = (ny > 1u) ? 1u : 0u;
-    const unsigned int dz = (nz > 1u) ? 1u : 0u;
-    const size_t stride_y = (size_t)nx;
-    const size_t stride_z = (size_t)nx * (size_t)ny;
+    const unsigned int dx = (b.nx > 1u) ? 1u : 0u;
+    const unsigned int dy = (b.ny > 1u) ? 1u : 0u;
+    const unsigned int dz = (b.nz > 1u) ? 1u : 0u;
+#ifdef PS_MAP_SPARSE
+    const float d000 = PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * fast_map_node_idx(ic, jc, kc, b.block_table, b.tnx, b.tny) + 6]);
+    const float d100 = dx ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * fast_map_node_idx(ic + 1u, jc, kc, b.block_table, b.tnx, b.tny) + 6]) : d000;
+    const float d010 = dy ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * fast_map_node_idx(ic, jc + 1u, kc, b.block_table, b.tnx, b.tny) + 6]) : d000;
+    const float d110 = (dx && dy) ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * fast_map_node_idx(ic + 1u, jc + 1u, kc, b.block_table, b.tnx, b.tny) + 6]) : (dy ? d010 : d100);
+#else
+    const size_t stride_y = (size_t)b.nx;
+    const size_t stride_z = (size_t)b.nx * (size_t)b.ny;
     const size_t b0 = (size_t)ic + stride_y * (size_t)jc + stride_z * (size_t)kc;
-    const float d000 = PS_MAP_NUMBER(map[PS_MAP_FIELDS * b0 + 6]);
-    const float d100 = dx ? PS_MAP_NUMBER(map[PS_MAP_FIELDS * (b0 + dx) + 6]) : d000;
-    const float d010 = dy ? PS_MAP_NUMBER(map[PS_MAP_FIELDS * (b0 + stride_y) + 6]) : d000;
-    const float d110 = (dx && dy) ? PS_MAP_NUMBER(map[PS_MAP_FIELDS * (b0 + dx + stride_y) + 6]) : (dy ? d010 : d100);
+    const float d000 = PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * b0 + 6]);
+    const float d100 = dx ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * (b0 + dx) + 6]) : d000;
+    const float d010 = dy ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * (b0 + stride_y) + 6]) : d000;
+    const float d110 = (dx && dy) ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * (b0 + dx + stride_y) + 6]) : (dy ? d010 : d100);
+#endif
     const float c00 = d000 + fx * (d100 - d000);
     const float c10 = d010 + fx * (d110 - d010);
     const float c0 = c00 + fy * (c10 - c00);
@@ -157,11 +200,18 @@ __device__ __forceinline__ float map_distance_at_f32(
         *sz = 0.0f;
         return c0;
     }
+#ifdef PS_MAP_SPARSE
+    const float d001 = PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * fast_map_node_idx(ic, jc, kc + 1u, b.block_table, b.tnx, b.tny) + 6]);
+    const float d101 = dx ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * fast_map_node_idx(ic + 1u, jc, kc + 1u, b.block_table, b.tnx, b.tny) + 6]) : d001;
+    const float d011 = dy ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * fast_map_node_idx(ic, jc + 1u, kc + 1u, b.block_table, b.tnx, b.tny) + 6]) : d001;
+    const float d111 = (dx && dy) ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * fast_map_node_idx(ic + 1u, jc + 1u, kc + 1u, b.block_table, b.tnx, b.tny) + 6]) : (dy ? d011 : d101);
+#else
     const size_t b1 = b0 + stride_z;
-    const float d001 = PS_MAP_NUMBER(map[PS_MAP_FIELDS * b1 + 6]);
-    const float d101 = dx ? PS_MAP_NUMBER(map[PS_MAP_FIELDS * (b1 + dx) + 6]) : d001;
-    const float d011 = dy ? PS_MAP_NUMBER(map[PS_MAP_FIELDS * (b1 + stride_y) + 6]) : d001;
-    const float d111 = (dx && dy) ? PS_MAP_NUMBER(map[PS_MAP_FIELDS * (b1 + dx + stride_y) + 6]) : (dy ? d011 : d101);
+    const float d001 = PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * b1 + 6]);
+    const float d101 = dx ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * (b1 + dx) + 6]) : d001;
+    const float d011 = dy ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * (b1 + stride_y) + 6]) : d001;
+    const float d111 = (dx && dy) ? PS_MAP_NUMBER(b.map[PS_MAP_FIELDS * (b1 + dx + stride_y) + 6]) : (dy ? d011 : d101);
+#endif
     const float c01 = d001 + fx * (d101 - d001);
     const float c11 = d011 + fx * (d111 - d011);
     const float c1 = c01 + fy * (c11 - c01);
@@ -209,7 +259,11 @@ __device__ __forceinline__ void map_read_at_rates_f32(
         const unsigned int bz = (unsigned int)(q >> 2);
         if ((bx && b.nx == 1u) || (by && b.ny == 1u) || (bz && b.nz == 1u)) continue;
         const float w = (bx ? fx : (1.0f - fx)) * (by ? fy : (1.0f - fy)) * (bz ? fz : (1.0f - fz));
+#ifdef PS_MAP_SPARSE
+        const map_value *node = b.map + PS_MAP_FIELDS * fast_map_node_idx(ic + bx, jc + by, kc + bz, b.block_table, b.tnx, b.tny);
+#else
         const map_value *node = b.map + PS_MAP_FIELDS * ((size_t)(ic + bx) + (size_t)b.nx * ((size_t)(jc + by) + (size_t)b.ny * (size_t)(kc + bz)));
+#endif
         v0 += w * PS_MAP_NUMBER(node[0]);
         v1 += w * PS_MAP_NUMBER(node[1]);
         v2 += w * PS_MAP_NUMBER(node[2]);
@@ -249,14 +303,22 @@ __device__ __forceinline__ void map_read_at_4_f32(
     float *os, float *ogx, float *ogy, float *ogz) {
     float v0 = 0.0f, v1 = 0.0f, v2 = 0.0f, v3 = 0.0f;
     const float wx0 = 1.0f - fx, wy0 = 1.0f - fy, wz0 = 1.0f - fz;
+#ifdef PS_MAP_SPARSE
+    #pragma unroll 1
+#else
     #pragma unroll
+#endif
     for (int q = 0; q < 8; ++q) {
         const unsigned int bx = (unsigned int)(q & 1);
         const unsigned int by = (unsigned int)((q >> 1) & 1);
         const unsigned int bz = (unsigned int)(q >> 2);
         if ((bx && b.nx == 1u) || (by && b.ny == 1u) || (bz && b.nz == 1u)) continue;
         const float w = (bx ? fx : wx0) * (by ? fy : wy0) * (bz ? fz : wz0);
+#ifdef PS_MAP_SPARSE
+        const map_value *node = b.map + PS_MAP_FIELDS * fast_map_node_idx(ic + bx, jc + by, kc + bz, b.block_table, b.tnx, b.tny);
+#else
         const map_value *node = b.map + PS_MAP_FIELDS * ((size_t)(ic + bx) + (size_t)b.nx * ((size_t)(jc + by) + (size_t)b.ny * (size_t)(kc + bz)));
+#endif
         v0 += w * PS_MAP_NUMBER(node[0]);
         v1 += w * PS_MAP_NUMBER(node[1]);
         v2 += w * PS_MAP_NUMBER(node[2]);
@@ -284,7 +346,11 @@ __device__ __forceinline__ void map_read_at_drho_f32(
         const unsigned int bz = (unsigned int)(q >> 2);
         if ((bx && b.nx == 1u) || (by && b.ny == 1u) || (bz && b.nz == 1u)) continue;
         const float w = (bx ? fx : wx0) * (by ? fy : wy0) * (bz ? fz : wz0);
+#ifdef PS_MAP_SPARSE
+        const map_value *node = b.map + PS_MAP_FIELDS * fast_map_node_idx(ic + bx, jc + by, kc + bz, b.block_table, b.tnx, b.tny);
+#else
         const map_value *node = b.map + PS_MAP_FIELDS * ((size_t)(ic + bx) + (size_t)b.nx * ((size_t)(jc + by) + (size_t)b.ny * (size_t)(kc + bz)));
+#endif
         v1 += w * PS_MAP_NUMBER(node[1]);
         v2 += w * PS_MAP_NUMBER(node[2]);
         v3 += w * PS_MAP_NUMBER(node[3]);
@@ -315,7 +381,11 @@ __device__ __forceinline__ void central_read_at_f32(
         const unsigned int bz = (unsigned int)(q >> 2);
         if ((bx && b.nx == 1u) || (by && b.ny == 1u) || (bz && b.nz == 1u)) continue;
         const float w = (bx ? fx : wx0) * (by ? fy : wy0) * (bz ? fz : wz0);
+#ifdef PS_MAP_SPARSE
+        const float *node = b.central + PS_CENTRAL_FIELDS * fast_map_node_idx(ic + bx, jc + by, kc + bz, b.block_table, b.tnx, b.tny);
+#else
         const float *node = b.central + PS_CENTRAL_FIELDS * ((size_t)(ic + bx) + (size_t)b.nx * ((size_t)(jc + by) + (size_t)b.ny * (size_t)(kc + bz)));
+#endif
         #pragma unroll
         for (int e = 0; e < PS_CENTRAL_FIELDS; ++e) t[e] += w * node[e];
     }
@@ -577,7 +647,7 @@ __device__ __forceinline__ void wall_map_rates_multi_f32_impl(PS_FAST_RATES_PARA
             }
             if (allow_corner) {
                 float dgx, dgy, dgz;
-                map_distance_at_f32(b.map, b.nx, b.ny, b.nz, ic, jc, kc, fx, fy, fz, b.dp_over_step, &dgx, &dgy, &dgz);
+                map_distance_at_f32(b, ic, jc, kc, fx, fy, fz, b.dp_over_step, &dgx, &dgy, &dgz);
                 const float gnorm2 = dgx * dgx + dgy * dgy + dgz * dgz;
                 if (gnorm2 > 1.0e-10f) {
                     const float inv_g = rsqrtf(gnorm2);
@@ -664,7 +734,11 @@ __device__ __forceinline__ void wall_map_rates_multi_f32_impl(PS_FAST_RATES_PARA
 }
 
 extern "C" __global__ __launch_bounds__(256, 4) void ps_wall_map_rates_multi_f32_000(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<false, false, false>(PS_FAST_RATES_ARGS); }
+#ifdef PS_MAP_SPARSE
+extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_multi_f32_100(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<true,  false, false>(PS_FAST_RATES_ARGS); }
+#else
 extern "C" __global__ __launch_bounds__(256, 4) void ps_wall_map_rates_multi_f32_100(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<true,  false, false>(PS_FAST_RATES_ARGS); }
+#endif
 extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_multi_f32_010(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<false, true,  false>(PS_FAST_RATES_ARGS); }
 extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_multi_f32_110(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<true,  true,  false>(PS_FAST_RATES_ARGS); }
 extern "C" __global__ __launch_bounds__(256, 4) void ps_wall_map_rates_multi_f32_001(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<false, false, true>(PS_FAST_RATES_ARGS); }
@@ -958,7 +1032,7 @@ extern "C" __global__ __launch_bounds__(256, 4) void ps_wall_map_sums_lat_f32(
             const float reach = 2.0f * h_f;
             const float reach2 = reach * reach;
             if (shape_kind == 0) {
-                const float d_p = map_distance_only_at_f32(b.map, b.nx, b.ny, b.nz, ic, jc, kc, fx, fy, fz);
+                const float d_p = map_distance_only_at_f32(b, ic, jc, kc, fx, fy, fz);
                 if (d_p * b.dp < reach) {
                     const int x0 = (int)floorf((ux - anc_rel_x - reach) * b.inv_dp - 0.5f);
                     const int x1 = (int)ceilf((ux - anc_rel_x + reach) * b.inv_dp - 0.5f);
@@ -988,7 +1062,7 @@ extern "C" __global__ __launch_bounds__(256, 4) void ps_wall_map_sums_lat_f32(
                                 if (r2 >= reach2) continue;
                                 unsigned int kq; float fzq;
                                 grid_place_f32(qz, b.inv_step, b.nz, &kq, &fzq);
-                                if (map_distance_only_at_f32(b.map, b.nx, b.ny, b.nz, iq, jq, kq, fxq, fyq, fzq) < 0.0f) {
+                                if (map_distance_only_at_f32(b, iq, jq, kq, fxq, fyq, fzq) < 0.0f) {
                                     const float q = sqrtf(r2) * inv_h_f;
                                     const float t = 1.0f - 0.5f * q;
                                     const float t2 = t * t;
@@ -1071,7 +1145,11 @@ extern "C" __global__ __launch_bounds__(256, 4) void ps_wall_map_sums_lat_f32(
 // 4. Multi-Body Exact-Normal Shift Projection + Fused Apply Shift (sorted order)
 // ============================================================================
 
+#ifdef PS_MAP_SPARSE
+extern "C" __global__ __launch_bounds__(256, 5) void ps_wall_map_project_shift_and_apply_multi_f32(
+#else
 extern "C" __global__ __launch_bounds__(256, 6) void ps_wall_map_project_shift_and_apply_multi_f32(
+#endif
     const float4 * __restrict__ pos_drho_s,
     const float4 * __restrict__ vel_vol_s,
     const unsigned int * __restrict__ sorted_keys,
@@ -1119,7 +1197,7 @@ extern "C" __global__ __launch_bounds__(256, 6) void ps_wall_map_project_shift_a
             if (!reach_hit_f32(b.reach_bits, ic, jc, kc, b.nx, b.ny, b.nz, b.bnx, b.bny, b.bnz, b.bshift, PS_REACH_SLOPE)) continue;
 
             float gx_d, gy_d, gz_d;
-            const float d = map_distance_at_f32(b.map, b.nx, b.ny, b.nz, ic, jc, kc, fx, fy, fz, b.dp_over_step, &gx_d, &gy_d, &gz_d);
+            const float d = map_distance_at_f32(b, ic, jc, kc, fx, fy, fz, b.dp_over_step, &gx_d, &gy_d, &gz_d);
             if (!(d < reach_dp_f)) continue;
             const float gnorm2 = gx_d * gx_d + gy_d * gy_d + gz_d * gz_d;
             if (!(gnorm2 > 1.0e-10f)) continue;
@@ -1164,26 +1242,29 @@ __device__ __forceinline__ void grid_place_f64_guard(double v, double o, double 
 
 __device__ __forceinline__ double map_distance_f64_guard(
     double a, double b, double c,
-    const map_value *map, unsigned int nx, unsigned int ny, unsigned int nz,
-    double mx, double my, double mz, double step, double dp,
+    const WallMapGuardBody &gb,
     double *sx, double *sy, double *sz) {
     unsigned int i, j, k;
     double fx, fy, fz, d = 0.0;
-    grid_place_f64_guard(a, mx, step, nx, &i, &fx);
-    grid_place_f64_guard(b, my, step, ny, &j, &fy);
-    grid_place_f64_guard(c, mz, step, nz, &k, &fz);
+    grid_place_f64_guard(a, gb.mx, gb.step, gb.nx, &i, &fx);
+    grid_place_f64_guard(b, gb.my, gb.step, gb.ny, &j, &fy);
+    grid_place_f64_guard(c, gb.mz, gb.step, gb.nz, &k, &fz);
     *sx = *sy = *sz = 0.0;
     for (int q = 0; q < 8; ++q) {
         const int bx = q & 1, by = (q >> 1) & 1, bz = q >> 2;
-        if ((bx && nx == 1u) || (by && ny == 1u) || (bz && nz == 1u)) continue;
+        if ((bx && gb.nx == 1u) || (by && gb.ny == 1u) || (bz && gb.nz == 1u)) continue;
         const double wx = bx ? fx : 1.0 - fx, wy = by ? fy : 1.0 - fy, wz = bz ? fz : 1.0 - fz;
-        const double v = PS_MAP_NUMBER(map[PS_MAP_FIELDS * ((size_t)(i + bx) + (size_t)nx * ((size_t)(j + by) + (size_t)ny * (size_t)(k + bz))) + 6]);
+#ifdef PS_MAP_SPARSE
+        const double v = PS_MAP_NUMBER(gb.map[PS_MAP_FIELDS * fast_map_node_idx(i + bx, j + by, k + bz, gb.block_table, gb.tnx, gb.tny) + 6]);
+#else
+        const double v = PS_MAP_NUMBER(gb.map[PS_MAP_FIELDS * ((size_t)(i + bx) + (size_t)gb.nx * ((size_t)(j + by) + (size_t)gb.ny * (size_t)(k + bz))) + 6]);
+#endif
         d += wx * wy * wz * v;
-        if (nx > 1u) *sx += (bx ? v : -v) * wy * wz;
-        if (ny > 1u) *sy += (by ? v : -v) * wz * wx;
-        if (nz > 1u) *sz += (bz ? v : -v) * wx * wy;
+        if (gb.nx > 1u) *sx += (bx ? v : -v) * wy * wz;
+        if (gb.ny > 1u) *sy += (by ? v : -v) * wz * wx;
+        if (gb.nz > 1u) *sz += (bz ? v : -v) * wx * wy;
     }
-    const double u = dp / step;
+    const double u = gb.dp / gb.step;
     *sx *= u; *sy *= u; *sz *= u;
     return d;
 }
@@ -1192,39 +1273,33 @@ __device__ __forceinline__ double map_distance_f64_guard(
 __device__ __forceinline__ bool guard_pushback_f64(
     unsigned int i, double *xi_io, double *yi_io, double *zi_io,
     double *vx, double *vy, double *vz,
-    const map_value *map, unsigned int nx, unsigned int ny, unsigned int nz,
-    double ox, double oy, double oz, double mx, double my, double mz,
-    double step, double dp,
-    double r00, double r01, double r02,
-    double r10, double r11, double r12,
-    double r20, double r21, double r22,
-    double wx, double wy, double wz,
-    unsigned int group, double mass, double dt,
+    const WallMapGuardBody &gb,
+    double mass, double dt,
     double *totals, double *now, unsigned int *touched) {
     const double x_cur = *xi_io, y_cur = *yi_io, z_cur = *zi_io;
-    const double px = x_cur - ox, py = y_cur - oy, pz = z_cur - oz;
-    const double a0 = ox + r00 * px + r10 * py + r20 * pz;
-    const double b0 = oy + r01 * px + r11 * py + r21 * pz;
-    const double c0 = oz + r02 * px + r12 * py + r22 * pz;
+    const double px = x_cur - gb.ox, py = y_cur - gb.oy, pz = z_cur - gb.oz;
+    const double a0 = gb.ox + gb.r00 * px + gb.r10 * py + gb.r20 * pz;
+    const double b0 = gb.oy + gb.r01 * px + gb.r11 * py + gb.r21 * pz;
+    const double c0 = gb.oz + gb.r02 * px + gb.r12 * py + gb.r22 * pz;
     double a = a0, b = b0, c = c0;
     for (int t = 0; t < 4; ++t) {
         double sx, sy, sz;
-        const double d = map_distance_f64_guard(a, b, c, map, nx, ny, nz, mx, my, mz, step, dp, &sx, &sy, &sz);
+        const double d = map_distance_f64_guard(a, b, c, gb, &sx, &sy, &sz);
         const double size = sqrt(sx * sx + sy * sy + sz * sz);
         if (!(d < 0.0) || size < 1e-6) break;
-        const double go = (PS_GUARD_MARGIN - d) * dp / size;
+        const double go = (PS_GUARD_MARGIN - d) * gb.dp / size;
         a += go * sx; b += go * sy; c += go * sz;
     }
     const double da = a - a0, db = b - b0, dc = c - c0;
     const double way = sqrt(da * da + db * db + dc * dc);
     if (!(way > 0.0)) return false;
-    const double n0 = (r00 * da + r01 * db + r02 * dc) / way;
-    const double n1 = (r10 * da + r11 * db + r12 * dc) / way;
-    const double n2 = (r20 * da + r21 * db + r22 * dc) / way;
+    const double n0 = (gb.r00 * da + gb.r01 * db + gb.r02 * dc) / way;
+    const double n1 = (gb.r10 * da + gb.r11 * db + gb.r12 * dc) / way;
+    const double n2 = (gb.r20 * da + gb.r21 * db + gb.r22 * dc) / way;
     const double X = x_cur + way * n0, Y = y_cur + way * n1, Z = z_cur + way * n2;
-    const double qx = X - ox, qy = Y - oy, qz = Z - oz;
+    const double qx = X - gb.ox, qy = Y - gb.oy, qz = Z - gb.oz;
     const double u = vx[i], v = vy[i], w = vz[i];
-    const double into = fmin((u - (wy * qz - wz * qy)) * n0 + (v - (wz * qx - wx * qz)) * n1 + (w - (wx * qy - wy * qx)) * n2, 0.0);
+    const double into = fmin((u - (gb.wy * qz - gb.wz * qy)) * n0 + (v - (gb.wz * qx - gb.wx * qz)) * n1 + (w - (gb.wx * qy - gb.wy * qx)) * n2, 0.0);
     const double un = u - into * n0, vn = v - into * n1, wn = w - into * n2;
     *xi_io = X; *yi_io = Y; *zi_io = Z;
     vx[i] = un; vy[i] = vn; vz[i] = wn;
@@ -1235,8 +1310,8 @@ __device__ __forceinline__ bool guard_pushback_f64(
         0.5 * mass * (un * un + vn * vn + wn * wn - u * u - v * v - w * w),
         way
     };
-    for (int q = 0; q < 9; ++q) atomicAdd(totals + 9 * (size_t)group + q, f[q]);
-    for (int q = 0; q < 6; ++q) atomicAdd(now + 6 * (size_t)group + q, f[1 + q] / dt);
+    for (int q = 0; q < 9; ++q) atomicAdd(totals + 9 * (size_t)gb.group + q, f[q]);
+    for (int q = 0; q < 6; ++q) atomicAdd(now + 6 * (size_t)gb.group + q, f[1 + q] / dt);
     touched[i] += 1u;
     return true;
 }
@@ -1272,7 +1347,7 @@ extern "C" __global__ __launch_bounds__(256, 6) void ps_wall_map_guard_multi_f32
         grid_place_f32(uz, b.inv_step, b.nz, &kc, &fz);
         if (!reach_hit_f32(b.reach_bits, ic, jc, kc, b.nx, b.ny, b.nz, b.bnx, b.bny, b.bnz, b.bshift, PS_REACH_BEHIND)) continue;
 
-        const float d_f32 = map_distance_only_at_f32(b.map, b.nx, b.ny, b.nz, ic, jc, kc, fx, fy, fz);
+        const float d_f32 = map_distance_only_at_f32(b, ic, jc, kc, fx, fy, fz);
         if (d_f32 < 2.0e-3f) {
             const unsigned int slot = atomicAdd(hit_count, 1u);
             if (slot < hit_cap) hit_indices[slot] = i;
@@ -1293,7 +1368,7 @@ __device__ __forceinline__ double guard_probe_f64(
     double a = a0, b_c = b0, c = c0;
     for (int t = 0; t < 4; ++t) {
         double sx, sy, sz;
-        const double d = map_distance_f64_guard(a, b_c, c, b.map, b.nx, b.ny, b.nz, b.mx, b.my, b.mz, b.step, b.dp, &sx, &sy, &sz);
+        const double d = map_distance_f64_guard(a, b_c, c, b, &sx, &sy, &sz);
         const double size = sqrt(sx * sx + sy * sy + sz * sz);
         if (!(d < 0.0) || size < 1e-6) break;
         const double go = (PS_GUARD_MARGIN - d) * b.dp / size;
@@ -1352,12 +1427,7 @@ extern "C" __global__ void ps_wall_map_guard_pushback_f64(
                 const WallMapGuardBody &b = pack.bodies[bi];
                 if (guard_pushback_f64(
                         i, &xi, &yi, &zi, vx, vy, vz,
-                        b.map, b.nx, b.ny, b.nz,
-                        b.ox, b.oy, b.oz, b.mx, b.my, b.mz,
-                        b.step, b.dp,
-                        b.r00, b.r01, b.r02, b.r10, b.r11, b.r12, b.r20, b.r21, b.r22,
-                        b.wx, b.wy, b.wz,
-                        b.group, mass, dt, totals, now, touched)) {
+                        b, mass, dt, totals, now, touched)) {
                     moved_any = true;
                 }
             }
@@ -1487,12 +1557,7 @@ extern "C" __global__ void ps_wall_map_guard_pushback_f64(
             const WallMapGuardBody &b = pack.bodies[bi];
             if (guard_pushback_f64(
                     i, &xi, &yi, &zi, vx, vy, vz,
-                    b.map, b.nx, b.ny, b.nz,
-                    b.ox, b.oy, b.oz, b.mx, b.my, b.mz,
-                    b.step, b.dp,
-                    b.r00, b.r01, b.r02, b.r10, b.r11, b.r12, b.r20, b.r21, b.r22,
-                    b.wx, b.wy, b.wz,
-                    b.group, mass, dt, totals, now, touched)) {
+                    b, mass, dt, totals, now, touched)) {
                 moved_any = true;
             }
         }
