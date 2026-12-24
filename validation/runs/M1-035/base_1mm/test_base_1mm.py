@@ -360,10 +360,19 @@ class TestAnalyse(unittest.TestCase):
         ]
         self.assertEqual(ANALYSE.analyse_records(recs_ns)["verdict"], "not_steady")
 
+        # 2.5% ever_put_back at 3.0 s passes duration-scaled 3.0% limit (2026-12-24 amendment)
+        recs_scaled_ok = [
+            ("base_2mm/record.json", make_synthetic_record(2.0, q_mL_s=160.0, n_init=100_000, guard_ever_put_back=2_500)),
+            ("base_1.5mm/record.json", make_synthetic_record(1.5, q_mL_s=170.0, n_init=100_000, guard_ever_put_back=1_500)),
+            ("base_1mm/record.json", make_synthetic_record(1.0, q_mL_s=175.0, n_init=100_000, guard_ever_put_back=1_000)),
+        ]
+        self.assertEqual(ANALYSE.analyse_records(recs_scaled_ok)["verdict"], "agrees_base_band")
+
+        # > 3.0% ever_put_back at 3.0 s fails health
         recs_fh = [
             ("base_2mm/record.json", make_synthetic_record(2.0, q_mL_s=110.0)),
             ("base_1.5mm/record.json", make_synthetic_record(1.5, q_mL_s=80.0)),
-            ("base_1mm/record.json", make_synthetic_record(1.0, q_mL_s=140.0, guard_ever_put_back=20_000)),
+            ("base_1mm/record.json", make_synthetic_record(1.0, q_mL_s=140.0, n_init=100_000, guard_ever_put_back=3_500)),
         ]
         self.assertEqual(ANALYSE.analyse_records(recs_fh)["verdict"], "fail_health")
 
