@@ -1,6 +1,6 @@
 # M1-035 `base_1.0mm` Pre-Committed Validation Rules (`cuda-floor-030` + `wall_map_sparse`)
 
-**Status:** READY TO FREEZE (pre-committed offline before any GPU launch of Stage A or Stage B).
+**Status:** FROZEN (2026-12-24, supervised round 53, prior to any GPU launch of Stage A or Stage B; unblocked by `M1-116` Phase 1 PR #425 `96de2c2`).
 **Authorship:** LLM-built (`R26/A132`), not expert-reviewed.
 **Reference measurement:** Leprince et al. (2012), operating point `F047` (`validation/data/leprince_2012/flow_measured.csv`): smooth disk `161 × 25 mm`, `1000 rpm`, oil at `20 °C` (`117 mm²/s`, `885 kg/m³`), `h/R = 0.25` (rest oil level `60.4 mm` below disk axis), `L = 130 mm`, `H = 20 mm`. Measured collector flow: **`177.5 ± 14.2 mL/s`** (`U_exp = 14.2 mL/s`, with `9.9 mL/s` reported beside it per `validation/runs/M1-050/RULES.md`).
 

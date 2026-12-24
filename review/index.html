@@ -43,14 +43,14 @@
       <ul>
         <li><strong>Speed (North Star):</strong> <strong>0.226&nbsp;GPU-h/s</strong> on one RTX&nbsp;A2000 (~51.5&times; over 11.7 default, 612&nbsp;MiB VRAM, opt-in stack) &mdash; <a href="#r26-cuda-floor-closeout">CUDA floor close-out</a>.</li>
         <li><strong>Small-case foundation:</strong> <strong>39</strong> passing checks on <code>run.py full</code> (0 new fails, 0 new stops; <code>ring_2mm</code> 3/3, <code>tank_h40</code> 3/3; 8/8 <a href="#r26-m1-109-gentle-reset-1s-clearance">M1-109</a> 1.0&nbsp;s splash gates).</li>
-        <li><strong>Phase&nbsp;A active core:</strong> <strong>M1-036 DONE</strong> (<a href="#r26-m1-036-stage3-op12">Stage&nbsp;3 <code>OP-12</code> 3/3 9/9 PASS</a>; 1.0&nbsp;mm curve <strong>31.99 &rarr; 58.99 &rarr; 86.40&nbsp;W</strong>; primary verdict <code>pass_primary_within_2sd</code>); <strong>M1-116</strong> Phase&nbsp;1 sparse wall maps (<code>A131</code>) finishing final parity run to launch <strong>M1-035</strong> <code>base_1.0mm</code> (offline prep merged in <a href="https://github.com/TKontu/particlesimulation/pull/422">PR #422</a>).</li>
+        <li><strong>Phase&nbsp;A active core:</strong> <strong>M1-036 DONE</strong> (<a href="#r26-m1-036-stage3-op12">3-speed 1.0&nbsp;mm curve 31.99 &rarr; 58.99 &rarr; 86.40&nbsp;W</a>, <code>pass_primary_within_2sd</code>); <strong>M1-116 Phase&nbsp;1 DONE</strong> (<a href="#r26-m1-116-phase1-sparse-wall-map">PR #425</a> sparse 4&times;4&times;4 wall maps: 0&nbsp;ULP, 0.99&times; speed, 0&nbsp;B spill; unblocks <code>M1-035 base_1.0mm</code> at 1,796&nbsp;MiB &amp; target casing 1.5&nbsp;mm at 1,412&nbsp;MiB); <strong>M1-035</strong> <code>base_1.0mm</code> <code>RULES.md</code> frozen &amp; ready to launch.</li>
         <li><strong>Bounded post-FZG plan (<a href="https://github.com/TKontu/particlesimulation/pull/418">Decision&nbsp;0037</a>):</strong> Burn-down mode (<a href="https://github.com/TKontu/particlesimulation/pull/417">Decision&nbsp;0036</a>) stays in force (<code>M4</code>&ndash;<code>M7</code> deferred); promoted 4 ordered Phase&nbsp;B items (<code>M1-123</code> default cleanup &rarr; <code>M1-124</code> 3D casing+SRB &rarr; <code>M1-125</code> bearing/oil library &rarr; <code>M1-126</code> CAD-to-ParaView auditability) under the engineering quality bar.</li>
       </ul>
       <div class="stat-strip" aria-label="Backlog scope and burn-down">
         <div class="stat-card"><span class="k">Total backlog</span><span class="v">128</span><span class="s">M0-001&ndash;M1-126</span></div>
         <div class="stat-card"><span class="k">Added (latest)</span><span class="v">+5</span><span class="s">128 cumulative</span></div>
-        <div class="stat-card"><span class="k">Burned down</span><span class="v">122</span><span class="s">106 done, 16 closed</span></div>
-        <div class="stat-card"><span class="k">Remaining open</span><span class="v">6</span><span class="s">1 run, 5 blk, 0 rdy, 0 part</span></div>
+        <div class="stat-card"><span class="k">Burned down</span><span class="v">123</span><span class="s">107 done, 16 closed</span></div>
+        <div class="stat-card"><span class="k">Remaining open</span><span class="v">5</span><span class="s">0 run, 4 blk, 1 rdy, 0 part</span></div>
       </div>
       <table class="gate-table">
         <thead>
@@ -67,12 +67,42 @@
           <tr><td>Excluded runaways</td><td><strong>0 (0.0&nbsp;%)</strong></td><td>0 (0.0&nbsp;%)</td><td>&le;&nbsp;1.0&nbsp;%</td><td class="badge-pass">PASS</td></tr>
         </tbody>
       </table>
-      <p><small>Basis: M1-109 <code>splash_2mm_1s_cand1</code> (<code>@100, &beta; = 0.02</code>; torque 0.1369&nbsp;N&thinsp;m, window oil 91.23&nbsp;mL, M1-084 <code>BETTER</code>) and M1-108 <code>splash_2mm_cure_1s</code> (0.1363&nbsp;N&thinsp;m, 92.21&nbsp;mL); LLM-built, not expert-reviewed. Open backlog (Decisions&nbsp;0036 &amp; 0037): running <code>M1-116</code> (Phase&nbsp;1); blocked <code>M1-035</code>, <code>M1-123</code>&ndash;<code>M1-126</code>; 0 ready, 0 partial.</small></p>
+      <p><small>Basis: M1-109 <code>splash_2mm_1s_cand1</code> (<code>@100, &beta; = 0.02</code>; torque 0.1369&nbsp;N&thinsp;m, window oil 91.23&nbsp;mL, M1-084 <code>BETTER</code>) and M1-108 <code>splash_2mm_cure_1s</code> (0.1363&nbsp;N&thinsp;m, 92.21&nbsp;mL); LLM-built, not expert-reviewed. Open backlog (Decisions&nbsp;0036 &amp; 0037): ready <code>M1-035</code> (<code>base_1.0mm</code>); blocked <code>M1-123</code>&ndash;<code>M1-126</code>; 0 running, 0 partial.</small></p>
       <figure>
-        <img src="progress_summary.png" alt="Progress summary. (a) Small set: 35 of 55 checks pass by default (38 with C_041_M2, 39 with C_041_M3 + cures). Cost of one simulated second of mixed oil: 11.7 GPU-hours by default, 4.1 with sorting, 2.18 with sort + reach test + single-precision shift, 0.88 with listless-float4 + half-precision maps, 0.41 with cfl=0.41, M=3 + merged M1-118 cures, 0.32 with wall_map_fast_f32, 0.24 with listless_slim_f32, and 0.226 with Priority #3 fusions close-out (all opt-ins). (b) Backlog burn-down: 128 numbered items in total, 122 closed, 6 open." style="max-width:100%;width:920px">
+        <img src="progress_summary.png" alt="Progress summary. (a) Small set: 35 of 55 checks pass by default (38 with C_041_M2, 39 with C_041_M3 + cures). Cost of one simulated second of mixed oil: 11.7 GPU-hours by default, 4.1 with sorting, 2.18 with sort + reach test + single-precision shift, 0.88 with listless-float4 + half-precision maps, 0.41 with cfl=0.41, M=3 + merged M1-118 cures, 0.32 with wall_map_fast_f32, 0.24 with listless_slim_f32, and 0.226 with Priority #3 fusions close-out (all opt-ins). (b) Backlog burn-down: 128 numbered items in total, 123 closed, 5 open." style="max-width:100%;width:920px">
         <figcaption>Generated by <code>scripts/render_progress_summary.py</code> from canonical <code>validation/runs/M1-*/summary.json</code> and <code>backlog/items/</code>.</figcaption>
       </figure>
     </section>
+    <article id="r26-m1-116-phase1-sparse-wall-map">
+      <small><time datetime="2026-12-24">24 Dec 2026</time> &middot; M1-116 Phase&nbsp;1 sparse wall maps (R26/A131, <a href="https://github.com/TKontu/particlesimulation/pull/425">PR #425</a>, <code>96de2c2</code>, <strong>6/6 PASS</strong>) &middot; <a href="#r26-m1-116-phase1-sparse-wall-map">Entry link</a></small>
+      <h2>M1-116 Phase&nbsp;1 DONE: Block-sparse 4&times;4&times;4 wall maps unblock 1.0&nbsp;mm splash &amp; 1.5&nbsp;mm casing on A2000</h2>
+      <ul>
+        <li><strong>What changed:</strong> Added opt-in <code>wcsph.wall_map_sparse</code> (default <code>false</code>, lifecycle <code>M1-123</code>) in dedicated <code>wall_map/sparse.rs</code> plus <code>-DPS_MAP_SPARSE</code> CUDA variants (dense PTX untouched; <strong>0&nbsp;B register spill</strong> across 70/70 <code>sm_86</code> entry functions). Two-pass streaming narrow-band builder with <code>4&times;4&times;4</code> bricks and 2 sentinel bricks eliminates dense host/device allocation.</li>
+        <li><strong>Bit-identical parity &amp; throughput:</strong> 0&nbsp;ULP host parity (&gt;120k in-reach points across all 5 shapes + <code>MonaghanCentral</code> + <code>f16</code>), 25/25 GPU tests PASS, <strong>0 diffs</strong> on <code>base_2mm</code> 0.30&nbsp;s <code>cuda-floor-030</code> (580&rarr;356&nbsp;MiB; 5.55&times;10<sup>&minus;17</sup> FP64 atomicAdd ULP on locked <code>wall_map.cu</code>), and warm A-B-A-B speed <strong>0.9957&times;</strong> locked / <strong>0.9869&times;</strong> <code>cuda-floor-030</code> (&ge;&nbsp;0.97&times;).</li>
+        <li><strong>Scale unblocked on one RTX&nbsp;A2000 12&nbsp;GB:</strong> <code>M1-035 base_1.0mm</code> (97.95&nbsp;M housing nodes, 2.76&nbsp;M fluid) ran 101 steps at <strong>933.7&nbsp;MB f16 / 1,796&nbsp;MiB VRAM</strong>; target casing 1.5&nbsp;mm (136.4&nbsp;M virtual nodes, 2.17&nbsp;M fluid) completed <strong>1,014 steps</strong> at <strong>805.6&nbsp;MB f16 (9.15&times; vs dense f32) / 1,412&nbsp;MiB VRAM</strong> with 0 housing leaks.</li>
+        <li><strong>Next check:</strong> With <code>validation/runs/M1-035/base_1mm/RULES.md</code> frozen, launch Phase&nbsp;A #3 <strong>M1-035</strong> (Stage&nbsp;A <code>base_2mm</code>/<code>base_1.5mm</code> controls &rarr; Stage&nbsp;B 4-leg <code>base_1.0mm</code>) on RTX&nbsp;A2000.</li>
+      </ul>
+      <table class="gate-table">
+        <thead>
+          <tr><th>Case (RTX&nbsp;A2000 12&nbsp;GB)</th><th>Storage</th><th>Fluid</th><th>Map (MB)</th><th>Compression</th><th>Peak VRAM</th><th>Steps</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>base_1.5mm</code></td><td>Dense f32 / Sparse f16</td><td>808k</td><td>2,162.6 &rarr; <strong>447.6</strong></td><td><strong>4.83&times;</strong></td><td>2,786 &rarr; <strong>1,122&nbsp;MiB</strong></td><td>108</td><td class="badge-pass">PASS</td></tr>
+          <tr><td><strong><code>M1-035 base_1.0mm</code></strong></td><td><strong>Sparse f16</strong></td><td><strong>2.76&nbsp;M</strong></td><td><strong>933.7</strong></td><td><strong>7.13&times;</strong> vs f32</td><td><strong>1,796&nbsp;MiB</strong></td><td>101</td><td class="badge-pass"><strong>UNBLOCKED</strong></td></tr>
+          <tr><td>Target casing 2.0&nbsp;mm</td><td>Dense f32 / Sparse f16</td><td>928k</td><td>3,180.8 &rarr; <strong>406.3</strong></td><td><strong>7.83&times;</strong></td><td>3,332 &rarr; <strong>676&nbsp;MiB</strong></td><td>112</td><td class="badge-pass">PASS</td></tr>
+          <tr><td><strong>Target casing 1.5&nbsp;mm</strong></td><td><strong>Sparse f16</strong></td><td><strong>2.17&nbsp;M</strong></td><td><strong>805.6</strong></td><td><strong>9.15&times;</strong> vs f32</td><td><strong>1,412&nbsp;MiB</strong></td><td><strong>1,014</strong></td><td class="badge-pass"><strong>PASS</strong></td></tr>
+        </tbody>
+      </table>
+      <figure>
+        <img src="runs/m1-116-phase1-sparse-wall-map/slices_base2mm.png" alt="M1-116 Phase 1 base_2mm cuda-floor-030 Dense vs Sparse 2D XY particle slices at t = 0.30 s showing 0 ULP parity" style="max-width:100%;width:920px">
+        <figcaption><code>base_2mm</code> (<code>cuda-floor-030</code>, <code>t = 0.30&nbsp;s</code>, 26,830 steps): Dense (580&nbsp;MiB) vs Sparse 4&times;4&times;4 (356&nbsp;MiB) 2D slices &mdash; 100&nbsp;% byte-identical (0 diffs).</figcaption>
+      </figure>
+      <figure>
+        <img src="runs/m1-116-phase1-sparse-wall-map/slices_casing15mm.png" alt="Target casing 1.5 mm Sparse f16 2D XY particle slice after 1,014 steps on one RTX A2000 12 GB" style="max-width:100%;width:520px">
+        <figcaption>Target casing 1.5&nbsp;mm (136.4&nbsp;M virtual nodes, 2.17&nbsp;M fluid, 1,014 steps, <strong>1,412&nbsp;MiB VRAM</strong>, 0 inside housing): previously refused at 7.10&nbsp;GB dense.</figcaption>
+      </figure>
+      <p>LLM-built, not expert-reviewed. Records: <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-116/phase1/SUMMARY.md">Phase&nbsp;1 summary</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-116/phase1/TOLERANCES.md">tolerances</a>, <a href="https://github.com/TKontu/particlesimulation/blob/main/validation/runs/M1-116/phase1/comparison.json">comparison JSON</a> (<a href="https://github.com/TKontu/particlesimulation/pull/425">PR #425</a>), <a href="https://github.com/TKontu/particlesimulation/blob/main/backlog/items/M1-116.md">M1-116</a>.</p>
+    </article>
     <article id="r26-m1-036-stage3-op12">
       <small><time datetime="2026-12-24">24 Dec 2026</time> &middot; M1-036 Stage&nbsp;3 <code>OP-12</code> &amp; FZG close-out (R26/A130, <a href="https://github.com/TKontu/particlesimulation/pull/423">PR #423</a>, <code>4e229c3</code>, <strong>3/3 9/9 PASS</strong>; M1-035 prep <a href="https://github.com/TKontu/particlesimulation/pull/422">PR #422</a>) &middot; <a href="#r26-m1-036-stage3-op12">Entry link</a></small>
       <h2>M1-036 DONE: FZG <code>OP-12</code> passes 9/9 across 2.0&ndash;1.0&nbsp;mm, completing the 3-speed curve</h2>
