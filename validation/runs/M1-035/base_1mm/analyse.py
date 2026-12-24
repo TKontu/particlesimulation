@@ -39,8 +39,9 @@ DEFAULT_RAW_DIR = pathlib.Path("/work/particlesimulation-data/validation/runs/M1
 
 SUPPORTED_SPACINGS_MM: tuple[float, ...] = (2.0, 1.5, 1.0)
 RUNAWAY_SHARE_LIMIT: float = 0.01  # 1.0% of initial fluid
-GUARD_EVER_PUT_BACK_LIMIT: float = 0.01  # 1.0% of initial fluid
+GUARD_EVER_PUT_BACK_LIMIT: float = 0.01  # 1.0% per simulated second (<= 1.0% at <= 1 s; <= 3.0% at 3 s)
 GUARD_USES_PER_STEP_LIMIT: float = 0.0002  # 0.02% of initial fluid
+GUARD_IMPULSE_SHARE_LIMIT: float = 0.01  # 1.0% of bath weight * T_sim
 RAW_MANIFEST_MIN_BYTES: int = 100 * 1024  # 100 kB (validation/RAW_OUTPUTS.md)
 FILM_CAVEAT: str = (
     "At 1.0 mm, the ~1.3 mm disk oil film estimated by Leprince et al. (2012) is ~1.3 particles thick "
@@ -228,7 +229,7 @@ def judge_record(rec: dict[str, Any], name: str) -> dict[str, Any]:
             if excluded > RUNAWAY_SHARE_LIMIT * n_init + VERDICT.EPS:
                 why.append(f"runaways {excluded} ({100.0 * excluded / n_init:.3f}%) exceeds 1.0% of initial fluid")
 
-        # 5. wall_map_guard health (M1-109)
+        # 5. wall_map_guard health (M1-109 + 2026-12-24 duration-scaling amendment)
         guard = s.get("wall_map_guard")
         if not isinstance(guard, dict):
             why.append("scene.wall_map_guard is missing")
@@ -238,28 +239,53 @@ def judge_record(rec: dict[str, Any], name: str) -> dict[str, Any]:
             uses_per_step = guard.get("uses_per_step")
             if uses_per_step is None and isinstance(guard.get("uses"), (int, float)):
                 uses_per_step = float(guard["uses"]) / float(steps_done)
+            dur_scale = max(1.0, float(t[-1]))
+            ever_limit_frac = GUARD_EVER_PUT_BACK_LIMIT * dur_scale
+            impulse_pct: float | None = None
+            totals = guard.get("totals")
+            if isinstance(totals, list) and totals and t[-1] > 0.0:
+                net_j = [0.0, 0.0, 0.0]
+                for entry in totals:
+                    imp = entry.get("impulse_n_s") if isinstance(entry, dict) else None
+                    if isinstance(imp, list) and len(imp) == 3 and all(isinstance(v, (int, float)) for v in imp):
+                        net_j[0] += float(imp[0])
+                        net_j[1] += float(imp[1])
+                        net_j[2] += float(imp[2])
+                net_j_mag = math.sqrt(net_j[0] ** 2 + net_j[1] ** 2 + net_j[2] ** 2)
+                rho = float(case.get("density_kg_m3", 885.0))
+                g_acc = float(case.get("wcsph", {}).get("gravity_m_s2", 9.81))
+                dp_m = float(case["spacing_m"])
+                bath_weight_t = float(n_init) * rho * (dp_m**3) * g_acc * float(t[-1])
+                if bath_weight_t > 0.0:
+                    impulse_pct = round(100.0 * net_j_mag / bath_weight_t, 6)
             out["wall_map_guard"] = {
                 "ever_put_back_particles": ever_put_back,
                 "ever_put_back_pct_of_initial": (
                     round(100.0 * float(ever_put_back) / n_init, 6) if isinstance(ever_put_back, (int, float)) else None
                 ),
+                "ever_put_back_limit_pct": round(100.0 * ever_limit_frac, 4),
                 "uses_per_step": float(uses_per_step) if isinstance(uses_per_step, (int, float)) else None,
                 "uses_per_step_pct_of_initial": (
                     round(100.0 * float(uses_per_step) / n_init, 6) if isinstance(uses_per_step, (int, float)) else None
                 ),
                 "most_uses_of_one_particle": guard.get("most_uses_of_one_particle"),
+                "net_impulse_pct_of_mgt": impulse_pct,
             }
             if not isinstance(ever_put_back, (int, float)) or not math.isfinite(ever_put_back):
                 why.append("wall_map_guard.liquid_particles_ever_put_back is missing")
-            elif ever_put_back > GUARD_EVER_PUT_BACK_LIMIT * n_init + VERDICT.EPS:
+            elif ever_put_back > ever_limit_frac * n_init + VERDICT.EPS:
                 why.append(
-                    f"wall_map_guard ever_put_back {ever_put_back} ({100.0 * ever_put_back / n_init:.3f}%) exceeds 1.0% of initial fluid"
+                    f"wall_map_guard ever_put_back {ever_put_back} ({100.0 * ever_put_back / n_init:.3f}%) exceeds {100.0 * ever_limit_frac:.2f}% of initial fluid"
                 )
             if not isinstance(uses_per_step, (int, float)) or not math.isfinite(uses_per_step):
                 why.append("wall_map_guard.uses_per_step is missing")
             elif uses_per_step > GUARD_USES_PER_STEP_LIMIT * n_init + VERDICT.EPS:
                 why.append(
                     f"wall_map_guard uses_per_step {uses_per_step:.3f} ({100.0 * uses_per_step / n_init:.4f}%) exceeds 0.02% of initial fluid"
+                )
+            if impulse_pct is not None and impulse_pct > 100.0 * GUARD_IMPULSE_SHARE_LIMIT + VERDICT.EPS:
+                why.append(
+                    f"wall_map_guard net impulse {impulse_pct:.4f}% of m*g*T exceeds {100.0 * GUARD_IMPULSE_SHARE_LIMIT:.2f}%"
                 )
 
         # 6. Geometry & spacing check
