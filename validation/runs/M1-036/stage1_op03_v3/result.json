@@ -1,0 +1,920 @@
+{
+  "authorship": "LLM-built (R26/A123), not expert-reviewed",
+  "item": "M1-036",
+  "stage": "stage1_op03_v3",
+  "git_head": "9d959d116f442f9ac982c96fe2dfbcb6456b3ac8",
+  "raw_dir": "/work/particlesimulation-data/validation/runs/M1-036/stage1_op03_v3",
+  "verdict": "STAGE1_PASS",
+  "cases": {
+    "op03_2mm": {
+      "name": "op03_2mm",
+      "op": "OP-03",
+      "dp_mm": 2.0,
+      "end_time_s": 1.0,
+      "c0_mult": 2.5,
+      "no_wall_suction": false,
+      "c0_m_s": 58.32,
+      "v_tip1_m_s": 2.332633,
+      "aborted": false,
+      "aborted_error": null,
+      "total_wall_s": 182.919,
+      "gpu_h_per_sim_s": 0.050811,
+      "peak_speed_m_s": 4.339887,
+      "peak_speed_over_v_tip1": 1.86051,
+      "peak_mach": 0.074415,
+      "peak_vram_mib": 164.0,
+      "gpu_before": {
+        "timestamp_utc": "2026-12-23T23:03:44.451274+00:00",
+        "cuda_visible_devices": "2",
+        "csv_rows": [
+          "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 210 MHz, 65"
+        ]
+      },
+      "gpu_after": {
+        "timestamp_utc": "2026-12-23T23:06:47.948855+00:00",
+        "cuda_visible_devices": "2",
+        "csv_rows": [
+          "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 1882 MHz, 72"
+        ]
+      },
+      "legs": [
+        {
+          "stem": "leg1",
+          "end_t": 0.2,
+          "wall_s": 37.447,
+          "returncode": 0,
+          "steps_done": 10432,
+          "max_speed_m_s": 4.1192133665635,
+          "peak_vram_mib": 164.0,
+          "state_file": "leg1.state_0000010431.bin",
+          "watch_file": "state_001.bin"
+        },
+        {
+          "stem": "leg2",
+          "end_t": 0.5,
+          "wall_s": 55.682,
+          "returncode": 0,
+          "steps_done": 26080,
+          "max_speed_m_s": 4.220857128397389,
+          "peak_vram_mib": 164.0,
+          "state_file": "leg2.state_0000026079.bin",
+          "watch_file": "state_002.bin"
+        },
+        {
+          "stem": "record",
+          "end_t": 1.0,
+          "wall_s": 89.791,
+          "returncode": 0,
+          "steps_done": 52160,
+          "max_speed_m_s": 4.339886915953558,
+          "peak_vram_mib": 164.0,
+          "state_file": "record.state_0000052159.bin",
+          "watch_file": "state_003.bin"
+        }
+      ],
+      "analysis": {
+        "authorship": "LLM-built (R26/A116), not expert-reviewed",
+        "fig7": {
+          "band_status": "qualitative_only",
+          "cfd_pinion_share": null,
+          "cfd_total_w": null,
+          "measured_sd_w": null,
+          "measured_w": null,
+          "quantity": "oil_distribution",
+          "z_score": null
+        },
+        "health": {
+          "checks": {
+            "acceptance_pass": true,
+            "deep_inside_zero": true,
+            "finite": true,
+            "guard_healthy": true,
+            "housing_inside_zero": true,
+            "ledger_or_mass_ok": true,
+            "runaways_le_1pct": true,
+            "steady_samples_ge_10": true,
+            "vram_le_12gb": true
+          },
+          "fluid_particles": 91440,
+          "guard": {
+            "ever_put_back": 6408,
+            "ever_put_back_share": 0.07007874015748032,
+            "impulse_ratio_upper": 0.04966440437283474,
+            "total_impulse_ns": 0.03879996717299694,
+            "total_uses": 4037054
+          },
+          "health_pass": true,
+          "housing_inside_end": 0,
+          "p_total_w": 2.001644367517565,
+          "peak_vram_mib": 164.0,
+          "runaway_count": 0,
+          "runaway_share": 0.0
+        },
+        "omega_rad_s": {
+          "pinion": 56.54866776461627,
+          "wheel": -37.69911184307752
+        },
+        "op_id": "OP-03",
+        "performance": {
+          "elapsed_s": 157.990993162,
+          "end_time_s": 1.0,
+          "gpu_h_per_s": 0.04388638698944444,
+          "peak_vram_mib": 164.0
+        },
+        "power_w": {
+          "pinion": 0.7742283491369474,
+          "pinion_share": 0.38679615705018755,
+          "pinion_share_ok": false,
+          "total": 2.001644367517565,
+          "wheel": 1.2274160183806178
+        },
+        "slices_png": "slices.png",
+        "steady_window_s": [
+          0.4,
+          1.0
+        ],
+        "torque_nm": {
+          "pinion": {
+            "max": -0.007687219029460042,
+            "mean": -0.013691363205224773,
+            "min": -0.019312040631759494,
+            "samples": 157,
+            "sd": 0.0018212669457774995
+          },
+          "wheel": {
+            "max": 0.04062099764361883,
+            "mean": 0.03255822109257466,
+            "min": 0.02476313193455163,
+            "samples": 157,
+            "sd": 0.0028705534584880727
+          }
+        },
+        "verdict": "pass_health_no_primary"
+      },
+      "slices_repo": "validation/runs/M1-036/stage1_op03_v3/op03_2mm_slices.png"
+    },
+    "op03_15mm": {
+      "name": "op03_15mm",
+      "op": "OP-03",
+      "dp_mm": 1.5,
+      "end_time_s": 1.0,
+      "c0_mult": 2.5,
+      "no_wall_suction": false,
+      "c0_m_s": 58.32,
+      "v_tip1_m_s": 2.332633,
+      "aborted": false,
+      "aborted_error": null,
+      "total_wall_s": 531.322,
+      "gpu_h_per_sim_s": 0.14759,
+      "peak_speed_m_s": 5.564257,
+      "peak_speed_over_v_tip1": 2.385398,
+      "peak_mach": 0.095409,
+      "peak_vram_mib": 356.0,
+      "gpu_before": {
+        "timestamp_utc": "2026-12-23T22:55:15.546076+00:00",
+        "cuda_visible_devices": "4",
+        "csv_rows": [
+          "4, NVIDIA RTX A2000 12GB, 00000000:09:0D.0, 210 MHz, 45"
+        ]
+      },
+      "gpu_after": {
+        "timestamp_utc": "2026-12-23T23:04:07.993229+00:00",
+        "cuda_visible_devices": "4",
+        "csv_rows": [
+          "4, NVIDIA RTX A2000 12GB, 00000000:09:0D.0, 1807 MHz, 77"
+        ]
+      },
+      "legs": [
+        {
+          "stem": "leg1",
+          "end_t": 0.2,
+          "wall_s": 100.412,
+          "returncode": 0,
+          "steps_done": 13909,
+          "max_speed_m_s": 4.162557600771819,
+          "peak_vram_mib": 356.0,
+          "state_file": "leg1.state_0000013908.bin",
+          "watch_file": "state_001.bin"
+        },
+        {
+          "stem": "leg2",
+          "end_t": 0.5,
+          "wall_s": 156.455,
+          "returncode": 0,
+          "steps_done": 34773,
+          "max_speed_m_s": 5.564257344369232,
+          "peak_vram_mib": 356.0,
+          "state_file": "leg2.state_0000034772.bin",
+          "watch_file": "state_002.bin"
+        },
+        {
+          "stem": "record",
+          "end_t": 1.0,
+          "wall_s": 274.456,
+          "returncode": 0,
+          "steps_done": 69545,
+          "max_speed_m_s": 5.564257344369232,
+          "peak_vram_mib": 356.0,
+          "state_file": "record.state_0000069544.bin",
+          "watch_file": "state_003.bin"
+        }
+      ],
+      "analysis": {
+        "authorship": "LLM-built (R26/A116), not expert-reviewed",
+        "fig7": {
+          "band_status": "qualitative_only",
+          "cfd_pinion_share": null,
+          "cfd_total_w": null,
+          "measured_sd_w": null,
+          "measured_w": null,
+          "quantity": "oil_distribution",
+          "z_score": null
+        },
+        "health": {
+          "checks": {
+            "acceptance_pass": true,
+            "deep_inside_zero": true,
+            "finite": true,
+            "guard_healthy": true,
+            "housing_inside_zero": true,
+            "ledger_or_mass_ok": true,
+            "runaways_le_1pct": true,
+            "steady_samples_ge_10": true,
+            "vram_le_12gb": true
+          },
+          "fluid_particles": 216300,
+          "guard": {
+            "ever_put_back": 11855,
+            "ever_put_back_share": 0.0548081368469718,
+            "impulse_ratio_upper": 0.025282787664073107,
+            "total_impulse_ns": 0.019299515806127727,
+            "total_uses": 7559544
+          },
+          "health_pass": true,
+          "housing_inside_end": 0,
+          "p_total_w": 1.9488525898074425,
+          "peak_vram_mib": 356.0,
+          "runaway_count": 0,
+          "runaway_share": 0.0
+        },
+        "omega_rad_s": {
+          "pinion": 56.54866776461627,
+          "wheel": -37.69911184307752
+        },
+        "op_id": "OP-03",
+        "performance": {
+          "elapsed_s": 485.98202799600006,
+          "end_time_s": 1.0,
+          "gpu_h_per_s": 0.13499500777666668,
+          "peak_vram_mib": 356.0
+        },
+        "power_w": {
+          "pinion": 0.7356795092486138,
+          "pinion_share": 0.37749366632255293,
+          "pinion_share_ok": false,
+          "total": 1.9488525898074425,
+          "wheel": 1.2131730805588288
+        },
+        "slices_png": "slices.png",
+        "steady_window_s": [
+          0.4,
+          1.0
+        ],
+        "torque_nm": {
+          "pinion": {
+            "max": -0.00907626114039881,
+            "mean": -0.01300967004759296,
+            "min": -0.01981069094723077,
+            "samples": 209,
+            "sd": 0.0017886731113379824
+          },
+          "wheel": {
+            "max": 0.03806214298099685,
+            "mean": 0.032180415432826626,
+            "min": 0.026435238833238034,
+            "samples": 209,
+            "sd": 0.002369856021609169
+          }
+        },
+        "verdict": "pass_health_no_primary"
+      },
+      "slices_repo": "validation/runs/M1-036/stage1_op03_v3/op03_15mm_slices.png"
+    },
+    "op03_15mm_no_suction": {
+      "name": "op03_15mm_no_suction",
+      "op": "OP-03",
+      "dp_mm": 1.5,
+      "end_time_s": 1.0,
+      "c0_mult": 2.5,
+      "no_wall_suction": true,
+      "c0_m_s": 58.32,
+      "v_tip1_m_s": 2.332633,
+      "aborted": false,
+      "aborted_error": null,
+      "total_wall_s": 499.872,
+      "gpu_h_per_sim_s": 0.138853,
+      "peak_speed_m_s": 4.315268,
+      "peak_speed_over_v_tip1": 1.849956,
+      "peak_mach": 0.073993,
+      "peak_vram_mib": 356.0,
+      "gpu_before": {
+        "timestamp_utc": "2026-12-23T22:55:15.523815+00:00",
+        "cuda_visible_devices": "2",
+        "csv_rows": [
+          "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 210 MHz, 40"
+        ]
+      },
+      "gpu_after": {
+        "timestamp_utc": "2026-12-23T23:03:36.712887+00:00",
+        "cuda_visible_devices": "2",
+        "csv_rows": [
+          "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 1882 MHz, 72"
+        ]
+      },
+      "legs": [
+        {
+          "stem": "leg1",
+          "end_t": 0.2,
+          "wall_s": 95.375,
+          "returncode": 0,
+          "steps_done": 13909,
+          "max_speed_m_s": 4.28192702088263,
+          "peak_vram_mib": 356.0,
+          "state_file": "leg1.state_0000013908.bin",
+          "watch_file": "state_001.bin"
+        },
+        {
+          "stem": "leg2",
+          "end_t": 0.5,
+          "wall_s": 146.314,
+          "returncode": 0,
+          "steps_done": 34773,
+          "max_speed_m_s": 4.28192702088263,
+          "peak_vram_mib": 356.0,
+          "state_file": "leg2.state_0000034772.bin",
+          "watch_file": "state_002.bin"
+        },
+        {
+          "stem": "record",
+          "end_t": 1.0,
+          "wall_s": 258.182,
+          "returncode": 0,
+          "steps_done": 69545,
+          "max_speed_m_s": 4.315267815812619,
+          "peak_vram_mib": 356.0,
+          "state_file": "record.state_0000069544.bin",
+          "watch_file": "state_003.bin"
+        }
+      ],
+      "analysis": {
+        "authorship": "LLM-built (R26/A116), not expert-reviewed",
+        "fig7": {
+          "band_status": "qualitative_only",
+          "cfd_pinion_share": null,
+          "cfd_total_w": null,
+          "measured_sd_w": null,
+          "measured_w": null,
+          "quantity": "oil_distribution",
+          "z_score": null
+        },
+        "health": {
+          "checks": {
+            "acceptance_pass": true,
+            "deep_inside_zero": true,
+            "finite": true,
+            "guard_healthy": true,
+            "housing_inside_zero": true,
+            "ledger_or_mass_ok": true,
+            "runaways_le_1pct": true,
+            "steady_samples_ge_10": true,
+            "vram_le_12gb": true
+          },
+          "fluid_particles": 216300,
+          "guard": {
+            "ever_put_back": 5883,
+            "ever_put_back_share": 0.027198335644937587,
+            "impulse_ratio_upper": 0.014386511458813625,
+            "total_impulse_ns": 0.00832168199921083,
+            "total_uses": 1485264
+          },
+          "health_pass": true,
+          "housing_inside_end": 0,
+          "p_total_w": 1.4720475235046944,
+          "peak_vram_mib": 356.0,
+          "runaway_count": 0,
+          "runaway_share": 0.0
+        },
+        "omega_rad_s": {
+          "pinion": 56.54866776461627,
+          "wheel": -37.69911184307752
+        },
+        "op_id": "OP-03",
+        "performance": {
+          "elapsed_s": 451.967328291,
+          "end_time_s": 1.0,
+          "gpu_h_per_s": 0.12554648008083333,
+          "peak_vram_mib": 356.0
+        },
+        "power_w": {
+          "pinion": 0.5433012785537803,
+          "pinion_share": 0.36907862679614617,
+          "pinion_share_ok": false,
+          "total": 1.4720475235046944,
+          "wheel": 0.9287462449509141
+        },
+        "slices_png": "slices.png",
+        "steady_window_s": [
+          0.4,
+          1.0
+        ],
+        "torque_nm": {
+          "pinion": {
+            "max": -0.005528714794896326,
+            "mean": -0.009607676007775654,
+            "min": -0.01342288459883953,
+            "samples": 209,
+            "sd": 0.0012780749271411097
+          },
+          "wheel": {
+            "max": 0.031746922706088296,
+            "mean": 0.02463575929366237,
+            "min": 0.020078980113084666,
+            "samples": 209,
+            "sd": 0.0020044708567300146
+          }
+        },
+        "verdict": "pass_health_no_primary"
+      },
+      "slices_repo": "validation/runs/M1-036/stage1_op03_v3/op03_15mm_no_suction_slices.png"
+    },
+    "op03_1mm": {
+      "name": "op03_1mm",
+      "op": "OP-03",
+      "dp_mm": 1.0,
+      "end_time_s": 1.0,
+      "c0_mult": 2.5,
+      "no_wall_suction": false,
+      "c0_m_s": 58.32,
+      "v_tip1_m_s": 2.332633,
+      "aborted": false,
+      "aborted_error": null,
+      "total_wall_s": 2655.986,
+      "gpu_h_per_sim_s": 0.737774,
+      "peak_speed_m_s": 5.111833,
+      "peak_speed_over_v_tip1": 2.191444,
+      "peak_mach": 0.087651,
+      "peak_vram_mib": 1060.0,
+      "gpu_before": {
+        "timestamp_utc": "2026-12-23T23:06:51.178786+00:00",
+        "cuda_visible_devices": "2",
+        "csv_rows": [
+          "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 217 MHz, 67"
+        ]
+      },
+      "gpu_after": {
+        "timestamp_utc": "2026-12-23T23:51:10.401666+00:00",
+        "cuda_visible_devices": "2",
+        "csv_rows": [
+          "2, NVIDIA RTX A2000 12GB, 00000000:06:1B.0, 1200 MHz, 68"
+        ]
+      },
+      "legs": [
+        {
+          "stem": "leg1",
+          "end_t": 0.2,
+          "wall_s": 479.279,
+          "returncode": 0,
+          "steps_done": 20863,
+          "max_speed_m_s": 4.9341704794651084,
+          "peak_vram_mib": 1060.0,
+          "state_file": "leg1.state_0000020862.bin",
+          "watch_file": "state_001.bin"
+        },
+        {
+          "stem": "leg2",
+          "end_t": 0.5,
+          "wall_s": 788.45,
+          "returncode": 0,
+          "steps_done": 52158,
+          "max_speed_m_s": 4.9341704794651084,
+          "peak_vram_mib": 1060.0,
+          "state_file": "leg2.state_0000052157.bin",
+          "watch_file": "state_002.bin"
+        },
+        {
+          "stem": "record",
+          "end_t": 1.0,
+          "wall_s": 1388.257,
+          "returncode": 0,
+          "steps_done": 104315,
+          "max_speed_m_s": 5.111832858264824,
+          "peak_vram_mib": 1060.0,
+          "state_file": "record.state_0000104314.bin",
+          "watch_file": "state_003.bin"
+        }
+      ],
+      "analysis": {
+        "authorship": "LLM-built (R26/A116), not expert-reviewed",
+        "fig7": {
+          "band_status": "qualitative_only",
+          "cfd_pinion_share": null,
+          "cfd_total_w": null,
+          "measured_sd_w": null,
+          "measured_w": null,
+          "quantity": "oil_distribution",
+          "z_score": null
+        },
+        "health": {
+          "checks": {
+            "acceptance_pass": true,
+            "deep_inside_zero": true,
+            "finite": true,
+            "guard_healthy": true,
+            "housing_inside_zero": true,
+            "ledger_or_mass_ok": true,
+            "runaways_le_1pct": true,
+            "steady_samples_ge_10": true,
+            "vram_le_12gb": true
+          },
+          "fluid_particles": 747735,
+          "guard": {
+            "ever_put_back": 30215,
+            "ever_put_back_share": 0.040408700943516083,
+            "impulse_ratio_upper": 0.024203382705564873,
+            "total_impulse_ns": 0.017019439276782396,
+            "total_uses": 23757733
+          },
+          "health_pass": true,
+          "housing_inside_end": 0,
+          "p_total_w": 1.7976967221655453,
+          "peak_vram_mib": 1060.0,
+          "runaway_count": 0,
+          "runaway_share": 0.0
+        },
+        "omega_rad_s": {
+          "pinion": 56.54866776461627,
+          "wheel": -37.69911184307752
+        },
+        "op_id": "OP-03",
+        "performance": {
+          "elapsed_s": 2579.934730847,
+          "end_time_s": 1.0,
+          "gpu_h_per_s": 0.7166485363463889,
+          "peak_vram_mib": 1060.0
+        },
+        "power_w": {
+          "pinion": 0.6850163875940238,
+          "pinion_share": 0.3810522537799579,
+          "pinion_share_ok": false,
+          "total": 1.7976967221655453,
+          "wheel": 1.1126803345715215
+        },
+        "slices_png": "slices.png",
+        "steady_window_s": [
+          0.4,
+          1.0
+        ],
+        "torque_nm": {
+          "pinion": {
+            "max": -0.00808506894927705,
+            "mean": -0.012113749353838067,
+            "min": -0.01662180542426498,
+            "samples": 314,
+            "sd": 0.0017637320488122577
+          },
+          "wheel": {
+            "max": 0.03715288181909485,
+            "mean": 0.02951476255470026,
+            "min": 0.01793899071625777,
+            "samples": 314,
+            "sd": 0.0028573947312911774
+          }
+        },
+        "verdict": "pass_health_no_primary"
+      },
+      "slices_repo": "validation/runs/M1-036/stage1_op03_v3/op03_1mm_slices.png"
+    }
+  },
+  "raw_manifest": [
+    {
+      "rel_path": "cases/op03_15mm.json",
+      "bytes": 3166,
+      "sha256": "fdb1c14db0dcaad4c915aa55d1cdc2df3cb9e94167803f4555d1dcf0ce1a83c7"
+    },
+    {
+      "rel_path": "cases/op03_15mm_no_suction.json",
+      "bytes": 3208,
+      "sha256": "c3f660d72f6e4b65d0dcd4e2daeaa3265ce799e90cdcddbed97021b856781e6e"
+    },
+    {
+      "rel_path": "cases/op03_1mm.json",
+      "bytes": 3165,
+      "sha256": "9b805cc6083af3be807edf1bc44956e7203cf4d09ec35487f4a3760233794ac2"
+    },
+    {
+      "rel_path": "cases/op03_2mm.json",
+      "bytes": 3165,
+      "sha256": "101759b01cd4cdc0f8463352ecb12a80a590bd75bae715eceaa7ed67064c4e49"
+    },
+    {
+      "rel_path": "op03_15mm/analysis.json",
+      "bytes": 1980,
+      "sha256": "4e8dc5735cf4f87ae712209c7e33ff072b8cb80083ce41faffc525028c80a408"
+    },
+    {
+      "rel_path": "op03_15mm/case_summary.json",
+      "bytes": 3905,
+      "sha256": "0bd34c00a180ecf29aaf8d42228d81a5125e54c78ccf161bce2a128aeb2e2a2e"
+    },
+    {
+      "rel_path": "op03_15mm/leg1.json",
+      "bytes": 113371,
+      "sha256": "4607e2d18fa2b5132e4cc56bc641b68e98f268ea22e8f7cf2e2ac08e63a13bc0"
+    },
+    {
+      "rel_path": "op03_15mm/leg1.state_0000006955.bin",
+      "bytes": 14720183,
+      "sha256": "f0b8209b58269f78a2e4ebd5825f9acd679c57bfe34f9ea464aacecf41f5a403"
+    },
+    {
+      "rel_path": "op03_15mm/leg1.state_0000013908.bin",
+      "bytes": 14728864,
+      "sha256": "5f3c2eeec72e14796d14164ddb5e13cabb8c7c280d8bb7e8047331655601b6ce"
+    },
+    {
+      "rel_path": "op03_15mm/leg2.json",
+      "bytes": 253641,
+      "sha256": "0912ecc4d4351fe7bbce837cfc64e637dde313a41f420003995883a7ad07e079"
+    },
+    {
+      "rel_path": "op03_15mm/leg2.state_0000027820.bin",
+      "bytes": 14746665,
+      "sha256": "1aec60f92303d527a84f1f7e73a9056f8a3e4f89f9ea1e7ae46d76fa542fed57"
+    },
+    {
+      "rel_path": "op03_15mm/leg2.state_0000034772.bin",
+      "bytes": 14755098,
+      "sha256": "46349c3bcb2d1357df3f40e5a535301e77e17e950241f36bba93a2edc9c68848"
+    },
+    {
+      "rel_path": "op03_15mm/record.json",
+      "bytes": 486910,
+      "sha256": "de28489c7babb13eb58d72c53dff1a32e5b082ac8746705ae8ef23359d70f9d8"
+    },
+    {
+      "rel_path": "op03_15mm/record.state_0000062595.bin",
+      "bytes": 14790009,
+      "sha256": "d81edd641d5ada9328bce2e2c44dd157d3f3da970574cab9c6a1ab8bb7b06224"
+    },
+    {
+      "rel_path": "op03_15mm/record.state_0000069544.bin",
+      "bytes": 14798691,
+      "sha256": "6837cb95a37684556f9f76ddaa44334187af9bdd116d6d52fde2bfb62137a7d8"
+    },
+    {
+      "rel_path": "op03_15mm/slices.png",
+      "bytes": 691114,
+      "sha256": "d83ef3766fab8daa77e1a7f3d0dc51a73edbd811f7bdf164a2320796f408fd83"
+    },
+    {
+      "rel_path": "op03_15mm/state_001.bin",
+      "bytes": 6056416,
+      "sha256": "12a638158b475db683bac8513b5c07c9a1ee7052004ebf00487f6cf9cdfe1e47"
+    },
+    {
+      "rel_path": "op03_15mm/state_002.bin",
+      "bytes": 6056416,
+      "sha256": "3c415fa2592a707c7918a6e672b17ec785ec9d2e77d28088b986f03b652495bc"
+    },
+    {
+      "rel_path": "op03_15mm/state_003.bin",
+      "bytes": 6056416,
+      "sha256": "dfc89994590be8eb3604055ff034b97f2f2e3596ab4cbcb1b6b50cf543d2bb98"
+    },
+    {
+      "rel_path": "op03_15mm_no_suction/analysis.json",
+      "bytes": 1978,
+      "sha256": "d68e079bde777d5a56a0cca3425f9e20365d7c6debc077c64a34a927a1efe928"
+    },
+    {
+      "rel_path": "op03_15mm_no_suction/case_summary.json",
+      "bytes": 3922,
+      "sha256": "54a83609235675c09fe9800f797170cb517ca6c617cc7c3a7ee9da0cbcbf38e8"
+    },
+    {
+      "rel_path": "op03_15mm_no_suction/leg1.json",
+      "bytes": 113147,
+      "sha256": "29435737c8da0e927728943ed79be7fb3e5299cc8e65b38c9d861d1147c61acf"
+    },
+    {
+      "rel_path": "op03_15mm_no_suction/leg1.state_0000006955.bin",
+      "bytes": 14720182,
+      "sha256": "4303644b48af25ba3a309085ea5fb117d10efadd68287c7d17ce6f727dc966fc"
+    },
+    {
+      "rel_path": "op03_15mm_no_suction/leg1.state_0000013908.bin",
+      "bytes": 14728863,
+      "sha256": "546971213ec93898d277cad95a8fe84b6b1ef0be5009f8e2d144444c6ae5be98"
+    },
+    {
+      "rel_path": "op03_15mm_no_suction/leg2.json",
+      "bytes": 252709,
+      "sha256": "80acd5b624f1328d723f0f6ee5003db85e75ec8ee74753477dcbcadc34860aad"
+    },
+    {
+      "rel_path": "op03_15mm_no_suction/leg2.state_0000027820.bin",
+      "bytes": 14746664,
+      "sha256": "83969ad66f3a1366f76d298b3f0587ceae48eade09ec9f650194bc744b45bc8b"
+    },
+    {
+      "rel_path": "op03_15mm_no_suction/leg2.state_0000034772.bin",
+      "bytes": 14755097,
+      "sha256": "03ca9e28800f1a458eb17ae437123d5e02327dca25482f971c8694eb5610af0b"
+    },
+    {
+      "rel_path": "op03_15mm_no_suction/record.json",
+      "bytes": 485408,
+      "sha256": "4861ad26120b881f1761a05471ff101cb2f40ec788d95d26e11b730003a80791"
+    },
+    {
+      "rel_path": "op03_15mm_no_suction/record.state_0000062595.bin",
+      "bytes": 14790008,
+      "sha256": "619edb300552120d700008c4b493f87b830f1f396ed07a382390b1c42801b858"
+    },
+    {
+      "rel_path": "op03_15mm_no_suction/record.state_0000069544.bin",
+      "bytes": 14798690,
+      "sha256": "c8b45a9bcc4d0c8d6466145a0eb25b2317fc2db07781446f8c14962a39eacb38"
+    },
+    {
+      "rel_path": "op03_15mm_no_suction/slices.png",
+      "bytes": 648248,
+      "sha256": "0f48f0291544aeace80367d383929e5052d29483ec6de4fecb0a833c264f1825"
+    },
+    {
+      "rel_path": "op03_15mm_no_suction/state_001.bin",
+      "bytes": 6056416,
+      "sha256": "3a9c95e0ef12354cc5f392b6d652fc54d863a5467701f2009601e62683bf4a20"
+    },
+    {
+      "rel_path": "op03_15mm_no_suction/state_002.bin",
+      "bytes": 6056416,
+      "sha256": "285ecaeeaeb5d55c334f33ebf525310361da59dfa9a6ef506f2f5f900435b476"
+    },
+    {
+      "rel_path": "op03_15mm_no_suction/state_003.bin",
+      "bytes": 6056416,
+      "sha256": "1df6dca840a484ed303bfa1bbd1de86505a6458c78e7976d8adec0f31486857c"
+    },
+    {
+      "rel_path": "op03_1mm/analysis.json",
+      "bytes": 1979,
+      "sha256": "eb2d20a9a07dc24bf6101e6e01b28327bb5b0db1520a3573541d4e4529373132"
+    },
+    {
+      "rel_path": "op03_1mm/case_summary.json",
+      "bytes": 3911,
+      "sha256": "ef3cb4043943abbb65b9246c41382391656c1363aeb8b444de21bf0ac95c3283"
+    },
+    {
+      "rel_path": "op03_1mm/leg1.json",
+      "bytes": 160332,
+      "sha256": "5c041b294a5ef7f51db57ce52f58e4e78f7e060c46100fb272e86780519dc029"
+    },
+    {
+      "rel_path": "op03_1mm/leg1.state_0000010432.bin",
+      "bytes": 50862227,
+      "sha256": "b1a132a914ce7804f0ad1d2c429b8c0ce175ed7dba80c8488325a25bd6e9691f"
+    },
+    {
+      "rel_path": "op03_1mm/leg1.state_0000020862.bin",
+      "bytes": 50875123,
+      "sha256": "74f44919978d0f003f4c2ecfbe476a8cddba459f3257b1e6c75e8be76472f077"
+    },
+    {
+      "rel_path": "op03_1mm/leg2.json",
+      "bytes": 370865,
+      "sha256": "c337fb2aea85fc26d0d61db59782ba0a9ad5db5ad57007f57e15175b6ee1878f"
+    },
+    {
+      "rel_path": "op03_1mm/leg2.state_0000041728.bin",
+      "bytes": 50901356,
+      "sha256": "73d3d36b7735740a5b0333f7d54d9c47c0849e6fb07d2b133c23d6604ede1e82"
+    },
+    {
+      "rel_path": "op03_1mm/leg2.state_0000052157.bin",
+      "bytes": 50914252,
+      "sha256": "31c2f608ff8cb9e25b78317ab5472277420461952a3e0a28a5e2ad017b99617b"
+    },
+    {
+      "rel_path": "op03_1mm/record.json",
+      "bytes": 722223,
+      "sha256": "f0f497433bedd83dad9e536f941a9e7f3167e3a2a1e45d980bf62b0b3276e9ab"
+    },
+    {
+      "rel_path": "op03_1mm/record.state_0000093888.bin",
+      "bytes": 50966527,
+      "sha256": "29b883aa609d06ab7aef0318740208522c973575b78c653e3f23544ebc655a66"
+    },
+    {
+      "rel_path": "op03_1mm/record.state_0000104314.bin",
+      "bytes": 50979423,
+      "sha256": "40c1bfec6a4f4327961ed2bf7cdd4cf2f29ca99ff2142b420b30fc446b03418f"
+    },
+    {
+      "rel_path": "op03_1mm/slices.png",
+      "bytes": 743870,
+      "sha256": "201fae697711abcd0dfb0afe2bdb1b827e67690fe589cb0511ba15fc428c2c52"
+    },
+    {
+      "rel_path": "op03_1mm/state_001.bin",
+      "bytes": 20936596,
+      "sha256": "6338af8db145805626e54fd99b7a77cc63e990f7cca5959a37997d849e0072df"
+    },
+    {
+      "rel_path": "op03_1mm/state_002.bin",
+      "bytes": 20936596,
+      "sha256": "ef4ca0c896f2687436bb62128708cfb8fbbe325903ff309f82f119151691b168"
+    },
+    {
+      "rel_path": "op03_1mm/state_003.bin",
+      "bytes": 20936596,
+      "sha256": "9f8d5256ea2852b1a7d719d0b26555ed1b3f925ba25c8ab5071184a2db79e987"
+    },
+    {
+      "rel_path": "op03_2mm/analysis.json",
+      "bytes": 1972,
+      "sha256": "a1c8665ebfcf7eb6076b10d9cf1512790f2b9735ad2d3c97b258abb07ceb4213"
+    },
+    {
+      "rel_path": "op03_2mm/case_summary.json",
+      "bytes": 3890,
+      "sha256": "f29a92cfd70979713ab9a4a4c1b204bcf5509e0a724c8dcc557bdcc15b4f000b"
+    },
+    {
+      "rel_path": "op03_2mm/leg1.json",
+      "bytes": 90492,
+      "sha256": "bf81986f2ae747cae491f7bce0b84e0eb76c187dda0db8b1266198205cff9d22"
+    },
+    {
+      "rel_path": "op03_2mm/leg1.state_0000005216.bin",
+      "bytes": 6227702,
+      "sha256": "0d0d072883e06df547507000ae21e7d3787ef856be48e15d4902da6bc44ded93"
+    },
+    {
+      "rel_path": "op03_2mm/leg1.state_0000010431.bin",
+      "bytes": 6234166,
+      "sha256": "cddd57422ae3f5d3048845f6787dbcfc53cbf10151e44647f68274e646e12560"
+    },
+    {
+      "rel_path": "op03_2mm/leg2.json",
+      "bytes": 195667,
+      "sha256": "b74b75366c4cf92b27f2f7b0aa51a7d29adc2b2cbaa37ef8bc99b982ef74b3d5"
+    },
+    {
+      "rel_path": "op03_2mm/leg2.state_0000020864.bin",
+      "bytes": 6247488,
+      "sha256": "8d73d86f039d3363c02ab7a2530aa7335f1ecfc3698d9c35aaa08a316021c556"
+    },
+    {
+      "rel_path": "op03_2mm/leg2.state_0000026079.bin",
+      "bytes": 6253952,
+      "sha256": "720c79bc21ff7ad8ed058ef6e45db00e7150271d78c1271998f0adf56a5c4f4a"
+    },
+    {
+      "rel_path": "op03_2mm/record.json",
+      "bytes": 370091,
+      "sha256": "c535cc6a2fb4b123b8c1428131240549f15b9a2dee44bae0e4e6d46a723ce95b"
+    },
+    {
+      "rel_path": "op03_2mm/record.state_0000046944.bin",
+      "bytes": 6280169,
+      "sha256": "2b55f684e626264c4ee927931367a301b227e5ebc3a4488c16f8a98d58a468d8"
+    },
+    {
+      "rel_path": "op03_2mm/record.state_0000052159.bin",
+      "bytes": 6286631,
+      "sha256": "7136e27cd973742c73bd6ca52b0de17eff273b9f5e61cac81fa30d22a1319a72"
+    },
+    {
+      "rel_path": "op03_2mm/slices.png",
+      "bytes": 776515,
+      "sha256": "600ce6e65fdf47400fd8693e0141872a70ce5fb6e7f412c2ca7415cdf9c36cd0"
+    },
+    {
+      "rel_path": "op03_2mm/state_001.bin",
+      "bytes": 2560336,
+      "sha256": "daadc5355615c2c363de338faa98f0696f29ccd5a877e4a2737cb150bcf67be8"
+    },
+    {
+      "rel_path": "op03_2mm/state_002.bin",
+      "bytes": 2560336,
+      "sha256": "d7b120f2d5c32f5598684577f8920b6905a87e77f8bbd24c316b402231202f2a"
+    },
+    {
+      "rel_path": "op03_2mm/state_003.bin",
+      "bytes": 2560336,
+      "sha256": "90aa66cb7809cc46f38fd05705419f438739dcb7d74470c85dfc596757536de6"
+    }
+  ]
+}
