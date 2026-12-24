@@ -1,0 +1,345 @@
+{
+  "always_said": "At 1.0 mm, the ~1.3 mm disk oil film estimated by Leprince et al. (2012) is ~1.3 particles thick (barely above one layer); three spacings (2.0, 1.5, 1.0) mm do not by themselves prove asymptotic convergence order.",
+  "authorship": "LLM-built (R26/A132), not expert-reviewed",
+  "raw_sha256_manifest": [
+    {
+      "rel_path": "base_1.5mm/frames/frame_0.csv",
+      "sha256": "0486195fb35fe52c8956d7fe1de81e5fd4d2cb7b53960e7f5f51816825141f9d",
+      "size_bytes": 41879641
+    },
+    {
+      "rel_path": "base_1.5mm/frames/frame_1.csv",
+      "sha256": "75f5be97171d8319dcbe60322722cdac70db042cc04d3ef48cb9a3c0044cff7c",
+      "size_bytes": 42607490
+    },
+    {
+      "rel_path": "base_1.5mm/frames/frame_2.csv",
+      "sha256": "0106333afa6c98bff4fc3eacb38d05dd18a447b2d38f774bf597636c9f7acc65",
+      "size_bytes": 42603878
+    },
+    {
+      "rel_path": "base_1.5mm/frames/frame_3.csv",
+      "sha256": "444f5e357ef08d159dfe5c4e9ae6f60c91a71823043110ddecfd80c44cfc90cd",
+      "size_bytes": 42593502
+    },
+    {
+      "rel_path": "base_1.5mm/frames/frame_4.csv",
+      "sha256": "f049c748858230349c4bd7ad2b7f717514ae7fbd6001a67251702b3f28e0b1a6",
+      "size_bytes": 42574142
+    },
+    {
+      "rel_path": "base_1.5mm/record.json",
+      "sha256": "a3c72ceb03497b4d4b39a5ccd31e939d78c3fcb826c9fd468c7d0b20f57fd809",
+      "size_bytes": 5212927
+    },
+    {
+      "rel_path": "base_1.5mm/record.state_0000351817.bin",
+      "sha256": "289bdb3607f45ed5c9c85c9aae1d017c302a0e3cbec8e729f1e9d6652dfb5380",
+      "size_bytes": 65436936
+    },
+    {
+      "rel_path": "base_1.5mm/record.state_0000357723.bin",
+      "sha256": "801b08e074510c981f8230c74ec2c848c415de9a6d90a163c806cc0e7aeb9cab",
+      "size_bytes": 65450800
+    },
+    {
+      "rel_path": "base_2mm/frames/frame_0.csv",
+      "sha256": "c4ddd12f600bb1ff6e8d3f30dd40c1524cdfd1d951d24d5aa37fe68fb93543d5",
+      "size_bytes": 17780449
+    },
+    {
+      "rel_path": "base_2mm/frames/frame_1.csv",
+      "sha256": "ed75fa746db37529ae08b1148c16bbe6ceac657ebb4288ba2afac9db418f45c7",
+      "size_bytes": 18059104
+    },
+    {
+      "rel_path": "base_2mm/frames/frame_2.csv",
+      "sha256": "b14ad88a4143756b589e4ff475aa16aa35374a06deac96d0b1ec51efe8161eb4",
+      "size_bytes": 18055290
+    },
+    {
+      "rel_path": "base_2mm/frames/frame_3.csv",
+      "sha256": "a26a785d93ffc2ae21795f1757b772e7c5a2d10b241e43b0af4849fa457876d3",
+      "size_bytes": 18064625
+    },
+    {
+      "rel_path": "base_2mm/frames/frame_4.csv",
+      "sha256": "50fdae7c159b1649209da2c8e651dec9f9487ad794af41e4da46dc6580700bb0",
+      "size_bytes": 18069677
+    },
+    {
+      "rel_path": "base_2mm/record.json",
+      "sha256": "112405fbbef95dbc677395c11a7b53d79d36a0358562911ce500fdc47e602317",
+      "size_bytes": 3912865
+    },
+    {
+      "rel_path": "base_2mm/record.state_0000263848.bin",
+      "sha256": "4d97537e147eb696e491b2b8230254b7d40719eb385cd0493689a101e41a2c77",
+      "size_bytes": 28151910
+    },
+    {
+      "rel_path": "base_2mm/record.state_0000268292.bin",
+      "sha256": "45dda044ee8aa9af0690588909d1b9eecb92233089af5f08eadb83e641e81472",
+      "size_bytes": 28162350
+    }
+  ],
+  "reasons": [
+    "1.5 mm failed health: wall_map_guard ever_put_back 12109 (1.500%) exceeds 1.0% of initial fluid",
+    "required 1 mm record is missing",
+    "2 mm control failed health: wall_map_guard ever_put_back 8202 (2.384%) exceeds 1.0% of initial fluid"
+  ],
+  "reference": {
+    "U_exp_mL_s": 14.2,
+    "U_exp_reported_beside_mL_s": 9.9,
+    "historical_legacy_1p5mm_Q_mL_s": 64.2937,
+    "measured_mL_s": 177.5,
+    "source": "Leprince et al. (2012) F047 (validation/data/leprince_2012/flow_measured.csv)"
+  },
+  "rules": "validation/runs/M1-035/base_1mm/RULES.md",
+  "runs": [
+    {
+      "notes": [],
+      "performance": {
+        "elapsed_s": 2686.083829219,
+        "gpu_h_per_s": 0.248711,
+        "peak_device_memory_mib": 388.0
+      },
+      "provenance": {
+        "code_revision": "87cfd783cb4c6d8f799f04120be6182b7f7e6c90",
+        "device": {
+          "backend": "cuda",
+          "cuda_device_order": "PCI_BUS_ID",
+          "cuda_visible_devices": "4",
+          "name": "NVIDIA RTX A2000 12GB",
+          "ordinal": 0,
+          "pci_bus_id": "00000000:09:0d.0"
+        },
+        "lease": null,
+        "precision": "f32",
+        "scheme_diff_vs_legacy": {
+          "added": {
+            "cfl": 0.41,
+            "damping_end_s": 1.0,
+            "damping_time_s": 0.0,
+            "end_time_s": 3.0,
+            "gravity_m_s2": 9.81,
+            "guard_interval_steps": 50,
+            "h_ratio": 1.5,
+            "hydrostatic_init": true,
+            "listless_float4": true,
+            "listless_slim_f32": true,
+            "max_neighbours": 256,
+            "neighbour_pool_entries": null,
+            "no_suction_below_kernel_sum": 0.0,
+            "pressure_tolerance": 0.02,
+            "reorder_every": 1000,
+            "residual_velocity_fraction": 0.01,
+            "riemann_dissipation_froude_scale": 40.0,
+            "riemann_dissipation_gravity_cut": 0.018,
+            "riemann_dissipation_min_beta": 0.5,
+            "sample_depth_fractions": [
+              0.25,
+              0.5,
+              0.75
+            ],
+            "shift_interval_steps": 3,
+            "shift_single_precision": true,
+            "sound_speed_factor": 10.0,
+            "speed_guard_fraction": 0.1,
+            "viscosity_form": "morris",
+            "viscosity_pa_s": 0.103545,
+            "viscous_cfl": 0.125,
+            "wall_acceleration_pressure": false,
+            "wall_density_ghost_within_spacings": 0.0,
+            "wall_density_prescribed_velocity": false,
+            "wall_layers": 3,
+            "wall_map_corner_convex_only": true,
+            "wall_map_fast_f32": true,
+            "wall_map_half": true,
+            "wall_map_reach_test": true,
+            "wall_map_sparse": true,
+            "wall_no_penetration": false,
+            "wall_pressure_non_negative": false,
+            "wall_velocity": "mirror"
+          },
+          "changed": {},
+          "removed": {
+            "density_follows_shift": "none",
+            "shift_tangent_at_walls": false,
+            "shift_wall_tangent_symmetric": false,
+            "wall_map_inward_damping": false
+          }
+        }
+      },
+      "reasons": [
+        "wall_map_guard ever_put_back 8202 (2.384%) exceeds 1.0% of initial fluid"
+      ],
+      "record": "base_2mm/record.json",
+      "removed_and_collected": {
+        "steady_window": null,
+        "steady_window_note": "no steady window: see the reasons",
+        "whole_run": {
+          "collected_kg": 0.27708288000000003,
+          "collected_kg_s": 0.09236096,
+          "from_s": 0.0,
+          "removed_kg": 0.0,
+          "removed_kg_s": 0.0,
+          "removed_over_collected": 0.0,
+          "to_s": 3.0
+        }
+      },
+      "role": "base",
+      "seen": {
+        "crossed_the_window_particles": 39136.0,
+        "end_s": 3.0,
+        "excluded_particles": 0,
+        "excluded_pct_of_initial": 0.0,
+        "fastest_oil_m_s": 9.552669125070611,
+        "initial_fluid_particles": 344068,
+        "inside_at_end_particles": {
+          "collector_tank": 0,
+          "disk": 9
+        },
+        "inside_housing_walls_at_end": {
+          "deeper_than_spacing": 0,
+          "inside": 0,
+          "max_depth_m": 0.0
+        },
+        "resumes": [],
+        "speed_limit_m_s": 10.0
+      },
+      "spacing_mm": 2.0,
+      "status": "fail_health",
+      "wall_map_guard": {
+        "ever_put_back_particles": 8202,
+        "ever_put_back_pct_of_initial": 2.383831,
+        "most_uses_of_one_particle": 10298,
+        "uses_per_step": 16.22457537095638,
+        "uses_per_step_pct_of_initial": 0.004716
+      }
+    },
+    {
+      "notes": [],
+      "performance": {
+        "elapsed_s": 8637.138175095,
+        "gpu_h_per_s": 0.799735,
+        "peak_device_memory_mib": 772.0
+      },
+      "provenance": {
+        "code_revision": "87cfd783cb4c6d8f799f04120be6182b7f7e6c90",
+        "device": {
+          "backend": "cuda",
+          "cuda_device_order": "PCI_BUS_ID",
+          "cuda_visible_devices": "2",
+          "name": "NVIDIA RTX A2000 12GB",
+          "ordinal": 0,
+          "pci_bus_id": "00000000:06:1b.0"
+        },
+        "lease": null,
+        "precision": "f32",
+        "scheme_diff_vs_legacy": {
+          "added": {
+            "cfl": 0.41,
+            "damping_end_s": 1.0,
+            "damping_time_s": 0.0,
+            "end_time_s": 3.0,
+            "gravity_m_s2": 9.81,
+            "guard_interval_steps": 50,
+            "h_ratio": 1.5,
+            "hydrostatic_init": true,
+            "listless_float4": true,
+            "listless_slim_f32": true,
+            "max_neighbours": 256,
+            "neighbour_pool_entries": null,
+            "no_suction_below_kernel_sum": 0.0,
+            "pressure_tolerance": 0.02,
+            "reorder_every": 1000,
+            "residual_velocity_fraction": 0.01,
+            "riemann_dissipation_froude_scale": 40.0,
+            "riemann_dissipation_gravity_cut": 0.018,
+            "riemann_dissipation_min_beta": 0.5,
+            "sample_depth_fractions": [
+              0.25,
+              0.5,
+              0.75
+            ],
+            "shift_interval_steps": 3,
+            "shift_single_precision": true,
+            "sound_speed_factor": 10.0,
+            "speed_guard_fraction": 0.1,
+            "viscosity_form": "morris",
+            "viscosity_pa_s": 0.103545,
+            "viscous_cfl": 0.125,
+            "wall_acceleration_pressure": false,
+            "wall_density_ghost_within_spacings": 0.0,
+            "wall_density_prescribed_velocity": false,
+            "wall_layers": 3,
+            "wall_map_corner_convex_only": true,
+            "wall_map_fast_f32": true,
+            "wall_map_half": true,
+            "wall_map_reach_test": true,
+            "wall_map_sparse": true,
+            "wall_no_penetration": false,
+            "wall_pressure_non_negative": false,
+            "wall_velocity": "mirror"
+          },
+          "changed": {},
+          "removed": {
+            "density_follows_shift": "none",
+            "shift_tangent_at_walls": false,
+            "shift_wall_tangent_symmetric": false,
+            "wall_map_inward_damping": false
+          }
+        }
+      },
+      "reasons": [
+        "wall_map_guard ever_put_back 12109 (1.500%) exceeds 1.0% of initial fluid"
+      ],
+      "record": "base_1.5mm/record.json",
+      "removed_and_collected": {
+        "steady_window": null,
+        "steady_window_note": "no steady window: see the reasons",
+        "whole_run": {
+          "collected_kg": 0.1710523575,
+          "collected_kg_s": 0.0570174525,
+          "from_s": 0.0,
+          "removed_kg": 8.064562500000001e-05,
+          "removed_kg_s": 2.6881875000000003e-05,
+          "removed_over_collected": 0.00047146748620521063,
+          "to_s": 3.0
+        }
+      },
+      "role": "base",
+      "seen": {
+        "crossed_the_window_particles": 57268.0,
+        "end_s": 3.0,
+        "excluded_particles": 27,
+        "excluded_pct_of_initial": 0.003344,
+        "fastest_oil_m_s": 10.201167789094018,
+        "initial_fluid_particles": 807514,
+        "inside_at_end_particles": {
+          "collector_tank": 2,
+          "disk": 25
+        },
+        "inside_housing_walls_at_end": {
+          "deeper_than_spacing": 0,
+          "inside": 0,
+          "max_depth_m": 0.0
+        },
+        "resumes": [],
+        "speed_limit_m_s": 10.0
+      },
+      "spacing_mm": 1.5,
+      "status": "fail_health",
+      "wall_map_guard": {
+        "ever_put_back_particles": 12109,
+        "ever_put_back_pct_of_initial": 1.499541,
+        "most_uses_of_one_particle": 35014,
+        "uses_per_step": 29.184611600004473,
+        "uses_per_step_pct_of_initial": 0.003614
+      }
+    }
+  ],
+  "uncertainty": null,
+  "verdict": "fail_health"
+}

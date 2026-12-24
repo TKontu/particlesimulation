@@ -23,8 +23,10 @@ import importlib.util
 import json
 import math
 import pathlib
+import struct
 import subprocess
 import sys
+import tempfile
 from typing import Any
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -561,34 +563,101 @@ def render_summary_chart(summary: dict[str, Any], out_png: pathlib.Path) -> None
     plt.close(fig)
 
 
+def _convert_frame_csv_to_state_bin(csv_path: pathlib.Path, out_bin: pathlib.Path) -> float:
+    """Convert a solver --frames CSV (# t_s=...; id,x,y,z,speed) to state_*.bin for render_2d_slices.py."""
+    import numpy as np
+
+    with csv_path.open("r", encoding="utf-8") as fh:
+        first_line = fh.readline().strip()
+        if not first_line.startswith("# t_s="):
+            raise ValueError(f"Unexpected frame CSV header in {csv_path}: {first_line!r}")
+        t_s = float(first_line.split("=", 1)[1])
+        data = np.loadtxt(fh, delimiter=",", skiprows=1, dtype=np.float32, ndmin=2)
+    n = 0 if data.size == 0 else int(data.shape[0])
+    arr = np.zeros((n, 7), dtype="<f4")
+    if n > 0:
+        arr[:, 0:3] = data[:, 1:4]  # x, y, z
+        arr[:, 3] = data[:, 4]  # vx = speed, vy = vz = 0 so |v| == speed
+    with out_bin.open("wb") as out_fh:
+        out_fh.write(struct.pack("<dd", float(n), t_s))
+        out_fh.write(arr.tobytes())
+    return t_s
+
+
+def _discover_frame_csvs(run_dir: pathlib.Path) -> list[pathlib.Path]:
+    """Return sorted frame_*.csv files under run_dir/frames* directories."""
+    csvs: list[pathlib.Path] = []
+    for sub in sorted(run_dir.glob("frames*")):
+        if sub.is_dir():
+            csvs.extend(sorted(sub.glob("frame_*.csv")))
+    return csvs
+
+
 def render_2d_slices_for_runs(raw_dir: pathlib.Path, out_dir: pathlib.Path) -> list[pathlib.Path]:
-    """Invoke scripts/render_2d_slices.py for each run directory containing state_*.bin files."""
+    """Invoke scripts/render_2d_slices.py for each run directory containing state_*.bin or frames*/frame_*.csv."""
     rendered: list[pathlib.Path] = []
     for name in ("base_2mm", "base_1.5mm", "base_1mm"):
         run_dir = raw_dir / name
-        if not run_dir.exists() or not list(run_dir.glob("state_*.bin")):
+        if not run_dir.exists():
             continue
         out_png = out_dir / f"slices_{name}.png"
-        subprocess.run(
-            [
-                sys.executable,
-                "-I",
-                str(RENDER_SLICES_PATH),
-                "slice",
-                "--run",
-                str(run_dir),
-                "--times",
-                "0.30,3.00",
-                "--plane",
-                "xy",
-                "--color",
-                "speed",
-                "--out",
-                str(out_png),
-            ],
-            check=True,
-        )
-        rendered.append(out_png)
+        if list(run_dir.glob("state_*.bin")):
+            subprocess.run(
+                [
+                    sys.executable,
+                    "-I",
+                    str(RENDER_SLICES_PATH),
+                    "slice",
+                    "--run",
+                    str(run_dir),
+                    "--times",
+                    "0.30,3.00",
+                    "--plane",
+                    "xy",
+                    "--color",
+                    "speed",
+                    "--out",
+                    str(out_png),
+                ],
+                check=True,
+            )
+            rendered.append(out_png)
+            continue
+
+        frame_csvs = _discover_frame_csvs(run_dir)
+        rec_path = run_dir / "record.json"
+        if not frame_csvs or not rec_path.exists():
+            continue
+        with tempfile.TemporaryDirectory(prefix=f"m1_035_slices_{name}_") as td:
+            tmp_dir = pathlib.Path(td)
+            (tmp_dir / "record.json").symlink_to(rec_path)
+            times: list[float] = []
+            for idx, csv_p in enumerate(frame_csvs):
+                t_s = _convert_frame_csv_to_state_bin(csv_p, tmp_dir / f"state_{idx:03d}.bin")
+                times.append(t_s)
+            # Pick representative non-zero times (prefer 0.30,3.00 if near 0.30 s exists, else 0.75,1.50,3.00)
+            has_030 = any(abs(t - 0.30) <= 0.10 for t in times)
+            want_times = "0.30,3.00" if has_030 else "0.75,1.50,3.00"
+            subprocess.run(
+                [
+                    sys.executable,
+                    "-I",
+                    str(RENDER_SLICES_PATH),
+                    "slice",
+                    "--run",
+                    str(tmp_dir),
+                    "--times",
+                    want_times,
+                    "--plane",
+                    "xy",
+                    "--color",
+                    "speed",
+                    "--out",
+                    str(out_png),
+                ],
+                check=True,
+            )
+            rendered.append(out_png)
     return rendered
 
 
