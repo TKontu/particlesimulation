@@ -76,7 +76,9 @@ mod gpu_tests {
         }
     }
 
-    fn box_scene(periodic_z: bool) -> (Vec<(u32, WallShape)>, Vec<[f64; 3]>, Vec<[f64; 3]>, Vec<f64>, f64) {
+    type BoxScene = (Vec<(u32, WallShape)>, Vec<[f64; 3]>, Vec<[f64; 3]>, Vec<f64>, f64);
+
+    fn box_scene(periodic_z: bool) -> BoxScene {
         let pz = if periodic_z { 0.024 } else { 0.0 };
         let shapes = if periodic_z {
             vec![(0, WallShape::OutsideCylinder { centre: [0.020, 0.018, 0.0], radius: 0.024 })]
@@ -112,6 +114,7 @@ mod gpu_tests {
         (shapes, x, v, rho, pz)
     }
 
+    #[allow(clippy::too_many_arguments)] // GPU parity test fixture builder forwarding solver configuration knobs directly
     fn build_solver(
         gpu: &Gpu,
         shapes: &[(u32, WallShape)],

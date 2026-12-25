@@ -748,7 +748,7 @@ mod gpu {
             })
             .collect();
         // End-cap (near axis and off-axis) + 90° circular rim edge probes
-        let rim_and_cap_probes = vec![
+        let rim_and_cap_probes = [
             ("end-cap near axis d=0.50", [0.01 + 0.1 * DP, -0.02 + 0.1 * DP, 0.03 + 0.006 + 0.50 * DP]),
             ("end-cap mid d=0.75", [0.01 + 0.04, -0.02, 0.03 + 0.006 + 0.75 * DP]),
             ("rim edge 0 deg d=(0.50,0.50)", [0.01 + 0.0805 + 0.50 * DP, -0.02, 0.03 + 0.006 + 0.50 * DP]),

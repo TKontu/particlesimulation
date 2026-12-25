@@ -69,13 +69,13 @@ fn gpu_particles_touching_several_bodies_split_exactly_once() {
             assert!(used <= cap);
             if n == 60 { assert!(used > 4096, "the list must have grown"); }
             assert_eq!([l.stationary, l.moving_total], totals);
-            for k in 0..3 {
+            for (k, body_load) in l.bodies.iter().enumerate().take(3) {
                 let (_, one, none) = loads(&gpu, n, precision, None, |g| (g == k as u32 + 1) as u32, 1);
                 assert!(none.is_none());
                 assert!(six(&one[1]).iter().any(|x| x.abs() > 0.0));
-                let e = rel(&l.bodies[k], &one[1]);
-                println!("{precision:?} n {n} body {k}: {:?} relative difference to oracle {e:e}", l.bodies[k].force_n);
-                assert!(e <= 1e-12, "body {k}: {:?} vs {:?}", l.bodies[k], one[1]);
+                let e = rel(body_load, &one[1]);
+                println!("{precision:?} n {n} body {k}: {:?} relative difference to oracle {e:e}", body_load.force_n);
+                assert!(e <= 1e-12, "body {k}: {:?} vs {:?}", body_load, one[1]);
             }
             let scale: f64 = l.bodies.iter().map(|b| six(b)[..3].iter().map(|x| x * x).sum::<f64>().sqrt()).sum();
             for q in 0..3 {

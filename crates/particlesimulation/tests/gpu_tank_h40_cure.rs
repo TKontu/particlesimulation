@@ -253,7 +253,7 @@ fn host_analytic_s_flat_separates_concave_and_convex_corners() {
             "{label}: expected S/S_flat in [{lo_ratio}, {hi_ratio}], got {ratio:.4}"
         );
         assert!(
-            !(w.s < CORNER_CONVEX_S_RATIO * sf),
+            w.s >= CORNER_CONVEX_S_RATIO * sf,
             "{label}: concave corner must be blocked by convex-only gate (ratio={ratio:.4})"
         );
     }

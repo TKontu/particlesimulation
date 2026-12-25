@@ -245,7 +245,9 @@ mod gpu_tests {
 
             let sort_rows = |raw: Vec<f64>| -> Vec<[u64; EXCLUDED_ROW]> {
                 let mut rows: Vec<[u64; EXCLUDED_ROW]> = raw
-                    .chunks_exact(EXCLUDED_ROW)
+                    .as_chunks::<EXCLUDED_ROW>()
+                    .0
+                    .iter()
                     .take(excluded_n)
                     .map(|r| std::array::from_fn(|k| r[k].to_bits()))
                     .collect();
@@ -438,10 +440,10 @@ mod gpu_tests {
                 for grp in [1u32, 2u32] {
                     shared_key.push(i as u32);
                     shared_key.push(grp);
-                    for q in 0..6 {
+                    for (q, tot_q) in tot.iter_mut().enumerate() {
                         let val = ((i * 19 + grp as usize * 31 + q * 11) as f64 * 0.02).cos() * 0.8;
                         shared_load.push(val);
-                        tot[q] += val;
+                        *tot_q += val;
                     }
                 }
                 for q in 0..6 {
@@ -486,7 +488,7 @@ mod gpu_tests {
         }
 
         // GPU 2-stage reduction
-        let n_blocks = n_fluid.div_ceil(BLOCK_SIZE).min(256).max(1);
+        let n_blocks = n_fluid.div_ceil(BLOCK_SIZE).clamp(1, 256);
         let d_wl = s.clone_htod(&wall_load).unwrap();
         let d_ow = s.clone_htod(&owner).unwrap();
         let d_sk = s.clone_htod(&shared_key).unwrap();

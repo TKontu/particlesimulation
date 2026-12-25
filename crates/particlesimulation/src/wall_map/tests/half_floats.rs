@@ -103,7 +103,7 @@ fn measure(name: &str, shape: &WallShape, dp: f64, h: f64, at: &[[f64; 3]], bits
     // The rounding itself, over all nodes (lengths in spacings). Interpolation weights add up to 1, so no read differs by more.
     let (mut rounding, mut largest, mut by_distance) = ([0.0f64; FIELDS], [0.0f64; FIELDS], [0.0f64; 4]);
     let (mut overflow, mut friction_lost, mut lattice_sum_there) = (0usize, 0usize, 0.0f64);
-    for (a, b) in map.data.chunks_exact(FIELDS).zip(small.data.chunks_exact(FIELDS)) {
+    for (a, b) in map.data.as_chunks::<FIELDS>().0.iter().zip(small.data.as_chunks::<FIELDS>().0.iter()) {
         for q in 0..FIELDS {
             rounding[q] = rounding[q].max((a[q] as f64 - b[q] as f64).abs());
             largest[q] = largest[q].max(a[q].abs() as f64);

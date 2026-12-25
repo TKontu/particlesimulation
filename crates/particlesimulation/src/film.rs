@@ -235,7 +235,7 @@ pub fn validate(case: &CouetteCase, film: &FilmCase) -> Result<(), String> {
     if w.damping_time_s != 0.0 { return no("wcsph.damping_time_s must be 0: damping would brake the film"); }
     if w.hydrostatic_init { return no("wcsph.hydrostatic_init must be false: there is no fill level, the oil starts at rest density"); }
     if !(film.flow_over_largest > 0.0 && film.flow_over_largest <= 1.0) { return no(&format!("flow_over_largest must be in (0, 1] (got {}): above 1 there is no steady film", film.flow_over_largest)); }
-    if !(film.sectors >= 4 && film.sectors <= 360 && film.sectors % 4 == 0) { return no("sectors must be a multiple of 4 from 4 to 360"); }
+    if !(film.sectors >= 4 && film.sectors <= 360 && film.sectors.is_multiple_of(4)) { return no("sectors must be a multiple of 4 from 4 to 360"); }
     if !(film.off_film_spacings.is_finite() && film.off_film_spacings >= 1.0) { return no("off_film_spacings must be >= 1: oil nearer than one spacing is on the film"); }
     let need = FilmFlow::of(case, film).surface(0.0) + film.off_film_spacings * case.spacing_m;
     if !(film.room_m.is_finite() && film.room_m > need) { return no(&format!("room_m must be above {need:.4} m, so that oil is seen to be thrown off before it leaves the domain")); }

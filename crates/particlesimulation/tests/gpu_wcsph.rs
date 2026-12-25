@@ -169,7 +169,7 @@ fn gpu_tensile_cutoff_matches_oracle_and_guard_names_particle() {
     for floor in [None, Some(-2.0e4), Some(0.0)] {
         let prm = WcsphParams { tensile_pressure_floor_pa: floor, viscosity_pa_s: 0.0, riemann_dissipation_limiter: true,
                                 density_diffusion_delta: 0.1, ..WcsphParams::legacy_f64_dummy_wall() };
-        let mut s = Solver::from_particles(&gpu, &fluid, &rho, &[], &wg, dom, 0.0, &[], rho0, d.clone(), prm).unwrap();
+        let mut s = Solver::from_particles(&gpu, &fluid, &rho, &[], &wg, dom, 0.0, &[], rho0, d, prm).unwrap();
         s.gravity = [0.0; 3];
         let dev = s.rates_preview(&gpu).unwrap();
         for (i, p) in fluid.iter().enumerate() {

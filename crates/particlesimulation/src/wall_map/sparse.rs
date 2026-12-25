@@ -210,7 +210,7 @@ pub fn map_size_sparse(shape: &WallShape, spacing: f64, h: f64) -> Result<([f64;
         };
         let below = ((anchor - lo) / step - 1e-9).ceil() + pad;
         let n = below + ((hi - anchor) / step - 1e-9).ceil() + pad + 1.0;
-        if !(n < u32::MAX as f64) {
+        if n >= u32::MAX as f64 || n.is_nan() {
             return Err("exact wall map (sparse): the body is too large for its spacing".into());
         }
         (origin[k], dims[k]) = (anchor - below * step, n as u32);
@@ -250,8 +250,8 @@ pub fn build_sparse_map(
     let deep_inside_thresh = reach + spacing;
     let max_brick_half_diag = {
         let mut sq = 0.0f64;
-        for k in 0..3 {
-            if dims[k] > 1 {
+        for &dim in &dims {
+            if dim > 1 {
                 let span = (BRICK_EDGE - 1) as f64 * step;
                 sq += 0.25 * span * span;
             }
@@ -796,7 +796,7 @@ mod tests {
                         assert_eq!(sa[k].to_bits(), sb[k].to_bits(), "{name} slope[{k}]");
                     }
                     // Also check half-rounded parity on every 10th point.
-                    if in_reach % 10 == 0 {
+                    if in_reach.is_multiple_of(10) {
                         assert_sample_bit_identical(name, p, &sh.read(p), &dh.read(p));
                     }
                 }
@@ -832,7 +832,8 @@ mod tests {
     /// both clamp d at -2h (sign < 0, slope = 0, matching wall_map.rs contract).
     #[test]
     fn sparse_guard_active_band_and_deep_inside_5dp() {
-        let deep_cases: Vec<(&str, WallShape, [f64; 3], [f64; 3], [f64; 3])> = vec![
+        type DeepCase<'a> = (&'a str, WallShape, [f64; 3], [f64; 3], [f64; 3]);
+        let deep_cases: Vec<DeepCase<'_>> = vec![
             // (name, shape, far_outside, active_inside_band, deep_5dp_inside)
             (
                 "outside",

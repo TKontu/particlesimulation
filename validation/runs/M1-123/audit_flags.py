@@ -20,7 +20,7 @@ from typing import Any
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[2]
-WCSPH_RS = REPO_ROOT / "crates/particlesimulation/src/wcsph.rs"
+WCSPH_RS = REPO_ROOT / "crates/particlesimulation/src/wcsph/params.rs"
 DEFAULT_AUDIT_JSON = HERE / "flag_audit.json"
 DEFAULT_AUDIT_MD = HERE / "AUDIT.md"
 
@@ -709,7 +709,7 @@ def build_audit_payload(
     return {
         "schema_version": "1.0",
         "authorship": "LLM-built (R26/A134, updated R26/A139 Stage 1 & R26/A140 Stage 2), not expert-reviewed",
-        "source_file": "crates/particlesimulation/src/wcsph.rs",
+        "source_file": "crates/particlesimulation/src/wcsph/params.rs",
         "total_fields": len(parsed),
         "retired_stage1_count": len(RETIRED_STAGE1_FIELDS),
         "retired_stage1_fields": sorted(RETIRED_STAGE1_FIELDS),

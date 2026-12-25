@@ -55,7 +55,9 @@ mod gpu_tests {
         }
     }
 
-    fn box_and_rotor_scene() -> (Vec<(u32, WallShape)>, Vec<RotatingBody>, Vec<[f64; 3]>, Vec<[f64; 3]>, Vec<f64>) {
+    type RotorScene = (Vec<(u32, WallShape)>, Vec<RotatingBody>, Vec<[f64; 3]>, Vec<[f64; 3]>, Vec<f64>);
+
+    fn box_and_rotor_scene() -> RotorScene {
         let shapes = vec![
             (0, WallShape::Outside { lo: [0.0, 0.0, 0.0], hi: [0.06, 0.05, 0.04] }),
             (1, WallShape::Cylinder { centre: [0.03, 0.025, 0.02], radius: 0.010, half_length: 0.008 }),
@@ -84,6 +86,7 @@ mod gpu_tests {
         (shapes, bodies, x, v, rho)
     }
 
+    #[allow(clippy::too_many_arguments)] // GPU parity test fixture builder forwarding solver configuration knobs directly
     fn build_solver(
         gpu: &Gpu,
         shapes: &[(u32, WallShape)],
@@ -328,7 +331,7 @@ mod gpu_tests {
         };
         let none = WallGeometry { groups: vec![], normals: vec![], depths: vec![] };
         let dom = Domain { min: [-0.01; 3], max: [0.05; 3] };
-        let mut s_ref = Solver::from_particles_with_maps(&gpu, &x, &rho, &[], &none, dom, 0.0, &bodies, RHO0, d.clone(), make_prm(false), maps_r).unwrap();
+        let mut s_ref = Solver::from_particles_with_maps(&gpu, &x, &rho, &[], &none, dom, 0.0, &bodies, RHO0, d, make_prm(false), maps_r).unwrap();
         let mut s_fast = Solver::from_particles_with_maps(&gpu, &x, &rho, &[], &none, dom, 0.0, &bodies, RHO0, d, make_prm(true), maps_f).unwrap();
         s_ref.gravity = [0.0; 3];
         s_fast.gravity = [0.0; 3];

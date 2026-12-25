@@ -255,7 +255,7 @@ impl CellOrder {
             b.arg(to).arg(live).arg(&n_fluid).arg(&*sa).arg(&*sb).arg(&*sc).arg(&*sd).arg(vx).arg(vy).arg(vz).arg(rho);
             b.launch(cfg(n_fluid))?;
             if let Some(uses) = guard_uses {
-                let scratch: &mut CudaSlice<u32> = match scratch_u32.as_deref_mut() {
+                let scratch: &mut CudaSlice<u32> = match scratch_u32 {
                     Some(buf) => buf,
                     None => &mut search.list,
                 };

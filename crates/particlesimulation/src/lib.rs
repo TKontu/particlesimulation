@@ -88,7 +88,7 @@ fn positive(name: &'static str, v: f64) -> Result<(), CaseError> {
 impl TankCase {
     /// Validate inputs and compute the lattice, enforcing the allocation limit.
     pub fn plan(&self) -> Result<FillPlan, CaseError> {
-        if !(self.spacing_m > 0.0) || !self.spacing_m.is_finite() {
+        if !self.spacing_m.is_finite() || self.spacing_m <= 0.0 {
             return Err(CaseError::NonpositiveSpacing(self.spacing_m));
         }
         positive("tank_length_x_m", self.tank_length_x_m)?;

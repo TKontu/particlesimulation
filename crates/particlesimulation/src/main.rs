@@ -365,6 +365,7 @@ fn gear_sump_base(case_path: &std::path::Path, text: &str, case: &gear_sump::Gea
 }
 
 /// One GPU run of a gear_sump case at `fill`: the run record and whether its end checks passed.
+#[allow(clippy::too_many_arguments)] // CLI device runner forwards parsed command-line options directly
 fn gear_sump_device_run(gpu: &Gpu, device: usize, case_path: &std::path::Path, text: &str, case: &gear_sump::GearSumpCase, fill: f64,
                         frames: Option<&std::path::Path>, csv: Option<&std::path::Path>) -> Result<(serde_json::Value, bool), Box<dyn std::error::Error>> {
     let mut case = case.clone();

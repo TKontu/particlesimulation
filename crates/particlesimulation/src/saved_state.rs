@@ -432,7 +432,7 @@ impl Saver {
     /// Whether to save after step `k` of `steps`: at the interval, and before the last step. That one reads and returns more than
     /// others do, so a run that goes on to a later end must do it again as an ordinary step.
     pub fn due(&self, k: u64, steps: u64, dt: f64) -> bool {
-        k < steps && (k + 1 == steps || k % self.every_steps(dt) == 0)
+        k < steps && (k + 1 == steps || k.is_multiple_of(self.every_steps(dt)))
     }
     fn every_steps(&self, dt: f64) -> u64 { ((self.every_s / dt - 1e-6).ceil() as u64).max(1) }
 

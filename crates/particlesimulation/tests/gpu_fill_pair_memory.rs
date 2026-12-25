@@ -62,7 +62,11 @@ impl Nvml {
             assert_eq!(init(), 0, "nvmlInit");
             let mut device = std::ptr::null_mut();
             assert_eq!(by_bus(bus.as_ptr(), &mut device), 0, "NVML does not know {:?}", CStr::from_ptr(bus.as_ptr()));
-            Nvml { device, processes: std::mem::transmute(sym("nvmlDeviceGetComputeRunningProcesses_v3")), memory: std::mem::transmute(sym("nvmlDeviceGetMemoryInfo")) }
+            Nvml {
+                device,
+                processes: std::mem::transmute::<*mut std::ffi::c_void, unsafe extern "C" fn(*mut std::ffi::c_void, *mut u32, *mut ProcessInfo) -> i32>(sym("nvmlDeviceGetComputeRunningProcesses_v3")),
+                memory: std::mem::transmute::<*mut std::ffi::c_void, unsafe extern "C" fn(*mut std::ffi::c_void, *mut MemoryInfo) -> i32>(sym("nvmlDeviceGetMemoryInfo")),
+            }
         }
     }
     /// Bytes that process `pid` uses on the card; None while the driver does not list it.
@@ -142,6 +146,7 @@ fn recorded_peak(record: &Path) -> u64 {
 }
 
 /// Straight to stderr: the test harness hides what a passing test prints with `eprintln!`.
+#[allow(clippy::explicit_write)] // writes directly to stderr bypassing cargo test output capture
 fn log(line: &str) { writeln!(std::io::stderr(), "{line}").unwrap(); }
 
 #[test]

@@ -512,17 +512,17 @@ impl NeighbourSearch {
                     vin as *const u32, vout as *mut u32, n, self.end_bit, s.cu_stream() as *mut c_void)
             })?;
         }
-        if let Some(t) = timers.as_deref_mut() { t.mark(&s, Stage::NeighbourSort)?; }
+        if let Some(t) = timers { t.mark(&s, Stage::NeighbourSort)?; }
         Ok(())
     }
 
     /// Second half: cell ranges and lists from the visited order of [`NeighbourSearch::sort_timed`], for particles in the same cells as then.
-    pub fn list_timed(&mut self, gpu: &Gpu, p: &DeviceParticles, mut timers: Option<&mut crate::timing::StepTimers>) -> Result<(), NeighbourError> {
+    pub fn list_timed(&mut self, gpu: &Gpu, p: &DeviceParticles, timers: Option<&mut crate::timing::StepTimers>) -> Result<(), NeighbourError> {
         let n = self.n;
         if n == 0 { return Ok(()); }
         let s = gpu.stream.clone();
         if self.listless {
-            if let Some(t) = timers.as_deref_mut() { t.mark(&s, Stage::NeighbourList)?; }
+            if let Some(t) = timers { t.mark(&s, Stage::NeighbourList)?; }
             return Ok(());
         }
         let [nx, ny, nz] = self.dims;
@@ -550,7 +550,7 @@ impl NeighbourSearch {
                 b.launch(LaunchConfig { grid_dim: (1, 1, 1), block_dim: (1, 1, 1), shared_mem_bytes: 0 })?;
             }
         }
-        if let Some(t) = timers.as_deref_mut() { t.mark(&s, Stage::NeighbourList)?; }
+        if let Some(t) = timers { t.mark(&s, Stage::NeighbourList)?; }
         if self.defer_overflow_check { return Ok(()); }
         self.check_overflow(gpu)
     }

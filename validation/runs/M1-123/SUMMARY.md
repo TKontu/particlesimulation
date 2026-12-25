@@ -1,6 +1,6 @@
 # M1-123 Stage 2 — Decision 0038 Default-Stack Promotion, Duplicate-Switch Collapse & Full RTX A2000 Verification
 
-**Authorship & status:** LLM-built (`R26/A140`), not expert-reviewed.  
+**Authorship & status:** LLM-built (`R26/A140`), not expert-reviewed.
 **Contract & blueprints:** [Decision 0038](../../docs/decisions/0038-default-stack-promotion-and-flag-retirement.md), [ARCHITECTURE_PLAN.md](ARCHITECTURE_PLAN.md) (§3–§5), frozen [RULES.md](RULES.md), [RUNPLAN.md](RUNPLAN.md), [AUDIT.md](AUDIT.md) (`45/45` fields), and machine-readable [result.json](result.json). Raw outputs `> 100 kB` live outside git under `/work/particlesimulation-data/validation/runs/M1-123/` and are SHA-256 hashed in [result.json](result.json).
 
 ## 1. What Changed in Stage 2
