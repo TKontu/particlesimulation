@@ -123,7 +123,7 @@ fn a_skipped_read_would_have_found_no_k() {
             let most = w.k.iter().fold(0.0f64, |m, v| m.max(v.abs())) * DP * DP;
             if r.acts(map, p, FIELDS) { held += (most > 1e-3) as usize; continue; }
             skipped += 1;
-            assert!(!(w.l > 0.0) && most < 1e-9, "{name}: skipped at {p:?} with L {} and K {:?}", w.l, w.k);
+            assert!((w.l <= 0.0 || w.l.is_nan()) && most < 1e-9, "{name}: skipped at {p:?} with L {} and K {:?}", w.l, w.k);
         }
     }
     assert!(skipped > 10_000 && held > 10_000, "{skipped} skipped, {held} with friction");
@@ -202,8 +202,8 @@ fn reads_skipped_on_saved_states() {
     let states: Vec<(f64, Vec<[f64; 3]>)> = std::env::var("REACH_PLACES").expect("REACH_PLACES").split(',').map(|s| {
         let (t, path) = s.split_once('=').unwrap();
         let raw = std::fs::read(path).unwrap();
-        let v: Vec<f64> = raw.chunks_exact(8).map(|b| f64::from_le_bytes(b.try_into().unwrap())).collect();
-        (t.parse().unwrap(), v.chunks_exact(3).map(|p| [p[0], p[1], p[2]]).collect())
+        let v: Vec<f64> = raw.as_chunks::<8>().0.iter().map(|b| f64::from_le_bytes(*b)).collect();
+        (t.parse().unwrap(), v.as_chunks::<3>().0.to_vec())
     }).collect();
     for shift in 0..4 {
         let t = std::time::Instant::now();

@@ -121,7 +121,7 @@ impl TankDrainCase {
         for o in &self.outlets { o.validate()?; }
         for g in &self.gauges { g.validate()?; }
         if let Some(s) = &self.slot { self.validate_slot(s)?; }
-        if !(self.steady.window_s < self.wcsph.end_time_s) { return Err("tank_drain: steady.window_s must be shorter than wcsph.end_time_s".into()); }
+        if self.steady.window_s >= self.wcsph.end_time_s || self.steady.window_s.is_nan() || self.wcsph.end_time_s.is_nan() { return Err("tank_drain: steady.window_s must be shorter than wcsph.end_time_s".into()); }
         Ok(())
     }
 
@@ -136,7 +136,7 @@ impl TankDrainCase {
         }
         let [o] = &self.outlets[..] else { return Err("tank_drain.slot takes exactly one outlet".into()) };
         if o.normal != [0.0, -1.0, 0.0] || o.axis_u != [1.0, 0.0, 0.0] { return Err("tank_drain.slot: the outlet needs normal -y and axis_u +x".into()); }
-        if !(o.centre_m[1] < -s.floor_thickness_m) { return Err("tank_drain.slot: the outlet plane must lie below the floor".into()); }
+        if o.centre_m[1] >= -s.floor_thickness_m || o.centre_m[1].is_nan() || s.floor_thickness_m.is_nan() { return Err("tank_drain.slot: the outlet plane must lie below the floor".into()); }
         if o.hole_depth_m != 0.0 { return Err("tank_drain.slot: hole_depth_m must be 0 (the slot and its bevel are cut from the slot geometry)".into()); }
         if (o.centre_m[2] - 0.5 * t[2]).abs() > 1e-9 || (o.half_extents_m[1] - 0.5 * t[2]).abs() > 1e-9 { return Err("tank_drain.slot: the outlet must span the whole periodic z".into()); }
         let (lo, hi) = (o.centre_m[0] - o.half_extents_m[0], o.centre_m[0] + o.half_extents_m[0]);

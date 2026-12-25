@@ -49,11 +49,11 @@ impl Gear {
                        ("tooth_width_m", self.tooth_width_m), ("face_width_m", self.face_width_m)] {
             if !(v.is_finite() && v > 0.0) { return Err(format!("gear.{n} must be finite and > 0 (got {v})")); }
         }
-        if !(self.tip_radius_m > self.root_radius_m) { return Err("gear.tip_radius_m must exceed root_radius_m".into()); }
+        if self.tip_radius_m <= self.root_radius_m || self.tip_radius_m.is_nan() || self.root_radius_m.is_nan() { return Err("gear.tip_radius_m must exceed root_radius_m".into()); }
         if self.teeth < 1 { return Err("gear.teeth must be >= 1".into()); }
         // Teeth must not overlap at the root: half-angle of a tooth at the root < half the pitch.
         let half = (0.5 * self.tooth_width_m / self.root_radius_m).asin();
-        if !(self.tooth_width_m < 2.0 * self.root_radius_m) || !(half < PI / self.teeth as f64) {
+        if self.tooth_width_m >= 2.0 * self.root_radius_m || self.tooth_width_m.is_nan() || self.root_radius_m.is_nan() || half >= PI / self.teeth as f64 || half.is_nan() {
             return Err("gear: teeth overlap at the root circle; lower teeth or tooth_width_m".into());
         }
         Ok(())
@@ -257,7 +257,7 @@ impl InvoluteGear {
         if self.teeth < 1 {
             return Err("involute_gear.teeth must be >= 1".into());
         }
-        if !(self.tip_radius_m() > self.root_radius_m()) {
+        if self.tip_radius_m() <= self.root_radius_m() || self.tip_radius_m().is_nan() || self.root_radius_m().is_nan() {
             return Err("involute_gear.tip_diameter_m must exceed root_diameter_m".into());
         }
         let half_pitch = PI / self.teeth as f64;
@@ -265,7 +265,8 @@ impl InvoluteGear {
         if !(psi_p > 0.0 && psi_p < half_pitch) {
             return Err("involute_gear: tooth half-angle at pitch circle must lie in (0, pi/teeth)".into());
         }
-        if !(self.tooth_half_angle_at_radius(self.root_radius_m()) < half_pitch) {
+        let root_half = self.tooth_half_angle_at_radius(self.root_radius_m());
+        if root_half >= half_pitch || root_half.is_nan() || half_pitch.is_nan() {
             return Err("involute_gear: teeth overlap at the root/base circle".into());
         }
         if self.tooth_half_angle_at_radius(self.tip_radius_m()) < 0.0 {
@@ -555,7 +556,7 @@ impl GearSumpCase {
             if !(v.is_finite() && v > 0.0) { return Err(format!("gear_sump.{n} must be finite and > 0 (got {v})")); }
         }
         if !self.housing.size_m.iter().all(|v| v.is_finite() && *v > 0.0) { return Err("gear_sump.housing.size_m must be positive".into()); }
-        if !(self.clearance_spacings >= 0.0) { return Err("gear_sump.clearance_spacings must be >= 0".into()); }
+        if self.clearance_spacings < 0.0 || self.clearance_spacings.is_nan() { return Err("gear_sump.clearance_spacings must be >= 0".into()); }
         if !(self.ramp_s >= 0.0 && self.omega_rad_s.is_finite()) { return Err("gear_sump: ramp_s >= 0 and finite omega_rad_s".into()); }
         let g = &self.gear;
         let (c, h) = (g.centre_m, self.housing.size_m);
@@ -574,7 +575,7 @@ impl GearSumpCase {
         if !self.start_angle_rad.is_finite() { return Err("gear_sump.start_angle_rad must be finite".into()); }
         if let Some(c) = &self.collector {
             c.validate()?;
-            if !(c.observation_start_s < self.wcsph.end_time_s) {
+            if c.observation_start_s >= self.wcsph.end_time_s || c.observation_start_s.is_nan() || self.wcsph.end_time_s.is_nan() {
                 return Err(format!("gear_sump: collector.observation_start_s = {} must be before wcsph.end_time_s = {}", c.observation_start_s, self.wcsph.end_time_s));
             }
         }
@@ -694,6 +695,7 @@ type DynErr = Box<dyn std::error::Error>;
 
 /// One frame for the visual artifact: fluid positions and speeds, gear wall positions.
 /// Captured particles (collector cases) are written as kind `c` at their position at capture.
+#[allow(clippy::too_many_arguments)] // frame writer receives independent particle slices directly without extra wrapper allocation
 fn write_frame(dir: &std::path::Path, name: &str, t: f64, angle: f64, pos: &[[f64; 3]], vel: &[[f64; 3]], gear_walls: &[[f64; 3]], captured: &[[f64; 3]]) -> Result<(), DynErr> {
     use std::io::Write;
     std::fs::create_dir_all(dir)?;

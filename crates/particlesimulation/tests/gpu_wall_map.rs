@@ -8,7 +8,7 @@ fn a_gear_has_no_map_and_is_refused() {
     let CaseFile::Scene(mut c) = CaseFile::parse(include_str!("../../../cases/two_body/two_gears.json")).unwrap() else { panic!("scene") };
     c.initial_state().unwrap();
     c.wcsph.exact_wall_map = true;
-    let e = c.initial_state().err().expect("refused");
+    let e = c.initial_state().expect_err("refused");
     assert!(e.contains("exact_wall_map") && e.contains("gear"), "{e}");
 }
 

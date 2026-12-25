@@ -56,7 +56,7 @@ fn gpu_multi_block_partial_tail_visits_every_cell_once() {
     };
     let plan = c.plan().unwrap();
     assert_eq!(plan.count, 1001);
-    assert!(plan.count > BLOCK_SIZE && plan.count % BLOCK_SIZE != 0);
+    assert!(plan.count > BLOCK_SIZE && !plan.count.is_multiple_of(BLOCK_SIZE));
     let gpu = Gpu::new(0).unwrap();
     let dev = gpu.fill(&plan, s).unwrap();
     let got = gpu.read_back(&dev).unwrap();

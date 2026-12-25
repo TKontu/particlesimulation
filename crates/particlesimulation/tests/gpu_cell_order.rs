@@ -49,7 +49,7 @@ fn mapped(precision: Precision, every: u32) -> SceneCase {
 fn steps(gpu: &Gpu, c: &SceneCase, s: &mut Solver, n: u64) {
     for _ in 0..n {
         s.step(gpu).unwrap();
-        if s.steps_done % 20 == 0 { circulate(gpu, c.circulation.as_ref().unwrap(), s).unwrap(); }
+        if s.steps_done.is_multiple_of(20) { circulate(gpu, c.circulation.as_ref().unwrap(), s).unwrap(); }
     }
 }
 

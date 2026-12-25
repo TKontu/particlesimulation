@@ -21,7 +21,9 @@ const MASS: f64 = RHO0 * DP * DP * DP;
 const C0: f64 = 30.0;
 const GRAVITY: [f64; 3] = [0.0, -9.81, 0.0];
 
-fn multi_body_scene() -> (Vec<(u32, WallShape)>, Vec<RotatingBody>, Vec<[f64; 3]>, Vec<[f64; 3]>, Vec<f64>) {
+type MultiBodyScene = (Vec<(u32, WallShape)>, Vec<RotatingBody>, Vec<[f64; 3]>, Vec<[f64; 3]>, Vec<f64>);
+
+fn multi_body_scene() -> MultiBodyScene {
     let shapes = vec![
         (0, WallShape::Outside { lo: [0.0, 0.0, 0.0], hi: [0.06, 0.05, 0.04] }),
         (1, WallShape::Cylinder { centre: [0.03, 0.025, 0.02], radius: 0.011, half_length: 0.008 }),

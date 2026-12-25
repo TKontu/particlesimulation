@@ -112,7 +112,7 @@ impl CouetteCase {
         }
         if self.film.is_none() {
             if !(self.profile_tolerance.is_finite() && self.profile_tolerance > 0.0) { return Err(format!("couette.profile_tolerance must be finite and > 0 (got {})", self.profile_tolerance)); }
-            if !(self.r_outer_m > self.r_inner_m) { return Err("couette.r_outer_m must exceed r_inner_m".into()); }
+            if self.r_outer_m <= self.r_inner_m || self.r_outer_m.is_nan() || self.r_inner_m.is_nan() { return Err("couette.r_outer_m must exceed r_inner_m".into()); }
             if self.wcsph.gravity_m_s2 != 0.0 { return Err("couette: wcsph.gravity_m_s2 must be 0 (gravity off)".into()); }
         }
         if !(self.omega_rad_s.is_finite() && self.omega_rad_s != 0.0) { return Err("couette.omega_rad_s must be finite and nonzero".into()); }
@@ -253,7 +253,7 @@ pub fn run(gpu: &Gpu, case: &CouetteCase, mem_free_at_start: usize) -> Result<se
     let mut umax = 0.0;
     let mut deepest = f64::NEG_INFINITY; // M1-080: farthest any oil was behind a wall surface, at the history samples
     for k in 1..=d.steps {
-        let sample = k >= avg_from_step && (k - avg_from_step) % case.sample_every_steps == 0;
+        let sample = k >= avg_from_step && (k - avg_from_step).is_multiple_of(case.sample_every_steps);
         let hist = k % every_hist == 0 || k == d.steps;
         solver.record_loads = sample || hist;
         umax = solver.step(gpu)?;

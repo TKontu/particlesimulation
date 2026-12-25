@@ -200,7 +200,7 @@ fn drained_on_device(gpu: &Gpu, o: &Outlet, p0: &[[f64; 3]], drift: &[[f64; 3]],
     let n = p0.len() as u32;
     let bounds = Domain { min: [-1.0; 3], max: [1.0; 3] };
     let layout = PoolLayout::new(n, n).unwrap();
-    let mut pool = DevicePool::new(gpu, &layout, n, Parking::new(&bounds, 0.1), bounds, 0.002, 1000.0, &[], &[o.clone()], &[]).unwrap();
+    let mut pool = DevicePool::new(gpu, &layout, n, Parking::new(&bounds, 0.1), bounds, 0.002, 1000.0, &[], std::slice::from_ref(o), &[]).unwrap();
     let up = |v: &[[f64; 3]], d: usize| s.clone_htod(&v.iter().map(|q| q[d]).collect::<Vec<_>>()).unwrap();
     if stored { pool.save_step_start(gpu, &up(p0, 0), &up(p0, 1), &up(p0, 2)).unwrap(); }
     // dt = 1: the velocity is the drift.
@@ -222,7 +222,8 @@ fn drain_decision_matches_the_host_mirror_with_and_without_a_stored_start() {
         hole_depth_m: 0.006, capture_half_extents_m: None };
     let f = o.frame().unwrap();
     // (start, drift, shift, drains)
-    let mut seg: Vec<([f64; 3], [f64; 3], [f64; 3], bool)> = vec![
+    type DrainSegment = ([f64; 3], [f64; 3], [f64; 3], bool);
+    let mut seg: Vec<DrainSegment> = vec![
         ([0.012, 0.02, -0.00599], [0.0, 0.0, -2e-5], [0.0; 3], true),                 // crossing by its drift
         ([0.012, 0.02, -0.00595], [0.0, 0.0, -2e-5], [0.0, 0.0, -6e-5], true),        // crossing by its shift
         ([0.01801, 0.02, -0.00595], [0.0, 0.0, -2e-5], [0.0, 0.0, -6e-5], false),     // the same just beside the rectangle

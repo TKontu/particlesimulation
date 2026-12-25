@@ -115,7 +115,7 @@ impl SceneCase {
         let h = self.housing.size_m;
         if !h.iter().all(|v| v.is_finite() && *v > 0.0) { return Err("scene.housing.size_m must be positive".into()); }
         if !(self.fill_height_m > 0.0 && self.fill_height_m <= h[1]) { return Err("scene.fill_height_m must lie in (0, housing height]".into()); }
-        if !(self.clearance_spacings >= 0.0) { return Err("scene.clearance_spacings must be >= 0".into()); }
+        if self.clearance_spacings < 0.0 || self.clearance_spacings.is_nan() { return Err("scene.clearance_spacings must be >= 0".into()); }
         if self.sample_every_steps == 0 { return Err("scene.sample_every_steps must be >= 1".into()); }
         if self.bodies.is_empty() || self.bodies.len() > crate::case::MAX_BODIES {
             return Err(format!("scene.bodies: 1..={} bodies", crate::case::MAX_BODIES));
@@ -318,6 +318,7 @@ impl SceneCase {
     pub fn wall_normals(&self, st: &LatticeState) -> Result<(Vec<[f64; 3]>, usize), String> { self.wall_surface(st).map(|(n, _, edge)| (n, edge)) }
 
     /// [`SceneCase::wall_normals`] with the depth of every wall particle below its nearest face, edge or corner between them (M1-069).
+    #[allow(clippy::type_complexity)] // public API returning (normals, depths, corner_count)
     pub fn wall_surface(&self, st: &LatticeState) -> Result<(Vec<[f64; 3]>, Vec<f64>, usize), String> {
         let (dp, tol) = (self.spacing_m, 1e-9);
         let support = 2.0 * self.wcsph.h_ratio * dp;
@@ -557,7 +558,7 @@ fn validate_meshing_pair(b: &BodySpec, o: &BodySpec, support: f64) -> Result<(),
         let (Some(w1), Some(w2)) = (b.omega_rad_s, o.omega_rad_s) else {
             return Err(format!("scene: meshing gears {} and {} must both be stationary or both rotate in opposite directions", b.label, o.label));
         };
-        if !(w1 * w2 < 0.0) {
+        if w1 * w2 >= 0.0 || (w1 * w2).is_nan() {
             return Err(format!("scene: meshing gears {} and {} must counter-rotate (got omega {} and {})", b.label, o.label, w1, w2));
         }
         let (z1f, z2f) = (z1 as f64, z2 as f64);
@@ -1009,7 +1010,7 @@ pub fn run_timed(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: 
         "fluid_inside_bodies_end": inside.iter().zip(&case.bodies).map(|(x, b)| json!({"label": b.label, "inside": x.0, "deeper_than_spacing": x.1})).collect::<Vec<_>>(),
         "fluid_inside_housing_walls_end": case.inside_housing_walls(&snap.pos),
         "history_columns": ["t_s", "max_u_m_s", "moving_bodies_force_n", "housing_force_n"],
-        "history": log.history.chunks_exact(8).map(|r| json!([r[0], r[1], r[2..5], r[5..8]])).collect::<Vec<_>>(),
+        "history": log.history.as_chunks::<8>().0.iter().map(|r| json!([r[0], r[1], r[2..5], r[5..8]])).collect::<Vec<_>>(),
         "performance": {"neighbour_lists": solver.timers.neighbour_lists, "neighbour_pool": solver.timers.neighbour_pool.map(|mut u| {
             (u.max_step_demand, u.max_step_time_s) = log.peak((u.max_step_demand, u.max_step_time_s));
             u.report(solver.particles.count as u64)
@@ -1026,8 +1027,8 @@ pub fn run_timed(gpu: &Gpu, case: &SceneCase, mem_free_at_start: usize, frames: 
             "definition": "force and moment the fluid exerts on the body's wall particles; torque = moment about the axis through torque_axis.origin_m along torque_axis.direction (right-handed), the body's own rotation axis",
             "bodies": case.bodies.iter().zip(&motions).zip(&log.bodies).map(|((b, m), rows)| json!({
                 "label": b.label, "torque_axis": {"origin_m": m.origin_m, "direction": m.unit_axis()},
-                "series": rows.chunks_exact(8).map(|r| json!([r[0], r[1..4], r[4], r[5..8]])).collect::<Vec<_>>()})).collect::<Vec<_>>(),
-            "moving_bodies_moment_about_global_origin_nm": log.total_moment.chunks_exact(3).map(|r| json!(r)).collect::<Vec<_>>(),
+                "series": rows.as_chunks::<8>().0.iter().map(|r| json!([r[0], r[1..4], r[4], r[5..8]])).collect::<Vec<_>>()})).collect::<Vec<_>>(),
+            "moving_bodies_moment_about_global_origin_nm": log.total_moment.as_chunks::<3>().0.iter().map(|r| json!(r)).collect::<Vec<_>>(),
             "max_shared_contact_records": log.shared_max,
             "sum_check": {
                 "definition": "largest |sum over bodies - moving-body total| of any component and sample, relative to the sum of the bodies' load magnitudes in that sample",

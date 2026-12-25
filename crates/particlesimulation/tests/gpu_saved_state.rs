@@ -82,7 +82,7 @@ fn gpu_stopped_and_resumed_equals_uninterrupted() {
         let first = SavedState::open(&files[0]).unwrap();
         let k = first.header.step;
         assert_eq!(files.len(), 2);
-        assert!(k % 50 != 0 && k % 70 != 0 && k % 20 != 0, "step {k}");
+        assert!(!k.is_multiple_of(50) && !k.is_multiple_of(70) && !k.is_multiple_of(20), "step {k}");
         let rows = plain["circulation"]["series"].as_array().unwrap();
         assert!(rows.iter().any(|r| r[0].as_f64().unwrap() < first.header.time_s && r[4].as_f64().unwrap() > 0.0), "the return must run before the stop");
         let resumed = part(&gpu, &c, &d, "resumed", None, Some(&files[0]));

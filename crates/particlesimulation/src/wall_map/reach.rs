@@ -66,7 +66,7 @@ impl ReachMap {
                 let v = &sp.data[bid as usize * BRICK_NODES * PER_NODE..][..7];
                 let mut b = if v[6].abs() <= FLAT_UP_TO { 0 } else { SLOPE };
                 if !(v[4] <= 0.0 && v[..4].iter().all(|q| *q == 0.0)) { b |= FIELDS; }
-                if !(v[6] >= 0.0) { b |= BEHIND; }
+                if v[6] < 0.0 || v[6].is_nan() { b |= BEHIND; }
                 b
             };
             let bits_out = eval_sentinel(SENTINEL_OUTSIDE);
@@ -102,7 +102,7 @@ impl ReachMap {
                                     let v = &sp.node_slice(i, j, k)[..7];
                                     if !(v[4] <= 0.0 && v[..4].iter().all(|q| *q == 0.0)) { b |= FIELDS; }
                                     if v[6] != first { b |= SLOPE; }
-                                    if !(v[6] >= 0.0) { b |= BEHIND; }
+                                    if v[6] < 0.0 || v[6].is_nan() { b |= BEHIND; }
                                 }
                             }
                         }
@@ -122,7 +122,7 @@ impl ReachMap {
                 // Written so that a value that is not a number sets the bit.
                 if !(v[4] <= 0.0 && v[..4].iter().all(|q| *q == 0.0)) { b |= FIELDS; }
                 if v[6] != first { b |= SLOPE; }
-                if !(v[6] >= 0.0) { b |= BEHIND; }
+                if v[6] < 0.0 || v[6].is_nan() { b |= BEHIND; }
             } } }
             bits.push(b);
         } } }

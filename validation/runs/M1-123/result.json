@@ -1,10 +1,9 @@
 {
   "schema_version": "1.0",
-  "authorship": "LLM-built (R26/A134), not expert-reviewed",
-  "code_revision": "3fbd3cd8c9716f50c6e1bf2272c9fc92d059df57",
+  "authorship": "LLM-built (R26/A134, Stage 2 R26/A140, Stage 3 R26/A142), not expert-reviewed",
+  "code_revision": "4c035031268fd7617d287ee6d56db8cb759c281e",
   "verdict": "fail_m1_123",
   "failing_gates": [
-    "gate1_host_lint",
     "gate2_ptx_spill",
     "gate4_mixed_2mm",
     "gate6_m1_036_parity",
@@ -12,20 +11,23 @@
   ],
   "gates": {
     "gate1_host_lint": {
-      "passed": false,
-      "reasons": [
-        "clippy_warnings=60 (required 0)"
-      ],
+      "passed": true,
+      "reasons": [],
       "observed": {
         "cargo_test_workspace_passed": true,
         "cargo_check_cpu_warnings": 0,
         "cargo_check_gpu_warnings": 0,
-        "clippy_warnings": 60,
-        "clippy_note": "60 pre-existing Rust 1.100 lints across untouched files; deferred to Stage 3 per ARCHITECTURE_PLAN.md \u00a75 and R26/A140 non-goals",
+        "clippy_warnings": 0,
+        "clippy_cpu_warnings": 0,
+        "clippy_gpu_warnings": 0,
+        "clippy_note": "Stage 3 (R26/A142) resolved all CPU and GPU clippy warnings under Rust 1.100 (`cargo clippy --workspace --all-targets -- -D warnings` and `--features gpu -- -D warnings` both 0 warnings) with zero behavior change",
         "cargo_deny_licenses_passed": true,
         "flag_audit_check_passed": true,
         "flag_audit_fields": 45,
-        "python_unit_tests_passed": true
+        "python_unit_tests_passed": true,
+        "git_diff_kernels_empty": true,
+        "git_diff_check_clean": true,
+        "lease_id": "1b63fe9c5a"
       }
     },
     "gate2_ptx_spill": {
@@ -184,6 +186,51 @@
       "passed": true,
       "reasons": [],
       "manifest_count": 24
+    }
+  },
+  "stage3_verification": {
+    "assignment": "R26/A142",
+    "tested_revision": "4c035031268fd7617d287ee6d56db8cb759c281e",
+    "gate1_cpu_clippy": {
+      "passed": true,
+      "lease_id": "1b63fe9c5a",
+      "clippy_cpu_warnings": 0,
+      "clippy_gpu_warnings": 0,
+      "cargo_test_workspace_passed": true,
+      "cargo_deny_passed": true,
+      "flag_audit_fields": 45,
+      "git_diff_kernels_empty": true
+    },
+    "gate2_ptx_spill": {
+      "total_kernels": 157,
+      "ptx_files": 15,
+      "max_registers": 146,
+      "spill_bytes_all_kernels": 0,
+      "promoted_stack_offending_count": 0,
+      "legacy_stack_frame_kernels": 6,
+      "output_json": "/work/particlesimulation-data/validation/runs/M1-123/stage3_ptxas_sm86.json"
+    },
+    "gate3_gpu_tests": {
+      "passed": true,
+      "lease_id": "16d458e523",
+      "gpu": "NVIDIA RTX A2000 12GB (GPU 4)",
+      "lib_gpu_passed": 164,
+      "lib_gpu_failed": 0,
+      "integration_binaries_passed": 35,
+      "integration_tests_passed": 176,
+      "integration_failed": 0,
+      "skipped_regressions": 0
+    },
+    "zero_drift_small_set_quick": {
+      "passed": true,
+      "lease_id": "a37a91beb7",
+      "gpu": "NVIDIA RTX A2000 12GB (GPU 2)",
+      "exit_code": 0,
+      "regressions": 0,
+      "base_2mm_3s_resumed_cleanly": true,
+      "max_drift_pct_vs_stage2": 0.0,
+      "figures_matched_bit_identically": "20/20",
+      "output_dir": "/work/particlesimulation-data/validation/runs/M1-123/stage3_quick"
     }
   },
   "raw_sha256_manifest": [

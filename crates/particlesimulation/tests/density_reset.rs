@@ -102,6 +102,7 @@ mod gpu {
     const DT: f64 = 0.25 * H / (1.1 * C0);
     const BOTH: [Precision; 2] = [Precision::F64, Precision::F32];
 
+    #[allow(clippy::too_many_arguments)] // GPU test fixture builder forwarding solver inputs directly
     fn solver(gpu: &Gpu, fluid: &[[f64; 3]], rho: &[f64], walls: &[[f64; 3]], groups: Vec<u32>, bodies: &[RotatingBody], mass: f64, prm: WcsphParams) -> Solver {
         let d = Derived { h_m: H, support_m: 2.0 * H, c0_m_s: C0, particle_mass_kg: mass, wall_volume_m3: DP.powi(3), dt_s: DT, dt_acoustic_s: DT, dt_viscous_s: f64::INFINITY,
             dt_body_force_s: 1.0, steps: 1_000_000, depth_m: 0.03, pressure_scale_pa: 1.0, residual_velocity_threshold_m_s: 0.0 };
@@ -166,7 +167,7 @@ mod gpu {
         let groups: Vec<u32> = walls.iter().map(|w| (w[1] < 0.0) as u32).collect(); // the floor turns
         let rho: Vec<f64> = (0..fluid.len()).map(|i| RHO0 * (1.0 + 1e-5 * ((i * 31) % 17) as f64)).collect();
         for precision in BOTH { for loads in [false, true] {
-            let mut s = solver(&gpu, &fluid, &rho, &walls, groups.clone(), &[body.clone()], M, WcsphParams { speed_guard_fraction: 0.3, ..params(precision, 3) });
+            let mut s = solver(&gpu, &fluid, &rho, &walls, groups.clone(), std::slice::from_ref(&body), M, WcsphParams { speed_guard_fraction: 0.3, ..params(precision, 3) });
             for k in 0..8u64 {
                 let (before, t) = (s.snapshot(&gpu).unwrap(), s.time_s);
                 s.record_loads = loads;
@@ -248,7 +249,7 @@ mod gpu {
         for precision in BOTH {
             let prm = WcsphParams { exact_wall_map: true, density_reset_two_sided: true, tensile_pressure_floor_pa: Some(-1e5), ..params(precision, 1) };
             let mut s = Solver::from_particles_with_maps(&gpu, &fluid, &rho_in, &[], &WallGeometry::default(),
-                Domain { min: [-0.02; 3], max: [0.06; 3] }, 0.0, &[], RHO0, d.clone(), prm, maps.clone()).unwrap();
+                Domain { min: [-0.02; 3], max: [0.06; 3] }, 0.0, &[], RHO0, d, prm, maps.clone()).unwrap();
             let got = s.density_reset_preview(&gpu).unwrap();
             let floor_rho = eos_density(-1e5, RHO0, C0);
             let thin_interior = got.iter().enumerate().filter(|&(i, &r)| fluid[i][1] < 3.0 * scale * DP && r < RHO0 - 1e-3).count();

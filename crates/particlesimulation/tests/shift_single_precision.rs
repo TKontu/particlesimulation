@@ -76,7 +76,7 @@ fn kernel(o: &Oil, c: Setting, fused: bool) -> [Pass; 2] {
     drop(to);
     let r = p.wait_with_output().unwrap();
     assert!(r.status.success() && r.stdout.len() == 2 * 4 * n * 8, "{:?}, {} bytes", r.status, r.stdout.len());
-    let out: Vec<f64> = r.stdout.chunks_exact(8).map(|b| f64::from_le_bytes(b.try_into().unwrap())).collect();
+    let out: Vec<f64> = r.stdout.as_chunks::<8>().0.iter().map(|b| f64::from_le_bytes(*b)).collect();
     std::array::from_fn(|q| { let a = &out[4 * n * q..]; Pass { shift: (0..n).map(|i| [a[i], a[n + i], a[2 * n + i]]).collect(), class: (0..n).map(|i| a[3 * n + i] as u8).collect() } })
 }
 
@@ -182,10 +182,10 @@ fn saved(path: &str) -> (Value, Oil) {
         at += 12 + bytes * n;
     }
     let rows = &rows[rows.len() - 8..];
-    let col = |k: usize| -> Vec<f64> { assert_eq!(rows[k].0, 8); rows[k].1.chunks_exact(8).map(|b| f64::from_le_bytes(b.try_into().unwrap())).collect() };
+    let col = |k: usize| -> Vec<f64> { assert_eq!(rows[k].0, 8); rows[k].1.as_chunks::<8>().0.iter().map(|b| f64::from_le_bytes(*b)).collect() };
     let three = |k: usize| -> Vec<[f64; 3]> { let c = [col(k), col(k + 1), col(k + 2)]; (0..c[0].len()).map(|i| [c[0][i], c[1][i], c[2][i]]).collect() };
     assert_eq!(rows[7].0, 4);
-    let removed = rows[7].1.chunks_exact(4).map(|b| b != [0; 4]).collect();
+    let removed = rows[7].1.as_chunks::<4>().0.iter().map(|b| *b != [0; 4]).collect();
     (head, Oil { x: three(0), u: three(3), rho: col(6), removed, walls: vec![], sums: vec![], period_z: 0.0 })
 }
 

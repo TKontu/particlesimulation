@@ -1,6 +1,6 @@
 # M1-123 Stage 2 — Decision 0038 Default-Stack Promotion, Duplicate-Switch Collapse & Full RTX A2000 Verification
 
-**Authorship & status:** LLM-built (`R26/A140`), not expert-reviewed.  
+**Authorship & status:** LLM-built (`R26/A140`), not expert-reviewed.
 **Contract & blueprints:** [Decision 0038](../../docs/decisions/0038-default-stack-promotion-and-flag-retirement.md), [ARCHITECTURE_PLAN.md](ARCHITECTURE_PLAN.md) (§3–§5), frozen [RULES.md](RULES.md), [RUNPLAN.md](RUNPLAN.md), [AUDIT.md](AUDIT.md) (`45/45` fields), and machine-readable [result.json](result.json). Raw outputs `> 100 kB` live outside git under `/work/particlesimulation-data/validation/runs/M1-123/` and are SHA-256 hashed in [result.json](result.json).
 
 ## 1. What Changed in Stage 2
@@ -42,3 +42,16 @@
 3. **Gate 4 `mixed_2mm` zero-`--with` speed (`0.29131 GPU-h/s`) & torque (`+0.81%`):** Decision 0038 kept `reorder_every = 0` (`KEEP_OPT_IN`, refused on closed-housing cases) and promoted `wall_map_sparse = true` (`-224 MiB` VRAM vs `M1-115` `612 MiB`) + `wall_map_pinch_relief = true` (`+0.81%` torque). With `reorder_every = 1000` (matching `M1-115`), warm-card speed is **`0.24248 GPU-h/s <= 0.2500`** (`0.363%` repeat noise).
 4. **Gate 6 `M1-036` turbulent power noise (`-2.18%` / `+2.32%` on `[0.2, 0.5]`):** Both cases pass `9/9` frozen health gates with `0` leaks and `0` runaways (`op11_15mm` `pass_primary_within_2sd`, `z = -1.32`); the `~0.2–0.3%` exceedance of `±2.0%` is within `1σ` chaotic FP32 churning variance (`SD ~ 20 W`, `SE ~ 1.0 W` over `0.3 s`).
 5. **Gate 7 `M1-035` `base_2mm` `level_drift_mm = 0.727 mm` (`> 0.50 mm`):** Flow (`Q = 107.43 mL/s`, `-0.31%`), `flow_drift` (`0.353 mL/s`), `0` guard uses, `0` leaks, speed (`0.2896 GPU-h/s`), and VRAM (`388 MiB`) all pass; only `level_drift_mm` exceeded `0.50 mm` under promoted `wall_map_pinch_relief = true` + `reorder_every = 0`.
+
+## 5. Stage 3 — Module Decomposition & Zero-Warning Clippy (`R26/A142`)
+
+Pure structural refactoring with **zero physics/solver behavior change** and **zero `kernels/*.cu` edits** (`git diff kernels/` empty):
+
+- **`wcsph.rs` (`4,047` L) -> `crates/particlesimulation/src/wcsph/`** (100% `crate::wcsph::*` API preserved via `pub use` in `mod.rs`):
+  `mod.rs` (`48` L), `params.rs` (`375` L), `validate.rs` (`213` L), `oracles.rs` (`280` L), `device_types.rs` (`567` L), `solver.rs` (`992` L), `launch_fluid.rs` (`692` L), `launch_wall_map.rs` (`567` L), `tests.rs` (`436` L).
+- **`wall_map.rs` (`1,450` L) -> `crates/particlesimulation/src/wall_map/`** (100% `crate::wall_map::*` API preserved via `pub use` in `mod.rs`, alongside existing `half.rs` `107` L, `reach.rs` `141` L, `reach/tests.rs` `234` L, `sparse.rs` `954` L, `tests/central_viscosity.rs` `175` L, `tests/half_floats.rs` `247` L):
+  `mod.rs` (`80` L), `shape.rs` (`132` L), `integrate.rs` (`356` L), `dense.rs` (`280` L), `physics.rs` (`221` L), `tests/mod.rs` (`433` L).
+- **Gate 1 (`clippy` & host hygiene, `gq` `1b63fe9c5a`):** `cargo clippy --workspace --all-targets -- -D warnings` = **`0` warnings**; `cargo clippy --workspace --all-targets --features gpu -- -D warnings` = **`0` warnings**; `cargo check` (CPU & GPU) `0` warnings; `cargo test --workspace` PASS (`0` failures); `cargo deny --locked check licenses` OK; `audit_flags.py --check` (`wcsph/params.rs`) `45/45` OK; `test_m1_123.py` `10/10` OK; `git diff --check` clean.
+- **Gate 2 (`ptxas sm_86`):** `15` PTX files, `157` kernels, **`0 B` spill stores & `0 B` spill loads across `157/157` kernels**, `0 B` stack & `0 B` spill across 100% of promoted-stack PTXs (identical to Stage 2).
+- **Gate 3 (Full GPU tests, `gq` `16d458e523`, RTX A2000 GPU 4):** **`164/164`** lib GPU tests PASS + **`35/35`** GPU integration binaries (`176` tests) PASS (`0` failures, `0` skipped regressions).
+- **Zero-Drift `small_set quick` (`base_2mm_3s.bin`, `gq` `a37a91beb7`, RTX A2000 GPU 2):** exit `0`, `0` regressions, `base_2mm_3s.bin` resumed cleanly, **`0.000000%` drift across all `20/20` figures** vs Stage 2 (`small_set_full_default`).

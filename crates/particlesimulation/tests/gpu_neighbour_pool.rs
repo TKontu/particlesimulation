@@ -86,7 +86,7 @@ fn gpu_pooled_overflow_and_exhaustion_are_errors() {
     let mut s = pooled(&gpu, BOX, h, 3, 1001, 3);
     assert!(matches!(s.update(&gpu, &dev), Err(NeighbourError::Overflow { max_neighbours: 3, .. })));
     let k = (total / 1001) as u32; // floor of the mean: too small unless it divides exactly
-    assert!(k > 0 && total % 1001 != 0);
+    assert!(k > 0 && !total.is_multiple_of(1001));
     let mut s = pooled(&gpu, BOX, h, 256, 1001, k);
     match s.update(&gpu, &dev) {
         Err(NeighbourError::PoolExhausted { demand, entries, .. }) => { assert_eq!(demand, total); assert_eq!(entries, 1001 * k as u64); }

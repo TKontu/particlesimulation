@@ -226,7 +226,7 @@ mod gpu {
                 max: [shift_m + nx as f64 * dp + pad, shift_m + ny as f64 * dp + pad, depth + pad],
             };
             let mut solver = Solver::from_particles_with_maps(
-                &gpu, &fluid, &rho_init, &[], &WallGeometry::default(), dom, 0.0, &[], rho0, d.clone(), prm, maps
+                &gpu, &fluid, &rho_init, &[], &WallGeometry::default(), dom, 0.0, &[], rho0, d, prm, maps
             ).unwrap();
             for _ in 0..120 {
                 solver.step(&gpu).unwrap();
@@ -608,7 +608,7 @@ mod gpu {
             }))).unwrap();
             prm.max_neighbours = 256;
             let mut solver = Solver::from_particles_with_maps(
-                &gpu, &fluid, &rho_init, &[], &WallGeometry::default(), dom, period_z, &[], rho0, d.clone(), prm, maps.clone()
+                &gpu, &fluid, &rho_init, &[], &WallGeometry::default(), dom, period_z, &[], rho0, d, prm, maps.clone()
             ).unwrap();
             solver.set_velocities(&gpu, &vel).unwrap();
             for _ in 0..18 {

@@ -654,7 +654,7 @@ impl DevicePool {
         let Some(log) = &self.excluded else { return Ok(Vec::new()) };
         let used = (self.excluded_count(gpu)? as usize).min(log.len() / EXCLUDED_ROW);
         let v = gpu.stream.clone_dtoh(log)?;
-        let mut rows: Vec<[f64; EXCLUDED_ROW]> = v.chunks_exact(EXCLUDED_ROW).take(used).map(|r| std::array::from_fn(|k| r[k])).collect();
+        let mut rows: Vec<[f64; EXCLUDED_ROW]> = v.as_chunks::<EXCLUDED_ROW>().0.iter().take(used).copied().collect();
         rows.sort_by(|a, b| a[0].total_cmp(&b[0]).then(a[1].total_cmp(&b[1])));
         Ok(rows)
     }
@@ -801,7 +801,7 @@ impl DevicePool {
     }
     /// Take back what [`Self::schedules`] gave.
     pub fn set_schedules(&mut self, v: &[u64]) {
-        for (d, s) in self.emitters.iter_mut().zip(v.chunks_exact(4)) {
+        for (d, s) in self.emitters.iter_mut().zip(v.as_chunks::<4>().0) {
             d.sched = EmissionSchedule { travel_m: f64::from_bits(s[0]), layers: s[1] };
             d.flow = (s[2] != 0).then(|| f64::from_bits(s[3]));
         }
