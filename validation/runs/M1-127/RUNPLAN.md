@@ -1,6 +1,6 @@
-# M1-127 Parallel A2000 Experiment Blueprint (`RUNPLAN.md` — Draft)
+# M1-127 Parallel A2000 Experiment Blueprint (`RUNPLAN.md`)
 
-> **Status:** `DRAFT — READY TO FREEZE` (paired with `RULES.md` and `DESIGN_PLAN.md`; executes immediately after `M1-123` Stage 2 closes).
+> **Status:** `ACTIVE` (paired with frozen `RULES.md` and `DESIGN_PLAN.md`; executing after `M1-123` closed at `0c42784`).
 > **GPU Policy:** Strictly RTX A2000 12 GB (`gq run -c gpu.a2000`, parallel across usable A2000 GPU 2 & GPU 4; zero 3090 usage). All diagnostic cases are sized to finish in `1.5–13 min` per run (`~3.0 wall-h` total across Waves 1–4).
 
 ---
