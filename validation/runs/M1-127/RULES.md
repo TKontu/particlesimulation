@@ -1,6 +1,6 @@
-# M1-127 Rules — `DRAFT — READY TO FREEZE` (Post-`M1-123`)
+# M1-127 Rules — `FROZEN` (Post-`M1-123`)
 
-> **Status:** `DRAFT — READY TO FREEZE` (authored in `R26/A141` Step 1; to be frozen immediately after `M1-123` closes, before any `M1-127` GPU run launches).
+> **Status:** **`FROZEN`** (authored in `R26/A141` Step 1, frozen in supervised round 77 at `main` `0c427849893dc227b959e1494766d0c2985fc983` after `M1-123` closed and before any `M1-127` GPU run launched; zero threshold edits).
 > **Authority:** Operator ruling `fzg-physics-precision` (`2026-12-25T11:51Z`), Decision 0032 (small-cases & speed first), Decision 0033 (cost of a trusted second), Decision 0036 (burn-down mode), Decision 0037 (engineering quality bar).
 
 ---
