@@ -282,12 +282,7 @@ pub enum CaseFile {
 
 impl CaseFile {
     pub fn parse(text: &str) -> Result<Self, String> {
-        let mut value: serde_json::Value = serde_json::from_str(text).map_err(|e| format!("invalid JSON: {e}"))?;
-        // M1-074: a named profile becomes its terms here, where a contradiction in the file is still visible.
-        let block_name = ["couette", "dam_break", "tank_drain", "gear_sump", "scene"].into_iter().find(|b| value.get(b).is_some());
-        let holder = match block_name { Some(b) => &mut value[b], None => &mut value };
-        let profile = holder.get("wcsph").is_some_and(|w| w.get("scheme_profile").is_some());
-        if let Some(w) = holder.get_mut("wcsph") { crate::wcsph::expand_profile(w)?; }
+        let value: serde_json::Value = serde_json::from_str(text).map_err(|e| format!("invalid JSON: {e}"))?;
         fn block<T: serde::de::DeserializeOwned>(v: &serde_json::Value, name: &str) -> Result<T, String> {
             serde_json::from_value(v.clone()).map_err(|e| format!("invalid {name} case: {e}"))
         }
@@ -296,7 +291,6 @@ impl CaseFile {
         else if let Some(c) = value.get("tank_drain") { CaseFile::TankDrain(block(c, "tank_drain")?) }
         else if let Some(c) = value.get("gear_sump") { CaseFile::GearSump(block(c, "gear_sump")?) }
         else if let Some(c) = value.get("scene") { CaseFile::Scene(block(c, "scene")?) }
-        else if profile { CaseFile::Tank(block(&value, "tank")?) }
         else { CaseFile::Tank(serde_json::from_str(text).map_err(|e| format!("invalid case: {e}"))?) };
         // M1-115: refused where particles have no ids.
         let (reorder_every, has_ids) = match &case {

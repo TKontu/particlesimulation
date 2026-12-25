@@ -193,11 +193,11 @@ __device__ __forceinline__ void body_record(unsigned int i, unsigned int group, 
 
 #define PS_WALL_RATES_PARAMS const double *x, const double *y, const double *z, const double *vx, const double *vy, const double *vz, const double *rho, \
     const unsigned int *removed, unsigned int n_fluid, PS_MAP_PARAMS, double wx, double wy, double wz, unsigned int group, \
-    double gx, double gy, double gz, double alx, double aly, double alz, double reach, double mass, double rho0, double c0, double mu, int limiter, int wall_inward_damping, int corner_exact_normal, int corner_convex_only, int wall_pclamp, int pfloor_on, double pfloor, int wall_vdens, double wall_vnear, double wall_vramp, double wall_vmach, double wall_bar_r, double wall_bar_k, int wall_bar_p, double wall_bar_damp, int pinch_relief, const double *pinch_scratch, const double *ksum, double floor_below, \
+    double gx, double gy, double gz, double alx, double aly, double alz, double reach, double mass, double rho0, double c0, double mu, int limiter, int corner_exact_normal, int corner_convex_only, int wall_pclamp, int pfloor_on, double pfloor, int pinch_relief, const double *pinch_scratch, \
     int density_only, int loads, int by_body, double *ax, double *ay, double *az, double *drho, double *wall_load, \
     unsigned int *body_owner, unsigned int shared_cap, unsigned int *shared_count, unsigned int *shared_key, double *shared_load
-#define PS_WALL_RATES_ARGS x, y, z, vx, vy, vz, rho, removed, n_fluid, PS_MAP_ARGS, wx, wy, wz, group, gx, gy, gz, alx, aly, alz, reach, mass, rho0, c0, mu, limiter, wall_inward_damping, corner_exact_normal, corner_convex_only, wall_pclamp, pfloor_on, pfloor, \
-    wall_vdens, wall_vnear, wall_vramp, wall_vmach, wall_bar_r, wall_bar_k, wall_bar_p, wall_bar_damp, pinch_relief, pinch_scratch, ksum, floor_below, density_only, loads, by_body, ax, ay, az, drho, wall_load, body_owner, shared_cap, shared_count, shared_key, shared_load
+#define PS_WALL_RATES_ARGS x, y, z, vx, vy, vz, rho, removed, n_fluid, PS_MAP_ARGS, wx, wy, wz, group, gx, gy, gz, alx, aly, alz, reach, mass, rho0, c0, mu, limiter, corner_exact_normal, corner_convex_only, wall_pclamp, pfloor_on, pfloor, \
+    pinch_relief, pinch_scratch, density_only, loads, by_body, ax, ay, az, drho, wall_load, body_owner, shared_cap, shared_count, shared_key, shared_load
 
 // density_only = 1: second pass of the update order (M1-060), writes drho alone.
 // by_body = 1: the per-body split of M1-018 (body_owner, shared records); the rates kernel before it has set every owner to 0.
@@ -213,7 +213,6 @@ __device__ __forceinline__ void wall_map_rates_impl(PS_WALL_RATES_PARAMS, const 
     const R rx = (R)(vx[i] - (wy * bz - wz * by)), ry = (R)(vy[i] - (wz * bx - wx * bz)), rz = (R)(vz[i] - (wx * by - wy * bx));
     const R ri = (R)rho[i], c = (R)c0;
     const R p = c * c * (R)(rho[i] - rho0);
-    const bool thin = floor_below > 0.0 && ksum[i] < floor_below;
     // Weight of the liquid beside the wall: T (g - a_w), a_w = alpha x (p - o) + w x (w x (p - o)); pm = mean wall pressure along G.
     const double vwx = wy * bz - wz * by, vwy = wz * bx - wx * bz, vwz = wx * by - wy * bx;
     const R bgx = (R)(gx - (aly * bz - alz * by + wy * vwz - wz * vwy)), bgy = (R)(gy - (alz * bx - alx * bz + wz * vwx - wx * vwz)), bgz = (R)(gz - (alx * by - aly * bx + wx * vwy - wy * vwx));
@@ -222,12 +221,9 @@ __device__ __forceinline__ void wall_map_rates_impl(PS_WALL_RATES_PARAMS, const 
     const R size2 = w.gx * w.gx + w.gy * w.gy + w.gz * w.gz, size = sqrt(size2);
     const R most = sqrt(bgx * bgx + bgy * bgy + bgz * bgz) * (R)reach;
     const R pm = p + (size > R(0) ? ri * fmin(fmax((w.gx * cx + w.gy * cy + w.gz * cz) / size2, -most), most) : R(0));
-    const R pw = (wall_pclamp || thin) && pm < R(0) ? R(0) : pm;
+    const R pw = wall_pclamp && pm < R(0) ? R(0) : pm;
     const R into = rx * w.gx + ry * w.gy + rz * w.gz;
-    const R ramp = (wall_vramp > 0.0) ? fmin(fmax(R(1) - w.d / (R)wall_vramp, R(0)), R(1)) : R(0);
     const R u_in = size > R(0) ? into / size : R(0);
-    const R impact = (wall_vnear > 0.0 && w.d < (R)wall_vnear && u_in > (R)wall_vmach * c) ? R(1) : R(0);
-    const R vfac = wall_vdens ? (R(1) + fmax(ramp, impact)) : R(2);
     R w_pinch = R(0);
     if (pinch_relief && pinch_scratch != nullptr) {
         const double gsum = pinch_scratch[(size_t)3 * n_fluid + i];
@@ -240,15 +236,13 @@ __device__ __forceinline__ void wall_map_rates_impl(PS_WALL_RATES_PARAMS, const 
         }
     }
     R pw_eff = pw;
-    if (pinch_relief) {
-        if (pfloor_on) pw_eff = fmax(pw_eff, (R)pfloor);
-        if (thin) pw_eff = fmax(pw_eff, R(0));
+    if (pinch_relief && pfloor_on) {
+        pw_eff = fmax(pw_eff, (R)pfloor);
     }
-    drho[i] += (double)((R(1) - w_pinch) * (vfac * ri * into) - (pm - pw_eff) / c * w.m);
+    drho[i] += (double)((R(1) - w_pinch) * (R(2) * ri * into) - (pm - pw_eff) / c * w.m);
     if (density_only) return;
     R a = p, b = pw;
     if (pfloor_on) { const R f = (R)pfloor; a = fmax(a, f); b = fmax(b, f); }
-    if (thin) { a = fmax(a, R(0)); b = fmax(b, R(0)); }
     const R on = b > pm ? R(0) : R(1);  // a floored wall has one pressure and no weight along it
     if (on != R(0)) b = p;
     if (pinch_relief && w_pinch > R(0) && b > R(0)) b *= (R(1) - w_pinch);
@@ -259,16 +253,8 @@ __device__ __forceinline__ void wall_map_rates_impl(PS_WALL_RATES_PARAMS, const 
         if (b < R(0)) b *= s_eff;
     }
     const R du = size > R(0) ? R(2) * into / size : R(0);
-    const R beta = limiter
-        ? (wall_inward_damping ? (du > R(0) ? R(1) : R(0)) : fmin(R(3) * fmax(du, R(0)) / c, R(1)))
-        : R(1);
+    const R beta = limiter ? fmin(R(3) * fmax(du, R(0)) / c, R(1)) : R(1);
     R dp_bar = R(0);
-    if (wall_bar_r > 0.0 && w.d < (R)wall_bar_r) {
-        const R sb = R(1) - fmax(w.d, R(0)) / (R)wall_bar_r;
-        const R sb2 = sb * sb;
-        dp_bar = (R)wall_bar_k * (R)rho0 * c * c * ((wall_bar_p == 3) ? (sb2 * sb) : sb2);
-        if (u_in > R(0) && wall_bar_damp > 0.0) dp_bar += (R)wall_bar_damp * ri * c * u_in * sb2;
-    }
     if (pinch_relief && w_pinch < R(1) && w.d < R(0.35) * (R)dp) {
         const R s_bar = R(1) - fmax(w.d, R(0)) / (R(0.35) * (R)dp);
         dp_bar += (R(1) - w_pinch) * (R(0.001) * (R)rho0 * c * c * s_bar * s_bar + R(0.35) * ri * c * fmax(u_in, R(0)) * s_bar);

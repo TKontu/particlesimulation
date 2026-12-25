@@ -12,63 +12,6 @@ fn a_gear_has_no_map_and_is_refused() {
     assert!(e.contains("exact_wall_map") && e.contains("gear"), "{e}");
 }
 
-#[test]
-fn host_wall_barrier_defaults_validation_and_oracle() {
-    use particlesimulation::wall_map::{exact_sample, wall_rates, Oil, WallMotion, WallShape};
-    use particlesimulation::wcsph::{validate_run_controls, WcsphParams};
-
-    let d = WcsphParams::default();
-    assert_eq!(d.wall_barrier_spacings, 0.0);
-    assert_eq!(d.wall_barrier_stiffness, 0.0);
-    assert_eq!(d.wall_barrier_exponent, 2);
-    assert_eq!(d.wall_barrier_damping, 0.0);
-    let s = serde_json::to_string(&d).unwrap();
-    for k in ["wall_barrier_spacings", "wall_barrier_stiffness", "wall_barrier_exponent", "wall_barrier_damping"] {
-        assert!(!s.contains(k), "default JSON must omit {k}: {s}");
-    }
-
-    // Validation refusals
-    let base = WcsphParams { exact_wall_map: true, wall_density_prescribed_velocity: true, ..Default::default() };
-    for bad in [-0.01, 0.49, f64::NAN, f64::INFINITY] {
-        assert!(validate_run_controls(&WcsphParams { wall_barrier_spacings: bad, ..base.clone() }).unwrap_err().contains("wall_barrier_spacings"));
-    }
-    assert!(validate_run_controls(&WcsphParams { wall_barrier_spacings: 0.48, exact_wall_map: false, wall_density_prescribed_velocity: true, ..Default::default() }).is_err());
-    assert!(validate_run_controls(&WcsphParams { wall_barrier_spacings: 0.48, exact_wall_map: true, wall_density_prescribed_velocity: false, ..Default::default() }).is_err());
-    assert!(validate_run_controls(&WcsphParams { wall_barrier_stiffness: 0.02, ..base.clone() }).unwrap_err().contains("wall_barrier_stiffness"));
-    assert!(validate_run_controls(&WcsphParams { wall_barrier_spacings: 0.48, wall_barrier_stiffness: -0.01, ..base.clone() }).unwrap_err().contains("wall_barrier_stiffness"));
-    assert!(validate_run_controls(&WcsphParams { wall_barrier_exponent: 3, ..base.clone() }).unwrap_err().contains("wall_barrier_exponent"));
-    assert!(validate_run_controls(&WcsphParams { wall_barrier_spacings: 0.48, wall_barrier_exponent: 4, ..base.clone() }).unwrap_err().contains("wall_barrier_exponent"));
-    assert!(validate_run_controls(&WcsphParams { wall_barrier_damping: 0.25, ..base.clone() }).unwrap_err().contains("wall_barrier_damping"));
-    assert!(validate_run_controls(&WcsphParams { wall_barrier_spacings: 0.48, wall_barrier_damping: -0.1, ..base.clone() }).unwrap_err().contains("wall_barrier_damping"));
-
-    let p2 = WcsphParams { wall_barrier_spacings: 0.48, wall_barrier_stiffness: 0.02, wall_barrier_exponent: 2, wall_barrier_damping: 0.25, ..base.clone() };
-    let p3 = WcsphParams { wall_barrier_spacings: 0.45, wall_barrier_stiffness: 0.05, wall_barrier_exponent: 3, wall_barrier_damping: 0.25, ..base.clone() };
-    validate_run_controls(&p2).unwrap();
-    validate_run_controls(&p3).unwrap();
-
-    // Oracle checks: exact 0.0 perturbation at d >= r_bar, zero change to drho/dt, approaching-only damping
-    let dp = 0.002;
-    let h = 1.5 * dp;
-    let floor = WallShape::Outside { lo: [f64::NEG_INFINITY, 0.0, f64::NEG_INFINITY], hi: [f64::INFINITY; 3] };
-    let w_far = exact_sample(&floor, [0.0, 0.50 * dp, 0.0], h);
-    let w_near = exact_sample(&floor, [0.0, 0.24 * dp, 0.0], h);
-    let m0 = WallMotion::default();
-    let oil_in = Oil { u: [0.0, -1.0, 0.0], rho: 885.0, thin: false };
-    let oil_out = Oil { u: [0.0, 1.0, 0.0], rho: 885.0, thin: false };
-    // At d = 0.50 dp >= 0.48 dp: exact bit-identical to no barrier
-    assert_eq!(wall_rates(&p2, 885.0, 60.0, 2.0 * h, &oil_in, &w_far, &m0), wall_rates(&base, 885.0, 60.0, 2.0 * h, &oil_in, &w_far, &m0));
-    // At d = 0.24 dp < 0.48 dp: drho/dt identical, approaching has stronger push than receding
-    let (a_base_in, _, dr_base_in) = wall_rates(&base, 885.0, 60.0, 2.0 * h, &oil_in, &w_near, &m0);
-    let (a_p2_in, _, dr_p2_in) = wall_rates(&p2, 885.0, 60.0, 2.0 * h, &oil_in, &w_near, &m0);
-    let (a_p2_nodamp_out, _, _) = wall_rates(&WcsphParams { wall_barrier_damping: 0.0, ..p2.clone() }, 885.0, 60.0, 2.0 * h, &oil_out, &w_near, &m0);
-    let (a_p2_out, _, dr_p2_out) = wall_rates(&p2, 885.0, 60.0, 2.0 * h, &oil_out, &w_near, &m0);
-    let (_, _, dr_base_out) = wall_rates(&base, 885.0, 60.0, 2.0 * h, &oil_out, &w_near, &m0);
-    assert_eq!(dr_p2_in, dr_base_in, "barrier must not alter drho/dt");
-    assert_eq!(dr_p2_out, dr_base_out, "barrier must not alter drho/dt");
-    assert!(a_p2_in[1] > a_base_in[1], "barrier must push away from floor");
-    assert_eq!(a_p2_out, a_p2_nodamp_out, "damping must be exact 0.0 when receding (u_in <= 0)");
-}
-
 #[cfg(feature = "gpu")]
 mod gpu {
     use super::*;
@@ -174,9 +117,8 @@ mod gpu {
     fn settings() -> Vec<(&'static str, WcsphParams)> {
         let on = WcsphParams { exact_wall_map: true, viscosity_pa_s: 0.1, damping_time_s: 0.0, hydrostatic_init: false, ..Default::default() };
         let lim = WcsphParams { riemann_dissipation_limiter: true, ..on.clone() };
-        vec![("plain", on.clone()), ("limiter", lim.clone()), ("half rate", WcsphParams { wall_density_prescribed_velocity: true, ..lim.clone() }),
+        vec![("plain", on.clone()), ("limiter", lim.clone()),
              ("wall not in suction", WcsphParams { wall_pressure_non_negative: true, ..lim.clone() }), ("pressure floor", WcsphParams { tensile_pressure_floor_pa: Some(-500.0), ..lim.clone() }),
-             ("no suction if thin", WcsphParams { no_suction_below_kernel_sum: 0.3, ..lim.clone() }),
              ("central viscosity", WcsphParams { viscosity_form: ViscosityForm::MonaghanCentral, viscous_cfl: MAX_CENTRAL_VISCOUS_CFL, viscosity_pa_s: 5.0, ..lim.clone() })] // so viscous that the friction counts beside the pressure
     }
 
@@ -203,10 +145,8 @@ mod gpu {
                 let mut want = (vec![[0.0f64; 3]; n], vec![0.0f64; n], [[0.0f64; 6]; 3], 0usize);
                 for i in 0..n {
                     let w = samples(&maps, oil.x[i]);
-                    let thin = prm.no_suction_below_kernel_sum > 0.0 && kernel_sum(&w) < prm.no_suction_below_kernel_sum;
-                    want.3 += thin as usize;
                     for (g, w, motion) in w {
-                        let (push, fr, r) = wall_rates(&prm, RHO0, C0, 2.0 * H, &Oil { u: oil.v[i], rho: oil.rho[i], thin }, &w, &motion);
+                        let (push, fr, r) = wall_rates(&prm, RHO0, C0, 2.0 * H, &Oil { u: oil.v[i], rho: oil.rho[i], thin: false }, &w, &motion);
                         let (f, m) = wall_load(oil.x[i], MASS, push, fr, &w, prm.viscosity_form);
                         want.1[i] += r;
                         for k in 0..3 { want.0[i][k] += push[k] + fr[k]; want.2[g as usize][k] += f[k]; want.2[g as usize][k + 3] += m[k]; }
@@ -214,7 +154,6 @@ mod gpu {
                 }
                 let scale = (want.0.iter().map(len).fold(0.0, f64::max), want.1.iter().fold(0.0f64, |a, b| a.max(b.abs())));
                 assert!(scale.0 > 100.0 && scale.1 > 1000.0, "the walls act");
-                if name == "no suction if thin" { assert!(want.3 > 20 && want.3 < n - 20, "{} thin of {n}", want.3); }
                 for i in 0..n {
                     assert!(dist(&acc[i], &want.0[i]) < tol * scale.0, "{precision:?} {name}: particle {i} at {:?}: acceleration {:?}, host {:?}", touch[i], acc[i], want.0[i]);
                     assert!((rate[i] - want.1[i]).abs() < tol * scale.1, "{precision:?} {name}: particle {i}: density rate {}, host {}", rate[i], want.1[i]);
@@ -350,10 +289,9 @@ mod gpu {
         for precision in [Precision::F64, Precision::F32] {
             let on = WcsphParams { precision, exact_wall_map: true, damping_time_s: 0.0, hydrostatic_init: false, ..Default::default() };
             let tol = if precision == Precision::F64 { 1e-12 } else { 1e-6 };
-            let sums = solver(&gpu, &oil, &WcsphParams { no_suction_below_kernel_sum: 0.3, ..on.clone() }).kernel_sum_preview(&gpu).unwrap();
+            let sums = solver(&gpu, &oil, &WcsphParams { density_reset_interval_steps: 1, ..on.clone() }).kernel_sum_preview(&gpu).unwrap();
             let reset = solver(&gpu, &oil, &WcsphParams { density_reset_interval_steps: 1, ..on.clone() }).density_reset_preview(&gpu).unwrap();
-            let shift = |off: bool| solver(&gpu, &oil, &WcsphParams { particle_shifting: 2.0, no_shift_at_walls: off, ..on.clone() }).shift_preview(&gpu).unwrap();
-            let (free, held) = (shift(false), shift(true));
+            let free = solver(&gpu, &oil, &WcsphParams { particle_shifting: 2.0, ..on.clone() }).shift_preview(&gpu).unwrap();
             for i in 0..oil.x.len() {
                 let w = samples(&maps, oil.x[i]);
                 assert!((sums[i] - kernel_sum(&w)).abs() < tol, "{i}: {} {}", sums[i], kernel_sum(&w));
@@ -364,7 +302,6 @@ mod gpu {
                 let by = 2.0 * H * len(&oil.v[i]) * 1e-6;
                 let want = if gam < SHIFT_SURFACE_HI { [0.0; 3] } else { g.map(|g| -by * g) };
                 assert!(dist(&free[i], &want) < 1e-12 * DP, "{i}: {:?} {want:?}", free[i]);
-                if w.iter().any(|w| w.1.s > 0.0) { assert_eq!(held[i], [0.0; 3]); }
             }
         }
     }
@@ -452,116 +389,6 @@ mod gpu {
     }
 
     /// M1-118 `B3_B1` momentum-only wall barrier:
-    /// (i) exact 0.0 perturbation when d >= r_bar,
-    /// (ii) exact CPU/GPU parity for both p=2 and p=3 + approaching-only damping (0.0 when u_in <= 0),
-    /// (iii) exact Newton 3rd-law action-reaction load conservation in wall_load,
-    /// (iv) exact zero change to drho/dt.
-    #[test]
-    fn gpu_wall_barrier_parity_conservation_and_zero_drho() {
-        let gpu = Gpu::new(0).unwrap();
-        let floor = WallShape::Outside { lo: [f64::NEG_INFINITY, 0.0, f64::NEG_INFINITY], hi: [f64::INFINITY; 3] };
-        let map = build_maps(&[(0, floor)], DP, H).unwrap();
-        // 4 lonely particles spaced > 3*DP apart in x:
-        // 0: d=0.50*DP (far >= 0.48*DP, approaching) -> exact 0.0 perturbation
-        // 1: d=0.20*DP (near, approaching u_in > 0)   -> stiffness + damping active
-        // 2: d=0.20*DP (near, receding u_in < 0)      -> stiffness only, damping = 0.0
-        // 3: d=0.20*DP (near, tangential u_in == 0)   -> stiffness only, damping = 0.0
-        let pos = vec![
-            [0.01, 0.50 * DP, 0.01],
-            [0.03, 0.20 * DP, 0.01],
-            [0.05, 0.20 * DP, 0.01],
-            [0.07, 0.20 * DP, 0.01],
-        ];
-        let vel = vec![
-            [0.0, -2.0, 0.0],
-            [0.0, -2.0, 0.0],
-            [0.0, 2.0, 0.0],
-            [2.0, 0.0, 0.0],
-        ];
-        let rho = vec![RHO0, RHO0 * 1.001, RHO0 * 1.001, RHO0 * 1.001];
-        let dom = Domain { min: [-0.01; 3], max: [0.10; 3] };
-
-        let run_case = |prm: &WcsphParams| -> (Vec<[f64; 3]>, Vec<f64>, [f64; 3]) {
-            let mut s = Solver::from_particles_with_maps(&gpu, &pos, &rho, &[], &no_walls(), dom, 0.0, &[], RHO0, derived(1e-6), prm.clone(), map.clone()).unwrap();
-            s.gravity = [0.0; 3];
-            s.set_velocities(&gpu, &vel).unwrap();
-            s.record_loads = true;
-            let a = s.rates_preview(&gpu).unwrap();
-            let dr = s.density_rates(&gpu).unwrap();
-            let loads = s.wall_loads_by_body(&gpu).unwrap();
-            (a, dr, loads.stationary.force_n)
-        };
-
-        for precision in [Precision::F64, Precision::F32] {
-            let base = WcsphParams {
-                precision,
-                exact_wall_map: true,
-                wall_density_prescribed_velocity: true,
-                riemann_dissipation_limiter: true,
-                viscosity_pa_s: 0.05,
-                damping_time_s: 0.0,
-                hydrostatic_init: false,
-                ..Default::default()
-            };
-            let (a_base, dr_base, _) = run_case(&base);
-
-            for (label, r_sp, k_bar, p_exp, damp) in [
-                ("p2_primary", 0.48, 0.02, 2u32, 0.25),
-                ("p3_fallback", 0.45, 0.05, 3u32, 0.25),
-            ] {
-                let prm = WcsphParams {
-                    wall_barrier_spacings: r_sp,
-                    wall_barrier_stiffness: k_bar,
-                    wall_barrier_exponent: p_exp,
-                    wall_barrier_damping: damp,
-                    ..base.clone()
-                };
-                let prm_nodamp = WcsphParams { wall_barrier_damping: 0.0, ..prm.clone() };
-                let (a, dr, f_wall) = run_case(&prm);
-                let (a_nd, _, _) = run_case(&prm_nodamp);
-
-                // (i) Exact 0.0 perturbation at d = 0.50*DP >= r_bar
-                for q in 0..3 {
-                    assert_eq!(a[0][q].to_bits(), a_base[0][q].to_bits(), "{precision:?} {label} d>=r_bar must be bit-identical");
-                }
-                // (iv) Exact zero change to drho/dt for every particle
-                for i in 0..pos.len() {
-                    assert_eq!(dr[i].to_bits(), dr_base[i].to_bits(), "{precision:?} {label} p={i} drho must be bit-identical");
-                }
-                // Approaching-only damping: receding (i=2) and tangential (i=3) are bit-identical with damp=0.25 vs 0.0
-                for i in [2usize, 3] {
-                    for q in 0..3 {
-                        assert_eq!(a[i][q].to_bits(), a_nd[i][q].to_bits(), "{precision:?} {label} p={i} u_in<=0 damping must be 0");
-                    }
-                }
-                // Approaching (i=1) has strictly larger outward acceleration than without damping
-                assert!(a[1][1] > a_nd[1][1] && a_nd[1][1] > a_base[1][1], "{precision:?} {label} approaching barrier/damping must push +y");
-
-                // (ii) Exact CPU/GPU parity against host oracle wall_rates
-                let tol = if precision == Precision::F64 { 1e-10 } else { 2e-5 };
-                let mut sum_fluid_force = [0.0f64; 3];
-                for i in 0..pos.len() {
-                    let w = map[0].read(pos[i]);
-                    let (push, fric, dr_host) = wall_rates(&prm, RHO0, C0, 2.0 * H, &Oil { u: vel[i], rho: rho[i], thin: false }, &w, &WallMotion::default());
-                    let a_host = [push[0] + fric[0], push[1] + fric[1], push[2] + fric[2]];
-                    let scale = len(&a_host).max(1.0);
-                    assert!(dist(&a[i], &a_host) < tol * scale, "{precision:?} {label} p={i}: gpu={:?} host={a_host:?}", a[i]);
-                    assert!((dr[i] - dr_host).abs() < tol * dr_host.abs().max(1.0), "{precision:?} {label} p={i}: dr gpu={} host={dr_host}", dr[i]);
-                    for q in 0..3 { sum_fluid_force[q] += MASS * a[i][q]; }
-                }
-
-                // (iii) Exact Newton 3rd-law action-reaction load conservation: f_wall + sum(m * a_fluid) == 0
-                // (In F32, ax adds (double)(px + fx) while wall_load adds -m*(double)px + -m*(double)fx -> 1 ULP F32.)
-                let f_scale = len(&sum_fluid_force).max(1e-12);
-                let f_tol = if precision == Precision::F64 { 1e-12 } else { 1e-6 };
-                for q in 0..3 {
-                    assert!((f_wall[q] + sum_fluid_force[q]).abs() < f_tol * f_scale,
-                        "{precision:?} {label} Newton 3rd law q={q}: wall={} fluid={}", f_wall[q], sum_fluid_force[q]);
-                }
-            }
-        }
-    }
-
     /// M1-118 Part C: `step_average_body_loads = true` over `sample_every_steps = 5` matches the exact
     /// arithmetic mean of a `sample_every_steps = 1` reference run.
     #[test]

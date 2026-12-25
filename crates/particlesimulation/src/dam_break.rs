@@ -22,7 +22,7 @@ use serde_json::json;
 use std::io::Write;
 
 use crate::neighbours::Domain;
-use crate::wcsph::{box_wall_geometry, eos_density, Derived, Snapshot, Solver, WallGeometry, WcsphParams};
+use crate::wcsph::{eos_density, Derived, Snapshot, Solver, WallGeometry, WcsphParams};
 use crate::{Gpu, BLOCK_SIZE};
 
 pub const PROBES_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/probes.ptx"));
@@ -417,9 +417,7 @@ pub fn build_solver(gpu: &Gpu, case: &DamBreakCase) -> Result<(Solver, InitialSt
     }).collect();
     let nw = st.walls.len();
     let plan = |ext: f64| (ext / case.spacing_m * (1.0 + 1e-9)).floor() * case.spacing_m; // as initial_state
-    let (normals, depths) = if case.wcsph.wall_no_penetration { box_wall_geometry(&st.walls, [plan(case.tank_size_m[0]), plan(case.tank_size_m[1]), f64::INFINITY]) }
-        else { (vec![[0.0; 3]; nw], vec![0.0; nw]) };
-    let wg = WallGeometry { groups: vec![0; nw], normals, depths };
+    let wg = WallGeometry { groups: vec![0; nw], normals: vec![[0.0; 3]; nw], depths: vec![0.0; nw] };
     // M1-080: the box without wall particles, endless along the slab axis.
     let maps = if case.wcsph.exact_wall_map {
         let space = crate::wall_map::WallShape::Outside { lo: [0.0, 0.0, f64::NEG_INFINITY], hi: [plan(case.tank_size_m[0]), plan(case.tank_size_m[1]), f64::INFINITY] };
@@ -629,7 +627,7 @@ pub fn run(gpu: &Gpu, case: &DamBreakCase, mem_free_at_start: usize, probe_csv: 
     let mut rec = json!({
         "case_kind": "dam_break",
         "solver": "Riemann WCSPH (acoustic Riemann p*/u*, limiter per params), Wendland C2, linear EOS, viscosity per params.viscosity_form, symplectic Euler; gravity -y; periodic z slab (quasi-2-D)",
-        "wall_model": (["dummy particles on the fluid lattice: closed box (floor, lid, end walls), wall_layers thick, stationary, ghost velocity per params.wall_velocity; none along z (periodic)", crate::wcsph::wall_density_note(&case.wcsph), crate::wcsph::no_penetration_note(&case.wcsph)].concat()),
+        "wall_model": "dummy particles on the fluid lattice: closed box (floor, lid, end walls), wall_layers thick, stationary, ghost velocity per params.wall_velocity; none along z (periodic)",
         "gate_model": "instant removal at t = 0 (the experiment's gate takes ~0.1 s: known bias, delays the real front)",
         "probe_model": "pressure: Shepard mean of fluid p = c0^2 (rho - rho0) with weight W(r_xy) V_j over the gauge line along z (kernels/probes.cu); a gauge on the wall sees fluid on one side only. front: max x of fluid with y < front_band_m",
         "derived": d,
@@ -661,10 +659,8 @@ pub fn run(gpu: &Gpu, case: &DamBreakCase, mem_free_at_start: usize, probe_csv: 
         "note": "run integrity only (the run errors on non-finite state, neighbour overflow or |u| > speed_guard_fraction c0); the metric comparison is validation/runs/M1-012/compare.py",
     });
     if let Some(s) = &states { rec["saved_states"] = s.report(st.fluid.len() as u64); }
-    if let Some(t) = solver.no_penetration_totals(gpu)? { rec["no_penetration"] = json!(t); }
     if let Some(g) = solver.wall_map_guard_report(gpu)? { rec["wall_map_guard"] = g; }
     if let Some(m) = solver.wall_map_report() { rec["wall_model"] = m["model"].clone(); rec["wall_map"] = m; }
-    if let Some(t) = solver.tension_totals(gpu)? { rec["tension_control_last_load_step"] = json!(t); }
     if area_on {
         // Additive (M1-019): present only when a gauge has sensor_diameter_m.
         rec["area_probe_model"] = json!("pa_<name>: mean over 13 equal-area points (square grid of pitch r/2 inside the disk) on the sensing face (disk of sensor_diameter_m on the wall plane x = x_m, centred at y_m and the slab mid-plane) of the Shepard interpolation of fluid p with weight W(r) V_j, r 3-D (z periodic); a point with no fluid in its 2h support reads 0 Pa (kernels/probes.cu ps_dam_break_area_probes). Sensor geometry: Lobovsky et al. 2014 section 2.5.2");
@@ -816,6 +812,7 @@ mod tests {
         let mut cubes = old["cubes"].clone();
         cubes["start_jitter_spacings"] = old["start_jitter_spacings"].clone();
         let mut wcsph = old["wcsph"].clone();
+        wcsph.as_object_mut().unwrap().remove("density_follows_shift");
         (wcsph["hydrostatic_init"], wcsph["wall_velocity"], wcsph["exact_wall_map"]) = (json!(false), json!("mirror"), json!(true));
         serde_json::from_value(json!({
             "tank_size_m": old["tank_size_m"], "column_m": [old["tank_size_m"][0], old["bath_depth_m"]], "falling_cubes": cubes, "spacing_m": old["spacing_m"], "slab_layers": old["slab_layers"],

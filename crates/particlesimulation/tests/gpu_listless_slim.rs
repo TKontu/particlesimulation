@@ -292,16 +292,11 @@ mod gpu_tests {
         }
     }
 
-    /// 2. Monaghan-central viscosity (VISC_CENTRAL = true) and thin-film no_suction_below_kernel_sum = 0.75 (HAS_THIN = true).
+    /// 2. Monaghan-central viscosity (VISC_CENTRAL = true).
     #[test]
-    fn gpu_monaghan_central_and_thin_film_ksum_parity() {
+    fn gpu_monaghan_central_parity() {
         let gpu = Gpu::new(0).unwrap();
-        for &(central, thin, periodic_z) in &[
-            (true, false, false),
-            (true, false, true),
-            (false, true, false),
-            (true, true, true),
-        ] {
+        for &periodic_z in &[false, true] {
             let (shapes, x, v, rho, pz) = box_scene(periodic_z);
             let dom = Domain {
                 min: [-0.01, -0.01, if periodic_z { 0.0 } else { -0.01 }],
@@ -309,17 +304,8 @@ mod gpu_tests {
             };
             let mk = |slim: bool| {
                 let mut p = base_params(slim);
-                if central {
-                    p.viscosity_form = ViscosityForm::MonaghanCentral;
-                    p.viscous_cfl = 0.05;
-                } else {
-                    p.viscosity_form = ViscosityForm::Morris;
-                }
-                if thin {
-                    p.no_suction_below_kernel_sum = 0.75;
-                    p.wall_pressure_non_negative = false;
-                    p.tensile_pressure_floor_pa = None;
-                }
+                p.viscosity_form = ViscosityForm::MonaghanCentral;
+                p.viscous_cfl = 0.05;
                 build_solver(&gpu, &shapes, &[], &x, &v, &rho, p, pz, DP, C0, dom)
             };
             let mut s_ref = mk(false);
@@ -330,7 +316,7 @@ mod gpu_tests {
             let err_a = rel_err_vec3(&a_ref, &a_slim);
             assert!(
                 err_a <= 5e-6,
-                "central={central} thin={thin} pz={periodic_z}: single-step a rel err {err_a:.3e} > 5e-6"
+                "central pz={periodic_z}: single-step a rel err {err_a:.3e} > 5e-6"
             );
 
             for _ in 0..10 {
@@ -341,8 +327,8 @@ mod gpu_tests {
             let snap_slim = s_slim.snapshot(&gpu).unwrap();
             let err_r = rel_err_f64(&snap_ref.rho, &snap_slim.rho);
             let err_v = rel_err_vec3(&snap_ref.vel, &snap_slim.vel);
-            assert!(err_r <= 1e-5, "central={central} thin={thin} pz={periodic_z}: 10-step rho rel err {err_r:.3e}");
-            assert!(err_v <= 5e-4, "central={central} thin={thin} pz={periodic_z}: 10-step vel rel err {err_v:.3e}");
+            assert!(err_r <= 1e-5, "central pz={periodic_z}: 10-step rho rel err {err_r:.3e}");
+            assert!(err_v <= 5e-4, "central pz={periodic_z}: 10-step vel rel err {err_v:.3e}");
         }
     }
 

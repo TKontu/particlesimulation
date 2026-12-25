@@ -60,8 +60,7 @@ struct WallMapBodyF32 {
     float r20, r21, r22;
     float wx, wy, wz;
     float alx, aly, alz;
-    float wall_vnear, wall_vramp, wall_bar_r;
-    float pad0, pad1;
+    float pad0;
 };
 
 struct WallMapPackF32 {
@@ -440,11 +439,9 @@ __device__ __forceinline__ void body_record_f32(
     WallMapPackF32 pack, \
     float gx_f, float gy_f, float gz_f, \
     float reach_f, double mass_d, float rho0_f, float c0_f, float inv_c0_f, float c02_f, float mu_f, \
-    int limiter, int wall_inward_damping, int corner_exact_normal, int corner_convex_only, \
+    int limiter, int corner_exact_normal, int corner_convex_only, \
     int wall_pclamp, int pfloor_on, float pfloor_f, \
-    int wall_vdens, float wall_vmach_f, float wall_bar_k_f, int wall_bar_p, float wall_bar_damp_f, \
-    int pinch_relief, \
-    const double * __restrict__ ksum, float floor_below_f, int by_body, \
+    int pinch_relief, int by_body, \
     double * __restrict__ ax, double * __restrict__ ay, double * __restrict__ az, double * __restrict__ drho, \
     double * __restrict__ wall_load, unsigned int * __restrict__ body_owner, \
     unsigned int shared_cap, unsigned int * __restrict__ shared_count, \
@@ -454,10 +451,9 @@ __device__ __forceinline__ void body_record_f32(
     pos_drho_s, vel_vol_s, sorted_keys, sorted_vals, n_fluid, grid_nx, grid_ny, cell_f, cell_z_f, \
     grid_ox, grid_oy, grid_oz, cell_d, cell_z_d, period_z, pack, \
     gx_f, gy_f, gz_f, reach_f, mass_d, rho0_f, c0_f, inv_c0_f, c02_f, mu_f, \
-    limiter, wall_inward_damping, corner_exact_normal, corner_convex_only, \
-    wall_pclamp, pfloor_on, pfloor_f, wall_vdens, wall_vmach_f, wall_bar_k_f, wall_bar_p, wall_bar_damp_f, \
-    pinch_relief, \
-    ksum, floor_below_f, by_body, ax, ay, az, drho, wall_load, body_owner, \
+    limiter, corner_exact_normal, corner_convex_only, \
+    wall_pclamp, pfloor_on, pfloor_f, \
+    pinch_relief, by_body, ax, ay, az, drho, wall_load, body_owner, \
     shared_cap, shared_count, shared_key, shared_load
 
 template <bool WRITE_DRHO, bool RECORD_LOADS, bool CENTRAL>
@@ -550,7 +546,6 @@ __device__ __forceinline__ void wall_map_rates_multi_f32_impl(PS_FAST_RATES_PARA
         const float4 vi = vel_vol_s[s];
         const float drho_p = pos_drho_s[s].w;
         const unsigned int orig_i = sorted_vals[s];
-        const bool thin = (floor_below_f > 0.0f) && ((float)ksum[orig_i] < floor_below_f);
         const float bx = px_g + b.rel_ox;
         const float by = py_g + b.rel_oy;
         const float bz = pz_g + b.rel_oz;
@@ -577,18 +572,14 @@ __device__ __forceinline__ void wall_map_rates_multi_f32_impl(PS_FAST_RATES_PARA
         const float size = sqrtf(size2);
         const float u_in = size > 0.0f ? into / size : 0.0f;
         const float pm = p + (size > 0.0f ? ri * fminf(fmaxf((w.gx * w.cx_t + w.gy * w.cy_t + w.gz * w.cz_t) / size2, -w.most), w.most) : 0.0f);
-        const float pw = ((wall_pclamp || thin) && pm < 0.0f) ? 0.0f : pm;
+        const float pw = (wall_pclamp && pm < 0.0f) ? 0.0f : pm;
 
         if (WRITE_DRHO) {
-            const float ramp = (b.wall_vramp > 0.0f) ? fminf(fmaxf(1.0f - w.d / b.wall_vramp, 0.0f), 1.0f) : 0.0f;
-            const float impact = (b.wall_vnear > 0.0f && w.d < b.wall_vnear && u_in > wall_vmach_f * c0_f) ? 1.0f : 0.0f;
-            const float vfac = wall_vdens ? (1.0f + fmaxf(ramp, impact)) : 2.0f;
             if (!pinch_relief) {
-                dr_acc += vfac * ri * into - (pm - pw) * inv_c0_f * w.m;
+                dr_acc += 2.0f * ri * into - (pm - pw) * inv_c0_f * w.m;
             } else {
                 float pw_eff = pfloor_on ? fmaxf(pw, pfloor_f) : pw;
-                if (thin) pw_eff = fmaxf(pw_eff, 0.0f);
-                dr_vel_raw += vfac * ri * into;
+                dr_vel_raw += 2.0f * ri * into;
                 dr_cav_acc -= (pm - pw_eff) * inv_c0_f * w.m;
                 if (w_pinch > 0.0f) {
                     const float vwx_b = b.wy * bz - b.wz * by;
@@ -604,19 +595,12 @@ __device__ __forceinline__ void wall_map_rates_multi_f32_impl(PS_FAST_RATES_PARA
 
         float a_p = p, b_p = pw;
         if (pfloor_on) { a_p = fmaxf(a_p, pfloor_f); b_p = fmaxf(b_p, pfloor_f); }
-        if (thin) { a_p = fmaxf(a_p, 0.0f); b_p = fmaxf(b_p, 0.0f); }
         const float on = (b_p > pm) ? 0.0f : 1.0f;
         if (on != 0.0f) b_p = p;
         if (pinch_relief && w_pinch > 0.0f && b_p > 0.0f) {
             b_p *= (1.0f - w_pinch);
         }
         float dp_bar = 0.0f;
-        if (b.wall_bar_r > 0.0f && w.d < b.wall_bar_r) {
-            const float sb = 1.0f - fmaxf(w.d, 0.0f) / b.wall_bar_r;
-            const float sb2 = sb * sb;
-            dp_bar = wall_bar_k_f * rho0_f * c02_f * ((wall_bar_p == 3) ? (sb2 * sb) : sb2);
-            if (u_in > 0.0f && wall_bar_damp_f > 0.0f) dp_bar += wall_bar_damp_f * ri * c0_f * u_in * sb2;
-        }
         if (pinch_relief && w_pinch < 1.0f) {
             const float d_dp = w.d * b.inv_dp;
             if (d_dp < 0.45f) {
@@ -631,9 +615,7 @@ __device__ __forceinline__ void wall_map_rates_multi_f32_impl(PS_FAST_RATES_PARA
             }
         }
         const float du = 2.0f * u_in;
-        const float beta = limiter
-            ? (wall_inward_damping ? (du > 0.0f ? 1.0f : 0.0f) : fminf(3.0f * fmaxf(du, 0.0f) * inv_c0_f, 1.0f))
-            : 1.0f;
+        const float beta = limiter ? fminf(3.0f * fmaxf(du, 0.0f) * inv_c0_f, 1.0f) : 1.0f;
         const float push = -(a_p + b_p + 2.0f * dp_bar + beta * ri * c0_f * du) / ri;
         float pgx = w.gx, pgy = w.gy, pgz = w.gz;
         if (corner_exact_normal && size > 0.0f && push < 0.0f) {
@@ -741,7 +723,11 @@ extern "C" __global__ __launch_bounds__(256, 4) void ps_wall_map_rates_multi_f32
 #endif
 extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_multi_f32_010(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<false, true,  false>(PS_FAST_RATES_ARGS); }
 extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_multi_f32_110(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<true,  true,  false>(PS_FAST_RATES_ARGS); }
+#ifdef PS_MAP_SPARSE
+extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_multi_f32_001(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<false, false, true>(PS_FAST_RATES_ARGS); }
+#else
 extern "C" __global__ __launch_bounds__(256, 4) void ps_wall_map_rates_multi_f32_001(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<false, false, true>(PS_FAST_RATES_ARGS); }
+#endif
 extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_multi_f32_101(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<true,  false, true>(PS_FAST_RATES_ARGS); }
 extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_multi_f32_011(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<false, true,  true>(PS_FAST_RATES_ARGS); }
 extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_multi_f32_111(PS_FAST_RATES_PARAMS) { wall_map_rates_multi_f32_impl<true,  true,  true>(PS_FAST_RATES_ARGS); }
@@ -760,15 +746,14 @@ extern "C" __global__ __launch_bounds__(256, 3) void ps_wall_map_rates_multi_f32
     WallMapPackF32 pack, \
     float gx_f, float gy_f, float gz_f, \
     float reach_f, float rho0_f, float c0_f, float inv_c0_f, float c02_f, \
-    int wall_pclamp, int pfloor_on, float pfloor_f, int wall_vdens, float wall_vmach_f, \
+    int wall_pclamp, int pfloor_on, float pfloor_f, \
     int pinch_relief, \
-    const double * __restrict__ ksum, float floor_below_f, \
     double * __restrict__ drho
 
 #define PS_FAST_DRHO_ARGS \
     pos_drho_s, vel_vol_s, sorted_keys, sorted_vals, n_fluid, grid_nx, grid_ny, cell_f, cell_z_f, pack, \
-    gx_f, gy_f, gz_f, reach_f, rho0_f, c0_f, inv_c0_f, c02_f, wall_pclamp, pfloor_on, pfloor_f, wall_vdens, wall_vmach_f, \
-    pinch_relief, ksum, floor_below_f, drho
+    gx_f, gy_f, gz_f, reach_f, rho0_f, c0_f, inv_c0_f, c02_f, wall_pclamp, pfloor_on, pfloor_f, \
+    pinch_relief, drho
 
 template <bool NEED_PRESSURE_CLAMP>
 __device__ __forceinline__ void wall_map_drho_multi_f32_impl(PS_FAST_DRHO_PARAMS) {
@@ -821,22 +806,12 @@ __device__ __forceinline__ void wall_map_drho_multi_f32_impl(PS_FAST_DRHO_PARAMS
 
         if (!NEED_PRESSURE_CLAMP) {
             float wgx, wgy, wgz, wl, wd;
-            map_read_at_drho_f32(b, ic, jc, kc, fx, fy, fz, wall_vdens, &wgx, &wgy, &wgz, &wl, &wd);
+            map_read_at_drho_f32(b, ic, jc, kc, fx, fy, fz, 0, &wgx, &wgy, &wgz, &wl, &wd);
             if (!(wl > 0.0f)) continue;
             const float into = rx * wgx + ry * wgy + rz * wgz;
-            float vfac = 2.0f;
-            if (wall_vdens) {
-                const float size = sqrtf(wgx * wgx + wgy * wgy + wgz * wgz);
-                const float u_in = size > 0.0f ? into / size : 0.0f;
-                const float ramp = (b.wall_vramp > 0.0f) ? fminf(fmaxf(1.0f - wd / b.wall_vramp, 0.0f), 1.0f) : 0.0f;
-                const float impact = (b.wall_vnear > 0.0f && wd < b.wall_vnear && u_in > wall_vmach_f * c0_f) ? 1.0f : 0.0f;
-                vfac = 1.0f + fmaxf(ramp, impact);
-            }
-            dr_acc += vfac * ri * into;
+            dr_acc += 2.0f * ri * into;
             any_hit = true;
         } else {
-            const unsigned int orig_i = sorted_vals[s];
-            const bool thin = (floor_below_f > 0.0f) && ((float)ksum[orig_i] < floor_below_f);
             WallAtF32 w;
             map_read_at_rates_f32<true>(b, ic, jc, kc, fx, fy, fz, px_g, py_g, pz_g, gx_f, gy_f, gz_f, reach_f, &w);
             if (!(w.l > 0.0f)) continue;
@@ -845,18 +820,13 @@ __device__ __forceinline__ void wall_map_drho_multi_f32_impl(PS_FAST_DRHO_PARAMS
             const float size2 = w.gx * w.gx + w.gy * w.gy + w.gz * w.gz;
             const float size = sqrtf(size2);
             const float pm = p + (size > 0.0f ? ri * fminf(fmaxf((w.gx * cx_t + w.gy * cy_t + w.gz * cz_t) / size2, -w.most), w.most) : 0.0f);
-            const float pw = ((wall_pclamp || thin) && pm < 0.0f) ? 0.0f : pm;
+            const float pw = (wall_pclamp && pm < 0.0f) ? 0.0f : pm;
             const float into = rx * w.gx + ry * w.gy + rz * w.gz;
-            const float u_in = size > 0.0f ? into / size : 0.0f;
-            const float ramp = (b.wall_vramp > 0.0f) ? fminf(fmaxf(1.0f - w.d / b.wall_vramp, 0.0f), 1.0f) : 0.0f;
-            const float impact = (b.wall_vnear > 0.0f && w.d < b.wall_vnear && u_in > wall_vmach_f * c0_f) ? 1.0f : 0.0f;
-            const float vfac = wall_vdens ? (1.0f + fmaxf(ramp, impact)) : 2.0f;
             if (!pinch_relief) {
-                dr_acc += vfac * ri * into - (pm - pw) * inv_c0_f * w.m;
+                dr_acc += 2.0f * ri * into - (pm - pw) * inv_c0_f * w.m;
             } else {
                 float pw_eff = pfloor_on ? fmaxf(pw, pfloor_f) : pw;
-                if (thin) pw_eff = fmaxf(pw_eff, 0.0f);
-                dr_vel_raw += vfac * ri * into;
+                dr_vel_raw += 2.0f * ri * into;
                 dr_cav_acc -= (pm - pw_eff) * inv_c0_f * w.m;
                 if (size > 0.0f) {
                     gvx += w.gx; gvy += w.gy; gvz += w.gz;

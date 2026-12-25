@@ -253,7 +253,7 @@ mod gpu {
                 assert!(dist(&l.force_n, &f) < 30.0 * tol * MASS * top && dist(&l.moment_origin_nm, &m) < 3.0 * tol * MASS * top, "{precision:?}: load on group {g}: {l:?}, host {f:?} {m:?}");
             }
             // Kernel sums and shifts are taken in double precision from the map in both settings; the sum of the solver is not.
-            let sums = |lattice: bool| solver(&gpu, walls, &single, &near, WcsphParams { no_suction_below_kernel_sum: 0.3, wall_map_ksum_lattice: lattice, ..prm.clone() }).kernel_sum_preview(&gpu).unwrap();
+            let sums = |lattice: bool| solver(&gpu, walls, &single, &near, WcsphParams { density_reset_interval_steps: 1, wall_map_ksum_lattice: lattice, ..prm.clone() }).kernel_sum_preview(&gpu).unwrap();
             let (sum, lattice) = (sums(false), sums(true));
             let room = if double { 1e-10 } else { 1e-6 };
             assert!(gap(&sum, &want.sum) < room && gap(&lattice, &want.lattice) < room, "{precision:?}: kernel sums {:e} {:e}", gap(&sum, &want.sum), gap(&lattice, &want.lattice));

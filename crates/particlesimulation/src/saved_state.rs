@@ -125,6 +125,48 @@ fn without_end(case: &SceneCase) -> Result<Value, DynErr> {
     Ok(v)
 }
 
+/// Strip M1-123 Stage 1 retired `wcsph` keys from an archived saved-state header when and only when
+/// their value equals the retired default-off value, so older `.bin` checkpoints (such as
+/// `base_2mm_3s.bin`) resume cleanly while any non-default retired setting is still refused.
+fn strip_retired_default_off_wcsph_keys(case: &mut Value) {
+    let Some(w) = case.get_mut("wcsph").and_then(Value::as_object_mut) else { return };
+    const RETIRED_BOOL_FALSE: &[&str] = &[
+        "no_shift_at_walls",
+        "shift_tangent_at_walls",
+        "shift_wall_tangent_symmetric",
+        "wall_density_prescribed_velocity",
+        "wall_no_penetration",
+        "wall_map_inward_damping",
+        "tension_control",
+    ];
+    const RETIRED_F64_ZERO: &[&str] = &[
+        "riemann_dissipation_low_mach_cut",
+        "density_reset_two_sided_below_ksum",
+        "no_suction_below_kernel_sum",
+        "wall_density_ghost_within_spacings",
+        "wall_density_ghost_ramp_spacings",
+        "wall_density_ghost_impact_mach",
+        "wall_barrier_spacings",
+        "wall_barrier_stiffness",
+        "wall_barrier_damping",
+    ];
+    for &k in RETIRED_BOOL_FALSE {
+        if w.get(k) == Some(&Value::Bool(false)) { w.remove(k); }
+    }
+    for &k in RETIRED_F64_ZERO {
+        if w.get(k).and_then(Value::as_f64) == Some(0.0) { w.remove(k); }
+    }
+    if w.get("wall_barrier_exponent").and_then(Value::as_u64) == Some(2) {
+        w.remove("wall_barrier_exponent");
+    }
+    if w.get("scheme_profile").is_some_and(Value::is_null) {
+        w.remove("scheme_profile");
+    }
+    if w.get("density_follows_shift").and_then(Value::as_str) == Some("none") {
+        w.remove("density_follows_shift");
+    }
+}
+
 /// Names of the settings that differ.
 fn differing(a: &Value, b: &Value, at: &str, out: &mut Vec<String>) {
     let name = |k: &str| if at.is_empty() { k.to_string() } else { format!("{at}.{k}") };
@@ -222,9 +264,11 @@ impl SavedState {
         let (h, name) = (&self.header, self.path.display());
         if h.case_fnv1a64 != case_hash(case)? {
             // Both sides through text: serde_json may read a float back one bit off.
+            let mut saved_case = h.case.clone();
+            strip_retired_default_off_wcsph_keys(&mut saved_case);
             let (mut d, now) = (Vec::new(), serde_json::from_str(&without_end(case)?.to_string())?);
-            differing(&h.case, &now, "", &mut d);
-            if !(allow_other_cfl && d.len() == 1 && d[0] == "wcsph.cfl") {
+            differing(&saved_case, &now, "", &mut d);
+            if !d.is_empty() && !(allow_other_cfl && d.len() == 1 && d[0] == "wcsph.cfl") {
                 return Err(format!("{name} belongs to another case; different: {}", d.join(", ")).into());
             }
         }
@@ -507,10 +551,9 @@ mod tests {
             }
         }
 
-        // Bidirectional case-hash coverage for riemann_dissipation_low_mach_cut,
-        // riemann_dissipation_gravity_cut, and riemann_dissipation_froude_scale
+        // Bidirectional case-hash coverage for riemann_dissipation_gravity_cut
+        // and riemann_dissipation_froude_scale
         for (field, set) in [
-            ("riemann_dissipation_low_mach_cut", (|c: &mut SceneCase| c.wcsph.riemann_dissipation_low_mach_cut = 2e-4) as fn(&mut SceneCase)),
             ("riemann_dissipation_gravity_cut", (|c: &mut SceneCase| c.wcsph.riemann_dissipation_gravity_cut = 0.018) as fn(&mut SceneCase)),
             ("riemann_dissipation_froude_scale", (|c: &mut SceneCase| c.wcsph.riemann_dissipation_froude_scale = 40.0) as fn(&mut SceneCase)),
         ] {
@@ -532,86 +575,50 @@ mod tests {
         }
     }
 
-    /// M1-118: `wall_density_ghost_within_spacings`, `wall_density_ghost_ramp_spacings`, `wall_density_ghost_impact_mach`,
-    /// and `density_reset_two_sided_below_ksum` change physics, so all four are part of the case hash in both directions.
+    /// M1-123 Stage 1: archived saved-state headers that contain retired `WcsphParams` keys at their
+    /// retired default-off values resume cleanly, while any non-default retired value or active physics
+    /// difference is still refused.
     #[test]
-    fn a_state_goes_on_only_with_the_jet_vdens_hybrid_settings_it_was_made_with() {
-        let base = || {
-            let mut c = case();
-            c.wcsph.exact_wall_map = true;
-            c.wcsph.wall_density_prescribed_velocity = true;
-            c.wcsph.density_reset_interval_steps = 100;
-            c.wcsph.density_reset_two_sided = true;
-            c
-        };
-        let off = base();
-        let mut vnear = base();
-        vnear.wcsph.wall_density_ghost_within_spacings = 0.5;
-        let mut vramp = base();
-        vramp.wcsph.wall_density_ghost_ramp_spacings = 0.30;
-        let mut vmach = base();
-        vmach.wcsph.wall_density_ghost_within_spacings = 0.75;
-        vmach.wcsph.wall_density_ghost_impact_mach = 0.0025;
-        let mut vmach_off = base();
-        vmach_off.wcsph.wall_density_ghost_within_spacings = 0.75;
-        let mut below = base();
-        below.wcsph.density_reset_two_sided_below_ksum = 0.97;
-
-        for (base_case, other, field, omit_when_default) in [
-            (&off, &vnear, "wall_density_ghost_within_spacings", false),
-            (&off, &vramp, "wall_density_ghost_ramp_spacings", true),
-            (&vmach_off, &vmach, "wall_density_ghost_impact_mach", true),
-            (&off, &below, "density_reset_two_sided_below_ksum", true),
+    fn older_state_with_retired_default_off_keys_resumes_and_non_default_is_refused() {
+        let c = case();
+        let mut h = header(&c, "r");
+        let w = h.case["wcsph"].as_object_mut().unwrap();
+        // The 5 keys previously serialized unconditionally (as in base_2mm_3s.bin) plus other retired defaults.
+        w.insert("no_shift_at_walls".into(), json!(false));
+        w.insert("wall_no_penetration".into(), json!(false));
+        w.insert("wall_density_prescribed_velocity".into(), json!(false));
+        w.insert("no_suction_below_kernel_sum".into(), json!(0.0));
+        w.insert("wall_density_ghost_within_spacings".into(), json!(0.0));
+        w.insert("density_follows_shift".into(), json!("none"));
+        w.insert("scheme_profile".into(), Value::Null);
+        w.insert("wall_barrier_exponent".into(), json!(2));
+        h.case_fnv1a64 = fnv1a64(h.case.to_string().as_bytes());
+        assert_ne!(h.case_fnv1a64, case_hash(&c).unwrap());
+        let s = SavedState { path: "legacy.bin".into(), header: h.clone(), host: vec![], arrays_at: 0 };
+        s.check(&c, true).unwrap();
+        // Also works with --allow-other-cfl when only cfl differs.
+        let mut c_cfl = c.clone();
+        c_cfl.wcsph.cfl = 0.41;
+        assert!(s.check(&c_cfl, true).is_err());
+        s.check_with_options(&c_cfl, true, true).unwrap();
+        // Still refuses any genuinely different active physics parameter.
+        let mut c_f32 = c.clone();
+        c_f32.wcsph.precision = crate::wcsph::Precision::F32;
+        let e_active = text(s.check(&c_f32, true));
+        assert!(e_active.contains("another case") && e_active.ends_with("different: wcsph.precision"), "{e_active}");
+        // Still refuses any retired key that was non-default in the saved state.
+        for (k, bad_val) in [
+            ("wall_no_penetration", json!(true)),
+            ("no_suction_below_kernel_sum", json!(0.7)),
+            ("density_follows_shift", json!("first_term")),
+            ("wall_barrier_exponent", json!(3)),
         ] {
-            assert_ne!(case_hash(base_case).unwrap(), case_hash(other).unwrap(), "{field} must change case_hash");
-            for (saved, resumed) in [(base_case, other), (other, base_case)] {
-                let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
-                if omit_when_default {
-                    assert_eq!(h.case["wcsph"].get(field).is_some(), std::ptr::eq(saved, other), "{field} present iff non-default");
-                }
-                let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
-                s.check(saved, true).unwrap();
-                let e = text(s.check(resumed, true));
-                assert!(e.contains("another case") && e.ends_with(&format!("different: wcsph.{field}")), "{e}");
-            }
-        }
-    }
-
-    /// M1-118 `B3_B1`: `wall_barrier_spacings`, `wall_barrier_stiffness`, `wall_barrier_exponent`,
-    /// and `wall_barrier_damping` change wall momentum, so all four are part of the case hash in both directions.
-    #[test]
-    fn a_state_goes_on_only_with_the_wall_barrier_settings_it_was_made_with() {
-        let base = || {
-            let mut c = case();
-            c.wcsph.exact_wall_map = true;
-            c.wcsph.wall_density_prescribed_velocity = true;
-            c
-        };
-        let off = base();
-        let mut with_r = base();
-        with_r.wcsph.wall_barrier_spacings = 0.48;
-        let mut with_k = with_r.clone();
-        with_k.wcsph.wall_barrier_stiffness = 0.02;
-        let mut with_p = with_r.clone();
-        with_p.wcsph.wall_barrier_exponent = 3;
-        let mut with_d = with_r.clone();
-        with_d.wcsph.wall_barrier_damping = 0.25;
-
-        for (base_case, other, field) in [
-            (&off, &with_r, "wall_barrier_spacings"),
-            (&with_r, &with_k, "wall_barrier_stiffness"),
-            (&with_r, &with_p, "wall_barrier_exponent"),
-            (&with_r, &with_d, "wall_barrier_damping"),
-        ] {
-            assert_ne!(case_hash(base_case).unwrap(), case_hash(other).unwrap(), "{field} must change case_hash");
-            for (saved, resumed) in [(base_case, other), (other, base_case)] {
-                let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
-                assert_eq!(h.case["wcsph"].get(field).is_some(), std::ptr::eq(saved, other), "{field} present iff non-default");
-                let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
-                s.check(saved, true).unwrap();
-                let e = text(s.check(resumed, true));
-                assert!(e.contains("another case") && e.ends_with(&format!("different: wcsph.{field}")), "{e}");
-            }
+            let mut h_bad = h.clone();
+            h_bad.case["wcsph"].as_object_mut().unwrap().insert(k.into(), bad_val);
+            h_bad.case_fnv1a64 = fnv1a64(h_bad.case.to_string().as_bytes());
+            let s_bad = SavedState { path: "legacy_bad.bin".into(), header: h_bad, host: vec![], arrays_at: 0 };
+            let e = text(s_bad.check(&c, true));
+            assert!(e.contains("another case") && e.ends_with(&format!("different: wcsph.{k}")), "{k}: {e}");
         }
     }
 

@@ -41,16 +41,14 @@ fn host_off_by_default_absent_from_old_records_and_read_from_the_case_file() {
 #[test]
 fn host_refused_by_name_with_what_it_cannot_go_with() {
     validate_run_controls(&with(json!({}))).unwrap();
-    for (more, names) in [(json!({"particle_shifting": 0.0}), ["particle_shifting", "no shift"]), (json!({"precision": "f64"}), ["precision f32", "double"]),
-                          (json!({"density_follows_shift": "first_term"}), ["density_follows_shift", "no GPU test"])] {
+    for (more, names) in [(json!({"particle_shifting": 0.0}), ["particle_shifting", "no shift"]), (json!({"precision": "f64"}), ["precision f32", "double"])] {
         let e = validate_run_controls(&with(more)).unwrap_err();
         assert!(e.contains(OPTION) && names.iter().all(|n| e.contains(n)), "{e}");
     }
-    // With the locked scheme it goes, and with each rule for walls.
+    // With the locked scheme it goes, and with exact-normal wall shifting.
     let locked: Value = serde_json::from_str(include_str!("../../../validation/runs/M1-035/SCHEME.json")).unwrap();
     validate_run_controls(&with(locked)).unwrap();
-    validate_run_controls(&with(json!({"no_shift_at_walls": true}))).unwrap();
-    for k in ["shift_tangent_at_walls", "shift_wall_tangent_symmetric", "shift_wall_tangent_exact_normal"] { validate_run_controls(&with(json!({"exact_wall_map": true, k: true}))).unwrap(); }
+    validate_run_controls(&with(json!({"exact_wall_map": true, "shift_wall_tangent_exact_normal": true}))).unwrap();
 }
 
 /// walls: wall particles. sums: S and G of the wall map; empty: no map.
@@ -58,8 +56,8 @@ struct Oil { x: Vec<[f64; 3]>, u: Vec<[f64; 3]>, rho: Vec<f64>, removed: Vec<boo
 
 /// What the shift needs beside the oil.
 #[derive(Clone, Copy)]
-struct Setting { h: f64, dp: f64, mass: f64, dt: f64, wall_mode: i32 }
-const SMALL: Setting = Setting { h: H, dp: DP, mass: M, dt: DT, wall_mode: 0 };
+struct Setting { h: f64, dp: f64, mass: f64, dt: f64 }
+const SMALL: Setting = Setting { h: H, dp: DP, mass: M, dt: DT };
 
 struct Pass { shift: Vec<[f64; 3]>, class: Vec<u8> }
 
@@ -76,7 +74,7 @@ fn kernel(o: &Oil, c: Setting, fused: bool) -> [Pass; 2] {
     });
     let n = o.x.len();
     let mut v = vec![n as f64, o.walls.len() as f64, c.h, wendland_alpha(c.h), c.mass, c.dp.powi(3), o.period_z, A, c.dt, wendland(c.dp, c.h), SHIFT_SURFACE_LO, SHIFT_SURFACE_HI,
-        SHIFT_MAX_FRACTION * c.dp, c.wall_mode as f64, !o.sums.is_empty() as u8 as f64];
+        SHIFT_MAX_FRACTION * c.dp, !o.sums.is_empty() as u8 as f64];
     for k in 0..3 { v.extend(o.x.iter().chain(&o.walls).map(|x| x[k])); }
     for k in 0..3 { v.extend(o.u.iter().map(|u| u[k])); }
     v.extend(&o.rho);
@@ -111,14 +109,13 @@ fn oil(walls: bool) -> Oil {
 }
 
 /// The rule in double precision for one particle of `oil`, from [`shift_displacement`].
-fn by_rule(o: &Oil, i: usize, off_walls: bool) -> ([f64; 3], f64) {
+fn by_rule(o: &Oil, i: usize) -> ([f64; 3], f64) {
     if o.removed[i] { return ([0.0; 3], 0.0); }
     let d = |p: &[f64; 3]| { let mut e = minus(*p, o.x[i]); if o.period_z > 0.0 { e[2] -= o.period_z * (e[2] / o.period_z).round(); } e };
     let oil: Vec<_> = (0..o.x.len()).filter(|&j| j != i && !o.removed[j]).map(|j| (d(&o.x[j]), M / o.rho[j])).collect();
     let walls: Vec<_> = o.walls.iter().map(d).collect();
     let all: Vec<_> = oil.iter().copied().chain(walls.iter().map(|d| (*d, DP.powi(3)))).collect();
-    let (s, gam) = shift_displacement(&all, M / o.rho[i], size(o.u[i]), H, DP, A, DT);
-    (if off_walls { shift_displacement_off_walls(&oil, &walls, M / o.rho[i], size(o.u[i]), H, DP, A, DT) } else { s }, gam)
+    shift_displacement(&all, M / o.rho[i], size(o.u[i]), H, DP, A, DT)
 }
 
 /// Worst difference of the two precisions, each in the A |u| dt of its particle.
@@ -126,11 +123,11 @@ fn worst(o: &Oil, a: &[[f64; 3]], b: &[[f64; 3]]) -> f64 { (0..a.len()).map(|i| 
 
 #[test]
 fn host_kernel_source_in_double_is_the_rule_and_in_single_is_close_to_it() {
-    for walls in [false, true] { for period_z in [0.0, 8.0 * DP] { for wall_mode in [0, 1] { for &fused in builds() {
+    for walls in [false, true] { for period_z in [0.0, 8.0 * DP] { for &fused in builds() {
         let o = Oil { period_z, ..oil(walls) };
-        let [double, single] = kernel(&o, Setting { wall_mode, ..SMALL }, fused);
-        let what = format!("walls {walls}, period {period_z}, mode {wall_mode}, fused {fused}");
-        let rule: Vec<_> = (0..o.x.len()).map(|i| by_rule(&o, i, wall_mode == 1)).collect();
+        let [double, single] = kernel(&o, SMALL, fused);
+        let what = format!("walls {walls}, period {period_z}, fused {fused}");
+        let rule: Vec<_> = (0..o.x.len()).map(|i| by_rule(&o, i)).collect();
         let want: Vec<_> = rule.iter().map(|r| r.0).collect();
         assert!(worst(&o, &double.shift, &want) < 1e-12, "{what}: double {:e}", worst(&o, &double.shift, &want));
         assert!(worst(&o, &single.shift, &want) < CLOSE, "{what}: single {:e}", worst(&o, &single.shift, &want));
@@ -139,28 +136,22 @@ fn host_kernel_source_in_double_is_the_rule_and_in_single_is_close_to_it() {
         assert!(double.class == class && single.class == class, "{what}: the surface classes");
         let capped = single.shift.iter().filter(|s| size(**s) > 0.999 * CAP).count();
         assert!(single.shift.iter().all(|s| size(*s) < CAP * (1.0 + 1e-14)), "{what}: the cap holds to double precision");
-        assert!(wall_mode == 1 && walls || capped > 0 && capped < 400 && class.iter().filter(|c| **c == 1).count() > 50, "{what}: {capped} capped");
+        assert!(capped > 0 && capped < 400 && class.iter().filter(|c| **c == 1).count() > 50, "{what}: {capped} capped");
         for i in (0..o.x.len()).filter(|&i| o.removed[i]) { assert_eq!(single.shift[i], [0.0; 3]); }
-    } } } }
+    } } }
 }
 
-/// The walls of a map: S and G enter the sums, and what the modes take away along G goes exactly, because it is taken away in double precision.
+/// The walls of a map: S and G enter the sums.
 #[test]
 fn host_kernel_source_takes_the_wall_map_as_in_double() {
     let mut o = oil(false);
     o.sums = (0..o.x.len()).map(|i| if o.x[i][1] > 2.0 * H { [0.0; 4] } else { let s = 0.45 * (1.0 - o.x[i][1] / (2.0 * H)).powi(2); [s, 0.1 * s / H * noise(i, 1), -s / H, 0.1 * s / H * noise(i, 2)] }).collect();
-    for wall_mode in 0..4 { for &fused in builds() {
-        let [double, single] = kernel(&o, Setting { wall_mode, ..SMALL }, fused);
-        assert!(worst(&o, &double.shift, &single.shift) < CLOSE && double.class == single.class && double.shift != single.shift, "mode {wall_mode}: {:e}", worst(&o, &double.shift, &single.shift));
-        let mut near = 0;
-        for i in (0..o.x.len()).filter(|&i| !o.removed[i] && o.sums[i][0] > 0.0) {
-            let (g, s) = (&o.sums[i][1..], single.shift[i]);
-            let along = -(0..3).map(|k| s[k] * g[k]).sum::<f64>() / size([g[0], g[1], g[2]]);
-            match wall_mode { 1 => assert_eq!(s, [0.0; 3]), 2 => assert!(along > -1e-14 * DP, "{i}: {along:e}"), 3 => assert!(along.abs() < 1e-14 * DP, "{i}: {along:e}"), _ => {} }
-            near += 1;
-        }
+    for &fused in builds() {
+        let [double, single] = kernel(&o, SMALL, fused);
+        assert!(worst(&o, &double.shift, &single.shift) < CLOSE && double.class == single.class && double.shift != single.shift, "{:e}", worst(&o, &double.shift, &single.shift));
+        let near = (0..o.x.len()).filter(|&i| !o.removed[i] && o.sums[i][0] > 0.0).count();
         assert!(near > 100);
-    } }
+    }
 }
 
 /// Far from the origin single precision could not tell two particles apart: the differences are taken first, in double precision.
@@ -170,17 +161,6 @@ fn host_kernel_source_takes_the_differences_of_places_in_double() {
     for x in far.x.iter_mut().chain(&mut far.walls) { for c in x { *c += 1000.0; } }
     for pair in [kernel(&o, SMALL, false), kernel(&far, SMALL, false)].map(|p| p.map(|p| p.shift)).windows(2) {
         for q in 0..2 { assert!(worst(&o, &pair[0][q], &pair[1][q]) < CLOSE, "{q}: {:e}", worst(&o, &pair[0][q], &pair[1][q])); }
-    }
-}
-
-/// With `no_shift_at_walls` one wall particle decides whether there is a shift at all, and on a lattice it lies at exactly 2h: both precisions must decide alike there.
-#[test]
-fn host_kernel_source_asks_for_a_wall_within_reach_in_double() {
-    for (off, held) in [(-1e-10, true), (1e-10, false)] {
-        let mut o = oil(false);
-        const I: usize = 36; // in the middle of the face towards -x: enough neighbours to have a shift
-        o.walls = vec![[o.x[I][0] - 2.0 * H * (1.0 + off), o.x[I][1], o.x[I][2]]];
-        for p in kernel(&o, Setting { wall_mode: 1, ..SMALL }, false) { assert_eq!(p.shift[I] == [0.0; 3], held, "{off:e}"); }
     }
 }
 
@@ -271,7 +251,7 @@ fn host_study_for_the_record() {
         case["wcsph"]["end_time_s"] = json!(f64::from_bits(head["end_time_bits"].as_u64().unwrap()));
         let case: SceneCase = serde_json::from_value(case).unwrap();
         let d = case.derive().unwrap();
-        let c = Setting { h: d.h_m, dp: case.spacing_m, mass: d.particle_mass_kg, dt: f64::from_bits(head["dt_bits"].as_u64().unwrap()), wall_mode: 0 };
+        let c = Setting { h: d.h_m, dp: case.spacing_m, mass: d.particle_mass_kg, dt: f64::from_bits(head["dt_bits"].as_u64().unwrap()) };
         o.sums = wall_sums(&case, &d, &o.x, head["time_s"].as_f64().unwrap());
         out.push(compare(name, &o, c));
         if name.starts_with("oil at rest") {
@@ -308,25 +288,23 @@ mod gpu {
     /// `oil` without empty slots: a solver made from particles has none.
     fn full(walls: bool) -> Oil { let mut o = oil(walls); o.removed = vec![false; o.x.len()]; o }
 
-    /// With wall particles and with a wall map, for every rule at walls: the card gives the host rule in double and, with the option, comes as close to it as the host does.
+    /// With wall particles and with a wall map: the card gives the host rule in double and, with the option, comes as close to it as the host does.
     #[test]
     fn gpu_single_precision_shift_is_close_to_the_rule_for_every_rule_at_walls() {
         let gpu = Gpu::new(0).unwrap();
-        for (key, wall_mode) in [("none", 0), ("no_shift_at_walls", 1), ("shift_tangent_at_walls", 2), ("shift_wall_tangent_symmetric", 3)] { for map in [false, true] {
-            if !map && wall_mode > 1 { continue; }
+        for map in [false, true] {
             let mut o = full(!map);
             if map { let m = build_maps(&[(0, floor())], DP, H).unwrap(); o.sums = o.x.iter().map(|x| { let w = m[0].read(*x); [w.s, w.g[0], w.g[1], w.g[2]] }).collect(); }
             let shift = |on: bool| {
-                let mut more = json!({OPTION: on, "exact_wall_map": map, "speed_guard_fraction": 0.3});
-                if wall_mode > 0 { more[key] = true.into(); }
+                let more = json!({OPTION: on, "exact_wall_map": map, "speed_guard_fraction": 0.3});
                 solver(&gpu, &o, more).shift_preview(&gpu).unwrap()
             };
-            let (off, on, [host, _]) = (shift(false), shift(true), kernel(&o, Setting { wall_mode, ..SMALL }, false));
-            assert!(worst(&o, &off, &host.shift) < 1e-10, "{key}, map {map}: without the option {:e}", worst(&o, &off, &host.shift));
-            assert!(worst(&o, &on, &host.shift) < CLOSE, "{key}, map {map}: with the option {:e}", worst(&o, &on, &host.shift));
-            assert!(on != off, "{key}, map {map}: the option must do something");
+            let (off, on, [host, _]) = (shift(false), shift(true), kernel(&o, SMALL, false));
+            assert!(worst(&o, &off, &host.shift) < 1e-10, "map {map}: without the option {:e}", worst(&o, &off, &host.shift));
+            assert!(worst(&o, &on, &host.shift) < CLOSE, "map {map}: with the option {:e}", worst(&o, &on, &host.shift));
+            assert!(on != off, "map {map}: the option must do something");
             assert!(on.iter().all(|s| size(*s) < CAP * (1.0 + 1e-14)));
-        } }
+        }
     }
 
     /// The rule of the locked scheme at walls is a pass of its own, in double precision with the option too: nothing is left along the wall's normal.

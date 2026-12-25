@@ -11,7 +11,7 @@
 use particlesimulation::case::{BodySpec, Shape};
 use particlesimulation::gear_sump::{Housing, InvoluteGear};
 use particlesimulation::scene::{self, SceneCase};
-use particlesimulation::wcsph::{DensityFollowsShift, Precision, WallPressure, WcsphParams};
+use particlesimulation::wcsph::{Precision, WallPressure, WcsphParams};
 use particlesimulation::Gpu;
 use std::f64::consts::PI;
 
@@ -32,7 +32,6 @@ fn cuda_floor_030_params(end_time_s: f64, fast_f32: bool, pinch_relief: bool) ->
         wall_acceleration_pressure: true,
         precision: if fast_f32 { Precision::F32 } else { Precision::F64 },
         density_diffusion_delta: 0.1,
-        density_follows_shift: DensityFollowsShift::None,
         density_rate_from_new_velocity: true,
         density_reset_interval_steps: 100,
         density_reset_two_sided: true,
@@ -40,16 +39,12 @@ fn cuda_floor_030_params(end_time_s: f64, fast_f32: bool, pinch_relief: bool) ->
         particle_shifting: 2.0,
         shift_interval_steps: 3,
         shift_single_precision: fast_f32,
-        no_shift_at_walls: false,
-        shift_tangent_at_walls: false,
         shift_wall_tangent_exact_normal: true,
-        shift_wall_tangent_symmetric: false,
         tensile_pressure_floor_pa: Some(-100_000.0),
         wall_pressure: WallPressure::Pair,
         wall_dissipation_normal_only: true,
         exact_wall_map: true,
         wall_map_guard: true,
-        wall_map_inward_damping: false,
         wall_map_ksum_lattice: true,
         wall_map_corner_exact_normal: true,
         wall_map_corner_convex_only: true,

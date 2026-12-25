@@ -627,7 +627,7 @@ fn advance_wcsph(gpu: &Gpu, case: &TankCase, plan: &FillPlan, prm: WcsphParams, 
         "solver": "Riemann WCSPH (acoustic Riemann p* and u*, hydrostatic-corrected density dissipation; limiter per params), Wendland C2, linear EOS, Morris viscosity, symplectic Euler",
         "params": prm,
         "derived": d,
-        "wall_model": (["dummy particles: wall_layers lattice layers below floor and outside 4 side walls; p_w = p_i + rho_i g.(r_w - r_i), rho_w = rho_i, u_w = -u_i", particlesimulation::wcsph::wall_density_note(&prm), particlesimulation::wcsph::no_penetration_note(&prm)].concat()),
+        "wall_model": "dummy particles: wall_layers lattice layers below floor and outside 4 side walls; p_w = p_i + rho_i g.(r_w - r_i), rho_w = rho_i, u_w = -u_i",
         "damping": if prm.damping_time_s > 0.0 { json!({ "kind": "velocity relaxation u *= exp(-dt/tau)", "tau_s": prm.damping_time_s, "until_s": prm.damping_end_s, "undamped_tail_s": prm.end_time_s - prm.damping_end_s }) } else { json!("off") },
         "fluid_particles": solver.n_fluid,
         "wall_particles": solver.particles.count - solver.n_fluid,
@@ -658,10 +658,8 @@ fn advance_wcsph(gpu: &Gpu, case: &TankCase, plan: &FillPlan, prm: WcsphParams, 
         },
     });
     particlesimulation::wcsph::name_viscosity(&mut rec, &prm);
-    if let Some(t) = solver.no_penetration_totals(gpu)? { rec["no_penetration"] = json!(t); }
     if let Some(g) = solver.wall_map_guard_report(gpu)? { rec["wall_map_guard"] = g; }
     if let Some(m) = solver.wall_map_report() { rec["wall_model"] = m["model"].clone(); rec["wall_map"] = m; }
-    if let Some(t) = solver.tension_totals(gpu)? { rec["tension_control_last_load_step"] = json!(t); }
     Ok(rec)
 }
 
