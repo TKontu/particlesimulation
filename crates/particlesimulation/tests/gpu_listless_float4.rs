@@ -11,16 +11,12 @@ use particlesimulation::neighbours::dyadic_cell_f32;
 use particlesimulation::wcsph::*;
 use serde_json::{json, Value};
 
-const OPTION: &str = "listless_float4";
-
 fn valid_base() -> Value {
     json!({
         "exact_wall_map": true,
-        "wall_map_reach_test": true,
         "particle_shifting": 2.0,
         "precision": "f32",
-        "shift_single_precision": true,
-        OPTION: true
+        "wall_map_sparse": false
     })
 }
 
@@ -31,33 +27,20 @@ fn with(more: Value) -> WcsphParams {
 }
 
 #[test]
-fn host_listless_off_by_default_and_read_from_case_file() {
-    let text = |p: &WcsphParams| serde_json::to_value(p).unwrap();
-    assert!(!WcsphParams::default().listless_float4);
-    assert!(text(&WcsphParams::default()).get(OPTION).is_none(), "default omits listless_float4");
-    assert!(text(&with(json!({OPTION: false}))).get(OPTION).is_none(), "false omits listless_float4");
-    assert_eq!(text(&with(json!({})))[OPTION], true);
-    let mut c: Value = serde_json::from_str(include_str!("../../../cases/splash_collector/splash_collector.json")).unwrap();
-    c["scene"]["wcsph"].as_object_mut().unwrap().extend(valid_base().as_object().unwrap().clone());
+fn host_listless_active_by_default_and_read_from_case_file() {
+    let d = WcsphParams::default();
+    assert!(d.exact_wall_map);
+    assert_eq!(d.precision, Precision::F32);
+    let c: Value = serde_json::from_str(include_str!("../../../cases/splash_collector/splash_collector.json")).unwrap();
     let CaseFile::Scene(s) = CaseFile::parse(&c.to_string()).unwrap() else { panic!("scene") };
-    assert_eq!(serde_json::to_value(&s).unwrap()["wcsph"][OPTION], true);
+    assert!(s.wcsph.exact_wall_map && s.wcsph.precision == Precision::F32);
 }
 
 #[test]
-fn host_listless_refuses_invalid_option_combinations() {
+fn host_listless_validates_default_and_locked_scheme() {
     validate_run_controls(&with(json!({}))).unwrap();
     let locked: Value = serde_json::from_str(include_str!("../../../validation/runs/M1-035/SCHEME.json")).unwrap();
     validate_run_controls(&with(locked)).unwrap();
-
-    for (more, must_mention) in [
-        (json!({"exact_wall_map": false, "wall_map_reach_test": false}), "exact_wall_map"),
-        (json!({"wall_map_reach_test": false}), "wall_map_reach_test"),
-        (json!({"shift_single_precision": false}), "shift_single_precision"),
-        (json!({"precision": "f64", "shift_single_precision": false}), "precision"),
-    ] {
-        let e = validate_run_controls(&with(more)).unwrap_err();
-        assert!(e.contains(must_mention), "expected error mentioning {must_mention}, got: {e}");
-    }
 }
 
 #[test]
@@ -96,10 +79,7 @@ fn host_listless_ptx_has_all_entry_points() {
         "ps_listless_update_rho",
         "ps_listless_update_vel",
         "ps_listless_repack_pos",
-        "ps_listless_rates_nodrho_f32",
         "ps_listless_rates_f32",
-        "ps_listless_density_rate_f32",
-        "ps_listless_shift_map_f32",
         "ps_listless_ksum_f32",
         "ps_listless_surface_flags_map_f32",
         "ps_listless_density_reset_two_sided",
@@ -120,8 +100,7 @@ mod gpu {
     fn locked_wcsph(extra: Value) -> Value {
         let mut w: Value = serde_json::from_str(include_str!("../../../validation/runs/M1-035/SCHEME.json")).unwrap();
         let obj = w.as_object_mut().unwrap();
-        obj.insert("wall_map_reach_test".into(), true.into());
-        obj.insert("shift_single_precision".into(), true.into());
+        obj.insert("wall_map_sparse".into(), false.into());
         for (k, v) in extra.as_object().unwrap() {
             obj.insert(k.clone(), v.clone());
         }
@@ -169,7 +148,7 @@ mod gpu {
                     "tensile_pressure_floor_pa": 0.0,
                     "wall_pressure_non_negative": true,
                     "density_reset_interval_steps": 50,
-                    OPTION: on
+                    "precision": if on { "f32" } else { "f64" }
                 })).as_object().unwrap() {
                     w.insert(k.clone(), v.clone());
                 }
@@ -234,7 +213,7 @@ mod gpu {
                 "damping_time_s": 0.0,
                 "viscosity_pa_s": 0.01,
                 "density_reset_interval_steps": 100,
-                OPTION: listless
+                "precision": if listless { "f32" } else { "f64" }
             }))).unwrap();
             prm.max_neighbours = 256;
             let lo = [shift_m, shift_m, 0.0];
@@ -300,7 +279,7 @@ mod gpu {
                 "end_time_s": end_s,
                 "density_reset_interval_steps": 50,
                 "reorder_every": reorder_every,
-                OPTION: on
+                "precision": if on { "f32" } else { "f64" }
             })).as_object().unwrap() {
                 w.insert(k.clone(), v.clone());
             }
@@ -413,10 +392,8 @@ mod gpu {
             let prm = WcsphParams {
                 precision: Precision::F32,
                 exact_wall_map: true,
-                wall_map_reach_test: true,
+                wall_map_sparse: false,
                 particle_shifting: shifting,
-                shift_single_precision: shifting > 0.0,
-                listless_float4: shifting > 0.0,
                 shift_interval_steps: interval,
                 density_rate_from_new_velocity: true,
                 damping_time_s: 0.0,
@@ -482,7 +459,7 @@ mod gpu {
                 "cfl": cfl,
                 "end_time_s": end_s,
                 "density_reset_interval_steps": 50,
-                OPTION: true
+                "precision": "f32"
             })).as_object().unwrap() {
                 w.insert(k.clone(), v.clone());
             }
@@ -627,7 +604,7 @@ mod gpu {
                 "speed_guard_fraction": speed_guard_fraction,
                 "shift_interval_steps": 3,
                 "density_reset_interval_steps": 12,
-                OPTION: listless
+                "precision": if listless { "f32" } else { "f64" }
             }))).unwrap();
             prm.max_neighbours = 256;
             let mut solver = Solver::from_particles_with_maps(

@@ -12,6 +12,7 @@ fn splash() -> SceneCase { scene(include_str!("../../../cases/splash_collector/s
 #[test]
 fn host_report_shows_the_normals_the_rule_uses() {
     let mut c = splash();
+    c.wcsph = WcsphParams::legacy_f64_dummy_wall();
     let st = c.initial_state().unwrap();
     assert!(c.init_report(&st).get("wall_normals").is_none(), "mirror needs none");
     c.wcsph.wall_velocity = WallVelocity::Extrapolated;
@@ -38,7 +39,7 @@ mod gpu {
         let mut c = scene(r#"{"scene": {
             "housing": {"size_m": [0.08, 0.06, 0.04]}, "bodies": [{"label": "roller", "shape": {"cylinder": {"centre_m": [0.04, 0.03, 0.02], "radius_m": 0.015, "length_m": 0.02}}, "omega_rad_s": 60.0, "ramp_s": 0.0}],
             "fill_height_m": 0.03, "spacing_m": 0.002, "density_kg_m3": 885.0, "sound_speed_m_s": 15.0, "clearance_spacings": 0.49, "max_particles": 100000, "sample_every_steps": 50,
-            "wcsph": {"end_time_s": 0.04, "viscosity_pa_s": 0.1, "damping_time_s": 0.0, "max_neighbours": 256, "hydrostatic_init": false, "riemann_dissipation_limiter": true, "wall_dissipation_normal_only": true, "wall_velocity": "extrapolated"}}}"#);
+            "wcsph": {"end_time_s": 0.04, "viscosity_pa_s": 0.1, "damping_time_s": 0.0, "max_neighbours": 256, "hydrostatic_init": false, "riemann_dissipation_limiter": true, "wall_dissipation_normal_only": true, "wall_velocity": "extrapolated", "exact_wall_map": false, "wall_map_guard": false, "wall_map_sparse": false, "wall_map_ksum_lattice": false, "wall_map_corner_exact_normal": false, "wall_map_pinch_relief": false, "shift_wall_tangent_exact_normal": false, "particle_shifting": 0.0, "shift_interval_steps": 1, "density_reset_interval_steps": 0, "density_reset_two_sided": false, "density_reset_relaxation": 1.0, "density_diffusion_delta": 0.0, "density_rate_from_new_velocity": false, "tensile_pressure_floor_pa": null, "riemann_dissipation_min_beta": 0.0, "riemann_dissipation_gravity_cut": 0.0, "riemann_dissipation_froude_scale": 0.0, "cfl": 0.25, "guard_interval_steps": 1}}}"#);
         c.wcsph.precision = precision;
         c
     }

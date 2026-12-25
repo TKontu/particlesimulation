@@ -9,7 +9,6 @@ use serde_json::{json, Value};
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-const OPTION: &str = "shift_single_precision";
 const DP: f64 = 0.002;
 const H: f64 = 1.5 * DP;
 const RHO0: f64 = 885.0;
@@ -21,34 +20,25 @@ const CAP: f64 = SHIFT_MAX_FRACTION * DP;
 const CLOSE: f64 = 1e-5;
 
 fn with(more: Value) -> WcsphParams {
-    let mut p = json!({"particle_shifting": A, "precision": "f32", OPTION: true});
+    let mut p = json!({"particle_shifting": A, "precision": "f32", "wall_map_sparse": false, "shift_interval_steps": 1});
     p.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
     serde_json::from_value(p).unwrap()
 }
 
 #[test]
-fn host_off_by_default_absent_from_old_records_and_read_from_the_case_file() {
-    let text = |p: &WcsphParams| serde_json::to_value(p).unwrap();
-    assert!(text(&WcsphParams::default()).get(OPTION).is_none(), "earlier records keep their text");
-    assert!(text(&with(json!({OPTION: false}))).get(OPTION).is_none());
-    assert_eq!(text(&with(json!({})))[OPTION], true);
-    let mut c: Value = serde_json::from_str(include_str!("../../../cases/splash_collector/splash_collector.json")).unwrap();
-    c["scene"]["wcsph"].as_object_mut().unwrap().extend(json!({"particle_shifting": A, "precision": "f32", OPTION: true}).as_object().unwrap().clone());
+fn host_default_is_f32_and_read_from_the_case_file() {
+    assert_eq!(WcsphParams::default().precision, Precision::F32);
+    let c: Value = serde_json::from_str(include_str!("../../../cases/splash_collector/splash_collector.json")).unwrap();
     let CaseFile::Scene(s) = CaseFile::parse(&c.to_string()).unwrap() else { panic!("scene") };
-    assert_eq!(serde_json::to_value(&s).unwrap()["wcsph"][OPTION], true, "from the case file to the record");
+    assert_eq!(s.wcsph.precision, Precision::F32);
 }
 
 #[test]
-fn host_refused_by_name_with_what_it_cannot_go_with() {
+fn host_locked_scheme_validates_with_f32_and_f64() {
     validate_run_controls(&with(json!({}))).unwrap();
-    for (more, names) in [(json!({"particle_shifting": 0.0}), ["particle_shifting", "no shift"]), (json!({"precision": "f64"}), ["precision f32", "double"])] {
-        let e = validate_run_controls(&with(more)).unwrap_err();
-        assert!(e.contains(OPTION) && names.iter().all(|n| e.contains(n)), "{e}");
-    }
-    // With the locked scheme it goes, and with exact-normal wall shifting.
+    validate_run_controls(&with(json!({"precision": "f64"}))).unwrap();
     let locked: Value = serde_json::from_str(include_str!("../../../validation/runs/M1-035/SCHEME.json")).unwrap();
     validate_run_controls(&with(locked)).unwrap();
-    validate_run_controls(&with(json!({"exact_wall_map": true, "shift_wall_tangent_exact_normal": true}))).unwrap();
 }
 
 /// walls: wall particles. sums: S and G of the wall map; empty: no map.
@@ -288,7 +278,7 @@ mod gpu {
     /// `oil` without empty slots: a solver made from particles has none.
     fn full(walls: bool) -> Oil { let mut o = oil(walls); o.removed = vec![false; o.x.len()]; o }
 
-    /// With wall particles and with a wall map: the card gives the host rule in double and, with the option, comes as close to it as the host does.
+    /// With wall particles and with a wall map: F64 matches the host rule in double and F32 comes as close to it as the host single-precision shift does.
     #[test]
     fn gpu_single_precision_shift_is_close_to_the_rule_for_every_rule_at_walls() {
         let gpu = Gpu::new(0).unwrap();
@@ -296,31 +286,38 @@ mod gpu {
             let mut o = full(!map);
             if map { let m = build_maps(&[(0, floor())], DP, H).unwrap(); o.sums = o.x.iter().map(|x| { let w = m[0].read(*x); [w.s, w.g[0], w.g[1], w.g[2]] }).collect(); }
             let shift = |on: bool| {
-                let more = json!({OPTION: on, "exact_wall_map": map, "speed_guard_fraction": 0.3});
+                let mut more = json!({"precision": if on { "f32" } else { "f64" }, "exact_wall_map": map, "speed_guard_fraction": 0.3, "shift_wall_tangent_exact_normal": false});
+                if !map {
+                    let obj = more.as_object_mut().unwrap();
+                    obj.insert("wall_map_guard".into(), false.into());
+                    obj.insert("wall_map_sparse".into(), false.into());
+                    obj.insert("wall_map_ksum_lattice".into(), false.into());
+                    obj.insert("wall_map_corner_exact_normal".into(), false.into());
+                    obj.insert("wall_map_pinch_relief".into(), false.into());
+                }
                 solver(&gpu, &o, more).shift_preview(&gpu).unwrap()
             };
             let (off, on, [host, _]) = (shift(false), shift(true), kernel(&o, SMALL, false));
-            assert!(worst(&o, &off, &host.shift) < 1e-10, "map {map}: without the option {:e}", worst(&o, &off, &host.shift));
-            assert!(worst(&o, &on, &host.shift) < CLOSE, "map {map}: with the option {:e}", worst(&o, &on, &host.shift));
-            assert!(on != off, "map {map}: the option must do something");
+            assert!(worst(&o, &off, &host.shift) < 1e-10, "map {map}: f64 {:e}", worst(&o, &off, &host.shift));
+            assert!(worst(&o, &on, &host.shift) < CLOSE, "map {map}: f32 {:e}", worst(&o, &on, &host.shift));
+            assert!(on != off, "map {map}: f32 must differ from f64");
             assert!(on.iter().all(|s| size(*s) < CAP * (1.0 + 1e-14)));
         }
     }
 
-    /// The rule of the locked scheme at walls is a pass of its own, in double precision with the option too: nothing is left along the wall's normal.
+    /// The rule of the locked scheme at walls is a pass of its own: nothing is left along the wall's normal.
     #[test]
     fn gpu_shift_of_the_locked_scheme_stays_along_the_wall_with_the_option() {
         let gpu = Gpu::new(0).unwrap();
         let o = full(false);
-        let shift = |on: bool| solver(&gpu, &o, json!({OPTION: on, "exact_wall_map": true, "shift_wall_tangent_exact_normal": true, "speed_guard_fraction": 0.3})).shift_preview(&gpu).unwrap();
+        let shift = |on: bool| solver(&gpu, &o, json!({"precision": if on { "f32" } else { "f64" }, "exact_wall_map": true, "shift_wall_tangent_exact_normal": true, "speed_guard_fraction": 0.3})).shift_preview(&gpu).unwrap();
         let (off, on) = (shift(false), shift(true));
         assert!(on != off && worst(&o, &on, &off) < CLOSE, "{:e}", worst(&o, &on, &off));
         let near: Vec<_> = (0..o.x.len()).filter(|&i| o.x[i][1] < 1.5 * H).collect();
         assert!(near.len() > 50 && near.iter().all(|&i| on[i][1].abs() < 1e-13 * DP), "at the floor the shift has no part across it");
     }
 
-    /// Case file to run record with the locked scheme and its wall maps: the run goes to its end with the option, and is not the one without it. The roller is slow beside
-    /// the speed guard (0.45 of 1.5 m/s).
+    /// Case file to run record with the locked scheme and its wall maps: runs cleanly in both F32 and F64.
     #[test]
     fn gpu_scene_with_the_locked_scheme_runs_with_the_shift_in_single_precision() {
         let gpu = Gpu::new(0).unwrap();
@@ -330,7 +327,7 @@ mod gpu {
                 "fill_height_m": 0.03, "spacing_m": 0.002, "density_kg_m3": 885.0, "sound_speed_m_s": 15.0, "clearance_spacings": 0.49, "max_particles": 100000, "sample_every_steps": 20,
                 "wcsph": {"end_time_s": 0.01, "viscosity_pa_s": 0.1, "damping_time_s": 0.0, "max_neighbours": 256}}});
             c["scene"]["wcsph"].as_object_mut().unwrap().extend(locked.as_object().unwrap().clone());
-            if on { c["scene"]["wcsph"][OPTION] = true.into(); }
+            c["scene"]["wcsph"]["precision"] = if on { "f32" } else { "f64" }.into();
             let CaseFile::Scene(c) = CaseFile::parse(&c.to_string()).unwrap() else { panic!("scene") };
             scene::run(&gpu, &c, 0, None).unwrap().0
         };

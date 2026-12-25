@@ -181,27 +181,10 @@ fn blocks_cover_the_cells() {
 }
 
 #[test]
-fn the_option_is_off_by_default_and_needs_the_map() {
-    let on = WcsphParams { exact_wall_map: true, wall_map_reach_test: true, ..Default::default() };
-    validate_run_controls(&on).unwrap();
-    assert!(!WcsphParams::default().wall_map_reach_test);
-    let without = serde_json::to_string(&WcsphParams { wall_map_reach_test: false, ..on.clone() }).unwrap();
-    assert!(!without.contains("reach_test"), "off: the record is as before");
-    let e = validate_run_controls(&WcsphParams { exact_wall_map: false, ..on }).unwrap_err();
-    assert!(e.contains("wcsph.wall_map_reach_test needs exact_wall_map"), "{e}");
-}
-
-/// A saved state belongs to the case with and without the option.
-#[test]
-fn a_run_may_go_on_with_or_without_the_test() {
-    let crate::case::CaseFile::Scene(mut c) = crate::case::CaseFile::parse(include_str!("../../../../../cases/splash_collector/splash_collector.json")).unwrap() else { panic!("scene") };
-    c.wcsph.exact_wall_map = true;
-    let was = crate::saved_state::case_hash(&c).unwrap();
-    c.wcsph.wall_map_reach_test = true;
-    assert!(serde_json::to_string(&c).unwrap().contains("wall_map_reach_test"), "the record names it");
-    assert_eq!(was, crate::saved_state::case_hash(&c).unwrap());
-    c.wcsph.wall_map_guard = true;
-    assert_ne!(was, crate::saved_state::case_hash(&c).unwrap());
+fn reach_test_is_always_active_with_exact_wall_map() {
+    let d = WcsphParams::default();
+    assert!(d.exact_wall_map);
+    validate_run_controls(&d).unwrap();
 }
 
 /// Not part of the gate: the share of the reads that is skipped on saved states, per body, kernel and size of block, with the time to build the tables.

@@ -32,18 +32,11 @@ FILL_HEIGHT_M: float = 0.078
 MAX_PARTICLES: int = 10_000_000
 DEFAULT_END_TIME_S: float = 3.0
 
-# M1-115 cuda-floor-030 wcsph overlay (verified against crates/particlesimulation/src/wcsph.rs)
+# M1-115 cuda-floor-030 wcsph overlay (Decision 0038: collapsed switches removed)
 CUDA_FLOOR_030_OVERLAY: dict[str, Any] = {
     "cfl": 0.41,
     "shift_interval_steps": 3,
-    "shift_single_precision": True,
     "reorder_every": 1000,
-    "wall_map_corner_convex_only": True,
-    "wall_map_reach_test": True,
-    "wall_map_half": True,
-    "wall_map_fast_f32": True,
-    "listless_float4": True,
-    "listless_slim_f32": True,
     "riemann_dissipation_min_beta": 0.5,
     "riemann_dissipation_gravity_cut": 0.018,
     "riemann_dissipation_froude_scale": 40.0,
@@ -155,15 +148,8 @@ def build_case(
     wcsph.update(src_scheme)
     wcsph.update(CUDA_FLOOR_030_OVERLAY)
 
-    if sparse:
-        wcsph["wall_map_sparse"] = True
-    else:
-        wcsph.pop("wall_map_sparse", None)
-
-    if pinch_relief:
-        wcsph["wall_map_pinch_relief"] = True
-    else:
-        wcsph.pop("wall_map_pinch_relief", None)
+    wcsph["wall_map_sparse"] = bool(sparse)
+    wcsph["wall_map_pinch_relief"] = bool(pinch_relief)
 
     validate_case_invariants(src_case, dp_val)
     return src_case

@@ -10,7 +10,7 @@ fn small_fall(state_times_s: Vec<f64>) -> DamBreakCase {
         "tank_size_m": [0.1, 0.1], "column_m": [0.1, 0.02], "spacing_m": 0.004, "slab_layers": 10, "density_kg_m3": 885.0, "sound_speed_m_s": 50.0,
         "falling_cubes": {"origin_m": [0.02, 0.032], "count": [2, 1, 1], "edge_spacings": 4, "gap_spacings": 2, "velocity_m_s": [0.5, -1.0], "start_jitter_spacings": 0.02},
         "probes": [{"name": "floor", "x_m": 0.05, "y_m": 0.0}], "front_band_m": 0.01, "probe_interval_steps": 10, "state_times_s": state_times_s, "max_particles": 10000,
-        "wcsph": {"end_time_s": 0.0016, "viscosity_pa_s": 0.1, "damping_time_s": 0.0, "hydrostatic_init": false, "exact_wall_map": true, "wall_velocity": "mirror"}})).unwrap()
+        "wcsph": {"end_time_s": 0.0016, "cfl": 0.25, "viscosity_pa_s": 0.1, "damping_time_s": 0.0, "hydrostatic_init": false, "exact_wall_map": true, "wall_velocity": "mirror"}})).unwrap()
 }
 
 #[test]

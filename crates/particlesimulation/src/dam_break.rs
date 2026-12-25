@@ -832,7 +832,8 @@ mod tests {
     /// The checksum is that of state_0000.bin of M1-096 (SHA-256 209681b9..., the same file in both runs of M1-093); the file itself is compared where the data folder is.
     #[test]
     fn falling_cubes_start_as_in_m1_093() {
-        let c = fall_4mm();
+        let mut c = fall_4mm();
+        c.wcsph.cfl = 0.25;
         let b = start_as_state(&c);
         assert_eq!(b.len() as u64, state_bytes(18_496));
         assert_eq!(b.iter().fold(0xCBF2_9CE4_8422_2325u64, |h, x| (h ^ *x as u64).wrapping_mul(0x0100_0000_01B3)), 0x817B_6263_5B7F_3F1E);

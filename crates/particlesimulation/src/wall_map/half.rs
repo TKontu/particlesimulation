@@ -97,15 +97,11 @@ mod tests {
     }
 
     #[test]
-    fn the_option_is_off_by_default_and_needs_the_map() {
+    fn half_storage_is_active_on_default_fp32_exact_wall_map() {
         let d = WcsphParams::default();
-        assert!(!d.wall_map_half && !serde_json::to_string(&d).unwrap().contains("wall_map_half"), "earlier records keep their text");
-        let e = validate_run_controls(&WcsphParams { wall_map_half: true, ..d.clone() }).unwrap_err();
-        assert!(e.contains("wall_map_half needs exact_wall_map"), "{e}");
-        let on = WcsphParams { wall_map_half: true, exact_wall_map: true, ..d };
-        validate_run_controls(&on).unwrap();
-        let text = serde_json::to_string(&on).unwrap();
-        assert!(text.contains("\"wall_map_half\":true"));
-        assert_eq!(serde_json::from_str::<WcsphParams>(&text).unwrap(), on);
+        assert!(d.use_fast_f32_wall_map());
+        validate_run_controls(&d).unwrap();
+        let text = serde_json::to_string(&d).unwrap();
+        assert_eq!(serde_json::from_str::<WcsphParams>(&text).unwrap(), d);
     }
 }

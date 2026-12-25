@@ -330,8 +330,6 @@ __device__ __forceinline__ void wall_map_rates_impl(PS_WALL_RATES_PARAMS, const 
     for (int q = 0; q < 6; ++q) row[(size_t)q * n_fluid] += f[q];
 }
 
-extern "C" __global__ void ps_wall_map_rates(PS_WALL_RATES_PARAMS) { wall_map_rates_impl<double>(PS_WALL_RATES_ARGS); }
-extern "C" __global__ void ps_wall_map_rates_f32(PS_WALL_RATES_PARAMS) { wall_map_rates_impl<float>(PS_WALL_RATES_ARGS); }
 extern "C" __global__ void ps_wall_map_rates_reach(PS_WALL_RATES_PARAMS, PS_REACH_PARAMS) {
     if (nothing_to_read(x, y, z, removed, n_fluid, PS_MAP_ARGS, PS_REACH_ARGS, PS_REACH_FIELDS)) return;
     wall_map_rates_impl<double>(PS_WALL_RATES_ARGS);
@@ -342,8 +340,6 @@ extern "C" __global__ void ps_wall_map_rates_f32_reach(PS_WALL_RATES_PARAMS, PS_
 }
 
 // The rates with the central viscosity form (M1-118). The reach test serves them as it stands: they too end on !(w.l > 0) before they read K.
-extern "C" __global__ void ps_wall_map_rates_central(PS_WALL_RATES_PARAMS, const float *central) { wall_map_rates_impl<double, true>(PS_WALL_RATES_ARGS, central); }
-extern "C" __global__ void ps_wall_map_rates_central_f32(PS_WALL_RATES_PARAMS, const float *central) { wall_map_rates_impl<float, true>(PS_WALL_RATES_ARGS, central); }
 extern "C" __global__ void ps_wall_map_rates_central_reach(PS_WALL_RATES_PARAMS, const float *central, PS_REACH_PARAMS) {
     if (nothing_to_read(x, y, z, removed, n_fluid, PS_MAP_ARGS, PS_REACH_ARGS, PS_REACH_FIELDS)) return;
     wall_map_rates_impl<double, true>(PS_WALL_RATES_ARGS, central);
@@ -518,7 +514,6 @@ __device__ __forceinline__ void wall_map_sums_impl(PS_WALL_SUMS_PARAMS) {
     for (int q = 0; q < 4; ++q) out[(size_t)q * n_fluid + i] += v[q];
     if (pinch_relief && s_lat > 0.0) out[(size_t)4 * n_fluid + i] = fmax(out[(size_t)4 * n_fluid + i], s_lat);
 }
-extern "C" __global__ void ps_wall_map_sums(PS_WALL_SUMS_PARAMS) { wall_map_sums_impl(PS_WALL_SUMS_ARGS); }
 extern "C" __global__ void ps_wall_map_sums_reach(PS_WALL_SUMS_PARAMS, PS_REACH_PARAMS) {
     if (nothing_to_read(x, y, z, removed, n_fluid, PS_MAP_ARGS, PS_REACH_ARGS, PS_REACH_FIELDS)) return;
     wall_map_sums_impl(PS_WALL_SUMS_ARGS);
@@ -548,7 +543,6 @@ __device__ __forceinline__ void wall_map_surface_sums_impl(PS_WALL_SURFACE_PARAM
         out[(size_t)(3 + q) * n_fluid + i] += RT[a][0] * R[b][0] + RT[a][1] * R[b][1] + RT[a][2] * R[b][2];
     }
 }
-extern "C" __global__ void ps_wall_map_surface_sums(PS_WALL_SURFACE_PARAMS) { wall_map_surface_sums_impl(PS_WALL_SURFACE_ARGS); }
 extern "C" __global__ void ps_wall_map_surface_sums_reach(PS_WALL_SURFACE_PARAMS, PS_REACH_PARAMS) {
     if (nothing_to_read(x, y, z, removed, n_fluid, PS_MAP_ARGS, PS_REACH_ARGS, PS_REACH_FIELDS)) return;
     wall_map_surface_sums_impl(PS_WALL_SURFACE_ARGS);
@@ -615,7 +609,6 @@ __device__ __forceinline__ void wall_map_guard_impl(PS_WALL_GUARD_PARAMS) {
     for (int q = 0; q < 6; ++q) atomicAdd(now + 6 * (size_t)group + q, f[1 + q] / dt);
     touched[i] += 1u;
 }
-extern "C" __global__ void ps_wall_map_guard(PS_WALL_GUARD_PARAMS) { wall_map_guard_impl(PS_WALL_GUARD_ARGS); }
 extern "C" __global__ void ps_wall_map_guard_reach(PS_WALL_GUARD_PARAMS, PS_REACH_PARAMS) {
     if (nothing_to_read(x, y, z, removed, n_fluid, PS_MAP_ARGS, PS_REACH_ARGS, PS_REACH_BEHIND)) return;
     wall_map_guard_impl(PS_WALL_GUARD_ARGS);
@@ -828,7 +821,6 @@ __device__ __forceinline__ void wall_map_project_shift_impl(PS_WALL_SHIFT_PARAMS
     sy[i] -= dn * ny_g;
     sz[i] -= dn * nz_g;
 }
-extern "C" __global__ void ps_wall_map_project_shift(PS_WALL_SHIFT_PARAMS) { wall_map_project_shift_impl(PS_WALL_SHIFT_ARGS); }
 extern "C" __global__ void ps_wall_map_project_shift_reach(PS_WALL_SHIFT_PARAMS, PS_REACH_PARAMS) {
     if (nothing_to_read(x, y, z, removed, n_fluid, PS_MAP_ARGS, PS_REACH_ARGS, PS_REACH_SLOPE)) return;
     wall_map_project_shift_impl(PS_WALL_SHIFT_ARGS);

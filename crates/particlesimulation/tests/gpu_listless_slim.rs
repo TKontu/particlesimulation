@@ -13,39 +13,12 @@
 use particlesimulation::wcsph::*;
 
 #[test]
-fn listless_slim_f32_option_is_opt_in_and_needs_listless_float4() {
+fn listless_slim_f32_active_on_default_fp32_exact_wall_map() {
     let d = WcsphParams::default();
-    assert!(!d.listless_slim_f32);
-    assert!(
-        !serde_json::to_string(&d).unwrap().contains("listless_slim_f32"),
-        "default false must be omitted from serialized JSON"
-    );
-    let err = validate_run_controls(&WcsphParams {
-        listless_slim_f32: true,
-        exact_wall_map: true,
-        wall_map_reach_test: true,
-        shift_single_precision: true,
-        particle_shifting: 2.0,
-        precision: Precision::F32,
-        ..d.clone()
-    })
-    .unwrap_err();
-    assert!(err.contains("listless_slim_f32 needs listless_float4"), "{err}");
-
-    let ok = WcsphParams {
-        listless_slim_f32: true,
-        listless_float4: true,
-        exact_wall_map: true,
-        wall_map_reach_test: true,
-        shift_single_precision: true,
-        particle_shifting: 2.0,
-        precision: Precision::F32,
-        ..d
-    };
-    validate_run_controls(&ok).unwrap();
-    let text = serde_json::to_string(&ok).unwrap();
-    assert!(text.contains("\"listless_slim_f32\":true"));
-    assert_eq!(serde_json::from_str::<WcsphParams>(&text).unwrap(), ok);
+    assert!(d.exact_wall_map && d.precision == Precision::F32);
+    validate_run_controls(&d).unwrap();
+    let text = serde_json::to_string(&d).unwrap();
+    assert_eq!(serde_json::from_str::<WcsphParams>(&text).unwrap(), d);
 }
 
 #[test]
@@ -84,18 +57,13 @@ mod gpu_tests {
     fn base_params(slim: bool) -> WcsphParams {
         WcsphParams {
             exact_wall_map: true,
-            wall_map_reach_test: true,
-            wall_map_half: true,
+            wall_map_sparse: false,
             wall_map_guard: true,
             wall_map_corner_exact_normal: true,
-            wall_map_corner_convex_only: true,
             wall_map_ksum_lattice: true,
-            shift_single_precision: true,
-            listless_float4: true,
-            wall_map_fast_f32: false,
-            listless_slim_f32: slim,
-            precision: Precision::F32,
+            precision: if slim { Precision::F32 } else { Precision::F64 },
             particle_shifting: 2.0,
+            shift_interval_steps: 1,
             shift_wall_tangent_exact_normal: true,
             density_rate_from_new_velocity: true,
             density_diffusion_delta: 0.1,
@@ -442,7 +410,6 @@ mod gpu_tests {
             let mut p = base_params(slim);
             p.cfl = 0.41;
             p.shift_interval_steps = 3;
-            p.wall_map_fast_f32 = true;
             p.riemann_dissipation_min_beta = 0.5;
             p.riemann_dissipation_gravity_cut = 0.018;
             p.riemann_dissipation_froude_scale = 40.0;

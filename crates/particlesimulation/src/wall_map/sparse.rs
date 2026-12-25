@@ -28,9 +28,6 @@ pub const WALL_MAP_SPARSE_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/wa
 /// kernels/wall_map.cu compiled with `-DPS_MAP_SPARSE -DPS_MAP_HALF` (FP16 bricks).
 pub const WALL_MAP_SPARSE_HALF_PTX: &str =
     include_str!(concat!(env!("OUT_DIR"), "/wall_map_sparse_half.ptx"));
-/// kernels/wall_map_fast.cu compiled with `-DPS_MAP_SPARSE` (multi-body FP32 kernels, FP32 bricks).
-pub const WALL_MAP_FAST_SPARSE_PTX: &str =
-    include_str!(concat!(env!("OUT_DIR"), "/wall_map_fast_sparse.ptx"));
 /// kernels/wall_map_fast.cu compiled with `-DPS_MAP_SPARSE -DPS_MAP_HALF` (multi-body FP32 kernels, FP16 bricks).
 pub const WALL_MAP_FAST_SPARSE_HALF_PTX: &str =
     include_str!(concat!(env!("OUT_DIR"), "/wall_map_fast_sparse_half.ptx"));
@@ -940,18 +937,17 @@ mod tests {
         assert!(near_floor.s > 0.2 && near_floor.g[1] < 0.0);
     }
 
-    /// Settings validation: wall_map_sparse is off by default, omitted from JSON, and requires exact_wall_map.
+    /// Settings validation: wall_map_sparse is on by default (Decision 0038) and requires exact_wall_map.
     #[test]
     fn wall_map_sparse_setting_validation() {
         let d = WcsphParams::default();
-        assert!(!d.wall_map_sparse);
-        assert!(!serde_json::to_string(&d).unwrap().contains("wall_map_sparse"));
-        let e = validate_run_controls(&WcsphParams { wall_map_sparse: true, ..d.clone() }).unwrap_err();
+        assert!(d.wall_map_sparse);
+        validate_run_controls(&d).unwrap();
+        let legacy = WcsphParams::legacy_f64_dummy_wall();
+        let e = validate_run_controls(&WcsphParams { wall_map_sparse: true, ..legacy }).unwrap_err();
         assert!(e.contains("wall_map_sparse needs exact_wall_map"), "{e}");
-        let on = WcsphParams { exact_wall_map: true, wall_map_sparse: true, ..d };
-        validate_run_controls(&on).unwrap();
-        let text = serde_json::to_string(&on).unwrap();
+        let text = serde_json::to_string(&d).unwrap();
         assert!(text.contains("\"wall_map_sparse\":true"));
-        assert_eq!(serde_json::from_str::<WcsphParams>(&text).unwrap(), on);
+        assert_eq!(serde_json::from_str::<WcsphParams>(&text).unwrap(), d);
     }
 }

@@ -536,16 +536,9 @@ mod gpu_tests {
         ];
         let prm = WcsphParams {
             exact_wall_map: true,
-            wall_map_reach_test: true,
-            wall_map_half: true,
             wall_map_guard: true,
             wall_map_corner_exact_normal: true,
-            wall_map_corner_convex_only: true,
             wall_map_ksum_lattice: true,
-            shift_single_precision: true,
-            listless_float4: true,
-            wall_map_fast_f32: true,
-            listless_slim_f32: true,
             precision: Precision::F32,
             particle_shifting: 2.0,
             shift_wall_tangent_exact_normal: true,

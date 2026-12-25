@@ -127,9 +127,8 @@ def check_build_case() -> None:
         assert abs(sc["fill_height_m"] - 0.0533) < 1e-9
         assert abs(sc["spacing_m"] - 0.002) < 1e-12
         assert abs(sc["density_kg_m3"] - 864.0) < 1e-9
-        assert sc["wcsph"]["cfl"] == 0.25
-        assert sc["wcsph"]["wall_layers"] == 3
-        assert "exact_wall_map" not in sc["wcsph"], "default legacy profile must stay backwards-compatible"
+        # Default profile emits zero flag soup (Decision 0038 promoted defaults live in WcsphParams::default())
+        assert set(sc["wcsph"].keys()) == {"viscosity_pa_s", "gravity_m_s2", "damping_time_s", "end_time_s", "max_neighbours"}
         assert len(sc["bodies"]) == 2
         pin, whl = sc["bodies"]
         assert pin["label"] == "pinion" and whl["label"] == "wheel"
@@ -155,8 +154,11 @@ def check_build_case() -> None:
 
 def check_cuda_floor_profile_and_flags() -> None:
     bc = _load_module("fzg_cpt_build_case", DIR / "build_case.py")
-    # Default profile must equal explicit profile="legacy"
-    assert bc.build_case("OP-11", dp_mm=1.5) == bc.build_case("OP-11", dp_mm=1.5, profile="legacy")
+    # Default profile must equal explicit profile="default"
+    assert bc.build_case("OP-11", dp_mm=1.5) == bc.build_case("OP-11", dp_mm=1.5, profile="default")
+    # Legacy profile explicitly opts out of exact_wall_map and sets cfl=0.25
+    leg = bc.build_case("OP-11", dp_mm=1.5, profile="legacy")["scene"]["wcsph"]
+    assert leg["cfl"] == 0.25 and leg["exact_wall_map"] is False
 
     # CLI check for --profile cuda-floor-030 + --sample-every-steps + --save-every-s
     with tempfile.TemporaryDirectory() as td:
@@ -194,18 +196,13 @@ def check_cuda_floor_profile_and_flags() -> None:
     expected_true = (
         "exact_wall_map",
         "wall_map_guard",
+        "wall_map_sparse",
         "wall_map_ksum_lattice",
         "wall_map_corner_exact_normal",
-        "wall_map_corner_convex_only",
+        "wall_map_pinch_relief",
         "density_reset_two_sided",
         "density_rate_from_new_velocity",
         "shift_wall_tangent_exact_normal",
-        "wall_map_reach_test",
-        "wall_map_half",
-        "shift_single_precision",
-        "listless_float4",
-        "wall_map_fast_f32",
-        "listless_slim_f32",
         "riemann_dissipation_limiter",
         "wall_dissipation_normal_only",
     )
@@ -224,13 +221,10 @@ def check_cuda_floor_profile_and_flags() -> None:
     assert "reorder_every" not in w, "closed-housing FZG case must not set reorder_every"
     assert w.get("wall_pressure_non_negative") is None
     assert w.get("viscosity_form") is None
-    assert "wall_map_pinch_relief" not in w, "pinch_relief must remain omitted by default"
 
     # Opt-in --pinch-relief flag (M1-121)
     c_pr = bc.build_case("OP-11", dp_mm=2.0, profile="cuda-floor-030", pinch_relief=True)
     assert c_pr["scene"]["wcsph"]["wall_map_pinch_relief"] is True
-    c_nopr = bc.build_case("OP-11", dp_mm=2.0, profile="cuda-floor-030")
-    assert "wall_map_pinch_relief" not in c_nopr["scene"]["wcsph"]
     with tempfile.TemporaryDirectory() as td:
         p_pr = pathlib.Path(td) / "pr.json"
         subprocess.run(

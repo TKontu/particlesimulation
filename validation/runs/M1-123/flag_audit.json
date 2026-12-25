@@ -1,8 +1,8 @@
 {
  "schema_version": "1.0",
- "authorship": "LLM-built (R26/A134, updated R26/A139 Stage 1), not expert-reviewed",
+ "authorship": "LLM-built (R26/A134, updated R26/A139 Stage 1 & R26/A140 Stage 2), not expert-reviewed",
  "source_file": "crates/particlesimulation/src/wcsph.rs",
- "total_fields": 52,
+ "total_fields": 45,
  "retired_stage1_count": 19,
  "retired_stage1_fields": [
   "density_follows_shift",
@@ -25,18 +25,28 @@
   "wall_map_inward_damping",
   "wall_no_penetration"
  ],
+ "collapsed_stage2_count": 7,
+ "collapsed_stage2_fields": [
+  "listless_float4",
+  "listless_slim_f32",
+  "shift_single_precision",
+  "wall_map_corner_convex_only",
+  "wall_map_fast_f32",
+  "wall_map_half",
+  "wall_map_reach_test"
+ ],
  "summary_by_classification": {
   "CORE_PARAM": 17,
   "PROMOTE_DEFAULT": 21,
   "KEEP_OPT_IN": 7,
   "RETIRE_DEAD": 0,
-  "MERGE_DUPLICATE": 7
+  "MERGE_DUPLICATE": 0
  },
  "fields": [
   {
    "name": "h_ratio",
    "rust_type": "f64",
-   "wcsph_line": 41,
+   "wcsph_line": 36,
    "current_default": "1.5",
    "classification": "CORE_PARAM",
    "proposed_default": "1.5",
@@ -69,7 +79,7 @@
     "tests": [
      "crates/particlesimulation/tests/gpu_neighbour_pool.rs:184,206,207,209,210",
      "crates/particlesimulation/tests/gpu_wall_map_pinch.rs:20",
-     "crates/particlesimulation/tests/gpu_wall_map_start_angle.rs:19,60"
+     "crates/particlesimulation/tests/gpu_wall_map_start_angle.rs:19,53"
     ],
     "cases": [
      "cases/couette/couette.json:26",
@@ -85,7 +95,7 @@
   {
    "name": "sound_speed_factor",
    "rust_type": "f64",
-   "wcsph_line": 43,
+   "wcsph_line": 38,
    "current_default": "10.0",
    "classification": "CORE_PARAM",
    "proposed_default": "10.0",
@@ -110,7 +120,7 @@
    },
    "refs": {
     "src": [
-     "crates/particlesimulation/src/wcsph.rs:42,43,503,759,775"
+     "crates/particlesimulation/src/wcsph.rs:37,38,406,693,709"
     ],
     "cases": [
      "cases/hydrostatic/tank_h40.json:11"
@@ -120,7 +130,7 @@
   {
    "name": "viscosity_pa_s",
    "rust_type": "f64",
-   "wcsph_line": 45,
+   "wcsph_line": 40,
    "current_default": "1.0e-3",
    "classification": "CORE_PARAM",
    "proposed_default": "1.0e-3",
@@ -171,7 +181,7 @@
   {
    "name": "gravity_m_s2",
    "rust_type": "f64",
-   "wcsph_line": 47,
+   "wcsph_line": 42,
    "current_default": "9.81",
    "classification": "CORE_PARAM",
    "proposed_default": "9.81",
@@ -204,7 +214,7 @@
     "tests": [
      "crates/particlesimulation/tests/gpu_dam_break_probes.rs:56,70",
      "crates/particlesimulation/tests/gpu_gear_sump.rs:24",
-     "crates/particlesimulation/tests/gpu_listless_float4.rs:232,622",
+     "crates/particlesimulation/tests/gpu_listless_float4.rs:211,599",
      "...(+5 files)"
     ],
     "cases": [
@@ -216,7 +226,7 @@
     "small_set": [
      "validation/metrics/small_set/judges.py:213",
      "validation/metrics/small_set/make_file_cases.py:57",
-     "validation/metrics/small_set/run.py:295",
+     "validation/metrics/small_set/run.py:310",
      "...(+1 files)"
     ]
    }
@@ -224,7 +234,7 @@
   {
    "name": "wall_layers",
    "rust_type": "u32",
-   "wcsph_line": 49,
+   "wcsph_line": 44,
    "current_default": "3",
    "classification": "CORE_PARAM",
    "proposed_default": "3",
@@ -256,7 +266,7 @@
     ],
     "tests": [
      "crates/particlesimulation/tests/gpu_wall_map_pinch.rs:23",
-     "crates/particlesimulation/tests/gpu_wall_map_start_angle.rs:22,63",
+     "crates/particlesimulation/tests/gpu_wall_map_start_angle.rs:22,56",
      "crates/particlesimulation/tests/gpu_wcsph.rs:34"
     ],
     "cases": [
@@ -273,8 +283,8 @@
   {
    "name": "cfl",
    "rust_type": "f64",
-   "wcsph_line": 51,
-   "current_default": "0.25",
+   "wcsph_line": 46,
+   "current_default": "0.41",
    "classification": "CORE_PARAM",
    "proposed_default": "0.41",
    "origin": "M1-001 / M1-115",
@@ -289,7 +299,7 @@
     "active_runs": 50
    },
    "occurrence_counts": {
-    "src": 36,
+    "src": 37,
     "tests": 29,
     "kernels": 0,
     "cases": 35,
@@ -304,9 +314,9 @@
      "...(+6 files)"
     ],
     "tests": [
-     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:557",
-     "crates/particlesimulation/tests/gpu_listless_float4.rs:470,475,482,517,528,538,...(+3)",
-     "crates/particlesimulation/tests/gpu_listless_slim.rs:11,105,162,403,409,443",
+     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:550",
+     "crates/particlesimulation/tests/gpu_listless_float4.rs:447,452,459,494,505,515,...(+3)",
+     "crates/particlesimulation/tests/gpu_listless_slim.rs:11,73,130,371,377,411",
      "...(+5 files)"
     ],
     "cases": [
@@ -317,7 +327,7 @@
     ],
     "small_set": [
      "validation/metrics/small_set/cases.json:334",
-     "validation/metrics/small_set/run.py:39,220,223,224,229,231,...(+16)",
+     "validation/metrics/small_set/run.py:39,235,238,239,244,246,...(+16)",
      "validation/metrics/small_set/test_small_set.py:227,232,233,340,341,740,...(+18)"
     ]
    }
@@ -325,7 +335,7 @@
   {
    "name": "damping_time_s",
    "rust_type": "f64",
-   "wcsph_line": 53,
+   "wcsph_line": 48,
    "current_default": "0.05",
    "classification": "CORE_PARAM",
    "proposed_default": "0.05",
@@ -352,7 +362,7 @@
     "src": [
      "crates/particlesimulation/src/film.rs:235,488",
      "crates/particlesimulation/src/main.rs:20,196,197,631",
-     "crates/particlesimulation/src/wcsph.rs:53,508,764,765,1968,1969"
+     "crates/particlesimulation/src/wcsph.rs:48,411,698,699,1892,1893"
     ],
     "tests": [
      "crates/particlesimulation/tests/density_reset.rs:113",
@@ -375,7 +385,7 @@
   {
    "name": "damping_end_s",
    "rust_type": "f64",
-   "wcsph_line": 54,
+   "wcsph_line": 49,
    "current_default": "1.0",
    "classification": "CORE_PARAM",
    "proposed_default": "1.0",
@@ -401,7 +411,7 @@
    "refs": {
     "src": [
      "crates/particlesimulation/src/main.rs:631",
-     "crates/particlesimulation/src/wcsph.rs:52,54,509,1968"
+     "crates/particlesimulation/src/wcsph.rs:47,49,412,1892"
     ],
     "tests": [
      "crates/particlesimulation/tests/gpu_wcsph.rs:17"
@@ -420,7 +430,7 @@
   {
    "name": "end_time_s",
    "rust_type": "f64",
-   "wcsph_line": 56,
+   "wcsph_line": 51,
    "current_default": "1.5",
    "classification": "CORE_PARAM",
    "proposed_default": "1.5",
@@ -473,7 +483,7 @@
   {
    "name": "sample_depth_fractions",
    "rust_type": "Vec<f64>",
-   "wcsph_line": 58,
+   "wcsph_line": 53,
    "current_default": "vec![0.25, 0.5, 0.75]",
    "classification": "CORE_PARAM",
    "proposed_default": "vec![0.25, 0.5, 0.75]",
@@ -499,7 +509,7 @@
    "refs": {
     "src": [
      "crates/particlesimulation/src/main.rs:603",
-     "crates/particlesimulation/src/wcsph.rs:58,511"
+     "crates/particlesimulation/src/wcsph.rs:53,414"
     ],
     "cases": [
      "cases/hydrostatic/tank_h40.json:19"
@@ -509,7 +519,7 @@
   {
    "name": "residual_velocity_fraction",
    "rust_type": "f64",
-   "wcsph_line": 60,
+   "wcsph_line": 55,
    "current_default": "0.01",
    "classification": "CORE_PARAM",
    "proposed_default": "0.01",
@@ -534,7 +544,7 @@
    },
    "refs": {
     "src": [
-     "crates/particlesimulation/src/wcsph.rs:60,512,796"
+     "crates/particlesimulation/src/wcsph.rs:55,415,730"
     ],
     "cases": [
      "cases/hydrostatic/tank_h40.json:20"
@@ -544,7 +554,7 @@
   {
    "name": "pressure_tolerance",
    "rust_type": "f64",
-   "wcsph_line": 62,
+   "wcsph_line": 57,
    "current_default": "0.02",
    "classification": "CORE_PARAM",
    "proposed_default": "0.02",
@@ -570,7 +580,7 @@
    "refs": {
     "src": [
      "crates/particlesimulation/src/main.rs:608",
-     "crates/particlesimulation/src/wcsph.rs:62,513"
+     "crates/particlesimulation/src/wcsph.rs:57,416"
     ],
     "cases": [
      "cases/hydrostatic/tank_h40.json:21"
@@ -580,7 +590,7 @@
   {
    "name": "max_neighbours",
    "rust_type": "u32",
-   "wcsph_line": 63,
+   "wcsph_line": 58,
    "current_default": "192",
    "classification": "CORE_PARAM",
    "proposed_default": "192",
@@ -612,7 +622,7 @@
     ],
     "tests": [
      "crates/particlesimulation/tests/gpu_cell_order.rs:29",
-     "crates/particlesimulation/tests/gpu_listless_float4.rs:239,423,632",
+     "crates/particlesimulation/tests/gpu_listless_float4.rs:218,400,609",
      "crates/particlesimulation/tests/gpu_neighbour_pool.rs:78,87,200,202,204",
      "...(+9 files)"
     ],
@@ -631,7 +641,7 @@
   {
    "name": "neighbour_pool_entries",
    "rust_type": "Option<u32>",
-   "wcsph_line": 70,
+   "wcsph_line": 65,
    "current_default": "None",
    "classification": "KEEP_OPT_IN",
    "proposed_default": "None",
@@ -658,7 +668,7 @@
     "src": [
      "crates/particlesimulation/src/main.rs:38,99,122,132,143,154,200",
      "crates/particlesimulation/src/neighbours.rs:109,112,113,611,613",
-     "crates/particlesimulation/src/wcsph.rs:70,515,584,3759,3762,3763,3764,3765"
+     "crates/particlesimulation/src/wcsph.rs:65,418,518,3634,3637,3638,3639,3640"
     ],
     "tests": [
      "crates/particlesimulation/tests/density_reset.rs:134",
@@ -670,15 +680,15 @@
   {
    "name": "riemann_dissipation_limiter",
    "rust_type": "bool",
-   "wcsph_line": 73,
-   "current_default": "false",
+   "wcsph_line": 68,
+   "current_default": "true",
    "classification": "PROMOTE_DEFAULT",
    "proposed_default": "true",
    "origin": "M1-001",
    "rationale": "Zhang et al. low-dissipation Riemann limiter; core part of locked scheme and cuda-floor-030.",
    "migration_note": "Legacy M1-001/M1-002 cases explicitly set false if testing full acoustic dissipation.",
    "file_counts": {
-    "src": 4,
+    "src": 3,
     "tests": 19,
     "kernels": 0,
     "cases": 33,
@@ -696,14 +706,13 @@
    "refs": {
     "src": [
      "crates/particlesimulation/src/dam_break.rs:706,708",
-     "crates/particlesimulation/src/saved_state.rs:533",
-     "crates/particlesimulation/src/wall_map.rs:881,1151,1258",
-     "...(+1 files)"
+     "crates/particlesimulation/src/wall_map.rs:873,1143,1250",
+     "crates/particlesimulation/src/wcsph.rs:68,70,78,84,179,420,...(+15)"
     ],
     "tests": [
      "crates/particlesimulation/tests/density_reset.rs:113",
      "crates/particlesimulation/tests/gpu_cell_order.rs:30",
-     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:555",
+     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:548",
      "...(+16 files)"
     ],
     "cases": [
@@ -720,8 +729,8 @@
   {
    "name": "riemann_dissipation_min_beta",
    "rust_type": "f64",
-   "wcsph_line": 81,
-   "current_default": "0.0",
+   "wcsph_line": 73,
+   "current_default": "0.5",
    "classification": "PROMOTE_DEFAULT",
    "proposed_default": "0.5",
    "origin": "M1-118",
@@ -736,8 +745,8 @@
     "active_runs": 40
    },
    "occurrence_counts": {
-    "src": 15,
-    "tests": 30,
+    "src": 18,
+    "tests": 29,
     "kernels": 0,
     "cases": 0,
     "small_set": 5,
@@ -745,12 +754,12 @@
    },
    "refs": {
     "src": [
-     "crates/particlesimulation/src/saved_state.rs:526,540,542",
-     "crates/particlesimulation/src/wcsph.rs:81,82,86,91,94,518,...(+6)"
+     "crates/particlesimulation/src/saved_state.rs:581,587,594,596,602",
+     "crates/particlesimulation/src/wcsph.rs:73,74,78,81,84,421,...(+7)"
     ],
     "tests": [
-     "crates/particlesimulation/tests/gpu_listless_slim.rs:230,446",
-     "crates/particlesimulation/tests/gpu_tank_h40_cure.rs:2,8,17,22,27,31,...(+20)",
+     "crates/particlesimulation/tests/gpu_listless_slim.rs:198,413",
+     "crates/particlesimulation/tests/gpu_tank_h40_cure.rs:2,8,18,24,28,31,...(+19)",
      "crates/particlesimulation/tests/gpu_wall_map_pinch.rs:29",
      "...(+1 files)"
     ],
@@ -763,8 +772,8 @@
   {
    "name": "riemann_dissipation_gravity_cut",
    "rust_type": "f64",
-   "wcsph_line": 90,
-   "current_default": "0.0",
+   "wcsph_line": 80,
+   "current_default": "0.018",
    "classification": "PROMOTE_DEFAULT",
    "proposed_default": "0.018",
    "origin": "M1-118",
@@ -779,8 +788,8 @@
     "active_runs": 24
    },
    "occurrence_counts": {
-    "src": 11,
-    "tests": 20,
+    "src": 13,
+    "tests": 22,
     "kernels": 0,
     "cases": 0,
     "small_set": 3,
@@ -788,12 +797,12 @@
    },
    "refs": {
     "src": [
-     "crates/particlesimulation/src/saved_state.rs:554,557",
-     "crates/particlesimulation/src/wcsph.rs:90,519,858,860,863,881,...(+3)"
+     "crates/particlesimulation/src/saved_state.rs:581,588,606",
+     "crates/particlesimulation/src/wcsph.rs:80,422,486,776,778,781,...(+4)"
     ],
     "tests": [
-     "crates/particlesimulation/tests/gpu_listless_slim.rs:231,447",
-     "crates/particlesimulation/tests/gpu_tank_h40_cure.rs:18,23,39,42,46,116,...(+10)",
+     "crates/particlesimulation/tests/gpu_listless_slim.rs:199,414",
+     "crates/particlesimulation/tests/gpu_tank_h40_cure.rs:19,35,38,42,68,80,...(+12)",
      "crates/particlesimulation/tests/gpu_wall_map_pinch.rs:30",
      "...(+1 files)"
     ],
@@ -806,8 +815,8 @@
   {
    "name": "riemann_dissipation_froude_scale",
    "rust_type": "f64",
-   "wcsph_line": 98,
-   "current_default": "0.0",
+   "wcsph_line": 86,
+   "current_default": "40.0",
    "classification": "PROMOTE_DEFAULT",
    "proposed_default": "40.0",
    "origin": "M1-118",
@@ -822,8 +831,8 @@
     "active_runs": 24
    },
    "occurrence_counts": {
-    "src": 11,
-    "tests": 19,
+    "src": 13,
+    "tests": 21,
     "kernels": 0,
     "cases": 0,
     "small_set": 3,
@@ -831,12 +840,12 @@
    },
    "refs": {
     "src": [
-     "crates/particlesimulation/src/saved_state.rs:555,558",
-     "crates/particlesimulation/src/wcsph.rs:98,520,865,867,870,885,...(+3)"
+     "crates/particlesimulation/src/saved_state.rs:581,589,607",
+     "crates/particlesimulation/src/wcsph.rs:86,423,487,783,785,788,...(+4)"
     ],
     "tests": [
-     "crates/particlesimulation/tests/gpu_listless_slim.rs:232,448",
-     "crates/particlesimulation/tests/gpu_tank_h40_cure.rs:19,24,39,43,47,144,...(+9)",
+     "crates/particlesimulation/tests/gpu_listless_slim.rs:200,415",
+     "crates/particlesimulation/tests/gpu_tank_h40_cure.rs:20,35,39,43,69,81,...(+11)",
      "crates/particlesimulation/tests/gpu_wall_map_pinch.rs:31",
      "...(+1 files)"
     ],
@@ -849,7 +858,7 @@
   {
    "name": "wall_velocity",
    "rust_type": "WallVelocity",
-   "wcsph_line": 102,
+   "wcsph_line": 90,
    "current_default": "WallVelocity::Mirror",
    "classification": "KEEP_OPT_IN",
    "proposed_default": "WallVelocity::Mirror",
@@ -866,7 +875,7 @@
    },
    "occurrence_counts": {
     "src": 18,
-    "tests": 19,
+    "tests": 18,
     "kernels": 0,
     "cases": 11,
     "small_set": 8,
@@ -875,13 +884,13 @@
    "refs": {
     "src": [
      "crates/particlesimulation/src/couette.rs:314",
-     "crates/particlesimulation/src/dam_break.rs:630,815",
+     "crates/particlesimulation/src/dam_break.rs:630,816",
      "crates/particlesimulation/src/gear_sump.rs:880",
      "...(+4 files)"
     ],
     "tests": [
      "crates/particlesimulation/tests/gpu_dam_break_states.rs:13",
-     "crates/particlesimulation/tests/gpu_listless_float4.rs:166",
+     "crates/particlesimulation/tests/gpu_listless_float4.rs:145",
      "crates/particlesimulation/tests/gpu_neighbour_pool.rs:130",
      "...(+5 files)"
     ],
@@ -901,7 +910,7 @@
   {
    "name": "viscosity_form",
    "rust_type": "ViscosityForm",
-   "wcsph_line": 106,
+   "wcsph_line": 94,
    "current_default": "ViscosityForm::Morris",
    "classification": "KEEP_OPT_IN",
    "proposed_default": "ViscosityForm::Morris",
@@ -917,7 +926,7 @@
     "active_runs": 40
    },
    "occurrence_counts": {
-    "src": 30,
+    "src": 31,
     "tests": 24,
     "kernels": 1,
     "cases": 11,
@@ -932,9 +941,9 @@
      "...(+7 files)"
     ],
     "tests": [
-     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:578",
-     "crates/particlesimulation/tests/gpu_listless_float4.rs:165,242",
-     "crates/particlesimulation/tests/gpu_listless_slim.rs:161,307",
+     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:571",
+     "crates/particlesimulation/tests/gpu_listless_float4.rs:144,221",
+     "crates/particlesimulation/tests/gpu_listless_slim.rs:129,275",
      "...(+5 files)"
     ],
     "kernels": [
@@ -956,7 +965,7 @@
   {
    "name": "viscous_cfl",
    "rust_type": "f64",
-   "wcsph_line": 108,
+   "wcsph_line": 96,
    "current_default": "0.125",
    "classification": "CORE_PARAM",
    "proposed_default": "0.125",
@@ -987,8 +996,8 @@
      "...(+6 files)"
     ],
     "tests": [
-     "crates/particlesimulation/tests/gpu_listless_float4.rs:164",
-     "crates/particlesimulation/tests/gpu_listless_slim.rs:308",
+     "crates/particlesimulation/tests/gpu_listless_float4.rs:143",
+     "crates/particlesimulation/tests/gpu_listless_slim.rs:276",
      "crates/particlesimulation/tests/gpu_wall_map.rs:122",
      "...(+6 files)"
     ],
@@ -1003,7 +1012,7 @@
   {
    "name": "hydrostatic_init",
    "rust_type": "bool",
-   "wcsph_line": 110,
+   "wcsph_line": 98,
    "current_default": "true",
    "classification": "CORE_PARAM",
    "proposed_default": "true",
@@ -1028,14 +1037,14 @@
    },
    "refs": {
     "src": [
-     "crates/particlesimulation/src/dam_break.rs:111,416,815,873",
+     "crates/particlesimulation/src/dam_break.rs:111,416,816,874",
      "crates/particlesimulation/src/film.rs:236,489",
      "crates/particlesimulation/src/gear_sump.rs:737",
      "...(+3 files)"
     ],
     "tests": [
      "crates/particlesimulation/tests/gpu_dam_break_states.rs:13",
-     "crates/particlesimulation/tests/gpu_listless_float4.rs:233,623",
+     "crates/particlesimulation/tests/gpu_listless_float4.rs:212,600",
      "crates/particlesimulation/tests/gpu_neighbour_pool.rs:131,150,190",
      "...(+8 files)"
     ],
@@ -1055,7 +1064,7 @@
   {
    "name": "wall_acceleration_pressure",
    "rust_type": "bool",
-   "wcsph_line": 114,
+   "wcsph_line": 102,
    "current_default": "false",
    "classification": "KEEP_OPT_IN",
    "proposed_default": "false",
@@ -1081,13 +1090,13 @@
    "refs": {
     "src": [
      "crates/particlesimulation/src/gear_sump.rs:880",
-     "crates/particlesimulation/src/wall_map.rs:1261",
-     "crates/particlesimulation/src/wcsph.rs:114,524,3423,3650"
+     "crates/particlesimulation/src/wall_map.rs:1253",
+     "crates/particlesimulation/src/wcsph.rs:102,427,3314,3525"
     ],
     "tests": [
      "crates/particlesimulation/tests/gpu_gear_sump.rs:23",
      "crates/particlesimulation/tests/gpu_wall_map_pinch.rs:32",
-     "crates/particlesimulation/tests/gpu_wall_map_start_angle.rs:31,68"
+     "crates/particlesimulation/tests/gpu_wall_map_start_angle.rs:31,61"
     ],
     "cases": [
      "cases/gear_sump/gear_sump.json:35",
@@ -1100,8 +1109,8 @@
   {
    "name": "precision",
    "rust_type": "Precision",
-   "wcsph_line": 119,
-   "current_default": "Precision::F64",
+   "wcsph_line": 107,
+   "current_default": "Precision::F32",
    "classification": "PROMOTE_DEFAULT",
    "proposed_default": "Precision::F32",
    "origin": "M1-007 / M1-115",
@@ -1116,8 +1125,8 @@
     "active_runs": 58
    },
    "occurrence_counts": {
-    "src": 55,
-    "tests": 222,
+    "src": 49,
+    "tests": 234,
     "kernels": 7,
     "cases": 8,
     "small_set": 8,
@@ -1158,8 +1167,8 @@
   {
    "name": "guard_interval_steps",
    "rust_type": "u32",
-   "wcsph_line": 124,
-   "current_default": "1",
+   "wcsph_line": 112,
+   "current_default": "50",
    "classification": "CORE_PARAM",
    "proposed_default": "50",
    "origin": "M1-007 / M1-115",
@@ -1174,7 +1183,7 @@
     "active_runs": 8
    },
    "occurrence_counts": {
-    "src": 29,
+    "src": 30,
     "tests": 16,
     "kernels": 0,
     "cases": 28,
@@ -1190,7 +1199,7 @@
     ],
     "tests": [
      "crates/particlesimulation/tests/gpu_cell_order.rs:29",
-     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:511,558",
+     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:511,551",
      "crates/particlesimulation/tests/gpu_neighbour_pool.rs:131,150,190",
      "...(+7 files)"
     ],
@@ -1209,8 +1218,8 @@
   {
    "name": "density_diffusion_delta",
    "rust_type": "f64",
-   "wcsph_line": 128,
-   "current_default": "0.0",
+   "wcsph_line": 116,
+   "current_default": "0.1",
    "classification": "PROMOTE_DEFAULT",
    "proposed_default": "0.1",
    "origin": "M1-012",
@@ -1225,7 +1234,7 @@
     "active_runs": 12
    },
    "occurrence_counts": {
-    "src": 6,
+    "src": 7,
     "tests": 15,
     "kernels": 0,
     "cases": 18,
@@ -1235,12 +1244,12 @@
    "refs": {
     "src": [
      "crates/particlesimulation/src/dam_break.rs:714,716",
-     "crates/particlesimulation/src/wcsph.rs:128,527,3295,3449"
+     "crates/particlesimulation/src/wcsph.rs:116,430,488,3220,3340"
     ],
     "tests": [
      "crates/particlesimulation/tests/gpu_cell_order.rs:30",
-     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:553",
-     "crates/particlesimulation/tests/gpu_listless_slim.rs:101,228",
+     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:546",
+     "crates/particlesimulation/tests/gpu_listless_slim.rs:69,196",
      "...(+9 files)"
     ],
     "cases": [
@@ -1254,8 +1263,8 @@
   {
    "name": "particle_shifting",
    "rust_type": "f64",
-   "wcsph_line": 133,
-   "current_default": "0.0",
+   "wcsph_line": 121,
+   "current_default": "2.0",
    "classification": "PROMOTE_DEFAULT",
    "proposed_default": "2.0",
    "origin": "M1-015",
@@ -1270,8 +1279,8 @@
     "active_runs": 13
    },
    "occurrence_counts": {
-    "src": 28,
-    "tests": 42,
+    "src": 24,
+    "tests": 37,
     "kernels": 0,
     "cases": 12,
     "small_set": 5,
@@ -1280,14 +1289,14 @@
    "refs": {
     "src": [
      "crates/particlesimulation/src/dam_break.rs:725,727",
-     "crates/particlesimulation/src/saved_state.rs:514,632,730",
-     "crates/particlesimulation/src/wall_map.rs:1258",
+     "crates/particlesimulation/src/saved_state.rs:178",
+     "crates/particlesimulation/src/wall_map.rs:1250",
      "...(+1 files)"
     ],
     "tests": [
      "crates/particlesimulation/tests/gpu_cell_order.rs:30",
-     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:550",
-     "crates/particlesimulation/tests/gpu_listless_float4.rs:20,417",
+     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:543",
+     "crates/particlesimulation/tests/gpu_listless_float4.rs:17,396",
      "...(+17 files)"
     ],
     "cases": [
@@ -1304,8 +1313,8 @@
   {
    "name": "shift_interval_steps",
    "rust_type": "u32",
-   "wcsph_line": 140,
-   "current_default": "1",
+   "wcsph_line": 126,
+   "current_default": "3",
    "classification": "PROMOTE_DEFAULT",
    "proposed_default": "3",
    "origin": "M1-115",
@@ -1313,15 +1322,15 @@
    "migration_note": "Tests checking single-step shift parity set shift_interval_steps = 1.",
    "file_counts": {
     "src": 2,
-    "tests": 5,
+    "tests": 7,
     "kernels": 0,
     "cases": 0,
     "small_set": 2,
     "active_runs": 23
    },
    "occurrence_counts": {
-    "src": 22,
-    "tests": 11,
+    "src": 21,
+    "tests": 15,
     "kernels": 0,
     "cases": 0,
     "small_set": 24,
@@ -1329,224 +1338,26 @@
    },
    "refs": {
     "src": [
-     "crates/particlesimulation/src/saved_state.rs:725,731,733,736,737,740,744",
-     "crates/particlesimulation/src/wcsph.rs:140,529,808,809,811,812,...(+9)"
+     "crates/particlesimulation/src/saved_state.rs:747,751,754,755,761",
+     "crates/particlesimulation/src/wcsph.rs:126,432,490,742,743,745,...(+10)"
     ],
     "tests": [
-     "crates/particlesimulation/tests/gpu_listless_float4.rs:367,368,420,434,449,539,628",
-     "crates/particlesimulation/tests/gpu_listless_slim.rs:444",
-     "crates/particlesimulation/tests/gpu_wall_map_fast.rs:350",
-     "...(+2 files)"
+     "crates/particlesimulation/tests/gpu_listless_float4.rs:346,347,397,411,426,516,605",
+     "crates/particlesimulation/tests/gpu_listless_slim.rs:66,412",
+     "crates/particlesimulation/tests/gpu_wall_map_fast.rs:45,316",
+     "...(+4 files)"
     ],
     "small_set": [
-     "validation/metrics/small_set/run.py:39,40,220,223,224,225,...(+3)",
+     "validation/metrics/small_set/run.py:39,40,235,238,239,240,...(+3)",
      "validation/metrics/small_set/test_small_set.py:205,206,333,1689,1774,1775,...(+9)"
-    ]
-   }
-  },
-  {
-   "name": "shift_single_precision",
-   "rust_type": "bool",
-   "wcsph_line": 147,
-   "current_default": "false",
-   "classification": "MERGE_DUPLICATE",
-   "proposed_default": "folded into precision == Precision::F32",
-   "origin": "M1-115",
-   "rationale": "Redundant with precision = F32; FP32 runs always use FP32 shift pair sums (FP64 cap/surface).",
-   "migration_note": "Remove boolean; select shift_f32 automatically when precision == Precision::F32.",
-   "file_counts": {
-    "src": 2,
-    "tests": 10,
-    "kernels": 1,
-    "cases": 0,
-    "small_set": 2,
-    "active_runs": 80
-   },
-   "occurrence_counts": {
-    "src": 14,
-    "tests": 23,
-    "kernels": 1,
-    "cases": 0,
-    "small_set": 19,
-    "active_runs": 151
-   },
-   "refs": {
-    "src": [
-     "crates/particlesimulation/src/saved_state.rs:515,518,522,634,776,803",
-     "crates/particlesimulation/src/wcsph.rs:147,152,530,815,816,817,822,1804"
-    ],
-    "tests": [
-     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:545",
-     "crates/particlesimulation/tests/gpu_listless_float4.rs:7,22,55,56,124,418",
-     "crates/particlesimulation/tests/gpu_listless_slim.rs:27,40,93",
-     "crates/particlesimulation/tests/gpu_tank_h40_cure.rs:62,425,507",
-     "crates/particlesimulation/tests/gpu_wall_map.rs:551",
-     "crates/particlesimulation/tests/gpu_wall_map_fast.rs:24,37,72,345",
-     "crates/particlesimulation/tests/gpu_wall_map_pinch.rs:41",
-     "crates/particlesimulation/tests/gpu_wall_map_sparse.rs:230",
-     "crates/particlesimulation/tests/gpu_wall_map_start_angle.rs:40",
-     "crates/particlesimulation/tests/shift_single_precision.rs:1,12"
-    ],
-    "kernels": [
-     "kernels/wcsph.cu:576"
-    ],
-    "small_set": [
-     "validation/metrics/small_set/run.py:39,40",
-     "validation/metrics/small_set/test_small_set.py:195,196,198,1748,1749,1754,...(+11)"
-    ]
-   }
-  },
-  {
-   "name": "listless_float4",
-   "rust_type": "bool",
-   "wcsph_line": 155,
-   "current_default": "false",
-   "classification": "MERGE_DUPLICATE",
-   "proposed_default": "folded into default FP32 exact_wall_map path",
-   "origin": "M1-115",
-   "rationale": "Overlaps with listless_slim_f32; collapse into single default listless FP32 path.",
-   "migration_note": "Use listless_slim + listless automatically when exact_wall_map && precision == F32.",
-   "file_counts": {
-    "src": 3,
-    "tests": 8,
-    "kernels": 1,
-    "cases": 0,
-    "small_set": 2,
-    "active_runs": 108
-   },
-   "occurrence_counts": {
-    "src": 36,
-    "tests": 32,
-    "kernels": 1,
-    "cases": 0,
-    "small_set": 25,
-    "active_runs": 337
-   },
-   "refs": {
-    "src": [
-     "crates/particlesimulation/src/neighbours.rs:381",
-     "crates/particlesimulation/src/saved_state.rs:625,636,639,643,778,805",
-     "crates/particlesimulation/src/wcsph.rs:155,160,164,172,176,531,...(+23)"
-    ],
-    "tests": [
-     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:546",
-     "crates/particlesimulation/tests/gpu_listless_float4.rs:1,14,36,37,38,65,...(+7)",
-     "crates/particlesimulation/tests/gpu_listless_slim.rs:3,33,37,94",
-     "crates/particlesimulation/tests/gpu_tank_h40_cure.rs:59,63,426,508",
-     "crates/particlesimulation/tests/gpu_wall_map_fast.rs:3,30,34,73,346",
-     "crates/particlesimulation/tests/gpu_wall_map_pinch.rs:53",
-     "crates/particlesimulation/tests/gpu_wall_map_sparse.rs:7,231",
-     "crates/particlesimulation/tests/gpu_wall_map_start_angle.rs:4,52"
-    ],
-    "kernels": [
-     "kernels/listless.cu:10"
-    ],
-    "small_set": [
-     "validation/metrics/small_set/run.py:39,40",
-     "validation/metrics/small_set/test_small_set.py:190,197,200,201,202,203,...(+17)"
-    ]
-   }
-  },
-  {
-   "name": "wall_map_fast_f32",
-   "rust_type": "bool",
-   "wcsph_line": 166,
-   "current_default": "false",
-   "classification": "MERGE_DUPLICATE",
-   "proposed_default": "folded into default FP32 exact_wall_map path",
-   "origin": "M1-115",
-   "rationale": "Multi-body FP32 wall_map_fast.cu supersedes per-body wall_map.cu FP32 launches.",
-   "migration_note": "Remove boolean; dispatch FastWallMaps whenever exact_wall_map && precision == F32.",
-   "file_counts": {
-    "src": 3,
-    "tests": 6,
-    "kernels": 1,
-    "cases": 0,
-    "small_set": 2,
-    "active_runs": 22
-   },
-   "occurrence_counts": {
-    "src": 21,
-    "tests": 24,
-    "kernels": 1,
-    "cases": 0,
-    "small_set": 13,
-    "active_runs": 78
-   },
-   "refs": {
-    "src": [
-     "crates/particlesimulation/src/saved_state.rs:769,779,781,784,785,788,792",
-     "crates/particlesimulation/src/wall_map.rs:25,27",
-     "crates/particlesimulation/src/wcsph.rs:166,532,825,826,1411,1412,...(+6)"
-    ],
-    "tests": [
-     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:511,547",
-     "crates/particlesimulation/tests/gpu_listless_slim.rs:11,95,403,445",
-     "crates/particlesimulation/tests/gpu_wall_map_fast.rs:1,5,9,15,17,21,...(+6)",
-     "crates/particlesimulation/tests/gpu_wall_map_pinch.rs:7,54",
-     "crates/particlesimulation/tests/gpu_wall_map_sparse.rs:8,223",
-     "crates/particlesimulation/tests/gpu_wall_map_start_angle.rs:4,53"
-    ],
-    "kernels": [
-     "kernels/wall_map_fast.cu:1"
-    ],
-    "small_set": [
-     "validation/metrics/small_set/run.py:39,40",
-     "validation/metrics/small_set/test_small_set.py:190,201,202,1826,1829,1835,...(+5)"
-    ]
-   }
-  },
-  {
-   "name": "listless_slim_f32",
-   "rust_type": "bool",
-   "wcsph_line": 178,
-   "current_default": "false",
-   "classification": "MERGE_DUPLICATE",
-   "proposed_default": "folded into default FP32 exact_wall_map path",
-   "origin": "M1-115",
-   "rationale": "Warp-AABB compacted slim kernels supersede baseline listless pair loops (0 B spill).",
-   "migration_note": "Remove boolean; always dispatch slim kernels on the default FP32 exact_wall_map path.",
-   "file_counts": {
-    "src": 2,
-    "tests": 4,
-    "kernels": 1,
-    "cases": 0,
-    "small_set": 2,
-    "active_runs": 18
-   },
-   "occurrence_counts": {
-    "src": 14,
-    "tests": 13,
-    "kernels": 1,
-    "cases": 0,
-    "small_set": 12,
-    "active_runs": 55
-   },
-   "refs": {
-    "src": [
-     "crates/particlesimulation/src/saved_state.rs:796,806,808,811,812,815,819",
-     "crates/particlesimulation/src/wcsph.rs:178,533,828,829,1196,1197,1775"
-    ],
-    "tests": [
-     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:511,548",
-     "crates/particlesimulation/tests/gpu_listless_slim.rs:1,18,20,24,33,36,47,96",
-     "crates/particlesimulation/tests/gpu_wall_map_pinch.rs:55",
-     "crates/particlesimulation/tests/gpu_wall_map_start_angle.rs:4,54"
-    ],
-    "kernels": [
-     "kernels/listless_slim.cu:2"
-    ],
-    "small_set": [
-     "validation/metrics/small_set/run.py:39,40",
-     "validation/metrics/small_set/test_small_set.py:190,203,204,1847,1850,1856,...(+4)"
     ]
    }
   },
   {
    "name": "shift_wall_tangent_exact_normal",
    "rust_type": "bool",
-   "wcsph_line": 185,
-   "current_default": "false",
+   "wcsph_line": 131,
+   "current_default": "true",
    "classification": "PROMOTE_DEFAULT",
    "proposed_default": "true",
    "origin": "M1-103",
@@ -1561,8 +1372,8 @@
     "active_runs": 19
    },
    "occurrence_counts": {
-    "src": 5,
-    "tests": 27,
+    "src": 6,
+    "tests": 28,
     "kernels": 1,
     "cases": 2,
     "small_set": 0,
@@ -1570,17 +1381,17 @@
    },
    "refs": {
     "src": [
-     "crates/particlesimulation/src/wall_map.rs:810",
-     "crates/particlesimulation/src/wcsph.rs:185,534,814,3571"
+     "crates/particlesimulation/src/wall_map.rs:807",
+     "crates/particlesimulation/src/wcsph.rs:131,433,491,748,3446"
     ],
     "tests": [
-     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:551",
-     "crates/particlesimulation/tests/gpu_listless_slim.rs:99",
-     "crates/particlesimulation/tests/gpu_wall_map.rs:552",
+     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:544",
+     "crates/particlesimulation/tests/gpu_listless_slim.rs:67",
+     "crates/particlesimulation/tests/gpu_wall_map.rs:549",
      "...(+7 files)"
     ],
     "kernels": [
-     "kernels/wall_map.cu:807"
+     "kernels/wall_map.cu:800"
     ],
     "cases": [
      "cases/couette/film_roll.json:38",
@@ -1591,7 +1402,7 @@
   {
    "name": "speed_guard_fraction",
    "rust_type": "f64",
-   "wcsph_line": 190,
+   "wcsph_line": 136,
    "current_default": "0.1",
    "classification": "CORE_PARAM",
    "proposed_default": "0.1",
@@ -1618,11 +1429,11 @@
     "src": [
      "crates/particlesimulation/src/dam_break.rs:233,658,659,725,728",
      "crates/particlesimulation/src/scene.rs:1112",
-     "crates/particlesimulation/src/wcsph.rs:186,190,535,831,832,1723,...(+5)"
+     "crates/particlesimulation/src/wcsph.rs:132,136,434,749,750,1641,...(+5)"
     ],
     "tests": [
      "crates/particlesimulation/tests/density_reset.rs:169",
-     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:556",
+     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:549",
      "crates/particlesimulation/tests/gpu_film.rs:38",
      "...(+9 files)"
     ],
@@ -1641,7 +1452,7 @@
   {
    "name": "wall_pressure",
    "rust_type": "WallPressure",
-   "wcsph_line": 194,
+   "wcsph_line": 140,
    "current_default": "WallPressure::Pair",
    "classification": "KEEP_OPT_IN",
    "proposed_default": "WallPressure::Pair",
@@ -1667,13 +1478,13 @@
    "refs": {
     "src": [
      "crates/particlesimulation/src/dam_break.rs:737,739",
-     "crates/particlesimulation/src/wall_map.rs:823,1266",
-     "crates/particlesimulation/src/wcsph.rs:194,196,536,2032,2055,3432,...(+4)"
+     "crates/particlesimulation/src/wall_map.rs:815,1258",
+     "crates/particlesimulation/src/wcsph.rs:140,142,435,1956,1979,3323,...(+4)"
     ],
     "tests": [
      "crates/particlesimulation/tests/gpu_neighbour_pool.rs:130",
-     "crates/particlesimulation/tests/gpu_wall_map_pinch.rs:44",
-     "crates/particlesimulation/tests/gpu_wall_map_start_angle.rs:43",
+     "crates/particlesimulation/tests/gpu_wall_map_pinch.rs:43",
+     "crates/particlesimulation/tests/gpu_wall_map_start_angle.rs:42",
      "...(+2 files)"
     ],
     "cases": [
@@ -1687,7 +1498,7 @@
   {
    "name": "wall_pressure_non_negative",
    "rust_type": "bool",
-   "wcsph_line": 197,
+   "wcsph_line": 143,
    "current_default": "false",
    "classification": "KEEP_OPT_IN",
    "proposed_default": "false",
@@ -1713,12 +1524,12 @@
    "refs": {
     "src": [
      "crates/particlesimulation/src/dam_break.rs:737,740",
-     "crates/particlesimulation/src/wall_map.rs:877,1190",
-     "crates/particlesimulation/src/wcsph.rs:197,537,2514,2544,2592,3433,...(+4)"
+     "crates/particlesimulation/src/wall_map.rs:869,1182",
+     "crates/particlesimulation/src/wcsph.rs:143,436,2438,2468,2516,3324,...(+4)"
     ],
     "tests": [
      "crates/particlesimulation/tests/gpu_cell_order.rs:31",
-     "crates/particlesimulation/tests/gpu_listless_float4.rs:170",
+     "crates/particlesimulation/tests/gpu_listless_float4.rs:149",
      "crates/particlesimulation/tests/gpu_pool.rs:177",
      "...(+6 files)"
     ],
@@ -1739,8 +1550,8 @@
   {
    "name": "tensile_pressure_floor_pa",
    "rust_type": "Option<f64>",
-   "wcsph_line": 202,
-   "current_default": "None",
+   "wcsph_line": 148,
+   "current_default": "Some(-100_000.0)",
    "classification": "PROMOTE_DEFAULT",
    "proposed_default": "Some(-100_000.0)",
    "origin": "M1-017 / M1-035",
@@ -1748,15 +1559,15 @@
    "migration_note": "ring_2mm keeps explicit own_option 0.0; legacy tests set null if needed.",
    "file_counts": {
     "src": 3,
-    "tests": 11,
+    "tests": 12,
     "kernels": 1,
     "cases": 6,
     "small_set": 2,
     "active_runs": 24
    },
    "occurrence_counts": {
-    "src": 31,
-    "tests": 15,
+    "src": 32,
+    "tests": 16,
     "kernels": 1,
     "cases": 6,
     "small_set": 2,
@@ -1765,14 +1576,14 @@
    "refs": {
     "src": [
      "crates/particlesimulation/src/dam_break.rs:752,755",
-     "crates/particlesimulation/src/wall_map.rs:878,1190,1420",
-     "crates/particlesimulation/src/wcsph.rs:202,219,220,302,538,635,...(+20)"
+     "crates/particlesimulation/src/wall_map.rs:870,1182,1412",
+     "crates/particlesimulation/src/wcsph.rs:148,165,166,207,437,492,...(+21)"
     ],
     "tests": [
      "crates/particlesimulation/tests/density_reset.rs:85,221,249",
      "crates/particlesimulation/tests/gpu_cell_order.rs:31",
-     "crates/particlesimulation/tests/gpu_listless_float4.rs:169",
-     "...(+8 files)"
+     "crates/particlesimulation/tests/gpu_listless_float4.rs:148",
+     "...(+9 files)"
     ],
     "kernels": [
      "kernels/wcsph.cu:743"
@@ -1792,8 +1603,8 @@
   {
    "name": "density_rate_from_new_velocity",
    "rust_type": "bool",
-   "wcsph_line": 209,
-   "current_default": "false",
+   "wcsph_line": 155,
+   "current_default": "true",
    "classification": "PROMOTE_DEFAULT",
    "proposed_default": "true",
    "origin": "M1-060",
@@ -1801,15 +1612,15 @@
    "migration_note": "ring_2mm keeps explicit own_option false; legacy Euler tests set false.",
    "file_counts": {
     "src": 2,
-    "tests": 12,
+    "tests": 13,
     "kernels": 1,
     "cases": 2,
     "small_set": 2,
     "active_runs": 12
    },
    "occurrence_counts": {
-    "src": 11,
-    "tests": 19,
+    "src": 10,
+    "tests": 20,
     "kernels": 1,
     "cases": 2,
     "small_set": 2,
@@ -1817,14 +1628,14 @@
    },
    "refs": {
     "src": [
-     "crates/particlesimulation/src/wall_map.rs:1259",
-     "crates/particlesimulation/src/wcsph.rs:170,172,209,539,1985,2075,...(+4)"
+     "crates/particlesimulation/src/wall_map.rs:1251",
+     "crates/particlesimulation/src/wcsph.rs:155,438,493,1909,1999,2484,...(+3)"
     ],
     "tests": [
      "crates/particlesimulation/tests/density_reset.rs:113",
      "crates/particlesimulation/tests/gpu_cell_order.rs:40",
-     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:552",
-     "...(+9 files)"
+     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:545",
+     "...(+10 files)"
     ],
     "kernels": [
      "kernels/listless_slim.cu:13"
@@ -1842,8 +1653,8 @@
   {
    "name": "density_reset_interval_steps",
    "rust_type": "u32",
-   "wcsph_line": 217,
-   "current_default": "0",
+   "wcsph_line": 163,
+   "current_default": "100",
    "classification": "PROMOTE_DEFAULT",
    "proposed_default": "100",
    "origin": "M1-064 / M1-108",
@@ -1858,8 +1669,8 @@
     "active_runs": 23
    },
    "occurrence_counts": {
-    "src": 13,
-    "tests": 31,
+    "src": 14,
+    "tests": 32,
     "kernels": 0,
     "cases": 2,
     "small_set": 1,
@@ -1867,13 +1678,13 @@
    },
    "refs": {
     "src": [
-     "crates/particlesimulation/src/wall_map.rs:1258",
-     "crates/particlesimulation/src/wcsph.rs:217,218,221,231,540,834,...(+6)"
+     "crates/particlesimulation/src/wall_map.rs:1250",
+     "crates/particlesimulation/src/wcsph.rs:163,164,167,174,439,494,...(+7)"
     ],
     "tests": [
      "crates/particlesimulation/tests/density_reset.rs:1,41,43,44,45,75,76,113",
-     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:554",
-     "crates/particlesimulation/tests/gpu_listless_float4.rs:171,236,301,484,629",
+     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:547",
+     "crates/particlesimulation/tests/gpu_listless_float4.rs:150,215,280,461,606",
      "...(+8 files)"
     ],
     "cases": [
@@ -1888,8 +1699,8 @@
   {
    "name": "density_reset_two_sided",
    "rust_type": "bool",
-   "wcsph_line": 225,
-   "current_default": "false",
+   "wcsph_line": 169,
+   "current_default": "true",
    "classification": "PROMOTE_DEFAULT",
    "proposed_default": "true",
    "origin": "M1-096",
@@ -1897,15 +1708,15 @@
    "migration_note": "Validated in M1-035, M1-115, and M1-122.",
    "file_counts": {
     "src": 1,
-    "tests": 6,
+    "tests": 7,
     "kernels": 2,
     "cases": 2,
     "small_set": 0,
     "active_runs": 21
    },
    "occurrence_counts": {
-    "src": 11,
-    "tests": 17,
+    "src": 12,
+    "tests": 18,
     "kernels": 2,
     "cases": 2,
     "small_set": 0,
@@ -1913,16 +1724,16 @@
    },
    "refs": {
     "src": [
-     "crates/particlesimulation/src/wcsph.rs:225,541,834,835,1054,1474,...(+5)"
+     "crates/particlesimulation/src/wcsph.rs:169,440,495,752,753,972,...(+6)"
     ],
     "tests": [
      "crates/particlesimulation/tests/density_reset.rs:72,73,74,76,78,221,249",
-     "crates/particlesimulation/tests/gpu_listless_float4.rs:7,288",
-     "crates/particlesimulation/tests/gpu_wall_map_pinch.rs:37",
-     "...(+3 files)"
+     "crates/particlesimulation/tests/gpu_listless_float4.rs:7,267",
+     "crates/particlesimulation/tests/gpu_wall_map_half.rs:171",
+     "...(+4 files)"
     ],
     "kernels": [
-     "kernels/listless.cu:785",
+     "kernels/listless.cu:482",
      "kernels/wcsph.cu:739"
     ],
     "cases": [
@@ -1934,8 +1745,8 @@
   {
    "name": "density_reset_relaxation",
    "rust_type": "f64",
-   "wcsph_line": 235,
-   "current_default": "1.0",
+   "wcsph_line": 176,
+   "current_default": "0.02",
    "classification": "PROMOTE_DEFAULT",
    "proposed_default": "0.02",
    "origin": "M1-108",
@@ -1943,15 +1754,15 @@
    "migration_note": "Validated in M1-108, M1-035, M1-115, and M1-122.",
    "file_counts": {
     "src": 1,
-    "tests": 3,
+    "tests": 4,
     "kernels": 0,
     "cases": 2,
     "small_set": 1,
     "active_runs": 15
    },
    "occurrence_counts": {
-    "src": 8,
-    "tests": 14,
+    "src": 9,
+    "tests": 15,
     "kernels": 0,
     "cases": 2,
     "small_set": 1,
@@ -1959,12 +1770,13 @@
    },
    "refs": {
     "src": [
-     "crates/particlesimulation/src/wcsph.rs:235,542,837,839,842,3121,3166,3191"
+     "crates/particlesimulation/src/wcsph.rs:176,441,496,755,757,760,...(+3)"
     ],
     "tests": [
+     "crates/particlesimulation/tests/gpu_wall_map_half.rs:172",
      "crates/particlesimulation/tests/gpu_wall_map_pinch.rs:38",
      "crates/particlesimulation/tests/gpu_wall_map_start_angle.rs:37",
-     "crates/particlesimulation/tests/wall_map_ksum_exact.rs:14,19,272,273,277,280,...(+6)"
+     "...(+1 files)"
     ],
     "cases": [
      "cases/couette/film_roll.json:32",
@@ -1978,8 +1790,8 @@
   {
    "name": "wall_dissipation_normal_only",
    "rust_type": "bool",
-   "wcsph_line": 241,
-   "current_default": "false",
+   "wcsph_line": 180,
+   "current_default": "true",
    "classification": "PROMOTE_DEFAULT",
    "proposed_default": "true",
    "origin": "M1-056",
@@ -1987,15 +1799,15 @@
    "migration_note": "Standard in locked scheme and cuda-floor-030.",
    "file_counts": {
     "src": 3,
-    "tests": 5,
+    "tests": 6,
     "kernels": 0,
     "cases": 2,
     "small_set": 0,
     "active_runs": 13
    },
    "occurrence_counts": {
-    "src": 16,
-    "tests": 7,
+    "src": 17,
+    "tests": 10,
     "kernels": 0,
     "cases": 2,
     "small_set": 0,
@@ -2004,14 +1816,14 @@
    "refs": {
     "src": [
      "crates/particlesimulation/src/scene.rs:309,341,1227",
-     "crates/particlesimulation/src/wall_map.rs:1259",
-     "crates/particlesimulation/src/wcsph.rs:241,543,683,700,848,849,...(+6)"
+     "crates/particlesimulation/src/wall_map.rs:1251",
+     "crates/particlesimulation/src/wcsph.rs:180,442,497,617,634,766,...(+7)"
     ],
     "tests": [
+     "crates/particlesimulation/tests/gpu_tank_h40_cure.rs:66,78,393",
      "crates/particlesimulation/tests/gpu_wall_map.rs:374",
-     "crates/particlesimulation/tests/gpu_wall_map_pinch.rs:45",
-     "crates/particlesimulation/tests/gpu_wall_map_start_angle.rs:44",
-     "...(+2 files)"
+     "crates/particlesimulation/tests/gpu_wall_map_pinch.rs:44",
+     "...(+3 files)"
     ],
     "cases": [
      "cases/couette/film_roll.json:40",
@@ -2022,25 +1834,25 @@
   {
    "name": "exact_wall_map",
    "rust_type": "bool",
-   "wcsph_line": 247,
-   "current_default": "false",
+   "wcsph_line": 184,
+   "current_default": "true",
    "classification": "PROMOTE_DEFAULT",
    "proposed_default": "true",
    "origin": "M1-080",
    "rationale": "Exact-wall map boundaries without dummy wall particles; core production wall model.",
    "migration_note": "Legacy dummy-wall tests and tank_drain cases explicitly set exact_wall_map = false.",
    "file_counts": {
-    "src": 11,
+    "src": 10,
     "tests": 15,
-    "kernels": 2,
+    "kernels": 1,
     "cases": 2,
     "small_set": 1,
     "active_runs": 53
    },
    "occurrence_counts": {
-    "src": 81,
-    "tests": 75,
-    "kernels": 3,
+    "src": 67,
+    "tests": 71,
+    "kernels": 2,
     "cases": 2,
     "small_set": 5,
     "active_runs": 85
@@ -2048,9 +1860,9 @@
    "refs": {
     "src": [
      "crates/particlesimulation/src/couette.rs:158,233,268",
-     "crates/particlesimulation/src/dam_break.rs:265,422,815",
+     "crates/particlesimulation/src/dam_break.rs:265,422,816",
      "crates/particlesimulation/src/film.rs:234,487",
-     "...(+8 files)"
+     "...(+7 files)"
     ],
     "tests": [
      "crates/particlesimulation/tests/density_reset.rs:235,249,256,257",
@@ -2059,8 +1871,7 @@
      "...(+12 files)"
     ],
     "kernels": [
-     "kernels/listless.cu:508",
-     "kernels/wall_map.cu:1,528"
+     "kernels/wall_map.cu:1,523"
     ],
     "cases": [
      "cases/couette/film_roll.json:34",
@@ -2074,16 +1885,16 @@
   {
    "name": "wall_map_guard",
    "rust_type": "bool",
-   "wcsph_line": 253,
-   "current_default": "false",
+   "wcsph_line": 188,
+   "current_default": "true",
    "classification": "PROMOTE_DEFAULT",
    "proposed_default": "true",
    "origin": "M1-087",
    "rationale": "Exact-wall map surface backstop with impulse/load accounting.",
    "migration_note": "Standard in locked scheme, cuda-floor-030, and M1-122.",
    "file_counts": {
-    "src": 10,
-    "tests": 10,
+    "src": 9,
+    "tests": 11,
     "kernels": 1,
     "cases": 2,
     "small_set": 4,
@@ -2091,7 +1902,7 @@
    },
    "occurrence_counts": {
     "src": 25,
-    "tests": 32,
+    "tests": 33,
     "kernels": 1,
     "cases": 2,
     "small_set": 29,
@@ -2102,16 +1913,16 @@
      "crates/particlesimulation/src/couette.rs:357",
      "crates/particlesimulation/src/dam_break.rs:662",
      "crates/particlesimulation/src/film.rs:357",
-     "...(+7 files)"
+     "...(+6 files)"
     ],
     "tests": [
      "crates/particlesimulation/tests/gpu_cell_order.rs:40,299",
-     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:541",
+     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:539",
      "crates/particlesimulation/tests/gpu_film.rs:31",
-     "...(+7 files)"
+     "...(+8 files)"
     ],
     "kernels": [
-     "kernels/wall_map.cu:581"
+     "kernels/wall_map.cu:575"
     ],
     "cases": [
      "cases/couette/film_roll.json:42",
@@ -2126,65 +1937,10 @@
    }
   },
   {
-   "name": "wall_map_half",
-   "rust_type": "bool",
-   "wcsph_line": 260,
-   "current_default": "false",
-   "classification": "MERGE_DUPLICATE",
-   "proposed_default": "folded into default FP32 exact_wall_map path (f16 storage)",
-   "origin": "M1-115",
-   "rationale": "IEEE f16 wall-map storage validated in M1-115 and M1-116 (7-9x compression with sparse).",
-   "migration_note": "Default on for FP32 fast wall maps; keep FP32 storage fallback only if value > 65504 or F64.",
-   "file_counts": {
-    "src": 6,
-    "tests": 8,
-    "kernels": 1,
-    "cases": 0,
-    "small_set": 3,
-    "active_runs": 67
-   },
-   "occurrence_counts": {
-    "src": 27,
-    "tests": 24,
-    "kernels": 1,
-    "cases": 0,
-    "small_set": 35,
-    "active_runs": 157
-   },
-   "refs": {
-    "src": [
-     "crates/particlesimulation/src/saved_state.rs:499,502,506",
-     "crates/particlesimulation/src/wall_map/half.rs:1,11,47,95,102,103,...(+3)",
-     "crates/particlesimulation/src/wall_map/tests/central_viscosity.rs:29",
-     "crates/particlesimulation/src/wall_map/tests/half_floats.rs:2,101",
-     "crates/particlesimulation/src/wall_map.rs:27,808",
-     "crates/particlesimulation/src/wcsph.rs:260,546,1163,1429,1510,1512,...(+4)"
-    ],
-    "tests": [
-     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:540",
-     "crates/particlesimulation/tests/gpu_listless_slim.rs:88",
-     "crates/particlesimulation/tests/gpu_wall_map.rs:444,531,547,574,576,579",
-     "crates/particlesimulation/tests/gpu_wall_map_fast.rs:5,9,67,411",
-     "crates/particlesimulation/tests/gpu_wall_map_half.rs:1,156,276,295,344",
-     "crates/particlesimulation/tests/gpu_wall_map_pinch.rs:52",
-     "crates/particlesimulation/tests/gpu_wall_map_sparse.rs:8,205,222,242",
-     "crates/particlesimulation/tests/gpu_wall_map_start_angle.rs:4,51"
-    ],
-    "kernels": [
-     "kernels/wall_map.cu:7"
-    ],
-    "small_set": [
-     "validation/metrics/small_set/README.md:150,154",
-     "validation/metrics/small_set/run.py:13,39,40,390,410,1120",
-     "validation/metrics/small_set/test_small_set.py:183,184,190,213,1669,1682,...(+21)"
-    ]
-   }
-  },
-  {
    "name": "wall_map_sparse",
    "rust_type": "bool",
-   "wcsph_line": 269,
-   "current_default": "false",
+   "wcsph_line": 194,
+   "current_default": "true",
    "classification": "PROMOTE_DEFAULT",
    "proposed_default": "true",
    "origin": "M1-116",
@@ -2192,19 +1948,19 @@
    "migration_note": "Unlocks 1.0-1.5 mm cases on RTX A2000 12 GB; keep opt-out false for dense parity tests.",
    "file_counts": {
     "src": 8,
-    "tests": 1,
+    "tests": 9,
     "kernels": 0,
     "cases": 0,
     "small_set": 0,
     "active_runs": 11
    },
    "occurrence_counts": {
-    "src": 49,
-    "tests": 8,
+    "src": 47,
+    "tests": 24,
     "kernels": 0,
     "cases": 0,
     "small_set": 0,
-    "active_runs": 57
+    "active_runs": 56
    },
    "refs": {
     "src": [
@@ -2214,15 +1970,18 @@
      "...(+5 files)"
     ],
     "tests": [
-     "crates/particlesimulation/tests/gpu_wall_map_sparse.rs:1,8,73,161,163,255,287,288"
+     "crates/particlesimulation/tests/gpu_listless_float4.rs:19,103,395",
+     "crates/particlesimulation/tests/gpu_listless_slim.rs:60",
+     "crates/particlesimulation/tests/gpu_tank_h40_cure.rs:316,387,470",
+     "...(+6 files)"
     ]
    }
   },
   {
    "name": "wall_map_ksum_lattice",
    "rust_type": "bool",
-   "wcsph_line": 276,
-   "current_default": "false",
+   "wcsph_line": 199,
+   "current_default": "true",
    "classification": "PROMOTE_DEFAULT",
    "proposed_default": "true",
    "origin": "M1-103",
@@ -2230,15 +1989,15 @@
    "migration_note": "Standard in locked scheme and cuda-floor-030.",
    "file_counts": {
     "src": 2,
-    "tests": 8,
+    "tests": 9,
     "kernels": 0,
     "cases": 2,
     "small_set": 0,
     "active_runs": 13
    },
    "occurrence_counts": {
-    "src": 5,
-    "tests": 24,
+    "src": 6,
+    "tests": 26,
     "kernels": 0,
     "cases": 2,
     "small_set": 0,
@@ -2246,14 +2005,14 @@
    },
    "refs": {
     "src": [
-     "crates/particlesimulation/src/wall_map.rs:423,811",
-     "crates/particlesimulation/src/wcsph.rs:276,548,3179"
+     "crates/particlesimulation/src/wall_map.rs:421,808",
+     "crates/particlesimulation/src/wcsph.rs:199,446,501,3104"
     ],
     "tests": [
-     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:544",
-     "crates/particlesimulation/tests/gpu_listless_slim.rs:92",
-     "crates/particlesimulation/tests/gpu_wall_map_fast.rs:71",
-     "...(+5 files)"
+     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:541",
+     "crates/particlesimulation/tests/gpu_listless_slim.rs:63",
+     "crates/particlesimulation/tests/gpu_wall_map_fast.rs:42",
+     "...(+6 files)"
     ],
     "cases": [
      "cases/couette/film_roll.json:43",
@@ -2264,8 +2023,8 @@
   {
    "name": "wall_map_corner_exact_normal",
    "rust_type": "bool",
-   "wcsph_line": 285,
-   "current_default": "false",
+   "wcsph_line": 205,
+   "current_default": "true",
    "classification": "PROMOTE_DEFAULT",
    "proposed_default": "true",
    "origin": "M1-106 / M1-118",
@@ -2273,15 +2032,15 @@
    "migration_note": "Validated on rest_edges_4mm and collector_tank.",
    "file_counts": {
     "src": 3,
-    "tests": 8,
+    "tests": 10,
     "kernels": 0,
     "cases": 2,
     "small_set": 1,
     "active_runs": 25
    },
    "occurrence_counts": {
-    "src": 11,
-    "tests": 23,
+    "src": 7,
+    "tests": 24,
     "kernels": 0,
     "cases": 2,
     "small_set": 1,
@@ -2289,15 +2048,15 @@
    },
    "refs": {
     "src": [
-     "crates/particlesimulation/src/saved_state.rs:532",
-     "crates/particlesimulation/src/wall_map.rs:812,813,818,819",
-     "crates/particlesimulation/src/wcsph.rs:285,286,290,549,2513,2592"
+     "crates/particlesimulation/src/saved_state.rs:179",
+     "crates/particlesimulation/src/wall_map.rs:809",
+     "crates/particlesimulation/src/wcsph.rs:205,447,502,2437,2516"
     ],
     "tests": [
-     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:542",
-     "crates/particlesimulation/tests/gpu_listless_slim.rs:90",
-     "crates/particlesimulation/tests/gpu_tank_h40_cure.rs:27,39,67,77,82,345",
-     "...(+5 files)"
+     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:540",
+     "crates/particlesimulation/tests/gpu_listless_slim.rs:62",
+     "crates/particlesimulation/tests/gpu_tank_h40_cure.rs:17,24,27,35,322",
+     "...(+7 files)"
     ],
     "cases": [
      "cases/couette/film_roll.json:41",
@@ -2309,114 +2068,10 @@
    }
   },
   {
-   "name": "wall_map_corner_convex_only",
-   "rust_type": "bool",
-   "wcsph_line": 294,
-   "current_default": "false",
-   "classification": "MERGE_DUPLICATE",
-   "proposed_default": "folded into wall_map_corner_exact_normal",
-   "origin": "M1-118",
-   "rationale": "Half-space convexity gate fixes concave inner corners (rest_edges_4mm) with zero cost.",
-   "migration_note": "Remove boolean; always apply convexity gate whenever wall_map_corner_exact_normal is on.",
-   "file_counts": {
-    "src": 3,
-    "tests": 7,
-    "kernels": 0,
-    "cases": 0,
-    "small_set": 2,
-    "active_runs": 73
-   },
-   "occurrence_counts": {
-    "src": 12,
-    "tests": 21,
-    "kernels": 0,
-    "cases": 0,
-    "small_set": 9,
-    "active_runs": 153
-   },
-   "refs": {
-    "src": [
-     "crates/particlesimulation/src/saved_state.rs:526,538,542",
-     "crates/particlesimulation/src/wall_map.rs:813,818,819,833,841",
-     "crates/particlesimulation/src/wcsph.rs:294,550,2513,2592"
-    ],
-    "tests": [
-     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:543",
-     "crates/particlesimulation/tests/gpu_listless_slim.rs:91",
-     "crates/particlesimulation/tests/gpu_tank_h40_cure.rs:1,6,16,21,27,30,...(+7)",
-     "crates/particlesimulation/tests/gpu_wall_map_fast.rs:70",
-     "crates/particlesimulation/tests/gpu_wall_map_pinch.rs:50",
-     "crates/particlesimulation/tests/gpu_wall_map_sparse.rs:191,228",
-     "crates/particlesimulation/tests/gpu_wall_map_start_angle.rs:49,78"
-    ],
-    "small_set": [
-     "validation/metrics/small_set/run.py:39,40",
-     "validation/metrics/small_set/test_small_set.py:190,1869,1873,1877,1883,1890,1895"
-    ]
-   }
-  },
-  {
-   "name": "wall_map_reach_test",
-   "rust_type": "bool",
-   "wcsph_line": 300,
-   "current_default": "false",
-   "classification": "MERGE_DUPLICATE",
-   "proposed_default": "always-on for exact_wall_map",
-   "origin": "M1-115",
-   "rationale": "0 ULP bit-identical block-reach skip bitmap; no physics reason to ever disable.",
-   "migration_note": "Remove boolean; always build and use ReachMap for exact_wall_map.",
-   "file_counts": {
-    "src": 6,
-    "tests": 10,
-    "kernels": 1,
-    "cases": 0,
-    "small_set": 3,
-    "active_runs": 87
-   },
-   "occurrence_counts": {
-    "src": 19,
-    "tests": 28,
-    "kernels": 1,
-    "cases": 0,
-    "small_set": 23,
-    "active_runs": 186
-   },
-   "refs": {
-    "src": [
-     "crates/particlesimulation/src/saved_state.rs:119,631,775,802",
-     "crates/particlesimulation/src/wall_map/reach/tests.rs:185,187,188,191,200,201",
-     "crates/particlesimulation/src/wall_map/reach.rs:1",
-     "crates/particlesimulation/src/wall_map/tests/central_viscosity.rs:16",
-     "crates/particlesimulation/src/wall_map.rs:814",
-     "crates/particlesimulation/src/wcsph.rs:151,300,551,821,1468,1520"
-    ],
-    "tests": [
-     "crates/particlesimulation/tests/gpu_elementwise_fusions.rs:539",
-     "crates/particlesimulation/tests/gpu_listless_float4.rs:7,19,53,54,123,416",
-     "crates/particlesimulation/tests/gpu_listless_slim.rs:26,39,87",
-     "crates/particlesimulation/tests/gpu_tank_h40_cure.rs:61,422,504",
-     "crates/particlesimulation/tests/gpu_wall_map.rs:548",
-     "crates/particlesimulation/tests/gpu_wall_map_fast.rs:23,36,66,343",
-     "crates/particlesimulation/tests/gpu_wall_map_pinch.rs:51",
-     "crates/particlesimulation/tests/gpu_wall_map_sparse.rs:5,7,187,221",
-     "crates/particlesimulation/tests/gpu_wall_map_start_angle.rs:4,50",
-     "crates/particlesimulation/tests/gpu_wall_reach.rs:1,20,142"
-    ],
-    "kernels": [
-     "kernels/wall_map.cu:159"
-    ],
-    "small_set": [
-     "validation/metrics/small_set/README.md:150,154",
-     "validation/metrics/small_set/run.py:13,39",
-     "validation/metrics/small_set/test_small_set.py:190,198,213,1669,1682,1685,...(+13)"
-    ]
-   }
-  },
-  {
    "name": "wall_map_pinch_relief",
    "rust_type": "bool",
-   "wcsph_line": 312,
-   "current_default": "false",
+   "wcsph_line": 215,
+   "current_default": "true",
    "classification": "PROMOTE_DEFAULT",
    "proposed_default": "true",
    "origin": "M1-121 / M1-122",
@@ -2424,35 +2079,37 @@
    "migration_note": "0 ULP change on single walls >= 0.45 dp; 5/5 FZG C-PT cases pass 9/9 health gates.",
    "file_counts": {
     "src": 2,
-    "tests": 2,
+    "tests": 5,
     "kernels": 0,
     "cases": 0,
     "small_set": 0,
     "active_runs": 8
    },
    "occurrence_counts": {
-    "src": 26,
-    "tests": 8,
+    "src": 27,
+    "tests": 11,
     "kernels": 0,
     "cases": 0,
     "small_set": 0,
-    "active_runs": 19
+    "active_runs": 18
    },
    "refs": {
     "src": [
-     "crates/particlesimulation/src/wall_map.rs:815,879,889,896,1406,1408,1423,1432",
-     "crates/particlesimulation/src/wcsph.rs:312,552,1476,1542,1543,1544,...(+12)"
+     "crates/particlesimulation/src/wall_map.rs:810,871,881,888,1398,1400,1415,1424",
+     "crates/particlesimulation/src/wcsph.rs:215,448,503,1387,1459,1460,...(+13)"
     ],
     "tests": [
-     "crates/particlesimulation/tests/gpu_wall_map_pinch.rs:1,5,56,176",
-     "crates/particlesimulation/tests/gpu_wall_map_sparse.rs:6,8,206,224"
+     "crates/particlesimulation/tests/gpu_tank_h40_cure.rs:317",
+     "crates/particlesimulation/tests/gpu_wall_map_half.rs:159",
+     "crates/particlesimulation/tests/gpu_wall_map_pinch.rs:1,5,49,169",
+     "...(+2 files)"
     ]
    }
   },
   {
    "name": "reorder_every",
    "rust_type": "u32",
-   "wcsph_line": 319,
+   "wcsph_line": 222,
    "current_default": "0",
    "classification": "KEEP_OPT_IN",
    "proposed_default": "0",
@@ -2484,11 +2141,11 @@
     ],
     "tests": [
      "crates/particlesimulation/tests/gpu_cell_order.rs:1,33",
-     "crates/particlesimulation/tests/gpu_listless_float4.rs:8,288,293,302"
+     "crates/particlesimulation/tests/gpu_listless_float4.rs:8,267,272,281"
     ],
     "small_set": [
      "validation/metrics/small_set/README.md:150,154",
-     "validation/metrics/small_set/run.py:13,39,220,223,224,225,...(+4)",
+     "validation/metrics/small_set/run.py:13,39,235,238,239,240,...(+4)",
      "validation/metrics/small_set/test_small_set.py:185,186,216,218,1669,1682,...(+11)"
     ]
    }

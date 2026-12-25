@@ -5,12 +5,13 @@ Reads `rig.csv` and `operating_points.csv` (stdlib only) and emits a `SceneCase`
 DIN 3960 / ISO 21771 `involute_gear` geometry and meshing `start_angle_rad` alignment.
 
 Profiles:
-  legacy          Dec-16 wall-particle scheme (default, backwards-compatible).
-  cuda-floor-030  A115-validated 0.226 GPU-h/s exact-wall-map + listless_float4 + M1-118 cures stack.
+  default         Decision 0038 promoted 0.226 GPU-h/s default stack (zero flag soup).
+  cuda-floor-030  Explicit promoted cuda-floor-030 fields (no retired/collapsed keys).
+  legacy          Dec-16 wall-particle scheme (explicit legacy opt-outs).
 
 Examples:
-  python3 -I validation/data/fzg_cpt/build_case.py --op OP-03 --dp-mm 2.0 --out /tmp/fzg_op03_2mm.json
-  python3 -I validation/data/fzg_cpt/build_case.py --op OP-11 --dp-mm 1.5 --profile cuda-floor-030 --out /tmp/fzg_op11_15mm.json
+  python3 -I validation/data/fzg_cpt/build_case.py --op OP-11 --dp-mm 2.0 --c0-mult 2.5 --out /tmp/fzg_op11_2mm.json
+  python3 -I validation/data/fzg_cpt/build_case.py --op OP-11 --dp-mm 1.5 --c0-mult 2.5 --out /tmp/fzg_op11_15mm.json
 """
 from __future__ import annotations
 
@@ -24,14 +25,11 @@ from typing import Any
 
 DIR = pathlib.Path(__file__).resolve().parent
 GRAVITY_M_S2 = 9.81
-PROFILES = ("legacy", "cuda-floor-030")
+PROFILES = ("default", "cuda-floor-030", "legacy")
 
-# A115-validated cuda-floor-030 opt-in stack (validation/runs/M1-115/cuda_floor_closeout/result.json
-# stage2a_full_set.options_asked + locked M1-035/SCHEME.json exact-wall-map core).
+# Promoted Decision 0038 / A115-validated cuda-floor-030 fields (no retired/collapsed keys).
 # Note: `reorder_every` is intentionally omitted (0) on closed-housing FZG C-PT because
 # `cell_order::check` refuses `reorder_every > 0` without a `circulation` particle pool.
-# `wall_layers` remains 3 because `SceneCase::validate` checks `wall_layers * dp >= 2h`;
-# `exact_wall_map = true` clears all wall particles to 0 in `SceneCase::initial_state`.
 CUDA_FLOOR_030_WCSPH: dict[str, Any] = {
     "wall_layers": 3,
     "cfl": 0.41,
@@ -45,32 +43,53 @@ CUDA_FLOOR_030_WCSPH: dict[str, Any] = {
     "wall_acceleration_pressure": True,
     "precision": "f32",
     "density_diffusion_delta": 0.1,
-    "density_follows_shift": "none",
     "density_rate_from_new_velocity": True,
     "density_reset_interval_steps": 100,
     "density_reset_two_sided": True,
     "density_reset_relaxation": 0.02,
     "particle_shifting": 2.0,
     "shift_interval_steps": 3,
-    "shift_single_precision": True,
-    "no_shift_at_walls": False,
-    "shift_tangent_at_walls": False,
     "shift_wall_tangent_exact_normal": True,
-    "shift_wall_tangent_symmetric": False,
     "tensile_pressure_floor_pa": -100000.0,
     "wall_pressure": "pair",
     "wall_dissipation_normal_only": True,
     "exact_wall_map": True,
     "wall_map_guard": True,
-    "wall_map_inward_damping": False,
+    "wall_map_sparse": True,
     "wall_map_ksum_lattice": True,
     "wall_map_corner_exact_normal": True,
-    "wall_map_corner_convex_only": True,
-    "wall_map_reach_test": True,
-    "wall_map_half": True,
-    "listless_float4": True,
-    "wall_map_fast_f32": True,
-    "listless_slim_f32": True,
+    "wall_map_pinch_relief": True,
+}
+
+LEGACY_WCSPH: dict[str, Any] = {
+    "h_ratio": 1.5,
+    "wall_layers": 3,
+    "cfl": 0.25,
+    "viscous_cfl": 0.125,
+    "guard_interval_steps": 1,
+    "hydrostatic_init": True,
+    "riemann_dissipation_limiter": True,
+    "riemann_dissipation_min_beta": 0.0,
+    "riemann_dissipation_gravity_cut": 0.0,
+    "riemann_dissipation_froude_scale": 0.0,
+    "wall_acceleration_pressure": True,
+    "precision": "f32",
+    "density_diffusion_delta": 0.0,
+    "density_rate_from_new_velocity": False,
+    "density_reset_interval_steps": 0,
+    "density_reset_two_sided": False,
+    "density_reset_relaxation": 1.0,
+    "particle_shifting": 0.0,
+    "shift_interval_steps": 1,
+    "shift_wall_tangent_exact_normal": False,
+    "tensile_pressure_floor_pa": None,
+    "wall_dissipation_normal_only": False,
+    "exact_wall_map": False,
+    "wall_map_guard": False,
+    "wall_map_sparse": False,
+    "wall_map_ksum_lattice": False,
+    "wall_map_corner_exact_normal": False,
+    "wall_map_pinch_relief": False,
 }
 
 
@@ -98,7 +117,7 @@ def build_case(
     dp_mm: float = 2.0,
     end_time_s: float = 1.0,
     ramp_s: float = 0.05,
-    profile: str = "legacy",
+    profile: str = "default",
     c0_mult: float = 1.0,
     no_wall_suction: bool = False,
     monaghan_central: bool = False,
@@ -173,23 +192,33 @@ def build_case(
     est_cells = int(math.ceil(2.5 * (lx * ly * lz) / (dp_m ** 3)))
     max_particles = max(1_000_000, est_cells)
 
-    wcsph: dict[str, Any] = {
-        "h_ratio": 1.5,
-        "viscosity_pa_s": viscosity_pa_s,
-        "gravity_m_s2": GRAVITY_M_S2,
-        "wall_layers": 3,
-        "cfl": 0.25,
-        "viscous_cfl": 0.125,
-        "damping_time_s": 0.0,
-        "end_time_s": end_time_s,
-        "max_neighbours": 256,
-        "hydrostatic_init": True,
-        "riemann_dissipation_limiter": True,
-        "wall_acceleration_pressure": True,
-        "precision": "f32",
-    }
-    if profile == "cuda-floor-030":
-        wcsph.update(CUDA_FLOOR_030_WCSPH)
+    if profile == "default":
+        wcsph: dict[str, Any] = {
+            "viscosity_pa_s": viscosity_pa_s,
+            "gravity_m_s2": GRAVITY_M_S2,
+            "damping_time_s": 0.0,
+            "end_time_s": end_time_s,
+            "max_neighbours": 256,
+        }
+    elif profile == "cuda-floor-030":
+        wcsph = {
+            "h_ratio": 1.5,
+            "viscosity_pa_s": viscosity_pa_s,
+            "gravity_m_s2": GRAVITY_M_S2,
+            "damping_time_s": 0.0,
+            "end_time_s": end_time_s,
+            "max_neighbours": 256,
+            **CUDA_FLOOR_030_WCSPH,
+        }
+    else:
+        wcsph = {
+            "viscosity_pa_s": viscosity_pa_s,
+            "gravity_m_s2": GRAVITY_M_S2,
+            "damping_time_s": 0.0,
+            "end_time_s": end_time_s,
+            "max_neighbours": 256,
+            **LEGACY_WCSPH,
+        }
     if no_wall_suction:
         wcsph["wall_pressure_non_negative"] = True
     if monaghan_central:
@@ -260,8 +289,8 @@ def main() -> None:
     p.add_argument(
         "--profile",
         choices=PROFILES,
-        default="legacy",
-        help="Solver profile: 'legacy' (default) or 'cuda-floor-030' (A115 0.226 GPU-h/s opt-in stack)",
+        default="default",
+        help="Solver profile: 'default' (Decision 0038 promoted stack, zero flag soup), 'cuda-floor-030', or 'legacy'",
     )
     p.add_argument(
         "--c0-mult",

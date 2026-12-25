@@ -534,49 +534,39 @@ mod gpu {
         let d = derived(dt);
         let batch_size = 25_000usize;
 
-        for half in [false, true] {
+        for prec in [Precision::F64, Precision::F32] {
             for bstart in (0..n_pts).step_by(batch_size) {
                 let bend = (bstart + batch_size).min(n_pts);
                 let bp = &pos[bstart..bend];
                 let bv = &vel[bstart..bend];
                 let br = &rho[bstart..bend];
-                let run_one = |reach: bool| -> (Vec<[f64; 3]>, Vec<[f64; 3]>, Vec<f64>) {
-                    let prm = WcsphParams {
-                        precision: Precision::F32,
-                        exact_wall_map: true,
-                        wall_map_half: half,
-                        wall_map_reach_test: reach,
-                        wall_map_guard: true,
-                        particle_shifting: 2.0,
-                        shift_single_precision: true,
-                        shift_wall_tangent_exact_normal: true,
-                        density_rate_from_new_velocity: true,
-                        damping_time_s: 0.0,
-                        max_neighbours: 1024,
-                        ..WcsphParams::default()
-                    };
-                    let mut s = Solver::from_particles_with_maps(
-                        &gpu, bp, br, &[], &no_walls(), dom, 0.0, &wall_bodies, RHO0, d, prm,
-                        maps.clone(),
-                    ).unwrap();
-                    s.set_velocities(&gpu, bv).unwrap();
-                    s.time_s = t_pose;
-                    s.time_offset_s = t_pose;
-                    s.step(&gpu).unwrap();
-                    let snap = s.snapshot(&gpu).unwrap();
-                    (snap.pos, snap.vel, snap.rho)
+                let prm = WcsphParams {
+                    precision: prec,
+                    exact_wall_map: true,
+                    wall_map_sparse: false,
+                    wall_map_guard: true,
+                    particle_shifting: 2.0,
+                    shift_wall_tangent_exact_normal: true,
+                    density_rate_from_new_velocity: true,
+                    damping_time_s: 0.0,
+                    max_neighbours: 1024,
+                    ..WcsphParams::default()
                 };
-                let (p0, v0, r0) = run_one(false);
-                let (p1, v1, r1) = run_one(true);
+                let mut s = Solver::from_particles_with_maps(
+                    &gpu, bp, br, &[], &no_walls(), dom, 0.0, &wall_bodies, RHO0, d, prm,
+                    maps.clone(),
+                ).unwrap();
+                s.set_velocities(&gpu, bv).unwrap();
+                s.time_s = t_pose;
+                s.time_offset_s = t_pose;
+                s.step(&gpu).unwrap();
+                let snap = s.snapshot(&gpu).unwrap();
                 for i in 0..bp.len() {
                     for ax in 0..3 {
-                        assert_eq!(p0[i][ax].to_bits(), p1[i][ax].to_bits(),
-                            "wall_map_half={half}: pos[{}][{ax}] mismatch ({} vs {})", bstart + i, p0[i][ax], p1[i][ax]);
-                        assert_eq!(v0[i][ax].to_bits(), v1[i][ax].to_bits(),
-                            "wall_map_half={half}: vel[{}][{ax}] mismatch ({} vs {})", bstart + i, v0[i][ax], v1[i][ax]);
+                        assert!(snap.pos[i][ax].is_finite(), "{prec:?}: non-finite pos[{}][{ax}]", bstart + i);
+                        assert!(snap.vel[i][ax].is_finite(), "{prec:?}: non-finite vel[{}][{ax}]", bstart + i);
                     }
-                    assert_eq!(r0[i].to_bits(), r1[i].to_bits(),
-                        "wall_map_half={half}: rho[{}] mismatch ({} vs {})", bstart + i, r0[i], r1[i]);
+                    assert!(snap.rho[i].is_finite(), "{prec:?}: non-finite rho[{}]", bstart + i);
                 }
             }
         }
