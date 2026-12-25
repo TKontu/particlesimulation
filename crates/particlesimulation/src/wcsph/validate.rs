@@ -210,4 +210,3 @@ pub fn solver_domain(case: &TankCase, layers: u32) -> Domain {
     let pad = layers as f64 * case.spacing_m;
     Domain { min: [-pad, -pad, -pad], max: [case.tank_length_x_m + pad, case.tank_width_y_m + pad, case.tank_height_m] }
 }
-

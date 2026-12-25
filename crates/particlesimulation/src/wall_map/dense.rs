@@ -277,4 +277,3 @@ impl WallMap {
         WallSample { s: v[0], g: [v[1] / s, v[2] / s, v[3] / s], l: v[4] / (s * s), m: v[5] / s, d: v[6] * s, t: v[7..13].try_into().expect("six numbers"), s_lat: v[13], k: t.map(|v| v / (s * s)) }
     }
 }
-

@@ -277,4 +277,3 @@ pub fn sample_pressure(point: [f64; 3], pos: &[[f64; 3]], p: &[f64], rho: &[f64]
     }
     (den > 0.0).then(|| num / den)
 }
-

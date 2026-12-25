@@ -353,4 +353,3 @@ pub fn exact_sample(shape: &WallShape, p: [f64; 3], h: f64) -> WallSample {
     }
     WallSample { d: shape.signed_distance(p).clamp(-2.0 * h, 2.0 * h), ..integrate(&shape.parts(), p, h, &rays, true) }
 }
-

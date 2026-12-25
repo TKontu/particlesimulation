@@ -218,4 +218,3 @@ pub fn wall_load(x: [f64; 3], mass: f64, push: [f64; 3], friction: [f64; 3], w: 
     let (a, b) = (cross(x, p), cross(y, f));
     (std::array::from_fn(|k| p[k] + f[k]), std::array::from_fn(|k| a[k] + b[k]))
 }
-

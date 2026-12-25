@@ -129,4 +129,3 @@ pub(super) fn involute_signed_distance(dist: &InvoluteGearDistance<'_>, p: [f64;
     let d = dist.distance(p);
     if dist.gear.contains(p) { -d } else { d }
 }
-

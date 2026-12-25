@@ -77,4 +77,3 @@ pub fn build_maps_with_sparse(shapes: &[(u32, WallShape)], spacing: f64, h: f64,
     for (_, s) in shapes { map_size(s, spacing, h)?; }
     shapes.iter().map(|(g, s)| WallMap::build_for(*g, s.clone(), spacing, h, form)).collect()
 }
-
