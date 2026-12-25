@@ -20,7 +20,7 @@ fn run(prm: WcsphParams, steps: u64) -> (Vec<f64>, Snapshot) {
 /// returns the maximum of the per-step values since the previous one.
 #[test]
 fn gpu_guard_interval_keeps_state_and_reports_interval_max() {
-    let base = WcsphParams { damping_time_s: 0.0, ..Default::default() };
+    let base = WcsphParams { damping_time_s: 0.0, ..WcsphParams::legacy_f64_dummy_wall() };
     let (u1, s1) = run(base.clone(), 40);
     let (u5, s5) = run(WcsphParams { guard_interval_steps: 5, ..base }, 40);
     assert_eq!(s1.pos, s5.pos);
@@ -38,7 +38,7 @@ fn gpu_guard_interval_keeps_state_and_reports_interval_max() {
 #[test]
 fn gpu_f32_rates_follow_f64() {
     let c = hydro();
-    let base = WcsphParams::default();
+    let base = WcsphParams::legacy_f64_dummy_wall();
     let (_, a) = run(base.clone(), 200);
     let (_, b) = run(WcsphParams { precision: Precision::F32, ..base }, 200);
     let drho = a.rho.iter().zip(&b.rho).map(|(x, y)| ((x - y) / x).abs()).fold(0.0, f64::max);
@@ -56,7 +56,7 @@ fn gpu_initial_build_overflow_raised_before_first_step() {
     let c = hydro();
     let plan = c.plan().unwrap();
     let gpu = Gpu::new(0).unwrap();
-    let prm = WcsphParams { max_neighbours: 3, guard_interval_steps: 50, ..Default::default() };
+    let prm = WcsphParams { max_neighbours: 3, guard_interval_steps: 50, ..WcsphParams::legacy_f64_dummy_wall() };
     match Solver::new(&gpu, &c, &plan, prm) {
         Err(e) => assert!(e.to_string().contains("above max_neighbours = 3"), "unexpected error: {e}"),
         Ok(_) => panic!("initial-build overflow not raised before the first step"),

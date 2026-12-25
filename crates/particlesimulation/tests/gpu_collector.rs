@@ -80,7 +80,7 @@ fn gpu_solver_removes_captured_particles_once_and_balances_mass() {
     let fluid: Vec<[f64; 3]> = (0..8).map(|k| [-0.0175 + 0.005 * k as f64, -0.002, 0.0]).collect();
     let nf = fluid.len();
     let (dt, steps) = (1e-4, 300u64);
-    let prm = WcsphParams { viscosity_pa_s: 0.0, ..WcsphParams::default() };
+    let prm = WcsphParams { viscosity_pa_s: 0.0, ..WcsphParams::legacy_f64_dummy_wall() };
     let h = 1.5e-3;
     let d = Derived { h_m: h, support_m: 2.0 * h, c0_m_s: 100.0, particle_mass_kg: 1e-6, wall_volume_m3: 1e-9, dt_s: dt,
                       dt_acoustic_s: dt, dt_viscous_s: f64::INFINITY, dt_body_force_s: dt, steps, depth_m: 0.0,

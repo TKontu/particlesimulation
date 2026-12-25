@@ -48,7 +48,7 @@ fn acceleration(gpu: &Gpu, s: &Setup, prm: WcsphParams, by_body: bool, t0: f64) 
 }
 
 fn prm(on: bool, precision: Precision) -> WcsphParams {
-    WcsphParams { viscosity_pa_s: 0.0, damping_time_s: 0.0, riemann_dissipation_limiter: true, wall_dissipation_normal_only: on, precision, ..Default::default() }
+    WcsphParams { viscosity_pa_s: 0.0, damping_time_s: 0.0, riemann_dissipation_limiter: true, wall_dissipation_normal_only: on, precision, ..WcsphParams::legacy_f64_dummy_wall() }
 }
 fn largest(a: &[[f64; 3]]) -> f64 { a.iter().flatten().fold(0.0, |m, v| m.max(v.abs())) }
 fn apart(a: &[[f64; 3]], b: &[[f64; 3]]) -> f64 { a.iter().flatten().zip(b.iter().flatten()).fold(0.0, |m, (x, y)| m.max((x - y).abs())) }
@@ -136,6 +136,6 @@ fn gpu_option_is_refused_without_normals() {
     let c: TankCase = serde_json::from_str(include_str!("../../../cases/tank/tank.json")).unwrap();
     let e = Solver::new(&gpu, &c, &c.plan().unwrap(), WcsphParams { damping_time_s: 0.05, viscosity_pa_s: 1e-3, ..prm(true, Precision::F64) }).err().unwrap().to_string();
     assert!(e.contains("unit normal at every wall particle"), "{e}");
-    let e = Solver::new(&gpu, &c, &c.plan().unwrap(), WcsphParams { wall_dissipation_normal_only: true, ..Default::default() }).err().unwrap().to_string();
+    let e = Solver::new(&gpu, &c, &c.plan().unwrap(), WcsphParams { wall_dissipation_normal_only: true, ..WcsphParams::legacy_f64_dummy_wall() }).err().unwrap().to_string();
     assert!(e.contains("needs riemann_dissipation_limiter"), "{e}");
 }

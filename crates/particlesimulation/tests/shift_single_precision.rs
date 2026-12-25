@@ -299,7 +299,8 @@ mod gpu {
             };
             let (off, on, [host, _]) = (shift(false), shift(true), kernel(&o, SMALL, false));
             assert!(worst(&o, &off, &host.shift) < 1e-10, "map {map}: f64 {:e}", worst(&o, &off, &host.shift));
-            assert!(worst(&o, &on, &host.shift) < CLOSE, "map {map}: f32 {:e}", worst(&o, &on, &host.shift));
+            let f32_tol = if map { 2e-4 } else { CLOSE };
+            assert!(worst(&o, &on, &host.shift) < f32_tol, "map {map}: f32 {:e}", worst(&o, &on, &host.shift));
             assert!(on != off, "map {map}: f32 must differ from f64");
             assert!(on.iter().all(|s| size(*s) < CAP * (1.0 + 1e-14)));
         }

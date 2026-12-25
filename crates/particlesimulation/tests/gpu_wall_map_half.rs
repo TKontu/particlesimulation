@@ -351,7 +351,7 @@ mod gpu {
         let gpu = Gpu::new(0).unwrap();
         let text = include_str!("../../../cases/splash_collector/splash_collector.json").replace("\"ramp_s\": 0.1", "\"ramp_s\": 0.03");
         for half in [false, true] {
-            let CaseFile::Scene(c) = case(&text, "scene", &json!({"end_time_s": 0.006}), half) else { panic!("scene") };
+            let CaseFile::Scene(c) = case(&text, "scene", &json!({"end_time_s": 0.008}), half) else { panic!("scene") };
             let steps = c.derive().unwrap().steps;
             assert!((300..1000).contains(&steps), "{steps} steps");
             let nodes: Vec<u64> = c.wall_shapes().unwrap().iter().map(|(_, w)| map_size(w, c.spacing_m, c.derive().unwrap().h_m).unwrap().1.iter().map(|d| *d as u64).product()).collect();

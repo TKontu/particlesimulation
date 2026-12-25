@@ -132,7 +132,7 @@ fn slot_tank_drains_to_the_sink_below_the_floor() {
     let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../validation/runs/M1-033/cases/drain_n05.json")).unwrap();
     let v: serde_json::Value = serde_json::from_str(&text).unwrap();
     let mut case: TankDrainCase = serde_json::from_value(v["tank_drain"].clone()).unwrap();
-    case.wcsph.end_time_s = 0.12;
+    case.wcsph = particlesimulation::wcsph::WcsphParams { precision: case.wcsph.precision, viscosity_pa_s: case.wcsph.viscosity_pa_s, damping_time_s: case.wcsph.damping_time_s, damping_end_s: case.wcsph.damping_end_s, hydrostatic_init: case.wcsph.hydrostatic_init, riemann_dissipation_limiter: case.wcsph.riemann_dissipation_limiter, density_diffusion_delta: case.wcsph.density_diffusion_delta, particle_shifting: case.wcsph.particle_shifting, wall_pressure: case.wcsph.wall_pressure, wall_pressure_non_negative: case.wcsph.wall_pressure_non_negative, tensile_pressure_floor_pa: case.wcsph.tensile_pressure_floor_pa, guard_interval_steps: case.wcsph.guard_interval_steps, max_neighbours: case.wcsph.max_neighbours, end_time_s: 0.12, ..particlesimulation::wcsph::WcsphParams::legacy_f64_dummy_wall() };
     let (mut solver, st, d) = build_solver(&gpu, &case).unwrap();
     for _ in 0..d.steps { solver.step(&gpu).unwrap(); }
     let l = solver.ledger(&gpu).unwrap();

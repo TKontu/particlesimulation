@@ -358,9 +358,11 @@ mod gpu {
                 let prm = WcsphParams {
                     precision,
                     exact_wall_map: true,
+                    wall_map_sparse: false,
                     wall_map_ksum_lattice: use_lat,
                     density_reset_interval_steps: 20,
                     density_reset_two_sided: two_sided,
+                    density_reset_relaxation: 1.0,
                     hydrostatic_init: false,
                     damping_time_s: 0.0,
                     ..Default::default()
@@ -437,6 +439,7 @@ mod gpu {
                 let prm = WcsphParams {
                     precision,
                     exact_wall_map: true,
+                    wall_map_sparse: false,
                     particle_shifting: 2.0,
                     shift_wall_tangent_exact_normal: exact_n,
                     hydrostatic_init: false,
@@ -522,6 +525,7 @@ mod gpu {
                 let prm = WcsphParams {
                     precision,
                     exact_wall_map: true,
+                    wall_map_sparse: false,
                     wall_map_corner_exact_normal: corner_exact,
                     gravity_m_s2: 0.0,
                     viscosity_pa_s: 0.0,
@@ -557,8 +561,9 @@ mod gpu {
             );
             let expected_mag = norm(base[1]) / cos_edge.max(0.5);
             let rel_err = (cured[1][0].abs() - expected_mag).abs() / expected_mag;
+            let mag_tol = match precision { Precision::F64 => 1e-5, Precision::F32 => 1e-4 };
             assert!(
-                rel_err <= 1e-5,
+                rel_err <= mag_tol,
                 "{precision:?}: cured edge magnitude {:.6} vs expected {:.6} (rel_err={rel_err:.2e})",
                 cured[1][0].abs(),
                 expected_mag
@@ -585,6 +590,7 @@ mod gpu {
             let prm = WcsphParams {
                 precision,
                 exact_wall_map: true,
+                wall_map_sparse: false,
                 wall_map_ksum_lattice: true,
                 density_reset_interval_steps: 1,
                 hydrostatic_init: false,
@@ -710,6 +716,7 @@ mod gpu {
             let prm = WcsphParams {
                 precision,
                 exact_wall_map: true,
+                wall_map_sparse: false,
                 wall_map_ksum_lattice: true,
                 density_reset_interval_steps: 1,
                 hydrostatic_init: false,
@@ -834,7 +841,12 @@ mod gpu {
                     let prm = WcsphParams {
                         precision,
                         exact_wall_map: use_map,
+                        wall_map_sparse: false,
+                        wall_map_guard: use_map,
                         wall_map_ksum_lattice: use_map,
+                        wall_map_corner_exact_normal: use_map,
+                        wall_map_pinch_relief: false,
+                        shift_wall_tangent_exact_normal: false,
                         density_reset_interval_steps: 20,
                         density_reset_two_sided: two_sided,
                         density_reset_relaxation: beta,

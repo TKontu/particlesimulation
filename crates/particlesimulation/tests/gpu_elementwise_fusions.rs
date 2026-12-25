@@ -550,6 +550,7 @@ mod gpu_tests {
             cfl: 0.35,
             guard_interval_steps: 5,
             viscosity_pa_s: 0.03,
+            wall_map_sparse: false,
             ..WcsphParams::default()
         };
         let d = Derived {

@@ -332,6 +332,9 @@ def where_options_go(program, paths, s, asked):
                 if "cfl" in on:
                     off["cfl"] = "scheme_not_tested case keeps its committed cfl"
                     del on["cfl"]
+                if "shift_interval_steps" in on:
+                    off["shift_interval_steps"] = "scheme_not_tested case keeps its committed shift_interval_steps"
+                    del on["shift_interval_steps"]
                 if "riemann_dissipation_gravity_gate" in on:
                     off["riemann_dissipation_gravity_gate"] = "scheme_not_tested case keeps its committed dissipation options"
                     del on["riemann_dissipation_gravity_gate"]
@@ -631,6 +634,10 @@ def read_leg(s, name, d, cfl_override=None):
         v = judges.speed(rec, before)
     except (OSError, ValueError, KeyError, TypeError, IndexError) as e:
         return {**out, "status": "stopped", "why": f"the record cannot be read: {type(e).__name__} {e}"}
+    actual_cfl = ((rec.get("case") or {}).get("wcsph") or {}).get("cfl")
+    locked_cfl = float((c.get("own_options") or {}).get("cfl", 0.25))
+    if not cfl_override and actual_cfl is not None and abs(float(actual_cfl) - locked_cfl) > 1e-12:
+        cfl_override = True
     if cfl_override:
         if leg["state"] and c.get("resume"):
             resumes = body.get("resumes") or []
