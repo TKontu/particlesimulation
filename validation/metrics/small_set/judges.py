@@ -262,12 +262,26 @@ def flight_pictures(record_path, out):
 
 # ---- known failures: tank with a slot, dam break
 
+_PRE_0038_WCSPH_DEFAULTS = {
+    "exact_wall_map": False, "wall_map_guard": False, "wall_map_sparse": False,
+    "wall_map_ksum_lattice": False, "wall_map_corner_exact_normal": False, "wall_map_pinch_relief": False,
+    "shift_wall_tangent_exact_normal": False, "shift_interval_steps": 1,
+    "density_rate_from_new_velocity": False, "density_reset_interval_steps": 0,
+    "density_reset_two_sided": False, "density_reset_relaxation": 1.0,
+    "wall_dissipation_normal_only": False, "riemann_dissipation_min_beta": 0.0,
+    "riemann_dissipation_gravity_cut": 0.0, "riemann_dissipation_froude_scale": 0.0,
+}
+
+
 def tank_run(record_path, spec):
     """Record, its block and its samples of a whole run of the tank with a slot. ValueError when it is not the committed case of M1-033, stopped
     early, lost a particle or has an open ledger: the conditions of M1-033, analyse.py, main."""
     rec = json.loads(record_path.read_text())
     d, case, want = rec["tank_drain"], rec["case"], json.loads((ROOT / spec["scheme_not_tested"]["case_file"]).read_text())["tank_drain"]
-    other = [k for k in want if k != "wcsph" and case.get(k) != want[k]] + [k for k in want["wcsph"] if case["wcsph"].get(k) != want["wcsph"][k]]
+    other = [k for k in want if k != "wcsph" and case.get(k) != want[k]] + [
+        k for k in want["wcsph"]
+        if case["wcsph"].get(k, _PRE_0038_WCSPH_DEFAULTS.get(k)) != want["wcsph"][k]
+    ]
     if other or not d["wall_particles"] > 0:
         raise ValueError(f"not the case {spec['scheme_not_tested']['case_file']}: {other or 'no wall particles'}")
     wrong = [k for k, v in d["acceptance"].items() if v is False]

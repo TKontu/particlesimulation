@@ -44,7 +44,8 @@ class FieldSpec:
     migration_note: str = ""
 
 
-# Complete classification table for all 52 remaining WcsphParams fields after Stage 1 retired 19 RETIRE_DEAD fields.
+# Complete classification table for all 45 remaining WcsphParams fields after Stage 1 retired 19 RETIRE_DEAD fields
+# and Stage 2 (Decision 0038) collapsed 7 MERGE_DUPLICATE switches and promoted 23 defaults.
 FIELD_CLASSIFICATIONS: dict[str, FieldSpec] = {
     # --- CORE_PARAM (17) ---
     "h_ratio": FieldSpec(
@@ -300,56 +301,6 @@ FIELD_CLASSIFICATIONS: dict[str, FieldSpec] = {
         "Decision 0035 sub-dp multi-body pinch relief + M1-122 trailing-flank suction cure.",
         "0 ULP change on single walls >= 0.45 dp; 5/5 FZG C-PT cases pass 9/9 health gates.",
     ),
-    # --- MERGE_DUPLICATE (7) ---
-    "shift_single_precision": FieldSpec(
-        "MERGE_DUPLICATE",
-        "folded into precision == Precision::F32",
-        "M1-115",
-        "Redundant with precision = F32; FP32 runs always use FP32 shift pair sums (FP64 cap/surface).",
-        "Remove boolean; select shift_f32 automatically when precision == Precision::F32.",
-    ),
-    "listless_float4": FieldSpec(
-        "MERGE_DUPLICATE",
-        "folded into default FP32 exact_wall_map path",
-        "M1-115",
-        "Overlaps with listless_slim_f32; collapse into single default listless FP32 path.",
-        "Use listless_slim + listless automatically when exact_wall_map && precision == F32.",
-    ),
-    "listless_slim_f32": FieldSpec(
-        "MERGE_DUPLICATE",
-        "folded into default FP32 exact_wall_map path",
-        "M1-115",
-        "Warp-AABB compacted slim kernels supersede baseline listless pair loops (0 B spill).",
-        "Remove boolean; always dispatch slim kernels on the default FP32 exact_wall_map path.",
-    ),
-    "wall_map_fast_f32": FieldSpec(
-        "MERGE_DUPLICATE",
-        "folded into default FP32 exact_wall_map path",
-        "M1-115",
-        "Multi-body FP32 wall_map_fast.cu supersedes per-body wall_map.cu FP32 launches.",
-        "Remove boolean; dispatch FastWallMaps whenever exact_wall_map && precision == F32.",
-    ),
-    "wall_map_half": FieldSpec(
-        "MERGE_DUPLICATE",
-        "folded into default FP32 exact_wall_map path (f16 storage)",
-        "M1-115",
-        "IEEE f16 wall-map storage validated in M1-115 and M1-116 (7-9x compression with sparse).",
-        "Default on for FP32 fast wall maps; keep FP32 storage fallback only if value > 65504 or F64.",
-    ),
-    "wall_map_reach_test": FieldSpec(
-        "MERGE_DUPLICATE",
-        "always-on for exact_wall_map",
-        "M1-115",
-        "0 ULP bit-identical block-reach skip bitmap; no physics reason to ever disable.",
-        "Remove boolean; always build and use ReachMap for exact_wall_map.",
-    ),
-    "wall_map_corner_convex_only": FieldSpec(
-        "MERGE_DUPLICATE",
-        "folded into wall_map_corner_exact_normal",
-        "M1-118",
-        "Half-space convexity gate fixes concave inner corners (rest_edges_4mm) with zero cost.",
-        "Remove boolean; always apply convexity gate whenever wall_map_corner_exact_normal is on.",
-    ),
     # --- KEEP_OPT_IN (7) ---
     "neighbour_pool_entries": FieldSpec(
         "KEEP_OPT_IN",
@@ -396,6 +347,59 @@ FIELD_CLASSIFICATIONS: dict[str, FieldSpec] = {
         "M1-115",
         "Periodic cell-order reorder for circulation-pool cases (refused on closed-housing cases).",
         "Consider auto-enabling at 1000 when a circulation pool is present in M1-123.",
+    ),
+}
+
+# 7 MERGE_DUPLICATE switches collapsed in M1-123 Stage 2 (R26/A140, Decision 0038 §2).
+COLLAPSED_STAGE2_FIELDS: dict[str, FieldSpec] = {
+    "shift_single_precision": FieldSpec(
+        "MERGE_DUPLICATE",
+        "COLLAPSED -> precision == Precision::F32",
+        "M1-115",
+        "Always active when precision == Precision::F32 (FP32 pair sums, FP64 cap/surface).",
+        "Collapsed in Stage 2 (R26/A140).",
+    ),
+    "listless_float4": FieldSpec(
+        "MERGE_DUPLICATE",
+        "COLLAPSED -> precision == F32 && exact_wall_map",
+        "M1-115",
+        "Always active on promoted FP32 exact_wall_map path.",
+        "Collapsed in Stage 2 (R26/A140).",
+    ),
+    "listless_slim_f32": FieldSpec(
+        "MERGE_DUPLICATE",
+        "COLLAPSED -> precision == F32 && exact_wall_map",
+        "M1-115",
+        "Always active inside FP32 listless path (kernels/listless_slim.cu, 0 B spill).",
+        "Collapsed in Stage 2 (R26/A140).",
+    ),
+    "wall_map_fast_f32": FieldSpec(
+        "MERGE_DUPLICATE",
+        "COLLAPSED -> precision == F32 && exact_wall_map",
+        "M1-115",
+        "Always active on promoted FP32 exact_wall_map path (kernels/wall_map_fast.cu).",
+        "Collapsed in Stage 2 (R26/A140).",
+    ),
+    "wall_map_half": FieldSpec(
+        "MERGE_DUPLICATE",
+        "COLLAPSED -> precision == F32 && exact_wall_map",
+        "M1-115",
+        "Always active on promoted FP32 exact_wall_map path (IEEE f16 storage decoded to FP32).",
+        "Collapsed in Stage 2 (R26/A140).",
+    ),
+    "wall_map_reach_test": FieldSpec(
+        "MERGE_DUPLICATE",
+        "COLLAPSED -> always-on inside exact_wall_map",
+        "M1-115",
+        "0 ULP bit-identical block-reach skip bitmap; always built for exact_wall_map.",
+        "Collapsed in Stage 2 (R26/A140).",
+    ),
+    "wall_map_corner_convex_only": FieldSpec(
+        "MERGE_DUPLICATE",
+        "COLLAPSED -> always-on inside wall_map_corner_exact_normal",
+        "M1-118",
+        "Half-space convexity gate always applied whenever wall_map_corner_exact_normal is on.",
+        "Collapsed in Stage 2 (R26/A140).",
     ),
 }
 
@@ -704,11 +708,13 @@ def build_audit_payload(
 
     return {
         "schema_version": "1.0",
-        "authorship": "LLM-built (R26/A134, updated R26/A139 Stage 1), not expert-reviewed",
+        "authorship": "LLM-built (R26/A134, updated R26/A139 Stage 1 & R26/A140 Stage 2), not expert-reviewed",
         "source_file": "crates/particlesimulation/src/wcsph.rs",
         "total_fields": len(parsed),
         "retired_stage1_count": len(RETIRED_STAGE1_FIELDS),
         "retired_stage1_fields": sorted(RETIRED_STAGE1_FIELDS),
+        "collapsed_stage2_count": len(COLLAPSED_STAGE2_FIELDS),
+        "collapsed_stage2_fields": sorted(COLLAPSED_STAGE2_FIELDS),
         "summary_by_classification": by_class,
         "fields": field_records,
     }
@@ -718,9 +724,9 @@ def render_audit_markdown(payload: dict[str, Any]) -> str:
     by_cls = payload["summary_by_classification"]
     fields = payload["fields"]
     lines: list[str] = [
-        "# M1-123 — `WcsphParams` Complete Flag Audit & Draft Decision 0038 Table",
+        "# M1-123 — `WcsphParams` Complete Flag Audit & Decision 0038 Table",
         "",
-        "**Authorship & status:** LLM-built (R26/A134, updated R26/A139 Stage 1), not expert-reviewed. Stage 1 retired all `19` `RETIRE_DEAD` fields (leaving `52` fields pending Stage 2 default promotion and `7` duplicate-switch collapses).",
+        "**Authorship & status:** LLM-built (R26/A134, updated R26/A139 Stage 1 & R26/A140 Stage 2), not expert-reviewed. Stage 1 retired all `19` `RETIRE_DEAD` fields; Stage 2 (Decision 0038) collapsed all `7` `MERGE_DUPLICATE` switches and promoted all `23` defaults (`71 -> 45` fields).",
         f"**Source audited:** `{payload['source_file']}` (`{payload['total_fields']}` fields, 100% covered and machine-checked by `python3 -I validation/runs/M1-123/audit_flags.py --check`).",
         "**Machine-readable record:** [flag_audit.json](flag_audit.json).",
         "",
@@ -760,18 +766,14 @@ def render_audit_markdown(payload: dict[str, Any]) -> str:
     lines.extend(
         [
             "",
-            "### 2.2 Collapsed Duplicate Fast-Path Switches (`MERGE_DUPLICATE`)",
+            "### 2.2 Collapsed Duplicate Fast-Path Switches (`MERGE_DUPLICATE` — Collapsed in Stage 2, R26/A140)",
             "",
-            "| Field | Line | Current Default | Folded Into | `src`/`tests`/`kernels` Files |",
-            "| --- | ---: | --- | --- | --- |",
+            "| Field | Origin | Folded Into | Rationale |",
+            "| --- | --- | --- | --- |",
         ]
     )
-    for f in fields:
-        if f["classification"] == "MERGE_DUPLICATE":
-            fc = f["file_counts"]
-            lines.append(
-                f"| `{f['name']}` | L{f['wcsph_line']} | `{f['current_default']}` | {f['proposed_default']} | `{fc['src']}` / `{fc['tests']}` / `{fc['kernels']}` |"
-            )
+    for name, spec in COLLAPSED_STAGE2_FIELDS.items():
+        lines.append(f"| `{name}` | {spec.origin} | `{spec.proposed_default}` | {spec.rationale} |")
 
     lines.extend(
         [

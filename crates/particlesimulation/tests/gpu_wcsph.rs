@@ -14,7 +14,7 @@ fn gpu_bundled_tank_advances_and_conserves_particles() {
     let c = tank();
     let plan = c.plan().unwrap();
     let gpu = Gpu::new(0).unwrap();
-    let prm = WcsphParams { end_time_s: 0.05, damping_end_s: 0.05, ..Default::default() };
+    let prm = WcsphParams { end_time_s: 0.05, damping_end_s: 0.05, ..WcsphParams::legacy_f64_dummy_wall() };
     let mut s = Solver::new(&gpu, &c, &plan, prm).unwrap();
     assert_eq!(s.n_fluid, 32);
     assert!(s.particles.count > 32, "wall particles appended");
@@ -41,7 +41,7 @@ fn gpu_first_step_symmetric_layer() {
     let c = TankCase { fill_height_m: 0.01, ..tank() }; // one layer: 16 particles
     let plan = c.plan().unwrap();
     let gpu = Gpu::new(0).unwrap();
-    let prm = WcsphParams { damping_time_s: 0.0, hydrostatic_init: false, ..Default::default() };
+    let prm = WcsphParams { damping_time_s: 0.0, hydrostatic_init: false, ..WcsphParams::legacy_f64_dummy_wall() };
     let mut s = Solver::new(&gpu, &c, &plan, prm).unwrap();
     s.step(&gpu).unwrap();
     let snap = s.snapshot(&gpu).unwrap();
@@ -67,7 +67,7 @@ fn gpu_particle_shift_matches_oracle() {
     let d = Derived { h_m: h, support_m: 2.0 * h, c0_m_s: 50.0, particle_mass_kg: rho0 * dp.powi(3), wall_volume_m3: dp.powi(3), dt_s: dt,
         dt_acoustic_s: dt, dt_viscous_s: f64::INFINITY, dt_body_force_s: 1.0, steps: 10, depth_m: 0.04, pressure_scale_pa: 1.0,
         residual_velocity_threshold_m_s: 0.0 };
-    let prm = WcsphParams { particle_shifting: 2.0, ..Default::default() };
+    let prm = WcsphParams { particle_shifting: 2.0, ..WcsphParams::legacy_f64_dummy_wall() };
     let gpu = Gpu::new(0).unwrap();
     let dom = particlesimulation::neighbours::Domain { min: [-0.02; 3], max: [0.06; 3] };
     let wg = WallGeometry::default();
@@ -120,7 +120,7 @@ fn gpu_adami_wall_pressure_matches_oracle() {
     let wg = WallGeometry { groups: vec![0; nw], normals: vec![[0.0; 3]; nw], depths: vec![0.0; nw] };
     for clamp in [false, true] {
         let prm = WcsphParams { wall_pressure: WallPressure::Adami, wall_pressure_non_negative: clamp, density_diffusion_delta: 0.1,
-                                riemann_dissipation_limiter: true, ..Default::default() };
+                                riemann_dissipation_limiter: true, ..WcsphParams::legacy_f64_dummy_wall() };
         let mut s = Solver::from_particles(&gpu, &fluid, &rho, &walls, &wg, dom, 0.0, &[], rho0, d, prm).unwrap();
         s.gravity = [0.0, -g, 0.0];
         let dev = s.wall_pressure_preview(&gpu).unwrap();
@@ -168,7 +168,7 @@ fn gpu_tensile_cutoff_matches_oracle_and_guard_names_particle() {
     let mut differs = 0;
     for floor in [None, Some(-2.0e4), Some(0.0)] {
         let prm = WcsphParams { tensile_pressure_floor_pa: floor, viscosity_pa_s: 0.0, riemann_dissipation_limiter: true,
-                                density_diffusion_delta: 0.1, ..Default::default() };
+                                density_diffusion_delta: 0.1, ..WcsphParams::legacy_f64_dummy_wall() };
         let mut s = Solver::from_particles(&gpu, &fluid, &rho, &[], &wg, dom, 0.0, &[], rho0, d.clone(), prm).unwrap();
         s.gravity = [0.0; 3];
         let dev = s.rates_preview(&gpu).unwrap();
@@ -187,7 +187,7 @@ fn gpu_tensile_cutoff_matches_oracle_and_guard_names_particle() {
     }
     assert!(differs > 0, "the floors must change some accelerations");
     // Speed guard: one particle above 0.1 c0 is named in the error and in `first_exceed`.
-    let prm = WcsphParams { viscosity_pa_s: 0.0, guard_interval_steps: 5, ..Default::default() };
+    let prm = WcsphParams { viscosity_pa_s: 0.0, guard_interval_steps: 5, ..WcsphParams::legacy_f64_dummy_wall() };
     let mut s = Solver::from_particles(&gpu, &fluid, &vec![rho0; fluid.len()], &[], &wg, dom, 0.0, &[], rho0, d, prm).unwrap();
     s.gravity = [0.0; 3];
     let mut vel = vec![[0.0; 3]; fluid.len()];

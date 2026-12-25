@@ -13,20 +13,20 @@ fn minus(a: [f64; 3], b: [f64; 3]) -> [f64; 3] { std::array::from_fn(|k| a[k] - 
 fn the_form_is_served_with_its_short_step_only() {
     assert_eq!(WcsphParams::default().viscosity_form, Morris, "off by default");
     validate_run_controls(&central()).unwrap();
-    validate_run_controls(&WcsphParams { wall_map_reach_test: true, wall_map_guard: true, ..central() }).unwrap();
+    validate_run_controls(&WcsphParams { wall_map_guard: true, ..central() }).unwrap();
     for cfl in [0.0501, 0.125, f64::NAN] {
         let e = validate_run_controls(&WcsphParams { viscous_cfl: cfl, ..central() }).unwrap_err();
         assert!(["exact_wall_map", "monaghan_central", "viscous_cfl", "0.05", "M1-002"].iter().all(|w| e.contains(w)), "{e}");
     }
     // Nothing else is refused that was accepted before: the other form with the map, and this form with wall particles.
     validate_run_controls(&WcsphParams { viscosity_form: Morris, viscous_cfl: 0.125, ..central() }).unwrap();
-    validate_run_controls(&WcsphParams { exact_wall_map: false, viscous_cfl: 0.125, ..central() }).unwrap();
+    validate_run_controls(&WcsphParams { viscosity_form: MonaghanCentral, viscous_cfl: 0.125, ..WcsphParams::legacy_f64_dummy_wall() }).unwrap();
 }
 
 /// With the numbers of the map as half floats (M1-115) both viscosity forms are accepted; rounding a map leaves K as it is in single precision (M1-118).
 #[test]
 fn the_form_is_accepted_with_half_floats() {
-    let half = |form| validate_run_controls(&WcsphParams { wall_map_half: true, viscosity_form: form, ..central() });
+    let half = |form| validate_run_controls(&WcsphParams { viscosity_form: form, ..central() });
     half(Morris).unwrap();
     half(MonaghanCentral).unwrap();
     let map = WallMap::build_for(0, floor(), DP, H, MonaghanCentral).unwrap();

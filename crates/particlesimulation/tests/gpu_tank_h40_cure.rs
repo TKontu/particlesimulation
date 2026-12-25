@@ -11,32 +11,28 @@ use particlesimulation::wcsph::*;
 use serde_json::{json, Value};
 
 #[test]
-fn host_defaults_and_serde_omission() {
+fn host_defaults_and_serde_roundtrip() {
     let d = WcsphParams::default();
-    assert!(!d.wall_map_corner_convex_only);
-    assert_eq!(d.riemann_dissipation_min_beta, 0.0);
-    assert_eq!(d.riemann_dissipation_gravity_cut, 0.0);
-    assert_eq!(d.riemann_dissipation_froude_scale, 0.0);
-    let s = serde_json::to_string(&d).unwrap();
-    assert!(!s.contains("wall_map_corner_convex_only"), "default omits wall_map_corner_convex_only");
-    assert!(!s.contains("riemann_dissipation_min_beta"), "default omits riemann_dissipation_min_beta");
-    assert!(!s.contains("riemann_dissipation_gravity_cut"), "default omits riemann_dissipation_gravity_cut");
-    assert!(!s.contains("riemann_dissipation_froude_scale"), "default omits riemann_dissipation_froude_scale");
+    assert!(d.exact_wall_map);
+    assert!(d.wall_map_corner_exact_normal);
+    assert_eq!(d.riemann_dissipation_min_beta, 0.5);
+    assert_eq!(d.riemann_dissipation_gravity_cut, 0.018);
+    assert_eq!(d.riemann_dissipation_froude_scale, 40.0);
+    validate_run_controls(&d).unwrap();
 
     let j: WcsphParams = serde_json::from_str(
-        r#"{"exact_wall_map": true, "wall_map_corner_exact_normal": true, "wall_map_corner_convex_only": true, "riemann_dissipation_limiter": true, "riemann_dissipation_min_beta": 1.0}"#,
+        r#"{"exact_wall_map": true, "wall_map_corner_exact_normal": true, "riemann_dissipation_limiter": true, "riemann_dissipation_min_beta": 1.0}"#,
     )
     .unwrap();
-    assert!(j.wall_map_corner_convex_only);
+    assert!(j.wall_map_corner_exact_normal);
     assert_eq!(j.riemann_dissipation_min_beta, 1.0);
     validate_run_controls(&j).unwrap();
     let v = serde_json::to_value(&j).unwrap();
-    assert_eq!(v["wall_map_corner_convex_only"], true);
     assert_eq!(v["riemann_dissipation_min_beta"], 1.0);
 
-    // Non-zero round-trip for gravity_cut and froude_scale
+    // Round-trip for gravity_cut and froude_scale
     let g: WcsphParams = serde_json::from_str(
-        r#"{"exact_wall_map": true, "wall_map_corner_exact_normal": true, "wall_map_corner_convex_only": true, "riemann_dissipation_limiter": true, "riemann_dissipation_min_beta": 0.5, "riemann_dissipation_gravity_cut": 0.018, "riemann_dissipation_froude_scale": 40.0}"#,
+        r#"{"exact_wall_map": true, "wall_map_corner_exact_normal": true, "riemann_dissipation_limiter": true, "riemann_dissipation_min_beta": 0.5, "riemann_dissipation_gravity_cut": 0.018, "riemann_dissipation_froude_scale": 40.0}"#,
     )
     .unwrap();
     assert_eq!(g.riemann_dissipation_gravity_cut, 0.018);
@@ -51,35 +47,9 @@ fn host_defaults_and_serde_omission() {
 fn host_validation_refusals() {
     let locked: Value = serde_json::from_str(include_str!("../../../validation/runs/M1-035/SCHEME.json")).unwrap();
     let mut cured = locked.clone();
-    cured["wall_map_corner_convex_only"] = json!(true);
     cured["riemann_dissipation_min_beta"] = json!(0.05);
-    let prm: WcsphParams = serde_json::from_value(cured.clone()).unwrap();
+    let prm: WcsphParams = serde_json::from_value(cured).unwrap();
     validate_run_controls(&prm).unwrap();
-
-    // Also valid together with listless_float4
-    let mut cured_ll = cured;
-    cured_ll["wall_map_reach_test"] = json!(true);
-    cured_ll["shift_single_precision"] = json!(true);
-    cured_ll["listless_float4"] = json!(true);
-    let prm_ll: WcsphParams = serde_json::from_value(cured_ll).unwrap();
-    validate_run_controls(&prm_ll).unwrap();
-
-    // wall_map_corner_convex_only requires exact_wall_map and wall_map_corner_exact_normal
-    let e = validate_run_controls(&WcsphParams {
-        wall_map_corner_convex_only: true,
-        ..Default::default()
-    })
-    .unwrap_err();
-    assert!(e.contains("exact_wall_map"), "{e}");
-
-    let e = validate_run_controls(&WcsphParams {
-        exact_wall_map: true,
-        wall_map_corner_exact_normal: false,
-        wall_map_corner_convex_only: true,
-        ..Default::default()
-    })
-    .unwrap_err();
-    assert!(e.contains("wall_map_corner_exact_normal"), "{e}");
 
     // riemann_dissipation_min_beta range and limiter requirement
     for bad in [-0.01, 1.01, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
@@ -93,7 +63,10 @@ fn host_validation_refusals() {
     }
     let e = validate_run_controls(&WcsphParams {
         riemann_dissipation_limiter: false,
+        wall_dissipation_normal_only: false,
         riemann_dissipation_min_beta: 0.05,
+        riemann_dissipation_gravity_cut: 0.0,
+        riemann_dissipation_froude_scale: 0.0,
         ..Default::default()
     })
     .unwrap_err();
@@ -102,7 +75,10 @@ fn host_validation_refusals() {
     // Boundary values 0.0 (even with limiter false) and 1.0 (with limiter true) are valid
     validate_run_controls(&WcsphParams {
         riemann_dissipation_limiter: false,
+        wall_dissipation_normal_only: false,
         riemann_dissipation_min_beta: 0.0,
+        riemann_dissipation_gravity_cut: 0.0,
+        riemann_dissipation_froude_scale: 0.0,
         ..Default::default()
     })
     .unwrap();
@@ -126,8 +102,10 @@ fn host_validation_refusals() {
     }
     let e = validate_run_controls(&WcsphParams {
         riemann_dissipation_limiter: false,
+        wall_dissipation_normal_only: false,
         riemann_dissipation_min_beta: 0.0,
         riemann_dissipation_gravity_cut: 0.018,
+        riemann_dissipation_froude_scale: 0.0,
         ..Default::default()
     })
     .unwrap_err();
@@ -136,6 +114,7 @@ fn host_validation_refusals() {
         riemann_dissipation_limiter: true,
         riemann_dissipation_min_beta: 0.0,
         riemann_dissipation_gravity_cut: 0.018,
+        riemann_dissipation_froude_scale: 0.0,
         ..Default::default()
     })
     .unwrap_err();
@@ -154,7 +133,9 @@ fn host_validation_refusals() {
     }
     let e = validate_run_controls(&WcsphParams {
         riemann_dissipation_limiter: false,
+        wall_dissipation_normal_only: false,
         riemann_dissipation_min_beta: 0.0,
+        riemann_dissipation_gravity_cut: 0.0,
         riemann_dissipation_froude_scale: 40.0,
         ..Default::default()
     })
@@ -163,6 +144,7 @@ fn host_validation_refusals() {
     let e = validate_run_controls(&WcsphParams {
         riemann_dissipation_limiter: true,
         riemann_dissipation_min_beta: 0.0,
+        riemann_dissipation_gravity_cut: 0.0,
         riemann_dissipation_froude_scale: 40.0,
         ..Default::default()
     })
@@ -181,9 +163,9 @@ fn host_validation_refusals() {
 
 #[test]
 fn host_effective_riemann_low_speed_gate_values() {
-    // 1. Default off -> (0.0, 0.0)
-    let def = WcsphParams::default();
-    assert_eq!(effective_riemann_low_speed_gate(&def, [0.0, 0.0, -9.81], 0.00375, 14.007), (0.0, 0.0));
+    // 1. Explicitly off -> (0.0, 0.0)
+    let off = WcsphParams::legacy_f64_dummy_wall();
+    assert_eq!(effective_riemann_low_speed_gate(&off, [0.0, 0.0, -9.81], 0.00375, 14.007), (0.0, 0.0));
 
     // 2. Candidate #1: beta_min=0.50, gravity_cut=0.018, froude_scale=40.0
     let cand1 = WcsphParams {
@@ -334,16 +316,16 @@ mod gpu {
         domain: Domain,
         precision: Precision,
         corner_exact_normal: bool,
-        corner_convex_only: bool,
     ) -> [f64; 3] {
         let prm = WcsphParams {
             exact_wall_map: true,
+            wall_map_sparse: false,
+            wall_map_pinch_relief: false,
             precision,
             viscosity_pa_s: 0.0,
             gravity_m_s2: 0.0,
             riemann_dissipation_limiter: true,
             wall_map_corner_exact_normal: corner_exact_normal,
-            wall_map_corner_convex_only: corner_convex_only,
             ..Default::default()
         };
         validate_run_controls(&prm).unwrap();
@@ -378,31 +360,20 @@ mod gpu {
         let bx_maps = build_maps(&[(0, bx)], DP, H).unwrap();
 
         for prec in [Precision::F64, Precision::F32] {
-            // 1. Concave 3-wall tank corner: convex_only MUST match corner_exact_normal = false
+            // 1. Concave 3-wall tank corner: corner_exact_normal (with always-on convexity gate) MUST match false
             let p_concave = [0.50 * DP, 0.51 * DP, 0.52 * DP];
-            let a_off = run_one_particle_accel(&gpu, tank_maps.clone(), p_concave, tank_dom, prec, false, false);
-            let a_bug = run_one_particle_accel(&gpu, tank_maps.clone(), p_concave, tank_dom, prec, true, false);
-            let a_fix = run_one_particle_accel(&gpu, tank_maps.clone(), p_concave, tank_dom, prec, true, true);
+            let a_off = run_one_particle_accel(&gpu, tank_maps.clone(), p_concave, tank_dom, prec, false);
+            let a_on = run_one_particle_accel(&gpu, tank_maps.clone(), p_concave, tank_dom, prec, true);
+            assert_eq!(a_on, a_off, "{prec:?} concave corner with always-on convex gate must match corner_exact_normal=false");
 
-            // Confirm the concave bug fires without the gate (huge x kick, y/z zeroed)
-            assert!(
-                a_bug[0] > 1.8 * a_off[0] && a_bug[1].abs() < 1e-3 && a_bug[2].abs() < 1e-3,
-                "{prec:?} concave bug did not fire as expected: off={a_off:?}, bug={a_bug:?}"
-            );
-            // Confirm convex_only blocks it completely (bit-identical to corner_exact_normal = false)
-            assert_eq!(a_fix, a_off, "{prec:?} concave corner with convex_only must match corner_exact_normal=false");
-
-            // 2. Convex outer box edge (M1-106 collector_tank): convex_only MUST match corner_exact_normal = true
+            // 2. Convex outer box edge (M1-106 collector_tank): corner_exact_normal MUST apply convex push
             let p_convex = [0.50 * DP, -0.10 * DP, -0.0125];
-            let c_off = run_one_particle_accel(&gpu, bx_maps.clone(), p_convex, bx_dom, prec, false, false);
-            let c_on = run_one_particle_accel(&gpu, bx_maps.clone(), p_convex, bx_dom, prec, true, false);
-            let c_fix = run_one_particle_accel(&gpu, bx_maps.clone(), p_convex, bx_dom, prec, true, true);
-
+            let c_off = run_one_particle_accel(&gpu, bx_maps.clone(), p_convex, bx_dom, prec, false);
+            let c_on = run_one_particle_accel(&gpu, bx_maps.clone(), p_convex, bx_dom, prec, true);
             assert!(
                 (c_on[0] - c_off[0]).abs() > 10.0,
                 "{prec:?} convex corner push did not fire as expected: off={c_off:?}, on={c_on:?}"
             );
-            assert_eq!(c_fix, c_on, "{prec:?} convex corner with convex_only must match corner_exact_normal=true");
         }
     }
 
@@ -419,15 +390,16 @@ mod gpu {
         let eval = |limiter: bool, beta_min: f64, listless: bool| -> Vec<[f64; 3]> {
             let prm = WcsphParams {
                 exact_wall_map: true,
-                wall_map_reach_test: true,
+                wall_map_sparse: false,
                 particle_shifting: 2.0,
-                precision: Precision::F32,
-                shift_single_precision: true,
-                listless_float4: listless,
+                precision: if listless { Precision::F32 } else { Precision::F64 },
                 viscosity_pa_s: 0.0,
                 gravity_m_s2: 0.0,
                 riemann_dissipation_limiter: limiter,
+                wall_dissipation_normal_only: limiter,
                 riemann_dissipation_min_beta: beta_min,
+                riemann_dissipation_gravity_cut: 0.0,
+                riemann_dissipation_froude_scale: 0.0,
                 ..Default::default()
             };
             validate_run_controls(&prm).unwrap();
@@ -501,11 +473,9 @@ mod gpu {
         let eval = |g_m_s2: f64, vel: [[f64; 3]; 2], beta_min: f64, gcut: f64, fscale: f64, listless: bool| -> Vec<[f64; 3]> {
             let prm = WcsphParams {
                 exact_wall_map: true,
-                wall_map_reach_test: listless,
-                particle_shifting: if listless { 2.0 } else { 0.0 },
-                precision: Precision::F32,
-                shift_single_precision: listless,
-                listless_float4: listless,
+                wall_map_sparse: false,
+                particle_shifting: 2.0,
+                precision: if listless { Precision::F32 } else { Precision::F64 },
                 viscosity_pa_s: 0.0,
                 gravity_m_s2: g_m_s2,
                 riemann_dissipation_limiter: true,

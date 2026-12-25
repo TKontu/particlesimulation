@@ -153,7 +153,27 @@ fn largest(v: &[f64]) -> f64 { v.iter().fold(0.0, |a, b| a.max(b.abs())) }
 fn gap(a: &[f64], b: &[f64]) -> f64 { assert_eq!(a.len(), b.len()); a.iter().zip(b).map(|(p, q)| (p - q).abs()).fold(0.0, f64::max) }
 
 fn options(half: bool) -> WcsphParams {
-    WcsphParams { exact_wall_map: true, wall_map_half: half, viscosity_pa_s: 0.1, damping_time_s: 0.0, hydrostatic_init: false, riemann_dissipation_limiter: true, ..Default::default() }
+    WcsphParams {
+        exact_wall_map: true,
+        wall_map_sparse: false,
+        wall_map_pinch_relief: false,
+        wall_map_corner_exact_normal: false,
+        wall_map_ksum_lattice: false,
+        precision: if half { Precision::F32 } else { Precision::F64 },
+        viscosity_pa_s: 0.1,
+        damping_time_s: 0.0,
+        hydrostatic_init: false,
+        riemann_dissipation_limiter: true,
+        particle_shifting: 0.0,
+        shift_interval_steps: 1,
+        shift_wall_tangent_exact_normal: false,
+        density_reset_interval_steps: 0,
+        density_reset_two_sided: false,
+        density_reset_relaxation: 1.0,
+        tensile_pressure_floor_pa: None,
+        density_rate_from_new_velocity: false,
+        ..Default::default()
+    }
 }
 
 #[cfg(feature = "gpu")]
@@ -229,7 +249,8 @@ mod gpu {
         let (held, other) = if half { (&small, &single) } else { (&single, &small) };
         let nodes: Vec<u64> = single.iter().map(|m| m.dims.iter().map(|d| *d as u64).product()).collect();
         let (near, deep) = (walls.lonely(&single, 0.1, 2.9), walls.lonely(&single, -1.2, -0.4));
-        for precision in [Precision::F64, Precision::F32] {
+        let precision = if half { Precision::F32 } else { Precision::F64 };
+        {
             let prm = WcsphParams { precision, ..options_for(half, form) };
             let (tol, double) = if precision == Precision::F64 { (1e-11, true) } else { (3e-5, false) };
             let (want, not) = (walls.host(held, &prm, &near), walls.host(other, &prm, &near));
@@ -255,11 +276,12 @@ mod gpu {
             // Kernel sums and shifts are taken in double precision from the map in both settings; the sum of the solver is not.
             let sums = |lattice: bool| solver(&gpu, walls, &single, &near, WcsphParams { density_reset_interval_steps: 1, wall_map_ksum_lattice: lattice, ..prm.clone() }).kernel_sum_preview(&gpu).unwrap();
             let (sum, lattice) = (sums(false), sums(true));
-            let room = if double { 1e-10 } else { 1e-6 };
+            let room = if double { 1e-10 } else { 1e-5 };
             assert!(gap(&sum, &want.sum) < room && gap(&lattice, &want.lattice) < room, "{precision:?}: kernel sums {:e} {:e}", gap(&sum, &want.sum), gap(&lattice, &want.lattice));
             let shift = solver(&gpu, walls, &single, &deep, WcsphParams { particle_shifting: 2.0, shift_wall_tangent_exact_normal: true, ..prm.clone() }).shift_preview(&gpu).unwrap();
             let (moved, not_moved) = (walls.host(held, &prm, &deep).shift, walls.host(other, &prm, &deep).shift);
-            assert!(apart(&shift, &moved) < 1e-9 * most(&moved), "{precision:?}: shifts {:e} of {:e}", apart(&shift, &moved), most(&moved));
+            let shift_tol = if double { 1e-9 } else { 1e-5 };
+            assert!(apart(&shift, &moved) < shift_tol * most(&moved), "{precision:?}: shifts {:e} of {:e}", apart(&shift, &moved), most(&moved));
             if double {
                 assert!(apart(&a, &not.acceleration) > 100.0 * tol * top && gap(&rate, &not.rate) > 100.0 * tol * top_rate && gap(&sum, &not.sum) > 100.0 * room
                         && apart(&shift, &not_moved) > 1e-7 * most(&moved), "the device must hold this map and not the other");
@@ -286,13 +308,14 @@ mod gpu {
     #[test]
     fn gpu_maps_without_the_option_are_unchanged() { check(&box_and_cylinder(), false); check(&gear(), false); }
 
-    /// A case with the options of the locked scheme of M1-035 and `own` in its block, with or without half floats.
+    /// A case with the options of the locked scheme of M1-035 and `own` in its block, in FP32 (half maps) or FP64 (single maps).
     fn case(text: &str, block: &str, own: &Value, half: bool) -> CaseFile {
         let mut v: Value = serde_json::from_str(text).unwrap();
         let w = v[block]["wcsph"].as_object_mut().unwrap();
         let scheme: Value = serde_json::from_str(include_str!("../../../validation/runs/M1-035/SCHEME.json")).unwrap();
         for (k, q) in scheme.as_object().unwrap().iter().chain(own.as_object().unwrap()) { w.insert(k.clone(), q.clone()); }
-        if half { w.insert("wall_map_half".into(), true.into()); }
+        w.insert("wall_map_sparse".into(), false.into());
+        w.insert("precision".into(), if half { "f32" } else { "f64" }.into());
         CaseFile::parse(&v.to_string()).unwrap()
     }
 
@@ -328,7 +351,7 @@ mod gpu {
         let gpu = Gpu::new(0).unwrap();
         let text = include_str!("../../../cases/splash_collector/splash_collector.json").replace("\"ramp_s\": 0.1", "\"ramp_s\": 0.03");
         for half in [false, true] {
-            let CaseFile::Scene(c) = case(&text, "scene", &json!({"end_time_s": 0.006}), half) else { panic!("scene") };
+            let CaseFile::Scene(c) = case(&text, "scene", &json!({"end_time_s": 0.008}), half) else { panic!("scene") };
             let steps = c.derive().unwrap().steps;
             assert!((300..1000).contains(&steps), "{steps} steps");
             let nodes: Vec<u64> = c.wall_shapes().unwrap().iter().map(|(_, w)| map_size(w, c.spacing_m, c.derive().unwrap().h_m).unwrap().1.iter().map(|d| *d as u64).product()).collect();

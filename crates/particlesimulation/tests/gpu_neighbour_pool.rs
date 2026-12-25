@@ -128,7 +128,7 @@ fn gpu_pooled_solver_state_is_bit_identical() {
     for precision in [Precision::F64, Precision::F32] {
         let run = |pool: Option<u32>| {
             let prm = WcsphParams { precision, neighbour_pool_entries: pool, wall_velocity: WallVelocity::Shepard, wall_pressure: WallPressure::Adami,
-                particle_shifting: 2.0, hydrostatic_init: false, damping_time_s: 0.0, guard_interval_steps: 10, ..Default::default() };
+                particle_shifting: 2.0, hydrostatic_init: false, damping_time_s: 0.0, guard_interval_steps: 10, ..WcsphParams::legacy_f64_dummy_wall() };
             let mut s = Solver::new(&gpu, &c, &plan, prm).unwrap();
             for _ in 0..60 { s.step(&gpu).unwrap(); }
             s.snapshot(&gpu).unwrap()
@@ -147,7 +147,7 @@ fn gpu_record_reports_largest_pool_demand_over_all_builds() {
     let plan = c.plan().unwrap();
     let gpu = Gpu::new(0).unwrap();
     let solver = |guard: u32| {
-        let prm = WcsphParams { neighbour_pool_entries: Some(128), hydrostatic_init: false, damping_time_s: 0.0, guard_interval_steps: guard, ..Default::default() };
+        let prm = WcsphParams { neighbour_pool_entries: Some(128), hydrostatic_init: false, damping_time_s: 0.0, guard_interval_steps: guard, ..WcsphParams::legacy_f64_dummy_wall() };
         Solver::new(&gpu, &c, &plan, prm).unwrap()
     };
     let (steps, mut s) = (170u64, solver(1));
@@ -187,7 +187,7 @@ fn gpu_solver_default_layout_is_pooled() {
     let c: TankCase = serde_json::from_str(include_str!("../../../cases/hydrostatic/tank_h40.json")).unwrap();
     let plan = c.plan().unwrap();
     let gpu = Gpu::new(0).unwrap();
-    let base = WcsphParams { hydrostatic_init: false, damping_time_s: 0.0, guard_interval_steps: 10, ..Default::default() };
+    let base = WcsphParams { hydrostatic_init: false, damping_time_s: 0.0, guard_interval_steps: 10, ..WcsphParams::legacy_f64_dummy_wall() };
     let run = |prm: WcsphParams, steps: u32| {
         let mut s = Solver::new(&gpu, &c, &plan, prm).unwrap();
         for _ in 0..steps { s.step(&gpu).unwrap(); }
@@ -216,7 +216,7 @@ fn gpu_solver_default_layout_is_pooled() {
 fn gpu_solver_exhausted_pool_names_demand_and_option() {
     let c: TankCase = serde_json::from_str(include_str!("../../../cases/hydrostatic/tank_h40.json")).unwrap();
     let gpu = Gpu::new(0).unwrap();
-    let prm = WcsphParams { neighbour_pool_entries: Some(60), ..Default::default() };
+    let prm = WcsphParams { neighbour_pool_entries: Some(60), ..WcsphParams::legacy_f64_dummy_wall() };
     let e = match Solver::new(&gpu, &c, &c.plan().unwrap(), prm) { Err(e) => e.to_string(), Ok(_) => panic!("60 entries must not be enough") };
     // 1 905 840 entries: the host count in validation/runs/M1-024/initial_demand.json.
     for w in ["1905840 entries needed", "at least 61", "wcsph.neighbour_pool_entries", "--neighbour-pool"] { assert!(e.contains(w), "{w}: {e}"); }

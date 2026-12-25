@@ -126,9 +126,10 @@ class TestFlagAudit(unittest.TestCase):
         self.assertTrue(ok, f"Live flag audit failed: {errors}")
         parsed = audit_flags.parse_wcsph_params()
         self.assertEqual(sum(by_class.values()), len(parsed))
-        self.assertEqual(len(parsed), 52)
+        self.assertEqual(len(parsed), 45)
         self.assertEqual(by_class["RETIRE_DEAD"], 0)
-        for cls in ("CORE_PARAM", "PROMOTE_DEFAULT", "MERGE_DUPLICATE", "KEEP_OPT_IN"):
+        self.assertEqual(by_class["MERGE_DUPLICATE"], 0)
+        for cls in ("CORE_PARAM", "PROMOTE_DEFAULT", "KEEP_OPT_IN"):
             self.assertGreater(by_class[cls], 0, f"Expected non-zero count for {cls}")
 
     def test_flag_audit_json_under_100kb(self) -> None:

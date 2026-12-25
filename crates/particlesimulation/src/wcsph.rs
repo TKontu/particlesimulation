@@ -19,19 +19,14 @@ use crate::cell_order::{self, CellOrder};
 use crate::collector::{Collector, DeviceCollector};
 use crate::pool::{DevicePool, PoolLayout};
 use crate::kinematics::RotatingBody;
-use crate::wall_map::{reach::ReachMap, GuardTotals, WallMap, WALL_MAP_FAST_HALF_PTX, WALL_MAP_FAST_PTX, WALL_MAP_PTX};
+use crate::wall_map::{reach::ReachMap, GuardTotals, WallMap, WALL_MAP_FAST_HALF_PTX, WALL_MAP_PTX};
 use crate::neighbours::{Domain, NeighbourSearch, WallLists};
 use crate::timing::Stage;
 use crate::{DeviceParticles, FillPlan, Gpu, TankCase, BLOCK_SIZE};
 
 pub const WCSPH_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/wcsph.ptx"));
 
-fn default_one() -> f64 { 1.0 }
-fn is_one(v: &f64) -> bool { *v == 1.0 }
 fn is_zero(v: &u32) -> bool { *v == 0 }
-fn is_zero_f64(v: &f64) -> bool { *v == 0.0 }
-fn default_shift_interval_steps() -> u32 { 1 }
-fn is_one_u32(v: &u32) -> bool { *v == 1 }
 
 /// Liquid, solver and run controls of a case (`"wcsph"` block). Every field has a default.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -71,30 +66,23 @@ pub struct WcsphParams {
     /// Zhang et al. low-dissipation limiter on the Riemann pressure dissipation (false: full
     /// acoustic dissipation, beta = 1; see kernels/wcsph.cu and validation/runs/M1-001/NOTES.md).
     pub riemann_dissipation_limiter: bool,
-    /// Opt-in low-speed fluid-fluid Riemann dissipation floor `beta_min` in `[0, 1]` (M1-118):
+    /// Opt-in low-speed fluid-fluid Riemann dissipation floor `beta_min` in `[0, 1]` (M1-118; default `0.5` per Decision 0038):
     /// when `riemann_dissipation_limiter` is `true`, clamps fluid-fluid `beta = max(beta_min, min(3 * max(du, 0) / c0, 1))`
     /// in `kernels/wcsph.cu` and `kernels/listless.cu` while leaving `kernels/wall_map.cu` untouched.
-    /// Default `0.0` leaves baseline behavior unchanged. Production callers: [`validate_run_controls`],
-    /// [`Solver::launch_rates_once`]. Removal condition: once promoted into the locked scheme after full
-    /// small-set verification (or removed if rejected).
-    #[serde(default, skip_serializing_if = "is_zero_f64")]
+    /// Production callers: [`validate_run_controls`], [`Solver::launch_rates_once`].
     pub riemann_dissipation_min_beta: f64,
-    /// Opt-in dimensionless gravity-velocity cutoff coefficient `c_v >= 0` on `riemann_dissipation_min_beta` (M1-118):
+    /// Dimensionless gravity-velocity cutoff coefficient `c_v >= 0` on `riemann_dissipation_min_beta` (M1-118; default `0.018` per Decision 0038):
     /// computes `v_g = sqrt(|g| * h)` on the host; when `v_g > 0`, sets `v_cut = c_v * v_g` and `inv_vcut2 = 1 / v_cut^2`;
     /// when `v_g == 0` (zero-gravity cases such as `ring_2mm`, `couette_050`, `jet_032`), sets `beta_low_eff = 0` and
-    /// `inv_vcut2 = 0` (exact zero added dissipation). Default `0.0` (off; omitted from JSON). Refused if `> 0.0` unless
+    /// `inv_vcut2 = 0` (exact zero added dissipation). Refused if `> 0.0` unless
     /// `riemann_dissipation_limiter && riemann_dissipation_min_beta > 0.0`. Production callers: [`validate_run_controls`],
     /// [`effective_riemann_low_speed_gate`], [`Solver::launch_rates_once`].
-    /// Removal condition: remove or promote once M1-118 settles the locked scheme.
-    #[serde(default, skip_serializing_if = "is_zero_f64")]
     pub riemann_dissipation_gravity_cut: f64,
-    /// Opt-in dimensionless Froude-to-Mach floor coefficient `k_g >= 0` on `riemann_dissipation_min_beta` (M1-118):
+    /// Dimensionless Froude-to-Mach floor coefficient `k_g >= 0` on `riemann_dissipation_min_beta` (M1-118; default `40.0` per Decision 0038):
     /// computes `v_g = sqrt(|g| * h)` on the host and caps `beta_low_eff = min(beta_min, k_g * v_g / c0)` (which is `0.0`
-    /// when `v_g == 0.0` and scales inversely with `c0` across water vs oil cases). Default `0.0` (off; omitted from JSON).
+    /// when `v_g == 0.0` and scales inversely with `c0` across water vs oil cases).
     /// Refused if `> 0.0` unless `riemann_dissipation_limiter && riemann_dissipation_min_beta > 0.0`.
     /// Production callers: [`validate_run_controls`], [`effective_riemann_low_speed_gate`], [`Solver::launch_rates_once`].
-    /// Removal condition: remove or promote once M1-118 settles the locked scheme.
-    #[serde(default, skip_serializing_if = "is_zero_f64")]
     pub riemann_dissipation_froude_scale: f64,
     /// No-slip ghost velocity rule at dummy wall particles (see [`WallVelocity`]). `mirror` keeps the
     /// M1-001 rule. Remove the option when the SDF ghost wall model (geometry_architecture.md)
@@ -131,57 +119,15 @@ pub struct WcsphParams {
     /// every earlier case unchanged. Remove the option, or make it the default, when a recorded scheme decision
     /// (M1-015 proposal) settles particle regularisation.
     pub particle_shifting: f64,
-    /// Outer-step particle shifting cadence (M1-115 Lever 2A): run shifting every `M` steps
+    /// Outer-step particle shifting cadence (M1-115 Lever 2A; default `3` per Decision 0038): run shifting every `M` steps
     /// (`(steps_done + 1) % M == 0`) with `dt_shift = M * dt` and unchanged `max_shift = 0.05 * dp`,
-    /// while keeping `pool.save_step_start` and `wall_map_guard` every step. Default `1` (omitted
-    /// from serialized JSON when `1`, preserving existing `case_hash` values). Production callers:
+    /// while keeping `pool.save_step_start` and `wall_map_guard` every step. Production callers:
     /// [`Solver::step`], [`Solver::launch_shift`], [`validate_run_controls`].
-    #[serde(default = "default_shift_interval_steps", skip_serializing_if = "is_one_u32")]
     pub shift_interval_steps: u32,
-    /// The pair sums of the particle shift in single precision (M1-115, milestone 2 of decision 0033; `ps_particle_shift_f32`, `ps_particle_shift_map_f32`). Differences of
-    /// positions, the surface test, the wall rules, the projection at walls and the cap stay in double precision (kernels/wcsph.cu says why). It changes every shift by its
-    /// rounding (validation/runs/M1-115/shift_f32/HOST_STUDY.md), so it is part of the case: a saved state goes on only with the setting it was made with. Needs
-    /// `particle_shifting` and `precision` f32. Default off. Production callers: [`Solver::from_particles_with_maps`], [`validate_run_controls`].
-    /// Remove the option, and make single precision the only form at `precision` f32 or drop it, when validation/runs/M1-115/shift_f32 has said kept or rejected.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub shift_single_precision: bool,
-    /// Cell-sorted dyadic-cell `float4` working arrays and tiled warp-per-cell shared-memory 27-cell listless traversal
-    /// (M1-115 Tier-1 Step 2; `kernels/listless.cu`). Deletes the pooled neighbour list and eliminates FP64/`D2F` inside
-    /// fluid-fluid pair loops while keeping canonical state (`x, y, z, vx, vy, vz, rho`) in `f64` on device. Changes rounding
-    /// by ~1e-6, so it is part of the case hash for saved-state resume. Requires `exact_wall_map`, `wall_map_reach_test`,
-    /// `shift_single_precision`, and `precision = "f32"`. Default off. Production callers: [`Solver::from_particles_with_maps`],
-    /// [`Solver::step`], [`validate_run_controls`]. Remove or promote once kept after full small-set verification.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub listless_float4: bool,
-    /// Clean multi-body FP32 exact-wall map kernels in `kernels/wall_map_fast.cu` (M1-115 CUDA
-    /// kernel-floor sprint Lane 1): eliminates SM_86's 1:64 FP64 ALU floor and per-body launch/DRAM
-    /// overhead by reading L2-hot sorted `pos_drho_s` with single-pass `grid_place_f32` and
-    /// separable-lerp distance interpolation. Default `false` (omitted from JSON when `false`;
-    /// included in `case_hash` when `true`). Requires `listless_float4 = true`.
-    /// Production callers: [`validate_run_controls`], [`DeviceMaps::new`],
-    /// [`Solver::launch_map_rates`], [`Solver::launch_map_guard`], [`Solver::launch_map_sums`],
-    /// [`Solver::launch_shift`], [`Solver::step`].
-    /// Lifecycle: remove once promoted into `listless_float4`.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub wall_map_fast_f32: bool,
-    /// Warp-AABB compacted & algebraically slimmed 27-cell fluid pair kernels in
-    /// `kernels/listless_slim.cu` (M1-115 CUDA kernel-floor sprint Lane 2): applies warp-level
-    /// `[bmin, bmax]` `__ballot_sync` shared-memory tile compaction, deferred `sm_vel` loads,
-    /// and algebraic factoring of `second_density_rate`, `fluid_rates` (`density_rate_from_new_velocity`),
-    /// and `shift`. Default `false` (omitted from JSON when `false`; included in `case_hash` when `true`).
-    /// Requires `listless_float4 = true`. When `density_rate_from_new_velocity == false`, Pass-1 rates
-    /// cleanly retain `ps_listless_rates_f32` from `kernels/listless.cu`.
-    /// Production callers: [`validate_run_controls`], [`ListlessState::new`],
-    /// [`Solver::launch_rates_once`], [`Solver::launch_shift`].
-    /// Lifecycle: remove once promoted into `listless_float4`.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub listless_slim_f32: bool,
-    /// Exact-normal wall-tangent shifting at exact-wall maps (M1-103): computes raw shift in
-    /// `ps_particle_shift_map`, then projects out the component along each body's exact unit distance gradient
-    /// `n = R * grad d_map / |grad d_map|` wherever `d_map < 2h / dp` and `|grad d_map| > 1e-12` (`ps_wall_map_project_shift`).
+    /// Exact-normal wall-tangent shifting at exact-wall maps (M1-103; default `true` per Decision 0038): computes raw shift,
+    /// then projects out the component along each body's exact unit distance gradient
+    /// `n = R * grad d_map / |grad d_map|` wherever `d_map < 2h / dp` and `|grad d_map| > 1e-12`.
     /// Needs `particle_shifting > 0` and `exact_wall_map`. Production callers: [`Solver::launch_shift`], [`validate_run_controls`].
-    /// Lifecycle: remove or promote when M1-035 settles the scheme in M1-032.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub shift_wall_tangent_exact_normal: bool,
     /// Speed guard: a run stops when max |u| > speed_guard_fraction × c0 (0.1 default, the weakly compressible
     /// assumption behind c0). The dam break also uses it as u_max in the acoustic time step. Raising it trades
@@ -215,100 +161,57 @@ pub struct WcsphParams {
     /// 0 (default) is off and keeps every earlier case unchanged. Remove the option, or make it the default, when a recorded scheme
     /// decision (M1-032) settles the density treatment; remove it too if M1-035 runs on another rule.
     pub density_reset_interval_steps: u32,
-    /// Marrone-gated two-sided density reset (M1-096): when `density_reset_interval_steps > 0`, particles outside the
+    /// Marrone-gated two-sided density reset (M1-096; default `true` per Decision 0038): when `density_reset_interval_steps > 0`, particles outside the
     /// Marrone et al. (2010) `2h` free-surface band reset to `rho0 * S` (clamped below at `eos_density(tensile_pressure_floor_pa, rho0, c0)`
     /// when `tensile_pressure_floor_pa` is set), while particles inside the `2h` band keep one-sided `max(rho0 * S, rho0)`.
-    /// Default `false` leaves all existing runs bit-identical. Refused when `density_reset_interval_steps == 0`.
+    /// Refused when `density_reset_interval_steps == 0`.
     /// Production callers: [`Solver::launch_density_reset`], [`validate_run_controls`].
-    /// Lifecycle: remove or promote when M1-035 settles the scheme in M1-032.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub density_reset_two_sided: bool,
-    /// Relaxation factor `beta` in `(0.0, 1.0]` for density reset (M1-108): blends
+    /// Relaxation factor `beta` in `(0.0, 1.0]` for density reset (M1-108; default `0.02` per Decision 0038): blends
     /// `rho <- (1.0 - beta) * rho + beta * rho_target` inside `density_reset` (`ps_density_reset`,
     /// `ps_wall_map_kernel_sum`, and `ps_density_reset_two_sided`), damping the `step % N == 1`
     /// hydrostatic-wipeout acoustic impulse while keeping drift control active.
-    /// Default `1.0` sets `rho = rho_target` identically (omitted from JSON when `1.0` so earlier
-    /// records keep their text). Refused when `< 1.0` while `density_reset_interval_steps == 0`.
+    /// Refused when `< 1.0` while `density_reset_interval_steps == 0`.
     /// Production callers: [`Solver::launch_density_reset`], [`Solver::launch_lattice_sum`], [`validate_run_controls`].
-    /// Lifecycle: remove or promote when M1-035 settles the scheme in M1-032.
-    #[serde(default = "default_one", skip_serializing_if = "is_one")]
     pub density_reset_relaxation: f64,
-    /// Dissipation at walls (M1-056): for wall pairs the dissipation part of p* (and its limiter) sees only the motion along the
+    /// Dissipation at walls (M1-056; default `true` per Decision 0038): for wall pairs the dissipation part of p* (and its limiter) sees only the motion along the
     /// wall's normal ([`wall_approach_speed`]), so a wall that slides past the liquid neither pushes nor drags it by that term;
-    /// sliding is left to the viscosity. Needs `riemann_dissipation_limiter` and wall normals (couette; scene without gears).
-    /// Default off keeps every earlier case unchanged. Remove the option, or make it the default, when a recorded scheme decision
-    /// (M1-032, decision 0012) settles the wall treatment; remove it too if the limiter is dropped.
+    /// sliding is left to the viscosity. Needs `riemann_dissipation_limiter` and wall normals.
     pub wall_dissipation_normal_only: bool,
-    /// Walls without wall particles (M1-080, decision 0016 item 4): pressure, friction and density rate of a wall are read from one map per body
-    /// ([`crate::wall_map`], kernels/wall_map.cu) instead of summed over wall particles. Served by the plain tank, the dam break, couette and scenes without
-    /// gears; a setting it cannot serve is refused ([`crate::wall_map::check_settings`]). Default off keeps every earlier case unchanged. Remove the option, or
-    /// make it the only wall model, when the splash case has been run with it and a recorded scheme decision (M1-032) settles the wall treatment.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    /// Walls without wall particles (M1-080, Decision 0017; default `true` per Decision 0038): pressure, friction and density rate of a wall are read from one map per body
+    /// ([`crate::wall_map`], `kernels/wall_map_fast.cu` on FP32, `kernels/wall_map.cu` on FP64) instead of summed over wall particles.
+    /// Always uses the bit-identical block-reach test (`ReachMap`); on `precision == Precision::F32` always uses the listless slim FP32 + multi-body FP32/FP16 fast path.
     pub exact_wall_map: bool,
-    /// Guard at the wall map (M1-087, decision 0016 item 5), a backstop: after each step liquid behind the surface of a body goes back to the surface and loses
+    /// Guard at the wall map (M1-087; default `true` per Decision 0038), a backstop: after each step liquid behind the surface of a body goes back to the surface and loses
     /// the part of its velocity relative to the wall that points into it ([`crate::wall_map::guard`]). Every use is counted and its impulse is in the load on
-    /// that body ([`Solver::wall_map_guard_report`]). Needs `exact_wall_map`. Default off. Remove it with the map, or when a splash run shows that the map keeps
-    /// the liquid out alone (M1-032).
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    /// that body ([`Solver::wall_map_guard_report`]). Needs `exact_wall_map`.
     pub wall_map_guard: bool,
-    /// Store the numbers of the wall maps as IEEE half floats on the device (M1-115 step 4, decision 0032): half the memory of the maps, rounded to nearest even on
-    /// the host before the upload ([`crate::wall_map::half`]). It changes the walls by the rounding (at most 2.5e-4 in S, validation/runs/M1-115/f16_read_accuracy),
-    /// so it is part of the case: a saved state goes on only with the setting it was made with. Needs `exact_wall_map`; a map with a value beyond 65504 is
-    /// refused. Default off. Production callers: [`DeviceMaps::new`], [`crate::wall_map::check_settings`]. Remove the option, and make half floats the only
-    /// storage or drop them, when validation/runs/M1-115/half_map has said kept or rejected.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub wall_map_half: bool,
-    /// Store and build exact-wall maps in block-sparse `4 x 4 x 4` node bricks around the surface band (M1-116 Phase 1, opt-in `wcsph.wall_map_sparse`):
+    /// Store and build exact-wall maps in block-sparse `4 x 4 x 4` node bricks around the surface band (M1-116 Phase 1; default `true` per Decision 0038):
     /// eliminates dense bounding-box allocation on host and device via a `u32` brick table with two constant sentinel bricks (brick 0 = far outside,
     /// brick 1 = deep inside) plus allocated narrow-band bricks. Bit-identical to dense `WallMap` at every in-reach node. Needs `exact_wall_map`.
-    /// Default `false` (omitted from JSON; keeps all existing runs and case hashes bit-identical).
     /// Production callers: [`crate::wall_map::check_settings`], [`crate::wall_map::build_maps_with_sparse`], [`crate::scene::SceneCase::build_wall_maps`],
     /// [`DeviceMaps::new`], [`FastWallMaps::new`], [`Solver::wall_map_report`].
-    /// Lifecycle: promoted or folded into the default wall-map path in M1-123.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub wall_map_sparse: bool,
-    /// Discrete-lattice-consistent wall kernel sum `S_lat` for `ksum` / density reset on exact-wall maps (M1-103):
-    /// feeds field 13 (`S_lat`) into `ps_wall_map_sums` when called from `launch_lattice_sum`, while keeping continuous `w.s`
-    /// untouched for `ps_wall_map_rates` and `ps_particle_shift_map` `Gamma`. Needs `exact_wall_map`.
+    /// Discrete-lattice-consistent wall kernel sum `S_lat` for `ksum` / density reset on exact-wall maps (M1-103; default `true` per Decision 0038):
+    /// feeds field 13 (`S_lat`) into wall-map sums when called from `launch_lattice_sum`, while keeping continuous `w.s`
+    /// untouched for wall-map rates and shift `Gamma`. Needs `exact_wall_map`.
     /// Production callers: [`Solver::launch_lattice_sum`], [`crate::wall_map::WallMap::build`], [`crate::wall_map::check_settings`].
-    /// Lifecycle: remove or promote when M1-035 settles the scheme in M1-032.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub wall_map_ksum_lattice: bool,
-    /// Opt-in exact-normal wall pressure at sharp convex edges/corners on exact-wall maps (M1-106):
-    /// in `ps_wall_map_rates`, strictly where `cos_theta = (-w.g · n_exact) / |w.g| < 0.98` (sharp edges/corners only;
-    /// zero change on smooth flat walls, jet, or rotating disk rim) and the wall is pushing outward (`push < 0`),
-    /// aligns the pressure-push direction along `n_exact = R * grad d_map / |grad d_map|` with magnitude restoration
+    /// Exact-normal wall pressure at sharp convex edges/corners on exact-wall maps (M1-106 / M1-118; default `true` per Decision 0038):
+    /// strictly where `cos_theta = (-w.g · n_exact) / |w.g| < 0.98`, `w.s < 0.95 * S_flat(w.d / reach)` (convex-only gate, collapsed per Decision 0038),
+    /// and the wall is pushing outward (`push < 0`), aligns the pressure-push direction along `n_exact = R * grad d_map / |grad d_map|` with magnitude restoration
     /// `1 / max(cos_theta, 0.5)` (capped at `2.0x`), keeping viscous drag untouched and Newton's 3rd law exact on `loads`.
     /// Needs `exact_wall_map`. Production callers: [`Solver::launch_map_rates`], [`crate::wall_map::check_settings`].
-    /// Lifecycle: remove or promote when M1-035 settles the scheme in M1-032.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub wall_map_corner_exact_normal: bool,
-    /// Opt-in half-space convexity gate on `wall_map_corner_exact_normal` (M1-118):
-    /// in `ps_wall_map_rates`, skips the exact-normal corner replacement unless `w.s < 0.95 * S_flat(w.d / reach)`
-    /// (exact closed-form 3D Wendland C2 flat half-space integral), blocking concave inner corners (`S > S_flat`)
-    /// while preserving convex outer corners (`S < S_flat`, e.g. M1-106 `collector_tank`) with zero extra map memory.
-    /// Needs `exact_wall_map` and `wall_map_corner_exact_normal`. Default `false`.
-    /// Production callers: [`crate::wall_map::check_settings`], [`Solver::launch_map_rates`].
-    /// Removal condition: once promoted into the locked scheme after full small-set verification (or removed if rejected).
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub wall_map_corner_convex_only: bool,
-    /// Skip reads of the wall map that cannot change any number (M1-115, decision 0032): a byte per block of cells, built from the finished map, tells the
-    /// five map kernels where they would do nothing ([`crate::wall_map::reach`]). Every result is the same bit for bit, so it is no part of the case a saved
-    /// state belongs to. Needs `exact_wall_map`. Default off. Production callers: [`DeviceMaps::new`], [`crate::wall_map::check_settings`].
-    /// Remove the option, and make the test the only way or drop it, when validation/runs/M1-115/reach_test has said kept or rejected.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub wall_map_reach_test: bool,
-    /// Opt-in sub-`dp` multi-body pinch relief for exact-wall maps (M1-121, proposed Decision 0035):
+    /// Sub-`dp` multi-body pinch relief for exact-wall maps (M1-121 / M1-122, Decision 0035; default `true` per Decision 0038):
     /// (1) consistent floored-wall Riemann cavitation jump in continuity (`pw_eff` includes `tensile_pressure_floor_pa`),
     /// (2) opposing-wall pinch gate `w_pinch = clamp((1 - |sum G_b|/sum |G_b| - 0.35)/0.30, 0, 1)` (identically 0 for <= 1 body and 90-deg corners)
     ///     blending out two-wall crush `D_crush` into net-gradient flux + acoustic relaxation and blending mirrored positive wall pressure `b_p`,
     /// (3) multi-body `ksum` solid-overlap cap so rigid-body overlap alone cannot push `ksum > 1.0`,
     /// (4) simultaneous 2-body `wall_map_guard` wedge pushback, and gentle density relaxation for isolated airborne droplets (`ksum < 0.50`).
-    /// Needs `exact_wall_map`. Default `false` (0 ULP change when off).
+    /// Needs `exact_wall_map`.
     /// Production callers: [`crate::wall_map::check_settings`], [`crate::wall_map::wall_rates`], [`DeviceMaps::new`], [`Solver::step`],
     /// [`Solver::launch_map_rates`], [`Solver::launch_map_guard`], [`Solver::launch_map_sums`], [`Solver::launch_lattice_sum`].
-    /// Removal condition: once promoted into the locked scheme after M1-036 / target_casing_srb validation (or removed if rejected).
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub wall_map_pinch_relief: bool,
     /// Look every this many steps how far the order of the particles in memory is lost, and put them in cell order if it is (M1-115, decision 0032), see
     /// [`crate::cell_order`]; 0 = off. The first step after a start or a resume does it, and the count begins there. A particle keeps its id and its values, so only the order of sums changes: rounding,
@@ -504,7 +407,7 @@ impl Default for WcsphParams {
             viscosity_pa_s: 1.0e-3,
             gravity_m_s2: 9.81,
             wall_layers: 3,
-            cfl: 0.25,
+            cfl: 0.41,
             damping_time_s: 0.05,
             damping_end_s: 1.0,
             end_time_s: 1.5,
@@ -514,42 +417,35 @@ impl Default for WcsphParams {
             max_neighbours: 192,
             neighbour_pool_entries: None,
             hydrostatic_init: true,
-            riemann_dissipation_limiter: false,
-            riemann_dissipation_min_beta: 0.0,
-            riemann_dissipation_gravity_cut: 0.0,
-            riemann_dissipation_froude_scale: 0.0,
+            riemann_dissipation_limiter: true,
+            riemann_dissipation_min_beta: 0.5,
+            riemann_dissipation_gravity_cut: 0.018,
+            riemann_dissipation_froude_scale: 40.0,
             wall_velocity: WallVelocity::Mirror,
             viscosity_form: ViscosityForm::Morris,
             viscous_cfl: 0.125,
             wall_acceleration_pressure: false,
-            precision: Precision::F64,
-            guard_interval_steps: 1,
-            density_diffusion_delta: 0.0,
-            particle_shifting: 0.0,
-            shift_interval_steps: 1,
-            shift_single_precision: false,
-            listless_float4: false,
-            wall_map_fast_f32: false,
-            listless_slim_f32: false,
-            shift_wall_tangent_exact_normal: false,
+            precision: Precision::F32,
+            guard_interval_steps: 50,
+            density_diffusion_delta: 0.1,
+            particle_shifting: 2.0,
+            shift_interval_steps: 3,
+            shift_wall_tangent_exact_normal: true,
             speed_guard_fraction: 0.1,
             wall_pressure: WallPressure::Pair,
             wall_pressure_non_negative: false,
-            tensile_pressure_floor_pa: None,
-            density_rate_from_new_velocity: false,
-            density_reset_interval_steps: 0,
-            density_reset_two_sided: false,
-            density_reset_relaxation: 1.0,
-            wall_dissipation_normal_only: false,
-            exact_wall_map: false,
-            wall_map_guard: false,
-            wall_map_half: false,
-            wall_map_sparse: false,
-            wall_map_ksum_lattice: false,
-            wall_map_corner_exact_normal: false,
-            wall_map_corner_convex_only: false,
-            wall_map_reach_test: false,
-            wall_map_pinch_relief: false,
+            tensile_pressure_floor_pa: Some(-100_000.0),
+            density_rate_from_new_velocity: true,
+            density_reset_interval_steps: 100,
+            density_reset_two_sided: true,
+            density_reset_relaxation: 0.02,
+            wall_dissipation_normal_only: true,
+            exact_wall_map: true,
+            wall_map_guard: true,
+            wall_map_sparse: true,
+            wall_map_ksum_lattice: true,
+            wall_map_corner_exact_normal: true,
+            wall_map_pinch_relief: true,
             reorder_every: 0,
         }
     }
@@ -578,6 +474,44 @@ pub fn default_pool_entries(h_ratio: f64) -> u32 {
 }
 
 impl WcsphParams {
+    /// Legacy FP64 dummy-wall preset matching the pre-Decision-0038 defaults, for explicit opt-out
+    /// in legacy unit/integration tests.
+    pub fn legacy_f64_dummy_wall() -> Self {
+        Self {
+            cfl: 0.25,
+            guard_interval_steps: 1,
+            precision: Precision::F64,
+            riemann_dissipation_limiter: false,
+            riemann_dissipation_min_beta: 0.0,
+            riemann_dissipation_gravity_cut: 0.0,
+            riemann_dissipation_froude_scale: 0.0,
+            density_diffusion_delta: 0.0,
+            particle_shifting: 0.0,
+            shift_interval_steps: 1,
+            shift_wall_tangent_exact_normal: false,
+            tensile_pressure_floor_pa: None,
+            density_rate_from_new_velocity: false,
+            density_reset_interval_steps: 0,
+            density_reset_two_sided: false,
+            density_reset_relaxation: 1.0,
+            wall_dissipation_normal_only: false,
+            exact_wall_map: false,
+            wall_map_guard: false,
+            wall_map_sparse: false,
+            wall_map_ksum_lattice: false,
+            wall_map_corner_exact_normal: false,
+            wall_map_pinch_relief: false,
+            ..Self::default()
+        }
+    }
+
+    /// Whether this configuration uses the promoted FP32/FP16 exact-wall-map fast path
+    /// (collapsed from `listless_float4`, `listless_slim_f32`, `wall_map_fast_f32`, `wall_map_half`
+    /// per Decision 0038).
+    pub(crate) fn use_fast_f32_wall_map(&self) -> bool {
+        self.exact_wall_map && self.precision == Precision::F32
+    }
+
     /// The neighbour-list layout this case runs on: Some(entries per particle) = pooled, None = stored (M1-024;
     /// production callers: [`Solver::from_particles`], the memory model in `tank_drain::run`).
     pub fn list_pool_entries(&self) -> Option<u32> {
@@ -812,22 +746,6 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
         return Err("wcsph.shift_interval_steps > 1 needs particle_shifting > 0".into());
     }
     if prm.shift_wall_tangent_exact_normal && prm.particle_shifting == 0.0 { return Err("wcsph.shift_wall_tangent_exact_normal needs particle_shifting (there is no shift to project)".into()); }
-    if prm.shift_single_precision {
-        if prm.particle_shifting == 0.0 { return Err("wcsph.shift_single_precision needs particle_shifting (there is no shift to calculate)".into()); }
-        if prm.precision != Precision::F32 { return Err("wcsph.shift_single_precision needs precision f32 (with f64 everything is asked for in double precision)".into()); }
-    }
-    if prm.listless_float4 {
-        if !prm.exact_wall_map { return Err("wcsph.listless_float4 needs exact_wall_map = true (no wall particles)".into()); }
-        if !prm.wall_map_reach_test { return Err("wcsph.listless_float4 needs wall_map_reach_test = true".into()); }
-        if !prm.shift_single_precision { return Err("wcsph.listless_float4 needs shift_single_precision = true".into()); }
-        if prm.precision != Precision::F32 { return Err("wcsph.listless_float4 needs precision f32".into()); }
-    }
-    if prm.wall_map_fast_f32 && !prm.listless_float4 {
-        return Err("wcsph.wall_map_fast_f32 needs listless_float4 = true".into());
-    }
-    if prm.listless_slim_f32 && !prm.listless_float4 {
-        return Err("wcsph.listless_slim_f32 needs listless_float4 = true".into());
-    }
     if !(prm.speed_guard_fraction > 0.0 && prm.speed_guard_fraction <= 0.3) {
         return Err(format!("wcsph.speed_guard_fraction must be in (0, 0.3] (got {})", prm.speed_guard_fraction));
     }
@@ -1243,17 +1161,14 @@ struct ListlessState {
     f_kick_update_vel: CudaFunction,
     f_repack_pos: CudaFunction,
     f_rates: CudaFunction,
-    f_rates_nodrho: CudaFunction,
-    f_density_rate: CudaFunction,
-    f_shift_map: CudaFunction,
     f_ksum: CudaFunction,
     f_surface_map: CudaFunction,
     f_reset_two_sided: CudaFunction,
-    slim: Option<ListlessSlimKernels>,
+    slim: ListlessSlimKernels,
 }
 
 impl ListlessState {
-    fn new(gpu: &Gpu, nf: usize, slim_on: bool) -> Result<Self, DynErr> {
+    fn new(gpu: &Gpu, nf: usize) -> Result<Self, DynErr> {
         let s = &gpu.stream;
         let m = gpu.ctx.load_module(Ptx::from_src(LISTLESS_PTX))?;
         Ok(Self {
@@ -1267,13 +1182,10 @@ impl ListlessState {
             f_kick_update_vel: m.load_function("ps_listless_kick_and_update_vel")?,
             f_repack_pos: m.load_function("ps_listless_repack_pos")?,
             f_rates: m.load_function("ps_listless_rates_f32")?,
-            f_rates_nodrho: m.load_function("ps_listless_rates_nodrho_f32")?,
-            f_density_rate: m.load_function("ps_listless_density_rate_f32")?,
-            f_shift_map: m.load_function("ps_listless_shift_map_f32")?,
             f_ksum: m.load_function("ps_listless_ksum_f32")?,
             f_surface_map: m.load_function("ps_listless_surface_flags_map_f32")?,
             f_reset_two_sided: m.load_function("ps_listless_density_reset_two_sided")?,
-            slim: if slim_on { Some(ListlessSlimKernels::new(gpu)?) } else { None },
+            slim: ListlessSlimKernels::new(gpu)?,
         })
     }
 }
@@ -1426,11 +1338,10 @@ struct FastWallMaps {
 impl FastWallMaps {
     fn new(gpu: &Gpu, prm: &WcsphParams) -> Result<Self, DynErr> {
         let s = &gpu.stream;
-        let ptx = match (prm.wall_map_sparse, prm.wall_map_half) {
-            (false, false) => WALL_MAP_FAST_PTX,
-            (false, true) => WALL_MAP_FAST_HALF_PTX,
-            (true, false) => crate::wall_map::sparse::WALL_MAP_FAST_SPARSE_PTX,
-            (true, true) => crate::wall_map::sparse::WALL_MAP_FAST_SPARSE_HALF_PTX,
+        let ptx = if prm.wall_map_sparse {
+            crate::wall_map::sparse::WALL_MAP_FAST_SPARSE_HALF_PTX
+        } else {
+            WALL_MAP_FAST_HALF_PTX
         };
         let m = gpu.ctx.load_module(Ptx::from_src(ptx))?;
         let f_rates = [
@@ -1506,10 +1417,12 @@ struct MapGuard {
 
 impl DeviceMaps {
     fn new(gpu: &Gpu, mut maps: Vec<WallMap>, nf: usize, groups: usize, prm: &WcsphParams) -> Result<Self, DynErr> {
+        let use_fast_f32 = prm.use_fast_f32_wall_map();
+        let use_half = use_fast_f32;
         // First of all, so that whatever is made from the maps below is made from the values the device reads.
-        if prm.wall_map_half { for m in &mut maps { m.round_to_half()?; } }
+        if use_half { for m in &mut maps { m.round_to_half()?; } }
         let s = &gpu.stream;
-        let ptx = match (prm.wall_map_sparse, prm.wall_map_half) {
+        let ptx = match (prm.wall_map_sparse, use_half) {
             (false, false) => WALL_MAP_PTX,
             (false, true) => crate::wall_map::half::WALL_MAP_HALF_PTX,
             (true, false) => crate::wall_map::sparse::WALL_MAP_SPARSE_PTX,
@@ -1517,15 +1430,19 @@ impl DeviceMaps {
         };
         let module = gpu.ctx.load_module(Ptx::from_src(ptx))?;
         // The test needs the values of the maps, which are dropped from the host below.
-        let reach = if prm.wall_map_reach_test {
-            maps.iter().map(|m| { let r = ReachMap::build(m); Ok(DeviceReach { bits: s.clone_htod(&r.bits)?, dims: r.dims, shift: r.shift }) }).collect::<Result<Vec<_>, DynErr>>()?
-        } else { Vec::new() };
-        let kernel = |name: &str| module.load_function(&if reach.is_empty() { name.to_string() } else { format!("{name}_reach") });
+        let reach = maps
+            .iter()
+            .map(|m| {
+                let r = ReachMap::build(m);
+                Ok(DeviceReach { bits: s.clone_htod(&r.bits)?, dims: r.dims, shift: r.shift })
+            })
+            .collect::<Result<Vec<_>, DynErr>>()?;
+        let kernel = |name: &str| module.load_function(&format!("{name}_reach"));
         let mut data = Vec::with_capacity(maps.len());
         let mut block_tables = Vec::with_capacity(if prm.wall_map_sparse { maps.len() } else { 0 });
         let mut central = Vec::new();
         for m in &mut maps {
-            data.push(MapData::upload(s, m, prm.wall_map_half)?);
+            data.push(MapData::upload(s, m, use_half)?);
             if let Some(mut sp) = m.sparse.take() {
                 block_tables.push(s.clone_htod(&sp.block_table)?);
                 if !sp.central.is_empty() {
@@ -1541,7 +1458,7 @@ impl DeviceMaps {
         }
         let sums = prm.particle_shifting > 0.0 || prm.density_reset_interval_steps > 0 || prm.wall_map_pinch_relief;
         let sums_rows = if prm.wall_map_pinch_relief { 5 } else { 4 };
-        let ref_pinch = prm.wall_map_pinch_relief && !prm.wall_map_fast_f32;
+        let ref_pinch = prm.wall_map_pinch_relief && !use_fast_f32;
         Ok(Self { maps, data, block_tables, sums: s.alloc_zeros(if sums { sums_rows * nf } else { 1 })?,
             surface_sums: s.alloc_zeros(if prm.density_reset_two_sided { 9 * nf } else { 1 })?,
             pinch_scratch: if ref_pinch { Some(s.alloc_zeros(8 * nf)?) } else { None },
@@ -1561,7 +1478,7 @@ impl DeviceMaps {
             guard: if prm.wall_map_guard {
                 Some(MapGuard { f: kernel("ps_wall_map_guard")?, totals: s.alloc_zeros(9 * groups)?, now: s.alloc_zeros(6 * groups)?, touched: s.alloc_zeros(nf)? })
             } else { None },
-            fast: if prm.wall_map_fast_f32 { Some(FastWallMaps::new(gpu, prm)?) } else { None },
+            fast: if use_fast_f32 { Some(FastWallMaps::new(gpu, prm)?) } else { None },
             reach, central })
     }
 }
@@ -1719,7 +1636,8 @@ impl Solver {
         pos.extend_from_slice(walls);
         let particles = gpu.upload(&pos)?;
         let n = particles.count;
-        let (mut search, listless_rehash_before_shift) = if prm.listless_float4 {
+        let use_listless = prm.use_fast_f32_wall_map();
+        let (mut search, listless_rehash_before_shift) = if use_listless {
             let cell_threshold = d.support_m + 2.0 * prm.speed_guard_fraction * d.c0_m_s * d.dt_s;
             let cell_edge = crate::neighbours::dyadic_cell_f32(cell_threshold)?;
             let mut search = NeighbourSearch::new_listless(gpu, domain, d.support_m, cell_edge, prm.max_neighbours, n)?;
@@ -1772,7 +1690,7 @@ impl Solver {
             },
             guard_status: s.alloc_zeros(GUARD_STATUS_WORDS)?,
             wall_maps: if maps.is_empty() { None } else { Some(DeviceMaps::new(gpu, maps, nf, bodies.len() + 1, &prm)?) },
-            listless: if prm.listless_float4 { Some(ListlessState::new(gpu, nf, prm.listless_slim_f32)?) } else { None },
+            listless: if use_listless { Some(ListlessState::new(gpu, nf)?) } else { None },
             listless_rehash_before_shift,
             body_split: if bodies.len() > 1 {
                 Some(BodySplit { owner: s.alloc_zeros(nf)?, count: s.alloc_zeros(1)?, key: s.alloc_zeros(2 * SHARED_CAP0)?,
@@ -1801,7 +1719,7 @@ impl Solver {
             f_reduce_loads_s2: module.load_function("ps_reduce_wall_loads_stage2")?,
             f_pack_guard_status: module.load_function("ps_pack_guard_status")?,
             f_kin: module.load_function("ps_wall_kinematics")?,
-            f_shift: module.load_function(match (prm.exact_wall_map, prm.shift_single_precision) {
+            f_shift: module.load_function(match (prm.exact_wall_map, prm.precision == Precision::F32) {
                 (true, false) => "ps_particle_shift_map",
                 (false, false) => "ps_particle_shift",
                 (true, true) => "ps_particle_shift_map_f32",
@@ -2516,7 +2434,7 @@ impl Solver {
             let flag = |b: bool| -> i32 { b.into() };
             let (limiter, corner_exact_normal, corner_convex_only, wall_pclamp, pfloor_on) = (
                 flag(prm.riemann_dissipation_limiter),
-                flag(prm.wall_map_corner_exact_normal), flag(prm.wall_map_corner_convex_only),
+                flag(prm.wall_map_corner_exact_normal), flag(prm.wall_map_corner_exact_normal),
                 flag(prm.wall_pressure_non_negative), flag(prm.tensile_pressure_floor_pa.is_some()),
             );
             let pfloor_f = prm.tensile_pressure_floor_pa.unwrap_or(0.0) as f32;
@@ -2595,7 +2513,7 @@ impl Solver {
         let Some(mut m) = self.wall_maps.take() else { return Ok(()) };
         let (n, p, prm) = (self.n_fluid, &self.particles, &self.prm);
         let flag = |b: bool| -> i32 { b.into() };
-        let (limiter, corner_exact_normal, corner_convex_only, clamp, pfloor_on, pinch_relief) = (flag(prm.riemann_dissipation_limiter), flag(prm.wall_map_corner_exact_normal), flag(prm.wall_map_corner_convex_only), flag(prm.wall_pressure_non_negative), flag(prm.tensile_pressure_floor_pa.is_some()), flag(prm.wall_map_pinch_relief));
+        let (limiter, corner_exact_normal, corner_convex_only, clamp, pfloor_on, pinch_relief) = (flag(prm.riemann_dissipation_limiter), flag(prm.wall_map_corner_exact_normal), flag(prm.wall_map_corner_exact_normal), flag(prm.wall_pressure_non_negative), flag(prm.tensile_pressure_floor_pa.is_some()), flag(prm.wall_map_pinch_relief));
         let pfloor = prm.tensile_pressure_floor_pa.unwrap_or(0.0);
         let (density_only, loads, by_body) = (flag(pass == RatesPass::DensityRate), flag(self.record_loads), flag(pass == RatesPass::ByBody));
         if prm.wall_map_pinch_relief {
@@ -2964,6 +2882,7 @@ impl Solver {
     /// The exact-wall maps of this run for its record (M1-080); None without the option. Production callers: the run records of scene, couette, dam break and tank.
     pub fn wall_map_report(&self) -> Option<serde_json::Value> {
         let mut v = self.wall_map_sizes()?;
+        let use_half = self.prm.use_fast_f32_wall_map();
         if self.prm.wall_map_sparse {
             let m = self.wall_maps.as_ref()?;
             let mut total_data = 0u64;
@@ -2975,7 +2894,7 @@ impl Solver {
                 let table_bytes = meta.table_bytes;
                 let dense_eq_bytes = m.maps[k].dims.iter().map(|d| *d as u64).product::<u64>()
                     * crate::wall_map::FIELDS as u64
-                    * if self.prm.wall_map_half { 2 } else { 4 };
+                    * if use_half { 2 } else { 4 };
                 let total = data_bytes + table_bytes;
                 total_data += data_bytes;
                 total_table += table_bytes;
@@ -3003,12 +2922,12 @@ impl Solver {
                 "compression_ratio": if total_sparse > 0 { total_dense_eq as f64 / total_sparse as f64 } else { 1.0 },
                 "bound_bricks_per_body": crate::wall_map::sparse::MAX_SPARSE_BRICKS,
             });
-            if self.prm.wall_map_half {
+            if use_half {
                 v["stored_as"] = "IEEE half floats, rounded to nearest even (M1-115)".into();
             }
             return Some(v);
         }
-        if self.prm.wall_map_half { // the bytes that lie on the device
+        if use_half { // the bytes that lie on the device
             let bytes: Vec<u64> = self.wall_maps.as_ref()?.data.iter().map(MapData::bytes).collect();
             for (map, b) in v["maps"].as_array_mut()?.iter_mut().zip(&bytes) { map["bytes"] = (*b).into(); }
             v["bytes"] = bytes.iter().sum::<u64>().into();
@@ -3302,105 +3221,71 @@ impl Solver {
             let rho0_inv_c02 = (self.rho0 / (self.d.c0_m_s * self.d.c0_m_s)) as f32;
             let wcfg = ll_warp_cfg(n, self.search.dims);
             if pass == RatesPass::DensityRate {
-                if let Some(slim) = &ll.slim {
-                    let nxy = nx * ny;
-                    let r2_max = 4.0_f32 * hf * hf;
-                    let r2_cull = r2_max * 1.0001_f32;
-                    let r_min = 1e-12_f32 * hf;
-                    let r2_min = r_min * r_min;
-                    let half_inv_h = 0.5_f32 * inv_h;
-                    let cw_coef = (5.0 * alpha / (h * h)) as f32;
-                    let f = match (delta_hc2 > 0.0, periodic_z != 0) {
-                        (false, false) => &slim.f_dr_d0_np,
-                        (false, true) => &slim.f_dr_d0_pz,
-                        (true, false) => &slim.f_dr_d1_np,
-                        (true, true) => &slim.f_dr_d1_pz,
-                    };
-                    // SAFETY: argument order/types match ps_listless_density_rate_slim_f32_*.
-                    unsafe {
-                        let mut b = s.launch_builder(f);
-                        b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
-                            .arg(&self.search.cell_start).arg(&self.search.cell_end)
-                            .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
-                            .arg(&nx).arg(&ny).arg(&nz).arg(&nxy)
-                            .arg(&cell_f).arg(&cell_z_f)
-                            .arg(&r2_max).arg(&r2_cull).arg(&r2_min).arg(&half_inv_h)
-                            .arg(&cw_coef).arg(&rho0_f).arg(&inv_c0).arg(&c02)
-                            .arg(&gx).arg(&gy).arg(&gz)
-                            .arg(&delta_hc2).arg(&rho0_inv_c02)
-                            .arg(&mut self.drho);
-                        b.launch(wcfg)?;
-                    }
-                } else {
-                    // SAFETY: argument order/types match ps_listless_density_rate_f32.
-                    unsafe {
-                        let mut b = s.launch_builder(&ll.f_density_rate);
-                        b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
-                            .arg(&self.search.cell_start).arg(&self.search.cell_end)
-                            .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
-                            .arg(&nx).arg(&ny).arg(&nz)
-                            .arg(&cell_f).arg(&cell_z_f).arg(&periodic_z)
-                            .arg(&hf).arg(&inv_h).arg(&dw_coef).arg(&rho0_f).arg(&c0).arg(&c02)
-                            .arg(&gx).arg(&gy).arg(&gz)
-                            .arg(&delta_hc2).arg(&rho0_inv_c02)
-                            .arg(&mut self.drho);
-                        b.launch(wcfg)?;
-                    }
+                let slim = &ll.slim;
+                let nxy = nx * ny;
+                let r2_max = 4.0_f32 * hf * hf;
+                let r2_cull = r2_max * 1.0001_f32;
+                let r_min = 1e-12_f32 * hf;
+                let r2_min = r_min * r_min;
+                let half_inv_h = 0.5_f32 * inv_h;
+                let cw_coef = (5.0 * alpha / (h * h)) as f32;
+                let f = match (delta_hc2 > 0.0, periodic_z != 0) {
+                    (false, false) => &slim.f_dr_d0_np,
+                    (false, true) => &slim.f_dr_d0_pz,
+                    (true, false) => &slim.f_dr_d1_np,
+                    (true, true) => &slim.f_dr_d1_pz,
+                };
+                // SAFETY: argument order/types match ps_listless_density_rate_slim_f32_*.
+                unsafe {
+                    let mut b = s.launch_builder(f);
+                    b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
+                        .arg(&self.search.cell_start).arg(&self.search.cell_end)
+                        .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
+                        .arg(&nx).arg(&ny).arg(&nz).arg(&nxy)
+                        .arg(&cell_f).arg(&cell_z_f)
+                        .arg(&r2_max).arg(&r2_cull).arg(&r2_min).arg(&half_inv_h)
+                        .arg(&cw_coef).arg(&rho0_f).arg(&inv_c0).arg(&c02)
+                        .arg(&gx).arg(&gy).arg(&gz)
+                        .arg(&delta_hc2).arg(&rho0_inv_c02)
+                        .arg(&mut self.drho);
+                    b.launch(wcfg)?;
                 }
             } else if self.prm.density_rate_from_new_velocity {
-                if let Some(slim) = &ll.slim {
-                    let r2_max = 4.0_f32 * hf * hf;
-                    let r2_cull = r2_max * 1.0001_f32;
-                    let r_min = 1e-12_f32 * hf;
-                    let r2_min = r_min * r_min;
-                    let half_inv_h = 0.5_f32 * inv_h;
-                    let dw_over_r_coef = (-5.0 * alpha / (h * h)) as f32;
-                    let pfloor_eff = if pfloor_on != 0 { pfloor } else { -1e30_f32 };
-                    let pz = periodic_z != 0;
-                    let f = if visc_form == 0 {
-                        match (inv_vcut2 > 0.0, pz) {
-                            (false, false) => &slim.f_rates_m_v0_t0_np,
-                            (false, true) => &slim.f_rates_m_v0_t0_pz,
-                            (true, false) => &slim.f_rates_m_v1_t0_np,
-                            (true, true) => &slim.f_rates_m_v1_t0_pz,
-                        }
-                    } else if pz {
-                        &slim.f_rates_gen_pz
-                    } else {
-                        &slim.f_rates_gen_np
-                    };
-                    // SAFETY: argument order/types match ps_listless_rates_nodrho_slim_f32_*.
-                    unsafe {
-                        let mut b = s.launch_builder(f);
-                        b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
-                            .arg(&self.search.cell_start).arg(&self.search.cell_end)
-                            .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
-                            .arg(&nx).arg(&ny).arg(&nz)
-                            .arg(&cell_f).arg(&cell_z_f)
-                            .arg(&r2_max).arg(&r2_cull).arg(&r2_min).arg(&half_inv_h)
-                            .arg(&dw_over_r_coef).arg(&rho0_f).arg(&c0).arg(&inv_c0).arg(&c02)
-                            .arg(&mu).arg(&gx_d).arg(&gy_d).arg(&gz_d)
-                            .arg(&limiter).arg(&beta_min).arg(&inv_vcut2).arg(&visc_form).arg(&pfloor_eff)
-                            .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
-                        b.launch(wcfg)?;
+                let slim = &ll.slim;
+                let r2_max = 4.0_f32 * hf * hf;
+                let r2_cull = r2_max * 1.0001_f32;
+                let r_min = 1e-12_f32 * hf;
+                let r2_min = r_min * r_min;
+                let half_inv_h = 0.5_f32 * inv_h;
+                let dw_over_r_coef = (-5.0 * alpha / (h * h)) as f32;
+                let pfloor_eff = if pfloor_on != 0 { pfloor } else { -1e30_f32 };
+                let pz = periodic_z != 0;
+                let f = if visc_form == 0 {
+                    match (inv_vcut2 > 0.0, pz) {
+                        (false, false) => &slim.f_rates_m_v0_t0_np,
+                        (false, true) => &slim.f_rates_m_v0_t0_pz,
+                        (true, false) => &slim.f_rates_m_v1_t0_np,
+                        (true, true) => &slim.f_rates_m_v1_t0_pz,
                     }
+                } else if pz {
+                    &slim.f_rates_gen_pz
                 } else {
-                    // SAFETY: argument order/types match ps_listless_rates_nodrho_f32.
-                    unsafe {
-                        let mut b = s.launch_builder(&ll.f_rates_nodrho);
-                        b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
-                            .arg(&self.search.cell_start).arg(&self.search.cell_end)
-                            .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
-                            .arg(&nx).arg(&ny).arg(&nz)
-                            .arg(&cell_f).arg(&cell_z_f).arg(&periodic_z)
-                            .arg(&hf).arg(&inv_h).arg(&dw_coef).arg(&rho0_f).arg(&c0).arg(&inv_c0).arg(&c02)
-                            .arg(&mu).arg(&gx).arg(&gy).arg(&gz)
-                            .arg(&gx_d).arg(&gy_d).arg(&gz_d)
-                            .arg(&limiter).arg(&beta_min).arg(&inv_vcut2).arg(&visc_form).arg(&pfloor_on).arg(&pfloor)
-                            .arg(&delta_hc2).arg(&rho0_inv_c02)
-                            .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho);
-                        b.launch(wcfg)?;
-                    }
+                    &slim.f_rates_gen_np
+                };
+                // SAFETY: argument order/types match ps_listless_rates_nodrho_slim_f32_*.
+                unsafe {
+                    let mut b = s.launch_builder(f);
+                    b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
+                        .arg(&self.search.cell_start).arg(&self.search.cell_end)
+                        .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
+                        .arg(&nx).arg(&ny).arg(&nz)
+                        .arg(&cell_f).arg(&cell_z_f)
+                        .arg(&r2_max).arg(&r2_cull).arg(&r2_min).arg(&half_inv_h)
+                        .arg(&dw_over_r_coef).arg(&rho0_f).arg(&c0).arg(&inv_c0).arg(&c02)
+                        .arg(&mu).arg(&gx_d).arg(&gy_d).arg(&gz_d)
+                        .arg(&limiter).arg(&beta_min).arg(&inv_vcut2).arg(&visc_form).arg(&pfloor_eff)
+                        .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
+                    b.launch(wcfg)?;
                 }
             } else {
                 // When density_rate_from_new_velocity == false, cleanly retain ps_listless_rates_f32 from listless.cu.
@@ -3518,43 +3403,27 @@ impl Solver {
             let dw_over_r_coef = (-5.0 * alpha / (h * h)) as f32;
             let inv_w_dp = (1.0 / w_dp) as f32;
             let wcfg = ll_warp_cfg(n, self.search.dims);
-            if let Some(slim) = &ll.slim {
-                let r2_max = 4.0_f32 * hf * hf;
-                let r2_cull = r2_max * 1.0001_f32;
-                let r_min = 1e-12_f32 * hf;
-                let r2_min = r_min * r_min;
-                let coef_h_dt = self.prm.particle_shifting * h * dt_shift;
-                let f = if periodic_z != 0 { &slim.f_shift_pz } else { &slim.f_shift_np };
-                // SAFETY: argument order/types match ps_listless_shift_map_slim_f32_*.
-                unsafe {
-                    let mut b = s.launch_builder(f);
-                    b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
-                        .arg(&self.search.cell_start).arg(&self.search.cell_end)
-                        .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
-                        .arg(&n).arg(&nx).arg(&ny).arg(&nz)
-                        .arg(&cell_f).arg(&cell_z_f)
-                        .arg(&wm.sums)
-                        .arg(&r2_max).arg(&r2_cull).arg(&r2_min).arg(&inv_h)
-                        .arg(&alpha_f).arg(&dw_over_r_coef).arg(&inv_w_dp)
-                        .arg(&coef_h_dt).arg(&SHIFT_SURFACE_LO).arg(&SHIFT_SURFACE_HI).arg(&max_shift)
-                        .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
-                    b.launch(wcfg)?;
-                }
-            } else {
-                // SAFETY: argument order/types match ps_listless_shift_map_f32.
-                unsafe {
-                    let mut b = s.launch_builder(&ll.f_shift_map);
-                    b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
-                        .arg(&self.search.cell_start).arg(&self.search.cell_end)
-                        .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
-                        .arg(&n).arg(&nx).arg(&ny).arg(&nz)
-                        .arg(&cell_f).arg(&cell_z_f).arg(&periodic_z)
-                        .arg(&self.vx).arg(&self.vy).arg(&self.vz).arg(&wm.sums)
-                        .arg(&h).arg(&hf).arg(&inv_h).arg(&alpha_f).arg(&dw_over_r_coef).arg(&inv_w_dp)
-                        .arg(&self.prm.particle_shifting).arg(&dt_shift).arg(&SHIFT_SURFACE_LO).arg(&SHIFT_SURFACE_HI).arg(&max_shift)
-                        .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
-                    b.launch(wcfg)?;
-                }
+            let slim = &ll.slim;
+            let r2_max = 4.0_f32 * hf * hf;
+            let r2_cull = r2_max * 1.0001_f32;
+            let r_min = 1e-12_f32 * hf;
+            let r2_min = r_min * r_min;
+            let coef_h_dt = self.prm.particle_shifting * h * dt_shift;
+            let f = if periodic_z != 0 { &slim.f_shift_pz } else { &slim.f_shift_np };
+            // SAFETY: argument order/types match ps_listless_shift_map_slim_f32_*.
+            unsafe {
+                let mut b = s.launch_builder(f);
+                b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
+                    .arg(&self.search.cell_start).arg(&self.search.cell_end)
+                    .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
+                    .arg(&n).arg(&nx).arg(&ny).arg(&nz)
+                    .arg(&cell_f).arg(&cell_z_f)
+                    .arg(&wm.sums)
+                    .arg(&r2_max).arg(&r2_cull).arg(&r2_min).arg(&inv_h)
+                    .arg(&alpha_f).arg(&dw_over_r_coef).arg(&inv_w_dp)
+                    .arg(&coef_h_dt).arg(&SHIFT_SURFACE_LO).arg(&SHIFT_SURFACE_HI).arg(&max_shift)
+                    .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
+                b.launch(wcfg)?;
             }
         } else {
             let max_nb = self.search.max_neighbours;
@@ -3881,7 +3750,7 @@ mod tests {
     #[test]
     fn tensile_cutoff_oracle() {
         let d = WcsphParams::default();
-        assert_eq!(d.tensile_pressure_floor_pa, None, "default off keeps earlier cases");
+        assert_eq!(d.tensile_pressure_floor_pa, Some(-100_000.0), "Decision 0038 default floor");
         assert_eq!(tensile_cutoff(-5.0e4, None), -5.0e4);
         assert_eq!(tensile_cutoff(-5.0e4, Some(-1.0e4)), -1.0e4);
         assert_eq!(tensile_cutoff(2.0e3, Some(0.0)), 2.0e3);
@@ -3912,9 +3781,9 @@ mod tests {
     }
 
     #[test]
-    fn shifting_and_guard_defaults_keep_earlier_cases() {
+    fn shifting_and_guard_defaults_and_validation() {
         let d = WcsphParams::default();
-        assert_eq!((d.particle_shifting, d.speed_guard_fraction), (0.0, 0.1));
+        assert_eq!((d.particle_shifting, d.speed_guard_fraction), (2.0, 0.1));
         assert!(validate_run_controls(&WcsphParams { particle_shifting: -1.0, ..d.clone() }).is_err());
         assert!(validate_run_controls(&WcsphParams { speed_guard_fraction: 0.0, ..d.clone() }).is_err());
         assert!(validate_run_controls(&WcsphParams { speed_guard_fraction: 0.5, ..d }).is_err());
@@ -4056,7 +3925,9 @@ mod tests {
     #[test]
     fn wall_dissipation_sees_only_the_normal_motion() {
         let d = WcsphParams::default();
-        assert!(!d.wall_dissipation_normal_only && wall_dissipation_note(&d).is_empty());
+        assert!(d.wall_dissipation_normal_only && wall_dissipation_note(&d).contains("along the wall normal"));
+        let off = WcsphParams::legacy_f64_dummy_wall();
+        assert!(!off.wall_dissipation_normal_only && wall_dissipation_note(&off).is_empty());
         let on: WcsphParams = serde_json::from_str(r#"{"wall_dissipation_normal_only": true, "riemann_dissipation_limiter": true}"#).unwrap();
         assert!(wall_dissipation_note(&on).contains("along the wall normal"));
         validate_run_controls(&on).unwrap();
@@ -4116,9 +3987,9 @@ mod tests {
     #[test]
     fn performance_controls_default_parse_and_validate() {
         let d = WcsphParams::default();
-        assert_eq!((d.precision, d.guard_interval_steps), (Precision::F64, 1), "defaults keep earlier cases unchanged");
-        let p: WcsphParams = serde_json::from_str(r#"{"precision": "f32", "guard_interval_steps": 50}"#).unwrap();
-        assert_eq!((p.precision, p.guard_interval_steps), (Precision::F32, 50));
+        assert_eq!((d.precision, d.guard_interval_steps), (Precision::F32, 50), "Decision 0038 defaults");
+        let p: WcsphParams = serde_json::from_str(r#"{"precision": "f64", "guard_interval_steps": 1}"#).unwrap();
+        assert_eq!((p.precision, p.guard_interval_steps), (Precision::F64, 1));
         assert!(serde_json::from_str::<WcsphParams>(r#"{"precision": "f16"}"#).is_err());
         assert!(validate_run_controls(&p).is_ok());
         assert!(validate_run_controls(&WcsphParams { guard_interval_steps: 0, ..d.clone() }).is_err());
@@ -4163,8 +4034,7 @@ mod tests {
     #[test]
     fn shift_interval_steps_defaults_and_validation() {
         let d = WcsphParams::default();
-        assert_eq!(d.shift_interval_steps, 1);
-        assert!(!serde_json::to_string(&d).unwrap().contains("shift_interval_steps"));
+        assert_eq!(d.shift_interval_steps, 3);
         assert!(validate_run_controls(&WcsphParams { shift_interval_steps: 0, ..d.clone() }).is_err());
         assert!(validate_run_controls(&WcsphParams { shift_interval_steps: 3, particle_shifting: 0.0, ..d.clone() }).is_err());
         let ok = WcsphParams { shift_interval_steps: 3, particle_shifting: 2.0, ..d };

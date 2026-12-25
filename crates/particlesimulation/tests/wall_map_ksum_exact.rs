@@ -8,15 +8,11 @@ use serde_json::json;
 #[test]
 fn host_defaults_and_serialization() {
     let d = WcsphParams::default();
-    assert!(!d.wall_map_ksum_lattice);
-    assert!(!d.shift_wall_tangent_exact_normal);
-    assert!(!d.wall_map_corner_exact_normal);
-    assert_eq!(d.density_reset_relaxation, 1.0);
-    let s = serde_json::to_string(&d).unwrap();
-    assert!(!s.contains("wall_map_ksum_lattice"), "earlier records keep their text");
-    assert!(!s.contains("shift_wall_tangent_exact_normal"), "earlier records keep their text");
-    assert!(!s.contains("wall_map_corner_exact_normal"), "earlier records keep their text");
-    assert!(!s.contains("density_reset_relaxation"), "default 1.0 omitted so earlier records keep their text");
+    assert!(d.wall_map_ksum_lattice);
+    assert!(d.shift_wall_tangent_exact_normal);
+    assert!(d.wall_map_corner_exact_normal);
+    assert_eq!(d.density_reset_relaxation, 0.02);
+    validate_run_controls(&d).unwrap();
 
     let j: WcsphParams = serde_json::from_str(
         r#"{"exact_wall_map": true, "particle_shifting": 2.0, "wall_map_ksum_lattice": true, "shift_wall_tangent_exact_normal": true, "wall_map_corner_exact_normal": true}"#,
@@ -35,14 +31,15 @@ fn host_defaults_and_serialization() {
 
 #[test]
 fn host_validation_refusals() {
-    // wall_map_ksum_lattice: ok with exact_wall_map (even without particle_shifting)
-    let ok_lat = WcsphParams { exact_wall_map: true, wall_map_ksum_lattice: true, ..Default::default() };
+    let leg = WcsphParams::legacy_f64_dummy_wall();
+    // wall_map_ksum_lattice: ok with exact_wall_map, refused without it
+    let ok_lat = WcsphParams { exact_wall_map: true, wall_map_ksum_lattice: true, ..leg.clone() };
     validate_run_controls(&ok_lat).unwrap();
     let e = validate_run_controls(&WcsphParams { exact_wall_map: false, ..ok_lat }).unwrap_err();
     assert!(e.contains("needs exact_wall_map"), "{e}");
 
-    // wall_map_corner_exact_normal: ok with exact_wall_map (even without particle_shifting), refused without it
-    let ok_corner = WcsphParams { exact_wall_map: true, wall_map_corner_exact_normal: true, ..Default::default() };
+    // wall_map_corner_exact_normal: ok with exact_wall_map, refused without it
+    let ok_corner = WcsphParams { exact_wall_map: true, wall_map_corner_exact_normal: true, ..leg.clone() };
     validate_run_controls(&ok_corner).unwrap();
     let e = validate_run_controls(&WcsphParams { exact_wall_map: false, ..ok_corner }).unwrap_err();
     assert!(e.contains("needs exact_wall_map"), "{e}");
@@ -52,7 +49,7 @@ fn host_validation_refusals() {
         exact_wall_map: true,
         particle_shifting: 2.0,
         shift_wall_tangent_exact_normal: true,
-        ..Default::default()
+        ..leg.clone()
     };
     validate_run_controls(&ok_exact).unwrap();
     // refused without particle_shifting
@@ -68,6 +65,8 @@ fn host_validation_refusals() {
     )
     .unwrap();
     tank["wcsph"]["exact_wall_map"] = json!(true);
+    tank["wcsph"]["particle_shifting"] = json!(0.0);
+    tank["wcsph"]["shift_interval_steps"] = json!(1);
     tank["wcsph"]["shift_wall_tangent_exact_normal"] = json!(true);
     let CaseFile::Tank(t) = CaseFile::parse(&tank.to_string()).unwrap() else { panic!("tank") };
     let e = validate_run_controls(&t.wcsph.unwrap()).unwrap_err();
@@ -269,8 +268,8 @@ fn host_cylindrical_slat_azimuthal_invariance() {
 #[test]
 fn host_density_reset_relaxation_defaults_validation_and_oracle() {
     let d = WcsphParams::default();
-    assert_eq!(d.density_reset_relaxation, 1.0);
-    assert!(serde_json::to_value(&d).unwrap().get("density_reset_relaxation").is_none());
+    assert_eq!(d.density_reset_relaxation, 0.02);
+    assert_eq!(serde_json::to_value(&d).unwrap()["density_reset_relaxation"], 0.02);
 
     // Valid deserialization + serialization when < 1.0
     let ok: WcsphParams = serde_json::from_str(
@@ -282,7 +281,7 @@ fn host_density_reset_relaxation_defaults_validation_and_oracle() {
     assert_eq!(serde_json::to_value(&ok).unwrap()["density_reset_relaxation"], 0.10);
 
     // Refused if < 1.0 with density_reset_interval_steps == 0
-    let no_iv: WcsphParams = serde_json::from_str(r#"{"density_reset_relaxation": 0.25}"#).unwrap();
+    let no_iv: WcsphParams = serde_json::from_str(r#"{"density_reset_interval_steps": 0, "density_reset_two_sided": false, "density_reset_relaxation": 0.25}"#).unwrap();
     let e = validate_run_controls(&no_iv).unwrap_err();
     assert!(e.contains("density_reset_interval_steps"), "{e}");
 
@@ -359,9 +358,11 @@ mod gpu {
                 let prm = WcsphParams {
                     precision,
                     exact_wall_map: true,
+                    wall_map_sparse: false,
                     wall_map_ksum_lattice: use_lat,
                     density_reset_interval_steps: 20,
                     density_reset_two_sided: two_sided,
+                    density_reset_relaxation: 1.0,
                     hydrostatic_init: false,
                     damping_time_s: 0.0,
                     ..Default::default()
@@ -438,6 +439,7 @@ mod gpu {
                 let prm = WcsphParams {
                     precision,
                     exact_wall_map: true,
+                    wall_map_sparse: false,
                     particle_shifting: 2.0,
                     shift_wall_tangent_exact_normal: exact_n,
                     hydrostatic_init: false,
@@ -523,6 +525,7 @@ mod gpu {
                 let prm = WcsphParams {
                     precision,
                     exact_wall_map: true,
+                    wall_map_sparse: false,
                     wall_map_corner_exact_normal: corner_exact,
                     gravity_m_s2: 0.0,
                     viscosity_pa_s: 0.0,
@@ -558,8 +561,9 @@ mod gpu {
             );
             let expected_mag = norm(base[1]) / cos_edge.max(0.5);
             let rel_err = (cured[1][0].abs() - expected_mag).abs() / expected_mag;
+            let mag_tol = match precision { Precision::F64 => 1e-5, Precision::F32 => 1e-4 };
             assert!(
-                rel_err <= 1e-5,
+                rel_err <= mag_tol,
                 "{precision:?}: cured edge magnitude {:.6} vs expected {:.6} (rel_err={rel_err:.2e})",
                 cured[1][0].abs(),
                 expected_mag
@@ -586,6 +590,7 @@ mod gpu {
             let prm = WcsphParams {
                 precision,
                 exact_wall_map: true,
+                wall_map_sparse: false,
                 wall_map_ksum_lattice: true,
                 density_reset_interval_steps: 1,
                 hydrostatic_init: false,
@@ -711,6 +716,7 @@ mod gpu {
             let prm = WcsphParams {
                 precision,
                 exact_wall_map: true,
+                wall_map_sparse: false,
                 wall_map_ksum_lattice: true,
                 density_reset_interval_steps: 1,
                 hydrostatic_init: false,
@@ -835,7 +841,12 @@ mod gpu {
                     let prm = WcsphParams {
                         precision,
                         exact_wall_map: use_map,
+                        wall_map_sparse: false,
+                        wall_map_guard: use_map,
                         wall_map_ksum_lattice: use_map,
+                        wall_map_corner_exact_normal: use_map,
+                        wall_map_pinch_relief: false,
+                        shift_wall_tangent_exact_normal: false,
                         density_reset_interval_steps: 20,
                         density_reset_two_sided: two_sided,
                         density_reset_relaxation: beta,

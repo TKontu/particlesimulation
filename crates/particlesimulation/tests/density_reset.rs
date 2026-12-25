@@ -36,9 +36,9 @@ fn stirred(mut x: Vec<[f64; 3]>) -> Vec<[f64; 3]> {
 }
 
 #[test]
-fn host_off_by_default_and_due_once_per_interval_from_the_first_step() {
+fn host_default_interval_and_due_once_per_interval_from_the_first_step() {
     let d = WcsphParams::default();
-    assert_eq!(d.density_reset_interval_steps, 0);
+    assert_eq!(d.density_reset_interval_steps, 100);
     assert!((0..50).all(|k| !density_reset_due(0, k)));
     let j: WcsphParams = serde_json::from_str(r#"{"density_reset_interval_steps": 13}"#).unwrap();
     assert_eq!((0..40).filter(|&k| density_reset_due(j.density_reset_interval_steps, k)).collect::<Vec<u64>>(), [0, 13, 26, 39]);
@@ -69,9 +69,9 @@ fn host_sum_is_rest_on_the_lattice_and_at_a_surface_and_higher_where_crowded() {
 #[test]
 fn host_two_sided_reset_controls_and_oracle() {
     let d = WcsphParams::default();
-    assert!(!d.density_reset_two_sided);
-    assert!(serde_json::to_value(&d).unwrap().get("density_reset_two_sided").is_none());
-    let bad: WcsphParams = serde_json::from_str(r#"{"density_reset_two_sided": true}"#).unwrap();
+    assert!(d.density_reset_two_sided);
+    assert_eq!(serde_json::to_value(&d).unwrap()["density_reset_two_sided"], true);
+    let bad: WcsphParams = serde_json::from_str(r#"{"density_reset_interval_steps": 0, "density_reset_two_sided": true}"#).unwrap();
     assert!(validate_run_controls(&bad).unwrap_err().contains("density_reset_interval_steps"));
     let ok: WcsphParams = serde_json::from_str(r#"{"density_reset_interval_steps": 10, "density_reset_two_sided": true}"#).unwrap();
     validate_run_controls(&ok).unwrap();
@@ -110,7 +110,7 @@ mod gpu {
     }
 
     fn params(precision: Precision, every: u32) -> WcsphParams {
-        WcsphParams { precision, density_reset_interval_steps: every, riemann_dissipation_limiter: true, density_rate_from_new_velocity: true, damping_time_s: 0.0, ..Default::default() }
+        WcsphParams { precision, density_reset_interval_steps: every, riemann_dissipation_limiter: true, density_rate_from_new_velocity: true, damping_time_s: 0.0, ..WcsphParams::legacy_f64_dummy_wall() }
     }
 
     /// Largest relative difference; 1e-7 of the density is 0.9 Pa at 100 m/s.

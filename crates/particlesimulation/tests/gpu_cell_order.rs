@@ -27,7 +27,12 @@ fn small(precision: Precision, every: u32) -> SceneCase {
         "fill_height_m": 0.036, "spacing_m": 0.002, "density_kg_m3": 885.0, "sound_speed_m_s": 15.0, "clearance_spacings": 0.49,
         "max_particles": 100000, "sample_every_steps": 70,
         "wcsph": {"end_time_s": 0.06, "viscosity_pa_s": 0.02, "damping_time_s": 0.0, "max_neighbours": 256, "guard_interval_steps": 50,
-            "riemann_dissipation_limiter": true, "density_diffusion_delta": 0.1, "particle_shifting": 2.0,
+            "cfl": 0.25, "shift_interval_steps": 1, "shift_wall_tangent_exact_normal": false,
+            "riemann_dissipation_limiter": true, "riemann_dissipation_min_beta": 0.0, "riemann_dissipation_gravity_cut": 0.0, "riemann_dissipation_froude_scale": 0.0,
+            "density_diffusion_delta": 0.1, "particle_shifting": 2.0,
+            "density_rate_from_new_velocity": false, "density_reset_interval_steps": 0, "density_reset_two_sided": false, "density_reset_relaxation": 1.0,
+            "wall_dissipation_normal_only": false, "exact_wall_map": false, "wall_map_guard": false,
+            "wall_map_sparse": false, "wall_map_ksum_lattice": false, "wall_map_corner_exact_normal": false, "wall_map_pinch_relief": false,
             "wall_pressure_non_negative": true, "tensile_pressure_floor_pa": 0.0}}}"#;
     let CaseFile::Scene(mut c) = CaseFile::parse(case).unwrap() else { panic!("scene") };
     (c.wcsph.precision, c.wcsph.reorder_every) = (precision, every);
@@ -70,7 +75,7 @@ fn by_id(s: &Slots) -> Vec<usize> { let mut v: Vec<usize> = (0..s.ids.len()).col
 
 /// Cell of a slot in the grid of the solver; housing and bath of `small`: the grid starts three spacings outside the housing.
 fn cell(s: &Solver, v: &[u64; 8]) -> u64 {
-    let (edge, d) = (s.search.radius * (1.0 + 1e-6), s.search.grid_dims());
+    let (edge, d) = (s.search.cell_z(), s.search.grid_dims());
     let c: [u64; 3] = std::array::from_fn(|k| (((f64::from_bits(v[k]) + 0.006) / edge).floor().max(0.0) as u64).min(d[k] as u64 - 1));
     c[0] + d[0] as u64 * (c[1] + d[1] as u64 * c[2])
 }
@@ -160,10 +165,12 @@ fn gpu_one_reorder_moves_every_particle_whole() {
         let cells = |q: &Slots| (0..q.ids.len()).filter(|i| q.removed[*i] == 0).map(|i| cell(&s, &q.v[i])).collect::<Vec<_>>();
         assert!(cells(&b).windows(2).all(|w| w[0] <= w[1]) && !cells(&a).windows(2).all(|w| w[0] <= w[1]), "in cell order after it and not before");
         assert_eq!(id_check(&b.ids, &b.removed).1, 0);
-        // The lists built for the new places are those of a search from nothing.
-        let lists = s.search.read_lists(&gpu).unwrap();
-        s.search.update(&gpu, &s.particles).unwrap();
-        assert!(lists == s.search.read_lists(&gpu).unwrap(), "neighbour lists");
+        // The lists built for the new places are those of a search from nothing (stored/pooled only).
+        if !s.search.is_listless() {
+            let lists = s.search.read_lists(&gpu).unwrap();
+            s.search.update(&gpu, &s.particles).unwrap();
+            assert!(lists == s.search.read_lists(&gpu).unwrap(), "neighbour lists");
+        }
         // Once more: nothing is left to move.
         s.put_in_cell_order(&gpu).unwrap();
         let again = slots(&gpu, &mut s);

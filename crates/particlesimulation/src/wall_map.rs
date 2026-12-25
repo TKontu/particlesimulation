@@ -22,9 +22,7 @@ pub mod reach;
 pub mod sparse;
 
 pub const WALL_MAP_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/wall_map.ptx"));
-/// Clean multi-body FP32 exact-wall map kernels (M1-115 CUDA floor sprint Lane 1, opt-in `wcsph.wall_map_fast_f32`).
-pub const WALL_MAP_FAST_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/wall_map_fast.ptx"));
-/// The same multi-body FP32 kernels for half-float maps (`wcsph.wall_map_fast_f32` + `wcsph.wall_map_half`).
+/// Clean multi-body FP32 exact-wall map kernels for dense half-float maps (Decision 0038).
 pub const WALL_MAP_FAST_HALF_PTX: &str = include_str!(concat!(env!("OUT_DIR"), "/wall_map_fast_half.ptx"));
 
 /// Nodes per spacing. One node per spacing misses the limits of M1-079.
@@ -805,18 +803,12 @@ pub fn check_settings(prm: &WcsphParams) -> Result<(), String> {
     use crate::wcsph::{WallPressure, WallVelocity};
     if !prm.exact_wall_map {
         if prm.wall_map_guard { return Err("wcsph.wall_map_guard needs exact_wall_map: it reads the surface from the map".into()); }
-        if prm.wall_map_half { return Err("wcsph.wall_map_half needs exact_wall_map: it says how the numbers of the map are stored".into()); }
         if prm.wall_map_sparse { return Err("wcsph.wall_map_sparse needs exact_wall_map: it stores the wall maps in sparse 4x4x4 bricks".into()); }
         if prm.shift_wall_tangent_exact_normal { return Err("wcsph.shift_wall_tangent_exact_normal needs exact_wall_map: it reads the exact distance gradient from the map".into()); }
         if prm.wall_map_ksum_lattice { return Err("wcsph.wall_map_ksum_lattice needs exact_wall_map: it reads the discrete-lattice wall sum from the map".into()); }
         if prm.wall_map_corner_exact_normal { return Err("wcsph.wall_map_corner_exact_normal needs exact_wall_map: it acts in the wall-map rates kernel".into()); }
-        if prm.wall_map_corner_convex_only { return Err("wcsph.wall_map_corner_convex_only needs exact_wall_map and wall_map_corner_exact_normal".into()); }
-        if prm.wall_map_reach_test { return Err("wcsph.wall_map_reach_test needs exact_wall_map: it skips reads of the map".into()); }
         if prm.wall_map_pinch_relief { return Err("wcsph.wall_map_pinch_relief needs exact_wall_map: it acts in the wall-map kernels".into()); }
         return Ok(());
-    }
-    if prm.wall_map_corner_convex_only && !prm.wall_map_corner_exact_normal {
-        return Err("wcsph.wall_map_corner_convex_only needs wall_map_corner_exact_normal".into());
     }
     let no = |what: &str, why: &str| Err(format!("wcsph.exact_wall_map cannot be combined with {what}: {why}"));
     if prm.wall_velocity != WallVelocity::Mirror { return no("this wall_velocity", "only mirror has a map form, the others need the velocity or depth of each wall particle"); }
@@ -1169,7 +1161,7 @@ mod tests {
     /// the wall itself is accelerated and the oil falls with it. Without the weight a quarter of gravity is missing beside a side wall.
     #[test]
     fn the_weight_makes_up_for_the_missing_liquid() {
-        let prm = WcsphParams::default();
+        let prm = WcsphParams { wall_map_pinch_relief: false, ..WcsphParams::default() };
         let pull = [0.0, -9.81, 0.0];
         for (name, shape, x) in sites() {
             let w = exact_sample(&shape, x, H);
@@ -1251,17 +1243,12 @@ mod tests {
 
     #[test]
     fn settings_it_cannot_serve_are_refused() {
-        let on = WcsphParams { exact_wall_map: true, ..Default::default() };
-        assert!(!WcsphParams::default().exact_wall_map, "off by default");
-        assert!(!serde_json::to_string(&WcsphParams::default()).unwrap().contains("exact_wall_map"), "earlier records keep their text");
+        let on = WcsphParams::default();
+        assert!(on.exact_wall_map && on.wall_map_guard, "on by default per Decision 0038");
         validate_run_controls(&on).unwrap();
-        validate_run_controls(&WcsphParams { riemann_dissipation_limiter: true, particle_shifting: 2.0, density_reset_interval_steps: 5,
-            density_rate_from_new_velocity: true, wall_dissipation_normal_only: true, ..on.clone() }).unwrap();
-        // The map always holds the wall's acceleration; the option of the wall particles may say so too.
         validate_run_controls(&WcsphParams { wall_acceleration_pressure: true, ..on.clone() }).unwrap();
-        assert!(!serde_json::to_string(&on).unwrap().contains("wall_map_guard"), "off by default, earlier records keep their text");
-        validate_run_controls(&WcsphParams { wall_map_guard: true, ..on.clone() }).unwrap();
-        assert!(validate_run_controls(&WcsphParams { wall_map_guard: true, ..Default::default() }).unwrap_err().contains("needs exact_wall_map"));
+        let legacy = WcsphParams::legacy_f64_dummy_wall();
+        assert!(validate_run_controls(&WcsphParams { wall_map_guard: true, ..legacy }).unwrap_err().contains("needs exact_wall_map"));
         for (p, word) in [(WcsphParams { wall_velocity: WallVelocity::Extrapolated, ..on.clone() }, "wall_velocity"),
                           (WcsphParams { wall_velocity: WallVelocity::Shepard, ..on.clone() }, "wall_velocity"), (WcsphParams { wall_pressure: WallPressure::Adami, ..on.clone() }, "wall_pressure")] {
             let e = validate_run_controls(&p).unwrap_err();
@@ -1404,7 +1391,7 @@ mod tests {
     #[test]
     fn pinch_relief_floored_wall_cavitation_and_helpers() {
         // 1. Validation: wall_map_pinch_relief requires exact_wall_map.
-        let mut bad = WcsphParams::default();
+        let mut bad = WcsphParams::legacy_f64_dummy_wall();
         bad.wall_map_pinch_relief = true;
         assert!(check_settings(&bad).is_err());
         bad.exact_wall_map = true;
@@ -1417,7 +1404,7 @@ mod tests {
         let w = WallSample { s: 0.4, g: [0.0, -G0, 0.0], l: 1.0 / (DP * DP), m: 0.5 / DP, d: 0.5 * DP, t: [0.0; 6], s_lat: 0.4, k: [0.0; 6] };
         let oil = Oil { u: [0.0; 3], rho: rho0 - 500_000.0 / (c0 * c0), thin: false }; // p = -500 kPa
         let motion = WallMotion::default();
-        let mut prm = WcsphParams { exact_wall_map: true, tensile_pressure_floor_pa: Some(-100_000.0), ..WcsphParams::default() };
+        let mut prm = WcsphParams { exact_wall_map: true, wall_map_pinch_relief: false, tensile_pressure_floor_pa: Some(-100_000.0), ..WcsphParams::default() };
         let (_, _, drho_off) = wall_rates(&prm, rho0, c0, reach, &oil, &w, &motion);
         assert_eq!(drho_off, 0.0, "baseline omits pfloor from continuity");
         prm.wall_map_pinch_relief = true;

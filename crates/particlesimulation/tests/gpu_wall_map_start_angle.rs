@@ -37,7 +37,6 @@ fn wcsph_profile(cuda_floor_030: bool) -> WcsphParams {
             density_reset_relaxation: 0.02,
             particle_shifting: 2.0,
             shift_interval_steps: 3,
-            shift_single_precision: true,
             shift_wall_tangent_exact_normal: true,
             tensile_pressure_floor_pa: Some(-100_000.0),
             wall_pressure: WallPressure::Pair,
@@ -46,12 +45,6 @@ fn wcsph_profile(cuda_floor_030: bool) -> WcsphParams {
             wall_map_guard: true,
             wall_map_ksum_lattice: true,
             wall_map_corner_exact_normal: true,
-            wall_map_corner_convex_only: true,
-            wall_map_reach_test: true,
-            wall_map_half: true,
-            listless_float4: true,
-            wall_map_fast_f32: true,
-            listless_slim_f32: true,
             end_time_s: 1.0,
             ..WcsphParams::default()
         }
@@ -66,7 +59,7 @@ fn wcsph_profile(cuda_floor_030: bool) -> WcsphParams {
             hydrostatic_init: true,
             riemann_dissipation_limiter: true,
             wall_acceleration_pressure: true,
-            precision: Precision::F32,
+            precision: Precision::F64,
             density_diffusion_delta: 0.1,
             density_rate_from_new_velocity: true,
             particle_shifting: 2.0,
@@ -75,7 +68,6 @@ fn wcsph_profile(cuda_floor_030: bool) -> WcsphParams {
             wall_map_guard: true,
             wall_map_ksum_lattice: true,
             wall_map_corner_exact_normal: true,
-            wall_map_corner_convex_only: true,
             end_time_s: 1.0,
             ..WcsphParams::default()
         }

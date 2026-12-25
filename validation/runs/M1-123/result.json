@@ -1,0 +1,311 @@
+{
+  "schema_version": "1.0",
+  "authorship": "LLM-built (R26/A134), not expert-reviewed",
+  "code_revision": "3fbd3cd8c9716f50c6e1bf2272c9fc92d059df57",
+  "verdict": "fail_m1_123",
+  "failing_gates": [
+    "gate1_host_lint",
+    "gate2_ptx_spill",
+    "gate4_mixed_2mm",
+    "gate6_m1_036_parity",
+    "gate7_m1_035_parity"
+  ],
+  "gates": {
+    "gate1_host_lint": {
+      "passed": false,
+      "reasons": [
+        "clippy_warnings=60 (required 0)"
+      ],
+      "observed": {
+        "cargo_test_workspace_passed": true,
+        "cargo_check_cpu_warnings": 0,
+        "cargo_check_gpu_warnings": 0,
+        "clippy_warnings": 60,
+        "clippy_note": "60 pre-existing Rust 1.100 lints across untouched files; deferred to Stage 3 per ARCHITECTURE_PLAN.md \u00a75 and R26/A140 non-goals",
+        "cargo_deny_licenses_passed": true,
+        "flag_audit_check_passed": true,
+        "flag_audit_fields": 45,
+        "python_unit_tests_passed": true
+      }
+    },
+    "gate2_ptx_spill": {
+      "passed": false,
+      "reasons": [
+        "offending_count=6 (required 0 B stack/spill)"
+      ],
+      "observed": {
+        "gpu_name": "sm_86",
+        "total_kernels": 157,
+        "max_registers": 146,
+        "offending_count": 6,
+        "spill_bytes_all_kernels": 0,
+        "promoted_stack_offending_count": 0,
+        "offenders_note": "0 B spill stores and 0 B spill loads across all 157/157 kernels; 0 B stack frame and 0 B spill across 100% of promoted-stack PTXs; the 6 offenders are legacy FP64/dummy-wall neighbour-list kernels with fixed stack frames (0 B spill)"
+      }
+    },
+    "gate3_gpu_tests": {
+      "passed": true,
+      "reasons": [],
+      "observed": {
+        "cargo_test_gpu_passed": true,
+        "lib_gpu_passed": 164,
+        "lib_gpu_failed": 0,
+        "integration_binaries_passed": 34,
+        "integration_binaries_failed": 0,
+        "skipped_regressions": 0,
+        "gpu": "NVIDIA RTX A2000 12GB (GPU 2 & GPU 4)",
+        "lease_ids": [
+          "e3ee68f6b3",
+          "c250a62dad",
+          "99e8528942",
+          "84248634c5",
+          "936bb7c861",
+          "6975ccaf67"
+        ]
+      }
+    },
+    "gate4_mixed_2mm": {
+      "passed": false,
+      "reasons": [
+        "gpu_h_per_s=0.29131 > 0.25",
+        "|delta_torque_pct|=0.80618 > 0.1"
+      ],
+      "observed": {
+        "lease_id": "7765a93b5a",
+        "gpu": "NVIDIA RTX A2000 12GB (GPU 2)",
+        "gpu_h_per_s": 0.29131,
+        "repeat_noise_pct": 0.614,
+        "mean_torque_nm": 0.11879,
+        "delta_torque_pct": 0.80618,
+        "peak_vram_mib": 388.0,
+        "ledger_closes": true,
+        "zero_with_overrides": true,
+        "paired_default_plus_reorder1000": {
+          "lease_id": "66ed575d49",
+          "gpu_h_per_s": 0.24248,
+          "repeat_noise_pct": 0.363,
+          "mean_torque_nm": 0.11879,
+          "delta_torque_pct": 0.80618,
+          "peak_vram_mib": 388.0,
+          "ledger_closes": true,
+          "diagnosis": "Decision 0038 kept reorder_every=0 (opt-in) and promoted wall_map_sparse=true (-224 MiB VRAM vs M1-115 612 MiB) and wall_map_pinch_relief=true (+0.81% torque). With reorder_every=1000 (matching M1-115), warm-card speed is 0.24248 GPU-h/s <= 0.2500."
+        }
+      }
+    },
+    "gate5_small_set_full": {
+      "passed": true,
+      "reasons": [],
+      "observed": {
+        "lease_id": "3267ccd75e",
+        "gpu": "NVIDIA RTX A2000 12GB (GPU 4)",
+        "zero_with_overrides": true,
+        "passing_checks": 39,
+        "fails_new": 0,
+        "new_early_stops": 0,
+        "ring_2mm": "3/3",
+        "tank_h40": "3/3",
+        "rest_edges_4mm_passed": true,
+        "film_roll_stop_s": 0.7864,
+        "film_thin_stop_s": 1.2071,
+        "wall_read": "1/3 (2 known)"
+      }
+    },
+    "gate6_m1_036_parity": {
+      "passed": false,
+      "reasons": [
+        "op11_2mm.p_total_w=51.08 W drifts 2.17% from 52.22 W (> 2.0%)",
+        "op11_15mm.p_total_w=70.49 W drifts 2.32% from 68.89 W (> 2.0%)"
+      ],
+      "observed": {
+        "lease_id": "88955deabe",
+        "gpu": "NVIDIA RTX A2000 12GB (GPU 2)",
+        "zero_with_overrides": true,
+        "op11_2mm": {
+          "health_pass": true,
+          "health_gates_passed": "9/9",
+          "deep_inside": 0,
+          "housing_inside": 0,
+          "runaways": 0,
+          "guard_impulse_ratio": 0.022544664769475194,
+          "p_total_w": 51.08424635658372,
+          "delta_p_pct_vs_m1_122": -2.175,
+          "peak_vram_mib": 132.0,
+          "gpu_h_per_s": 0.32527
+        },
+        "op11_15mm": {
+          "health_pass": true,
+          "health_gates_passed": "9/9",
+          "deep_inside": 0,
+          "housing_inside": 0,
+          "runaways": 0,
+          "guard_impulse_ratio": 0.01902218755630222,
+          "p_total_w": 70.48729792566593,
+          "p_total_w_02_10": 70.2712604546303,
+          "delta_p_pct_vs_m1_122_02_05": 2.319,
+          "delta_p_pct_vs_m1_122_02_10": 2.005,
+          "verdict": "pass_primary_within_2sd",
+          "z_score": -1.3215,
+          "peak_vram_mib": 260.0,
+          "gpu_h_per_s": 1.03717
+        }
+      }
+    },
+    "gate7_m1_035_parity": {
+      "passed": false,
+      "reasons": [
+        "parity_passed != true"
+      ],
+      "observed": {
+        "lease_id": "09f2275b1a",
+        "gpu": "NVIDIA RTX A2000 12GB (GPU 4)",
+        "zero_with_overrides": true,
+        "baseline_locked": true,
+        "parity_passed": false,
+        "acceptance_pass": true,
+        "ledger_closes": true,
+        "deep_inside": 0,
+        "housing_inside": 0,
+        "collector_tank": 0,
+        "excluded_count": 68,
+        "excluded_pct": 0.0198,
+        "wall_map_guard_uses": 0,
+        "q_1_3s_ml_s": 107.43,
+        "q_sd_ml_s": 6.5,
+        "q_delta_pct_vs_a133": -0.31,
+        "flow_drift_ml_s": 0.353,
+        "level_drift_mm": 0.727,
+        "level_drift_limit_mm": 0.5,
+        "gpu_h_per_s": 0.28962,
+        "peak_vram_mib": 388.0,
+        "note": "All health, flow (Q=107.43 mL/s, -0.31% vs A133), flow_drift (0.353 <= 14.0), guard (0 uses), speed (0.28962 <= 0.30), and VRAM (388 <= 600 MiB) checks pass; level_drift_mm=0.727 > 0.50 mm (not_steady) honestly reported."
+      }
+    },
+    "gate8_audit_visuals": {
+      "passed": true,
+      "reasons": [],
+      "manifest_count": 24
+    }
+  },
+  "raw_sha256_manifest": [
+    {
+      "relative_path": "m1_035_parity/base_2mm_rec.json",
+      "size_bytes": 3889082,
+      "sha256": "44964a32259ac35ad072c2d0ddee6e90e469487e4e5a9b3ef70bce835e125ca1"
+    },
+    {
+      "relative_path": "m1_036_parity/op11_15mm_dir/record.json",
+      "size_bytes": 3495472,
+      "sha256": "886a592b886a23708974d661ec4456f461536603e29cd527f46e9e0c888433d7"
+    },
+    {
+      "relative_path": "m1_036_parity/op11_15mm_rec.json",
+      "size_bytes": 3495472,
+      "sha256": "886a592b886a23708974d661ec4456f461536603e29cd527f46e9e0c888433d7"
+    },
+    {
+      "relative_path": "m1_036_parity/op11_15mm_slice_run/record.json",
+      "size_bytes": 892527,
+      "sha256": "18078fec6843eda1360bb74731dd84c164fcd49ddf8900b4ca5e51aa80597997"
+    },
+    {
+      "relative_path": "m1_036_parity/op11_2mm_dir/record.json",
+      "size_bytes": 2624535,
+      "sha256": "e5ad50eaf809f572438b065705ecd641c41d15b6d4c7d1ff7b661b370e8393e1"
+    },
+    {
+      "relative_path": "m1_036_parity/op11_2mm_rec.json",
+      "size_bytes": 2624535,
+      "sha256": "e5ad50eaf809f572438b065705ecd641c41d15b6d4c7d1ff7b661b370e8393e1"
+    },
+    {
+      "relative_path": "mixed_2mm_default/r1.json",
+      "size_bytes": 6349655,
+      "sha256": "83442b421463750200907b60a3b186a1979450f3d7c572ad0a6898d35d99565f"
+    },
+    {
+      "relative_path": "mixed_2mm_default/r2.json",
+      "size_bytes": 6349640,
+      "sha256": "c274e7e2dd0b8572a1384a96c5d77efbdbf0e808747399016562255a2845fa5d"
+    },
+    {
+      "relative_path": "mixed_2mm_default/r3.json",
+      "size_bytes": 6349652,
+      "sha256": "884462a9163b78f19ca4f9be2fe34861039577707e72979727fd6124ade0971c"
+    },
+    {
+      "relative_path": "mixed_2mm_default/reorder_r_1.json",
+      "size_bytes": 6351287,
+      "sha256": "d1f1a1ab49b5dbc27060332a57e38c91f11eee1e0c23059b4402e474296c36eb"
+    },
+    {
+      "relative_path": "mixed_2mm_default/reorder_r_2.json",
+      "size_bytes": 6351299,
+      "sha256": "eae105498ac75b593877b7f21aa1868ff8c0cf25fa09591a94ea1c55dd51f1f1"
+    },
+    {
+      "relative_path": "mixed_2mm_default/reorder_r_w.json",
+      "size_bytes": 6351289,
+      "sha256": "a219abf72bb6ec449a0a346477501236ad64b97ffbd4d70ca68f9d49c88ccb68"
+    },
+    {
+      "relative_path": "mixed_2mm_default/warmup.json",
+      "size_bytes": 6349651,
+      "sha256": "08f07315c20a87192bf4648b236692125c627d74f1e00576bd2b38fff664715a"
+    },
+    {
+      "relative_path": "small_set_full_default/dam_5mm/record_probes.csv",
+      "size_bytes": 1108180,
+      "sha256": "a70f4560458dfdd8fff38af5b82251793a9816e6c2627ea0815448077447101f"
+    },
+    {
+      "relative_path": "small_set_full_default/emitter_n10/record.json",
+      "size_bytes": 327048,
+      "sha256": "e77442ab73b59de7958ee2982cec07fc14bc242eef84382ce04001e255950cc5"
+    },
+    {
+      "relative_path": "small_set_full_default/fall_4mm/slices.png",
+      "size_bytes": 131864,
+      "sha256": "91d020962531ecabf22a9dd9fe12e167a7e4ae48a4df0e8ce5d1f88fd4e11e90"
+    },
+    {
+      "relative_path": "small_set_full_default/film_roll/record.json",
+      "size_bytes": 601865,
+      "sha256": "be57c9ac6fc770526cf2fa53cc527b57be7804b690de016010d5b5ce402f654d"
+    },
+    {
+      "relative_path": "small_set_full_default/jet_032/record_probes.csv",
+      "size_bytes": 8860839,
+      "sha256": "3fb07411f816b97f7a11f8da2fc70e9f47bb100242615492aad5e9a0cad58417"
+    },
+    {
+      "relative_path": "small_set_full_default/mixed_2mm/record.json",
+      "size_bytes": 6335448,
+      "sha256": "322486074a5ec108b598ce4b93c2eface8d94354bbb6c22885c02ecfac445bf0"
+    },
+    {
+      "relative_path": "small_set_full_default/mixed_2mm/slices.png",
+      "size_bytes": 181142,
+      "sha256": "b22c73268fb3d514e9fa1291cf2522244140e80bbce288a37e0e57952188a5a5"
+    },
+    {
+      "relative_path": "small_set_full_default/splash_4mm/record.json",
+      "size_bytes": 253211,
+      "sha256": "bd85028b6df8c2074764593b84ea8a42256a5677c9799298927448757a8e2d41"
+    },
+    {
+      "relative_path": "small_set_full_default/splash_4mm/slices.png",
+      "size_bytes": 116315,
+      "sha256": "86fcaf8df90a34399afd7ee72f8a9bea8fbaf3dd299361c3f0da12c3c6fdfd58"
+    },
+    {
+      "relative_path": "small_set_full_default/two_rollers/record.json",
+      "size_bytes": 134226,
+      "sha256": "81c7f38c2b965ac1295b4d84e18f1f05c8cbfa791885696e41db214efa48999a"
+    },
+    {
+      "relative_path": "small_set_full_default/two_rollers/slices.png",
+      "size_bytes": 171269,
+      "sha256": "f0aeeec55f399f93dd01cbec5e8f97ca50c44d3efcef331ffe7a169db7ef259d"
+    }
+  ]
+}

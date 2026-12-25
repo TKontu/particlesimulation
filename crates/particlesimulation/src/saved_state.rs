@@ -115,8 +115,6 @@ fn unix_s() -> u64 { std::time::SystemTime::now().duration_since(std::time::UNIX
 pub fn case_hash(case: &SceneCase) -> Result<String, DynErr> { Ok(fnv1a64(without_end(case)?.to_string().as_bytes())) }
 
 fn without_end(case: &SceneCase) -> Result<Value, DynErr> {
-    // The reach test of the wall maps (M1-115) changes no number: a run may go on with or without it.
-    let case = &SceneCase { wcsph: crate::wcsph::WcsphParams { wall_map_reach_test: false, ..case.wcsph.clone() }, ..case.clone() };
     let mut v = serde_json::to_value(case)?;
     let w = v["wcsph"].as_object_mut().ok_or("case without wcsph")?;
     w.remove("end_time_s");
@@ -125,11 +123,13 @@ fn without_end(case: &SceneCase) -> Result<Value, DynErr> {
     Ok(v)
 }
 
-/// Strip M1-123 Stage 1 retired `wcsph` keys from an archived saved-state header when and only when
-/// their value equals the retired default-off value, so older `.bin` checkpoints (such as
-/// `base_2mm_3s.bin`) resume cleanly while any non-default retired setting is still refused.
-fn strip_retired_default_off_wcsph_keys(case: &mut Value) {
-    let Some(w) = case.get_mut("wcsph").and_then(Value::as_object_mut) else { return };
+/// Strip M1-123 Stage 1 retired `wcsph` keys (at default-off values) and Stage 2 collapsed
+/// `MERGE_DUPLICATE` keys (when matching the effective promoted/legacy mode of `now_case`)
+/// from an archived saved-state header, so older `.bin` checkpoints (such as `base_2mm_3s.bin`)
+/// resume cleanly while any mismatched retired/collapsed setting or active physics difference is
+/// still strictly refused.
+fn normalize_archived_wcsph_keys(saved_case: &mut Value, now_case: &Value) {
+    let Some(w) = saved_case.get_mut("wcsph").and_then(Value::as_object_mut) else { return };
     const RETIRED_BOOL_FALSE: &[&str] = &[
         "no_shift_at_walls",
         "shift_tangent_at_walls",
@@ -164,6 +164,31 @@ fn strip_retired_default_off_wcsph_keys(case: &mut Value) {
     }
     if w.get("density_follows_shift").and_then(Value::as_str) == Some("none") {
         w.remove("density_follows_shift");
+    }
+
+    // Stage 2 collapsed MERGE_DUPLICATE switches (Decision 0038 §2):
+    // wall_map_reach_test is 0 ULP bit-identical, so either bool is always compatible.
+    if w.get("wall_map_reach_test").is_some_and(Value::is_boolean) {
+        w.remove("wall_map_reach_test");
+    }
+    if let Some(nw) = now_case.get("wcsph").and_then(Value::as_object) {
+        let now_f32 = nw.get("precision").and_then(Value::as_str) == Some("f32");
+        let now_map = nw.get("exact_wall_map").and_then(Value::as_bool) == Some(true);
+        let now_fast_f32 = now_f32 && now_map;
+        let now_shift_on = nw.get("particle_shifting").and_then(Value::as_f64).unwrap_or(0.0) > 0.0;
+        let now_corner = nw.get("wall_map_corner_exact_normal").and_then(Value::as_bool) == Some(true);
+
+        if w.get("shift_single_precision") == Some(&Value::Bool(now_f32 && now_shift_on)) {
+            w.remove("shift_single_precision");
+        }
+        for &k in &["listless_float4", "listless_slim_f32", "wall_map_fast_f32", "wall_map_half"] {
+            if w.get(k) == Some(&Value::Bool(now_fast_f32)) {
+                w.remove(k);
+            }
+        }
+        if w.get("wall_map_corner_convex_only") == Some(&Value::Bool(now_corner)) {
+            w.remove("wall_map_corner_convex_only");
+        }
     }
 }
 
@@ -264,9 +289,9 @@ impl SavedState {
         let (h, name) = (&self.header, self.path.display());
         if h.case_fnv1a64 != case_hash(case)? {
             // Both sides through text: serde_json may read a float back one bit off.
-            let mut saved_case = h.case.clone();
-            strip_retired_default_off_wcsph_keys(&mut saved_case);
             let (mut d, now) = (Vec::new(), serde_json::from_str(&without_end(case)?.to_string())?);
+            let mut saved_case = h.case.clone();
+            normalize_archived_wcsph_keys(&mut saved_case, &now);
             differing(&saved_case, &now, "", &mut d);
             if !d.is_empty() && !(allow_other_cfl && d.len() == 1 && d[0] == "wcsph.cfl") {
                 return Err(format!("{name} belongs to another case; different: {}", d.join(", ")).into());
@@ -492,67 +517,91 @@ mod tests {
     }
     fn text<T>(r: Result<T, DynErr>) -> String { r.err().expect("must be refused").to_string() }
 
-    /// M1-115: half floats in the wall map change the walls by their rounding, so the setting is part of the case, in both directions.
+    /// M1-123 Stage 2 (Decision 0038): archived headers containing the 7 collapsed `MERGE_DUPLICATE`
+    /// keys resume cleanly when their values match the effective promoted/legacy mode, and are refused
+    /// when a collapsed key mismatches the active mode.
     #[test]
-    fn a_state_goes_on_only_with_the_storage_of_the_wall_map_it_was_made_with() {
-        let (mut off, mut on) = (case(), case());
-        (off.wcsph.exact_wall_map, on.wcsph.exact_wall_map, on.wcsph.wall_map_half) = (true, true, true);
-        for (saved, other) in [(&off, &on), (&on, &off)] {
-            let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
-            assert_eq!(h.case["wcsph"].get("wall_map_half").is_some(), saved.wcsph.wall_map_half, "the state names the option, and only when it is on");
-            let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
-            s.check(saved, true).unwrap();
-            let e = text(s.check(other, true));
-            assert!(e.contains("another case") && e.ends_with("different: wcsph.wall_map_half"), "{e}");
+    fn older_state_with_collapsed_stage2_keys_resumes_when_matching_and_refuses_mismatch() {
+        // Promoted default FP32 exact_wall_map case.
+        let promoted = case();
+        assert_eq!(promoted.wcsph.precision, crate::wcsph::Precision::F32);
+        assert!(promoted.wcsph.exact_wall_map);
+        let mut h = header(&promoted, "r");
+        {
+            let w = h.case["wcsph"].as_object_mut().unwrap();
+            for k in [
+                "shift_single_precision",
+                "listless_float4",
+                "listless_slim_f32",
+                "wall_map_fast_f32",
+                "wall_map_half",
+                "wall_map_corner_convex_only",
+                "wall_map_reach_test",
+            ] {
+                w.insert(k.into(), json!(true));
+            }
+            h.case_fnv1a64 = fnv1a64(h.case.to_string().as_bytes());
         }
+        let s = SavedState { path: "promoted_legacy_hdr.bin".into(), header: h.clone(), host: vec![], arrays_at: 0 };
+        s.check(&promoted, true).unwrap();
+
+        // Mismatching collapsed key (e.g. wall_map_half=false on FP32 exact_wall_map) is refused.
+        for k in ["shift_single_precision", "listless_float4", "listless_slim_f32", "wall_map_fast_f32", "wall_map_half", "wall_map_corner_convex_only"] {
+            let mut h_bad = h.clone();
+            h_bad.case["wcsph"].as_object_mut().unwrap().insert(k.into(), json!(false));
+            h_bad.case_fnv1a64 = fnv1a64(h_bad.case.to_string().as_bytes());
+            let s_bad = SavedState { path: "bad.bin".into(), header: h_bad, host: vec![], arrays_at: 0 };
+            let e = text(s_bad.check(&promoted, true));
+            assert!(e.contains("another case") && e.ends_with(&format!("different: wcsph.{k}")), "{k}: {e}");
+        }
+
+        // Legacy FP64 dummy-wall case with all 7 collapsed keys = false resumes cleanly.
+        let mut legacy = case();
+        legacy.wcsph = crate::wcsph::WcsphParams::legacy_f64_dummy_wall();
+        let mut h_leg = header(&legacy, "r");
+        {
+            let w = h_leg.case["wcsph"].as_object_mut().unwrap();
+            for k in [
+                "shift_single_precision",
+                "listless_float4",
+                "listless_slim_f32",
+                "wall_map_fast_f32",
+                "wall_map_half",
+                "wall_map_corner_convex_only",
+                "wall_map_reach_test",
+            ] {
+                w.insert(k.into(), json!(false));
+            }
+            h_leg.case_fnv1a64 = fnv1a64(h_leg.case.to_string().as_bytes());
+        }
+        let s_leg = SavedState { path: "legacy_f64.bin".into(), header: h_leg, host: vec![], arrays_at: 0 };
+        s_leg.check(&legacy, true).unwrap();
     }
 
-    /// M1-115: the shift in single precision changes every shift by its rounding, so the setting is part of the case, in both directions.
-    #[test]
-    fn a_state_goes_on_only_with_the_precision_of_the_shift_it_was_made_with() {
-        let (mut off, mut on) = (case(), case());
-        for c in [&mut off, &mut on] { (c.wcsph.particle_shifting, c.wcsph.precision) = (2.0, crate::wcsph::Precision::F32); }
-        on.wcsph.shift_single_precision = true;
-        for (saved, other) in [(&off, &on), (&on, &off)] {
-            let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
-            assert_eq!(h.case["wcsph"].get("shift_single_precision").is_some(), saved.wcsph.shift_single_precision, "the state names the option, and only when it is on");
-            let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
-            s.check(saved, true).unwrap();
-            let e = text(s.check(other, true));
-            assert!(e.contains("another case") && e.ends_with("different: wcsph.shift_single_precision"), "{e}");
-        }
-    }
-
-    /// M1-118: `wall_map_corner_convex_only` and `riemann_dissipation_min_beta` change physics, so both are part of the case hash in both directions.
+    /// M1-118: `riemann_dissipation_min_beta`, `riemann_dissipation_gravity_cut`, and `riemann_dissipation_froude_scale`
+    /// change physics, so all three are part of the case hash in both directions.
     #[test]
     fn a_state_goes_on_only_with_the_tank_h40_cure_settings_it_was_made_with() {
         let base = || {
             let mut c = case();
-            c.wcsph.exact_wall_map = true;
-            c.wcsph.wall_map_corner_exact_normal = true;
-            c.wcsph.riemann_dissipation_limiter = true;
+            c.wcsph.riemann_dissipation_min_beta = 0.0;
+            c.wcsph.riemann_dissipation_gravity_cut = 0.0;
+            c.wcsph.riemann_dissipation_froude_scale = 0.0;
             c
         };
         let off = base();
-        let mut convex = base();
-        convex.wcsph.wall_map_corner_convex_only = true;
         let mut floor = base();
         floor.wcsph.riemann_dissipation_min_beta = 0.05;
 
-        for (other, field) in [(&convex, "wall_map_corner_convex_only"), (&floor, "riemann_dissipation_min_beta")] {
-            assert_ne!(case_hash(&off).unwrap(), case_hash(other).unwrap(), "{field} must change case_hash");
-            for (saved, resumed) in [(&off, other), (other, &off)] {
-                let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
-                assert_eq!(h.case["wcsph"].get(field).is_some(), std::ptr::eq(saved, other), "{field} present iff non-default");
-                let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
-                s.check(saved, true).unwrap();
-                let e = text(s.check(resumed, true));
-                assert!(e.contains("another case") && e.ends_with(&format!("different: wcsph.{field}")), "{e}");
-            }
+        assert_ne!(case_hash(&off).unwrap(), case_hash(&floor).unwrap(), "riemann_dissipation_min_beta must change case_hash");
+        for (saved, resumed) in [(&off, &floor), (&floor, &off)] {
+            let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
+            let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
+            s.check(saved, true).unwrap();
+            let e = text(s.check(resumed, true));
+            assert!(e.contains("another case") && e.ends_with("different: wcsph.riemann_dissipation_min_beta"), "{e}");
         }
 
-        // Bidirectional case-hash coverage for riemann_dissipation_gravity_cut
-        // and riemann_dissipation_froude_scale
         for (field, set) in [
             ("riemann_dissipation_gravity_cut", (|c: &mut SceneCase| c.wcsph.riemann_dissipation_gravity_cut = 0.018) as fn(&mut SceneCase)),
             ("riemann_dissipation_froude_scale", (|c: &mut SceneCase| c.wcsph.riemann_dissipation_froude_scale = 40.0) as fn(&mut SceneCase)),
@@ -562,11 +611,6 @@ mod tests {
             assert_ne!(case_hash(&floor).unwrap(), case_hash(&gated).unwrap(), "{field} must change case_hash");
             for (saved, resumed) in [(&floor, &gated), (&gated, &floor)] {
                 let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
-                assert_eq!(
-                    h.case["wcsph"].get(field).is_some(),
-                    std::ptr::eq(saved, &gated),
-                    "{field} present iff non-default"
-                );
                 let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
                 s.check(saved, true).unwrap();
                 let e = text(s.check(resumed, true));
@@ -598,13 +642,13 @@ mod tests {
         s.check(&c, true).unwrap();
         // Also works with --allow-other-cfl when only cfl differs.
         let mut c_cfl = c.clone();
-        c_cfl.wcsph.cfl = 0.41;
+        c_cfl.wcsph.cfl = 0.25;
         assert!(s.check(&c_cfl, true).is_err());
         s.check_with_options(&c_cfl, true, true).unwrap();
         // Still refuses any genuinely different active physics parameter.
-        let mut c_f32 = c.clone();
-        c_f32.wcsph.precision = crate::wcsph::Precision::F32;
-        let e_active = text(s.check(&c_f32, true));
+        let mut c_f64 = c.clone();
+        c_f64.wcsph.precision = crate::wcsph::Precision::F64;
+        let e_active = text(s.check(&c_f64, true));
         assert!(e_active.contains("another case") && e_active.ends_with("different: wcsph.precision"), "{e_active}");
         // Still refuses any retired key that was non-default in the saved state.
         for (k, bad_val) in [
@@ -619,28 +663,6 @@ mod tests {
             let s_bad = SavedState { path: "legacy_bad.bin".into(), header: h_bad, host: vec![], arrays_at: 0 };
             let e = text(s_bad.check(&c, true));
             assert!(e.contains("another case") && e.ends_with(&format!("different: wcsph.{k}")), "{k}: {e}");
-        }
-    }
-
-    /// M1-115 Tier-1 Step 2: `listless_float4` changes rounding by ~1e-6, so it is part of the case hash in both directions.
-    #[test]
-    fn a_state_goes_on_only_with_the_listless_float4_setting_it_was_made_with() {
-        let (mut off, mut on) = (case(), case());
-        for c in [&mut off, &mut on] {
-            c.wcsph.exact_wall_map = true;
-            c.wcsph.wall_map_reach_test = true;
-            c.wcsph.particle_shifting = 2.0;
-            c.wcsph.precision = crate::wcsph::Precision::F32;
-            c.wcsph.shift_single_precision = true;
-        }
-        on.wcsph.listless_float4 = true;
-        for (saved, other) in [(&off, &on), (&on, &off)] {
-            let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
-            assert_eq!(h.case["wcsph"].get("listless_float4").is_some(), saved.wcsph.listless_float4, "the state names the option, and only when it is on");
-            let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
-            s.check(saved, true).unwrap();
-            let e = text(s.check(other, true));
-            assert!(e.contains("another case") && e.ends_with("different: wcsph.listless_float4"), "{e}");
         }
     }
 
@@ -692,7 +714,7 @@ mod tests {
         let refuse = |f: &dyn Fn(&mut SceneCase)| { let mut c = c.clone(); f(&mut c); text(s.check(&c, true)) };
         let e = refuse(&|c| c.bodies[0].omega_rad_s = Some(100.0));
         assert!(e.contains("another case") && e.ends_with("different: bodies.0.omega_rad_s"), "{e}");
-        assert!(refuse(&|c| c.wcsph.precision = crate::wcsph::Precision::F32).ends_with("different: wcsph.precision"));
+        assert!(refuse(&|c| c.wcsph.precision = crate::wcsph::Precision::F64).ends_with("different: wcsph.precision"));
         assert!(refuse(&|c| c.wcsph.end_time_s *= 0.5).contains("only a later end"));
         // A later end is allowed and keeps the step size.
         let mut longer = c.clone();
@@ -722,22 +744,17 @@ mod tests {
         assert_eq!(back.cell_order, [crate::cell_order::Part { from_step: 440_000, every: 1000 }]);
     }
 
-    /// M1-115 Lever 2A: `shift_interval_steps` default 1 is omitted from serialized JSON (keeping
-    /// every existing `case_hash` bit-identical), while `> 1` changes `case_hash` in both directions.
+    /// M1-115 Lever 2A: `shift_interval_steps` changes `case_hash` in both directions.
     #[test]
     fn a_state_goes_on_only_with_the_shift_interval_steps_it_was_made_with() {
-        let mut base = case();
-        base.wcsph.particle_shifting = 2.0;
-        assert_eq!(base.wcsph.shift_interval_steps, 1);
-        let h_default: Header = serde_json::from_slice(&serde_json::to_vec(&header(&base, "r")).unwrap()).unwrap();
-        assert!(h_default.case["wcsph"].get("shift_interval_steps").is_none(), "default 1 must be omitted from JSON");
+        let base = case();
+        assert_eq!(base.wcsph.shift_interval_steps, 3);
 
-        let mut m3 = base.clone();
-        m3.wcsph.shift_interval_steps = 3;
-        assert_ne!(case_hash(&base).unwrap(), case_hash(&m3).unwrap(), "shift_interval_steps=3 must change case_hash");
-        for (saved, other) in [(&base, &m3), (&m3, &base)] {
+        let mut m1 = base.clone();
+        m1.wcsph.shift_interval_steps = 1;
+        assert_ne!(case_hash(&base).unwrap(), case_hash(&m1).unwrap(), "shift_interval_steps=1 vs 3 must change case_hash");
+        for (saved, other) in [(&base, &m1), (&m1, &base)] {
             let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
-            assert_eq!(h.case["wcsph"].get("shift_interval_steps").is_some(), saved.wcsph.shift_interval_steps != 1);
             let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
             s.check(saved, true).unwrap();
             let e = text(s.check(other, true));
@@ -761,81 +778,21 @@ mod tests {
         s.check_with_options(&c_034, true, true).unwrap();
         // Still refuses if any other field also differs.
         let mut c_both = c_034.clone();
-        c_both.wcsph.precision = crate::wcsph::Precision::F32;
+        c_both.wcsph.precision = crate::wcsph::Precision::F64;
         let e2 = text(s.check_with_options(&c_both, true, true));
         assert!(e2.contains("another case") && e2.contains("wcsph.precision"), "{e2}");
     }
 
-    /// M1-115 CUDA floor sprint Lane 1: `wall_map_fast_f32` default `false` is omitted from serialized JSON
-    /// (preserving all existing `case_hash` values), while `true` changes `case_hash` in both directions.
-    #[test]
-    fn a_state_goes_on_only_with_the_wall_map_fast_f32_setting_it_was_made_with() {
-        let mut base = case();
-        base.wcsph.exact_wall_map = true;
-        base.wcsph.wall_map_reach_test = true;
-        base.wcsph.shift_single_precision = true;
-        base.wcsph.precision = crate::wcsph::Precision::F32;
-        base.wcsph.listless_float4 = true;
-        assert!(!base.wcsph.wall_map_fast_f32);
-        let h_default: Header = serde_json::from_slice(&serde_json::to_vec(&header(&base, "r")).unwrap()).unwrap();
-        assert!(h_default.case["wcsph"].get("wall_map_fast_f32").is_none(), "default false must be omitted from JSON");
-
-        let mut fast = base.clone();
-        fast.wcsph.wall_map_fast_f32 = true;
-        assert_ne!(case_hash(&base).unwrap(), case_hash(&fast).unwrap(), "wall_map_fast_f32=true must change case_hash");
-        for (saved, other) in [(&base, &fast), (&fast, &base)] {
-            let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
-            assert_eq!(h.case["wcsph"].get("wall_map_fast_f32").is_some(), saved.wcsph.wall_map_fast_f32);
-            let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
-            s.check(saved, true).unwrap();
-            let e = text(s.check(other, true));
-            assert!(e.contains("another case") && e.ends_with("different: wcsph.wall_map_fast_f32"), "{e}");
-        }
-    }
-
-    /// M1-115 CUDA floor sprint Lane 2: `listless_slim_f32` default `false` is omitted from serialized JSON
-    /// (preserving all existing `case_hash` values), while `true` changes `case_hash` in both directions.
-    #[test]
-    fn a_state_goes_on_only_with_the_listless_slim_f32_setting_it_was_made_with() {
-        let mut base = case();
-        base.wcsph.exact_wall_map = true;
-        base.wcsph.wall_map_reach_test = true;
-        base.wcsph.shift_single_precision = true;
-        base.wcsph.precision = crate::wcsph::Precision::F32;
-        base.wcsph.listless_float4 = true;
-        assert!(!base.wcsph.listless_slim_f32);
-        let h_default: Header = serde_json::from_slice(&serde_json::to_vec(&header(&base, "r")).unwrap()).unwrap();
-        assert!(h_default.case["wcsph"].get("listless_slim_f32").is_none(), "default false must be omitted from JSON");
-
-        let mut slim = base.clone();
-        slim.wcsph.listless_slim_f32 = true;
-        assert_ne!(case_hash(&base).unwrap(), case_hash(&slim).unwrap(), "listless_slim_f32=true must change case_hash");
-        for (saved, other) in [(&base, &slim), (&slim, &base)] {
-            let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
-            assert_eq!(h.case["wcsph"].get("listless_slim_f32").is_some(), saved.wcsph.listless_slim_f32);
-            let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
-            s.check(saved, true).unwrap();
-            let e = text(s.check(other, true));
-            assert!(e.contains("another case") && e.ends_with("different: wcsph.listless_slim_f32"), "{e}");
-        }
-    }
-
-    /// M1-116 Phase 1: `wall_map_sparse` default `false` is omitted from serialized JSON
-    /// (preserving all existing `case_hash` values), while `true` changes `case_hash` in both directions.
+    /// M1-116 Phase 1: `wall_map_sparse` changes `case_hash` in both directions.
     #[test]
     fn a_state_goes_on_only_with_the_wall_map_sparse_setting_it_was_made_with() {
-        let mut base = case();
-        base.wcsph.exact_wall_map = true;
-        assert!(!base.wcsph.wall_map_sparse);
-        let h_default: Header = serde_json::from_slice(&serde_json::to_vec(&header(&base, "r")).unwrap()).unwrap();
-        assert!(h_default.case["wcsph"].get("wall_map_sparse").is_none(), "default false must be omitted from JSON");
-
-        let mut sparse = base.clone();
-        sparse.wcsph.wall_map_sparse = true;
-        assert_ne!(case_hash(&base).unwrap(), case_hash(&sparse).unwrap(), "wall_map_sparse=true must change case_hash");
-        for (saved, other) in [(&base, &sparse), (&sparse, &base)] {
+        let sparse = case();
+        assert!(sparse.wcsph.wall_map_sparse);
+        let mut dense = sparse.clone();
+        dense.wcsph.wall_map_sparse = false;
+        assert_ne!(case_hash(&dense).unwrap(), case_hash(&sparse).unwrap(), "wall_map_sparse must change case_hash");
+        for (saved, other) in [(&dense, &sparse), (&sparse, &dense)] {
             let h: Header = serde_json::from_slice(&serde_json::to_vec(&header(saved, "r")).unwrap()).unwrap();
-            assert_eq!(h.case["wcsph"].get("wall_map_sparse").is_some(), saved.wcsph.wall_map_sparse);
             let s = SavedState { path: "s.bin".into(), header: h, host: vec![], arrays_at: 0 };
             s.check(saved, true).unwrap();
             let e = text(s.check(other, true));

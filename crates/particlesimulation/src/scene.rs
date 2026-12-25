@@ -1161,7 +1161,8 @@ mod tests {
 
     #[test]
     fn splash_case_at_rest_is_clean_from_both_sides_of_every_wall() {
-        let c = splash();
+        let mut c = splash();
+        c.wcsph = WcsphParams { end_time_s: c.wcsph.end_time_s, viscosity_pa_s: c.wcsph.viscosity_pa_s, damping_time_s: c.wcsph.damping_time_s, guard_interval_steps: c.wcsph.guard_interval_steps, max_neighbours: c.wcsph.max_neighbours, ..WcsphParams::legacy_f64_dummy_wall() };
         let st = c.initial_state().unwrap();
         c.derive().unwrap();
         let r = c.rest_check(&st);
@@ -1224,7 +1225,7 @@ mod tests {
     #[test]
     fn wall_normals_point_into_the_liquid() {
         let mut c = splash();
-        c.wcsph.wall_dissipation_normal_only = true;
+        c.wcsph = WcsphParams { riemann_dissipation_limiter: true, wall_dissipation_normal_only: true, ..WcsphParams::legacy_f64_dummy_wall() };
         let st = c.initial_state().unwrap();
         let (n, edge) = c.wall_normals(&st).unwrap();
         assert_eq!(n.len(), st.walls.len());
@@ -1353,7 +1354,7 @@ mod tests {
                 cfl: 0.25,
                 viscous_cfl: 0.125,
                 end_time_s: 1.0,
-                ..WcsphParams::default()
+                ..WcsphParams::legacy_f64_dummy_wall()
             },
         }
     }

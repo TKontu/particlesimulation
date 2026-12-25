@@ -170,22 +170,15 @@ class TestBuildCases(unittest.TestCase):
             self.assertEqual(wcsph["reorder_every"], 1000)
             self.assertEqual(wcsph["cfl"], 0.41)
             self.assertEqual(wcsph["shift_interval_steps"], 3)
-            self.assertTrue(wcsph["shift_single_precision"])
-            self.assertTrue(wcsph["wall_map_corner_convex_only"])
-            self.assertTrue(wcsph["wall_map_reach_test"])
-            self.assertTrue(wcsph["wall_map_half"])
-            self.assertTrue(wcsph["wall_map_fast_f32"])
-            self.assertTrue(wcsph["listless_float4"])
-            self.assertTrue(wcsph["listless_slim_f32"])
             self.assertEqual(wcsph["riemann_dissipation_min_beta"], 0.5)
             self.assertEqual(wcsph["riemann_dissipation_gravity_cut"], 0.018)
             self.assertEqual(wcsph["riemann_dissipation_froude_scale"], 40.0)
             self.assertTrue(wcsph["wall_map_sparse"])
-            self.assertNotIn("wall_map_pinch_relief", wcsph)
+            self.assertFalse(wcsph["wall_map_pinch_relief"])
 
     def test_sparse_vs_no_sparse_and_pinch_relief(self) -> None:
         c_no_sparse = BUILD.build_case(1.0, sparse=False)
-        self.assertNotIn("wall_map_sparse", c_no_sparse["scene"]["wcsph"])
+        self.assertFalse(c_no_sparse["scene"]["wcsph"]["wall_map_sparse"])
         c_pinch = BUILD.build_case(1.0, sparse=True, pinch_relief=True)
         self.assertTrue(c_pinch["scene"]["wcsph"]["wall_map_pinch_relief"])
 
@@ -209,7 +202,7 @@ class TestBuildCases(unittest.TestCase):
             for name in ("base_2mm.json", "base_1.5mm.json", "base_1mm.json"):
                 self.assertTrue((out_dir / name).exists())
                 loaded = json.loads((out_dir / name).read_text())
-                self.assertNotIn("wall_map_sparse", loaded["scene"]["wcsph"])
+                self.assertFalse(loaded["scene"]["wcsph"]["wall_map_sparse"])
 
         with tempfile.TemporaryDirectory() as td:
             out_dir = pathlib.Path(td)

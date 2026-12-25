@@ -101,7 +101,7 @@ mod gpu {
 
     fn solver(gpu: &Gpu, precision: Precision, new_order: bool) -> Solver {
         let s = block();
-        let prm = WcsphParams { precision, viscosity_pa_s: MU, riemann_dissipation_limiter: true, damping_time_s: 0.0, density_rate_from_new_velocity: new_order, ..Default::default() };
+        let prm = WcsphParams { precision, viscosity_pa_s: MU, riemann_dissipation_limiter: true, damping_time_s: 0.0, density_rate_from_new_velocity: new_order, ..WcsphParams::legacy_f64_dummy_wall() };
         let dom = Domain { min: [-0.02, -0.02, 0.0], max: [0.04, 0.04, LZ] };
         let mut v = Solver::from_particles(gpu, &s.pos, &s.rho, &[], &WallGeometry::default(), dom, LZ, &[], RHO0, derived(DT), prm).unwrap();
         v.gravity = [0.0; 3];
@@ -161,7 +161,7 @@ mod gpu {
         for precision in BOTH { for wall_velocity in [WallVelocity::Mirror, WallVelocity::Shepard, WallVelocity::Extrapolated] {
             for wall_pressure in [WallPressure::Pair, WallPressure::Adami] { for shift in [0.0, 2.0] { for loads in [false, true] {
                 let off = WcsphParams { precision, wall_velocity, wall_pressure, particle_shifting: shift, riemann_dissipation_limiter: true, density_diffusion_delta: 0.1,
-                    damping_time_s: 0.01, speed_guard_fraction: 0.3, ..Default::default() };
+                    damping_time_s: 0.01, speed_guard_fraction: 0.3, ..WcsphParams::legacy_f64_dummy_wall() };
                 let on = WcsphParams { density_rate_from_new_velocity: true, ..off.clone() };
                 let what = format!("{precision:?}, {wall_velocity:?}, {wall_pressure:?}, shifting {shift}, loads {loads}");
                 let (a, rate_a, load_a) = one_step(&off, &vel, loads);

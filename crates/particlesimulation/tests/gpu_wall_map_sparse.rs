@@ -184,11 +184,9 @@ fn gpu_sparse_matches_dense_wall_map_cu_variants() {
 
     let prm_f64 = WcsphParams {
         exact_wall_map: true,
-        wall_map_reach_test: true,
         wall_map_guard: true,
         wall_map_ksum_lattice: true,
         wall_map_corner_exact_normal: true,
-        wall_map_corner_convex_only: true,
         shift_wall_tangent_exact_normal: true,
         particle_shifting: 2.0,
         density_reset_interval_steps: 5,
@@ -202,14 +200,13 @@ fn gpu_sparse_matches_dense_wall_map_cu_variants() {
 
     let prm_central_half = WcsphParams {
         precision: Precision::F32,
-        wall_map_half: true,
         wall_map_pinch_relief: true,
         viscosity_form: ViscosityForm::MonaghanCentral,
         viscous_cfl: 0.05,
         density_reset_two_sided: false,
         ..prm_f64
     };
-    run_dense_vs_sparse("wall_map.cu_f32_half_central_pinch", &gpu, prm_central_half, 20);
+    run_dense_vs_sparse("wall_map_fast_f32_half_central_pinch", &gpu, prm_central_half, 20);
 }
 
 #[test]
@@ -218,17 +215,11 @@ fn gpu_sparse_matches_dense_wall_map_fast_cuda_floor_030() {
 
     let prm_fast_half = WcsphParams {
         exact_wall_map: true,
-        wall_map_reach_test: true,
-        wall_map_half: true,
-        wall_map_fast_f32: true,
         wall_map_pinch_relief: true,
         wall_map_guard: true,
         wall_map_ksum_lattice: true,
         wall_map_corner_exact_normal: true,
-        wall_map_corner_convex_only: true,
         shift_wall_tangent_exact_normal: true,
-        shift_single_precision: true,
-        listless_float4: true,
         particle_shifting: 2.0,
         density_reset_interval_steps: 5,
         density_rate_from_new_velocity: true,
@@ -238,13 +229,13 @@ fn gpu_sparse_matches_dense_wall_map_fast_cuda_floor_030() {
     };
     run_dense_vs_sparse("wall_map_fast_half_cuda_floor_030", &gpu, prm_fast_half.clone(), 30);
 
-    let prm_fast_f32_central = WcsphParams {
-        wall_map_half: false,
+    let prm_f64_central = WcsphParams {
+        precision: Precision::F64,
         viscosity_form: ViscosityForm::MonaghanCentral,
         viscous_cfl: 0.05,
         ..prm_fast_half
     };
-    run_dense_vs_sparse("wall_map_fast_f32_central", &gpu, prm_fast_f32_central, 20);
+    run_dense_vs_sparse("wall_map_f64_central", &gpu, prm_f64_central, 20);
 }
 
 #[test]

@@ -64,7 +64,24 @@
       "particle_shifting": 2.0,
       "wall_pressure": "pair",
       "wall_pressure_non_negative": true,
-      "tensile_pressure_floor_pa": 0.0
+      "tensile_pressure_floor_pa": 0.0,
+      "precision": "f64",
+      "riemann_dissipation_min_beta": 0.0,
+      "riemann_dissipation_gravity_cut": 0.0,
+      "riemann_dissipation_froude_scale": 0.0,
+      "shift_interval_steps": 1,
+      "shift_wall_tangent_exact_normal": false,
+      "density_rate_from_new_velocity": false,
+      "density_reset_interval_steps": 0,
+      "density_reset_two_sided": false,
+      "density_reset_relaxation": 1.0,
+      "wall_dissipation_normal_only": false,
+      "exact_wall_map": false,
+      "wall_map_guard": false,
+      "wall_map_sparse": false,
+      "wall_map_ksum_lattice": false,
+      "wall_map_corner_exact_normal": false,
+      "wall_map_pinch_relief": false
     }
   }
 }

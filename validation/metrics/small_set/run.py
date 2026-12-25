@@ -167,7 +167,20 @@ RETIRED_WCSPH_OPTIONS = frozenset({
     "wall_barrier_spacings", "wall_barrier_stiffness", "wall_barrier_exponent", "wall_barrier_damping",
     "wall_no_penetration", "wall_map_inward_damping",
     "scheme_profile", "tension_control", "density_follows_shift",
+    # Decision 0038 Stage 2 collapsed MERGE_DUPLICATE switches:
+    "shift_single_precision", "listless_float4", "listless_slim_f32",
+    "wall_map_fast_f32", "wall_map_half", "wall_map_corner_convex_only", "wall_map_reach_test",
 })
+
+# Decision 0038 promoted defaults absent from the archived 601d43c base_2mm_3s.bin header.
+PROMOTED_DEFAULT_STATE_OPTIONS = {
+    "riemann_dissipation_min_beta": 0.5,
+    "riemann_dissipation_gravity_cut": 0.018,
+    "riemann_dissipation_froude_scale": 40.0,
+    "shift_interval_steps": 3,
+    "wall_map_sparse": True,
+    "wall_map_pinch_relief": True,
+}
 
 
 def write_cases(s, wanted, out):
@@ -319,6 +332,9 @@ def where_options_go(program, paths, s, asked):
                 if "cfl" in on:
                     off["cfl"] = "scheme_not_tested case keeps its committed cfl"
                     del on["cfl"]
+                if "shift_interval_steps" in on:
+                    off["shift_interval_steps"] = "scheme_not_tested case keeps its committed shift_interval_steps"
+                    del on["shift_interval_steps"]
                 if "riemann_dissipation_gravity_gate" in on:
                     off["riemann_dissipation_gravity_gate"] = "scheme_not_tested case keeps its committed dissipation options"
                     del on["riemann_dissipation_gravity_gate"]
@@ -434,6 +450,26 @@ def goes_on(program, paths, s, state, allow_other_cfl=False):
         if s["cases"][n].get("resume"):
             r = subprocess.run(command(s, n, program, p, p.parent, state, allow_other_cfl=allow_other_cfl), env={**os.environ, "CUDA_VISIBLE_DEVICES": ""}, capture_output=True, text=True, timeout=300)
             need(r.returncode != 0 and NO_CARD in r.stderr, 4, f"{program} does not go on from {state}: {r.stderr.strip()[-400:]}")
+
+
+def prepare_promoted_resume_state(program, paths, s, state, folder, asked=None, taken=None):
+    """Ensure a resumed case (e.g. mixed_2mm from base_2mm_3s.bin) goes on under Decision 0038 promoted defaults.
+    Returns (state_path, allow_other_cfl). Leaves state untouched if the binary already accepts it as-is."""
+    allow_cfl = cfl_overridden(asked)
+    try:
+        goes_on(program, paths, s, state, allow_other_cfl=allow_cfl)
+        return state, allow_cfl
+    except Refused:
+        pass
+    extra = dict(PROMOTED_DEFAULT_STATE_OPTIONS)
+    if taken:
+        active = resume_state_options(taken, s, asked)
+        raw_opts = {k: (asked[k] if asked is not None and k in asked else True) for k in active}
+        extra.update(expand_solver_options(raw_opts))
+    dest = folder / "start_options.bin"
+    dest.write_bytes(state_with_options(state.read_bytes(), extra))
+    goes_on(program, paths, s, dest, allow_other_cfl=True)
+    return dest, True
 
 
 def options_lines(asked, taken):
@@ -598,6 +634,10 @@ def read_leg(s, name, d, cfl_override=None):
         v = judges.speed(rec, before)
     except (OSError, ValueError, KeyError, TypeError, IndexError) as e:
         return {**out, "status": "stopped", "why": f"the record cannot be read: {type(e).__name__} {e}"}
+    actual_cfl = ((rec.get("case") or {}).get("wcsph") or {}).get("cfl")
+    locked_cfl = float((c.get("own_options") or {}).get("cfl", 0.25))
+    if not cfl_override and actual_cfl is not None and abs(float(actual_cfl) - locked_cfl) > 1e-12:
+        cfl_override = True
     if cfl_override:
         if leg["state"] and c.get("resume"):
             resumes = body.get("resumes") or []
@@ -1199,17 +1239,23 @@ def run_mode(o):
         meta["group"], meta["cases"] = o.group, wanted
     if getattr(o, "reorder_every", None) is not None:
         meta["new_options"] = ["--reorder-every", str(o.reorder_every)]
-    asked, taken = {}, {}
+    asked, taken, default_allow_cfl = {}, {}, False
     if getattr(o, "options", None):
         asked, chosen = dict(o.options), {n: paths[n] for n in wanted}
         taken = where_options_go(programs["binary"], chosen, s, asked)
         write_options(chosen, s, asked, taken)
         meta["options"] = {"asked": asked, "cases": taken}
         before, state = state, start_state(state, taken, s, out, asked)
-        goes_on(programs["binary"], chosen, s, state, allow_other_cfl=cfl_overridden(asked))
+        state, default_allow_cfl = prepare_promoted_resume_state(programs["binary"], chosen, s, state, out, asked, taken)
         if state != before:
             key = "state_half_sha256" if state.name == "start_half.bin" else "state_options_sha256"
             meta[key] = sha256(state)
+    elif resumed:
+        chosen = {n: paths[n] for n in wanted}
+        before = state
+        state, default_allow_cfl = prepare_promoted_resume_state(programs["binary"], chosen, s, state, out)
+        if state != before:
+            meta["state_options_sha256"] = sha256(state)
     (out / "run.json").write_text(json.dumps(meta, indent=1) + "\n")
     if o.mode == "drift":
         for n, d, program, start, save in drift_legs(s, o.quick.absolute(), programs["binary"], out, state):
@@ -1220,7 +1266,7 @@ def run_mode(o):
             run_leg(s, n, program, paths[n], d, card, start["to"], save)
     else:
         for n, d, program, start, save in plan(s, o.mode, programs, out, state, wanted):
-            run_leg(s, n, program, paths[n], d, card, start, save, new_options(s, o, n, d), allow_other_cfl=cfl_overridden(asked, taken, n))
+            run_leg(s, n, program, paths[n], d, card, start, save, new_options(s, o, n, d), allow_other_cfl=default_allow_cfl or cfl_overridden(asked, taken, n))
     return 0 if o.judge_later else judge(out, getattr(o, "wall_read", None))
 
 
@@ -1247,8 +1293,12 @@ def check(o):
             if any(s["cases"][n].get("resume") for n in wanted):
                 state = (o.state or pathlib.Path(s["state"]["path"])).absolute()
                 start = start_state(state, taken, s, pathlib.Path(t), asked)
-                goes_on(o.binary, chosen, s, start, allow_other_cfl=cfl_overridden(asked))
-                lines.append("the mixed case goes on from its state" + ("" if start == state else " with half maps" if start.name == "start_half.bin" else f" with {', '.join(resume_state_options(taken, s, asked))}"))
+                start, _ = prepare_promoted_resume_state(o.binary, chosen, s, start, pathlib.Path(t), asked, taken)
+                lines.append("the mixed case goes on from its state" + ("" if start == state else " with half maps" if start.name == "start_half.bin" else f" with {', '.join(resume_state_options(taken, s, asked)) or 'promoted defaults'}"))
+        elif any(s["cases"][n].get("resume") for n in wanted):
+            chosen = {n: paths[n] for n in wanted}
+            state = (o.state or pathlib.Path(s["state"]["path"])).absolute()
+            prepare_promoted_resume_state(o.binary, chosen, s, state, pathlib.Path(t))
     scenes = ", ".join(f"{n} {s['cases'][n]['particles']}" for n in wanted if s["cases"][n]["block"] == "scene")
     if o.group:
         others = ", ".join(n for n in wanted if s["cases"][n]["block"] != "scene")
