@@ -4,7 +4,7 @@
 //!      and all 12 slim kernel symbols present in `LISTLESS_SLIM_PTX`.
 //!   2. Single-step (`<= 5e-6` relative on `ax, ay, az, drho`) & 20-step parity with `delta_sph = 0.0`
 //!      and `0.1`, non-periodic and periodic-z, with and without `riemann_dissipation_gravity_gate`.
-//!   3. `monaghan_central` (`VISC_CENTRAL = true`) and thin-film `no_suction_below_kernel_sum = 0.75`
+//!   3. `monaghan_central` (`VISC_CENTRAL = true`)
 //!      (`HAS_THIN = true`) parity.
 //!   4. Arbitrary cell-length tiling (`> 32` particles in one cell) AND sparse/corner-cell Warp-AABB
 //!      compaction (`keep_mask == 0` empty tiles + partial tiles) parity.

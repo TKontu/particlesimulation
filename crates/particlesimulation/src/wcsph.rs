@@ -141,7 +141,7 @@ pub struct WcsphParams {
     /// The pair sums of the particle shift in single precision (M1-115, milestone 2 of decision 0033; `ps_particle_shift_f32`, `ps_particle_shift_map_f32`). Differences of
     /// positions, the surface test, the wall rules, the projection at walls and the cap stay in double precision (kernels/wcsph.cu says why). It changes every shift by its
     /// rounding (validation/runs/M1-115/shift_f32/HOST_STUDY.md), so it is part of the case: a saved state goes on only with the setting it was made with. Needs
-    /// `particle_shifting` and `precision` f32; refused with `density_follows_shift`. Default off. Production callers: [`Solver::from_particles_with_maps`], [`validate_run_controls`].
+    /// `particle_shifting` and `precision` f32. Default off. Production callers: [`Solver::from_particles_with_maps`], [`validate_run_controls`].
     /// Remove the option, and make single precision the only form at `precision` f32 or drop it, when validation/runs/M1-115/shift_f32 has said kept or rejected.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub shift_single_precision: bool,
@@ -1888,12 +1888,11 @@ impl Solver {
         let null: u64 = 0;
         let cfg_s1 = LaunchConfig { grid_dim: (n_blocks, 1, 1), block_dim: (BLOCK_SIZE, 1, 1), shared_mem_bytes: 0 };
         let cfg_s2 = LaunchConfig { grid_dim: (1, 1, 1), block_dim: (BLOCK_SIZE, 1, 1), shared_mem_bytes: 0 };
-        let (shared_used, has_split) = match &self.body_split {
-            Some(b) if with_body_split => (u32::try_from(b.used)?, true),
-            _ => (0u32, false),
-        };
+        let has_split = with_body_split && self.body_split.is_some();
+        let zero_shared: u32 = 0;
         // SAFETY: argument order/types match ps_reduce_wall_loads_stage1/stage2; partial holds >= n_blocks * n_slots * 6,
-        // out holds >= n_slots * 6, wall_load holds 12 * n_fluid, owner holds n_fluid, shared_key/load hold shared_used records.
+        // out holds >= n_slots * 6, wall_load holds 12 * n_fluid, owner holds n_fluid. Shared-contact records
+        // (`body_split.used > 0`) are summed deterministically after host sorting in `wall_loads_by_body`.
         unsafe {
             let mut b1 = s.launch_builder(&self.f_reduce_loads_s1);
             b1.arg(&self.wall_load);
@@ -1908,13 +1907,7 @@ impl Solver {
 
             let mut b2 = s.launch_builder(&self.f_reduce_loads_s2);
             b2.arg(&*partial).arg(&n_blocks).arg(&n_bodies_split);
-            if has_split && shared_used > 0 {
-                let split = self.body_split.as_ref().expect("body_split");
-                b2.arg(&split.key).arg(&split.load);
-            } else {
-                b2.arg(&null).arg(&null);
-            }
-            b2.arg(&shared_used).arg(&mut *out);
+            b2.arg(&null).arg(&null).arg(&zero_shared).arg(&mut *out);
             b2.launch(cfg_s2)?;
         }
         Ok(s.clone_dtoh(&out.slice(..n_slots * 6))?)
@@ -1947,6 +1940,19 @@ impl Solver {
         } else {
             vec![moving_total; self.bodies.len()]
         };
+        if let Some(b) = self.body_split.as_ref().filter(|b| b.used > 0) {
+            let key = gpu.stream.clone_dtoh(&b.key.slice(..2 * b.used))?;
+            let load = gpu.stream.clone_dtoh(&b.load.slice(..6 * b.used))?;
+            let mut order: Vec<usize> = (0..b.used).collect();
+            order.sort_unstable_by_key(|&r| (key[2 * r], key[2 * r + 1]));
+            for r in order {
+                let target = &mut bodies[key[2 * r + 1] as usize - 1];
+                for q in 0..3 {
+                    target.force_n[q] += load[6 * r + q];
+                    target.moment_origin_nm[q] += load[6 * r + 3 + q];
+                }
+            }
+        }
         for (g, f) in self.guard_loads(gpu)?.iter().enumerate() {
             if g == 0 { add_load(&mut stationary, f); } else { add_load(&mut moving_total, f); add_load(&mut bodies[g - 1], f); }
         }
@@ -1981,7 +1987,7 @@ impl Solver {
 
     /// Advance one step: moving-wall kinematics at the step start time t (pose and velocity of each
     /// moving wall group), neighbour rebuild on the live buffers, density reset if due ([`density_reset_due`]),
-    /// kernel sums if `no_suction_below_kernel_sum` is on, rates, kick-drift (with
+    /// rates, kick-drift (with
     /// `density_rate_from_new_velocity`: rates, kick, density rate again, density and drift). Returns max |u| over the fluid
     /// across the steps since the previous guard readback, read on the steps where [`Solver::guard_due`]
     /// holds; on other steps it returns the value of the last readback. With `guard_interval_steps` = 1 this is
