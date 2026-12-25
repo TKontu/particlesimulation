@@ -230,8 +230,7 @@ void ps_listless_density_rate_slim_f32_delta1_pz(PS_LL_DR_SLIM_PARAMS) {
 // ---------------------------------------------------------------------------
 // VISC_MODE: 0 = Morris, 1 = MonaghanCentral, 2 = runtime visc_form
 // VCUT_MODE: 0 = off,    1 = on,              2 = runtime inv_vcut2 > 0
-// THIN_MODE: 0 = off,    1 = runtime floor_below > 0
-template <int VISC_MODE, int VCUT_MODE, int THIN_MODE, bool PERIODIC_Z>
+template <int VISC_MODE, int VCUT_MODE, bool PERIODIC_Z>
 __device__ __forceinline__ void listless_rates_nodrho_slim_impl(
     const float4 * __restrict__ pos_drho_s,
     const float4 * __restrict__ vel_vol_s,
@@ -246,7 +245,6 @@ __device__ __forceinline__ void listless_rates_nodrho_slim_impl(
     float dw_over_r_coef, float rho0_f, float c0, float inv_c0, float c02,
     float mu, double gx_d, double gy_d, double gz_d,
     int limiter, float beta_min, float inv_vcut2, int visc_form, float pfloor_eff,
-    const double * __restrict__ ksum, float floor_below,
     double * __restrict__ ax, double * __restrict__ ay, double * __restrict__ az) {
     __shared__ float4 sm_pos[PS_LL_WARPS_PER_BLOCK][32];
     __shared__ float4 sm_vel[PS_LL_WARPS_PER_BLOCK][32];
@@ -309,10 +307,7 @@ __device__ __forceinline__ void listless_rates_nodrho_slim_impl(
             __syncwarp();
 
             const float ri = rho0_f + pi.w;
-            float pim = fmaxf(c02 * pi.w, pfloor_eff);
-            if (THIN_MODE != 0 && active_i && floor_below > 0.0f) {
-                if ((float)ksum[sorted_vals[si]] < floor_below && pim < 0.0f) pim = 0.0f;
-            }
+            const float pim = fmaxf(c02 * pi.w, pfloor_eff);
             float fx = 0.0f, fy = 0.0f, fz = 0.0f;
 
             for (int nc = 0; nc < 27; ++nc) {
@@ -366,12 +361,6 @@ __device__ __forceinline__ void listless_rates_nodrho_slim_impl(
                         sm_pos[warp_in_blk][dst] = make_float4(qx, qy, qz, pj.w);
                         sm_vel[warp_in_blk][dst] = vj;
                     }
-                    unsigned int thin_mask = 0u;
-                    if (THIN_MODE != 0 && floor_below > 0.0f) {
-                        unsigned int thin_bit = (keep && ((float)ksum[sorted_vals[j_base + lane]] < floor_below))
-                            ? (1u << dst) : 0u;
-                        thin_mask = __reduce_or_sync(0xffffffffu, thin_bit);
-                    }
                     __syncwarp();
 
                     if (active_i) {
@@ -392,10 +381,7 @@ __device__ __forceinline__ void listless_rates_nodrho_slim_impl(
                             const float dv_dr = dvx * ddx + dvy * ddy + dvz * ddz;
                             const float du = dv_dr * inv_r;
                             const float rj = rho0_f + pjk.w;
-                            float pjm = fmaxf(c02 * pjk.w, pfloor_eff);
-                            if (THIN_MODE != 0 && (thin_mask & (1u << k)) && pjm < 0.0f) {
-                                pjm = 0.0f;
-                            }
+                            const float pjm = fmaxf(c02 * pjk.w, pfloor_eff);
                             const float rbar = 0.5f * (ri + rj);
                             float beta_low = beta_min;
                             if (VCUT_MODE == 1 || (VCUT_MODE == 2 && inv_vcut2 > 0.0f)) {
@@ -444,45 +430,44 @@ __device__ __forceinline__ void listless_rates_nodrho_slim_impl(
     float dw_over_r_coef, float rho0_f, float c0, float inv_c0, float c02, \
     float mu, double gx_d, double gy_d, double gz_d, \
     int limiter, float beta_min, float inv_vcut2, int visc_form, float pfloor_eff, \
-    const double * __restrict__ ksum, float floor_below, \
     double * __restrict__ ax, double * __restrict__ ay, double * __restrict__ az
 #define PS_LL_RATES_SLIM_ARGS \
     pos_drho_s, vel_vol_s, sorted_vals, cell_start, cell_end, nonempty_cells, n_nonempty, \
     nx, ny, nz, cell_f, cell_z_f, r2_max, r2_cull, r2_min, half_inv_h, \
     dw_over_r_coef, rho0_f, c0, inv_c0, c02, \
     mu, gx_d, gy_d, gz_d, limiter, beta_min, inv_vcut2, visc_form, pfloor_eff, \
-    ksum, floor_below, ax, ay, az
+    ax, ay, az
 
-// Hot specialized variants (Morris, no thin-film ksum)
+// Hot specialized variants (Morris)
 extern "C" __global__ __launch_bounds__(PS_LL_BLOCK_SIZE, 10)
 void ps_listless_rates_nodrho_slim_f32_m_v0_t0_np(PS_LL_RATES_SLIM_PARAMS) {
-    listless_rates_nodrho_slim_impl<0, 0, 0, false>(PS_LL_RATES_SLIM_ARGS);
+    listless_rates_nodrho_slim_impl<0, 0, false>(PS_LL_RATES_SLIM_ARGS);
 }
 
 extern "C" __global__ __launch_bounds__(PS_LL_BLOCK_SIZE, 10)
 void ps_listless_rates_nodrho_slim_f32_m_v0_t0_pz(PS_LL_RATES_SLIM_PARAMS) {
-    listless_rates_nodrho_slim_impl<0, 0, 0, true>(PS_LL_RATES_SLIM_ARGS);
+    listless_rates_nodrho_slim_impl<0, 0, true>(PS_LL_RATES_SLIM_ARGS);
 }
 
 extern "C" __global__ __launch_bounds__(PS_LL_BLOCK_SIZE, 10)
 void ps_listless_rates_nodrho_slim_f32_m_v1_t0_np(PS_LL_RATES_SLIM_PARAMS) {
-    listless_rates_nodrho_slim_impl<0, 1, 0, false>(PS_LL_RATES_SLIM_ARGS);
+    listless_rates_nodrho_slim_impl<0, 1, false>(PS_LL_RATES_SLIM_ARGS);
 }
 
 extern "C" __global__ __launch_bounds__(PS_LL_BLOCK_SIZE, 10)
 void ps_listless_rates_nodrho_slim_f32_m_v1_t0_pz(PS_LL_RATES_SLIM_PARAMS) {
-    listless_rates_nodrho_slim_impl<0, 1, 0, true>(PS_LL_RATES_SLIM_ARGS);
+    listless_rates_nodrho_slim_impl<0, 1, true>(PS_LL_RATES_SLIM_ARGS);
 }
 
-// General fallback variants covering MonaghanCentral and/or thin-film ksum
+// General fallback variants covering MonaghanCentral
 extern "C" __global__ __launch_bounds__(PS_LL_BLOCK_SIZE, 8)
 void ps_listless_rates_nodrho_slim_f32_gen_np(PS_LL_RATES_SLIM_PARAMS) {
-    listless_rates_nodrho_slim_impl<2, 2, 1, false>(PS_LL_RATES_SLIM_ARGS);
+    listless_rates_nodrho_slim_impl<2, 2, false>(PS_LL_RATES_SLIM_ARGS);
 }
 
 extern "C" __global__ __launch_bounds__(PS_LL_BLOCK_SIZE, 8)
 void ps_listless_rates_nodrho_slim_f32_gen_pz(PS_LL_RATES_SLIM_PARAMS) {
-    listless_rates_nodrho_slim_impl<2, 2, 1, true>(PS_LL_RATES_SLIM_ARGS);
+    listless_rates_nodrho_slim_impl<2, 2, true>(PS_LL_RATES_SLIM_ARGS);
 }
 
 // ---------------------------------------------------------------------------
@@ -503,7 +488,7 @@ __device__ __forceinline__ void listless_shift_map_slim_impl(
     const double * __restrict__ wall_sums,
     float r2_max, float r2_cull, float r2_min, float inv_h,
     float alpha_f, float dw_over_r_coef, float inv_w_dp,
-    double coef_h_dt, double wn_min, double surf_lo, double surf_hi, double max_shift, int wall_mode,
+    double coef_h_dt, double surf_lo, double surf_hi, double max_shift,
     double * __restrict__ sx, double * __restrict__ sy, double * __restrict__ sz) {
     __shared__ float4 sm_pos_vol[PS_LL_WARPS_PER_BLOCK][32];
     __shared__ float sm_aabb[PS_LL_WARPS_PER_BLOCK][6];
@@ -546,16 +531,12 @@ __device__ __forceinline__ void listless_shift_map_slim_impl(
                     active_i = false;
                 } else {
                     const double ws = wall_sums[orig_i];
-                    if (wall_mode == 1 && ws > 0.0) {
-                        active_i = false;
-                    } else {
-                        const float4 pi = pos_drho_s[si];
-                        pix = pi.x; piy = pi.y; piz = pi.z;
-                        sum = vol_i * alpha_f + (float)ws;
-                        sgx = scx = (float)wall_sums[(size_t)n_fluid + orig_i];
-                        sgy = scy = (float)wall_sums[(size_t)2 * n_fluid + orig_i];
-                        sgz = scz = (float)wall_sums[(size_t)3 * n_fluid + orig_i];
-                    }
+                    const float4 pi = pos_drho_s[si];
+                    pix = pi.x; piy = pi.y; piz = pi.z;
+                    sum = vol_i * alpha_f + (float)ws;
+                    sgx = scx = (float)wall_sums[(size_t)n_fluid + orig_i];
+                    sgy = scy = (float)wall_sums[(size_t)2 * n_fluid + orig_i];
+                    sgz = scz = (float)wall_sums[(size_t)3 * n_fluid + orig_i];
                 }
             }
             if (__ballot_sync(0xffffffffu, active_i) == 0u) continue;
@@ -681,22 +662,6 @@ __device__ __forceinline__ void listless_shift_map_slim_impl(
                         continue;
                     }
                 }
-                if (wall_mode == 2 || wall_mode == 3) {
-                    const double ws = wall_sums[orig_i];
-                    if (ws > 0.0) {
-                        const double wgx = wall_sums[(size_t)n_fluid + orig_i];
-                        const double wgy = wall_sums[(size_t)2 * n_fluid + orig_i];
-                        const double wgz = wall_sums[(size_t)3 * n_fluid + orig_i];
-                        const double wn = sqrt(wgx * wgx + wgy * wgy + wgz * wgz);
-                        if (wn > wn_min) {
-                            const double nxx = -wgx / wn, nyy = -wgy / wn, nzz = -wgz / wn;
-                            const double dn = ex * nxx + ey * nyy + ez * nzz;
-                            if (wall_mode == 3 || dn < 0.0) {
-                                ex -= dn * nxx; ey -= dn * nyy; ez -= dn * nzz;
-                            }
-                        }
-                    }
-                }
                 const double m = sqrt(ex * ex + ey * ey + ez * ez);
                 if (m > max_shift) {
                     const double f = max_shift / m;
@@ -720,13 +685,13 @@ __device__ __forceinline__ void listless_shift_map_slim_impl(
     const double * __restrict__ wall_sums, \
     float r2_max, float r2_cull, float r2_min, float inv_h, \
     float alpha_f, float dw_over_r_coef, float inv_w_dp, \
-    double coef_h_dt, double wn_min, double surf_lo, double surf_hi, double max_shift, int wall_mode, \
+    double coef_h_dt, double surf_lo, double surf_hi, double max_shift, \
     double * __restrict__ sx, double * __restrict__ sy, double * __restrict__ sz
 #define PS_LL_SHIFT_SLIM_ARGS \
     pos_drho_s, vel_vol_s, sorted_vals, cell_start, cell_end, nonempty_cells, n_nonempty, \
     n_fluid, nx, ny, nz, cell_f, cell_z_f, wall_sums, \
     r2_max, r2_cull, r2_min, inv_h, alpha_f, dw_over_r_coef, inv_w_dp, \
-    coef_h_dt, wn_min, surf_lo, surf_hi, max_shift, wall_mode, sx, sy, sz
+    coef_h_dt, surf_lo, surf_hi, max_shift, sx, sy, sz
 
 extern "C" __global__ __launch_bounds__(PS_LL_BLOCK_SIZE, 10)
 void ps_listless_shift_map_slim_f32_np(PS_LL_SHIFT_SLIM_PARAMS) {

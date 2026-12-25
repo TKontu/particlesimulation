@@ -94,30 +94,6 @@ fn gpu_stopped_and_resumed_equals_uninterrupted() {
     }
 }
 
-/// M1-083: the density that follows the shift keeps nothing between steps, so a saved state needs nothing more; a state of another form is refused.
-#[test]
-fn gpu_resume_with_the_density_following_the_shift() {
-    use particlesimulation::wcsph::DensityFollowsShift;
-    let gpu = Gpu::new(0).unwrap();
-    let mut last = vec![];
-    for form in [DensityFollowsShift::FirstTerm, DensityFollowsShift::BothTerms] {
-        let mut c = small();
-        (c.wcsph.end_time_s, c.wcsph.density_follows_shift) = (0.03, form);
-        c.wcsph.precision = Precision::F32;
-        let d = dir(&format!("{form:?}"));
-        let whole = part(&gpu, &c, &d, "whole", Some(0.017), None);
-        let file = states(&d, "whole").remove(0);
-        let resumed = part(&gpu, &c, &d, "resumed", None, Some(&file));
-        assert_eq!(physics(&resumed), physics(&whole), "{form:?}");
-        assert_eq!(resumed["final_state_fnv1a64"], whole["final_state_fnv1a64"], "{form:?}");
-        c.wcsph.density_follows_shift = DensityFollowsShift::None;
-        assert!(SavedState::open(&file).unwrap().check(&c, false).is_err(), "{form:?}: another case");
-        last.push(whole["final_state_fnv1a64"].clone());
-        std::fs::remove_dir_all(d).unwrap();
-    }
-    assert_ne!(last[0], last[1], "the forms differ");
-}
-
 /// A finished run goes on to a later end: its last step, with the extra readbacks of an end, is done again as an ordinary one.
 #[test]
 fn gpu_finished_run_continues_to_a_later_end() {

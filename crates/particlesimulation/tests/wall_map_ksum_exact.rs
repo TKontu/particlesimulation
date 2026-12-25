@@ -59,15 +59,8 @@ fn host_validation_refusals() {
     let e = validate_run_controls(&WcsphParams { particle_shifting: 0.0, ..ok_exact.clone() }).unwrap_err();
     assert!(e.contains("needs particle_shifting"), "{e}");
     // refused without exact_wall_map
-    let e = validate_run_controls(&WcsphParams { exact_wall_map: false, ..ok_exact.clone() }).unwrap_err();
+    let e = validate_run_controls(&WcsphParams { exact_wall_map: false, ..ok_exact }).unwrap_err();
     assert!(e.contains("needs exact_wall_map"), "{e}");
-    // mutually exclusive with no_shift_at_walls, shift_tangent_at_walls, shift_wall_tangent_symmetric
-    let e = validate_run_controls(&WcsphParams { no_shift_at_walls: true, ..ok_exact.clone() }).unwrap_err();
-    assert!(e.contains("mutually exclusive"), "{e}");
-    let e = validate_run_controls(&WcsphParams { shift_tangent_at_walls: true, ..ok_exact.clone() }).unwrap_err();
-    assert!(e.contains("mutually exclusive"), "{e}");
-    let e = validate_run_controls(&WcsphParams { shift_wall_tangent_symmetric: true, ..ok_exact }).unwrap_err();
-    assert!(e.contains("mutually exclusive"), "{e}");
 
     // Refused in a case file without shifting (still-water tank)
     let mut tank: serde_json::Value = serde_json::from_str(
@@ -441,12 +434,11 @@ mod gpu {
         let dom = Domain { min: [-0.02; 3], max: [0.10; 3] };
 
         for precision in BOTH {
-            let run = |sym: bool, exact_n: bool| -> Vec<[f64; 3]> {
+            let run = |exact_n: bool| -> Vec<[f64; 3]> {
                 let prm = WcsphParams {
                     precision,
                     exact_wall_map: true,
                     particle_shifting: 2.0,
-                    shift_wall_tangent_symmetric: sym,
                     shift_wall_tangent_exact_normal: exact_n,
                     hydrostatic_init: false,
                     damping_time_s: 0.0,
@@ -461,14 +453,12 @@ mod gpu {
                 s.shift_preview(&gpu).unwrap()
             };
 
-            let raw = run(false, false);
-            let sym = run(true, false);
-            let exact = run(false, true);
+            let raw = run(false);
+            let exact = run(true);
 
             // At the edge-adjacent face particle:
-            // 1. Raw and symmetric-w.g shifting both leave a non-zero x component into/out of the -x face.
+            // 1. Raw shifting leaves a non-zero x component into/out of the -x face.
             assert!(raw[tid][0].abs() > 1e-6 * DP, "{precision:?}: raw shift x should be non-zero at target");
-            assert!(sym[tid][0].abs() > 1e-7 * DP, "{precision:?}: w.g-projected shift leaks normal component at 90 deg edge (got {:e})", sym[tid][0]);
             // 2. Exact-normal shifting zeroes the x component (s . n_face == 0) while preserving tangential shift.
             assert!(
                 exact[tid][0].abs() < 1e-12 * DP,
@@ -597,7 +587,7 @@ mod gpu {
                 precision,
                 exact_wall_map: true,
                 wall_map_ksum_lattice: true,
-                no_suction_below_kernel_sum: 0.5,
+                density_reset_interval_steps: 1,
                 hydrostatic_init: false,
                 damping_time_s: 0.0,
                 ..Default::default()
@@ -722,7 +712,7 @@ mod gpu {
                 precision,
                 exact_wall_map: true,
                 wall_map_ksum_lattice: true,
-                no_suction_below_kernel_sum: 0.5,
+                density_reset_interval_steps: 1,
                 hydrostatic_init: false,
                 damping_time_s: 0.0,
                 ..Default::default()

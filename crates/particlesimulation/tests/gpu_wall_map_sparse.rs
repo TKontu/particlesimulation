@@ -195,7 +195,6 @@ fn gpu_sparse_matches_dense_wall_map_cu_variants() {
         density_reset_two_sided: true,
         density_rate_from_new_velocity: true,
         riemann_dissipation_limiter: true,
-        wall_density_prescribed_velocity: true,
         precision: Precision::F64,
         ..WcsphParams::default()
     };
@@ -234,7 +233,6 @@ fn gpu_sparse_matches_dense_wall_map_fast_cuda_floor_030() {
         density_reset_interval_steps: 5,
         density_rate_from_new_velocity: true,
         riemann_dissipation_limiter: true,
-        wall_density_prescribed_velocity: true,
         precision: Precision::F32,
         ..WcsphParams::default()
     };

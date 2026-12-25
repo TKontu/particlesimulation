@@ -54,7 +54,7 @@ static Lists lists(const Row &x, const Row &y, const Row &z, const Row &removed,
 }
 
 int main() {
-    const Row q = in(15);
+    const Row q = in(14);
     const unsigned int n_fluid = (unsigned int)q[0], n = n_fluid + (unsigned int)q[1], max_nb = n;
     const double h = q[2], alpha = q[3], mass = q[4], wall_volume = q[5], period_z = q[6];
     const Row px = in(n), py = in(n), pz = in(n), pu = in(n_fluid), pv = in(n_fluid), pw = in(n_fluid), pr = in(n_fluid), gone = in(n_fluid), sums = in(4 * (size_t)n_fluid);
@@ -73,13 +73,11 @@ int main() {
         Row s(3 * (size_t)n_fluid, 0.0), t(3 * (size_t)n_fluid, 0.0), cls(n_fluid, 0.0); \
         { \
             const double *vx = pu.data(), *vy = pv.data(), *vz = pw.data(), coef = q[7], dt = q[8], w_dp = q[9], surf_lo = q[10], surf_hi = q[11], max_shift = q[12]; \
-            const int wall_mode = (int)q[13]; \
             double *sx = s.data(), *sy = sx + n_fluid, *sz = sy + n_fluid; \
-            for (blockIdx.x = 0; blockIdx.x < n_fluid; ++blockIdx.x) { if (q[14] != 0.0) WITH_MAP(PS_SHIFT_ARGS, sums.data()); else PLAIN(PS_SHIFT_ARGS); } \
+            for (blockIdx.x = 0; blockIdx.x < n_fluid; ++blockIdx.x) { if (q[13] != 0.0) WITH_MAP(PS_SHIFT_ARGS, sums.data()); else PLAIN(PS_SHIFT_ARGS); } \
         } \
         for (int k = 10; k < 12; ++k) { \
             const double *vx = one.data(), *vy = zero.data(), *vz = zero.data(), coef = 1.0, dt = 1.0, w_dp = q[9], surf_lo = q[k], surf_hi = 0.0, max_shift = 1e300; \
-            const int wall_mode = 0; \
             double *sx = t.data(), *sy = sx + n_fluid, *sz = sy + n_fluid; \
             for (blockIdx.x = 0; blockIdx.x < n_fluid; ++blockIdx.x) { WITH_MAP(PS_SHIFT_ARGS, probe.data()); cls[blockIdx.x] += sx[blockIdx.x] != 0.0; } \
         } \

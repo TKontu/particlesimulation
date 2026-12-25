@@ -158,6 +158,18 @@ def scheme_of(s):
     return json.loads(p.read_text())
 
 
+RETIRED_WCSPH_OPTIONS = frozenset({
+    "riemann_dissipation_low_mach_cut",
+    "no_shift_at_walls", "shift_tangent_at_walls", "shift_wall_tangent_symmetric",
+    "wall_density_prescribed_velocity", "wall_density_ghost_within_spacings",
+    "wall_density_ghost_ramp_spacings", "wall_density_ghost_impact_mach",
+    "density_reset_two_sided_below_ksum", "no_suction_below_kernel_sum",
+    "wall_barrier_spacings", "wall_barrier_stiffness", "wall_barrier_exponent", "wall_barrier_damping",
+    "wall_no_penetration", "wall_map_inward_damping",
+    "scheme_profile", "tension_control", "density_follows_shift",
+})
+
+
 def write_cases(s, wanted, out):
     """Case files from the committed scripts, with every option of the locked scheme written in. A case says which options are its own.
     A case marked scheme_not_tested is written as its committed file stands: the program refuses the locked scheme there."""
@@ -175,7 +187,10 @@ def write_cases(s, wanted, out):
             if "scheme_not_tested" in c:
                 need(case == json.loads((ROOT / c["scheme_not_tested"]["case_file"]).read_text()), 4, f"case {name} is not {c['scheme_not_tested']['case_file']}")
             else:
-                solver_options(case, c["block"]).update({**scheme, **c.get("own_options", {})})
+                opts = solver_options(case, c["block"])
+                for k in RETIRED_WCSPH_OPTIONS:
+                    opts.pop(k, None)
+                opts.update({**scheme, **c.get("own_options", {})})
             paths[name] = out / f"{name}.json"
             paths[name].write_text(json.dumps(case, indent=1) + "\n")
     return paths

@@ -1227,7 +1227,7 @@ class JetFallCases(Folders):
             self.assertEqual(new[k], old[k], k)
         self.assertEqual((new["falling_cubes"], new["column_m"]), ({**old["cubes"], "start_jitter_spacings": old["start_jitter_spacings"]}, [old["tank_size_m"][0], old["bath_depth_m"]]))
         scheme = run.scheme_of(self.s)
-        self.assertEqual({k: (v, new["wcsph"].get(k)) for k, v in old["wcsph"].items() if k not in scheme and new["wcsph"].get(k) != v}, {"wall_velocity": ("extrapolated", "mirror")})
+        self.assertEqual({k: (v, new["wcsph"].get(k)) for k, v in old["wcsph"].items() if k not in scheme and new["wcsph"].get(k) != v}, {"wall_velocity": ("extrapolated", "mirror"), "density_follows_shift": ("first_term", None)})
         self.assertEqual({k: new["wcsph"][k] for k in scheme}, scheme)
         self.assertEqual((len(new["state_times_s"]), new["state_times_s"][0], new["state_times_s"][-1], sum(1.5 <= t <= 2 for t in new["state_times_s"])), (401, 0.0, 2.0, 101))
 

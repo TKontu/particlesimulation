@@ -877,7 +877,7 @@ pub fn run(gpu: &Gpu, case: &GearSumpCase, fill: f64, mem_free_at_start: usize, 
     Ok(json!({
         "case_kind": "gear_sump",
         "solver": "Riemann WCSPH (acoustic Riemann p*/u*, limiter per params), Wendland C2, linear EOS, viscosity per params.viscosity_form, symplectic Euler; gravity -y",
-        "wall_model": (["dummy particles on the fluid lattice: housing wall_layers outside a closed box (group 0, stationary); gear = lattice points inside the gear within wall_layers*dp of its surface (group 1), moved rigidly by the prescribed rotation each step before the neighbour rebuild; ghost velocity per params.wall_velocity; p_w = p_i + rho_i (g - a_w).(r_w - r_i) when params.wall_acceleration_pressure, else g only", crate::wcsph::wall_density_note(&case.wcsph)].concat()),
+        "wall_model": "dummy particles on the fluid lattice: housing wall_layers outside a closed box (group 0, stationary); gear = lattice points inside the gear within wall_layers*dp of its surface (group 1), moved rigidly by the prescribed rotation each step before the neighbour rebuild; ghost velocity per params.wall_velocity; p_w = p_i + rho_i (g - a_w).(r_w - r_i) when params.wall_acceleration_pressure, else g only",
         "body": body,
         "derived": d,
         "params": case.wcsph,

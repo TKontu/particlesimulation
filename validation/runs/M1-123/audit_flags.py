@@ -44,7 +44,7 @@ class FieldSpec:
     migration_note: str = ""
 
 
-# Complete classification table for all 71 WcsphParams fields.
+# Complete classification table for all 52 remaining WcsphParams fields after Stage 1 retired 19 RETIRE_DEAD fields.
 FIELD_CLASSIFICATIONS: dict[str, FieldSpec] = {
     # --- CORE_PARAM (17) ---
     "h_ratio": FieldSpec(
@@ -397,139 +397,142 @@ FIELD_CLASSIFICATIONS: dict[str, FieldSpec] = {
         "Periodic cell-order reorder for circulation-pool cases (refused on closed-housing cases).",
         "Consider auto-enabling at 1000 when a circulation pool is present in M1-123.",
     ),
-    # --- RETIRE_DEAD (19) ---
+}
+
+# 19 RETIRE_DEAD fields removed in M1-123 Stage 1 (R26/A139).
+RETIRED_STAGE1_FIELDS: dict[str, FieldSpec] = {
     "riemann_dissipation_low_mach_cut": FieldSpec(
         "RETIRE_DEAD",
         "REMOVED",
         "M1-118",
         "Superseded by riemann_dissipation_gravity_cut + froude_scale (zero-gravity safe); 0 uses in cases/small_set.",
-        "Remove field, validate_run_controls branch, and low_mach_cut test.",
+        "Removed in Stage 1 (R26/A139).",
     ),
     "no_shift_at_walls": FieldSpec(
         "RETIRE_DEAD",
         "REMOVED",
         "M1-072",
         "Superseded by shift_wall_tangent_exact_normal (M1-103); false in M1-035/SCHEME.json.",
-        "Remove field, shift_displacement_off_walls, wall_mode==1 kernel branch, and stale JSON keys.",
+        "Removed in Stage 1 (R26/A139).",
     ),
     "shift_tangent_at_walls": FieldSpec(
         "RETIRE_DEAD",
         "REMOVED",
         "M1-094",
         "Inward-only G-normal shift projection superseded by shift_wall_tangent_exact_normal (M1-103).",
-        "Remove field, wall_mode==2 kernel branch, and stale JSON keys.",
+        "Removed in Stage 1 (R26/A139).",
     ),
     "shift_wall_tangent_symmetric": FieldSpec(
         "RETIRE_DEAD",
         "REMOVED",
         "M1-099",
         "Symmetric G-normal shift projection superseded by shift_wall_tangent_exact_normal (M1-103).",
-        "Remove field, wall_mode==3 kernel branch, and stale JSON keys.",
+        "Removed in Stage 1 (R26/A139).",
     ),
     "wall_density_prescribed_velocity": FieldSpec(
         "RETIRE_DEAD",
         "REMOVED",
         "M1-047",
         "Rejected wall continuity-velocity experiment; 0 uses in cases/ and small_set/.",
-        "Remove field, wall_density_velocity*, and kernel branches.",
+        "Removed in Stage 1 (R26/A139).",
     ),
     "density_reset_two_sided_below_ksum": FieldSpec(
         "RETIRE_DEAD",
         "REMOVED",
         "M1-118",
         "Rejected M1-118 jet_032 threshold experiment; not in cuda-floor-030, 0 uses in cases/small_set.",
-        "Remove field, reset_density_two_sided_below, and kernel parameter.",
+        "Removed in Stage 1 (R26/A139).",
     ),
     "no_suction_below_kernel_sum": FieldSpec(
         "RETIRE_DEAD",
         "REMOVED",
         "M1-068",
         "Superseded by tensile_pressure_floor_pa + density_reset_two_sided + wall_map_pinch_relief.",
-        "Remove field, kernel_sum thin-mask path, and dedicated tests.",
+        "Removed in Stage 1 (R26/A139).",
     ),
     "wall_density_ghost_within_spacings": FieldSpec(
         "RETIRE_DEAD",
         "REMOVED",
         "M1-055",
         "Companion to retired wall_density_prescribed_velocity; 0 uses in cases/small_set.",
-        "Remove field and wall_density_velocity_near.",
+        "Removed in Stage 1 (R26/A139).",
     ),
     "wall_density_ghost_ramp_spacings": FieldSpec(
         "RETIRE_DEAD",
         "REMOVED",
         "M1-118",
         "Rejected M1-118 C2c ramp experiment on top of wall_density_prescribed_velocity.",
-        "Remove field and wall_map.cu/wall_map.rs ramp logic.",
+        "Removed in Stage 1 (R26/A139).",
     ),
     "wall_density_ghost_impact_mach": FieldSpec(
         "RETIRE_DEAD",
         "REMOVED",
         "M1-118",
         "Rejected M1-118 C2c impact-Mach gate on top of wall_density_ghost_within_spacings.",
-        "Remove field and wall_map.cu/wall_map.rs impact-Mach logic.",
+        "Removed in Stage 1 (R26/A139).",
     ),
     "wall_barrier_spacings": FieldSpec(
         "RETIRE_DEAD",
         "REMOVED",
         "M1-118",
         "Rejected M1-118 B3_B1 barrier; superseded by M1-122 steric contact barrier in wall_map_pinch_relief.",
-        "Remove all 4 wall_barrier_* fields and wall_map.cu/wall_map.rs barrier branches.",
+        "Removed in Stage 1 (R26/A139).",
     ),
     "wall_barrier_stiffness": FieldSpec(
         "RETIRE_DEAD",
         "REMOVED",
         "M1-118",
         "Companion stiffness parameter to retired wall_barrier_spacings.",
-        "Remove with wall_barrier_spacings.",
+        "Removed in Stage 1 (R26/A139).",
     ),
     "wall_barrier_exponent": FieldSpec(
         "RETIRE_DEAD",
         "REMOVED",
         "M1-118",
         "Companion exponent parameter to retired wall_barrier_spacings.",
-        "Remove with wall_barrier_spacings.",
+        "Removed in Stage 1 (R26/A139).",
     ),
     "wall_barrier_damping": FieldSpec(
         "RETIRE_DEAD",
         "REMOVED",
         "M1-118",
         "Companion damping parameter to retired wall_barrier_spacings.",
-        "Remove with wall_barrier_spacings.",
+        "Removed in Stage 1 (R26/A139).",
     ),
     "wall_no_penetration": FieldSpec(
         "RETIRE_DEAD",
         "REMOVED",
         "M1-069",
         "Dummy-wall mirror-velocity backstop superseded by wall_map_guard (incompatible with listless_float4).",
-        "Remove field, ps_wall_no_penetration kernel, NoPenetrationTotals, and host oracle.",
+        "Removed in Stage 1 (R26/A139).",
     ),
     "wall_map_inward_damping": FieldSpec(
         "RETIRE_DEAD",
         "REMOVED",
         "M1-099",
         "Rejected M1-099 wall-only inward Riemann damping; false in M1-035/SCHEME.json and cuda-floor-030.",
-        "Remove field, wall_map.cu/wall_map.rs branch, and stale JSON keys.",
+        "Removed in Stage 1 (R26/A139).",
     ),
     "scheme_profile": FieldSpec(
         "RETIRE_DEAD",
         "REMOVED",
         "M1-074",
         "Completed M1-074 DualsphysicsLike comparison profile; 0 uses in cases/ and small_set/.",
-        "Remove field, SchemeProfile, expand_profile, MirrorPoint variants, and ps_wall_mirror_point* kernels.",
+        "Removed in Stage 1 (R26/A139).",
     ),
     "tension_control": FieldSpec(
         "RETIRE_DEAD",
         "REMOVED",
         "M1-078",
         "Rejected non-conservative delta-plus tension switch (incompatible with listless_float4).",
-        "Remove field, TensionTotals, ps_tension_switch, and *_tension kernels in wcsph.cu.",
+        "Removed in Stage 1 (R26/A139).",
     ),
     "density_follows_shift": FieldSpec(
         "RETIRE_DEAD",
         "REMOVED",
         "M1-083",
         "Rejected M1-083 experiment (incompatible with shift_single_precision, shift_interval_steps>1, listless_float4).",
-        "Remove field, DensityFollowsShift, density_change_by_shift, and ps_density_follows_shift* kernels.",
+        "Removed in Stage 1 (R26/A139).",
     ),
 }
 
@@ -701,9 +704,11 @@ def build_audit_payload(
 
     return {
         "schema_version": "1.0",
-        "authorship": "LLM-built (R26/A134), not expert-reviewed",
+        "authorship": "LLM-built (R26/A134, updated R26/A139 Stage 1), not expert-reviewed",
         "source_file": "crates/particlesimulation/src/wcsph.rs",
         "total_fields": len(parsed),
+        "retired_stage1_count": len(RETIRED_STAGE1_FIELDS),
+        "retired_stage1_fields": sorted(RETIRED_STAGE1_FIELDS),
         "summary_by_classification": by_class,
         "fields": field_records,
     }
@@ -715,7 +720,7 @@ def render_audit_markdown(payload: dict[str, Any]) -> str:
     lines: list[str] = [
         "# M1-123 — `WcsphParams` Complete Flag Audit & Draft Decision 0038 Table",
         "",
-        "**Authorship & status:** LLM-built (R26/A134), not expert-reviewed. Offline preparation package (zero GPU, zero `crates/`/`kernels/` edits).",
+        "**Authorship & status:** LLM-built (R26/A134, updated R26/A139 Stage 1), not expert-reviewed. Stage 1 retired all `19` `RETIRE_DEAD` fields (leaving `52` fields pending Stage 2 default promotion and `7` duplicate-switch collapses).",
         f"**Source audited:** `{payload['source_file']}` (`{payload['total_fields']}` fields, 100% covered and machine-checked by `python3 -I validation/runs/M1-123/audit_flags.py --check`).",
         "**Machine-readable record:** [flag_audit.json](flag_audit.json).",
         "",
@@ -771,31 +776,21 @@ def render_audit_markdown(payload: dict[str, Any]) -> str:
     lines.extend(
         [
             "",
-            "### 2.3 Retired Dead / Superseded Flags (`RETIRE_DEAD`)",
+            "### 2.3 Retired Dead / Superseded Flags (`RETIRE_DEAD` — Removed in Stage 1, R26/A139)",
             "",
-            "| Field | Line | Origin | `src`/`tests`/`kernels`/`cases` Files | Exact Key References to Clean Up |",
-            "| --- | ---: | --- | --- | --- |",
+            "| Field | Origin | Status | Rationale |",
+            "| --- | --- | --- | --- |",
         ]
     )
-    for f in fields:
-        if f["classification"] == "RETIRE_DEAD":
-            fc = f["file_counts"]
-            key_refs: list[str] = []
-            for b in ("src", "kernels", "cases", "tests"):
-                key_refs.extend(f["refs"].get(b, [])[:3])
-            ref_str = "; ".join(f"`{r}`" for r in key_refs[:5])
-            if len(key_refs) > 5:
-                ref_str += f" (+{len(key_refs) - 5} more in `flag_audit.json`)"
-            lines.append(
-                f"| `{f['name']}` | L{f['wcsph_line']} | {f['origin']} | `{fc['src']}` / `{fc['tests']}` / `{fc['kernels']}` / `{fc['cases']}` | {ref_str or 'see `flag_audit.json`'} |"
-            )
+    for name, spec in RETIRED_STAGE1_FIELDS.items():
+        lines.append(f"| `{name}` | {spec.origin} | `REMOVED` (Stage 1) | {spec.rationale} |")
 
     lines.extend(
         [
             "",
             "---",
             "",
-            "## 3. Complete 71-Field Inventory",
+            f"## 3. Complete {payload['total_fields']}-Field Inventory",
             "",
             "| # | Field | Type | Current Default | Class | Proposed Default | Files (`src`/`tst`/`cu`/`case`/`ss`/`run`) | Rationale |",
             "| ---: | --- | --- | --- | --- | --- | --- | --- |",

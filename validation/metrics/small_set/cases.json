@@ -2,7 +2,7 @@
  "note": "Cases, limits and known failures of the small set (M1-118). LLM-built, not expert-reviewed. Limits are those of CASES.md, written before any run of the set; they change only with a written reason, never after seeing a result. A failing figure may stand under known_failures only when the planner puts it there, with a reason.",
  "scheme": {
   "path": "validation/runs/M1-035/SCHEME.json",
-  "sha256": "26bae4734f1002fc17e307d7bfd98619f2a03cce476225d4a52210eda7ceaf34"
+  "sha256": "1d2d9372ca91e02597f8a4e0e757b5f5554d708e1ef502cdd308db60bb9eb27c"
  },
  "state": {
   "sha256": "d003dc9194e174e4f708683b40df479da46f65c2f9f020ffdba92bf3918b789a",

@@ -3,7 +3,7 @@
  "set": "quick",
  "revision": "152f13ddee71184fe8bcd3c46fec1aabc19ebeb0",
  "program_sha256": "be24877d8f5c31bd19c44bd565c256c1e6773eab278ce4e90a7f958c91faa054",
- "scheme_sha256": "26bae4734f1002fc17e307d7bfd98619f2a03cce476225d4a52210eda7ceaf34",
+ "scheme_sha256": "1d2d9372ca91e02597f8a4e0e757b5f5554d708e1ef502cdd308db60bb9eb27c",
  "card": "NVIDIA RTX A2000 12GB",
  "cases": {
   "rest_4mm": {

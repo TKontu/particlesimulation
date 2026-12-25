@@ -194,7 +194,6 @@ __device__ __forceinline__ void listless_rates_impl(
     float mu, float gx, float gy, float gz,
     double gx_d, double gy_d, double gz_d,
     int limiter, float beta_min, float inv_vcut2, int visc_form, int pfloor_on, float pfloor,
-    const double * __restrict__ ksum, float floor_below,
     float delta_hc2, float rho0_inv_c02,
     double * __restrict__ ax, double * __restrict__ ay, double * __restrict__ az,
     double * __restrict__ drho) {
@@ -230,11 +229,7 @@ __device__ __forceinline__ void listless_rates_impl(
 
             const float ri = rho0_f + pi.w;
             const float pim_raw = c02 * pi.w;
-            float pim = (pfloor_on && pim_raw < pfloor) ? pfloor : pim_raw;
-            if (active_i && floor_below > 0.0f) {
-                const unsigned int orig_i = sorted_vals[si];
-                if ((float)ksum[orig_i] < floor_below && pim < 0.0f) pim = 0.0f;
-            }
+            const float pim = (pfloor_on && pim_raw < pfloor) ? pfloor : pim_raw;
             float fx = 0.0f, fy = 0.0f, fz = 0.0f;
             float dr = 0.0f;
 
@@ -267,11 +262,6 @@ __device__ __forceinline__ void listless_rates_impl(
                         sm_pos[warp_in_blk][lane] = pos_drho_s[j_base + lane];
                         sm_vel[warp_in_blk][lane] = vel_vol_s[j_base + lane];
                     }
-                    unsigned int thin_mask = 0u;
-                    if (floor_below > 0.0f) {
-                        const bool thin_j = (lane < tile_len) && ((float)ksum[sorted_vals[j_base + lane]] < floor_below);
-                        thin_mask = __ballot_sync(0xffffffffu, thin_j);
-                    }
                     __syncwarp();
                     if (active_i) {
                         for (unsigned int k = 0; k < tile_len; ++k) {
@@ -299,10 +289,7 @@ __device__ __forceinline__ void listless_rates_impl(
                             const float dvz = vi.z - vj.z;
                             const float rj = rho0_f + pj.w;
                             const float p_j = c02 * pj.w;
-                            float pjm = (pfloor_on && p_j < pfloor) ? pfloor : p_j;
-                            if ((thin_mask & (1u << k)) && pjm < 0.0f) {
-                                pjm = 0.0f;
-                            }
+                            const float pjm = (pfloor_on && p_j < pfloor) ? pfloor : p_j;
                             const float Vj = vj.w;
                             const float rbar = 0.5f * (ri + rj);
                             const float du = SKIP_DENSITY
@@ -366,7 +353,6 @@ __device__ __forceinline__ void listless_rates_impl(
     float mu, float gx, float gy, float gz, \
     double gx_d, double gy_d, double gz_d, \
     int limiter, float beta_min, float inv_vcut2, int visc_form, int pfloor_on, float pfloor, \
-    const double * __restrict__ ksum, float floor_below, \
     float delta_hc2, float rho0_inv_c02, \
     double * __restrict__ ax, double * __restrict__ ay, double * __restrict__ az, \
     double * __restrict__ drho
@@ -374,7 +360,6 @@ __device__ __forceinline__ void listless_rates_impl(
     pos_drho_s, vel_vol_s, sorted_vals, cell_start, cell_end, nonempty_cells, n_nonempty, \
     nx, ny, nz, cell_f, cell_z_f, periodic_z, h, inv_h, dw_coef, rho0_f, c0, inv_c0, c02, \
     mu, gx, gy, gz, gx_d, gy_d, gz_d, limiter, beta_min, inv_vcut2, visc_form, pfloor_on, pfloor, \
-    ksum, floor_below, \
     delta_hc2, rho0_inv_c02, ax, ay, az, drho
 
 extern "C" __global__ __launch_bounds__(PS_LL_BLOCK_SIZE, 8)
@@ -538,7 +523,7 @@ void ps_listless_shift_map_f32(
     const double * __restrict__ vz,
     const double * __restrict__ wall_sums,
     double h_d, float h, float inv_h, float alpha_f, float dw_over_r_coef, float inv_w_dp,
-    double coef, double dt, double surf_lo, double surf_hi, double max_shift, int wall_mode,
+    double coef, double dt, double surf_lo, double surf_hi, double max_shift,
     double * __restrict__ sx, double * __restrict__ sy, double * __restrict__ sz) {
     __shared__ float4 sm_pos[PS_LL_WARPS_PER_BLOCK][32];
     __shared__ float sm_vol[PS_LL_WARPS_PER_BLOCK][32];
@@ -581,15 +566,11 @@ void ps_listless_shift_map_f32(
                     active_i = false;
                 } else {
                     const double ws = wall_sums[orig_i];
-                    if (wall_mode == 1 && ws > 0.0) {
-                        active_i = false;
-                    } else {
-                        pi = pos_drho_s[si];
-                        sum = vol_i * alpha_f + (float)ws;
-                        sgx = scx = (float)wall_sums[(size_t)n_fluid + orig_i];
-                        sgy = scy = (float)wall_sums[(size_t)2 * n_fluid + orig_i];
-                        sgz = scz = (float)wall_sums[(size_t)3 * n_fluid + orig_i];
-                    }
+                    pi = pos_drho_s[si];
+                    sum = vol_i * alpha_f + (float)ws;
+                    sgx = scx = (float)wall_sums[(size_t)n_fluid + orig_i];
+                    sgy = scy = (float)wall_sums[(size_t)2 * n_fluid + orig_i];
+                    sgz = scz = (float)wall_sums[(size_t)3 * n_fluid + orig_i];
                 }
             }
             if (__ballot_sync(0xffffffffu, active_i) == 0u) continue;
@@ -674,22 +655,6 @@ void ps_listless_shift_map_f32(
                         ex -= d * nxx; ey -= d * nyy; ez -= d * nzz;
                     } else {
                         continue;
-                    }
-                }
-                if (wall_mode == 2 || wall_mode == 3) {
-                    const double ws = wall_sums[orig_i];
-                    if (ws > 0.0) {
-                        const double wgx = wall_sums[(size_t)n_fluid + orig_i];
-                        const double wgy = wall_sums[(size_t)2 * n_fluid + orig_i];
-                        const double wgz = wall_sums[(size_t)3 * n_fluid + orig_i];
-                        const double wn = sqrt(wgx * wgx + wgy * wgy + wgz * wgz);
-                        if (wn > 1e-12 / h_d) {
-                            const double nxx = -wgx / wn, nyy = -wgy / wn, nzz = -wgz / wn;
-                            const double dn = ex * nxx + ey * nyy + ez * nzz;
-                            if (wall_mode == 3 || dn < 0.0) {
-                                ex -= dn * nxx; ey -= dn * nyy; ez -= dn * nzz;
-                            }
-                        }
                     }
                 }
                 const double m = sqrt(ex * ex + ey * ey + ez * ez);
@@ -1035,7 +1000,7 @@ extern "C" __global__ void ps_listless_density_reset_two_sided(
     const unsigned int * __restrict__ n_nonempty,
     unsigned int nx, unsigned int ny, unsigned int nz,
     float cell_f, float cell_z_f, int periodic_z,
-    float h, double rho0, double rho_min, double relaxation, double two_sided_below_ksum,
+    float h, double rho0, double rho_min, double relaxation,
     const unsigned int * __restrict__ surface,
     const double * __restrict__ ksum,
     double * __restrict__ rho) {
@@ -1129,8 +1094,7 @@ extern "C" __global__ void ps_listless_density_reset_two_sided(
 
             if (active_i) {
                 const double raw = rho0 * ksum[orig_i];
-                const bool allow_neg = !in_band && (two_sided_below_ksum <= 0.0 || ksum[orig_i] < two_sided_below_ksum);
-                const double target = allow_neg ? fmax(rho_min, raw) : fmax(rho0, raw);
+                const double target = !in_band ? fmax(rho_min, raw) : fmax(rho0, raw);
                 rho[orig_i] = (relaxation == 1.0) ? target : ((1.0 - relaxation) * rho[orig_i] + relaxation * target);
             }
         }

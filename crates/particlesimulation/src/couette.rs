@@ -311,7 +311,7 @@ pub fn run(gpu: &Gpu, case: &CouetteCase, mem_free_at_start: usize) -> Result<se
     let mut rec = json!({
         "case_kind": "rotating_cylinder_couette",
         "solver": "Riemann WCSPH (acoustic Riemann p*/u*, limiter per params), Wendland C2, linear EOS, Morris viscosity, symplectic Euler; periodic z",
-        "wall_model": (["rotated dummy-particle rings (wall_layers each side); inner rings group 1 moved rigidly by the prescribed rotation each step before the neighbour rebuild; ghost velocity per params.wall_velocity (mirror 2 v_w - u_i | shepard 2 v_w - u~ | extrapolated v_w - (d_j/d_i)(u_i - v_w)); rho_w = rho_i, p_w = p_i (gravity off, no wall acceleration term)", crate::wcsph::wall_density_note(&case.wcsph), crate::wcsph::wall_dissipation_note(&case.wcsph), crate::wcsph::no_penetration_note(&case.wcsph)].concat()),
+        "wall_model": (["rotated dummy-particle rings (wall_layers each side); inner rings group 1 moved rigidly by the prescribed rotation each step before the neighbour rebuild; ghost velocity per params.wall_velocity (mirror 2 v_w - u_i | shepard 2 v_w - u~ | extrapolated v_w - (d_j/d_i)(u_i - v_w)); rho_w = rho_i, p_w = p_i (gravity off, no wall acceleration term)", crate::wcsph::wall_dissipation_note(&case.wcsph)].concat()),
         "body": body,
         "derived": d,
         "params": case.wcsph,
@@ -354,10 +354,8 @@ pub fn run(gpu: &Gpu, case: &CouetteCase, mem_free_at_start: usize) -> Result<se
         },
     });
     crate::wcsph::name_viscosity(&mut rec, &case.wcsph);
-    if let Some(t) = solver.no_penetration_totals(gpu)? { rec["no_penetration"] = json!(t); }
     if let Some(g) = solver.wall_map_guard_report(gpu)? { rec["wall_map_guard"] = g; }
     if let Some(m) = solver.wall_map_report() { rec["wall_model"] = m["model"].clone(); rec["wall_map"] = m; rec["wall_map"]["deepest_oil_in_a_wall_spacings"] = json!(deepest / case.spacing_m); }
-    if let Some(t) = solver.tension_totals(gpu)? { rec["tension_control_last_load_step"] = json!(t); }
     Ok(rec)
 }
 

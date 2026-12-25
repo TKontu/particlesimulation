@@ -807,11 +807,8 @@ pub fn check_settings(prm: &WcsphParams) -> Result<(), String> {
         if prm.wall_map_guard { return Err("wcsph.wall_map_guard needs exact_wall_map: it reads the surface from the map".into()); }
         if prm.wall_map_half { return Err("wcsph.wall_map_half needs exact_wall_map: it says how the numbers of the map are stored".into()); }
         if prm.wall_map_sparse { return Err("wcsph.wall_map_sparse needs exact_wall_map: it stores the wall maps in sparse 4x4x4 bricks".into()); }
-        if prm.shift_tangent_at_walls { return Err("wcsph.shift_tangent_at_walls needs exact_wall_map: it reads the wall normal from the map".into()); }
-        if prm.shift_wall_tangent_symmetric { return Err("wcsph.shift_wall_tangent_symmetric needs exact_wall_map: it reads the wall normal from the map".into()); }
         if prm.shift_wall_tangent_exact_normal { return Err("wcsph.shift_wall_tangent_exact_normal needs exact_wall_map: it reads the exact distance gradient from the map".into()); }
         if prm.wall_map_ksum_lattice { return Err("wcsph.wall_map_ksum_lattice needs exact_wall_map: it reads the discrete-lattice wall sum from the map".into()); }
-        if prm.wall_map_inward_damping { return Err("wcsph.wall_map_inward_damping needs exact_wall_map: it acts in the wall-map rates kernel".into()); }
         if prm.wall_map_corner_exact_normal { return Err("wcsph.wall_map_corner_exact_normal needs exact_wall_map: it acts in the wall-map rates kernel".into()); }
         if prm.wall_map_corner_convex_only { return Err("wcsph.wall_map_corner_convex_only needs exact_wall_map and wall_map_corner_exact_normal".into()); }
         if prm.wall_map_reach_test { return Err("wcsph.wall_map_reach_test needs exact_wall_map: it skips reads of the map".into()); }
@@ -822,9 +819,6 @@ pub fn check_settings(prm: &WcsphParams) -> Result<(), String> {
         return Err("wcsph.wall_map_corner_convex_only needs wall_map_corner_exact_normal".into());
     }
     let no = |what: &str, why: &str| Err(format!("wcsph.exact_wall_map cannot be combined with {what}: {why}"));
-    if prm.scheme_profile.is_some() { return no("scheme_profile", "its walls are wall particles with mirror points"); }
-    if prm.tension_control { return no("tension_control", "its free-surface test needs sums over the wall that are not in the map"); }
-    if prm.wall_no_penetration { return no("wall_no_penetration", "the correction searches the nearest wall particle"); }
     if prm.wall_velocity != WallVelocity::Mirror { return no("this wall_velocity", "only mirror has a map form, the others need the velocity or depth of each wall particle"); }
     if prm.wall_pressure != WallPressure::Pair { return no("this wall_pressure", "only pair has a map form, the others need a pressure per wall particle"); }
     if prm.viscosity_form == ViscosityForm::MonaghanCentral && !(prm.viscous_cfl <= MAX_CENTRAL_VISCOUS_CFL) {
@@ -848,9 +842,9 @@ pub fn wendland_c2_flat_wall_s(d: f64, reach: f64) -> f64 {
 pub const CORNER_CONVEX_S_RATIO: f64 = 0.95;
 
 /// Text of a run record's `wall_model` with the map (the guard has its own block, `wall_map_guard`).
-pub const WALL_MODEL: &str = "exact-wall map (M1-080, weight M1-087), no wall particles: S, G, L, M, T and the distance to the wall read from one map per body (nodes half a spacing apart, linear interpolation, sharp wall, body's own frame); p_wall = p_i + rho (g - a_wall).(r_wall - r_i), a_wall taken at the particle, wall pressure floors act on its mean along G; dissipation once along -G/|G|, no-slip mirror friction, density rate 2 rho (u - v_w).G or half of it with wall_density_prescribed_velocity";
+pub const WALL_MODEL: &str = "exact-wall map (M1-080, weight M1-087), no wall particles: S, G, L, M, T and the distance to the wall read from one map per body (nodes half a spacing apart, linear interpolation, sharp wall, body's own frame); p_wall = p_i + rho (g - a_wall).(r_wall - r_i), a_wall taken at the particle, wall pressure floors act on its mean along G; dissipation once along -G/|G|, no-slip mirror friction, density rate 2 rho (u - v_w).G";
 
-/// A liquid particle as the wall terms see it. `thin`: below `no_suction_below_kernel_sum`.
+/// A liquid particle as the wall terms see it.
 #[derive(Debug, Clone, Copy)]
 pub struct Oil { pub u: [f64; 3], pub rho: f64, pub thin: bool }
 
@@ -885,7 +879,7 @@ pub fn wall_rates(prm: &WcsphParams, rho0: f64, c0: f64, reach: f64, oil: &Oil, 
     let pw_eff = if prm.wall_map_pinch_relief { floor(pw) } else { pw };
     let du = if size > 0.0 { 2.0 * into / size } else { 0.0 };
     let beta = if prm.riemann_dissipation_limiter {
-        if prm.wall_map_inward_damping { if du > 0.0 { 1.0 } else { 0.0 } } else { (3.0 * du.max(0.0) / c0).min(1.0) }
+        (3.0 * du.max(0.0) / c0).min(1.0)
     } else {
         1.0
     };
@@ -897,22 +891,8 @@ pub fn wall_rates(prm: &WcsphParams, rho0: f64, c0: f64, reach: f64, oil: &Oil, 
         if a < 0.0 { a *= s_c; }
         if b < 0.0 { b *= s_c; }
     }
-    let wall_vnear = prm.wall_density_ghost_within_spacings * dp;
-    let wall_vramp = prm.wall_density_ghost_ramp_spacings * dp;
-    let ramp = if wall_vramp > 0.0 { (1.0 - w.d / wall_vramp).clamp(0.0, 1.0) } else { 0.0 };
     let u_in = if size > 0.0 { into / size } else { 0.0 };
-    let impact = if wall_vnear > 0.0 && w.d < wall_vnear && u_in > prm.wall_density_ghost_impact_mach * c0 { 1.0 } else { 0.0 };
-    let share = if prm.wall_density_prescribed_velocity { 1.0 + ramp.max(impact) } else { 2.0 };
-    let wall_bar_r = prm.wall_barrier_spacings * dp;
     let mut dp_bar = 0.0;
-    if wall_bar_r > 0.0 && w.d < wall_bar_r {
-        let sb = 1.0 - w.d.max(0.0) / wall_bar_r;
-        let sb2 = sb * sb;
-        dp_bar = prm.wall_barrier_stiffness * rho0 * c0 * c0 * if prm.wall_barrier_exponent == 3 { sb2 * sb } else { sb2 };
-        if u_in > 0.0 && prm.wall_barrier_damping > 0.0 {
-            dp_bar += prm.wall_barrier_damping * rho * c0 * u_in * sb2;
-        }
-    }
     if prm.wall_map_pinch_relief && w.d < 0.35 * dp {
         let s_bar = 1.0 - w.d.max(0.0) / (0.35 * dp);
         dp_bar += 0.001 * rho0 * c0 * c0 * s_bar * s_bar + 0.35 * rho * c0 * u_in.max(0.0) * s_bar;
@@ -924,7 +904,7 @@ pub fn wall_rates(prm: &WcsphParams, rho0: f64, c0: f64, reach: f64, oil: &Oil, 
         ViscosityForm::Morris => std::array::from_fn(|i| -k * (w.l * rel[i] - wg[i])),
         ViscosityForm::MonaghanCentral => times(&w.k, rel).map(|v| -5.0 * k * v),
     };
-    (std::array::from_fn(|i| -ps / rho * g[i] - share_w * weight[i]), friction, share * rho * into - (pm - pw_eff) / c0 * w.m)
+    (std::array::from_fn(|i| -ps / rho * g[i] - share_w * weight[i]), friction, 2.0 * rho * into - (pm - pw_eff) / c0 * w.m)
 }
 
 /// Host reference for the opposing-wall pinch gate `w_pinch` (M1-121, mirrors `wall_map_fast.cu` / `wall_map.cu`).
@@ -1045,7 +1025,7 @@ pub mod half;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::wcsph::{validate_run_controls, SchemeProfile, WallPressure, WallVelocity};
+    use crate::wcsph::{validate_run_controls, WallPressure, WallVelocity};
 
     mod half_floats;
     mod central_viscosity;
@@ -1275,19 +1255,15 @@ mod tests {
         assert!(!WcsphParams::default().exact_wall_map, "off by default");
         assert!(!serde_json::to_string(&WcsphParams::default()).unwrap().contains("exact_wall_map"), "earlier records keep their text");
         validate_run_controls(&on).unwrap();
-        validate_run_controls(&WcsphParams { riemann_dissipation_limiter: true, particle_shifting: 2.0, no_shift_at_walls: true, density_reset_interval_steps: 5, no_suction_below_kernel_sum: 0.7,
-            density_rate_from_new_velocity: true, wall_density_prescribed_velocity: true, wall_dissipation_normal_only: true, ..on.clone() }).unwrap();
+        validate_run_controls(&WcsphParams { riemann_dissipation_limiter: true, particle_shifting: 2.0, density_reset_interval_steps: 5,
+            density_rate_from_new_velocity: true, wall_dissipation_normal_only: true, ..on.clone() }).unwrap();
         // The map always holds the wall's acceleration; the option of the wall particles may say so too.
         validate_run_controls(&WcsphParams { wall_acceleration_pressure: true, ..on.clone() }).unwrap();
         assert!(!serde_json::to_string(&on).unwrap().contains("wall_map_guard"), "off by default, earlier records keep their text");
         validate_run_controls(&WcsphParams { wall_map_guard: true, ..on.clone() }).unwrap();
         assert!(validate_run_controls(&WcsphParams { wall_map_guard: true, ..Default::default() }).unwrap_err().contains("needs exact_wall_map"));
-        validate_run_controls(&WcsphParams { wall_density_prescribed_velocity: true, wall_density_ghost_within_spacings: 0.5, ..on.clone() }).unwrap();
-        assert!(validate_run_controls(&WcsphParams { wall_density_prescribed_velocity: false, wall_density_ghost_within_spacings: 0.5, ..on.clone() }).unwrap_err().contains("wall_density_prescribed_velocity"));
-        for (p, word) in [(WcsphParams { wall_no_penetration: true, ..on.clone() }, "wall_no_penetration"), (WcsphParams { wall_velocity: WallVelocity::Extrapolated, ..on.clone() }, "wall_velocity"),
-                          (WcsphParams { wall_velocity: WallVelocity::Shepard, ..on.clone() }, "wall_velocity"), (WcsphParams { wall_pressure: WallPressure::Adami, ..on.clone() }, "wall_pressure"),
-                          (WcsphParams { tension_control: true, ..on.clone() }, "tension_control"),
-                          (WcsphParams { exact_wall_map: true, ..SchemeProfile::DualsphysicsLike.on(&on) }, "scheme_profile")] {
+        for (p, word) in [(WcsphParams { wall_velocity: WallVelocity::Extrapolated, ..on.clone() }, "wall_velocity"),
+                          (WcsphParams { wall_velocity: WallVelocity::Shepard, ..on.clone() }, "wall_velocity"), (WcsphParams { wall_pressure: WallPressure::Adami, ..on.clone() }, "wall_pressure")] {
             let e = validate_run_controls(&p).unwrap_err();
             assert!(e.contains("exact_wall_map") && e.contains(word), "{word}: {e}");
         }
