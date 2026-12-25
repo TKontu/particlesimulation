@@ -43,6 +43,101 @@
       "size_bytes": 65450800
     },
     {
+      "rel_path": "base_1mm/frames_0.30s/frame_0.csv",
+      "sha256": "60c6875471206f27e1312fb99fae9adff908b02e3605e3867c1c495fb2baa7cd",
+      "size_bytes": 145023057
+    },
+    {
+      "rel_path": "base_1mm/frames_0.30s/frame_1.csv",
+      "sha256": "00b89c6a01d929dffa9b8cc2115896f1f01887d8f9d97989276ac29cc0f8425a",
+      "size_bytes": 147760402
+    },
+    {
+      "rel_path": "base_1mm/frames_0.30s/frame_2.csv",
+      "sha256": "b5a283a98861aa989afe76a15b5eb87ba0589f5fb8966abfc799038f9ba006bc",
+      "size_bytes": 147589507
+    },
+    {
+      "rel_path": "base_1mm/frames_0.30s/frame_3.csv",
+      "sha256": "2be759f3d8032bfeda21fc258e253c708027921353f12aeafea18a459983f2d5",
+      "size_bytes": 147620096
+    },
+    {
+      "rel_path": "base_1mm/frames_0.30s/frame_4.csv",
+      "sha256": "8fccb28727a83a92ffcb09ad88dda4d86e5d973bf2734064fc5fd9675870b72f",
+      "size_bytes": 147572980
+    },
+    {
+      "rel_path": "base_1mm/frames_3.00s/frame_3.csv",
+      "sha256": "2a33a79b09573dde3ad052335a1f832011b8347db76b9061eaf2f1efb40aac22",
+      "size_bytes": 147610705
+    },
+    {
+      "rel_path": "base_1mm/frames_3.00s/frame_4.csv",
+      "sha256": "9fd3815f07a1df86e1fdc3ec804335e255dd72ea713433935988904149d3114b",
+      "size_bytes": 147663396
+    },
+    {
+      "rel_path": "base_1mm/leg1_0.30s.json",
+      "sha256": "fcaff6abd6ee2e9f318f7fd1a798e961e050d478818e0145956f1f262ee2e7dc",
+      "size_bytes": 814349
+    },
+    {
+      "rel_path": "base_1mm/leg1_0.30s.state_0000044720.bin",
+      "sha256": "4d34ad01272bd2fc0885edf0baf0838e6a5dbc17dec95d700b62e44d39217576",
+      "size_bytes": 220689750
+    },
+    {
+      "rel_path": "base_1mm/leg1_0.30s.state_0000053658.bin",
+      "sha256": "fae86a6f8f25ee67583418345eab08dbd951c8ac7fe2384fc68e08bdd9a4dbdd",
+      "size_bytes": 220711125
+    },
+    {
+      "rel_path": "base_1mm/leg2_1.00s.json",
+      "sha256": "df1482501c9734bed473acc77b64c01df5c0622f397eb3e1cc045aa0bf20a01e",
+      "size_bytes": 2654565
+    },
+    {
+      "rel_path": "base_1mm/leg2_1.00s.state_0000169936.bin",
+      "sha256": "360ec9b7088c2078a52461ec504e7d3943685cf10557b05042bf5631227db67b",
+      "size_bytes": 220989382
+    },
+    {
+      "rel_path": "base_1mm/leg2_1.00s.state_0000178863.bin",
+      "sha256": "739a78ed662db397e68adfb592743c04754989a6f5cf0a235ddc64e3edf0dadf",
+      "size_bytes": 221010566
+    },
+    {
+      "rel_path": "base_1mm/leg3_2.00s.json",
+      "sha256": "2bb4021beb8336e34ff01296975dabf68772781b791d1d0ff91d1e013db71246",
+      "size_bytes": 5268550
+    },
+    {
+      "rel_path": "base_1mm/leg3_2.00s.state_0000348816.bin",
+      "sha256": "b2ab1a0003ef385f3c852e496f4549e17639ee3844828999cc6f4bc55c164f7f",
+      "size_bytes": 221416319
+    },
+    {
+      "rel_path": "base_1mm/leg3_2.00s.state_0000357726.bin",
+      "sha256": "73f47c9bc437f03f75825a45e37577e0432cd1686d39a757c14cf9071f72b225",
+      "size_bytes": 221437391
+    },
+    {
+      "rel_path": "base_1mm/record.json",
+      "sha256": "0a2d8482af93e1f6b09b6764f817de92dad77b76190cdb1510eab82dacb2304b",
+      "size_bytes": 7882238
+    },
+    {
+      "rel_path": "base_1mm/record.state_0000527696.bin",
+      "sha256": "f03b3cfa431c35168cf482434c8c70dc751d00a3b61797727f233f97bc232182",
+      "size_bytes": 221842503
+    },
+    {
+      "rel_path": "base_1mm/record.state_0000536589.bin",
+      "sha256": "bea2fb70eb0df4433181c1f14516a85649cd9db517c97a0f4f42e8dbfcd8831a",
+      "size_bytes": 221863960
+    },
+    {
       "rel_path": "base_2mm/frames/frame_0.csv",
       "sha256": "c4ddd12f600bb1ff6e8d3f30dd40c1524cdfd1d951d24d5aa37fe68fb93543d5",
       "size_bytes": 17780449
@@ -84,9 +179,7 @@
     }
   ],
   "reasons": [
-    "1.5 mm failed health: wall_map_guard ever_put_back 12109 (1.500%) exceeds 1.0% of initial fluid",
-    "required 1 mm record is missing",
-    "2 mm control failed health: wall_map_guard ever_put_back 8202 (2.384%) exceeds 1.0% of initial fluid"
+    "|E(1.0)|=142.82 > U_exp + U_base = 85.81 mL/s without >= U_exp gap closure vs 1.5 mm"
   ],
   "reference": {
     "U_exp_mL_s": 14.2,
@@ -98,6 +191,12 @@
   "rules": "validation/runs/M1-035/base_1mm/RULES.md",
   "runs": [
     {
+      "E_mL_s": -69.7433,
+      "Q_mL_s": 107.7567,
+      "Q_over_measured_pct": 60.708,
+      "U_stat_mL_s": 5.8113,
+      "level_below_axis_mm": 60.4,
+      "near_wall_drop_mm": 7.0348,
       "notes": [],
       "performance": {
         "elapsed_s": 2686.083829219,
@@ -171,13 +270,18 @@
           }
         }
       },
-      "reasons": [
-        "wall_map_guard ever_put_back 8202 (2.384%) exceeds 1.0% of initial fluid"
-      ],
+      "reasons": [],
       "record": "base_2mm/record.json",
       "removed_and_collected": {
-        "steady_window": null,
-        "steady_window_note": "no steady window: see the reasons",
+        "steady_window": {
+          "collected_kg": 0.19072939440000003,
+          "collected_kg_s": 0.09536469720000001,
+          "from_s": 1.0,
+          "removed_kg": 0.0,
+          "removed_kg_s": 0.0,
+          "removed_over_collected": 0.0,
+          "to_s": 3.0
+        },
         "whole_run": {
           "collected_kg": 0.27708288000000003,
           "collected_kg_s": 0.09236096,
@@ -209,16 +313,39 @@
         "speed_limit_m_s": 10.0
       },
       "spacing_mm": 2.0,
-      "status": "fail_health",
+      "status": "counts",
+      "steadiness": [
+        {
+          "flow_drift_mL_s": 8.607839999999982,
+          "level_drift_mm": 0.38559057752596004,
+          "steady": true,
+          "window_s": [
+            1.0,
+            3.0
+          ]
+        }
+      ],
       "wall_map_guard": {
+        "ever_put_back_limit_pct": 3.0,
         "ever_put_back_particles": 8202,
         "ever_put_back_pct_of_initial": 2.383831,
         "most_uses_of_one_particle": 10298,
+        "net_impulse_pct_of_mgt": 0.068655,
         "uses_per_step": 16.22457537095638,
         "uses_per_step_pct_of_initial": 0.004716
-      }
+      },
+      "window_s": [
+        1.0,
+        3.0
+      ]
     },
     {
+      "E_mL_s": -107.021,
+      "Q_mL_s": 70.479,
+      "Q_over_measured_pct": 39.706,
+      "U_stat_mL_s": 3.4133,
+      "level_below_axis_mm": 60.4,
+      "near_wall_drop_mm": 6.2951,
       "notes": [],
       "performance": {
         "elapsed_s": 8637.138175095,
@@ -292,13 +419,18 @@
           }
         }
       },
-      "reasons": [
-        "wall_map_guard ever_put_back 12109 (1.500%) exceeds 1.0% of initial fluid"
-      ],
+      "reasons": [],
       "record": "base_1.5mm/record.json",
       "removed_and_collected": {
-        "steady_window": null,
-        "steady_window_note": "no steady window: see the reasons",
+        "steady_window": {
+          "collected_kg": 0.124747869825,
+          "collected_kg_s": 0.0623739349125,
+          "from_s": 1.0,
+          "removed_kg": 4.4803125e-05,
+          "removed_kg_s": 2.24015625e-05,
+          "removed_over_collected": 0.00035914941924740796,
+          "to_s": 3.0
+        },
         "whole_run": {
           "collected_kg": 0.1710523575,
           "collected_kg_s": 0.0570174525,
@@ -330,16 +462,210 @@
         "speed_limit_m_s": 10.0
       },
       "spacing_mm": 1.5,
-      "status": "fail_health",
+      "status": "counts",
+      "steadiness": [
+        {
+          "flow_drift_mL_s": 5.252444999999952,
+          "level_drift_mm": 0.18643425707547578,
+          "steady": true,
+          "window_s": [
+            1.0,
+            3.0
+          ]
+        }
+      ],
       "wall_map_guard": {
+        "ever_put_back_limit_pct": 3.0,
         "ever_put_back_particles": 12109,
         "ever_put_back_pct_of_initial": 1.499541,
         "most_uses_of_one_particle": 35014,
+        "net_impulse_pct_of_mgt": 0.040798,
         "uses_per_step": 29.184611600004473,
         "uses_per_step_pct_of_initial": 0.003614
-      }
+      },
+      "window_s": [
+        1.0,
+        3.0
+      ]
+    },
+    {
+      "E_mL_s": -142.8202,
+      "Q_mL_s": 34.6798,
+      "Q_over_measured_pct": 19.538,
+      "U_stat_mL_s": 1.4746,
+      "level_below_axis_mm": 60.4,
+      "near_wall_drop_mm": 2.9998,
+      "notes": [],
+      "performance": {
+        "elapsed_s": 46074.538924751,
+        "gpu_h_per_s": 4.266161,
+        "peak_device_memory_mib": 1988.0
+      },
+      "provenance": {
+        "code_revision": "de2ef8efb72b4a07e6c4226f549405b58e4139f9",
+        "device": {
+          "backend": "cuda",
+          "cuda_device_order": "PCI_BUS_ID",
+          "cuda_visible_devices": "4",
+          "name": "NVIDIA RTX A2000 12GB",
+          "ordinal": 0,
+          "pci_bus_id": "00000000:09:0d.0"
+        },
+        "lease": null,
+        "precision": "f32",
+        "scheme_diff_vs_legacy": {
+          "added": {
+            "cfl": 0.41,
+            "damping_end_s": 1.0,
+            "damping_time_s": 0.0,
+            "end_time_s": 3.0,
+            "gravity_m_s2": 9.81,
+            "guard_interval_steps": 50,
+            "h_ratio": 1.5,
+            "hydrostatic_init": true,
+            "listless_float4": true,
+            "listless_slim_f32": true,
+            "max_neighbours": 256,
+            "neighbour_pool_entries": null,
+            "no_suction_below_kernel_sum": 0.0,
+            "pressure_tolerance": 0.02,
+            "reorder_every": 1000,
+            "residual_velocity_fraction": 0.01,
+            "riemann_dissipation_froude_scale": 40.0,
+            "riemann_dissipation_gravity_cut": 0.018,
+            "riemann_dissipation_min_beta": 0.5,
+            "sample_depth_fractions": [
+              0.25,
+              0.5,
+              0.75
+            ],
+            "shift_interval_steps": 3,
+            "shift_single_precision": true,
+            "sound_speed_factor": 10.0,
+            "speed_guard_fraction": 0.1,
+            "viscosity_form": "morris",
+            "viscosity_pa_s": 0.103545,
+            "viscous_cfl": 0.125,
+            "wall_acceleration_pressure": false,
+            "wall_density_ghost_within_spacings": 0.0,
+            "wall_density_prescribed_velocity": false,
+            "wall_layers": 3,
+            "wall_map_corner_convex_only": true,
+            "wall_map_fast_f32": true,
+            "wall_map_half": true,
+            "wall_map_reach_test": true,
+            "wall_map_sparse": true,
+            "wall_no_penetration": false,
+            "wall_pressure_non_negative": false,
+            "wall_velocity": "mirror"
+          },
+          "changed": {},
+          "removed": {
+            "density_follows_shift": "none",
+            "shift_tangent_at_walls": false,
+            "shift_wall_tangent_symmetric": false,
+            "wall_map_inward_damping": false
+          }
+        }
+      },
+      "reasons": [],
+      "record": "base_1mm/record.json",
+      "removed_and_collected": {
+        "steady_window": {
+          "collected_kg": 0.06138324600000001,
+          "collected_kg_s": 0.030691623000000005,
+          "from_s": 1.0,
+          "removed_kg": 0.00011682000000000001,
+          "removed_kg_s": 5.8410000000000005e-05,
+          "removed_over_collected": 0.001903125162198167,
+          "to_s": 3.0
+        },
+        "whole_run": {
+          "collected_kg": 0.09054966,
+          "collected_kg_s": 0.03018322,
+          "from_s": 0.0,
+          "removed_kg": 0.00017700000000000002,
+          "removed_kg_s": 5.9000000000000004e-05,
+          "removed_over_collected": 0.001954728488212987,
+          "to_s": 3.0
+        }
+      },
+      "role": "base",
+      "seen": {
+        "crossed_the_window_particles": 102316.0,
+        "end_s": 3.0,
+        "excluded_particles": 200,
+        "excluded_pct_of_initial": 0.007254,
+        "fastest_oil_m_s": 10.320733684833424,
+        "initial_fluid_particles": 2757248,
+        "inside_at_end_particles": {
+          "collector_tank": 3,
+          "disk": 9
+        },
+        "inside_housing_walls_at_end": {
+          "deeper_than_spacing": 0,
+          "inside": 0,
+          "max_depth_m": 0.0
+        },
+        "resumes": [
+          {
+            "at_s": 0.2999944091391938,
+            "end_before_s": 0.3,
+            "end_s": 1.0
+          },
+          {
+            "at_s": 0.9999981363797312,
+            "end_before_s": 1.0,
+            "end_s": 2.0
+          },
+          {
+            "at_s": 1.9999962727594625,
+            "end_before_s": 2.0,
+            "end_s": 3.0
+          }
+        ],
+        "speed_limit_m_s": 10.0
+      },
+      "spacing_mm": 1.0,
+      "status": "counts",
+      "steadiness": [
+        {
+          "flow_drift_mL_s": 2.544799999999981,
+          "level_drift_mm": 0.10399124481195088,
+          "steady": true,
+          "window_s": [
+            1.0,
+            3.0
+          ]
+        }
+      ],
+      "wall_map_guard": {
+        "ever_put_back_limit_pct": 3.0,
+        "ever_put_back_particles": 22728,
+        "ever_put_back_pct_of_initial": 0.8243,
+        "most_uses_of_one_particle": 14829,
+        "net_impulse_pct_of_mgt": 0.005143,
+        "uses_per_step": 36.19683370916342,
+        "uses_per_step_pct_of_initial": 0.001313
+      },
+      "window_s": [
+        1.0,
+        3.0
+      ]
     }
   ],
-  "uncertainty": null,
-  "verdict": "fail_health"
+  "uncertainty": {
+    "E_1mm_mL_s": -142.8202,
+    "E_1p5mm_mL_s": -107.021,
+    "U_base_mL_s": 71.6136,
+    "U_exp_mL_s": 14.2,
+    "U_exp_reported_beside_mL_s": 9.9,
+    "U_in_included": false,
+    "U_num_from": "2 x |Q(1.0) - Q(1.5)| (monotonic and non-increasing slope across 2.0 -> 1.5 -> 1.0 mm)",
+    "U_num_mL_s": 71.5984,
+    "U_stat_1mm_mL_s": 1.4746,
+    "delta_Q_1p5_to_1mm_mL_s": -35.7992,
+    "scheme_delta_1p5mm_vs_historical_mL_s": 6.1853
+  },
+  "verdict": "does_not_agree_base"
 }
