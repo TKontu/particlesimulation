@@ -12,3 +12,6 @@ validation/runs/M1-022/out/
 
 # Local-only copyrighted reference material (operator ruling casing-png-private)
 docs/reference/CASING.png
+
+# Generated 3D viewer binary payload symlink (lives in /work/particlesimulation-data/review/viewer3d)
+review/viewer3d_data
