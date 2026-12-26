@@ -1,0 +1,1207 @@
+{
+  "assignment": "R26/A144",
+  "authorship": "LLM-built (R26/A144), not expert-reviewed",
+  "binary_sha256": "531fd66fcd65631f4b46f23475ecb183af10e05c2257a4e681a0d225b935fa49",
+  "comparisons": {
+    "c4_housing_sensitivity_2mm": {
+      "OP-11": {
+        "P_1_delta_pct": 17.494,
+        "P_1_delta_w": 4.1591,
+        "P_2_delta_pct": 20.184,
+        "P_2_delta_w": 5.5193,
+        "P_total_delta_pct": 18.933,
+        "P_total_delta_w": 9.6784,
+        "f_1_delta_pp": -0.563
+      },
+      "OP-12": {
+        "P_1_delta_pct": 9.017,
+        "P_1_delta_w": 1.8086,
+        "P_2_delta_pct": 2.899,
+        "P_2_delta_w": 0.7699,
+        "P_total_delta_pct": 5.531,
+        "P_total_delta_w": 2.5785,
+        "f_1_delta_pp": 1.422
+      }
+    },
+    "diag_shear_bl_delta1_convergence": {
+      "converged_within_20pct": false,
+      "max_dev_from_mean_pct": 40.367,
+      "mean_mm": 1.2912,
+      "spacings_mm": [
+        1.0,
+        1.5,
+        2.0
+      ],
+      "spread_over_mean_pct": 62.034
+    },
+    "diag_wheel_only_0p5mm_vs_1p5mm_op11": {
+      "side_face_fill0_0p5mm": 0.0,
+      "side_face_fill0_1p5mm": 0.08815,
+      "trough_fill_0p5mm": 0.00286,
+      "trough_fill_1p5mm": 0.00833,
+      "window_0p03_0p05_s": {
+        "P_2_0p5mm_w": 4.3327,
+        "P_2_1p5mm_w": 16.9574,
+        "ratio_0p5_over_1p5": 0.2555
+      }
+    },
+    "diag_wheel_only_1p5mm_speed_ratio": {
+      "P_2_op11_w": 31.2127,
+      "P_2_op12_over_op11": 0.9695,
+      "P_2_op12_w": 30.261,
+      "liu_cfd_ratio": 1.8613
+    }
+  },
+  "git_revision": "2b53172106d7b99a8421e7626af30e862836b1dc",
+  "item": "M1-127",
+  "notes": {
+    "diag_shear_bl_speed_guard": "diag_shear_bl_2mm at default speed_guard_fraction=0.1 aborted at step 5483 (max |u| = 10.83 m/s > 0.1*c0 = 10.0 m/s) because diag_shear_bl has no circulation runaway-exclusion pool. All 3 diag_shear_bl runs were executed with --with speed_guard_fraction=0.3 (matching small_set film_roll/couette) with zero code edits.",
+    "m1_035_1mm_reference": "Archived M1-035 1.0 mm baseline collector capture rate is 34.68 mL/s (Leprince et al. 2012 F047 target: 177.5 +- 14.2 mL/s).",
+    "shared_card_timing": "gq -c gpu.a2000:4GB/6GB co-scheduled 2-3 chunks simultaneously per A2000 card, so reported wall_time_s and gpu_h_per_s reflect shared-card time-slicing rather than isolated single-job throughput."
+  },
+  "raw_data_root": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines",
+  "raw_outputs_over_100kb": [
+    {
+      "bytes": 1430686,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_disk_film_short_1p5mm/record.json",
+      "relpath": "runs/diag_disk_film_short_1p5mm/record.json",
+      "sha256": "88decf3d0189f7cf005c34d4dc0635904eb848f38143e622ab1ac8cc53b32ea5"
+    },
+    {
+      "bytes": 64719994,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_disk_film_short_1p5mm/record.state_0000047697.bin",
+      "relpath": "runs/diag_disk_film_short_1p5mm/record.state_0000047697.bin",
+      "sha256": "d7ed2f28cc6645e79340131ef57ed2c120b75fef98de343e0ea9ca7d02443003"
+    },
+    {
+      "bytes": 64836538,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_disk_film_short_1p5mm/record.state_0000095392.bin",
+      "relpath": "runs/diag_disk_film_short_1p5mm/record.state_0000095392.bin",
+      "sha256": "9527b76e1da0ebbc76a01a59bea821bffe129e20fe565f6863c3fa45ea41ab08"
+    },
+    {
+      "bytes": 934638,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_fzg_2mm_pair_op11_2mm_baseline/record.json",
+      "relpath": "runs/diag_fzg_2mm_pair_op11_2mm_baseline/record.json",
+      "sha256": "08859eeebaa6448b79c74fdac1650153febe37e85952df8d9181e0dd8a59ac63"
+    },
+    {
+      "bytes": 6306762,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_fzg_2mm_pair_op11_2mm_baseline/record.state_0000069313.bin",
+      "relpath": "runs/diag_fzg_2mm_pair_op11_2mm_baseline/record.state_0000069313.bin",
+      "sha256": "a80348c41a5c90d09825be5b538c576844ae93dfdf6bbd0b4ff772278b4b4b38"
+    },
+    {
+      "bytes": 6392832,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_fzg_2mm_pair_op11_2mm_baseline/record.state_0000138625.bin",
+      "relpath": "runs/diag_fzg_2mm_pair_op11_2mm_baseline/record.state_0000138625.bin",
+      "sha256": "92fd15ef1d352e240826713144049a75e8f813c8d320c3b2b22fd358bfe77996"
+    },
+    {
+      "bytes": 934214,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_fzg_2mm_pair_op11_2mm_compact/record.json",
+      "relpath": "runs/diag_fzg_2mm_pair_op11_2mm_compact/record.json",
+      "sha256": "4b310f67abf6dedca3e4c636229c116541692108a7e08e80f5366c9697c321d0"
+    },
+    {
+      "bytes": 5269072,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_fzg_2mm_pair_op11_2mm_compact/record.state_0000069313.bin",
+      "relpath": "runs/diag_fzg_2mm_pair_op11_2mm_compact/record.state_0000069313.bin",
+      "sha256": "cf0a683c55f6ca2699928d04c31d42bb74a3834cce0c7bfc8c49f9e908be6224"
+    },
+    {
+      "bytes": 5355142,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_fzg_2mm_pair_op11_2mm_compact/record.state_0000138625.bin",
+      "relpath": "runs/diag_fzg_2mm_pair_op11_2mm_compact/record.state_0000138625.bin",
+      "sha256": "1d2d0d2404d8afe2e07791fb95fecda53835d9f2992f936cb808d281020b215c"
+    },
+    {
+      "bytes": 1184664,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_fzg_2mm_pair_op12_2mm_baseline/record.json",
+      "relpath": "runs/diag_fzg_2mm_pair_op12_2mm_baseline/record.json",
+      "sha256": "da4a6705c9508b35285982555b2a883f40d3ab0b7736ed63e2032761755cba88"
+    },
+    {
+      "bytes": 6330322,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_fzg_2mm_pair_op12_2mm_baseline/record.state_0000088309.bin",
+      "relpath": "runs/diag_fzg_2mm_pair_op12_2mm_baseline/record.state_0000088309.bin",
+      "sha256": "bc63f12e7ef473652127c80b76992a9479428b2e83a9d4a74daf25d69df6cc53"
+    },
+    {
+      "bytes": 6439952,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_fzg_2mm_pair_op12_2mm_baseline/record.state_0000176617.bin",
+      "relpath": "runs/diag_fzg_2mm_pair_op12_2mm_baseline/record.state_0000176617.bin",
+      "sha256": "72aab0e1f657b62b083218969c28dee85623791c8112219ef7c55f97782c2c75"
+    },
+    {
+      "bytes": 1184205,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_fzg_2mm_pair_op12_2mm_compact/record.json",
+      "relpath": "runs/diag_fzg_2mm_pair_op12_2mm_compact/record.json",
+      "sha256": "d3bba923e8069726c723044347938acaac5dd0532848a6dc90b73bb380476017"
+    },
+    {
+      "bytes": 5292632,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_fzg_2mm_pair_op12_2mm_compact/record.state_0000088309.bin",
+      "relpath": "runs/diag_fzg_2mm_pair_op12_2mm_compact/record.state_0000088309.bin",
+      "sha256": "4d0bd00b3c3e747e66e02d412ce387a1579b47fc84e022883ed23352e11a1fd3"
+    },
+    {
+      "bytes": 5402262,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_fzg_2mm_pair_op12_2mm_compact/record.state_0000176617.bin",
+      "relpath": "runs/diag_fzg_2mm_pair_op12_2mm_compact/record.state_0000176617.bin",
+      "sha256": "f9441733cc8814316f59590e8137e878b59569fafcaa0f6117b37faea5279650"
+    },
+    {
+      "bytes": 346669,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_shear_bl_1mm/record.json",
+      "relpath": "runs/diag_shear_bl_1mm/record.json",
+      "sha256": "fea1f7679192d285a1139bb6819305db1a7b44af584de94bfcbe77a2a997a5bd"
+    },
+    {
+      "bytes": 8292536,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_shear_bl_1mm/record.state_0000035773.bin",
+      "relpath": "runs/diag_shear_bl_1mm/record.state_0000035773.bin",
+      "sha256": "3e5e96f55968180fab82fbb8c2dd496e7bd3733bdfe005762ab5e862819f02d4"
+    },
+    {
+      "bytes": 8324039,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_shear_bl_1mm/record.state_0000071544.bin",
+      "relpath": "runs/diag_shear_bl_1mm/record.state_0000071544.bin",
+      "sha256": "1b89c141178003156de9468efee3cfda531781c06c27786ed0374f65da9320c0"
+    },
+    {
+      "bytes": 237129,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_shear_bl_1p5mm/record.json",
+      "relpath": "runs/diag_shear_bl_1p5mm/record.json",
+      "sha256": "09ecacb08f4f45f1e45ac1029b5bd0914c66b6b64802ba0f2c987dfb6224886e"
+    },
+    {
+      "bytes": 2501404,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_shear_bl_1p5mm/record.state_0000023849.bin",
+      "relpath": "runs/diag_shear_bl_1p5mm/record.state_0000023849.bin",
+      "sha256": "f8086d6984389bf54f09ecc40752f940013cc503db5bfa1703e087529f115482"
+    },
+    {
+      "bytes": 2522347,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_shear_bl_1p5mm/record.state_0000047696.bin",
+      "relpath": "runs/diag_shear_bl_1p5mm/record.state_0000047696.bin",
+      "sha256": "d3560cba9da460350a85df5db92782cb4035726c7bd844d356071f4774be3bfa"
+    },
+    {
+      "bytes": 181896,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_shear_bl_2mm/record.json",
+      "relpath": "runs/diag_shear_bl_2mm/record.json",
+      "sha256": "a24f405c2753e34070bb3690132524073d9866c5e6189c158de47f4d12526e97"
+    },
+    {
+      "bytes": 995838,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_shear_bl_2mm/record.state_0000017887.bin",
+      "relpath": "runs/diag_shear_bl_2mm/record.state_0000017887.bin",
+      "sha256": "ee3dfa6c5189de36774fbbdb3078c9366a71ed7813dc886b5ab92a85919b2ed4"
+    },
+    {
+      "bytes": 1011502,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_shear_bl_2mm/record.state_0000035772.bin",
+      "relpath": "runs/diag_shear_bl_2mm/record.state_0000035772.bin",
+      "sha256": "10c2d08e89345b174f423090d52c7053d52a4a642709050e999557780fac69dc"
+    },
+    {
+      "bytes": 591116,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_wheel_only_op11_1p5mm/record.json",
+      "relpath": "runs/diag_wheel_only_op11_1p5mm/record.json",
+      "sha256": "68ccac500c3e6d88e54c0fea6fb61926a431bb4adee6a7836ffd760f4411777c"
+    },
+    {
+      "bytes": 8383033,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_wheel_only_op11_1p5mm/record.state_0000063158.bin",
+      "relpath": "runs/diag_wheel_only_op11_1p5mm/record.state_0000063158.bin",
+      "sha256": "2a8290cc672660de346dfffc7b3f577237e6ba65a4da19570fdff9736020424d"
+    },
+    {
+      "bytes": 8438664,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_wheel_only_op11_1p5mm/record.state_0000126315.bin",
+      "relpath": "runs/diag_wheel_only_op11_1p5mm/record.state_0000126315.bin",
+      "sha256": "986f113410a17fee599893a97127ec4bb878ddadb27bb9a1e79a54d0773ba3f1"
+    },
+    {
+      "bytes": 364432,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_wheel_only_op11_narrow_0p5mm/record.json",
+      "relpath": "runs/diag_wheel_only_op11_narrow_0p5mm/record.json",
+      "sha256": "1723c29fa80f054bb876914e1bd2f972e5de395765043126a23db7974ae3cde3"
+    },
+    {
+      "bytes": 92834401,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_wheel_only_op11_narrow_0p5mm/record.state_0000037895.bin",
+      "relpath": "runs/diag_wheel_only_op11_narrow_0p5mm/record.state_0000037895.bin",
+      "sha256": "ca8a6756666fcb6efeebb527fbf493b4b4d51bb7280c660fb517e0bacfcbbabb"
+    },
+    {
+      "bytes": 92867679,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_wheel_only_op11_narrow_0p5mm/record.state_0000075789.bin",
+      "relpath": "runs/diag_wheel_only_op11_narrow_0p5mm/record.state_0000075789.bin",
+      "sha256": "ce686699ee9b036d3a0898557cd9bcb0c0da1ae281e6b9e53d86dea98d8834e4"
+    },
+    {
+      "bytes": 748530,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_wheel_only_op12_1p5mm/record.json",
+      "relpath": "runs/diag_wheel_only_op12_1p5mm/record.json",
+      "sha256": "758100758791874e5a1851ebfd11f5a5a555672613754c4c03a4b253b17dfc1e"
+    },
+    {
+      "bytes": 8398358,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_wheel_only_op12_1p5mm/record.state_0000080469.bin",
+      "relpath": "runs/diag_wheel_only_op12_1p5mm/record.state_0000080469.bin",
+      "sha256": "c6b19cfe15eb60f914f6e02d620e36b88a9f3b2a7a58c4962f40ce1d559932e0"
+    },
+    {
+      "bytes": 8469112,
+      "path": "/work/particlesimulation-data/validation/runs/M1-127/wave1_baselines/runs/diag_wheel_only_op12_1p5mm/record.state_0000160936.bin",
+      "relpath": "runs/diag_wheel_only_op12_1p5mm/record.state_0000160936.bin",
+      "sha256": "cbaabee9581cb3d63f1df5d3ff871ad9bee025a6a9676d00eaad4d6fff440403"
+    }
+  ],
+  "runs": {
+    "diag_disk_film_short_1p5mm": {
+      "acceptance_pass": true,
+      "end_time_s": 0.8,
+      "gpu_h_per_s": 2.21518,
+      "gpu_index": 2,
+      "gpu_name": "NVIDIA RTX A2000 12GB",
+      "gq_lease_id": "bc396570e5",
+      "metrics": {
+        "collector_improvement_pct": null,
+        "collector_q_ml_s": 57.4564,
+        "dp_mm": 1.5,
+        "face_film_flux_ml_s": 11.48,
+        "face_film_improvement_pct": null,
+        "face_sub_delta1_mm": 1.441,
+        "health": {
+          "checks": {
+            "acceptance_pass": true,
+            "deep_inside_zero": true,
+            "finite": true,
+            "guard_healthy": true,
+            "housing_inside_zero": true,
+            "ledger_or_mass_ok": true,
+            "runaways_le_1pct": true,
+            "steady_samples_ge_10": true,
+            "vram_le_12gib": true
+          },
+          "guard_ever_put_back_share": 0.0,
+          "guard_impulse_ratio": 0.0,
+          "health_pass": true,
+          "passed": 9,
+          "peak_vram_mib": 1380.0,
+          "total": 9
+        },
+        "rising_flux_total_ml_s": 295.98,
+        "window_s": [
+          0.4,
+          0.8
+        ],
+        "window_samples": 955
+      },
+      "mode": "diag_disk_film_short",
+      "n_fluid": 807514,
+      "op_id": null,
+      "peak_vram_mib": 1380.0,
+      "psstate_filename": "record.state_0000095392.bin",
+      "psstate_time_s": 0.799992,
+      "shared_card_time_sliced": true,
+      "wall_time_s": 6379.714
+    },
+    "diag_fzg_2mm_pair_op11_2mm_baseline": {
+      "acceptance_pass": true,
+      "end_time_s": 0.35,
+      "gpu_h_per_s": 0.73153,
+      "gpu_index": 4,
+      "gpu_name": "NVIDIA RTX A2000 12GB",
+      "gq_lease_id": "b28fc48001",
+      "metrics": {
+        "P_1_w": 23.774,
+        "P_2_w": 27.3446,
+        "P_total_w": 51.1186,
+        "T_1_nm": 0.055358,
+        "T_2_nm": 0.095509,
+        "dp_mm": 2.0,
+        "f_1": 0.46508,
+        "health": {
+          "checks": {
+            "acceptance_pass": true,
+            "deep_inside_zero": true,
+            "finite": true,
+            "guard_healthy": true,
+            "housing_inside_zero": true,
+            "ledger_or_mass_ok": true,
+            "runaways_le_1pct": true,
+            "steady_samples_ge_10": true,
+            "vram_le_12gib": true
+          },
+          "guard_ever_put_back_share": 0.01515,
+          "guard_impulse_ratio": 0.03153,
+          "health_pass": true,
+          "passed": 9,
+          "peak_vram_mib": 1423.19,
+          "total": 9
+        },
+        "op_id": "OP-11",
+        "psstate_wheel": {
+          "dense_sub_fraction": 0.1692,
+          "n_wheel_dense_sub": 167,
+          "n_wheel_near_sub": 987,
+          "wheel_submerged_trough_fill": 0.00768
+        },
+        "steady_samples": 397,
+        "window_s": [
+          0.15,
+          0.35
+        ]
+      },
+      "mode": "diag_fzg_2mm_pair",
+      "n_fluid": 91440,
+      "op_id": "OP-11",
+      "peak_vram_mib": 1423.19,
+      "psstate_filename": "record.state_0000138625.bin",
+      "psstate_time_s": 0.349997,
+      "shared_card_time_sliced": true,
+      "wall_time_s": 921.728
+    },
+    "diag_fzg_2mm_pair_op11_2mm_compact": {
+      "acceptance_pass": true,
+      "end_time_s": 0.35,
+      "gpu_h_per_s": 0.66374,
+      "gpu_index": 4,
+      "gpu_name": "NVIDIA RTX A2000 12GB",
+      "gq_lease_id": "b28fc48001",
+      "metrics": {
+        "P_1_w": 27.9331,
+        "P_2_w": 32.8639,
+        "P_total_w": 60.797,
+        "T_1_nm": 0.065043,
+        "T_2_nm": 0.114787,
+        "dp_mm": 2.0,
+        "f_1": 0.45945,
+        "health": {
+          "checks": {
+            "acceptance_pass": true,
+            "deep_inside_zero": true,
+            "finite": true,
+            "guard_healthy": true,
+            "housing_inside_zero": true,
+            "ledger_or_mass_ok": true,
+            "runaways_le_1pct": true,
+            "steady_samples_ge_10": true,
+            "vram_le_12gib": true
+          },
+          "guard_ever_put_back_share": 0.01934,
+          "guard_impulse_ratio": 0.02822,
+          "health_pass": true,
+          "passed": 9,
+          "peak_vram_mib": 132.0,
+          "total": 9
+        },
+        "op_id": "OP-11",
+        "psstate_wheel": {
+          "dense_sub_fraction": 0.18858,
+          "n_wheel_dense_sub": 185,
+          "n_wheel_near_sub": 981,
+          "wheel_submerged_trough_fill": 0.00877
+        },
+        "steady_samples": 397,
+        "window_s": [
+          0.15,
+          0.35
+        ]
+      },
+      "mode": "diag_fzg_2mm_pair",
+      "n_fluid": 76180,
+      "op_id": "OP-11",
+      "peak_vram_mib": 132.0,
+      "psstate_filename": "record.state_0000138625.bin",
+      "psstate_time_s": 0.349997,
+      "shared_card_time_sliced": true,
+      "wall_time_s": 836.31
+    },
+    "diag_fzg_2mm_pair_op12_2mm_baseline": {
+      "acceptance_pass": true,
+      "end_time_s": 0.35,
+      "gpu_h_per_s": 0.96397,
+      "gpu_index": 4,
+      "gpu_name": "NVIDIA RTX A2000 12GB",
+      "gq_lease_id": "b28fc48001",
+      "metrics": {
+        "P_1_w": 20.0576,
+        "P_2_w": 26.5594,
+        "P_total_w": 46.617,
+        "T_1_nm": 0.036658,
+        "T_2_nm": 0.072811,
+        "dp_mm": 2.0,
+        "f_1": 0.43026,
+        "health": {
+          "checks": {
+            "acceptance_pass": true,
+            "deep_inside_zero": true,
+            "finite": true,
+            "guard_healthy": true,
+            "housing_inside_zero": true,
+            "ledger_or_mass_ok": true,
+            "runaways_le_1pct": true,
+            "steady_samples_ge_10": true,
+            "vram_le_12gib": true
+          },
+          "guard_ever_put_back_share": 0.01142,
+          "guard_impulse_ratio": 0.03821,
+          "health_pass": true,
+          "passed": 9,
+          "peak_vram_mib": 132.0,
+          "total": 9
+        },
+        "op_id": "OP-12",
+        "psstate_wheel": {
+          "dense_sub_fraction": 0.16981,
+          "n_wheel_dense_sub": 153,
+          "n_wheel_near_sub": 901,
+          "wheel_submerged_trough_fill": 0.0
+        },
+        "steady_samples": 506,
+        "window_s": [
+          0.15,
+          0.35
+        ]
+      },
+      "mode": "diag_fzg_2mm_pair",
+      "n_fluid": 91440,
+      "op_id": "OP-12",
+      "peak_vram_mib": 132.0,
+      "psstate_filename": "record.state_0000176617.bin",
+      "psstate_time_s": 0.349998,
+      "shared_card_time_sliced": true,
+      "wall_time_s": 1214.605
+    },
+    "diag_fzg_2mm_pair_op12_2mm_compact": {
+      "acceptance_pass": true,
+      "end_time_s": 0.35,
+      "gpu_h_per_s": 0.83355,
+      "gpu_index": 4,
+      "gpu_name": "NVIDIA RTX A2000 12GB",
+      "gq_lease_id": "b28fc48001",
+      "metrics": {
+        "P_1_w": 21.8662,
+        "P_2_w": 27.3293,
+        "P_total_w": 49.1955,
+        "T_1_nm": 0.039963,
+        "T_2_nm": 0.074921,
+        "dp_mm": 2.0,
+        "f_1": 0.44448,
+        "health": {
+          "checks": {
+            "acceptance_pass": true,
+            "deep_inside_zero": true,
+            "finite": true,
+            "guard_healthy": true,
+            "housing_inside_zero": true,
+            "ledger_or_mass_ok": true,
+            "runaways_le_1pct": true,
+            "steady_samples_ge_10": true,
+            "vram_le_12gib": true
+          },
+          "guard_ever_put_back_share": 0.01264,
+          "guard_impulse_ratio": 0.03191,
+          "health_pass": true,
+          "passed": 9,
+          "peak_vram_mib": 132.06,
+          "total": 9
+        },
+        "op_id": "OP-12",
+        "psstate_wheel": {
+          "dense_sub_fraction": 0.1071,
+          "n_wheel_dense_sub": 95,
+          "n_wheel_near_sub": 887,
+          "wheel_submerged_trough_fill": 0.0011
+        },
+        "steady_samples": 506,
+        "window_s": [
+          0.15,
+          0.35
+        ]
+      },
+      "mode": "diag_fzg_2mm_pair",
+      "n_fluid": 76180,
+      "op_id": "OP-12",
+      "peak_vram_mib": 132.06,
+      "psstate_filename": "record.state_0000176617.bin",
+      "psstate_time_s": 0.349998,
+      "shared_card_time_sliced": true,
+      "wall_time_s": 1050.269
+    },
+    "diag_shear_bl_1mm": {
+      "acceptance_pass": true,
+      "end_time_s": 0.4,
+      "gpu_h_per_s": 0.71143,
+      "gpu_index": 2,
+      "gpu_name": "NVIDIA RTX A2000 12GB",
+      "gq_lease_id": "ea9bb9cde4",
+      "metrics": {
+        "delta_1_mm": 0.77,
+        "delta_2_mm": 0.5118,
+        "dp_mm": 1.0,
+        "fill_0": 0.01833,
+        "fill_1": 0.09386,
+        "fill_2": 0.13857,
+        "n_expected_per_dp_layer": 3601.06,
+        "n_fluid": 121452,
+        "n_layer0": 66,
+        "profile_by_dp": [
+          {
+            "hi": 0.5,
+            "lo": 0.0,
+            "n": 3,
+            "u_over_vdisk": 0.63769
+          },
+          {
+            "hi": 1.0,
+            "lo": 0.5,
+            "n": 63,
+            "u_over_vdisk": 0.44518
+          },
+          {
+            "hi": 1.5,
+            "lo": 1.0,
+            "n": 197,
+            "u_over_vdisk": 0.26566
+          },
+          {
+            "hi": 2.0,
+            "lo": 1.5,
+            "n": 141,
+            "u_over_vdisk": 0.14542
+          },
+          {
+            "hi": 2.5,
+            "lo": 2.0,
+            "n": 183,
+            "u_over_vdisk": 0.09477
+          },
+          {
+            "hi": 3.0,
+            "lo": 2.5,
+            "n": 316,
+            "u_over_vdisk": 0.05633
+          },
+          {
+            "hi": 3.5,
+            "lo": 3.0,
+            "n": 366,
+            "u_over_vdisk": 0.03686
+          },
+          {
+            "hi": 4.0,
+            "lo": 3.5,
+            "n": 403,
+            "u_over_vdisk": 0.01916
+          },
+          {
+            "hi": 4.5,
+            "lo": 4.0,
+            "n": 419,
+            "u_over_vdisk": 0.00559
+          },
+          {
+            "hi": 5.0,
+            "lo": 4.5,
+            "n": 414,
+            "u_over_vdisk": -0.00044
+          },
+          {
+            "hi": 5.5,
+            "lo": 5.0,
+            "n": 392,
+            "u_over_vdisk": -0.00441
+          },
+          {
+            "hi": 6.0,
+            "lo": 5.5,
+            "n": 422,
+            "u_over_vdisk": -0.0055
+          }
+        ],
+        "profile_by_mm": [
+          {
+            "hi": 1.0,
+            "lo": 0.0,
+            "n": 66,
+            "u_over_vdisk": 0.45393
+          },
+          {
+            "hi": 2.0,
+            "lo": 1.0,
+            "n": 338,
+            "u_over_vdisk": 0.2155
+          },
+          {
+            "hi": 3.0,
+            "lo": 2.0,
+            "n": 499,
+            "u_over_vdisk": 0.07043
+          },
+          {
+            "hi": 4.0,
+            "lo": 3.0,
+            "n": 769,
+            "u_over_vdisk": 0.02758
+          },
+          {
+            "hi": 5.0,
+            "lo": 4.0,
+            "n": 833,
+            "u_over_vdisk": 0.00259
+          },
+          {
+            "hi": 6.0,
+            "lo": 5.0,
+            "n": 814,
+            "u_over_vdisk": -0.00498
+          },
+          {
+            "hi": 7.0,
+            "lo": 6.0,
+            "n": 805,
+            "u_over_vdisk": -0.00651
+          },
+          {
+            "hi": 8.0,
+            "lo": 7.0,
+            "n": 1099,
+            "u_over_vdisk": -0.00302
+          }
+        ],
+        "submerged_area_one_face_m2": 0.00180053
+      },
+      "mode": "diag_shear_bl",
+      "n_fluid": 121452,
+      "op_id": null,
+      "peak_vram_mib": 260.0,
+      "psstate_filename": "record.state_0000071544.bin",
+      "psstate_time_s": 0.399994,
+      "shared_card_time_sliced": true,
+      "wall_time_s": 1024.456
+    },
+    "diag_shear_bl_1p5mm": {
+      "acceptance_pass": true,
+      "end_time_s": 0.39999999999999997,
+      "gpu_h_per_s": 0.18644,
+      "gpu_index": 2,
+      "gpu_name": "NVIDIA RTX A2000 12GB",
+      "gq_lease_id": "ea9bb9cde4",
+      "metrics": {
+        "delta_1_mm": 1.5327,
+        "delta_2_mm": 0.9932,
+        "dp_mm": 1.5,
+        "fill_0": 0.04499,
+        "fill_1": 0.10184,
+        "fill_2": 0.15745,
+        "n_expected_per_dp_layer": 1600.47,
+        "n_fluid": 36441,
+        "n_layer0": 72,
+        "profile_by_dp": [
+          {
+            "hi": 0.5,
+            "lo": 0.0,
+            "n": 1,
+            "u_over_vdisk": 0.61184
+          },
+          {
+            "hi": 1.0,
+            "lo": 0.5,
+            "n": 71,
+            "u_over_vdisk": 0.45273
+          },
+          {
+            "hi": 1.5,
+            "lo": 1.0,
+            "n": 97,
+            "u_over_vdisk": 0.30937
+          },
+          {
+            "hi": 2.0,
+            "lo": 1.5,
+            "n": 66,
+            "u_over_vdisk": 0.24105
+          },
+          {
+            "hi": 2.5,
+            "lo": 2.0,
+            "n": 109,
+            "u_over_vdisk": 0.1653
+          },
+          {
+            "hi": 3.0,
+            "lo": 2.5,
+            "n": 143,
+            "u_over_vdisk": 0.1132
+          },
+          {
+            "hi": 3.5,
+            "lo": 3.0,
+            "n": 168,
+            "u_over_vdisk": 0.08483
+          },
+          {
+            "hi": 4.0,
+            "lo": 3.5,
+            "n": 196,
+            "u_over_vdisk": 0.05141
+          },
+          {
+            "hi": 4.5,
+            "lo": 4.0,
+            "n": 276,
+            "u_over_vdisk": 0.03005
+          },
+          {
+            "hi": 5.0,
+            "lo": 4.5,
+            "n": 215,
+            "u_over_vdisk": 0.0208
+          },
+          {
+            "hi": 5.5,
+            "lo": 5.0,
+            "n": 10,
+            "u_over_vdisk": 0.02441
+          },
+          {
+            "hi": 6.0,
+            "lo": 5.5,
+            "n": 0,
+            "u_over_vdisk": null
+          }
+        ],
+        "profile_by_mm": [
+          {
+            "hi": 1.0,
+            "lo": 0.0,
+            "n": 9,
+            "u_over_vdisk": 0.5416
+          },
+          {
+            "hi": 2.0,
+            "lo": 1.0,
+            "n": 132,
+            "u_over_vdisk": 0.37737
+          },
+          {
+            "hi": 3.0,
+            "lo": 2.0,
+            "n": 94,
+            "u_over_vdisk": 0.25516
+          },
+          {
+            "hi": 4.0,
+            "lo": 3.0,
+            "n": 150,
+            "u_over_vdisk": 0.15791
+          },
+          {
+            "hi": 5.0,
+            "lo": 4.0,
+            "n": 219,
+            "u_over_vdisk": 0.09725
+          },
+          {
+            "hi": 6.0,
+            "lo": 5.0,
+            "n": 247,
+            "u_over_vdisk": 0.05486
+          },
+          {
+            "hi": 7.0,
+            "lo": 6.0,
+            "n": 361,
+            "u_over_vdisk": 0.02812
+          },
+          {
+            "hi": 8.0,
+            "lo": 7.0,
+            "n": 140,
+            "u_over_vdisk": 0.02041
+          }
+        ],
+        "submerged_area_one_face_m2": 0.00180053
+      },
+      "mode": "diag_shear_bl",
+      "n_fluid": 36441,
+      "op_id": null,
+      "peak_vram_mib": 132.0,
+      "psstate_filename": "record.state_0000047696.bin",
+      "psstate_time_s": 0.399992,
+      "shared_card_time_sliced": true,
+      "wall_time_s": 268.472
+    },
+    "diag_shear_bl_2mm": {
+      "acceptance_pass": true,
+      "end_time_s": 0.4,
+      "gpu_h_per_s": 0.07577,
+      "gpu_index": 2,
+      "gpu_name": "NVIDIA RTX A2000 12GB",
+      "gq_lease_id": "ea9bb9cde4",
+      "metrics": {
+        "delta_1_mm": 1.571,
+        "delta_2_mm": 1.1245,
+        "dp_mm": 2.0,
+        "fill_0": 0.05887,
+        "fill_1": 0.1755,
+        "fill_2": 0.20216,
+        "n_expected_per_dp_layer": 900.27,
+        "n_fluid": 14378,
+        "n_layer0": 53,
+        "profile_by_dp": [
+          {
+            "hi": 0.5,
+            "lo": 0.0,
+            "n": 1,
+            "u_over_vdisk": 0.35883
+          },
+          {
+            "hi": 1.0,
+            "lo": 0.5,
+            "n": 52,
+            "u_over_vdisk": 0.40467
+          },
+          {
+            "hi": 1.5,
+            "lo": 1.0,
+            "n": 89,
+            "u_over_vdisk": 0.27639
+          },
+          {
+            "hi": 2.0,
+            "lo": 1.5,
+            "n": 69,
+            "u_over_vdisk": 0.21764
+          },
+          {
+            "hi": 2.5,
+            "lo": 2.0,
+            "n": 77,
+            "u_over_vdisk": 0.13782
+          },
+          {
+            "hi": 3.0,
+            "lo": 2.5,
+            "n": 105,
+            "u_over_vdisk": 0.08333
+          },
+          {
+            "hi": 3.5,
+            "lo": 3.0,
+            "n": 181,
+            "u_over_vdisk": 0.05183
+          },
+          {
+            "hi": 4.0,
+            "lo": 3.5,
+            "n": 31,
+            "u_over_vdisk": 0.04048
+          },
+          {
+            "hi": 4.5,
+            "lo": 4.0,
+            "n": 0,
+            "u_over_vdisk": null
+          },
+          {
+            "hi": 5.0,
+            "lo": 4.5,
+            "n": 0,
+            "u_over_vdisk": null
+          },
+          {
+            "hi": 5.5,
+            "lo": 5.0,
+            "n": 0,
+            "u_over_vdisk": null
+          },
+          {
+            "hi": 6.0,
+            "lo": 5.5,
+            "n": 0,
+            "u_over_vdisk": null
+          }
+        ],
+        "profile_by_mm": [
+          {
+            "hi": 1.0,
+            "lo": 0.0,
+            "n": 1,
+            "u_over_vdisk": 0.35883
+          },
+          {
+            "hi": 2.0,
+            "lo": 1.0,
+            "n": 52,
+            "u_over_vdisk": 0.40467
+          },
+          {
+            "hi": 3.0,
+            "lo": 2.0,
+            "n": 89,
+            "u_over_vdisk": 0.27639
+          },
+          {
+            "hi": 4.0,
+            "lo": 3.0,
+            "n": 69,
+            "u_over_vdisk": 0.21764
+          },
+          {
+            "hi": 5.0,
+            "lo": 4.0,
+            "n": 77,
+            "u_over_vdisk": 0.13782
+          },
+          {
+            "hi": 6.0,
+            "lo": 5.0,
+            "n": 105,
+            "u_over_vdisk": 0.08333
+          },
+          {
+            "hi": 7.0,
+            "lo": 6.0,
+            "n": 181,
+            "u_over_vdisk": 0.05183
+          },
+          {
+            "hi": 8.0,
+            "lo": 7.0,
+            "n": 31,
+            "u_over_vdisk": 0.04048
+          }
+        ],
+        "submerged_area_one_face_m2": 0.00180053
+      },
+      "mode": "diag_shear_bl",
+      "n_fluid": 14378,
+      "op_id": null,
+      "peak_vram_mib": 68.0,
+      "psstate_filename": "record.state_0000035772.bin",
+      "psstate_time_s": 0.399989,
+      "shared_card_time_sliced": true,
+      "wall_time_s": 109.104
+    },
+    "diag_wheel_only_op11_1p5mm": {
+      "acceptance_pass": true,
+      "end_time_s": 0.25,
+      "gpu_h_per_s": 1.65387,
+      "gpu_index": 2,
+      "gpu_name": "NVIDIA RTX A2000 12GB",
+      "gq_lease_id": "d7ce5f14ca",
+      "metrics": {
+        "P_1_w": 0.0,
+        "P_2_w": 31.2127,
+        "P_total_w": 31.2127,
+        "T_1_nm": 0.0,
+        "T_2_nm": 0.10902,
+        "dp_mm": 1.5,
+        "early_window_0p03_0p05_s": {
+          "P_2_w": 16.9574,
+          "T_2_nm": 0.059229,
+          "steady_samples": 51
+        },
+        "f_1": 0.0,
+        "health": {
+          "checks": {
+            "acceptance_pass": true,
+            "deep_inside_zero": true,
+            "finite": true,
+            "guard_healthy": true,
+            "housing_inside_zero": true,
+            "ledger_or_mass_ok": true,
+            "runaways_le_1pct": true,
+            "steady_samples_ge_10": true,
+            "vram_le_12gib": true
+          },
+          "guard_ever_put_back_share": 0.0,
+          "guard_impulse_ratio": 0.0,
+          "health_pass": true,
+          "passed": 9,
+          "peak_vram_mib": 1299.12,
+          "total": 9
+        },
+        "op_id": "OP-11",
+        "psstate_wheel": {
+          "dense_sub_fraction": 0.44379,
+          "n_wheel_dense_sub": 1279,
+          "n_wheel_near_sub": 2882,
+          "wheel_submerged_trough_fill": 0.00833
+        },
+        "steady_samples": 380,
+        "wheel_side_face": {
+          "fill_0": 0.08815,
+          "fill_1": 0.57877,
+          "fill_2": 0.68022,
+          "n_expected_per_dp_layer": 601.27,
+          "n_layer0": 53,
+          "n_layer1": 348,
+          "n_layer2": 409,
+          "r_band_mm": [
+            14.74,
+            46.69
+          ]
+        },
+        "window_s": [
+          0.1,
+          0.25
+        ]
+      },
+      "mode": "diag_wheel_only",
+      "n_fluid": 122426,
+      "op_id": "OP-11",
+      "peak_vram_mib": 1299.12,
+      "psstate_filename": "record.state_0000126315.bin",
+      "psstate_time_s": 0.249998,
+      "shared_card_time_sliced": true,
+      "wall_time_s": 1488.483
+    },
+    "diag_wheel_only_op11_narrow_0p5mm": {
+      "acceptance_pass": true,
+      "end_time_s": 0.05,
+      "gpu_h_per_s": 29.98643,
+      "gpu_index": 4,
+      "gpu_name": "NVIDIA RTX A2000 12GB",
+      "gq_lease_id": "a9a8bb8f41",
+      "metrics": {
+        "P_1_w": 0.0,
+        "P_2_w": 4.3327,
+        "P_total_w": 4.3327,
+        "T_1_nm": 0.0,
+        "T_2_nm": 0.015133,
+        "dp_mm": 0.5,
+        "f_1": 0.0,
+        "health": {
+          "checks": {
+            "acceptance_pass": true,
+            "deep_inside_zero": true,
+            "finite": true,
+            "guard_healthy": true,
+            "housing_inside_zero": true,
+            "ledger_or_mass_ok": true,
+            "runaways_le_1pct": true,
+            "steady_samples_ge_10": true,
+            "vram_le_12gib": true
+          },
+          "guard_ever_put_back_share": 0.0,
+          "guard_impulse_ratio": 0.0,
+          "health_pass": true,
+          "passed": 9,
+          "peak_vram_mib": 1188.0,
+          "total": 9
+        },
+        "op_id": "OP-11",
+        "psstate_wheel": {
+          "dense_sub_fraction": 0.46535,
+          "n_wheel_dense_sub": 5903,
+          "n_wheel_near_sub": 12685,
+          "wheel_submerged_trough_fill": 0.00286
+        },
+        "steady_samples": 152,
+        "wheel_side_face": {
+          "fill_0": 0.0,
+          "fill_1": 0.0,
+          "fill_2": 0.00092,
+          "n_expected_per_dp_layer": 5411.47,
+          "n_layer0": 0,
+          "n_layer1": 0,
+          "n_layer2": 5,
+          "r_band_mm": [
+            14.74,
+            46.69
+          ]
+        },
+        "window_s": [
+          0.03,
+          0.05
+        ]
+      },
+      "mode": "diag_wheel_only",
+      "n_fluid": 1364684,
+      "op_id": "OP-11",
+      "peak_vram_mib": 1188.0,
+      "psstate_filename": "record.state_0000075789.bin",
+      "psstate_time_s": 0.049999,
+      "shared_card_time_sliced": true,
+      "wall_time_s": 5397.557
+    },
+    "diag_wheel_only_op12_1p5mm": {
+      "acceptance_pass": true,
+      "end_time_s": 0.25,
+      "gpu_h_per_s": 2.12264,
+      "gpu_index": 2,
+      "gpu_name": "NVIDIA RTX A2000 12GB",
+      "gq_lease_id": "d7ce5f14ca",
+      "metrics": {
+        "P_1_w": 0.0,
+        "P_2_w": 30.261,
+        "P_total_w": 30.261,
+        "T_1_nm": 0.0,
+        "T_2_nm": 0.082958,
+        "dp_mm": 1.5,
+        "f_1": 0.0,
+        "health": {
+          "checks": {
+            "acceptance_pass": true,
+            "deep_inside_zero": true,
+            "finite": true,
+            "guard_healthy": true,
+            "housing_inside_zero": true,
+            "ledger_or_mass_ok": true,
+            "runaways_le_1pct": true,
+            "steady_samples_ge_10": true,
+            "vram_le_12gib": true
+          },
+          "guard_ever_put_back_share": 0.0,
+          "guard_impulse_ratio": 0.0,
+          "health_pass": true,
+          "passed": 9,
+          "peak_vram_mib": 431.12,
+          "total": 9
+        },
+        "op_id": "OP-12",
+        "psstate_wheel": {
+          "dense_sub_fraction": 0.26908,
+          "n_wheel_dense_sub": 423,
+          "n_wheel_near_sub": 1572,
+          "wheel_submerged_trough_fill": 0.00648
+        },
+        "steady_samples": 484,
+        "wheel_side_face": {
+          "fill_0": 0.03659,
+          "fill_1": 0.26278,
+          "fill_2": 0.55382,
+          "n_expected_per_dp_layer": 601.27,
+          "n_layer0": 22,
+          "n_layer1": 158,
+          "n_layer2": 333,
+          "r_band_mm": [
+            14.74,
+            46.69
+          ]
+        },
+        "window_s": [
+          0.1,
+          0.25
+        ]
+      },
+      "mode": "diag_wheel_only",
+      "n_fluid": 122426,
+      "op_id": "OP-12",
+      "peak_vram_mib": 431.12,
+      "psstate_filename": "record.state_0000160936.bin",
+      "psstate_time_s": 0.249998,
+      "shared_card_time_sliced": true,
+      "wall_time_s": 1910.375
+    }
+  },
+  "schema_version": "m1-127-wave1a-baselines-v1"
+}
