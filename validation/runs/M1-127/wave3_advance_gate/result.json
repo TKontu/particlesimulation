@@ -1,0 +1,1003 @@
+{
+  "schema_version": "m1-127-wave3-advance-gate-v1",
+  "assignment": "R26/A149",
+  "item": "M1-127-w3-advance-gate-1p5mm",
+  "provenance": "LLM-built (R26/A149), not expert-reviewed",
+  "base_sha": "7030c945a9627d6b35ba60d44467d86b9af45413",
+  "actual_git_base_sha": "664c6a2d8c00d2723c4cfe76d94bee3a9451dd45",
+  "binary_sha256": "3774aeca6c8aaca612f753913c6d4d4be304270817da1f42b679af3e5d56427f",
+  "raw_data_root": "/work/particlesimulation-data/validation/runs/M1-127/wave3_advance_gate",
+  "fzg_1p5mm_runs": {
+    "fzg_1p5mm_op10_c1s075_c3a": {
+      "op_id": "OP-10",
+      "dp_mm": 1.5,
+      "window_s": [
+        0.25,
+        0.5
+      ],
+      "steady_samples": 441,
+      "T_1_nm": 0.078047,
+      "T_2_nm": 0.200188,
+      "P_1_w": 22.3452,
+      "P_2_w": 38.2098,
+      "P_total_w": 60.555,
+      "f_1": 0.36901,
+      "health": {
+        "health_pass": true,
+        "passed": 9,
+        "total": 9,
+        "checks": {
+          "acceptance_pass": true,
+          "finite": true,
+          "deep_inside_zero": true,
+          "ledger_or_mass_ok": true,
+          "housing_inside_zero": true,
+          "runaways_le_1pct": true,
+          "guard_healthy": true,
+          "vram_le_12gib": true,
+          "steady_samples_ge_10": true
+        },
+        "peak_vram_mib": 260.0,
+        "guard_ever_put_back_share": 0.03038,
+        "guard_impulse_ratio": 0.0165
+      },
+      "psstate_wheel": {
+        "wheel_submerged_trough_fill": 0.02036,
+        "n_wheel_near_sub": 2683,
+        "n_wheel_dense_sub": 465,
+        "dense_sub_fraction": 0.17331
+      },
+      "variant": "C1_shift=0.75 + C3a",
+      "run_dir": "stage1/fzg_1p5mm_op10_c1s075_c3a",
+      "liu_comparison": {
+        "exp_total_w": 23.9,
+        "exp_sd_w": 14.0,
+        "cfd_total_w": 27.9,
+        "cfd_pinion_w": 6.5,
+        "cfd_wheel_w": 21.4,
+        "err_vs_exp_pct": 153.37,
+        "err_vs_cfd_pct": 117.04,
+        "z_score_vs_exp": 2.618,
+        "within_35pct_exp_or_cfd": false
+      },
+      "vs_m1036_1p5mm_baseline": {
+        "baseline_P_total_w": 49.3,
+        "baseline_P_2_w": 29.75,
+        "baseline_f_1": 0.3966,
+        "delta_P_total_pct": 22.83,
+        "delta_P_2_pct": 28.44,
+        "delta_f_1_pp": -2.76
+      },
+      "performance": {
+        "wall_time_s": 1254.605,
+        "gpu_h_per_s": 0.697,
+        "peak_vram_mib": 260.0,
+        "steps": 176036,
+        "fluid_particles": 216300
+      },
+      "pinion_vs_wheel_forensics": {
+        "n_near_pinion_total": 3351,
+        "n_near_pinion_above_hoil": 2468,
+        "n_near_pinion_sub": 883,
+        "n_near_wheel_total": 4749,
+        "n_near_wheel_sub": 2683,
+        "n_near_wheel_above_hoil": 2066,
+        "near_pinion_share_of_gear_contact": 0.4137,
+        "wheel_side_face_fill_0": 0.08981,
+        "wheel_side_face_fill_1": 0.34262,
+        "wheel_side_face_fill_2": 0.41746,
+        "wheel_side_face_p0_kpa": 0.185
+      }
+    },
+    "fzg_1p5mm_op11_c1s075_c3a": {
+      "op_id": "OP-11",
+      "dp_mm": 1.5,
+      "window_s": [
+        0.25,
+        0.5
+      ],
+      "steady_samples": 661,
+      "T_1_nm": 0.080484,
+      "T_2_nm": 0.139697,
+      "P_1_w": 34.5645,
+      "P_2_w": 39.9958,
+      "P_total_w": 74.5603,
+      "f_1": 0.46358,
+      "health": {
+        "health_pass": true,
+        "passed": 9,
+        "total": 9,
+        "checks": {
+          "acceptance_pass": true,
+          "finite": true,
+          "deep_inside_zero": true,
+          "ledger_or_mass_ok": true,
+          "housing_inside_zero": true,
+          "runaways_le_1pct": true,
+          "guard_healthy": true,
+          "vram_le_12gib": true,
+          "steady_samples_ge_10": true
+        },
+        "peak_vram_mib": 260.0,
+        "guard_ever_put_back_share": 0.02288,
+        "guard_impulse_ratio": 0.02394
+      },
+      "psstate_wheel": {
+        "wheel_submerged_trough_fill": 0.00555,
+        "n_wheel_near_sub": 2172,
+        "n_wheel_dense_sub": 241,
+        "dense_sub_fraction": 0.11096
+      },
+      "variant": "C1_shift=0.75 + C3a",
+      "run_dir": "stage1/fzg_1p5mm_op11_c1s075_c3a",
+      "liu_comparison": {
+        "exp_total_w": 98.9,
+        "exp_sd_w": 21.5,
+        "cfd_total_w": 102.2,
+        "cfd_pinion_w": 13.6,
+        "cfd_wheel_w": 88.7,
+        "err_vs_exp_pct": -24.61,
+        "err_vs_cfd_pct": -27.04,
+        "z_score_vs_exp": -1.132,
+        "within_35pct_exp_or_cfd": true
+      },
+      "vs_m1036_1p5mm_baseline": {
+        "baseline_P_total_w": 68.89,
+        "baseline_P_2_w": 43.29,
+        "baseline_f_1": 0.3716,
+        "delta_P_total_pct": 8.23,
+        "delta_P_2_pct": -7.61,
+        "delta_f_1_pp": 9.2
+      },
+      "performance": {
+        "wall_time_s": 1911.854,
+        "gpu_h_per_s": 1.06214,
+        "peak_vram_mib": 260.0,
+        "steps": 264048,
+        "fluid_particles": 216300
+      },
+      "pinion_vs_wheel_forensics": {
+        "n_near_pinion_total": 2583,
+        "n_near_pinion_above_hoil": 1960,
+        "n_near_pinion_sub": 623,
+        "n_near_wheel_total": 4452,
+        "n_near_wheel_sub": 2172,
+        "n_near_wheel_above_hoil": 2280,
+        "near_pinion_share_of_gear_contact": 0.36716,
+        "wheel_side_face_fill_0": 0.0499,
+        "wheel_side_face_fill_1": 0.2894,
+        "wheel_side_face_fill_2": 0.54386,
+        "wheel_side_face_p0_kpa": 1.251
+      }
+    },
+    "fzg_1p5mm_op12_c1s075_c3a": {
+      "op_id": "OP-12",
+      "dp_mm": 1.5,
+      "window_s": [
+        0.25,
+        0.5
+      ],
+      "steady_samples": 842,
+      "T_1_nm": 0.057447,
+      "T_2_nm": 0.119811,
+      "P_1_w": 31.4327,
+      "P_2_w": 43.7039,
+      "P_total_w": 75.1366,
+      "f_1": 0.41834,
+      "health": {
+        "health_pass": true,
+        "passed": 9,
+        "total": 9,
+        "checks": {
+          "acceptance_pass": true,
+          "finite": true,
+          "deep_inside_zero": true,
+          "ledger_or_mass_ok": true,
+          "housing_inside_zero": true,
+          "runaways_le_1pct": true,
+          "guard_healthy": true,
+          "vram_le_12gib": true,
+          "steady_samples_ge_10": true
+        },
+        "peak_vram_mib": 260.0,
+        "guard_ever_put_back_share": 0.01196,
+        "guard_impulse_ratio": 0.01874
+      },
+      "psstate_wheel": {
+        "wheel_submerged_trough_fill": 0.00278,
+        "n_wheel_near_sub": 2000,
+        "n_wheel_dense_sub": 355,
+        "dense_sub_fraction": 0.1775
+      },
+      "variant": "C1_shift=0.75 + C3a",
+      "run_dir": "stage1/fzg_1p5mm_op12_c1s075_c3a",
+      "liu_comparison": {
+        "exp_total_w": 201.1,
+        "exp_sd_w": 31.4,
+        "cfd_total_w": 194.2,
+        "cfd_pinion_w": 29.1,
+        "cfd_wheel_w": 165.1,
+        "err_vs_exp_pct": -62.64,
+        "err_vs_cfd_pct": -61.31,
+        "z_score_vs_exp": -4.012,
+        "within_35pct_exp_or_cfd": false
+      },
+      "vs_m1036_1p5mm_baseline": {
+        "baseline_P_total_w": 55.69,
+        "baseline_P_2_w": 32.93,
+        "baseline_f_1": 0.4087,
+        "delta_P_total_pct": 34.92,
+        "delta_P_2_pct": 32.72,
+        "delta_f_1_pp": 0.96
+      },
+      "performance": {
+        "wall_time_s": 2391.239,
+        "gpu_h_per_s": 1.32847,
+        "peak_vram_mib": 260.0,
+        "steps": 336416,
+        "fluid_particles": 216300
+      },
+      "pinion_vs_wheel_forensics": {
+        "n_near_pinion_total": 1491,
+        "n_near_pinion_above_hoil": 1146,
+        "n_near_pinion_sub": 345,
+        "n_near_wheel_total": 4603,
+        "n_near_wheel_sub": 2000,
+        "n_near_wheel_above_hoil": 2603,
+        "near_pinion_share_of_gear_contact": 0.24467,
+        "wheel_side_face_fill_0": 0.06653,
+        "wheel_side_face_fill_1": 0.321,
+        "wheel_side_face_fill_2": 0.78835,
+        "wheel_side_face_p0_kpa": 0.734
+      }
+    },
+    "fzg_1p5mm_op11_c3a_only": {
+      "op_id": "OP-11",
+      "dp_mm": 1.5,
+      "window_s": [
+        0.25,
+        0.5
+      ],
+      "steady_samples": 661,
+      "T_1_nm": 0.066804,
+      "T_2_nm": 0.145392,
+      "P_1_w": 28.6895,
+      "P_2_w": 41.6263,
+      "P_total_w": 70.3158,
+      "f_1": 0.40801,
+      "health": {
+        "health_pass": true,
+        "passed": 9,
+        "total": 9,
+        "checks": {
+          "acceptance_pass": true,
+          "finite": true,
+          "deep_inside_zero": true,
+          "ledger_or_mass_ok": true,
+          "housing_inside_zero": true,
+          "runaways_le_1pct": true,
+          "guard_healthy": true,
+          "vram_le_12gib": true,
+          "steady_samples_ge_10": true
+        },
+        "peak_vram_mib": 260.0,
+        "guard_ever_put_back_share": 0.01913,
+        "guard_impulse_ratio": 0.02076
+      },
+      "psstate_wheel": {
+        "wheel_submerged_trough_fill": 0.0074,
+        "n_wheel_near_sub": 2006,
+        "n_wheel_dense_sub": 214,
+        "dense_sub_fraction": 0.10668
+      },
+      "variant": "C3a standalone",
+      "run_dir": "stage1/fzg_1p5mm_op11_c3a_only",
+      "liu_comparison": {
+        "exp_total_w": 98.9,
+        "exp_sd_w": 21.5,
+        "cfd_total_w": 102.2,
+        "cfd_pinion_w": 13.6,
+        "cfd_wheel_w": 88.7,
+        "err_vs_exp_pct": -28.9,
+        "err_vs_cfd_pct": -31.2,
+        "z_score_vs_exp": -1.329,
+        "within_35pct_exp_or_cfd": true
+      },
+      "vs_m1036_1p5mm_baseline": {
+        "baseline_P_total_w": 68.89,
+        "baseline_P_2_w": 43.29,
+        "baseline_f_1": 0.3716,
+        "delta_P_total_pct": 2.07,
+        "delta_P_2_pct": -3.84,
+        "delta_f_1_pp": 3.64
+      },
+      "performance": {
+        "wall_time_s": 1849.373,
+        "gpu_h_per_s": 1.02743,
+        "peak_vram_mib": 260.0,
+        "steps": 264048,
+        "fluid_particles": 216300
+      },
+      "pinion_vs_wheel_forensics": {
+        "n_near_pinion_total": 3170,
+        "n_near_pinion_above_hoil": 2402,
+        "n_near_pinion_sub": 768,
+        "n_near_wheel_total": 4058,
+        "n_near_wheel_sub": 2006,
+        "n_near_wheel_above_hoil": 2052,
+        "near_pinion_share_of_gear_contact": 0.43857,
+        "wheel_side_face_fill_0": 0.06154,
+        "wheel_side_face_fill_1": 0.27276,
+        "wheel_side_face_fill_2": 0.44574,
+        "wheel_side_face_p0_kpa": 1.113
+      }
+    },
+    "fzg_1p5mm_op12_c3a_only": {
+      "op_id": "OP-12",
+      "dp_mm": 1.5,
+      "window_s": [
+        0.25,
+        0.5
+      ],
+      "steady_samples": 842,
+      "T_1_nm": 0.048089,
+      "T_2_nm": 0.108241,
+      "P_1_w": 26.3125,
+      "P_2_w": 39.4833,
+      "P_total_w": 65.7959,
+      "f_1": 0.39991,
+      "health": {
+        "health_pass": true,
+        "passed": 9,
+        "total": 9,
+        "checks": {
+          "acceptance_pass": true,
+          "finite": true,
+          "deep_inside_zero": true,
+          "ledger_or_mass_ok": true,
+          "housing_inside_zero": true,
+          "runaways_le_1pct": true,
+          "guard_healthy": true,
+          "vram_le_12gib": true,
+          "steady_samples_ge_10": true
+        },
+        "peak_vram_mib": 260.0,
+        "guard_ever_put_back_share": 0.00951,
+        "guard_impulse_ratio": 0.01601
+      },
+      "psstate_wheel": {
+        "wheel_submerged_trough_fill": 0.00463,
+        "n_wheel_near_sub": 1667,
+        "n_wheel_dense_sub": 216,
+        "dense_sub_fraction": 0.12957
+      },
+      "variant": "C3a standalone",
+      "run_dir": "stage1/fzg_1p5mm_op12_c3a_only",
+      "liu_comparison": {
+        "exp_total_w": 201.1,
+        "exp_sd_w": 31.4,
+        "cfd_total_w": 194.2,
+        "cfd_pinion_w": 29.1,
+        "cfd_wheel_w": 165.1,
+        "err_vs_exp_pct": -67.28,
+        "err_vs_cfd_pct": -66.12,
+        "z_score_vs_exp": -4.309,
+        "within_35pct_exp_or_cfd": false
+      },
+      "vs_m1036_1p5mm_baseline": {
+        "baseline_P_total_w": 55.69,
+        "baseline_P_2_w": 32.93,
+        "baseline_f_1": 0.4087,
+        "delta_P_total_pct": 18.15,
+        "delta_P_2_pct": 19.9,
+        "delta_f_1_pp": -0.88
+      },
+      "performance": {
+        "wall_time_s": 2345.59,
+        "gpu_h_per_s": 1.30311,
+        "peak_vram_mib": 260.0,
+        "steps": 336416,
+        "fluid_particles": 216300
+      },
+      "pinion_vs_wheel_forensics": {
+        "n_near_pinion_total": 1832,
+        "n_near_pinion_above_hoil": 1387,
+        "n_near_pinion_sub": 445,
+        "n_near_wheel_total": 3454,
+        "n_near_wheel_sub": 1667,
+        "n_near_wheel_above_hoil": 1787,
+        "near_pinion_share_of_gear_contact": 0.34658,
+        "wheel_side_face_fill_0": 0.03825,
+        "wheel_side_face_fill_1": 0.24615,
+        "wheel_side_face_fill_2": 0.42245,
+        "wheel_side_face_p0_kpa": 0.291
+      }
+    },
+    "fzg_1p5mm_op11_c1s050_c3a": {
+      "op_id": "OP-11",
+      "dp_mm": 1.5,
+      "window_s": [
+        0.25,
+        0.5
+      ],
+      "steady_samples": 661,
+      "T_1_nm": 0.08659,
+      "T_2_nm": 0.142944,
+      "P_1_w": 37.1867,
+      "P_2_w": 40.9255,
+      "P_total_w": 78.1123,
+      "f_1": 0.47607,
+      "health": {
+        "health_pass": true,
+        "passed": 9,
+        "total": 9,
+        "checks": {
+          "acceptance_pass": true,
+          "finite": true,
+          "deep_inside_zero": true,
+          "ledger_or_mass_ok": true,
+          "housing_inside_zero": true,
+          "runaways_le_1pct": true,
+          "guard_healthy": true,
+          "vram_le_12gib": true,
+          "steady_samples_ge_10": true
+        },
+        "peak_vram_mib": 260.0,
+        "guard_ever_put_back_share": 0.02713,
+        "guard_impulse_ratio": 0.03403
+      },
+      "psstate_wheel": {
+        "wheel_submerged_trough_fill": 0.01203,
+        "n_wheel_near_sub": 2292,
+        "n_wheel_dense_sub": 352,
+        "dense_sub_fraction": 0.15358
+      },
+      "variant": "C1_shift=0.50 + C3a",
+      "run_dir": "stage2/fzg_1p5mm_op11_c1s050_c3a",
+      "liu_comparison": {
+        "exp_total_w": 98.9,
+        "exp_sd_w": 21.5,
+        "cfd_total_w": 102.2,
+        "cfd_pinion_w": 13.6,
+        "cfd_wheel_w": 88.7,
+        "err_vs_exp_pct": -21.02,
+        "err_vs_cfd_pct": -23.57,
+        "z_score_vs_exp": -0.967,
+        "within_35pct_exp_or_cfd": true
+      },
+      "vs_m1036_1p5mm_baseline": {
+        "baseline_P_total_w": 68.89,
+        "baseline_P_2_w": 43.29,
+        "baseline_f_1": 0.3716,
+        "delta_P_total_pct": 13.39,
+        "delta_P_2_pct": -5.46,
+        "delta_f_1_pp": 10.45
+      },
+      "performance": {
+        "wall_time_s": 1853.596,
+        "gpu_h_per_s": 1.02978,
+        "peak_vram_mib": 260.0,
+        "steps": 264048,
+        "fluid_particles": 216300
+      },
+      "pinion_vs_wheel_forensics": {
+        "n_near_pinion_total": 2053,
+        "n_near_pinion_above_hoil": 1523,
+        "n_near_pinion_sub": 530,
+        "n_near_wheel_total": 5595,
+        "n_near_wheel_sub": 2292,
+        "n_near_wheel_above_hoil": 3303,
+        "near_pinion_share_of_gear_contact": 0.26844,
+        "wheel_side_face_fill_0": 0.11143,
+        "wheel_side_face_fill_1": 0.37422,
+        "wheel_side_face_fill_2": 0.53721,
+        "wheel_side_face_p0_kpa": 0.769
+      }
+    },
+    "fzg_1p5mm_op12_c1s050_c3a": {
+      "op_id": "OP-12",
+      "dp_mm": 1.5,
+      "window_s": [
+        0.25,
+        0.5
+      ],
+      "steady_samples": 842,
+      "T_1_nm": 0.052071,
+      "T_2_nm": 0.105383,
+      "P_1_w": 28.4913,
+      "P_2_w": 38.4411,
+      "P_total_w": 66.9324,
+      "f_1": 0.42567,
+      "health": {
+        "health_pass": true,
+        "passed": 9,
+        "total": 9,
+        "checks": {
+          "acceptance_pass": true,
+          "finite": true,
+          "deep_inside_zero": true,
+          "ledger_or_mass_ok": true,
+          "housing_inside_zero": true,
+          "runaways_le_1pct": true,
+          "guard_healthy": true,
+          "vram_le_12gib": true,
+          "steady_samples_ge_10": true
+        },
+        "peak_vram_mib": 260.0,
+        "guard_ever_put_back_share": 0.01365,
+        "guard_impulse_ratio": 0.02651
+      },
+      "psstate_wheel": {
+        "wheel_submerged_trough_fill": 0.00602,
+        "n_wheel_near_sub": 2111,
+        "n_wheel_dense_sub": 423,
+        "dense_sub_fraction": 0.20038
+      },
+      "variant": "C1_shift=0.50 + C3a",
+      "run_dir": "stage2/fzg_1p5mm_op12_c1s050_c3a",
+      "liu_comparison": {
+        "exp_total_w": 201.1,
+        "exp_sd_w": 31.4,
+        "cfd_total_w": 194.2,
+        "cfd_pinion_w": 29.1,
+        "cfd_wheel_w": 165.1,
+        "err_vs_exp_pct": -66.72,
+        "err_vs_cfd_pct": -65.53,
+        "z_score_vs_exp": -4.273,
+        "within_35pct_exp_or_cfd": false
+      },
+      "vs_m1036_1p5mm_baseline": {
+        "baseline_P_total_w": 55.69,
+        "baseline_P_2_w": 32.93,
+        "baseline_f_1": 0.4087,
+        "delta_P_total_pct": 20.19,
+        "delta_P_2_pct": 16.74,
+        "delta_f_1_pp": 1.7
+      },
+      "performance": {
+        "wall_time_s": 2307.269,
+        "gpu_h_per_s": 1.28182,
+        "peak_vram_mib": 260.0,
+        "steps": 336416,
+        "fluid_particles": 216300
+      },
+      "pinion_vs_wheel_forensics": {
+        "n_near_pinion_total": 1421,
+        "n_near_pinion_above_hoil": 1110,
+        "n_near_pinion_sub": 311,
+        "n_near_wheel_total": 4804,
+        "n_near_wheel_sub": 2111,
+        "n_near_wheel_above_hoil": 2693,
+        "near_pinion_share_of_gear_contact": 0.22827,
+        "wheel_side_face_fill_0": 0.10644,
+        "wheel_side_face_fill_1": 0.2711,
+        "wheel_side_face_fill_2": 0.39418,
+        "wheel_side_face_p0_kpa": 0.337
+      }
+    }
+  },
+  "fzg_1p5mm_scaling_summary": {
+    "m1036_1p5mm_baseline": {
+      "p2_op12_over_op11": 0.7607,
+      "monotonic_p2": false
+    },
+    "c1s075_c3a": {
+      "p2_op12_over_op11": 1.0927,
+      "monotonic_p2": true
+    },
+    "c3a_only": {
+      "p2_op12_over_op11": 0.9485,
+      "monotonic_p2_op11_to_op12": false
+    },
+    "c1s050_c3a": {
+      "p2_op12_over_op11": 0.9393,
+      "monotonic_p2_op11_to_op12": false
+    }
+  },
+  "disk_film_short_runs": {
+    "disk_film_1p5mm_c1s075_c3a": {
+      "dp_mm": 1.5,
+      "window_s": [
+        0.4,
+        0.8
+      ],
+      "window_samples": 955,
+      "collector_q_ml_s": 62.2961,
+      "collector_improvement_pct": 8.416,
+      "face_film_flux_ml_s": 22.71,
+      "rising_flux_total_ml_s": 246.57,
+      "face_film_improvement_pct": 97.822,
+      "face_sub_delta1_mm": 1.489,
+      "run_dir": "stage2/disk_film_1p5mm_c1s075_c3a",
+      "health": {
+        "health_pass": true,
+        "passed": 9,
+        "total": 9,
+        "checks": {
+          "acceptance_pass": true,
+          "finite": true,
+          "deep_inside_zero": true,
+          "ledger_or_mass_ok": true,
+          "housing_inside_zero": true,
+          "runaways_le_1pct": true,
+          "guard_healthy": true,
+          "vram_le_12gib": true,
+          "steady_samples_ge_10": true
+        },
+        "peak_vram_mib": 772.0,
+        "guard_ever_put_back_share": 0.0,
+        "guard_impulse_ratio": 0.0
+      },
+      "performance": {
+        "wall_time_s": 2422.792,
+        "gpu_h_per_s": 0.84125,
+        "peak_vram_mib": 772.0,
+        "steps": 95393,
+        "fluid_particles": 807514
+      },
+      "near_wall_layers": {
+        "fill_0": 0.2264,
+        "fill_1": 0.32484,
+        "fill_2": 0.61686,
+        "p0_kpa_mean": 0.24
+      }
+    },
+    "disk_film_1p0mm_c1s075_c3a": {
+      "dp_mm": 1.0,
+      "window_s": [
+        0.4,
+        0.8
+      ],
+      "window_samples": 1432,
+      "collector_q_ml_s": 66.3512,
+      "collector_improvement_pct": 92.881,
+      "face_film_flux_ml_s": 7.15,
+      "rising_flux_total_ml_s": 211.83,
+      "face_film_improvement_pct": 793.75,
+      "face_sub_delta1_mm": 0.937,
+      "run_dir": "stage2/disk_film_1p0mm_c1s075_c3a",
+      "health": {
+        "health_pass": true,
+        "passed": 9,
+        "total": 9,
+        "checks": {
+          "acceptance_pass": true,
+          "finite": true,
+          "deep_inside_zero": true,
+          "ledger_or_mass_ok": true,
+          "housing_inside_zero": true,
+          "runaways_le_1pct": true,
+          "guard_healthy": true,
+          "vram_le_12gib": true,
+          "steady_samples_ge_10": true
+        },
+        "peak_vram_mib": 2020.06,
+        "guard_ever_put_back_share": 0.0,
+        "guard_impulse_ratio": 0.0
+      },
+      "performance": {
+        "wall_time_s": 12942.418,
+        "gpu_h_per_s": 4.4939,
+        "peak_vram_mib": 2020.06,
+        "steps": 143090,
+        "fluid_particles": 2757248
+      },
+      "near_wall_layers": {
+        "fill_0": 0.18569,
+        "fill_1": 0.56582,
+        "fill_2": 0.70825,
+        "p0_kpa_mean": 0.169
+      }
+    }
+  },
+  "small_set_full_c1s_c3a": {
+    "nothing_new_is_wrong": false,
+    "words": {
+      "fails, new": 3,
+      "fails, known and worse": 1,
+      "cannot be told": 7,
+      "fails, known": 4,
+      "passes, was failing": 2,
+      "passes": 34,
+      "film_roll": "stopped"
+    },
+    "passing_checks": 36,
+    "new_fails": 3,
+    "known_and_worse": 1,
+    "new_stops": 1,
+    "cannot_be_told_figures": 7,
+    "absent_reference_data_cases": [
+      "dam_5mm (fig20_curves.csv absent in fresh checkout; solver exited 0 cleanly)"
+    ],
+    "solver_regression_cases": [
+      "film_roll: stopped at step 26750 (t=0.8144 s), max |u|=3.0063 m/s > 0.3 c0=3.0 m/s",
+      "film_thin: 2 new fails (torque_error_pct=63.667% > 10%, lost=72 particles > 0)",
+      "mixed_2mm: 1 new fail (torque_nm=0.12394 N m, +3.84% vs 0.11936 N m accepted > 2%)",
+      "jet_032: cannot be told (3 figures unjudged: clamped force not steady)",
+      "couette_050: fails, known and worse (torque_error_pct=37.772% vs 37.707% known)"
+    ]
+  },
+  "rules_verdicts": {
+    "section_1_hard_veto": {
+      "vetoed": true,
+      "pass": false,
+      "mixed_2mm_limit": 0.25,
+      "checks": {
+        "zero_sm86_spill": true,
+        "mixed_2mm_within_budget": true,
+        "small_set_non_regressing": false,
+        "health_gates_9_of_9": true
+      },
+      "reasons": [
+        "small_set regression (passed=36, new_fails=4, new_stops=1)"
+      ]
+    },
+    "section_3_step3_advance_gate": {
+      "advance_to_step3": false,
+      "verdict": "hold",
+      "op_accuracy": {
+        "OP-10": {
+          "P_total_w": 60.555,
+          "err_vs_exp_pct": 153.37,
+          "err_vs_cfd_pct": 117.04,
+          "within_35pct": false
+        },
+        "OP-11": {
+          "P_total_w": 74.56,
+          "err_vs_exp_pct": -24.61,
+          "err_vs_cfd_pct": -27.04,
+          "within_35pct": true
+        },
+        "OP-12": {
+          "P_total_w": 75.137,
+          "err_vs_exp_pct": -62.64,
+          "err_vs_cfd_pct": -61.31,
+          "within_35pct": false
+        }
+      },
+      "p2_op12_over_op11": 1.0927,
+      "checks": {
+        "hard_veto_pass": false,
+        "p_total_within_35pct_all_ops": false,
+        "f1_op11_le_028": false,
+        "f1_op12_le_028": false,
+        "p2_monotonic": true,
+        "p2_ratio_op12_over_op11_ge_2_2": false
+      },
+      "reasons": [
+        "small_set regression (passed=36, new_fails=4, new_stops=1)",
+        "P_total outside +-35% of Liu Exp/CFD on OP-10, OP-12",
+        "OP-11 f_1=0.464 > 0.28",
+        "OP-12 f_1=0.418 > 0.28",
+        "P_2(OP-12)/P_2(OP-11) = 1.093 < 2.2"
+      ]
+    },
+    "section_4_dead_end_rule": {
+      "triggered": false,
+      "action": "continue_normal_gate",
+      "checks": {
+        "gap_closure_65_to_80_pct": false,
+        "f1_le_028": false,
+        "submerged_trough_fill_lt_10pct": true
+      },
+      "metrics": {
+        "gap_closure_pct": 16.134,
+        "f1_op11": 0.46358,
+        "f1_op12": 0.41834,
+        "submerged_wheel_trough_fill": 0.00278
+      },
+      "op11_exp_gap_closure_pct": 18.89,
+      "op12_exp_gap_closure_pct": 13.37
+    },
+    "recommendation": "HOLD Step 3 full 1.0 mm FZG launch. Do NOT promote C1_shift=0.75 globally because official 18-case small_set full exposed severe thin-film/jet regressions (film_roll stopped, film_thin 72 lost particles & 63.7% torque error, jet_032 unsteady force; 36 passing checks < 39). On 1.5 mm FZG C-PT, C1_shift=0.75+C3a passes 9/9 health and restores monotonic P_2 (38.21 < 40.00 < 43.70 W, +34.9% at OP-12), but OP-12 remains -62.6% below Liu Exp with submerged tooth troughs 99.7% evacuated (0.28% fill) and f_1=0.418-0.464 > 0.28. C3a alone (0 ULP laminar) is safe for promotion; C1_shift requires thin-film/free-surface gating before any promotion, and the high-speed OP-12 submerged trough evacuation boundary defers to M2."
+  },
+  "raw_outputs_gt_100kb_total_count": 877,
+  "raw_outputs_gt_100kb_total_bytes": 1663323661,
+  "raw_outputs_full_manifest_file": {
+    "relpath": "raw_manifest_sha256.json",
+    "bytes": 174922,
+    "sha256": "77e1b28e397b09d9c6ffc7268d93be7399e892cd49e45a0b6e943b4237ece0b2"
+  },
+  "raw_outputs_gt_100kb_manifest_inline": [
+    {
+      "relpath": "small_set_full_c1s_c3a/dam_5mm/record_probes.csv",
+      "bytes": 1089516,
+      "sha256": "4d2fa3622cb4dfa4898c9c2f9b3fe1ff1d063ea28fe3a6c1c9b130c568498c91"
+    },
+    {
+      "relpath": "small_set_full_c1s_c3a/emitter_n10/record.json",
+      "bytes": 327070,
+      "sha256": "a57081ce2e3ab8a78d3c2e5d61c3bbe4d9f54bfb33b3c752d305bf8929bcf652"
+    },
+    {
+      "relpath": "small_set_full_c1s_c3a/fall_4mm/slices.png",
+      "bytes": 130582,
+      "sha256": "8b7d16fda04735143d3366683bde805c5f262d588e9f3fbd89c4d467dcf5592f"
+    },
+    {
+      "relpath": "small_set_full_c1s_c3a/film_roll/record.json",
+      "bytes": 612648,
+      "sha256": "78dd2eb5449b6e70ec1dab116ffb59fdd78cadaf254ec71563cb5a751f42e11a"
+    },
+    {
+      "relpath": "small_set_full_c1s_c3a/jet_032/record_probes.csv",
+      "bytes": 8890215,
+      "sha256": "ced86558d8d4bb4b79ebb814f74ba8e7196748cba4ccc44034d37510b1aca3a2"
+    },
+    {
+      "relpath": "small_set_full_c1s_c3a/mixed_2mm/record.json",
+      "bytes": 6335542,
+      "sha256": "85b063e4fbb151ca4423addd0579da8e31db2b01cd2f90dc569f49fcec7b0c60"
+    },
+    {
+      "relpath": "small_set_full_c1s_c3a/mixed_2mm/slices.png",
+      "bytes": 181123,
+      "sha256": "df0d4534fbe4a4b3eb6bef919722ac39307f410119f622177aab425e1e37ceda"
+    },
+    {
+      "relpath": "small_set_full_c1s_c3a/program_binary",
+      "bytes": 17367064,
+      "sha256": "3774aeca6c8aaca612f753913c6d4d4be304270817da1f42b679af3e5d56427f"
+    },
+    {
+      "relpath": "small_set_full_c1s_c3a/splash_4mm/record.json",
+      "bytes": 253073,
+      "sha256": "4362eb1400d49da67c65d7103d210b529c2685995d9107fa29dcdefe4834a86e"
+    },
+    {
+      "relpath": "small_set_full_c1s_c3a/splash_4mm/slices.png",
+      "bytes": 118612,
+      "sha256": "6e6f6215a8881f677c45e19a01938f267013f2d0030872ef32a031db8612990b"
+    },
+    {
+      "relpath": "small_set_full_c1s_c3a/start_options.bin",
+      "bytes": 28567854,
+      "sha256": "0ba41da58cfbf694a947e37b4693067246c8a72c3460bfd6b7d1d04f7aff6204"
+    },
+    {
+      "relpath": "small_set_full_c1s_c3a/two_rollers/record.json",
+      "bytes": 134410,
+      "sha256": "2bc6a81912398d1ef5843a311218e07e124bde9023aa1a02f1df8a5013d31d12"
+    },
+    {
+      "relpath": "small_set_full_c1s_c3a/two_rollers/slices.png",
+      "bytes": 171671,
+      "sha256": "df038946056284fa221bca847c7ba18d05de4990a645806ab99158a73e5658a6"
+    },
+    {
+      "relpath": "stage1/fzg_1p5mm_op10_c1s075_c3a/record.json",
+      "bytes": 1183010,
+      "sha256": "75265ea43658ec613a6b31e34d480e6a9cbefd16c2372ac351f71b2912e8bef1"
+    },
+    {
+      "relpath": "stage1/fzg_1p5mm_op10_c1s075_c3a/record.state_0000088018.bin",
+      "bytes": 14820635,
+      "sha256": "33adc3f148cd2ee3687c937b731c4e6a9111b07819dc5e5d849f8f78012677b4"
+    },
+    {
+      "relpath": "stage1/fzg_1p5mm_op10_c1s075_c3a/record.state_0000176035.bin",
+      "bytes": 14929770,
+      "sha256": "a83ce73bbad7e5946198781d7e999aebf9e2d8d102fb96bbcee1882e36f416e4"
+    },
+    {
+      "relpath": "stage1/fzg_1p5mm_op11_c1s075_c3a/record.json",
+      "bytes": 1759120,
+      "sha256": "352dece28b4394d145b19f1c384928e554206660ad938874ac73562da71b4c29"
+    },
+    {
+      "relpath": "stage1/fzg_1p5mm_op11_c1s075_c3a/record.state_0000132024.bin",
+      "bytes": 14875195,
+      "sha256": "55cce621fbb63233c6b1854041450ed8153ddcf561c79da726bb370bb7b57776"
+    },
+    {
+      "relpath": "stage1/fzg_1p5mm_op11_c1s075_c3a/record.state_0000264047.bin",
+      "bytes": 15038889,
+      "sha256": "626d1b104bb452aedf337b96149583c291b784cd30a99c88ed682be9bce33651"
+    },
+    {
+      "relpath": "stage1/fzg_1p5mm_op11_c3a_only/record.json",
+      "bytes": 1762215,
+      "sha256": "43e868c1f59119e38a02fe1b7840fc83a74db25a3c480db6c0594c029564f0b1"
+    },
+    {
+      "relpath": "stage1/fzg_1p5mm_op11_c3a_only/record.state_0000132024.bin",
+      "bytes": 14875194,
+      "sha256": "dd7fefb1ade33c1bcb91b7a02453448adff12d00d2e9bbd66161b2f65cdaa9ed"
+    },
+    {
+      "relpath": "stage1/fzg_1p5mm_op11_c3a_only/record.state_0000264047.bin",
+      "bytes": 15038888,
+      "sha256": "6240d4dd1dd25bb724f2ae6d8422caa1bf71a15fa5b5a06c06db6a62e6a16ade"
+    },
+    {
+      "relpath": "stage1/fzg_1p5mm_op12_c1s075_c3a/record.json",
+      "bytes": 2234958,
+      "sha256": "286eb5c7e17cfc42d8cb082c8eed78725c31c5c756a8deeeee8fa9681028ddf0"
+    },
+    {
+      "relpath": "stage1/fzg_1p5mm_op12_c1s075_c3a/record.state_0000168208.bin",
+      "bytes": 14920083,
+      "sha256": "f0dba0e0357ac542893097051afe33b279e42bcb93f1da8076694fe9b9f0e0a6"
+    },
+    {
+      "relpath": "stage1/fzg_1p5mm_op12_c1s075_c3a/record.state_0000336415.bin",
+      "bytes": 15128665,
+      "sha256": "7de4b34e7905585815280555660e061a6a21558615152adc5d9a7726679b3480"
+    },
+    {
+      "relpath": "stage1/fzg_1p5mm_op12_c3a_only/record.json",
+      "bytes": 2238575,
+      "sha256": "c16f7d391c30389b199914d79b45b23a3a0a2f1a26524429c5da7ed3f935527d"
+    },
+    {
+      "relpath": "stage1/fzg_1p5mm_op12_c3a_only/record.state_0000168208.bin",
+      "bytes": 14920082,
+      "sha256": "f1ecfd9686487ed8169813aa144036137222a4aa2d95441eb1210a6cd68a939a"
+    },
+    {
+      "relpath": "stage1/fzg_1p5mm_op12_c3a_only/record.state_0000336415.bin",
+      "bytes": 15128664,
+      "sha256": "473902b0b9fea88a0f338f9e758880828c1a7c2e5c782fc955061e45f95fea11"
+    },
+    {
+      "relpath": "stage2/disk_film_1p0mm_c1s075_c3a/record.json",
+      "bytes": 2351664,
+      "sha256": "84819191586f6a0b6aa9d142ed7e8c3457b4243afbdfd58250747322cecc8947"
+    },
+    {
+      "relpath": "stage2/disk_film_1p0mm_c1s075_c3a/record.state_0000071545.bin",
+      "bytes": 220785531,
+      "sha256": "3a48ff877d9c46f952b7a2a056e3b6101e85e953078742d0dda58f93ba4f6d22"
+    },
+    {
+      "relpath": "stage2/disk_film_1p0mm_c1s075_c3a/record.state_0000143089.bin",
+      "bytes": 220995555,
+      "sha256": "b983a2ea0ab7a520f0197355771af6d524af810d545f29fe0f1ea75ac985814b"
+    },
+    {
+      "relpath": "stage2/disk_film_1p5mm_c1s075_c3a/record.json",
+      "bytes": 1455058,
+      "sha256": "3ff81097f04127ddc046061b5c8f01a4dc69f66c0c047beb21e50a8a7fc434cc"
+    },
+    {
+      "relpath": "stage2/disk_film_1p5mm_c1s075_c3a/record.state_0000047697.bin",
+      "bytes": 64723722,
+      "sha256": "e089236980eed6770a7ba94ee6629a6e6a9f58a1ff457374daf88a58e97f0bae"
+    },
+    {
+      "relpath": "stage2/disk_film_1p5mm_c1s075_c3a/record.state_0000095392.bin",
+      "bytes": 64844042,
+      "sha256": "0315caba6c7a80dab9c4c93c7be5f3ee7561f170bdff68bb894437273e9ee27b"
+    },
+    {
+      "relpath": "stage2/fzg_1p5mm_op11_c1s050_c3a/record.json",
+      "bytes": 1759104,
+      "sha256": "3f6a54a048810afe9e527b4f068d37869e2910d90cae8e7fd3771ccdd145380b"
+    },
+    {
+      "relpath": "stage2/fzg_1p5mm_op11_c1s050_c3a/record.state_0000132024.bin",
+      "bytes": 14875194,
+      "sha256": "e84c71a796fcd785f38c4077845ebe8f1df6aeab06fc5a33a812a15e6a102517"
+    },
+    {
+      "relpath": "stage2/fzg_1p5mm_op11_c1s050_c3a/record.state_0000264047.bin",
+      "bytes": 15038888,
+      "sha256": "559f440367abbad888191fc5ff9ef037eae98ca5209952638ba009ad7f736702"
+    },
+    {
+      "relpath": "stage2/fzg_1p5mm_op12_c1s050_c3a/record.json",
+      "bytes": 2235389,
+      "sha256": "393a7555cb4e8dcb8d8e25c81294149a19fc690d196911b244eec7c51b592165"
+    },
+    {
+      "relpath": "stage2/fzg_1p5mm_op12_c1s050_c3a/record.state_0000168208.bin",
+      "bytes": 14920082,
+      "sha256": "be2c3eec28aa495c1ad9d7617a12d4976133eefa35e187cb93f31cf032a3c042"
+    },
+    {
+      "relpath": "stage2/fzg_1p5mm_op12_c1s050_c3a/record.state_0000336415.bin",
+      "bytes": 15128664,
+      "sha256": "3deced71e03817346466ab8fd2157b88d8db0ac62d55bdb381b9a52acc967d9d"
+    }
+  ]
+}
