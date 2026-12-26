@@ -81,6 +81,15 @@ let viewPresets = {
   mesh: { label: "Mesh Zoom", dir: [0.16, 0.12, 1.0], dist: 165, target: [0, 0, 0] },
 };
 
+function isEffectivelyVisible(obj) {
+  let cur = obj;
+  while (cur) {
+    if (!cur.visible) return false;
+    cur = cur.parent;
+  }
+  return true;
+}
+
 const ctx = createReview({
   title: "particlesimulation \u00b7 3D viewer",
   meta: "1.0 mm FZG C-PT & M1-035 splash snapshots",
@@ -98,7 +107,7 @@ const ctx = createReview({
     },
   },
   pick: {
-    targets: () => pickTargets,
+    targets: () => pickTargets.filter(isEffectivelyVisible),
     resolve: (obj) => {
       let cur = obj;
       while (cur) {
@@ -395,7 +404,7 @@ function buildCaseGeometry(c) {
     depthWrite: false,
     roughness: 0.7,
     metalness: 0.1,
-    side: THREE.DoubleSide,
+    side: THREE.BackSide, // interior faces only so front walls never occlude gear/disk picking or wash out oil
   });
   clipMaterials.push(housingShellMat);
   themeMaterials.housingShell.push(housingShellMat);
