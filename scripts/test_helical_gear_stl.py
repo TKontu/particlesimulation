@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Offline unit test suite for scripts/generate_helical_gear_stl.py (M1-128, 0 GPU).
 
-Authorship: LLM-built (R26/A151), not expert-reviewed.
+Authorship: LLM-built (R26/A152), not expert-reviewed.
 Validates DIN 3960 / ISO 21771 formulas, M1-126 watertight 2-manifold STL intake contract,
-helical twist & opposite hands, protuberance root relief, 3D meshing & housing clearances,
-loud ValueError rejections, and byte-identical SHA-256 repeatability.
+helical twist & opposite hands, exact full-radius round root fillet (zero protuberance,
+zero undercut), 3D meshing & housing clearances, loud ValueError rejections, and
+byte-identical SHA-256 repeatability.
 """
 from __future__ import annotations
 
@@ -28,7 +29,7 @@ from verify_m1_126 import validate_stl_mesh  # noqa: E402
 
 
 class TestHelicalGearSTL(unittest.TestCase):
-    """Comprehensive unit tests for parametric Mn12 helical protuberance gear STL generator."""
+    """Comprehensive unit tests for parametric Mn12 helical round-root gear STL generator."""
 
     def test_din3960_iso21771_mn12_formulas(self) -> None:
         """Verify exact DIN 3960 / ISO 21771 transverse dimensions, lead, and centre distance."""
@@ -128,29 +129,95 @@ class TestHelicalGearSTL(unittest.TestCase):
             expected_dtheta = expected_sign * (meta["face_width_m"] * math.tan(meta["beta_rad"]) / meta["r_m"])
             self.assertAlmostEqual(dtheta, expected_dtheta, places=10)
 
-    def test_protuberance_root_undercut_geometry(self) -> None:
-        """Verify protuberance relief dips inward below theoretical involute root without self-intersection."""
-        spec_no_prot = gen.HelicalGearSpec(m_n_mm=12.0, z=18, beta_deg=6.5, protuberance_undercut_mm=0.0)
-        spec_prot = gen.HelicalGearSpec(m_n_mm=12.0, z=18, beta_deg=6.5, protuberance_undercut_mm=0.30)
+    def test_full_radius_round_root_geometry(self) -> None:
+        """Verify exact FP64 full-radius round root fillet: zero undercut, C^1 tangency, both regimes."""
+        pair = gen.mn12_default_preset()
+        pinion, wheel, _ = pair.resolved_pair()
 
-        p0, meta0 = gen.build_gear_2d_profile(spec_no_prot)
-        p1, meta1 = gen.build_gear_2d_profile(spec_prot)
+        cases = [
+            (pinion, "radial_below_base", 7.3471, 100.7784),
+            (wheel, "involute_flank", 6.2180, 400.1504),
+        ]
+        for spec, expected_regime, expected_rho_mm, expected_rt_mm in cases:
+            d = spec.derived()
+            self.assertEqual(d["root_fillet_regime"], expected_regime)
+            self.assertAlmostEqual(d["root_fillet_radius_mm"], expected_rho_mm, delta=0.002)
+            self.assertAlmostEqual(d["root_fillet_tangency_radius_mm"], expected_rt_mm, delta=0.002)
+            self.assertEqual(d["undercut_mm"], 0.0)
 
-        self.assertAlmostEqual(meta0["max_protuberance_relief_m"], 0.0, places=12)
-        self.assertAlmostEqual(meta1["max_protuberance_relief_m"], 0.00030, places=6)
+            r_f = d["r_f_m"]
+            r_b = d["r_b_m"]
+            r_t = d["root_fillet_tangency_radius_mm"] * 1e-3
+            rho_f = d["root_fillet_radius_mm"] * 1e-3
+            theta_space = math.pi / spec.z
+            rc = r_f + rho_f
+            cx = rc * math.cos(theta_space)
+            cy = rc * math.sin(theta_space)
 
-        # Compare half-tooth angular width at mid-protuberance point (index 4 on ascending -psi flank of tooth 0)
-        # Tooth 0 -psi flank has angle < 0; smaller |angle| means narrower tooth (inward undercut relief).
-        r_mid = math.hypot(p1[4, 0], p1[4, 1])
-        ang0 = abs(math.atan2(p0[4, 1], p0[4, 0]))
-        ang1 = abs(math.atan2(p1[4, 1], p1[4, 0]))
-        inward_dip_mm = r_mid * (ang0 - ang1) * 1e3
-        # Relief is ~0.30 mm minus tiny root-fillet flare (~0.06 mm at tau=0.5), strictly positive > 0.20 mm
-        self.assertGreater(inward_dip_mm, 0.20)
-        self.assertLess(inward_dip_mm, 0.35)
-        # Cross-section area must remain positive and slightly smaller with undercut
-        self.assertGreater(meta1["cross_section_area_m2"], 0.0)
-        self.assertLess(meta1["cross_section_area_m2"], meta0["cross_section_area_m2"])
+            if expected_regime == "radial_below_base":
+                self.assertLessEqual(r_t, r_b + 1e-12)
+            else:
+                self.assertGreater(r_t, r_b)
+
+            pts, meta = gen.build_gear_2d_profile(spec, n_root_fillet=12)
+            n_tooth_poly = meta["n_tooth_poly"]
+            n_per_tooth = meta["n_per_tooth_total"]
+
+            # Tooth 0 +psi tangency point, interior round-root arc points, and Tooth 1 -psi tangency point
+            t_plus = pts[n_tooth_poly - 1]
+            arc_interior = pts[n_tooth_poly:n_per_tooth]
+            t_next_minus = pts[n_per_tooth]
+            arc_all = np.vstack([t_plus[None, :], arc_interior, t_next_minus[None, :]])
+
+            # 1. Every point on the round root arc lies on the exact circle (C, rho_f) to < 1e-12 m
+            dists = np.hypot(arc_all[:, 0] - cx, arc_all[:, 1] - cy)
+            max_circle_err = float(np.max(np.abs(dists - rho_f)))
+            self.assertLess(max_circle_err, 1e-12, f"{expected_regime}: circle err={max_circle_err}")
+
+            # 2. Midpoint touches r = r_f at theta_space = pi / z to < 1e-12 m, and min radius >= r_f
+            mid_pt = arc_all[len(arc_all) // 2]
+            expected_mid = np.array([r_f * math.cos(theta_space), r_f * math.sin(theta_space)])
+            self.assertLess(float(np.hypot(*(mid_pt - expected_mid))), 1e-12)
+            arc_radii = np.hypot(arc_all[:, 0], arc_all[:, 1])
+            self.assertGreaterEqual(float(np.min(arc_radii)), r_f - 1e-12)
+
+            # 3. C^1 tangency at T_plus: |dot(n_circle, t_flank)| < 1e-9
+            n_circle = np.array([(t_plus[0] - cx) / rho_f, (t_plus[1] - cy) / rho_f])
+            psi_t = math.atan2(t_plus[1], t_plus[0])
+            if expected_regime == "radial_below_base":
+                t_flank = np.array([math.cos(psi_t), math.sin(psi_t)])
+            else:
+                alpha_t = math.acos(min(1.0, max(-1.0, r_b / r_t)))
+                er = np.array([math.cos(psi_t), math.sin(psi_t)])
+                et = np.array([-math.sin(psi_t), math.cos(psi_t)])
+                t_flank = math.cos(alpha_t) * er - math.sin(alpha_t) * et
+            self.assertLess(abs(float(np.dot(n_circle, t_flank))), 1e-9)
+
+            # 4. Zero undercut: every flank vertex of tooth 0 has |angle| >= theoretical involute/radial psi(r)
+            tooth_pts = pts[:n_tooth_poly]
+            psi_base = d["psi_base_rad"]
+            for p in tooth_pts:
+                rp = math.hypot(p[0], p[1])
+                if rp >= d["r_a_m"] - 1e-9:
+                    continue  # tip arc
+                ang = abs(math.atan2(p[1], p[0]))
+                psi_theo = psi_base if rp <= r_b else psi_base - gen.inv(math.acos(min(1.0, max(-1.0, r_b / rp))))
+                self.assertGreaterEqual(ang, psi_theo - 1e-11)
+
+        # 5. Shifted z1=17 (x1=+0.30, x2=-0.30) round-root pair passes watertightness & 3D meshing clearance
+        pair_z17 = gen.mn12_default_preset(z1=17, z2=65, x1=0.30, x2=-0.30)
+        with tempfile.TemporaryDirectory() as tmp:
+            rep17 = gen.generate_pair_stls(pair_z17, out_dir=pathlib.Path(tmp), units="mm", n_axial=8)
+            for role in ("pinion", "wheel", "housing"):
+                diag = rep17["stls"][role]["m1_126_intake_diagnostics"]
+                self.assertTrue(diag["watertight"])
+                self.assertEqual(diag["open_edges"], 0)
+                self.assertEqual(diag["non_manifold_edges"], 0)
+                self.assertEqual(diag["orientation_mismatches"], 0)
+                self.assertEqual(diag["degenerate_triangles"], 0)
+                self.assertGreater(diag["signed_volume_m3"], 0.0)
+            self.assertFalse(rep17["meshing_clearance"]["overlap_detected"])
+            self.assertGreater(rep17["meshing_clearance"]["min_normal_clearance_mm"], 0.10)
 
     def test_3d_meshing_and_housing_clearances(self) -> None:
         """Verify zero overlap and positive 3D clearance across axial slices & rotation angles."""
@@ -187,6 +254,8 @@ class TestHelicalGearSTL(unittest.TestCase):
             gen.HelicalGearSpec(m_n_mm=12.0, z=18, beta_deg=45.0).validate()
         with self.assertRaises(ValueError):
             gen.HelicalGearSpec(m_n_mm=12.0, z=18, hand="neutral").validate()
+        with self.assertRaises(ValueError):
+            gen.HelicalGearSpec(m_n_mm=12.0, z=18, root_fillet_type="protuberance").validate()
 
         # Tooth tip pointing (extreme positive profile shift)
         with self.assertRaises(ValueError):

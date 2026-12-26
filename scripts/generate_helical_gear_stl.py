@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Parametric 3D Helical Protuberance Gear & Housing STL Generator (M1-128).
+"""Parametric 3D Helical Round-Root Gear & Housing STL Generator (M1-128).
 
-Authorship: LLM-built (R26/A151), not expert-reviewed.
+Authorship: LLM-built (R26/A151, updated R26/A152 for full-radius round root per operator ruling
+mn12-round-root), not expert-reviewed.
 Original DIN 3960 / ISO 21771 first-principles math (M1-075 clean, zero third-party CAD deps).
 Pure CPU stdlib + numpy (matplotlib imported lazily only when --check-plot is requested).
 Deterministic: identical parameters produce byte-identical binary/ASCII STLs and preflight JSON,
@@ -70,11 +71,126 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _solve_full_radius_round_root(
+    z: int,
+    m_n_m: float,
+    r_f: float,
+    r_b: float,
+    r_a: float,
+    psi_base: float,
+) -> dict[str, Any]:
+    """Solve exact FP64 full-radius circular root fillet tangent to r = r_f and both adjacent flanks.
+
+    For the tooth space centred at theta_space = pi / z:
+      - Center C = ((r_f + rho_f) cos(theta_space), (r_f + rho_f) sin(theta_space))
+      - Case 1 ("radial_below_base", r_t <= r_b):
+          rho_f = r_f * sin(dphi) / (1 - sin(dphi)), R_c = r_f + rho_f, r_t = R_c * cos(dphi)
+      - Case 2 ("involute_flank", r_t > r_b or r_f >= r_b):
+          rho(alpha) = r * sin(delta) / cos(alpha + delta), R_c(alpha) = r_b / cos(alpha + delta),
+          solving R_c(alpha) - rho(alpha) - r_f = 0 via FP64 bisection to < 1e-13.
+    """
+    theta_space = math.pi / z
+    dphi = theta_space - psi_base
+
+    use_radial = False
+    if r_f < r_b:
+        if dphi <= 0.0:
+            raise ValueError(
+                f"Invalid round-root geometry: dphi = theta_space - psi_base = {dphi:.6f} rad <= 0 "
+                f"(adjacent radial flanks overlap below base circle)"
+            )
+        sin_dphi = math.sin(dphi)
+        rho_1 = r_f * sin_dphi / (1.0 - sin_dphi)
+        rc_1 = r_f + rho_1
+        rt_1 = rc_1 * math.cos(dphi)
+        if rt_1 <= r_b:
+            use_radial = True
+            regime = "radial_below_base"
+            rho_f = rho_1
+            rc = rc_1
+            r_t = rt_1
+            alpha_t_fillet = 0.0
+            psi_t = psi_base
+            delta_t = dphi
+
+    if not use_radial:
+        alpha_lo = math.acos(min(1.0, max(-1.0, r_b / r_f))) if r_f > r_b else 0.0
+        delta_lo = theta_space - (psi_base - inv(alpha_lo))
+        if delta_lo <= 0.0:
+            raise ValueError(
+                f"Invalid round-root geometry: tooth space half-angle at root delta_lo = {delta_lo:.6f} rad <= 0"
+            )
+        alpha_tip = math.acos(min(1.0, max(-1.0, r_b / r_a)))
+        # Keep alpha + delta = dphi + tan(alpha) strictly below pi/2 so cos(alpha + delta) > 0
+        alpha_pole = math.atan(max(1e-6, 0.5 * math.pi - dphi - 1e-6))
+        alpha_hi = min(alpha_tip, alpha_pole)
+        if alpha_hi <= alpha_lo:
+            raise ValueError(
+                f"Invalid round-root bracket: alpha_lo={alpha_lo:.6f} >= alpha_hi={alpha_hi:.6f}"
+            )
+
+        def eval_case2(a: float) -> tuple[float, float, float, float, float]:
+            r_val = r_b / math.cos(a)
+            delta_val = theta_space - (psi_base - inv(a))
+            cos_ad = math.cos(a + delta_val)
+            rho_val = r_val * math.sin(delta_val) / cos_ad
+            rc_val = r_b / cos_ad
+            return rc_val - rho_val - r_f, rho_val, rc_val, r_val, delta_val
+
+        f_lo = eval_case2(alpha_lo)[0]
+        f_hi = eval_case2(alpha_hi)[0]
+        if f_lo > 0.0 or f_hi < 0.0:
+            raise ValueError(
+                f"Round-root involute tangency not bracketed in [{alpha_lo:.6f}, {alpha_hi:.6f}]: "
+                f"f_lo={f_lo:.6e}, f_hi={f_hi:.6e}"
+            )
+
+        lo, hi = alpha_lo, alpha_hi
+        for _ in range(72):
+            mid = 0.5 * (lo + hi)
+            if eval_case2(mid)[0] < 0.0:
+                lo = mid
+            else:
+                hi = mid
+        alpha_t_fillet = 0.5 * (lo + hi)
+        residual, rho_f, rc, r_t, delta_t = eval_case2(alpha_t_fillet)
+        if abs(residual) > 1e-13:
+            raise ValueError(f"Round-root involute tangency failed to converge: residual={residual:.3e} m")
+        regime = "involute_flank"
+        psi_t = psi_base - inv(alpha_t_fillet)
+
+    if not math.isfinite(rho_f) or rho_f <= 0.0:
+        raise ValueError(f"Invalid round-root fillet radius rho_f={rho_f!r}")
+    if r_t >= r_a - 0.05 * m_n_m:
+        raise ValueError(
+            f"Round-root tangency radius r_t={r_t*1e3:.3f} mm encroaches on tip circle r_a={r_a*1e3:.3f} mm"
+        )
+    if r_t <= r_f:
+        raise ValueError(f"Round-root tangency radius r_t={r_t*1e3:.3f} mm must exceed r_f={r_f*1e3:.3f} mm")
+    half_sweep = 0.5 * math.pi - (alpha_t_fillet + delta_t)
+    if half_sweep <= 0.0:
+        raise ValueError(f"Invalid round-root arc half-sweep angle {half_sweep:.6f} rad <= 0")
+
+    return {
+        "root_fillet_regime": regime,
+        "root_fillet_radius_m": rho_f,
+        "root_fillet_radius_mm": rho_f * 1e3,
+        "root_fillet_tangency_radius_m": r_t,
+        "root_fillet_tangency_radius_mm": r_t * 1e3,
+        "root_fillet_center_radius_m": rc,
+        "root_fillet_alpha_rad": alpha_t_fillet,
+        "root_fillet_psi_t_rad": psi_t,
+        "root_fillet_delta_t_rad": delta_t,
+        "root_fillet_half_sweep_rad": half_sweep,
+        "undercut_mm": 0.0,
+    }
+
+
 # --- Specification Dataclasses ---
 
 @dataclass(frozen=True)
 class HelicalGearSpec:
-    """Parametric external helical involute gear with protuberance grinding-relief root undercut."""
+    """Parametric external helical involute gear with exact full-radius round root fillet."""
 
     m_n_mm: float
     z: int
@@ -83,8 +199,7 @@ class HelicalGearSpec:
     hand: str = "right"  # "right" or "left"
     profile_shift_x: float = 0.0
     face_width_mm: float = 280.0
-    protuberance_undercut_mm: float = 0.30
-    protuberance_height_factor: float = 0.35
+    root_fillet_type: str = "round"  # exact full-radius circular root arc (zero protuberance, zero undercut)
     addendum_factor: float = 1.0
     dedendum_factor: float = 1.25
     bore_diameter_mm: float = 0.0
@@ -100,8 +215,6 @@ class HelicalGearSpec:
             "beta_deg": self.beta_deg,
             "profile_shift_x": self.profile_shift_x,
             "face_width_mm": self.face_width_mm,
-            "protuberance_undercut_mm": self.protuberance_undercut_mm,
-            "protuberance_height_factor": self.protuberance_height_factor,
             "addendum_factor": self.addendum_factor,
             "dedendum_factor": self.dedendum_factor,
             "bore_diameter_mm": self.bore_diameter_mm,
@@ -122,19 +235,15 @@ class HelicalGearSpec:
             raise ValueError(f"beta_deg must be strictly inside (0, 45) deg, got {self.beta_deg}")
         if self.hand not in ("right", "left"):
             raise ValueError(f"hand must be 'right' or 'left', got {self.hand!r}")
+        if self.root_fillet_type != "round":
+            raise ValueError(
+                f"Unsupported root_fillet_type {self.root_fillet_type!r}; only 'round' is supported"
+            )
         if self.face_width_mm <= 0.0:
             raise ValueError(f"face_width_mm must be > 0, got {self.face_width_mm}")
         if self.addendum_factor <= 0.0 or self.dedendum_factor <= self.addendum_factor:
             raise ValueError(
                 f"Require 0 < addendum_factor ({self.addendum_factor}) < dedendum_factor ({self.dedendum_factor})"
-            )
-        if self.protuberance_undercut_mm < 0.0 or self.protuberance_undercut_mm > 0.15 * self.m_n_mm:
-            raise ValueError(
-                f"protuberance_undercut_mm ({self.protuberance_undercut_mm}) must be in [0, 0.15*m_n]"
-            )
-        if not (0.05 <= self.protuberance_height_factor <= 0.85):
-            raise ValueError(
-                f"protuberance_height_factor must be in [0.05, 0.85], got {self.protuberance_height_factor}"
             )
         if self.bore_diameter_mm < 0.0:
             raise ValueError(f"bore_diameter_mm must be >= 0, got {self.bore_diameter_mm}")
@@ -156,16 +265,13 @@ class HelicalGearSpec:
                 f"Tooth tip pointing detected: tip thickness s_a = {d['tip_thickness_m']*1e3:.4f} mm "
                 f"(must be > {0.05 * self.m_n_mm:.4f} mm)"
             )
-        # Check root/protuberance tooth thickness does not self-intersect
-        r_f = 0.5 * d["d_f_m"]
-        psi_root_min = d["psi_base_rad"] - (self.protuberance_undercut_mm * 1e-3) / max(r_f, 1e-9)
-        if psi_root_min <= 0.02 * (math.pi / self.z):
+        if d["root_fillet_psi_t_rad"] <= 0.02 * (math.pi / self.z):
             raise ValueError(
-                f"Protuberance undercut ({self.protuberance_undercut_mm} mm) causes tooth root self-intersection"
+                f"Tooth root half-angle at tangency ({d['root_fillet_psi_t_rad']:.6f} rad) causes root self-intersection"
             )
 
-    def derived(self) -> dict[str, float]:
-        """Compute exact DIN 3960 / ISO 21771 derived dimensions in SI metres & radians (FP64)."""
+    def derived(self) -> dict[str, Any]:
+        """Compute exact DIN 3960 / ISO 21771 derived dimensions and round-root fillet in FP64."""
         m_n = self.m_n_mm * 1e-3
         alpha_n = math.radians(self.alpha_n_deg)
         beta = math.radians(self.beta_deg)
@@ -200,6 +306,8 @@ class HelicalGearSpec:
             psi_tip = psi_base - inv(alpha_a)
         tip_thickness_m = 2.0 * r_a * psi_tip
 
+        fillet = _solve_full_radius_round_root(self.z, m_n, r_f, r_b, r_a, psi_base)
+
         return {
             "m_n_m": m_n,
             "m_t_m": m_t,
@@ -224,7 +332,7 @@ class HelicalGearSpec:
             "psi_base_rad": psi_base,
             "psi_tip_rad": psi_tip,
             "tip_thickness_m": tip_thickness_m,
-            "protuberance_undercut_m": self.protuberance_undercut_mm * 1e-3,
+            **fillet,
         }
 
 
@@ -394,7 +502,6 @@ class HelicalGearPairSpec:
 def mn12_default_preset(
     *,
     face_width_mm: float = 280.0,
-    protuberance_undercut_mm: float = 0.30,
     backlash_mm: float = 0.30,
     z1: int = 18,
     z2: int = 68,
@@ -403,7 +510,7 @@ def mn12_default_preset(
     bore_pinion_mm: float = 0.0,
     bore_wheel_mm: float = 0.0,
 ) -> HelicalGearPairSpec:
-    """Default Mn12 industrial helical protuberance gear pair (operator ruling mn12-helical-gear)."""
+    """Default Mn12 industrial helical round-root gear pair (operator rulings mn12-helical-gear & mn12-round-root)."""
     pinion = HelicalGearSpec(
         m_n_mm=12.0,
         z=z1,
@@ -412,8 +519,7 @@ def mn12_default_preset(
         hand="right",
         profile_shift_x=x1,
         face_width_mm=face_width_mm,
-        protuberance_undercut_mm=protuberance_undercut_mm,
-        protuberance_height_factor=0.35,
+        root_fillet_type="round",
         addendum_factor=1.0,
         dedendum_factor=1.25,
         bore_diameter_mm=bore_pinion_mm,
@@ -427,8 +533,7 @@ def mn12_default_preset(
         hand="left",
         profile_shift_x=x2,
         face_width_mm=face_width_mm,
-        protuberance_undercut_mm=protuberance_undercut_mm,
-        protuberance_height_factor=0.35,
+        root_fillet_type="round",
         addendum_factor=1.0,
         dedendum_factor=1.25,
         bore_diameter_mm=bore_wheel_mm,
@@ -450,81 +555,63 @@ def mn12_default_preset(
 def _single_tooth_flank_points(
     spec: HelicalGearSpec,
     *,
-    n_prot: int = 8,
+    n_radial: int = 4,
     n_inv: int = 12,
     n_tip: int = 4,
-    n_root_land: int = 2,
-) -> tuple[np.ndarray, dict[str, float]]:
-    """Build one tooth's CCW boundary points (from root-start to root-end + trailing root land) in SI metres.
+    n_root_fillet: int = 12,
+) -> tuple[np.ndarray, dict[str, Any]]:
+    """Build one tooth's CCW boundary points (from -psi tangency up flank, tip, +psi flank, round root arc).
 
-    Returns (pts[M, 2], diagnostics) where tooth 0 is centred along +x (angle 0).
-    The points start at the trailing side of the previous root land, trace up the -psi flank
-    (protuberance undercut + involute), across the tip arc, down the +psi flank, and across the
-    +theta root land to the next tooth's -psi root start (exclusive of the next tooth's first point).
+    Returns (pts[M, 2], diagnostics) in SI metres where tooth 0 is centred along +x (angle 0).
+    The trailing round-root circular arc spans from tooth 0's +psi tangency point through the
+    exact root circle midpoint (r_f cos(theta_space), r_f sin(theta_space)) to tooth 1's -psi
+    tangency point (exclusive of endpoints), forming a smooth C^1 full-radius root channel.
     """
+    if n_root_fillet < 2:
+        raise ValueError(f"n_root_fillet must be >= 2, got {n_root_fillet}")
     d = spec.derived()
     r_f = d["r_f_m"]
     r_b = d["r_b_m"]
-    r_p = d["r_m"]
     r_a = d["r_a_m"]
+    r_t = d["root_fillet_tangency_radius_m"]
+    rho_f = d["root_fillet_radius_m"]
+    rc = d["root_fillet_center_radius_m"]
     psi_base = d["psi_base_rad"]
-    pitch = d["pitch_rad"]
-    u_prot = d["protuberance_undercut_m"]
+    psi_t = d["root_fillet_psi_t_rad"]
+    beta_arc = d["root_fillet_half_sweep_rad"]
+    theta_space = math.pi / spec.z
 
     def psi_involute(r: float) -> float:
         if r <= r_b:
             return psi_base
         return psi_base - inv(math.acos(min(1.0, max(-1.0, r_b / r))))
 
-    # Protuberance zone spans [r_f, r_inv_start]
-    h_prot = spec.protuberance_height_factor * (r_p - r_f)
-    r_inv_start = min(r_p - 0.1 * d["m_n_m"], max(r_f + 0.15 * d["m_n_m"], r_f + h_prot))
-    if r_inv_start >= r_a - 0.1 * d["m_n_m"]:
-        r_inv_start = r_f + 0.3 * (r_a - r_f)
-
-    # Compute half-tooth angular width psi(r) in the protuberance + fillet transition [r_f, r_inv_start]
-    # Theoretical involute/radial baseline at r: psi_theo(r) = psi_involute(r).
-    # Protuberance grinding-relief undercut narrows the tooth by u_prot (peaks at tau ~ 0.45)
-    # and joins smoothly to the root fillet at r_f (tau = 0) and active involute at r_inv_start (tau = 1).
-    # Small fillet flare at tau -> 0 widens smoothly into the root circle by 0.15 * u_prot (or 0 if u_prot == 0).
-    prot_radii = np.linspace(r_f, r_inv_start, n_prot + 1)
-    prot_psis = np.empty_like(prot_radii)
-    max_relief_m = 0.0
-    for idx, r in enumerate(prot_radii):
-        tau = (r - r_f) / (r_inv_start - r_f)
-        psi_th = psi_involute(float(r))
-        # Smooth bell peaking at 1.0 at tau = 0.5, zero slope at tau = 0 and tau = 1
-        bell = math.sin(math.pi * tau) ** 2
-        relief_m = u_prot * bell
-        if relief_m > max_relief_m:
-            max_relief_m = relief_m
-        # Slight root-fillet flare right at tau = 0 (strictly monotonic fade by tau = 0.25)
-        flare_rad = (0.04 * d["m_n_m"] / r_f) * ((1.0 - tau) ** 3) if u_prot > 0.0 else 0.0
-        psi_val = psi_th - (relief_m / r) + flare_rad
-        if psi_val <= 0.01 * pitch or psi_val >= 0.48 * pitch:
-            raise ValueError(f"Invalid tooth half-angle {psi_val:.6f} rad at r={r*1e3:.3f} mm")
-        prot_psis[idx] = psi_val
-
-    # Active involute flank from r_inv_start to r_tip_eff
     chamfer = spec.tip_chamfer_mm * 1e-3
     r_inv_end = r_a - chamfer if chamfer > 0.0 else r_a
-    inv_radii = np.linspace(r_inv_start, r_inv_end, n_inv + 1)[1:]  # exclude duplicate r_inv_start
-    inv_psis = np.array([psi_involute(float(r)) for r in inv_radii], dtype=np.float64)
+    if r_inv_end <= r_t + 1e-9:
+        raise ValueError(f"Tip chamfer ({spec.tip_chamfer_mm} mm) overlaps round-root tangency radius r_t")
 
-    # Assemble ascending flank (r_f -> r_a)
-    flank_r = np.concatenate([prot_radii, inv_radii])
-    flank_psi = np.concatenate([prot_psis, inv_psis])
+    if d["root_fillet_regime"] == "radial_below_base" and r_b - r_t > 1e-9:
+        rad_r = np.linspace(r_t, r_b, max(1, n_radial) + 1)
+        rad_psi = np.full_like(rad_r, psi_base)
+        inv_r = np.linspace(r_b, r_inv_end, n_inv + 1)[1:]
+        inv_psi = np.array([psi_involute(float(r)) for r in inv_r], dtype=np.float64)
+        flank_r = np.concatenate([rad_r, inv_r])
+        flank_psi = np.concatenate([rad_psi, inv_psi])
+    else:
+        flank_r = np.linspace(r_t, r_inv_end, n_inv + 1)
+        flank_psi = np.array([psi_involute(float(r)) for r in flank_r], dtype=np.float64)
+        flank_psi[0] = psi_t
 
     if chamfer > 0.0:
         psi_tip_ch = max(1e-6, float(flank_psi[-1]) - chamfer / r_a)
         flank_r = np.append(flank_r, r_a)
         flank_psi = np.append(flank_psi, psi_tip_ch)
 
-    psi_root = float(flank_psi[0])
     psi_tip = float(flank_psi[-1])
 
     # Build CCW tooth outline around angle 0:
-    # 1. Ascending -psi flank (angle = -flank_psi[i], r = flank_r[i])
+    # 1. Ascending -psi flank (angle = -flank_psi[i], r = flank_r[i]) from r_t to r_a
     pts: list[tuple[float, float]] = []
     for r, p in zip(flank_r, flank_psi):
         ang = -float(p)
@@ -533,23 +620,29 @@ def _single_tooth_flank_points(
     for i in range(1, n_tip):
         ang = -psi_tip + (2.0 * psi_tip) * (i / n_tip)
         pts.append((r_a * math.cos(ang), r_a * math.sin(ang)))
-    # 3. Descending +psi flank (angle = +flank_psi[i], r = flank_r[i], reversed)
+    # 3. Descending +psi flank (angle = +flank_psi[i], r = flank_r[i], reversed) from r_a to r_t
     for r, p in zip(flank_r[::-1], flank_psi[::-1]):
         ang = float(p)
         pts.append((float(r) * math.cos(ang), float(r) * math.sin(ang)))
-    # 4. Root land arc from +psi_root to pitch - psi_root (exclusive of endpoints)
-    for i in range(1, n_root_land):
-        ang = psi_root + (pitch - 2.0 * psi_root) * (i / n_root_land)
-        pts.append((r_f * math.cos(ang), r_f * math.sin(ang)))
+    # 4. Exact full-radius round root circular arc from T_plus (tooth 0) through P_mid to T_next_minus (tooth 1)
+    cx = rc * math.cos(theta_space)
+    cy = rc * math.sin(theta_space)
+    gamma_mid = theta_space + math.pi
+    for i in range(1, n_root_fillet):
+        s = i / n_root_fillet
+        gamma = gamma_mid + beta_arc * (1.0 - 2.0 * s)
+        pts.append((cx + rho_f * math.cos(gamma), cy + rho_f * math.sin(gamma)))
 
     n_tooth_poly = len(flank_r) * 2 + max(0, n_tip - 1)
-    diag = {
-        "r_inv_start_m": r_inv_start,
-        "max_protuberance_relief_m": max_relief_m,
-        "psi_root_rad": psi_root,
+    diag: dict[str, Any] = {
+        "root_fillet_regime": d["root_fillet_regime"],
+        "root_fillet_radius_mm": d["root_fillet_radius_mm"],
+        "root_fillet_tangency_radius_mm": d["root_fillet_tangency_radius_mm"],
+        "undercut_mm": 0.0,
+        "psi_t_rad": psi_t,
         "psi_tip_rad": psi_tip,
-        "n_tooth_poly": float(n_tooth_poly),
-        "n_per_tooth_total": float(len(pts)),
+        "n_tooth_poly": n_tooth_poly,
+        "n_per_tooth_total": len(pts),
     }
     return np.asarray(pts, dtype=np.float64), diag
 
@@ -557,15 +650,15 @@ def _single_tooth_flank_points(
 def build_gear_2d_profile(
     spec: HelicalGearSpec,
     *,
-    n_prot: int = 8,
+    n_radial: int = 4,
     n_inv: int = 12,
     n_tip: int = 4,
-    n_root_land: int = 2,
+    n_root_fillet: int = 12,
 ) -> tuple[np.ndarray, dict[str, Any]]:
     """Build complete CCW 2D transverse profile for all z teeth in SI metres."""
     spec.validate()
     tooth0, diag = _single_tooth_flank_points(
-        spec, n_prot=n_prot, n_inv=n_inv, n_tip=n_tip, n_root_land=n_root_land
+        spec, n_radial=n_radial, n_inv=n_inv, n_tip=n_tip, n_root_fillet=n_root_fillet
     )
     pitch = 2.0 * math.pi / spec.z
     all_pts = np.empty((spec.z * tooth0.shape[0], 2), dtype=np.float64)
@@ -652,10 +745,10 @@ def build_helical_gear_mesh(
     spec: HelicalGearSpec,
     *,
     n_axial: int = 24,
-    n_prot: int = 8,
+    n_radial: int = 4,
     n_inv: int = 12,
     n_tip: int = 4,
-    n_root_land: int = 2,
+    n_root_fillet: int = 12,
     centre_m: tuple[float, float, float] = (0.0, 0.0, 0.0),
     start_angle_rad: float = 0.0,
 ) -> tuple[np.ndarray, np.ndarray, dict[str, Any]]:
@@ -668,7 +761,7 @@ def build_helical_gear_mesh(
     if n_axial < 2:
         raise ValueError(f"n_axial must be >= 2, got {n_axial}")
     profile_2d, prof_meta = build_gear_2d_profile(
-        spec, n_prot=n_prot, n_inv=n_inv, n_tip=n_tip, n_root_land=n_root_land
+        spec, n_radial=n_radial, n_inv=n_inv, n_tip=n_tip, n_root_fillet=n_root_fillet
     )
     d = spec.derived()
     n_prof = prof_meta["n_profile_verts"]
@@ -897,7 +990,7 @@ def serialize_stl_binary(
     faces: np.ndarray,
     *,
     units: str = "mm",
-    header_text: str = "M1-128 helical protuberance gear STL",
+    header_text: str = "M1-128 helical round-root gear STL",
 ) -> bytes:
     """Serialize indexed (vertices_m, faces) to deterministic little-endian binary STL."""
     if units not in UNIT_SCALES_FROM_M:
@@ -1033,10 +1126,10 @@ def verify_pair_meshing_clearance(
     *,
     n_axial_checks: int = 5,
     n_angle_steps: int = 12,
-    n_prot: int = 8,
+    n_radial: int = 4,
     n_inv: int = 12,
     n_tip: int = 4,
-    n_root_land: int = 2,
+    n_root_fillet: int = 12,
 ) -> dict[str, Any]:
     """Numerically verify 3D meshing clearance across axial slices z in [-b/2, +b/2] and rotation angles."""
     pinion, wheel, metrics = pair.resolved_pair()
@@ -1044,10 +1137,10 @@ def verify_pair_meshing_clearance(
     wd = wheel.derived()
 
     p_prof, _ = build_gear_2d_profile(
-        pinion, n_prot=n_prot, n_inv=n_inv, n_tip=n_tip, n_root_land=n_root_land
+        pinion, n_radial=n_radial, n_inv=n_inv, n_tip=n_tip, n_root_fillet=n_root_fillet
     )
     w_prof, _ = build_gear_2d_profile(
-        wheel, n_prot=n_prot, n_inv=n_inv, n_tip=n_tip, n_root_land=n_root_land
+        wheel, n_radial=n_radial, n_inv=n_inv, n_tip=n_tip, n_root_fillet=n_root_fillet
     )
 
     a_m = metrics["a_m"]
@@ -1217,7 +1310,7 @@ def render_geometry_check_plot(
     ax1.set_xlabel("x [mm]")
     ax1.set_ylabel("y [mm]")
     ax1.set_title(
-        f"Mesh Zone Zoom (β = {pinion.beta_deg:.1f}°, prot = {pinion.protuberance_undercut_mm:.2f} mm)\n"
+        f"Mesh Zone Zoom (β = {pinion.beta_deg:.1f}°, round root ρ_f1={pd['root_fillet_radius_mm']:.2f}, ρ_f2={wd['root_fillet_radius_mm']:.2f} mm)\n"
         f"min normal clr = {clearance_report['min_normal_clearance_mm']:.3f} mm · root gap = {clearance_report['root_gap_pinion_tip_to_wheel_root_mm']:.2f} mm"
     )
     ax1.legend(loc="upper right", fontsize=7.5, framealpha=0.9)
@@ -1247,7 +1340,7 @@ def render_geometry_check_plot(
     ax2.set_title(f"XZ Top View · b = {b_mm:.0f} mm (RH Pinion / LH Wheel)")
 
     fig.suptitle(
-        f"M1-128 Mn12 Helical Protuberance Gear Pair Preflight (m_n={pinion.m_n_mm:.1f} mm, z1={pinion.z}, z2={wheel.z}, i={metrics['ratio']:.3f})",
+        f"M1-128 Mn12 Helical Round-Root Gear Pair Preflight (m_n={pinion.m_n_mm:.1f} mm, z1={pinion.z}, z2={wheel.z}, i={metrics['ratio']:.3f})",
         fontsize=11.5,
         fontweight="bold",
     )
@@ -1266,10 +1359,10 @@ def generate_pair_stls(
     units: str = "mm",
     ascii_stl: bool = False,
     n_axial: int = 24,
-    n_prot: int = 8,
+    n_radial: int = 4,
     n_inv: int = 12,
     n_tip: int = 4,
-    n_root_land: int = 2,
+    n_root_fillet: int = 12,
     preflight_json_path: pathlib.Path | None = None,
     check_plot_path: pathlib.Path | None = None,
 ) -> dict[str, Any]:
@@ -1286,20 +1379,20 @@ def generate_pair_stls(
     p_verts, p_faces, p_meta = build_helical_gear_mesh(
         pinion,
         n_axial=n_axial,
-        n_prot=n_prot,
+        n_radial=n_radial,
         n_inv=n_inv,
         n_tip=n_tip,
-        n_root_land=n_root_land,
+        n_root_fillet=n_root_fillet,
         centre_m=tuple(metrics["pinion_centre_m"]),
         start_angle_rad=0.0,
     )
     w_verts, w_faces, w_meta = build_helical_gear_mesh(
         wheel,
         n_axial=n_axial,
-        n_prot=n_prot,
+        n_radial=n_radial,
         n_inv=n_inv,
         n_tip=n_tip,
-        n_root_land=n_root_land,
+        n_root_fillet=n_root_fillet,
         centre_m=tuple(metrics["wheel_centre_m"]),
         start_angle_rad=metrics["phi_2_0_rad"],
     )
@@ -1338,10 +1431,10 @@ def generate_pair_stls(
         pair,
         n_axial_checks=5,
         n_angle_steps=12,
-        n_prot=n_prot,
+        n_radial=n_radial,
         n_inv=n_inv,
         n_tip=n_tip,
-        n_root_land=n_root_land,
+        n_root_fillet=n_root_fillet,
     )
     if clearance["overlap_detected"]:
         raise ValueError(f"3D meshing overlap detected: {clearance}")
@@ -1371,16 +1464,16 @@ def generate_pair_stls(
 
     report: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
-        "authorship": "LLM-built (R26/A151), not expert-reviewed",
+        "authorship": "LLM-built (R26/A151, updated R26/A152 round-root), not expert-reviewed",
         "m1_075_non_proprietary_verified": True,
         "units_exported": units,
         "stl_format": "ascii" if ascii_stl else "binary",
         "mesh_discretization": {
             "n_axial": n_axial,
-            "n_prot": n_prot,
+            "n_radial": n_radial,
             "n_inv": n_inv,
             "n_tip": n_tip,
-            "n_root_land": n_root_land,
+            "n_root_fillet": n_root_fillet,
         },
         "spec": {
             "pinion": asdict(pinion),
@@ -1406,7 +1499,10 @@ def generate_pair_stls(
                 "tip_thickness_mm": round(p_meta["tip_thickness_m"] * 1e3, 6),
                 "lead_mm": round(p_meta["lead_m"] * 1e3, 4),
                 "axial_twist_deg": round(math.degrees(p_meta["axial_twist_rad"]), 6),
-                "max_protuberance_relief_mm": round(p_meta["max_protuberance_relief_m"] * 1e3, 6),
+                "root_fillet_radius_mm": round(p_meta["root_fillet_radius_mm"], 6),
+                "root_fillet_tangency_radius_mm": round(p_meta["root_fillet_tangency_radius_mm"], 6),
+                "root_fillet_regime": p_meta["root_fillet_regime"],
+                "undercut_mm": 0.0,
             },
             "wheel": {
                 "d_mm": round(w_meta["d_m"] * 1e3, 6),
@@ -1416,7 +1512,10 @@ def generate_pair_stls(
                 "tip_thickness_mm": round(w_meta["tip_thickness_m"] * 1e3, 6),
                 "lead_mm": round(w_meta["lead_m"] * 1e3, 4),
                 "axial_twist_deg": round(math.degrees(w_meta["axial_twist_rad"]), 6),
-                "max_protuberance_relief_mm": round(w_meta["max_protuberance_relief_m"] * 1e3, 6),
+                "root_fillet_radius_mm": round(w_meta["root_fillet_radius_mm"], 6),
+                "root_fillet_tangency_radius_mm": round(w_meta["root_fillet_tangency_radius_mm"], 6),
+                "root_fillet_regime": w_meta["root_fillet_regime"],
+                "undercut_mm": 0.0,
             },
             "contact_ratio_transverse": round(metrics["eps_alpha"], 4),
             "contact_ratio_overlap": round(metrics["eps_beta"], 4),
@@ -1447,7 +1546,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--units", choices=["mm", "m"], default="mm")
     p.add_argument("--ascii", action="store_true", help="Write ASCII STL instead of binary STL")
     p.add_argument("--face-width-mm", type=float, default=280.0)
-    p.add_argument("--protuberance-undercut-mm", type=float, default=0.30)
     p.add_argument("--backlash-mm", type=float, default=0.30)
     p.add_argument("--z1", type=int, default=18)
     p.add_argument("--z2", type=int, default=68)
@@ -1456,6 +1554,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--bore-pinion-mm", type=float, default=0.0)
     p.add_argument("--bore-wheel-mm", type=float, default=0.0)
     p.add_argument("--n-axial", type=int, default=24)
+    p.add_argument("--n-root-fillet", type=int, default=12)
     p.add_argument("--preflight-json", type=pathlib.Path, default=None)
     p.add_argument("--check-plot", type=pathlib.Path, default=None)
     return p.parse_args(argv)
@@ -1465,7 +1564,6 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     pair = mn12_default_preset(
         face_width_mm=args.face_width_mm,
-        protuberance_undercut_mm=args.protuberance_undercut_mm,
         backlash_mm=args.backlash_mm,
         z1=args.z1,
         z2=args.z2,
@@ -1480,6 +1578,7 @@ def main(argv: list[str] | None = None) -> int:
         units=args.units,
         ascii_stl=args.ascii,
         n_axial=args.n_axial,
+        n_root_fillet=args.n_root_fillet,
         preflight_json_path=args.preflight_json,
         check_plot_path=args.check_plot,
     )

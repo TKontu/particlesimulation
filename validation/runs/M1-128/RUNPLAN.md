@@ -1,6 +1,6 @@
 # M1-128 — Staged Execution & Verification Runplan
 
-**Authorship & basis:** LLM-built (R26/A151), not expert-reviewed.
+**Authorship & basis:** LLM-built (R26/A151, updated R26/A152 for full-radius round root per operator ruling `mn12-round-root`), not expert-reviewed.
 **Pre-committed rules (DRAFT — READY TO FREEZE):** [RULES.md](RULES.md).
 **Architecture blueprint & Checkpoint-2 Dossier:** [DESIGN_PLAN.md](DESIGN_PLAN.md).
 **Preflight artifacts:** [preflight.json](preflight.json), [mn12_geometry_check.png](mn12_geometry_check.png).
@@ -22,7 +22,7 @@
 
 | Stage | Scope | Compute Claim (`gq`) | Est. Wall Time / Cost | Outputs |
 | --- | --- | --- | --- | --- |
-| **Stage 0 (Done — `R26/A151`)** | Parametric Mn12 helical protuberance STL generator, `7/7` unit tests, preflight STLs (`2.07 MB` + `7.82 MB` + `684 B`), `preflight.json`, `mn12_geometry_check.png`, Checkpoint-2 dossier. | `cpu:4` (`0 GPU`) | `< 10 min` | `scripts/generate_helical_gear_stl.py`, `scripts/test_helical_gear_stl.py`, `validation/runs/M1-128/*` |
+| **Stage 0 (Done — `R26/A151` + `R26/A152`)** | Parametric Mn12 helical round-root STL generator (full-radius fillet `ρ_f1 = 7.347 mm`, `ρ_f2 = 6.218 mm`, zero undercut), `7/7` unit tests, preflight STLs (`2.16 MB` + `6.80 MB` + `684 B`), `preflight.json`, `mn12_geometry_check.png`, Checkpoint-2 dossier. | `cpu:4` (`0 GPU`) | `< 10 min` | `scripts/generate_helical_gear_stl.py`, `scripts/test_helical_gear_stl.py`, `validation/runs/M1-128/*` |
 | **Stage 1 (CPU + A2000 Smoke)** | Add `ISO_VG_320` preset to `materials.rs`; wire STL BVH `WallShape` intake (`M1-126`) and `stl_mesh` support in `export_3d_viewer.py` + `review/viewer3d.js`; run fast `dp = 3.0 mm` (`3.77 M` pts, `~2.6 GiB` VRAM) `0.20 s` smoke check on RTX A2000 to verify `0` leaks, `guard_impulse <= 3%`, and axial ejection telemetry. | `cpu:4` (`20m`), then `gpu.a2000` (`45m`) | `~0.4–0.6 GPU-h` | `smoke_3mm/{case.json,record.json,state_*.bin}` |
 | **Stage 2 (Primary A2000 Showcase)** | Run primary overlubricated (`50%` fill) `ISO_VG_320` (`40 °C` or `60 °C` per Checkpoint 2) Mn12 helical pair at **`dp = 2.0 mm`** (`12.74 M` pts, `~6.2 GiB` VRAM, resolving `3.0 mm` root gap at `1.5 dp` / `3` map nodes) for `t_end = 0.50 s` (at `v_t = 5.0 m/s`, `c_0 = 50 m/s`, `~5.65 GPU-h/s`) in resumable `--save-every 0.10` legs on RTX A2000 12 GB. | `gpu.a2000` (`3h30m`, resumable legs) | `~2.8 GPU-h` | `primary_2mm/{case.json,record.json,provenance_manifest.json,state_*.bin}` |
 | **Stage 3 (Optional High-Res `1.5 mm` Check)** | *Only if requested by Checkpoint 2:* `dp = 1.5 mm` (`21.4 M` pts compact housing on A2000 `~10.3 GiB`, or `30.2 M` pts standard housing on RTX 3090 `~12.2 GiB` with explicit `> 12 GB` lease note). | `gpu.a2000` or `gpu.3090:1` | `~6–10 GPU-h` | `highres_1p5mm/*` |
@@ -37,8 +37,8 @@ All raw outputs `> 100 kB` live outside git with exact sizes and SHA-256 digests
 ```text
 /work/particlesimulation-data/validation/runs/M1-128/
   stl/
-    pinion_mn12.stl        (2,070,084 B, 41,400 tris, watertight 2-manifold)
-    wheel_mn12.stl         (7,820,084 B, 156,400 tris, watertight 2-manifold)
+    pinion_mn12.stl        (2,160,084 B, 43,200 tris, watertight 2-manifold, round root ρ_f=7.347 mm)
+    wheel_mn12.stl         (6,800,084 B, 136,000 tris, watertight 2-manifold, round root ρ_f=6.218 mm)
     housing_mn12.stl       (684 B, 12 tris, watertight interior-cavity box)
   logs/
     gate_cpu.log

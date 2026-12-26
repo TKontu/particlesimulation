@@ -1,8 +1,8 @@
-# M1-128 — Parametric Mn12 Helical Protuberance Gear Architecture Blueprint & Checkpoint-2 Dossier
+# M1-128 — Parametric Mn12 Helical Round-Root Gear Architecture Blueprint & Checkpoint-2 Dossier
 
-**Authorship & status:** LLM-built (R26/A151), not expert-reviewed. 100% offline preparation blueprint (zero GPU, zero `crates/`/`kernels/` edits in this assignment).
-**Codebase basis:** `main` at `ee7a913311efa921ec3e8ea6d84fbcb3eebc539d` (`R26` ledger base `7030c945a9627d6b35ba60d44467d86b9af45413`), aligned with `M1-127` churning physics, `M1-125` oil viscosity–temperature library (`validation/runs/M1-125/DESIGN_PLAN.md`), `M1-126` watertight STL intake & SHA-256 provenance (`validation/runs/M1-126/DESIGN_PLAN.md`, `verify_m1_126.py`), and `scripts/export_3d_viewer.py` + `review/viewer3d.js`.
-**Backlog item & decisions:** [M1-128](../../../backlog/items/M1-128.md) (Phase B item #6 directly after [M1-126](../../../backlog/items/M1-126.md)), operator ruling `mn12-helical-gear` (`2026-12-26T10:21Z`, proposed Decision 0040 PR #463), operator ruling `realism-targets-carbon` (`2026-12-26T10:38Z`, proposed Decision 0041 PR #465), [Decision 0014](../../../docs/decisions/0014-licence-polyform-noncommercial.md), [Decision 0035](../../../docs/decisions/0035-sub-dp-multibody-pinch-relief.md), [Decision 0036](../../../docs/decisions/0036-burn-down-mode.md), proposed Decision 0037 (Engineering Quality Bar), [M1-075](../../../backlog/items/M1-075.md) (zero copyrighted/proprietary CAD or data), and [validation/RAW_OUTPUTS.md](../../RAW_OUTPUTS.md).
+**Authorship & status:** LLM-built (R26/A151, updated R26/A152 for full-radius round root per operator ruling `mn12-round-root`), not expert-reviewed. 100% offline preparation blueprint (zero GPU, zero `crates/`/`kernels/` edits in this assignment).
+**Codebase basis:** `main` at `6b7d4d6ba3b762eb5dc01c865ca82dbeab8efd7a` (`R26` ledger base `7030c945a9627d6b35ba60d44467d86b9af45413`), aligned with `M1-127` churning physics, `M1-125` oil viscosity–temperature library (`validation/runs/M1-125/DESIGN_PLAN.md`), `M1-126` watertight STL intake & SHA-256 provenance (`validation/runs/M1-126/DESIGN_PLAN.md`, `verify_m1_126.py`), and `scripts/export_3d_viewer.py` + `review/viewer3d.js`.
+**Backlog item & decisions:** [M1-128](../../../backlog/items/M1-128.md) (Phase B item #6 directly after [M1-126](../../../backlog/items/M1-126.md)), operator ruling `mn12-helical-gear` (`2026-12-26T10:21Z`, proposed Decision 0040 PR #463) as amended by operator ruling `mn12-round-root` (`2026-12-26T13:18Z`: full-radius round root fillet, zero protuberance, zero undercut), operator ruling `realism-targets-carbon` (`2026-12-26T10:38Z`, proposed Decision 0041 PR #465), [Decision 0014](../../../docs/decisions/0014-licence-polyform-noncommercial.md), [Decision 0035](../../../docs/decisions/0035-sub-dp-multibody-pinch-relief.md), [Decision 0036](../../../docs/decisions/0036-burn-down-mode.md), proposed Decision 0037 (Engineering Quality Bar), [M1-075](../../../backlog/items/M1-075.md) (zero copyrighted/proprietary CAD or data), and [validation/RAW_OUTPUTS.md](../../RAW_OUTPUTS.md).
 
 ---
 
@@ -12,7 +12,7 @@
 
 | Layer | Module / File | Role in `M1-128` |
 | --- | --- | --- |
-| **(a) Parametric Helical Gear & Housing STL Generator** | `scripts/generate_helical_gear_stl.py` + `scripts/test_helical_gear_stl.py` (landed in `R26/A151`) | Pure CPU (`stdlib` + `numpy`, `M1-075`-clean original DIN 3960 / ISO 21771 FP64 math). Generates closed, watertight 2-manifold binary/ASCII STLs for opposite-hand helical protuberance pinion & wheel plus enclosed sump housing; verifies exact meshing phase `phi_2_0` and 3D inter-gear + housing clearances; emits deterministic `preflight.json` and 3-panel `mn12_geometry_check.png`. |
+| **(a) Parametric Helical Gear & Housing STL Generator** | `scripts/generate_helical_gear_stl.py` + `scripts/test_helical_gear_stl.py` (landed `R26/A151`, updated `R26/A152` round-root) | Pure CPU (`stdlib` + `numpy`, `M1-075`-clean original DIN 3960 / ISO 21771 FP64 math). Generates closed, watertight 2-manifold binary/ASCII STLs for opposite-hand helical full-radius round-root pinion & wheel (zero protuberance, zero undercut, `C^1`-tangent circular root channel) plus enclosed sump housing; verifies exact meshing phase `phi_2_0` and 3D inter-gear + housing clearances; emits deterministic `preflight.json` and 3-panel `mn12_geometry_check.png`. |
 | **(b) `M1-126` Watertight STL Intake & Sparse `WallMap` SDF** | `crates/particlesimulation/src/intake.rs` + `wall_map/sparse.rs` + `provenance.rs` | Validates `pinion_mn12.stl`, `wheel_mn12.stl`, and `housing_mn12.stl` (`open_edges == 0`, `non_manifold_edges == 0`, `orientation_mismatches == 0`, `signed_volume_m3 > 0`, explicit `--units mm -> m`), builds narrow-band `4×4×4` FP16 sparse `WallMap`s, and binds input STL SHA-256s into the canonical `case_sha256` and `provenance_manifest.json`. |
 | **(c) `M1-125` ISO VG 320 Oil Preset & `M1-127` Churning Physics** | `crates/particlesimulation/src/materials.rs` + `wcsph/` (`C1_shift + C3a` / promoted stack) + `wall_map_pinch_relief` | Adds `ISO_VG_320` (`M1-075`-clean ISO 3448 midpoint Walther D341: `nu(40 °C) = 320.0 cSt`, `nu(100 °C) = 24.0 cSt`, `rho(15 °C) = 895.0 kg/m³`, `alpha_rho = 6.5e-4 K^-1`) alongside `ISO_VG_32..100` & `FVA3`; runs overlubricated deep-immersion (`40%–60%` sump fill) GPU churning and sideways helical oil ejection through the `3.0 mm` root gap. |
 | **(d) Interactive 3D Viewer & 2D Slice Publication** | `scripts/export_3d_viewer.py` + `review/viewer3d.js` + `scripts/render_2d_slices.py` | Extends `export_3d_viewer.py` & `viewer3d.js` with a generic `kind: "stl_mesh"` body type (loading binary STL or compact indexed `.bin`/GLB triangle mesh from `viewer3d_data/<case_id>/meshes/*.stl` and rotating each body by exact `frame.angles_rad[label]` around `Z`), keeping all binary payloads `> 100 kB` outside git under `/work/particlesimulation-data/review/viewer3d/` with SHA-256 manifest, plus inline `XY`/`XZ`/`YZ` 2D slices in `review/index.html`. |
@@ -23,7 +23,7 @@
 
 ---
 
-## 2. Preflight Geometry Verification Summary (`mn12_default`, `R26/A151`)
+## 2. Preflight Geometry Verification Summary (`mn12_default`, `R26/A152` Round-Root)
 
 Generated via `scripts/generate_helical_gear_stl.py --preset mn12_default --out-dir /work/particlesimulation-data/validation/runs/M1-128/stl --units mm` (`validation/runs/M1-128/preflight.json`, visual check in [mn12_geometry_check.png](mn12_geometry_check.png)):
 
@@ -32,10 +32,10 @@ Generated via `scripts/generate_helical_gear_stl.py --preset mn12_default --out-
 | Normal module `m_n` / pressure angle `α_n` / helix `β` | `12.0 mm` / `20.0°` / `6.5°` | `12.0 mm` / `20.0°` / `6.5°` | `m_t = 12.0776 mm`, `α_t = 20.1190°` |
 | Pitch / base / tip / root diameter (`d`, `d_b`, `d_a`, `d_f`) | `217.40` / `204.13` / `241.40` / `187.40 mm` | `821.28` / `771.16` / `845.28` / `791.28 mm` | `i = 3.7778`, `a = 519.338 mm` |
 | Face width `b` / helix lead `p_z` / axial twist `Δθ` | `280.0 mm` / `5,994.4 mm` / `+16.816°` | `280.0 mm` / `22,645.5 mm` / `-4.451°` | `ε_α = 1.652`, `ε_β = 0.841`, `ε_tot = 2.493` |
-| Protuberance undercut / tip thickness `s_a` | `0.300 mm` / `8.110 mm` | `0.300 mm` / `9.424 mm` | Root gap `3.000 mm` (`0.25 m_n`) |
-| Meshing phase `φ_{2,0}` & 3D clearance (`5×12` grid) | `0.000000 rad` | `0.046200 rad` (`2.647°`) | `overlap = false`, min normal clr `0.1411 mm` |
-| STL triangles / size / watertightness (`M1-126` validator) | `41,400` tris (`2.07 MB`) — PASS | `156,400` tris (`7.82 MB`) — PASS | `housing_mn12.stl`: `12` tris (`684 B`) — PASS |
-| Signed volume vs analytic (`rel_err`) | `10.0817 L` (`1.25e-4`) | `147.6071 L` (`3.71e-6`) | Housing `355.199 L` (`1.09e-8`), `1132.7 × 950.3 × 330.0 mm` |
+| Round root fillet `ρ_f` / tangency `r_t` / regime (`undercut = 0`) | `7.347 mm` / `100.778 mm` (`radial_below_base`) | `6.218 mm` / `400.150 mm` (`involute_flank`) | Root gap `3.000 mm` (`0.25 m_n`), tip `s_a = 8.110 / 9.424 mm` |
+| Meshing phase `φ_{2,0}` & 3D clearance (`5×12` grid) | `0.000000 rad` | `0.046200 rad` (`2.647°`) | `overlap = false`, min normal clr `0.1401 mm` |
+| STL triangles / size / watertightness (`M1-126` validator) | `43,200` tris (`2.16 MB`) — PASS | `136,000` tris (`6.80 MB`) — PASS | `housing_mn12.stl`: `12` tris (`684 B`) — PASS |
+| Signed volume vs analytic (`rel_err`) | `10.1945 L` (`8.87e-5`) | `147.7843 L` (`3.10e-6`) | Housing `355.199 L` (`1.09e-8`), `1132.7 × 950.3 × 330.0 mm` |
 
 ---
 
@@ -43,22 +43,22 @@ Generated via `scripts/generate_helical_gear_stl.py --preset mn12_default --out-
 
 Before locking `M1-128` GPU execution parameters and freezing `RULES.md`, an advisory `gemini-4-carbon-high` Checkpoint 2 review (per proposed Decision 0041) must rule on five quantified keystone engineering questions:
 
-### 3.1 3D Helical Protuberance SDF Fidelity vs Sparse `WallMap` Voxel Grid
+### 3.1 3D Helical Round-Root SDF Fidelity vs Sparse `WallMap` Voxel Grid
 
 - **Feature scales vs voxel spacing `dx_map = 0.5 dp` (`NODES_PER_SPACING = 2.0`, `wall_map/mod.rs`):**
+  - Full-radius round root fillet: **`ρ_f1 = 7.347 mm`** (pinion, `r_t = 100.778 mm <= r_b = 102.066 mm`) and **`ρ_f2 = 6.218 mm`** (wheel, `r_t = 400.150 mm < r_SAP2 = 402.14 mm`), with **zero undercut** and exact `C^1` tangency to both flanks and the root circle `r = r_f`. At `dp = 2.0 mm` (`dx_map = 1.0 mm`), the round root channel is resolved by **`6.2–7.3` `WallMap` nodes** (`8.3–9.8` nodes at `dp = 1.5 mm`), **completely eliminating sub-voxel root-undercut resolution concerns** and giving a smooth continuous channel for sideways helical oil ejection.
   - Root tip-to-root clearance: **`3.000 mm`** (`1.5 dp` at `dp = 2.0 mm`, `2.0 dp` at `dp = 1.5 mm`, `3.0 dp` at `dp = 1.0 mm`; spans `3 / 4 / 6` `WallMap` nodes).
-  - Circumferential meshing backlash: `0.300 mm` total → **`0.141 mm` per symmetric flank** (`0.07–0.14 dp` — strictly sub-`dp`, identical regime to FZG C-PT's sub-`dp` tooth flanks handled by Decision 0035 `wall_map_pinch_relief`).
-  - Protuberance grinding-relief root undercut: **`0.300 mm`** radial/tangential depth (`0.30 dx_map` at `dp = 2.0 mm`, `0.40 dx_map` at `dp = 1.5 mm`, `0.60 dx_map` at `dp = 1.0 mm`).
+  - Circumferential meshing backlash: `0.300 mm` total → **`0.140 mm` per symmetric flank** (`0.07–0.14 dp` — strictly sub-`dp`, identical regime to FZG C-PT's sub-`dp` tooth flanks handled by Decision 0035 `wall_map_pinch_relief`).
 - **Keystone question for Checkpoint 2:**
-  - The solver's `WallShape::InvoluteGear` is currently a 2D spur profile extruded along `Z`. For `M1-128`, we have two architectural paths to rasterize the 3D helical protuberance gear into `SparseWallData` (`4×4×4` FP16 bricks):
-    1. **Path A (General STL triangle-mesh BVH ray-interval integrator in `wall_map/shape.rs`):** Feeds `M1-126`'s validated watertight STL directly into `wall_map::integrate::exact_sample` via BVH ray-triangle parity/intervals. Domain-neutral, handles arbitrary 3D helical twist + protuberance undercut + future CAD housings without gear-specific solver code, and preserves the exact `0.30 mm` undercut in the `d` and `G` trilinear interpolation field (`~0.1–0.3 mm` sub-voxel accuracy).
-    2. **Path B (Analytic twisted `HelicalInvoluteGear` extension of `InvoluteGearDistance`):** Fast host build (`O(1)` per ray sample) by twisting `(x, y)` by `±z tan(β) / r`, but does not directly exercise `M1-126`'s arbitrary STL-to-`WallMap` intake path and requires special-casing protuberance curves in Rust.
-  - **Recommendation for Checkpoint 2:** Adopt **Path A (BVH-accelerated watertight STL `WallShape::TriangleMesh`)** as part of `M1-126`/`M1-128` so arbitrary CAD STLs flow natively into `SparseWallData`, with a fast narrow-band AABB/BVH build budget benchmarked on `pinion_mn12.stl` (`41.4k` tris) + `wheel_mn12.stl` (`156.4k` tris).
+  - The solver's `WallShape::InvoluteGear` is currently a 2D spur profile extruded along `Z`. For `M1-128`, we have two architectural paths to rasterize the 3D helical round-root gear into `SparseWallData` (`4×4×4` FP16 bricks):
+    1. **Path A (General STL triangle-mesh BVH ray-interval integrator in `wall_map/shape.rs`):** Feeds `M1-126`'s validated watertight STL directly into `wall_map::integrate::exact_sample` via BVH ray-triangle parity/intervals. Domain-neutral, handles arbitrary 3D helical twist + full-radius round root + future CAD housings without gear-specific solver code, and resolves the `6.2–7.3 mm` round root cleanly across `6–7` `WallMap` nodes at `dp = 2.0 mm`.
+    2. **Path B (Analytic twisted `HelicalInvoluteGear` extension of `InvoluteGearDistance`):** Fast host build (`O(1)` per ray sample) by twisting `(x, y)` by `±z tan(β) / r`, but does not directly exercise `M1-126`'s arbitrary STL-to-`WallMap` intake path and requires special-casing round-root arcs in Rust.
+  - **Recommendation for Checkpoint 2:** Adopt **Path A (BVH-accelerated watertight STL `WallShape::TriangleMesh`)** as part of `M1-126`/`M1-128` so arbitrary CAD STLs flow natively into `SparseWallData`, with a fast narrow-band AABB/BVH build budget benchmarked on `pinion_mn12.stl` (`43.2k` tris) + `wheel_mn12.stl` (`136.0k` tris).
 
 ### 3.2 Exact Meshing Phase Clearance & Helical Axial Backlash with `wall_map_pinch_relief`
 
-- Across all `5` axial slices `z ∈ [-140, +140] mm` and `12` rotation steps `θ_1 ∈ [0, 20°)`, `verify_pair_meshing_clearance` confirms **`overlap_detected == false`**, **`min_transverse_clearance = 0.1420 mm`**, and **`min_normal_clearance = 0.1411 mm`** (matching theoretical symmetric half-backlash `0.5 * j_t * cos(α_t) * cos(β) = 0.1399 mm` within `1.2 µm`).
-- Because `min_normal_clearance (0.141 mm) << dp (1.5–2.5 mm)`, opposing tooth flanks have overlapping `2h` support halos (`G_1 ≈ -G_2`, `phi_pinch -> 1`), so Decision 0035 `wall_map_pinch_relief` + simultaneous 2-body `wall_map_guard_wedge` are **mandatory** to avoid hydraulic-lock torque spikes and `-10 MPa` trailing-flank suction.
+- Across all `5` axial slices `z ∈ [-140, +140] mm` and `12` rotation steps `θ_1 ∈ [0, 20°)`, `verify_pair_meshing_clearance` confirms **`overlap_detected == false`**, **`min_transverse_clearance = 0.1410 mm`**, and **`min_normal_clearance = 0.1401 mm`** (matching theoretical symmetric half-backlash `0.5 * j_t * cos(α_t) * cos(β) = 0.1399 mm` within `0.15 µm`).
+- Because `min_normal_clearance (0.140 mm) << dp (1.5–2.5 mm)`, opposing tooth flanks have overlapping `2h` support halos (`G_1 ≈ -G_2`, `phi_pinch -> 1`), so Decision 0035 `wall_map_pinch_relief` + simultaneous 2-body `wall_map_guard_wedge` are **mandatory** to avoid hydraulic-lock torque spikes and `-10 MPa` trailing-flank suction.
 - **Keystone question for Checkpoint 2:** Verify that `wall_map_pinch_relief`'s opposing-wall gate (`w_pinch = clamp((phi_pinch - 0.35)/0.30, 0, 1)`) does **not** over-damp the `3.00 mm` root-gap squeeze flow where `G_pinion_tip` and `G_wheel_root` are antiparallel (`phi_pinch ~ 1`) at `dp = 2.0 mm` (`3.0 mm = 1.5 dp < 2h = 3.0 dp`).
 
 ### 3.3 Axial Helical Thrust & Sideways Oil Ejection (`β = 6.5°`)
@@ -77,7 +77,7 @@ Before locking `M1-128` GPU execution parameters and freezing `RULES.md`, an adv
 
 > **Critical viscous-CFL finding:** Even for heavy `ISO VG 320` at `40 °C` (`320 cSt`), `dt_viscous = 0.125 h² / ν = 3,515.6 µs` (`dp = 2.0 mm`, `h = 3.0 mm`) and `1,977.5 µs` (`dp = 1.5 mm`, `h = 2.25 mm`), vs `dt_acoustic = 0.41 h / (1.1 c_0) = 11.18 µs` (`2.0 mm`, `c_0 = 100 m/s`) and `8.39 µs` (`1.5 mm`). Even under the stricter central-viscosity bound (`MAX_CENTRAL_VISCOUS_CFL = 0.05`, `dt_visc = 1,406 µs` at `2.0 mm`), the simulation remains **`> 125×` acoustic-limited** — zero viscous step-count penalty!
 
-**VRAM & Runtime Sizing Table (Standard housing `1132.7 × 950.3 × 330.0 mm`, `V_box = 355.20 L`, `V_pinion = 10.08 L`, `V_wheel = 147.61 L`; `50%` overlubricated fill → `V_fluid = 101.91 L`; `40%` = `86.89 L`, `60%` = `118.51 L`; FP16 sparse `4×4×4` `WallMap` at `FIELDS = 14`, `1,792 B/brick`, `180 B/particle`, `+250 MiB` CUDA overhead; `c_0 = 100 m/s` for `v_t = 10 m/s`, throughput `28 M ps/s` A2000 / `75 M ps/s` 3090):**
+**VRAM & Runtime Sizing Table (Standard housing `1132.7 × 950.3 × 330.0 mm`, `V_box = 355.20 L`, `V_pinion = 10.19 L`, `V_wheel = 147.78 L`; `50%` overlubricated fill → `V_fluid = 101.77 L`; `40%` = `86.75 L`, `60%` = `118.36 L`; FP16 sparse `4×4×4` `WallMap` at `FIELDS = 14`, `1,792 B/brick`, `180 B/particle`, `+250 MiB` CUDA overhead; `c_0 = 100 m/s` for `v_t = 10 m/s`, throughput `28 M ps/s` A2000 / `75 M ps/s` 3090):**
 
 | Spacing `dp` | Fluid Particles (`40%` / `50%` / `60%` fill) | Sparse FP16 `WallMap`s (3 bodies) | Est. Total VRAM (`50%` fill) | `dt_ac` (`c_0=100`) / `dt_v40` | Est. GPU-h/s (A2000 / 3090) | Hardware Policy Verdict |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
