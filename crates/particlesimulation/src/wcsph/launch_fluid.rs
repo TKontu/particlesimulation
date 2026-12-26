@@ -524,6 +524,37 @@ impl Solver {
                             .arg(balsara_s);
                         b.launch(wcfg)?;
                     }
+                } else if self.prm.sps_les_smagorinsky {
+                    let dp = self.d.wall_volume_m3.cbrt();
+                    let cs_dp2 = ((0.12 * dp) * (0.12 * dp)) as f32;
+                    let f = if visc_form == 0 {
+                        match (inv_vcut2 > 0.0, pz) {
+                            (false, false) => &slim.f_rates_m_v0_t0_np_smag,
+                            (false, true) => &slim.f_rates_m_v0_t0_pz_smag,
+                            (true, false) => &slim.f_rates_m_v1_t0_np_smag,
+                            (true, true) => &slim.f_rates_m_v1_t0_pz_smag,
+                        }
+                    } else if pz {
+                        &slim.f_rates_gen_pz_smag
+                    } else {
+                        &slim.f_rates_gen_np_smag
+                    };
+                    // SAFETY: argument order/types match ps_listless_rates_nodrho_slim_f32_*_smag.
+                    unsafe {
+                        let mut b = s.launch_builder(f);
+                        b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
+                            .arg(&self.search.cell_start).arg(&self.search.cell_end)
+                            .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
+                            .arg(&nx).arg(&ny).arg(&nz)
+                            .arg(&cell_f).arg(&cell_z_f)
+                            .arg(&r2_max).arg(&r2_cull).arg(&r2_min).arg(&half_inv_h)
+                            .arg(&dw_over_r_coef).arg(&rho0_f).arg(&c0).arg(&inv_c0).arg(&c02)
+                            .arg(&mu).arg(&gx_d).arg(&gy_d).arg(&gz_d)
+                            .arg(&limiter).arg(&beta_min).arg(&inv_vcut2).arg(&visc_form).arg(&pfloor_eff)
+                            .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az)
+                            .arg(&cs_dp2);
+                        b.launch(wcfg)?;
+                    }
                 } else {
                     let f = if visc_form == 0 {
                         match (inv_vcut2 > 0.0, pz) {

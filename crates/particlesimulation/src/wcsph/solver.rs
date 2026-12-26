@@ -298,7 +298,7 @@ impl Solver {
             f_reset: module.load_function(match prm.precision { Precision::F64 => "ps_density_reset", Precision::F32 => "ps_density_reset_f32" })?,
             f_reset_two_sided: module.load_function("ps_density_reset_two_sided")?,
             f_sum: module.load_function(match prm.precision { Precision::F64 => "ps_kernel_sum", Precision::F32 => "ps_kernel_sum_f32" })?,
-            ksum: s.alloc_zeros(if prm.density_reset_two_sided || prm.wall_map_pinch_relief || (prm.exact_wall_map && prm.density_reset_interval_steps > 0) { nf } else { 1 })?,
+            ksum: s.alloc_zeros(if prm.density_reset_two_sided || prm.wall_map_pinch_relief || prm.wall_map_ksum_splash_gate || (prm.exact_wall_map && prm.density_reset_interval_steps > 0) { nf } else { 1 })?,
             ksum_valid: false,
             surface: s.alloc_zeros(surf_flags)?,
             f_surface: module.load_function(&format!("ps_surface_flags{f32}"))?,
@@ -568,7 +568,7 @@ impl Solver {
             self.launch_listless_update_rho(gpu)?;
             self.timers.mark(&s, Stage::DensityReset)?;
         }
-        if self.prm.wall_map_pinch_relief && !reset && (!self.ksum_valid || self.steps_done.is_multiple_of(10)) {
+        if (self.prm.wall_map_pinch_relief || self.prm.wall_map_ksum_splash_gate) && !reset && (!self.ksum_valid || self.steps_done.is_multiple_of(10)) {
             self.launch_lattice_sum_with_lat(gpu, false, false)?;
         }
         self.launch_ghost_velocity(gpu)?;

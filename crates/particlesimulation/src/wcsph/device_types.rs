@@ -145,6 +145,12 @@ pub(super) struct ListlessSlimKernels {
     pub(super) f_rates_m_v1_t0_pz_bal: CudaFunction,
     pub(super) f_rates_gen_np_bal: CudaFunction,
     pub(super) f_rates_gen_pz_bal: CudaFunction,
+    pub(super) f_rates_m_v0_t0_np_smag: CudaFunction,
+    pub(super) f_rates_m_v0_t0_pz_smag: CudaFunction,
+    pub(super) f_rates_m_v1_t0_np_smag: CudaFunction,
+    pub(super) f_rates_m_v1_t0_pz_smag: CudaFunction,
+    pub(super) f_rates_gen_np_smag: CudaFunction,
+    pub(super) f_rates_gen_pz_smag: CudaFunction,
 }
 
 impl ListlessSlimKernels {
@@ -176,6 +182,12 @@ impl ListlessSlimKernels {
             f_rates_m_v1_t0_pz_bal: m.load_function("ps_listless_rates_nodrho_slim_f32_m_v1_t0_pz_balsara")?,
             f_rates_gen_np_bal: m.load_function("ps_listless_rates_nodrho_slim_f32_gen_np_balsara")?,
             f_rates_gen_pz_bal: m.load_function("ps_listless_rates_nodrho_slim_f32_gen_pz_balsara")?,
+            f_rates_m_v0_t0_np_smag: m.load_function("ps_listless_rates_nodrho_slim_f32_m_v0_t0_np_smag")?,
+            f_rates_m_v0_t0_pz_smag: m.load_function("ps_listless_rates_nodrho_slim_f32_m_v0_t0_pz_smag")?,
+            f_rates_m_v1_t0_np_smag: m.load_function("ps_listless_rates_nodrho_slim_f32_m_v1_t0_np_smag")?,
+            f_rates_m_v1_t0_pz_smag: m.load_function("ps_listless_rates_nodrho_slim_f32_m_v1_t0_pz_smag")?,
+            f_rates_gen_np_smag: m.load_function("ps_listless_rates_nodrho_slim_f32_gen_np_smag")?,
+            f_rates_gen_pz_smag: m.load_function("ps_listless_rates_nodrho_slim_f32_gen_pz_smag")?,
         })
     }
 }
@@ -502,7 +514,7 @@ impl DeviceMaps {
                 }
             }
         }
-        let sums = prm.particle_shifting > 0.0 || prm.density_reset_interval_steps > 0 || prm.wall_map_pinch_relief;
+        let sums = prm.particle_shifting > 0.0 || prm.density_reset_interval_steps > 0 || prm.wall_map_pinch_relief || prm.wall_map_ksum_splash_gate;
         let sums_rows = if prm.wall_map_pinch_relief { 5 } else { 4 };
         let ref_pinch = prm.wall_map_pinch_relief && !use_fast_f32;
         Ok(Self { maps, data, block_tables, sums: s.alloc_zeros(if sums { sums_rows * nf } else { 1 })?,

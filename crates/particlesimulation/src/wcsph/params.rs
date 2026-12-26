@@ -4,6 +4,7 @@ use std::f64::consts::PI;
 use serde::{Deserialize, Serialize};
 
 fn is_zero(v: &u32) -> bool { *v == 0 }
+fn is_false(v: &bool) -> bool { !*v }
 
 /// Liquid, solver and run controls of a case (`"wcsph"` block). Every field has a default.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -209,6 +210,36 @@ pub struct WcsphParams {
     /// Production callers: [`crate::wall_map::check_settings`], [`crate::wall_map::wall_rates`], [`DeviceMaps::new`], [`Solver::step`],
     /// [`Solver::launch_map_rates`], [`Solver::launch_map_guard`], [`Solver::launch_map_sums`], [`Solver::launch_lattice_sum`].
     pub wall_map_pinch_relief: bool,
+    /// Opt-in `ksum`-gated wall suction & sparse-droplet Riemann cap (`M1-127` `C2_ksum_splash_gate`; default `false`,
+    /// omitted from JSON when `false`, `0 ULP` unchanged).
+    /// Requires `exact_wall_map && precision == F32`. Uses `self.ksum` (refreshed every 10 steps, zero extra neighbor passes):
+    /// (1) multiplies negative wall pressure (`a_p < 0`, `b_p < 0`) by `smoothstep(0.65, 0.85, ksum)` so sparse airborne
+    /// droplets (`ksum <= 0.65`) feel zero `-200 kPa` artificial suction while dense submerged fluid (`ksum >= 0.85`) keeps full cohesion;
+    /// (2) for `ksum < 0.75` and approaching `u_in > 0`, smoothly blends wall Riemann pressure `p_riem` toward stagnation
+    /// `0.5 * rho * u_in^2` via `smoothstep(0.0, 0.75, ksum)`.
+    /// Lifecycle: promote or remove under `M1-127` Step 2/3.
+    /// Production callers: [`validate_run_controls`], [`Solver::step`], [`Solver::launch_map_rates`].
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub wall_map_ksum_splash_gate: bool,
+    /// Opt-in high-`Re_d` Reichardt smooth turbulent wall stress (`M1-127` `C3a`; default `false`,
+    /// omitted from JSON when `false`, `0 ULP` unchanged).
+    /// Requires `exact_wall_map && precision == F32 && viscosity_pa_s > 0.0`. Inside `wall_map_rates_multi_f32_impl`
+    /// (`0` extra buffers, `0` extra passes), computes `Re_d = u_t * max(d, 0.5 * dp) * rho / mu`.
+    /// For `Re_d <= 130`, leaves `mu_eff = mu` (`0 ULP` unchanged on laminar cases); for `Re_d > 130`, scales `mu_eff`
+    /// by Reichardt's smooth wall law normalized continuously at `Re_d = 130` and capped at `20.0 * mu`.
+    /// Lifecycle: promote or remove under `M1-127` Step 2/3.
+    /// Production callers: [`validate_run_controls`], [`Solver::launch_map_rates`].
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub wall_map_turbulent_wall_stress: bool,
+    /// Opt-in zero-extra-pass pairwise Smagorinsky SPS-LES eddy viscosity (`M1-127` `C3b`; default `false`,
+    /// omitted from JSON when `false`, `0 ULP` unchanged).
+    /// Requires `exact_wall_map && precision == F32 && density_rate_from_new_velocity && viscosity_pa_s > 0.0`
+    /// and `riemann_shear_limiter == None`. Adds symmetric pairwise `mu_t = min(rbar * (0.12 * dp)^2 * |dv| / r, 20 * mu)`
+    /// in Pass-1 `listless_slim.cu` strictly when `rbar * |dv| * r > 130 * mu` (`0 ULP` unchanged on laminar pairs).
+    /// Lifecycle: promote or remove under `M1-127` Step 2/3.
+    /// Production callers: [`validate_run_controls`], [`Solver::launch_rates_once`].
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub sps_les_smagorinsky: bool,
     /// Look every this many steps how far the order of the particles in memory is lost, and put them in cell order if it is (M1-115, decision 0032), see
     /// [`crate::cell_order`]; 0 = off. The first step after a start or a resume does it, and the count begins there. A particle keeps its id and its values, so only the order of sums changes: rounding,
     /// not physics. Only for cases with a particle pool. Not part of the case a saved state belongs to: a run may go on with another interval. Absent
@@ -332,6 +363,9 @@ impl Default for WcsphParams {
             wall_map_ksum_lattice: true,
             wall_map_corner_exact_normal: true,
             wall_map_pinch_relief: true,
+            wall_map_ksum_splash_gate: false,
+            wall_map_turbulent_wall_stress: false,
+            sps_les_smagorinsky: false,
             reorder_every: 0,
         }
     }

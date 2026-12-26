@@ -288,3 +288,65 @@ pub fn balsara_switch(div_v: f64, curl_v: [f64; 3], c0: f64, h: f64) -> f64 {
     let eps = 0.001 * c0 / h;
     abs_div / (abs_div + abs_curl + eps)
 }
+
+/// Smooth `ksum` tensile-suction gate `g_suc = smoothstep(0.65, 0.85, ksum)` (`M1-127` `C2_ksum_splash_gate`).
+/// Zero for sparse airborne droplets (`ksum <= 0.65`), `1.0` for dense submerged fluid (`ksum >= 0.85`).
+/// Mirrors `wall_map_rates_multi_f32_impl` in `kernels/wall_map_fast.cu`.
+pub fn ksum_splash_suction_gate(ksum: f64) -> f64 {
+    let t = ((ksum - 0.65) / 0.20).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
+/// Sparse-droplet inelastic wall-Riemann pressure cap (`M1-127` `C2_ksum_splash_gate`):
+/// for `ksum < 0.75` and approaching `u_in > 0`, smoothly blends `p_riem` toward stagnation
+/// `p_stag = 0.5 * rho * u_in^2` via `smoothstep(0.0, 0.75, ksum)` when `p_riem > p_stag`.
+/// Mirrors `wall_map_rates_multi_f32_impl` in `kernels/wall_map_fast.cu`.
+pub fn ksum_splash_riemann_pressure(ksum: f64, rho: f64, u_in: f64, p_riem: f64) -> f64 {
+    if ksum < 0.75 && u_in > 0.0 {
+        let t_r = (ksum / 0.75).clamp(0.0, 1.0);
+        let g_r = t_r * t_r * (3.0 - 2.0 * t_r);
+        let p_stag = 0.5 * rho * u_in * u_in;
+        if p_riem > p_stag {
+            return p_stag + g_r * (p_riem - p_stag);
+        }
+    }
+    p_riem
+}
+
+/// Reichardt smooth-wall turbulent viscosity ratio `mu_eff / mu` as a function of wall-layer
+/// Reynolds number `Re_d = u_t * max(d, 0.5 * dp) * rho / mu` (`M1-127` `C3a`).
+/// Strictly `1.0` for `Re_d <= 130.0` (`0 ULP` laminar preservation); for `Re_d > 130.0`, solves
+/// `y+ * u+(y+) = Re_d` via 4 guarded Newton iterations, normalized continuously at `Re_d = 130.0`
+/// (`y+_130 / u+_130 = 1.3368719452`) and capped at `20.0` for viscous CFL safety.
+/// Mirrors `wall_map_rates_multi_f32_impl` in `kernels/wall_map_fast.cu`.
+pub fn turbulent_wall_viscosity_ratio(re_d: f64) -> f64 {
+    if !re_d.is_finite() || re_d <= 130.0 {
+        return 1.0;
+    }
+    const INV_BASE_130: f64 = 0.748_014_799_5; // 1.0 / (y+_130 / u+_130)
+    let mut yp = re_d.sqrt().max(re_d / (2.439_024_39 * (1.0 + 0.41 * re_d).ln() + 5.0));
+    for _ in 0..4 {
+        let e11 = (-yp / 11.0).exp();
+        let e3 = (-yp / 3.0).exp();
+        let up = (1.0 / 0.41) * (1.0 + 0.41 * yp).ln() + 7.8 * (1.0 - e11 - (yp / 11.0) * e3);
+        let dup = 1.0 / (1.0 + 0.41 * yp) + 7.8 * ((1.0 / 11.0) * e11 - (1.0 / 11.0) * e3 * (1.0 - yp / 3.0));
+        let f = yp * up - re_d;
+        let df = (up + yp * dup).max(1.0e-6);
+        yp = (yp - f / df).max(1.0);
+    }
+    let up = re_d / yp;
+    ((yp / up) * INV_BASE_130).clamp(1.0, 20.0)
+}
+
+/// Pairwise Smagorinsky SPS-LES eddy viscosity `mu_t` (`M1-127` `C3b`):
+/// strictly `0.0` for laminar pairs (`rho * dv_mag * r <= 130.0 * mu`), else
+/// `min(rho * (0.12 * dp)^2 * dv_mag / r, 20.0 * mu)`.
+/// Mirrors `listless_rates_nodrho_slim_impl` in `kernels/listless_slim.cu`.
+pub fn smagorinsky_eddy_viscosity(rho: f64, dv_mag: f64, r: f64, dp: f64, mu: f64) -> f64 {
+    let lhs = rho * dv_mag * r;
+    if !lhs.is_finite() || lhs <= 130.0 * mu || r <= 0.0 {
+        return 0.0;
+    }
+    let cs_dp = 0.12 * dp;
+    (rho * cs_dp * cs_dp * dv_mag / r).min(20.0 * mu)
+}
