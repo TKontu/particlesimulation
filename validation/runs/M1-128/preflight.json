@@ -1,0 +1,259 @@
+{
+  "authorship": "LLM-built (R26/A151), not expert-reviewed",
+  "derived_mm": {
+    "a_mm": 519.338382,
+    "a_operating_mm": 519.338382,
+    "alpha_t_deg": 20.119047,
+    "alpha_wt_deg": 20.119047,
+    "contact_ratio_overlap": 0.8408,
+    "contact_ratio_total": 2.4926,
+    "contact_ratio_transverse": 1.6518,
+    "housing_size_mm": [
+      1132.6768,
+      950.2793,
+      330.0
+    ],
+    "m_t_mm": 12.077637,
+    "phi_2_0_rad": 0.046199892,
+    "pinion": {
+      "axial_twist_deg": 16.815728,
+      "d_a_mm": 241.397462,
+      "d_b_mm": 204.13186,
+      "d_f_mm": 187.397462,
+      "d_mm": 217.397462,
+      "lead_mm": 5994.3882,
+      "max_protuberance_relief_mm": 0.3,
+      "tip_thickness_mm": 8.11029
+    },
+    "pinion_centre_mm": [
+      155.6987,
+      492.6397,
+      165.0
+    ],
+    "ratio": 3.777778,
+    "wheel": {
+      "axial_twist_deg": -4.451222,
+      "d_a_mm": 845.279302,
+      "d_b_mm": 771.164805,
+      "d_f_mm": 791.279302,
+      "d_mm": 821.279302,
+      "lead_mm": 22645.4667,
+      "max_protuberance_relief_mm": 0.3,
+      "tip_thickness_mm": 9.423812
+    },
+    "wheel_centre_mm": [
+      675.0371,
+      492.6397,
+      165.0
+    ]
+  },
+  "housing_clearances_mm": {
+    "pinion": {
+      "x_max_mm": 856.2793,
+      "x_min_mm": 35.0,
+      "y_max_mm": 336.9429,
+      "y_min_mm": 371.943,
+      "z_max_mm": 25.0,
+      "z_min_mm": 25.0
+    },
+    "wheel": {
+      "x_max_mm": 35.0,
+      "x_min_mm": 252.3975,
+      "y_max_mm": 35.0001,
+      "y_min_mm": 70.0001,
+      "z_max_mm": 25.0,
+      "z_min_mm": 25.0
+    }
+  },
+  "m1_075_non_proprietary_verified": true,
+  "mesh_discretization": {
+    "n_axial": 24,
+    "n_inv": 12,
+    "n_prot": 8,
+    "n_root_land": 2,
+    "n_tip": 4
+  },
+  "meshing_clearance": {
+    "analytic_normal_backlash_mm": 0.279883,
+    "min_normal_clearance_mm": 0.141105,
+    "min_transverse_clearance_mm": 0.142018,
+    "n_angle_steps": 12,
+    "n_axial_checks": 5,
+    "overlap_detected": false,
+    "root_gap_pinion_tip_to_wheel_root_mm": 3.0,
+    "root_gap_wheel_tip_to_pinion_root_mm": 3.0,
+    "worst_case": {
+      "theta1_deg": 11.6667,
+      "z_mm": 140.0
+    }
+  },
+  "schema_version": "1.0",
+  "spec": {
+    "backlash_mm": 0.3,
+    "housing_axial_clearance_mm": 25.0,
+    "housing_radial_clearance_mm": 35.0,
+    "housing_sump_extra_bottom_mm": 35.0,
+    "housing_wall_thickness_mm": 0.0,
+    "pinion": {
+      "addendum_factor": 1.0,
+      "alpha_n_deg": 20.0,
+      "beta_deg": 6.5,
+      "bore_diameter_mm": 0.0,
+      "dedendum_factor": 1.25,
+      "face_width_mm": 280.0,
+      "hand": "right",
+      "m_n_mm": 12.0,
+      "profile_shift_x": 0.0,
+      "protuberance_height_factor": 0.35,
+      "protuberance_undercut_mm": 0.3,
+      "tip_chamfer_mm": 0.0,
+      "tip_shortening_mm": 0.0,
+      "tooth_thinning_mm": 0.15,
+      "z": 18
+    },
+    "wheel": {
+      "addendum_factor": 1.0,
+      "alpha_n_deg": 20.0,
+      "beta_deg": 6.5,
+      "bore_diameter_mm": 0.0,
+      "dedendum_factor": 1.25,
+      "face_width_mm": 280.0,
+      "hand": "left",
+      "m_n_mm": 12.0,
+      "profile_shift_x": 0.0,
+      "protuberance_height_factor": 0.35,
+      "protuberance_undercut_mm": 0.3,
+      "tip_chamfer_mm": 0.0,
+      "tip_shortening_mm": 0.0,
+      "tooth_thinning_mm": 0.15,
+      "z": 68
+    }
+  },
+  "stl_format": "binary",
+  "stls": {
+    "housing": {
+      "above_100kb_policy_raw": false,
+      "analytic_volume_m3": 0.355198563948,
+      "filename": "housing_mn12.stl",
+      "m1_126_intake_diagnostics": {
+        "area_m2": 3.527469542095185,
+        "degenerate_triangles": 0,
+        "extents_m": [
+          1.132676757813,
+          0.950279296875,
+          0.33
+        ],
+        "format": "binary",
+        "max_m": [
+          1.132676757813,
+          0.950279296875,
+          0.33
+        ],
+        "min_m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "non_manifold_edges": 0,
+        "open_edges": 0,
+        "orientation_mismatches": 0,
+        "scale_to_m": 0.001,
+        "signed_volume_m3": 0.355198560090237,
+        "stl_sha256": "2de898308db109b418971f133533470816c341d1f7f0368c0bc545d56cb6cbb2",
+        "triangle_count": 12,
+        "unique_vertex_count": 8,
+        "units_source": "mm",
+        "volume_m3": 0.355198560090237,
+        "watertight": true,
+        "winding_fixed": false
+      },
+      "raw_rel_path": "validation/runs/M1-128/stl/housing_mn12.stl",
+      "sha256": "2de898308db109b418971f133533470816c341d1f7f0368c0bc545d56cb6cbb2",
+      "size_bytes": 684,
+      "volume_rel_err": 1.0860329613931378e-08
+    },
+    "pinion": {
+      "above_100kb_policy_raw": true,
+      "analytic_volume_m3": 0.010082914583,
+      "filename": "pinion_mn12.stl",
+      "m1_126_intake_diagnostics": {
+        "area_m2": 0.468849457096427,
+        "degenerate_triangles": 0,
+        "extents_m": [
+          0.241397460938,
+          0.2413934021,
+          0.28
+        ],
+        "format": "binary",
+        "max_m": [
+          0.276397460938,
+          0.613336364746,
+          0.305
+        ],
+        "min_m": [
+          0.035,
+          0.371942962646,
+          0.025
+        ],
+        "non_manifold_edges": 0,
+        "open_edges": 0,
+        "orientation_mismatches": 0,
+        "scale_to_m": 0.001,
+        "signed_volume_m3": 0.010081657186688,
+        "stl_sha256": "93e343aa49a58ed402257ef50e0fa60d86d2c36b71a9aa8f57a30a94f77a5673",
+        "triangle_count": 41400,
+        "unique_vertex_count": 20702,
+        "units_source": "mm",
+        "volume_m3": 0.010081657186688,
+        "watertight": true,
+        "winding_fixed": false
+      },
+      "raw_rel_path": "validation/runs/M1-128/stl/pinion_mn12.stl",
+      "sha256": "93e343aa49a58ed402257ef50e0fa60d86d2c36b71a9aa8f57a30a94f77a5673",
+      "size_bytes": 2070084,
+      "volume_rel_err": 0.00012470565556219206
+    },
+    "wheel": {
+      "above_100kb_policy_raw": true,
+      "analytic_volume_m3": 0.147606589114,
+      "filename": "wheel_mn12.stl",
+      "m1_126_intake_diagnostics": {
+        "area_m2": 2.501809859991798,
+        "degenerate_triangles": 0,
+        "extents_m": [
+          0.84527923584,
+          0.845279167175,
+          0.28
+        ],
+        "format": "binary",
+        "max_m": [
+          1.097676757812,
+          0.91527923584,
+          0.305
+        ],
+        "min_m": [
+          0.252397521973,
+          0.070000068665,
+          0.025
+        ],
+        "non_manifold_edges": 0,
+        "open_edges": 0,
+        "orientation_mismatches": 0,
+        "scale_to_m": 0.001,
+        "signed_volume_m3": 0.147607136159837,
+        "stl_sha256": "aae786100e61f18e2509503a24ffdfa161347ffb9a32aee4be08fcd0b899b04f",
+        "triangle_count": 156400,
+        "unique_vertex_count": 78202,
+        "units_source": "mm",
+        "volume_m3": 0.147607136159837,
+        "watertight": true,
+        "winding_fixed": false
+      },
+      "raw_rel_path": "validation/runs/M1-128/stl/wheel_mn12.stl",
+      "sha256": "aae786100e61f18e2509503a24ffdfa161347ffb9a32aee4be08fcd0b899b04f",
+      "size_bytes": 7820084,
+      "volume_rel_err": 3.7061046278089448e-06
+    }
+  },
+  "units_exported": "mm"
+}

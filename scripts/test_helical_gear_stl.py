@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""Offline unit test suite for scripts/generate_helical_gear_stl.py (M1-128, 0 GPU).
+
+Authorship: LLM-built (R26/A151), not expert-reviewed.
+Validates DIN 3960 / ISO 21771 formulas, M1-126 watertight 2-manifold STL intake contract,
+helical twist & opposite hands, protuberance root relief, 3D meshing & housing clearances,
+loud ValueError rejections, and byte-identical SHA-256 repeatability.
+"""
+from __future__ import annotations
+
+import math
+import pathlib
+import sys
+import tempfile
+import unittest
+
+import numpy as np
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = REPO_ROOT / "scripts"
+M126_DIR = REPO_ROOT / "validation" / "runs" / "M1-126"
+for p in (str(SCRIPTS_DIR), str(M126_DIR)):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+import generate_helical_gear_stl as gen  # noqa: E402
+from verify_m1_126 import validate_stl_mesh  # noqa: E402
+
+
+class TestHelicalGearSTL(unittest.TestCase):
+    """Comprehensive unit tests for parametric Mn12 helical protuberance gear STL generator."""
+
+    def test_din3960_iso21771_mn12_formulas(self) -> None:
+        """Verify exact DIN 3960 / ISO 21771 transverse dimensions, lead, and centre distance."""
+        pair = gen.mn12_default_preset()
+        pinion, wheel, metrics = pair.resolved_pair()
+        pd = pinion.derived()
+        wd = wheel.derived()
+
+        beta = math.radians(6.5)
+        alpha_n = math.radians(20.0)
+        expected_mt = 0.012 / math.cos(beta)
+        expected_at = math.atan(math.tan(alpha_n) / math.cos(beta))
+
+        self.assertAlmostEqual(pd["m_t_m"], expected_mt, places=12)
+        self.assertAlmostEqual(pd["alpha_t_rad"], expected_at, places=12)
+        self.assertAlmostEqual(pd["d_m"], 18.0 * expected_mt, places=12)
+        self.assertAlmostEqual(wd["d_m"], 68.0 * expected_mt, places=12)
+        self.assertAlmostEqual(pd["d_b_m"], pd["d_m"] * math.cos(expected_at), places=12)
+        self.assertAlmostEqual(wd["d_b_m"], wd["d_m"] * math.cos(expected_at), places=12)
+        self.assertAlmostEqual(pd["d_a_m"], pd["d_m"] + 0.024, places=12)
+        self.assertAlmostEqual(pd["d_f_m"], pd["d_m"] - 0.030, places=12)
+        self.assertAlmostEqual(wd["d_a_m"], wd["d_m"] + 0.024, places=12)
+        self.assertAlmostEqual(wd["d_f_m"], wd["d_m"] - 0.030, places=12)
+
+        expected_a = 0.5 * (pd["d_m"] + wd["d_m"])
+        self.assertAlmostEqual(metrics["a_m"], expected_a, places=12)
+        self.assertAlmostEqual(metrics["ratio"], 68.0 / 18.0, places=12)
+
+        # Helix lead p_z = pi * d / tan(beta)
+        self.assertAlmostEqual(pd["lead_m"], math.pi * pd["d_m"] / math.tan(beta), places=9)
+        self.assertAlmostEqual(wd["lead_m"], math.pi * wd["d_m"] / math.tan(beta), places=9)
+
+        # Root clearance = 0.25 * m_n = 3.0 mm
+        self.assertAlmostEqual(metrics["root_gap_pinion_tip_to_wheel_root_m"], 0.003, places=12)
+        self.assertAlmostEqual(metrics["root_gap_wheel_tip_to_pinion_root_m"], 0.003, places=12)
+
+    def test_watertight_manifold_and_exact_volume_via_m126_validator(self) -> None:
+        """Validate pinion, wheel, housing, bored gear, and ASCII STL through M1-126 validator."""
+        pair = gen.mn12_default_preset()
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = pathlib.Path(tmp)
+            report = gen.generate_pair_stls(pair, out_dir=out_dir, units="mm", n_axial=12)
+            for role in ("pinion", "wheel", "housing"):
+                rec = report["stls"][role]
+                diag = rec["m1_126_intake_diagnostics"]
+                self.assertTrue(diag["watertight"])
+                self.assertEqual(diag["open_edges"], 0)
+                self.assertEqual(diag["non_manifold_edges"], 0)
+                self.assertEqual(diag["orientation_mismatches"], 0)
+                self.assertEqual(diag["degenerate_triangles"], 0)
+                self.assertGreater(diag["signed_volume_m3"], 0.0)
+                # Analytic volume vs signed mesh volume (FP32 STL coords -> < 1e-4 rel err)
+                self.assertLess(rec["volume_rel_err"], 5e-4, f"{role} volume error too large")
+
+        # Also test through-bore gear + hollow housing shell + ASCII STL in metres
+        bored_pinion = gen.HelicalGearSpec(
+            m_n_mm=12.0,
+            z=18,
+            beta_deg=6.5,
+            hand="right",
+            face_width_mm=280.0,
+            bore_diameter_mm=80.0,
+            tip_chamfer_mm=0.5,
+        )
+        v_b, f_b, meta_b = gen.build_helical_gear_mesh(bored_pinion, n_axial=8)
+        stl_ascii = gen.serialize_stl_ascii(v_b, f_b, units="m", solid_name="bored_pinion")
+        diag_b = validate_stl_mesh(stl_ascii, units="m", fix_winding=False)
+        self.assertTrue(diag_b["watertight"])
+        self.assertEqual(diag_b["format"], "ascii")
+        self.assertGreater(diag_b["signed_volume_m3"], 0.0)
+        rel_err_b = abs(diag_b["volume_m3"] - meta_b["analytic_volume_m3"]) / meta_b["analytic_volume_m3"]
+        self.assertLess(rel_err_b, 5e-4)
+
+        # Hollow box shell housing
+        vh, fh, mh = gen.build_housing_box_mesh((1.1, 0.9, 0.33), wall_thickness_m=0.02)
+        stl_h = gen.serialize_stl_binary(vh, fh, units="mm")
+        diag_h = validate_stl_mesh(stl_h, units="mm", fix_winding=False)
+        self.assertTrue(diag_h["watertight"])
+        self.assertEqual(diag_h["triangle_count"], 24)
+        self.assertAlmostEqual(diag_h["volume_m3"], mh["analytic_volume_m3"], places=5)
+
+    def test_opposite_hands_and_exact_axial_twist(self) -> None:
+        """Verify opposite helix hands and exact axial twist Delta_theta = +- b * tan(beta) / r."""
+        pair = gen.mn12_default_preset()
+        pinion, wheel, _ = pair.resolved_pair()
+        for spec, expected_sign in ((pinion, +1.0), (wheel, -1.0)):
+            verts, _, meta = gen.build_helical_gear_mesh(spec, n_axial=10)
+            n_prof = meta["n_profile_verts"]
+            bot = verts[0]  # slice 0, profile vertex 0 (z = -b/2)
+            top = verts[10 * n_prof]  # slice 10, profile vertex 0 (z = +b/2)
+            self.assertAlmostEqual(bot[2], -0.5 * meta["face_width_m"], places=12)
+            self.assertAlmostEqual(top[2], +0.5 * meta["face_width_m"], places=12)
+
+            ang_bot = math.atan2(bot[1], bot[0])
+            ang_top = math.atan2(top[1], top[0])
+            dtheta = math.atan2(math.sin(ang_top - ang_bot), math.cos(ang_top - ang_bot))
+            expected_dtheta = expected_sign * (meta["face_width_m"] * math.tan(meta["beta_rad"]) / meta["r_m"])
+            self.assertAlmostEqual(dtheta, expected_dtheta, places=10)
+
+    def test_protuberance_root_undercut_geometry(self) -> None:
+        """Verify protuberance relief dips inward below theoretical involute root without self-intersection."""
+        spec_no_prot = gen.HelicalGearSpec(m_n_mm=12.0, z=18, beta_deg=6.5, protuberance_undercut_mm=0.0)
+        spec_prot = gen.HelicalGearSpec(m_n_mm=12.0, z=18, beta_deg=6.5, protuberance_undercut_mm=0.30)
+
+        p0, meta0 = gen.build_gear_2d_profile(spec_no_prot)
+        p1, meta1 = gen.build_gear_2d_profile(spec_prot)
+
+        self.assertAlmostEqual(meta0["max_protuberance_relief_m"], 0.0, places=12)
+        self.assertAlmostEqual(meta1["max_protuberance_relief_m"], 0.00030, places=6)
+
+        # Compare half-tooth angular width at mid-protuberance point (index 4 on ascending -psi flank of tooth 0)
+        # Tooth 0 -psi flank has angle < 0; smaller |angle| means narrower tooth (inward undercut relief).
+        r_mid = math.hypot(p1[4, 0], p1[4, 1])
+        ang0 = abs(math.atan2(p0[4, 1], p0[4, 0]))
+        ang1 = abs(math.atan2(p1[4, 1], p1[4, 0]))
+        inward_dip_mm = r_mid * (ang0 - ang1) * 1e3
+        # Relief is ~0.30 mm minus tiny root-fillet flare (~0.06 mm at tau=0.5), strictly positive > 0.20 mm
+        self.assertGreater(inward_dip_mm, 0.20)
+        self.assertLess(inward_dip_mm, 0.35)
+        # Cross-section area must remain positive and slightly smaller with undercut
+        self.assertGreater(meta1["cross_section_area_m2"], 0.0)
+        self.assertLess(meta1["cross_section_area_m2"], meta0["cross_section_area_m2"])
+
+    def test_3d_meshing_and_housing_clearances(self) -> None:
+        """Verify zero overlap and positive 3D clearance across axial slices & rotation angles."""
+        pair = gen.mn12_default_preset()
+        clr = gen.verify_pair_meshing_clearance(pair, n_axial_checks=5, n_angle_steps=12)
+        self.assertFalse(clr["overlap_detected"])
+        # Symmetric meshing places pinion tooth centred in wheel space:
+        # each flank has theoretical transverse normal gap = 0.5 * j_t * cos(alpha_t) ~= 0.1409 mm
+        # and 3D normal gap = 0.5 * j_t * cos(alpha_t) * cos(beta) ~= 0.1399 mm.
+        expected_half_normal_mm = 0.5 * clr["analytic_normal_backlash_mm"]
+        self.assertGreater(clr["min_transverse_clearance_mm"], 0.13)
+        self.assertGreater(clr["min_normal_clearance_mm"], 0.13)
+        self.assertAlmostEqual(clr["min_normal_clearance_mm"], expected_half_normal_mm, delta=0.015)
+        self.assertAlmostEqual(clr["root_gap_pinion_tip_to_wheel_root_mm"], 3.0, places=4)
+
+        # Also verify z1 = 17 positive-shift alternative (x1 = +0.30, x2 = -0.30 -> standard centre distance)
+        pair_z17 = gen.mn12_default_preset(z1=17, z2=65, x1=0.30, x2=-0.30)
+        clr17 = gen.verify_pair_meshing_clearance(pair_z17, n_axial_checks=3, n_angle_steps=8)
+        self.assertFalse(clr17["overlap_detected"])
+        self.assertGreater(clr17["min_normal_clearance_mm"], 0.10)
+
+    def test_loud_value_error_rejections(self) -> None:
+        """Verify invalid specs are rejected loudly with ValueError."""
+        # Non-positive module, teeth, face width, helix angle outside (0, 45)
+        with self.assertRaises(ValueError):
+            gen.HelicalGearSpec(m_n_mm=0.0, z=18).validate()
+        with self.assertRaises(ValueError):
+            gen.HelicalGearSpec(m_n_mm=12.0, z=4).validate()
+        with self.assertRaises(ValueError):
+            gen.HelicalGearSpec(m_n_mm=12.0, z=18, face_width_mm=-10.0).validate()
+        with self.assertRaises(ValueError):
+            gen.HelicalGearSpec(m_n_mm=12.0, z=18, beta_deg=0.0).validate()
+        with self.assertRaises(ValueError):
+            gen.HelicalGearSpec(m_n_mm=12.0, z=18, beta_deg=45.0).validate()
+        with self.assertRaises(ValueError):
+            gen.HelicalGearSpec(m_n_mm=12.0, z=18, hand="neutral").validate()
+
+        # Tooth tip pointing (extreme positive profile shift)
+        with self.assertRaises(ValueError):
+            gen.HelicalGearSpec(m_n_mm=12.0, z=12, profile_shift_x=1.8).validate()
+
+        # Bore too large
+        with self.assertRaises(ValueError):
+            gen.HelicalGearSpec(m_n_mm=12.0, z=18, bore_diameter_mm=187.0).validate()
+
+        # Same hand pair
+        p = gen.HelicalGearSpec(m_n_mm=12.0, z=18, hand="right")
+        w_same = gen.HelicalGearSpec(m_n_mm=12.0, z=68, hand="right")
+        with self.assertRaises(ValueError):
+            gen.HelicalGearPairSpec(pinion=p, wheel=w_same).resolved_pair()
+
+        # Mismatched helix angle
+        w_bad_beta = gen.HelicalGearSpec(m_n_mm=12.0, z=68, hand="left", beta_deg=8.0)
+        with self.assertRaises(ValueError):
+            gen.HelicalGearPairSpec(pinion=p, wheel=w_bad_beta).resolved_pair()
+
+        # Tight centre distance causing radial/flank interference
+        w_ok = gen.HelicalGearSpec(m_n_mm=12.0, z=68, hand="left")
+        with self.assertRaises(ValueError):
+            gen.HelicalGearPairSpec(pinion=p, wheel=w_ok, centre_distance_mm=510.0).resolved_pair()
+
+        # Insufficient housing clearance
+        with self.assertRaises(ValueError):
+            gen.HelicalGearPairSpec(pinion=p, wheel=w_ok, housing_radial_clearance_mm=0.2).resolved_pair()
+
+    def test_byte_identical_sha256_repeatability(self) -> None:
+        """Two independent runs must produce byte-identical STLs and preflight JSON."""
+        pair = gen.mn12_default_preset()
+        with tempfile.TemporaryDirectory() as t1, tempfile.TemporaryDirectory() as t2:
+            d1, d2 = pathlib.Path(t1), pathlib.Path(t2)
+            r1 = gen.generate_pair_stls(pair, out_dir=d1, units="mm", n_axial=8, preflight_json_path=d1 / "p.json")
+            r2 = gen.generate_pair_stls(pair, out_dir=d2, units="mm", n_axial=8, preflight_json_path=d2 / "p.json")
+            for role in ("pinion", "wheel", "housing"):
+                self.assertEqual(r1["stls"][role]["sha256"], r2["stls"][role]["sha256"])
+                self.assertEqual(
+                    (d1 / r1["stls"][role]["filename"]).read_bytes(),
+                    (d2 / r2["stls"][role]["filename"]).read_bytes(),
+                )
+            self.assertEqual((d1 / "p.json").read_bytes(), (d2 / "p.json").read_bytes())
+
+
+if __name__ == "__main__":
+    unittest.main()
