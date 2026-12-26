@@ -28,7 +28,7 @@ pub use device_types::{
     LISTLESS_SLIM_PTX,
 };
 pub use oracles::{
-    adami_wall_pressure, box_wall_geometry, density_reset_due, eos_density, eos_pressure,
+    adami_wall_pressure, balsara_switch, box_wall_geometry, density_reset_due, eos_density, eos_pressure,
     extrapolated_ghost_velocity, ghost_velocity, kernel_sum_over_rest, lattice_number_density,
     pair_wall_pressure, relax_reset_density, reset_density, reset_density_two_sided,
     rest_pressure_acceleration, sample_pressure, shepard_ghost_velocity, shift_displacement,
@@ -38,8 +38,8 @@ pub use oracles::{
     SURFACE_SCAN,
 };
 pub use params::{
-    default_pool_entries, Precision, ViscosityForm, WallPressure, WallVelocity, WcsphParams,
-    MAX_GUARD_INTERVAL,
+    default_pool_entries, Precision, RiemannShearLimiter, ViscosityForm, WallPressure, WallVelocity,
+    WcsphParams, MAX_GUARD_INTERVAL,
 };
 pub use solver::Solver;
 pub use validate::{

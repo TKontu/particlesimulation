@@ -93,6 +93,14 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
         return Err("wcsph.shift_interval_steps > 1 needs particle_shifting > 0".into());
     }
     if prm.shift_wall_tangent_exact_normal && prm.particle_shifting == 0.0 { return Err("wcsph.shift_wall_tangent_exact_normal needs particle_shifting (there is no shift to project)".into()); }
+    if let Some(d_cut) = prm.shift_wall_tangent_within_spacings {
+        if !(d_cut.is_finite() && d_cut >= 0.0) {
+            return Err(format!("wcsph.shift_wall_tangent_within_spacings must be finite and >= 0 (got {d_cut})"));
+        }
+        if !prm.shift_wall_tangent_exact_normal {
+            return Err("wcsph.shift_wall_tangent_within_spacings needs shift_wall_tangent_exact_normal".into());
+        }
+    }
     if !(prm.speed_guard_fraction > 0.0 && prm.speed_guard_fraction <= 0.3) {
         return Err(format!("wcsph.speed_guard_fraction must be in (0, 0.3] (got {})", prm.speed_guard_fraction));
     }
@@ -133,6 +141,17 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
     }
     if fscale > 0.0 && !(prm.riemann_dissipation_limiter && bmin > 0.0) {
         return Err("wcsph.riemann_dissipation_froude_scale > 0 needs riemann_dissipation_limiter and riemann_dissipation_min_beta > 0".into());
+    }
+    if !prm.riemann_shear_limiter.is_none() {
+        if !prm.riemann_dissipation_limiter {
+            return Err("wcsph.riemann_shear_limiter needs riemann_dissipation_limiter".into());
+        }
+        if !prm.use_fast_f32_wall_map() {
+            return Err("wcsph.riemann_shear_limiter requires exact_wall_map with precision = f32".into());
+        }
+        if !prm.density_rate_from_new_velocity {
+            return Err("wcsph.riemann_shear_limiter requires density_rate_from_new_velocity".into());
+        }
     }
     crate::wall_map::check_settings(prm)?;
     Ok(())

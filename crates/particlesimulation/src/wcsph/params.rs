@@ -61,6 +61,15 @@ pub struct WcsphParams {
     /// Refused if `> 0.0` unless `riemann_dissipation_limiter && riemann_dissipation_min_beta > 0.0`.
     /// Production callers: [`validate_run_controls`], [`effective_riemann_low_speed_gate`], [`Solver::launch_rates_once`].
     pub riemann_dissipation_froude_scale: f64,
+    /// Opt-in shear-clean limiter on fluid-fluid Riemann pressure dissipation (`M1-127`, Rank 1 cure
+    /// for shear-dilatancy "Bagnold repulsion" & artificial Prandtl eddy viscosity).
+    /// `none` (default, omitted from JSON): exact existing `listless_slim.cu` behavior (`0 ULP` unchanged).
+    /// `balsara` (`C1a`): multiplies fluid-fluid approaching Riemann `beta` by symmetric pairwise
+    /// Balsara switch `0.5 * (f_Bi + f_Bj)` with `f_B = |div v| / (|div v| + |curl v| + 0.001 * c_0 / h)`.
+    /// Lifecycle: promote winning variant or remove under `M1-127` Step 2/3.
+    /// Production callers: [`validate_run_controls`], [`Solver::launch_rates_once`].
+    #[serde(default, skip_serializing_if = "RiemannShearLimiter::is_none")]
+    pub riemann_shear_limiter: RiemannShearLimiter,
     /// No-slip ghost velocity rule at dummy wall particles (see [`WallVelocity`]). `mirror` keeps the
     /// M1-001 rule. Remove the option when the SDF ghost wall model (geometry_architecture.md)
     /// replaces dummy particles.
@@ -106,6 +115,16 @@ pub struct WcsphParams {
     /// `n = R * grad d_map / |grad d_map|` wherever `d_map < 2h / dp` and `|grad d_map| > 1e-12`.
     /// Needs `particle_shifting > 0` and `exact_wall_map`. Production callers: [`Solver::launch_shift`], [`validate_run_controls`].
     pub shift_wall_tangent_exact_normal: bool,
+    /// Optional wall-distance cutoff in particle spacings (`dp`) for `shift_wall_tangent_exact_normal`
+    /// (`M1-127` `C1_shift`; default `None`, omitted from JSON when `None`, `0 ULP` unchanged).
+    /// When `None`, projects out the wall-normal shift component across the full kernel support `2h / dp`
+    /// (exact existing behavior). When `Some(d_cut)` (e.g. `0.75`), restricts tangent-only projection
+    /// strictly to `d < d_cut * dp` so depleted `Layer-0` heals once shear-dilatancy is removed.
+    /// Needs `shift_wall_tangent_exact_normal`.
+    /// Lifecycle: promote or remove under `M1-127` Step 2/3.
+    /// Production callers: [`validate_run_controls`], [`Solver::launch_shift`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shift_wall_tangent_within_spacings: Option<f64>,
     /// Speed guard: a run stops when max |u| > speed_guard_fraction × c0 (0.1 default, the weakly compressible
     /// assumption behind c0). The dam break also uses it as u_max in the acoustic time step. Raising it trades
     /// compressibility error (Ma² ~ fraction²) for not stopping on a legitimate fast jet (M1-015 diagnosis).
@@ -199,6 +218,21 @@ pub struct WcsphParams {
     pub reorder_every: u32,
 }
 
+/// Shear-clean limiter on fluid-fluid Riemann pressure dissipation (`M1-127` `C1_shear_clean_riemann`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum RiemannShearLimiter {
+    /// Existing fluid-fluid Riemann dissipation (`0 ULP` unchanged).
+    #[default]
+    None,
+    /// `C1a`: symmetric pairwise Balsara switch `0.5 * (f_Bi + f_Bj)` on approaching fluid-fluid Riemann `beta`.
+    Balsara,
+}
+
+impl RiemannShearLimiter {
+    pub fn is_none(&self) -> bool { matches!(self, Self::None) }
+}
+
 /// Wall pressure model at dummy wall particles (M1-016).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
@@ -271,6 +305,7 @@ impl Default for WcsphParams {
             riemann_dissipation_min_beta: 0.5,
             riemann_dissipation_gravity_cut: 0.018,
             riemann_dissipation_froude_scale: 40.0,
+            riemann_shear_limiter: RiemannShearLimiter::None,
             wall_velocity: WallVelocity::Mirror,
             viscosity_form: ViscosityForm::Morris,
             viscous_cfl: 0.125,
@@ -281,6 +316,7 @@ impl Default for WcsphParams {
             particle_shifting: 2.0,
             shift_interval_steps: 3,
             shift_wall_tangent_exact_normal: true,
+            shift_wall_tangent_within_spacings: None,
             speed_guard_fraction: 0.1,
             wall_pressure: WallPressure::Pair,
             wall_pressure_non_negative: false,
