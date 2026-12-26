@@ -478,7 +478,7 @@ void ps_listless_balsara_init_slim_f32_pz(PS_LL_BAL_INIT_PARAMS) {
 // ---------------------------------------------------------------------------
 // VISC_MODE: 0 = Morris, 1 = MonaghanCentral, 2 = runtime visc_form
 // VCUT_MODE: 0 = off,    1 = on,              2 = runtime inv_vcut2 > 0
-template <int VISC_MODE, int VCUT_MODE, bool PERIODIC_Z, bool USE_BALSARA>
+template <int VISC_MODE, int VCUT_MODE, bool PERIODIC_Z, bool USE_BALSARA, bool USE_SMAG = false>
 __device__ __forceinline__ void listless_rates_nodrho_slim_impl(
     const float4 * __restrict__ pos_drho_s,
     const float4 * __restrict__ vel_vol_s,
@@ -493,7 +493,7 @@ __device__ __forceinline__ void listless_rates_nodrho_slim_impl(
     float dw_over_r_coef, float rho0_f, float c0, float inv_c0, float c02,
     float mu, double gx_d, double gy_d, double gz_d,
     int limiter, float beta_min, float inv_vcut2, int visc_form, float pfloor_eff,
-    const float * __restrict__ balsara_s,
+    const float * __restrict__ balsara_s, float cs_dp2,
     double * __restrict__ ax, double * __restrict__ ay, double * __restrict__ az) {
     __shared__ float4 sm_pos[PS_LL_WARPS_PER_BLOCK][32];
     __shared__ float4 sm_vel[PS_LL_WARPS_PER_BLOCK][32];
@@ -650,7 +650,13 @@ __device__ __forceinline__ void listless_rates_nodrho_slim_impl(
                             const float pstar = __fdividef(rj * pim + ri * pjm, ri + rj) + 0.5f * beta * rbar * c0 * du;
                             const float vdw_over_r = (vjk.w * dw_over_r_coef) * (t * t * t);
                             const float fp_over_r = pstar * vdw_over_r;
-                            const float fv = mu * vdw_over_r;
+                            float fv = mu * vdw_over_r;
+                            if (USE_SMAG) {
+                                const float dv_mag = sqrtf(dvx * dvx + dvy * dvy + dvz * dvz);
+                                if (rbar * dv_mag * r > 130.0f * mu) {
+                                    fv += fminf(rbar * cs_dp2 * dv_mag * inv_r, 20.0f * mu) * vdw_over_r;
+                                }
+                            }
                             if (VISC_MODE == 1 || (VISC_MODE == 2 && visc_form == 1)) {
                                 const float ft_over_r = fp_over_r + 5.0f * fv * du * inv_r;
                                 fx += ft_over_r * ddx;
@@ -694,7 +700,7 @@ __device__ __forceinline__ void listless_rates_nodrho_slim_impl(
     nx, ny, nz, cell_f, cell_z_f, r2_max, r2_cull, r2_min, half_inv_h, \
     dw_over_r_coef, rho0_f, c0, inv_c0, c02, \
     mu, gx_d, gy_d, gz_d, limiter, beta_min, inv_vcut2, visc_form, pfloor_eff, \
-    nullptr, ax, ay, az
+    nullptr, 0.0f, ax, ay, az
 
 // Hot specialized variants (Morris)
 extern "C" __global__ __launch_bounds__(PS_LL_BLOCK_SIZE, 10)
@@ -735,7 +741,7 @@ void ps_listless_rates_nodrho_slim_f32_gen_pz(PS_LL_RATES_SLIM_PARAMS) {
     nx, ny, nz, cell_f, cell_z_f, r2_max, r2_cull, r2_min, half_inv_h, \
     dw_over_r_coef, rho0_f, c0, inv_c0, c02, \
     mu, gx_d, gy_d, gz_d, limiter, beta_min, inv_vcut2, visc_form, pfloor_eff, \
-    balsara_s, ax, ay, az
+    balsara_s, 0.0f, ax, ay, az
 
 extern "C" __global__ __launch_bounds__(PS_LL_BLOCK_SIZE, 8)
 void ps_listless_rates_nodrho_slim_f32_m_v0_t0_np_balsara(PS_LL_RATES_SLIM_BAL_PARAMS) {
@@ -765,6 +771,45 @@ void ps_listless_rates_nodrho_slim_f32_gen_np_balsara(PS_LL_RATES_SLIM_BAL_PARAM
 extern "C" __global__ __launch_bounds__(PS_LL_BLOCK_SIZE, 8)
 void ps_listless_rates_nodrho_slim_f32_gen_pz_balsara(PS_LL_RATES_SLIM_BAL_PARAMS) {
     listless_rates_nodrho_slim_impl<2, 2, true, true>(PS_LL_RATES_SLIM_BAL_ARGS);
+}
+
+#define PS_LL_RATES_SLIM_SMAG_PARAMS \
+    PS_LL_RATES_SLIM_PARAMS, float cs_dp2
+#define PS_LL_RATES_SLIM_SMAG_ARGS \
+    pos_drho_s, vel_vol_s, sorted_vals, cell_start, cell_end, nonempty_cells, n_nonempty, \
+    nx, ny, nz, cell_f, cell_z_f, r2_max, r2_cull, r2_min, half_inv_h, \
+    dw_over_r_coef, rho0_f, c0, inv_c0, c02, \
+    mu, gx_d, gy_d, gz_d, limiter, beta_min, inv_vcut2, visc_form, pfloor_eff, \
+    nullptr, cs_dp2, ax, ay, az
+
+extern "C" __global__ __launch_bounds__(PS_LL_BLOCK_SIZE, 8)
+void ps_listless_rates_nodrho_slim_f32_m_v0_t0_np_smag(PS_LL_RATES_SLIM_SMAG_PARAMS) {
+    listless_rates_nodrho_slim_impl<0, 0, false, false, true>(PS_LL_RATES_SLIM_SMAG_ARGS);
+}
+
+extern "C" __global__ __launch_bounds__(PS_LL_BLOCK_SIZE, 8)
+void ps_listless_rates_nodrho_slim_f32_m_v0_t0_pz_smag(PS_LL_RATES_SLIM_SMAG_PARAMS) {
+    listless_rates_nodrho_slim_impl<0, 0, true, false, true>(PS_LL_RATES_SLIM_SMAG_ARGS);
+}
+
+extern "C" __global__ __launch_bounds__(PS_LL_BLOCK_SIZE, 8)
+void ps_listless_rates_nodrho_slim_f32_m_v1_t0_np_smag(PS_LL_RATES_SLIM_SMAG_PARAMS) {
+    listless_rates_nodrho_slim_impl<0, 1, false, false, true>(PS_LL_RATES_SLIM_SMAG_ARGS);
+}
+
+extern "C" __global__ __launch_bounds__(PS_LL_BLOCK_SIZE, 8)
+void ps_listless_rates_nodrho_slim_f32_m_v1_t0_pz_smag(PS_LL_RATES_SLIM_SMAG_PARAMS) {
+    listless_rates_nodrho_slim_impl<0, 1, true, false, true>(PS_LL_RATES_SLIM_SMAG_ARGS);
+}
+
+extern "C" __global__ __launch_bounds__(PS_LL_BLOCK_SIZE, 8)
+void ps_listless_rates_nodrho_slim_f32_gen_np_smag(PS_LL_RATES_SLIM_SMAG_PARAMS) {
+    listless_rates_nodrho_slim_impl<2, 2, false, false, true>(PS_LL_RATES_SLIM_SMAG_ARGS);
+}
+
+extern "C" __global__ __launch_bounds__(PS_LL_BLOCK_SIZE, 8)
+void ps_listless_rates_nodrho_slim_f32_gen_pz_smag(PS_LL_RATES_SLIM_SMAG_PARAMS) {
+    listless_rates_nodrho_slim_impl<2, 2, true, false, true>(PS_LL_RATES_SLIM_SMAG_ARGS);
 }
 
 // ---------------------------------------------------------------------------

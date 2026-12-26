@@ -153,6 +153,31 @@ pub fn validate_run_controls(prm: &WcsphParams) -> Result<(), String> {
             return Err("wcsph.riemann_shear_limiter requires density_rate_from_new_velocity".into());
         }
     }
+    if prm.wall_map_ksum_splash_gate && !prm.use_fast_f32_wall_map() {
+        return Err("wcsph.wall_map_ksum_splash_gate requires exact_wall_map with precision = f32".into());
+    }
+    if prm.wall_map_turbulent_wall_stress {
+        if !prm.use_fast_f32_wall_map() {
+            return Err("wcsph.wall_map_turbulent_wall_stress requires exact_wall_map with precision = f32".into());
+        }
+        if !(prm.viscosity_pa_s.is_finite() && prm.viscosity_pa_s > 0.0) {
+            return Err("wcsph.wall_map_turbulent_wall_stress requires viscosity_pa_s > 0".into());
+        }
+    }
+    if prm.sps_les_smagorinsky {
+        if !prm.use_fast_f32_wall_map() {
+            return Err("wcsph.sps_les_smagorinsky requires exact_wall_map with precision = f32".into());
+        }
+        if !prm.density_rate_from_new_velocity {
+            return Err("wcsph.sps_les_smagorinsky requires density_rate_from_new_velocity".into());
+        }
+        if !(prm.viscosity_pa_s.is_finite() && prm.viscosity_pa_s > 0.0) {
+            return Err("wcsph.sps_les_smagorinsky requires viscosity_pa_s > 0".into());
+        }
+        if !prm.riemann_shear_limiter.is_none() {
+            return Err("wcsph.sps_les_smagorinsky cannot be combined with riemann_shear_limiter".into());
+        }
+    }
     crate::wall_map::check_settings(prm)?;
     Ok(())
 }

@@ -523,3 +523,64 @@ fn m1_127_c1_params_defaults_validation_and_balsara_oracle() {
     let fb_c = balsara_switch(div_c, curl_c, c0, h);
     assert!(fb_c > 0.95, "1D compression f_B = {fb_c}");
 }
+
+/// M1-127 Wave 2A (`C2_ksum_splash_gate` & `C3_sps_les_wallfn`): param defaults, JSON omission,
+/// validation, and pure-Rust host oracles.
+#[test]
+fn m1_127_c2_c3_params_and_oracles() {
+    let d = WcsphParams::default();
+    assert!(!d.wall_map_ksum_splash_gate);
+    assert!(!d.wall_map_turbulent_wall_stress);
+    assert!(!d.sps_les_smagorinsky);
+    let js = serde_json::to_string(&d).unwrap();
+    assert!(!js.contains("wall_map_ksum_splash_gate"), "{js}");
+    assert!(!js.contains("wall_map_turbulent_wall_stress"), "{js}");
+    assert!(!js.contains("sps_les_smagorinsky"), "{js}");
+
+    // Valid opt-ins
+    let c2_ok = WcsphParams { wall_map_ksum_splash_gate: true, ..d.clone() };
+    validate_run_controls(&c2_ok).unwrap();
+    let c3_ok = WcsphParams { wall_map_turbulent_wall_stress: true, sps_les_smagorinsky: true, ..d.clone() };
+    validate_run_controls(&c3_ok).unwrap();
+    assert_eq!(serde_json::from_str::<WcsphParams>(&serde_json::to_string(&c3_ok).unwrap()).unwrap(), c3_ok);
+
+    // Refused combinations
+    assert!(validate_run_controls(&WcsphParams { wall_map_ksum_splash_gate: true, precision: Precision::F64, ..d.clone() }).is_err());
+    assert!(validate_run_controls(&WcsphParams { wall_map_turbulent_wall_stress: true, precision: Precision::F64, ..d.clone() }).is_err());
+    assert!(validate_run_controls(&WcsphParams { wall_map_turbulent_wall_stress: true, viscosity_pa_s: 0.0, ..d.clone() }).is_err());
+    assert!(validate_run_controls(&WcsphParams { sps_les_smagorinsky: true, viscosity_pa_s: 0.0, ..d.clone() }).is_err());
+    assert!(validate_run_controls(&WcsphParams { sps_les_smagorinsky: true, density_rate_from_new_velocity: false, ..d.clone() }).is_err());
+    assert!(validate_run_controls(&WcsphParams {
+        sps_les_smagorinsky: true,
+        riemann_shear_limiter: RiemannShearLimiter::Balsara,
+        ..d
+    }).is_err());
+
+    // C2 suction gate oracle
+    assert_eq!(ksum_splash_suction_gate(0.0), 0.0);
+    assert_eq!(ksum_splash_suction_gate(0.65), 0.0);
+    assert!((ksum_splash_suction_gate(0.75) - 0.5).abs() < 1e-12);
+    assert_eq!(ksum_splash_suction_gate(0.85), 1.0);
+    assert_eq!(ksum_splash_suction_gate(1.0), 1.0);
+
+    // C2 sparse Riemann cap oracle
+    let p_stag = 0.5 * 864.0 * 15.0 * 15.0;
+    let p_riem = 12.0 * 864.0 * 15.0 * 15.0;
+    assert!((ksum_splash_riemann_pressure(0.0, 864.0, 15.0, p_riem) - p_stag).abs() < 1e-9);
+    assert!((ksum_splash_riemann_pressure(0.75, 864.0, 15.0, p_riem) - p_riem).abs() < 1e-9);
+    assert!((ksum_splash_riemann_pressure(0.375, 864.0, 15.0, p_riem) - 0.5 * (p_stag + p_riem)).abs() < 1e-9);
+    assert!((ksum_splash_riemann_pressure(0.2, 864.0, -5.0, -1000.0) - (-1000.0)).abs() < 1e-9);
+
+    // C3a turbulent wall stress oracle
+    assert_eq!(turbulent_wall_viscosity_ratio(0.0), 1.0);
+    assert_eq!(turbulent_wall_viscosity_ratio(130.0), 1.0);
+    assert!((turbulent_wall_viscosity_ratio(130.001) - 1.0).abs() < 1e-3);
+    assert!((turbulent_wall_viscosity_ratio(1000.0) - 2.9933).abs() < 0.01);
+    assert!((turbulent_wall_viscosity_ratio(5000.0) - 10.1319).abs() < 0.02);
+    assert_eq!(turbulent_wall_viscosity_ratio(100_000.0), 20.0);
+
+    // C3b Smagorinsky oracle
+    assert_eq!(smagorinsky_eddy_viscosity(864.0, 1.0, 0.002, 0.002, 0.08208), 0.0);
+    let mu_t = smagorinsky_eddy_viscosity(864.0, 15.0, 0.002, 0.002, 0.08208);
+    assert!(mu_t > 0.0 && mu_t <= 20.0 * 0.08208, "mu_t={mu_t}");
+}

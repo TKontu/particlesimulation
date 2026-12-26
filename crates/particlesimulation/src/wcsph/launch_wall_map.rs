@@ -138,6 +138,8 @@ impl Solver {
             );
             let pfloor_f = prm.tensile_pressure_floor_pa.unwrap_or(0.0) as f32;
             let pinch_relief = flag(prm.wall_map_pinch_relief);
+            let ksum_splash_gate = flag(prm.wall_map_ksum_splash_gate);
+            let turbulent_wall_stress = flag(prm.wall_map_turbulent_wall_stress);
             let by_body = flag(pass == RatesPass::ByBody);
             let n_maps = m.maps.len();
             for start in (0..n_maps).step_by(PS_MAX_WALL_BODIES) {
@@ -195,6 +197,7 @@ impl Solver {
                             .arg(&limiter).arg(&corner_exact_normal).arg(&corner_convex_only)
                             .arg(&wall_pclamp).arg(&pfloor_on).arg(&pfloor_f)
                             .arg(&pinch_relief).arg(&by_body)
+                            .arg(&self.ksum).arg(&ksum_splash_gate).arg(&turbulent_wall_stress)
                             .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az).arg(&mut self.drho).arg(&mut self.wall_load);
                         let (cap, null) = (self.body_split.as_ref().map_or(0, |x| x.cap as u32), 0u64);
                         match self.body_split.as_mut() {

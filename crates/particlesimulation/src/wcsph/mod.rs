@@ -29,10 +29,11 @@ pub use device_types::{
 };
 pub use oracles::{
     adami_wall_pressure, balsara_switch, box_wall_geometry, density_reset_due, eos_density, eos_pressure,
-    extrapolated_ghost_velocity, ghost_velocity, kernel_sum_over_rest, lattice_number_density,
-    pair_wall_pressure, relax_reset_density, reset_density, reset_density_two_sided,
-    rest_pressure_acceleration, sample_pressure, shepard_ghost_velocity, shift_displacement,
-    surface_test, tensile_cutoff, viscous_pair_acceleration, wall_approach_speed,
+    extrapolated_ghost_velocity, ghost_velocity, kernel_sum_over_rest, ksum_splash_riemann_pressure,
+    ksum_splash_suction_gate, lattice_number_density, pair_wall_pressure, relax_reset_density,
+    reset_density, reset_density_two_sided, rest_pressure_acceleration, sample_pressure,
+    shepard_ghost_velocity, shift_displacement, smagorinsky_eddy_viscosity, surface_test,
+    tensile_cutoff, turbulent_wall_viscosity_ratio, viscous_pair_acceleration, wall_approach_speed,
     wall_dissipation_acceleration, wall_pair_density_rate, wendland, wendland_alpha, wendland_dw,
     SHIFT_MAX_FRACTION, SHIFT_SURFACE_HI, SHIFT_SURFACE_LO, SURFACE_LAMBDA_HI, SURFACE_LAMBDA_LO,
     SURFACE_SCAN,
