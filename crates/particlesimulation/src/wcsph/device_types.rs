@@ -7,7 +7,7 @@ use crate::pool::DevicePool;
 use crate::wall_map::{reach::ReachMap, WallMap, WALL_MAP_FAST_HALF_PTX, WALL_MAP_PTX};
 use crate::{Gpu, BLOCK_SIZE};
 
-use super::params::{Precision, ViscosityForm, WcsphParams};
+use super::params::{Precision, RiemannShearLimiter, ViscosityForm, WcsphParams};
 
 /// Host snapshot of the fluid state.
 pub struct Snapshot {
@@ -132,6 +132,19 @@ pub(super) struct ListlessSlimKernels {
     pub(super) f_rates_gen_pz: CudaFunction,
     pub(super) f_shift_np: CudaFunction,
     pub(super) f_shift_pz: CudaFunction,
+    pub(super) f_bal_init_np: CudaFunction,
+    pub(super) f_bal_init_pz: CudaFunction,
+    pub(super) f_bal_gather: CudaFunction,
+    pub(super) f_dr_d0_np_bal: CudaFunction,
+    pub(super) f_dr_d0_pz_bal: CudaFunction,
+    pub(super) f_dr_d1_np_bal: CudaFunction,
+    pub(super) f_dr_d1_pz_bal: CudaFunction,
+    pub(super) f_rates_m_v0_t0_np_bal: CudaFunction,
+    pub(super) f_rates_m_v0_t0_pz_bal: CudaFunction,
+    pub(super) f_rates_m_v1_t0_np_bal: CudaFunction,
+    pub(super) f_rates_m_v1_t0_pz_bal: CudaFunction,
+    pub(super) f_rates_gen_np_bal: CudaFunction,
+    pub(super) f_rates_gen_pz_bal: CudaFunction,
 }
 
 impl ListlessSlimKernels {
@@ -150,6 +163,19 @@ impl ListlessSlimKernels {
             f_rates_gen_pz: m.load_function("ps_listless_rates_nodrho_slim_f32_gen_pz")?,
             f_shift_np: m.load_function("ps_listless_shift_map_slim_f32_np")?,
             f_shift_pz: m.load_function("ps_listless_shift_map_slim_f32_pz")?,
+            f_bal_init_np: m.load_function("ps_listless_balsara_init_slim_f32_np")?,
+            f_bal_init_pz: m.load_function("ps_listless_balsara_init_slim_f32_pz")?,
+            f_bal_gather: m.load_function("ps_listless_gather_balsara_f32")?,
+            f_dr_d0_np_bal: m.load_function("ps_listless_density_rate_slim_f32_delta0_np_balsara")?,
+            f_dr_d0_pz_bal: m.load_function("ps_listless_density_rate_slim_f32_delta0_pz_balsara")?,
+            f_dr_d1_np_bal: m.load_function("ps_listless_density_rate_slim_f32_delta1_np_balsara")?,
+            f_dr_d1_pz_bal: m.load_function("ps_listless_density_rate_slim_f32_delta1_pz_balsara")?,
+            f_rates_m_v0_t0_np_bal: m.load_function("ps_listless_rates_nodrho_slim_f32_m_v0_t0_np_balsara")?,
+            f_rates_m_v0_t0_pz_bal: m.load_function("ps_listless_rates_nodrho_slim_f32_m_v0_t0_pz_balsara")?,
+            f_rates_m_v1_t0_np_bal: m.load_function("ps_listless_rates_nodrho_slim_f32_m_v1_t0_np_balsara")?,
+            f_rates_m_v1_t0_pz_bal: m.load_function("ps_listless_rates_nodrho_slim_f32_m_v1_t0_pz_balsara")?,
+            f_rates_gen_np_bal: m.load_function("ps_listless_rates_nodrho_slim_f32_gen_np_balsara")?,
+            f_rates_gen_pz_bal: m.load_function("ps_listless_rates_nodrho_slim_f32_gen_pz_balsara")?,
         })
     }
 }
@@ -161,6 +187,10 @@ pub(super) struct ListlessState {
     pub(super) vel_vol_s: CudaSlice<f32>,
     pub(super) nonempty_cells: CudaSlice<u32>,
     pub(super) n_nonempty: CudaSlice<u32>,
+    /// Opt-in `M1-127` `C1a` Balsara switch buffers (orig-index & sorted-index; `None` when off).
+    pub(super) balsara: Option<CudaSlice<f32>>,
+    pub(super) balsara_s: Option<CudaSlice<f32>>,
+    pub(super) balsara_valid: bool,
     pub(super) f_bounds_pack: CudaFunction,
     pub(super) f_update_rho: CudaFunction,
     pub(super) f_update_vel: CudaFunction,
@@ -174,14 +204,24 @@ pub(super) struct ListlessState {
 }
 
 impl ListlessState {
-    pub(super) fn new(gpu: &Gpu, nf: usize) -> Result<Self, DynErr> {
+    pub(super) fn new(gpu: &Gpu, nf: usize, prm: &WcsphParams) -> Result<Self, DynErr> {
         let s = &gpu.stream;
         let m = gpu.ctx.load_module(Ptx::from_src(LISTLESS_PTX))?;
+        let use_bal = prm.riemann_shear_limiter == RiemannShearLimiter::Balsara;
+        let (balsara, balsara_s) = if use_bal {
+            let ones = vec![1.0_f32; nf];
+            (Some(s.clone_htod(&ones)?), Some(s.clone_htod(&ones)?))
+        } else {
+            (None, None)
+        };
         Ok(Self {
             pos_drho_s: s.alloc_zeros(4 * nf)?,
             vel_vol_s: s.alloc_zeros(4 * nf)?,
             nonempty_cells: s.alloc_zeros(nf)?,
             n_nonempty: s.alloc_zeros(1)?,
+            balsara,
+            balsara_s,
+            balsara_valid: false,
             f_bounds_pack: m.load_function("ps_listless_bounds_and_pack")?,
             f_update_rho: m.load_function("ps_listless_update_rho")?,
             f_update_vel: m.load_function("ps_listless_update_vel")?,

@@ -434,3 +434,92 @@ fn shift_interval_steps_defaults_and_validation() {
     let back: WcsphParams = serde_json::from_str(&js).unwrap();
     assert_eq!(back.shift_interval_steps, 3);
 }
+
+#[test]
+fn m1_127_c1_params_defaults_validation_and_balsara_oracle() {
+    let d = WcsphParams::default();
+    assert_eq!(d.riemann_shear_limiter, RiemannShearLimiter::None);
+    assert_eq!(d.shift_wall_tangent_within_spacings, None);
+    let js = serde_json::to_string(&d).unwrap();
+    assert!(!js.contains("riemann_shear_limiter"), "default must be omitted: {js}");
+    assert!(!js.contains("shift_wall_tangent_within_spacings"), "default must be omitted: {js}");
+
+    // Balsara validation
+    let balsara_ok = WcsphParams { riemann_shear_limiter: RiemannShearLimiter::Balsara, ..d.clone() };
+    validate_run_controls(&balsara_ok).unwrap();
+    let js_b = serde_json::to_string(&balsara_ok).unwrap();
+    assert!(js_b.contains("\"riemann_shear_limiter\":\"balsara\""), "{js_b}");
+    assert_eq!(serde_json::from_str::<WcsphParams>(&js_b).unwrap(), balsara_ok);
+
+    assert!(validate_run_controls(&WcsphParams {
+        riemann_shear_limiter: RiemannShearLimiter::Balsara,
+        riemann_dissipation_limiter: false,
+        wall_dissipation_normal_only: false,
+        riemann_dissipation_min_beta: 0.0,
+        riemann_dissipation_gravity_cut: 0.0,
+        riemann_dissipation_froude_scale: 0.0,
+        ..d.clone()
+    }).is_err());
+    assert!(validate_run_controls(&WcsphParams {
+        riemann_shear_limiter: RiemannShearLimiter::Balsara,
+        precision: Precision::F64,
+        ..d.clone()
+    }).is_err());
+    assert!(validate_run_controls(&WcsphParams {
+        riemann_shear_limiter: RiemannShearLimiter::Balsara,
+        density_rate_from_new_velocity: false,
+        ..d.clone()
+    }).is_err());
+
+    // C1_shift validation
+    let shift_ok = WcsphParams { shift_wall_tangent_within_spacings: Some(0.75), ..d.clone() };
+    validate_run_controls(&shift_ok).unwrap();
+    let js_s = serde_json::to_string(&shift_ok).unwrap();
+    assert!(js_s.contains("\"shift_wall_tangent_within_spacings\":0.75"), "{js_s}");
+    assert_eq!(serde_json::from_str::<WcsphParams>(&js_s).unwrap(), shift_ok);
+    assert!(validate_run_controls(&WcsphParams { shift_wall_tangent_within_spacings: Some(-0.1), ..d.clone() }).is_err());
+    assert!(validate_run_controls(&WcsphParams { shift_wall_tangent_within_spacings: Some(f64::NAN), ..d.clone() }).is_err());
+    assert!(validate_run_controls(&WcsphParams {
+        shift_wall_tangent_exact_normal: false,
+        shift_wall_tangent_within_spacings: Some(0.75),
+        ..d.clone()
+    }).is_err());
+
+    // Analytical SPH div/curl & Balsara switch on 3D cubic lattice:
+    // 1. Simple shear v = (gamma * y, 0, 0) => div v == 0, |curl v| == |gamma|, f_B == 0.
+    // 2. 1D compression v = (-alpha * x, 0, 0) => div v == -alpha, |curl v| == 0, f_B -> 1.
+    let (dp, h, c0) = (0.002, 0.003, 30.0);
+    let nb = lattice_nb(dp, h, [0.0; 3], 1.0);
+    let gamma = 500.0;
+    let (mut div_s, mut curl_s) = (0.0, [0.0; 3]);
+    for &(r_ji, vj) in &nb {
+        let r = (r_ji[0] * r_ji[0] + r_ji[1] * r_ji[1] + r_ji[2] * r_ji[2]).sqrt();
+        let w_r = -vj * wendland_dw(r, h) / r; // > 0
+        let dv = [-gamma * r_ji[1], 0.0, 0.0]; // v_i - v_j
+        div_s += -w_r * (dv[0] * r_ji[0] + dv[1] * r_ji[1] + dv[2] * r_ji[2]);
+        curl_s[0] += -w_r * (dv[1] * r_ji[2] - dv[2] * r_ji[1]);
+        curl_s[1] += -w_r * (dv[2] * r_ji[0] - dv[0] * r_ji[2]);
+        curl_s[2] += -w_r * (dv[0] * r_ji[1] - dv[1] * r_ji[0]);
+    }
+    assert!(div_s.abs() < 1e-10, "simple shear div_v = {div_s}");
+    let curl_mag = (curl_s[0].powi(2) + curl_s[1].powi(2) + curl_s[2].powi(2)).sqrt();
+    assert!((curl_mag - gamma).abs() / gamma < 0.05, "simple shear |curl| = {curl_mag} vs {gamma}");
+    assert!(balsara_switch(div_s, curl_s, c0, h) < 1e-12);
+
+    let alpha = 500.0;
+    let (mut div_c, mut curl_c) = (0.0, [0.0; 3]);
+    for &(r_ji, vj) in &nb {
+        let r = (r_ji[0] * r_ji[0] + r_ji[1] * r_ji[1] + r_ji[2] * r_ji[2]).sqrt();
+        let w_r = -vj * wendland_dw(r, h) / r;
+        let dv = [alpha * r_ji[0], 0.0, 0.0]; // v_i - v_j for v = (-alpha * x, 0, 0)
+        div_c += -w_r * (dv[0] * r_ji[0] + dv[1] * r_ji[1] + dv[2] * r_ji[2]);
+        curl_c[0] += -w_r * (dv[1] * r_ji[2] - dv[2] * r_ji[1]);
+        curl_c[1] += -w_r * (dv[2] * r_ji[0] - dv[0] * r_ji[2]);
+        curl_c[2] += -w_r * (dv[0] * r_ji[1] - dv[1] * r_ji[0]);
+    }
+    assert!((div_c + alpha).abs() / alpha < 0.05, "1D compression div_v = {div_c} vs -{alpha}");
+    let curl_c_mag = (curl_c[0].powi(2) + curl_c[1].powi(2) + curl_c[2].powi(2)).sqrt();
+    assert!(curl_c_mag < 1e-10, "1D compression |curl| = {curl_c_mag}");
+    let fb_c = balsara_switch(div_c, curl_c, c0, h);
+    assert!(fb_c > 0.95, "1D compression f_B = {fb_c}");
+}

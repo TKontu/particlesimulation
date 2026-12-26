@@ -277,3 +277,14 @@ pub fn sample_pressure(point: [f64; 3], pos: &[[f64; 3]], p: &[f64], rho: &[f64]
     }
     (den > 0.0).then(|| num / den)
 }
+
+/// Balsara (1995) shear switch `f_B = |div v| / (|div v| + |curl v| + 0.001 * c0 / h)` (`M1-127` `C1a`).
+/// Returns `0` in pure incompressible shear (`div v = 0, |curl v| > 0`) and approaches `1` in
+/// irrotational compression (`|div v| >> |curl v|`).
+/// Mirrors `kernels/listless_slim.cu`.
+pub fn balsara_switch(div_v: f64, curl_v: [f64; 3], c0: f64, h: f64) -> f64 {
+    let abs_div = div_v.abs();
+    let abs_curl = (curl_v[0] * curl_v[0] + curl_v[1] * curl_v[1] + curl_v[2] * curl_v[2]).sqrt();
+    let eps = 0.001 * c0 / h;
+    abs_div / (abs_div + abs_curl + eps)
+}

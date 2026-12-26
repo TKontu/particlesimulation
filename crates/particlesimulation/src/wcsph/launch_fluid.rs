@@ -12,7 +12,7 @@ use super::oracles::{
     eos_density, lattice_number_density, wendland, wendland_alpha, SHIFT_MAX_FRACTION,
     SHIFT_SURFACE_HI, SHIFT_SURFACE_LO, SURFACE_LAMBDA_HI, SURFACE_LAMBDA_LO, SURFACE_SCAN,
 };
-use super::params::{ViscosityForm, WallPressure, WallVelocity};
+use super::params::{RiemannShearLimiter, ViscosityForm, WallPressure, WallVelocity};
 use super::solver::Solver;
 use super::validate::effective_riemann_low_speed_gate;
 
@@ -362,7 +362,7 @@ impl Solver {
     pub(super) fn launch_rates_once(&mut self, gpu: &Gpu, pass: RatesPass) -> Result<(), DynErr> {
         let s = &gpu.stream;
         let n = self.n_fluid;
-        if let Some(ll) = &self.listless {
+        if let Some(ll) = self.listless.as_mut() {
             if self.record_loads && pass != RatesPass::DensityRate {
                 s.memset_zeros(&mut self.wall_load)?;
                 if let Some(x) = self.body_split.as_mut().filter(|_| pass == RatesPass::ByBody) {
@@ -395,6 +395,8 @@ impl Solver {
             let delta_hc2 = (2.0 * self.prm.density_diffusion_delta * h * self.d.c0_m_s) as f32;
             let rho0_inv_c02 = (self.rho0 / (self.d.c0_m_s * self.d.c0_m_s)) as f32;
             let wcfg = ll_warp_cfg(n, self.search.dims);
+            let use_balsara = self.prm.riemann_shear_limiter == RiemannShearLimiter::Balsara;
+            let eps_balsara = (0.001 * self.d.c0_m_s / h) as f32;
             if pass == RatesPass::DensityRate {
                 let slim = &ll.slim;
                 let nxy = nx * ny;
@@ -404,26 +406,53 @@ impl Solver {
                 let r2_min = r_min * r_min;
                 let half_inv_h = 0.5_f32 * inv_h;
                 let cw_coef = (5.0 * alpha / (h * h)) as f32;
-                let f = match (delta_hc2 > 0.0, periodic_z != 0) {
-                    (false, false) => &slim.f_dr_d0_np,
-                    (false, true) => &slim.f_dr_d0_pz,
-                    (true, false) => &slim.f_dr_d1_np,
-                    (true, true) => &slim.f_dr_d1_pz,
-                };
-                // SAFETY: argument order/types match ps_listless_density_rate_slim_f32_*.
-                unsafe {
-                    let mut b = s.launch_builder(f);
-                    b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
-                        .arg(&self.search.cell_start).arg(&self.search.cell_end)
-                        .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
-                        .arg(&nx).arg(&ny).arg(&nz).arg(&nxy)
-                        .arg(&cell_f).arg(&cell_z_f)
-                        .arg(&r2_max).arg(&r2_cull).arg(&r2_min).arg(&half_inv_h)
-                        .arg(&cw_coef).arg(&rho0_f).arg(&inv_c0).arg(&c02)
-                        .arg(&gx).arg(&gy).arg(&gz)
-                        .arg(&delta_hc2).arg(&rho0_inv_c02)
-                        .arg(&mut self.drho);
-                    b.launch(wcfg)?;
+                if use_balsara {
+                    let balsara = ll.balsara.as_mut().expect("balsara buffer");
+                    let f = match (delta_hc2 > 0.0, periodic_z != 0) {
+                        (false, false) => &slim.f_dr_d0_np_bal,
+                        (false, true) => &slim.f_dr_d0_pz_bal,
+                        (true, false) => &slim.f_dr_d1_np_bal,
+                        (true, true) => &slim.f_dr_d1_pz_bal,
+                    };
+                    // SAFETY: argument order/types match ps_listless_density_rate_slim_f32_*_balsara.
+                    unsafe {
+                        let mut b = s.launch_builder(f);
+                        b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
+                            .arg(&self.search.cell_start).arg(&self.search.cell_end)
+                            .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
+                            .arg(&nx).arg(&ny).arg(&nz).arg(&nxy)
+                            .arg(&cell_f).arg(&cell_z_f)
+                            .arg(&r2_max).arg(&r2_cull).arg(&r2_min).arg(&half_inv_h)
+                            .arg(&cw_coef).arg(&rho0_f).arg(&inv_c0).arg(&c02)
+                            .arg(&gx).arg(&gy).arg(&gz)
+                            .arg(&delta_hc2).arg(&rho0_inv_c02)
+                            .arg(&mut self.drho)
+                            .arg(&eps_balsara).arg(balsara);
+                        b.launch(wcfg)?;
+                    }
+                    ll.balsara_valid = true;
+                } else {
+                    let f = match (delta_hc2 > 0.0, periodic_z != 0) {
+                        (false, false) => &slim.f_dr_d0_np,
+                        (false, true) => &slim.f_dr_d0_pz,
+                        (true, false) => &slim.f_dr_d1_np,
+                        (true, true) => &slim.f_dr_d1_pz,
+                    };
+                    // SAFETY: argument order/types match ps_listless_density_rate_slim_f32_*.
+                    unsafe {
+                        let mut b = s.launch_builder(f);
+                        b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
+                            .arg(&self.search.cell_start).arg(&self.search.cell_end)
+                            .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
+                            .arg(&nx).arg(&ny).arg(&nz).arg(&nxy)
+                            .arg(&cell_f).arg(&cell_z_f)
+                            .arg(&r2_max).arg(&r2_cull).arg(&r2_min).arg(&half_inv_h)
+                            .arg(&cw_coef).arg(&rho0_f).arg(&inv_c0).arg(&c02)
+                            .arg(&gx).arg(&gy).arg(&gz)
+                            .arg(&delta_hc2).arg(&rho0_inv_c02)
+                            .arg(&mut self.drho);
+                        b.launch(wcfg)?;
+                    }
                 }
             } else if self.prm.density_rate_from_new_velocity {
                 let slim = &ll.slim;
@@ -435,32 +464,94 @@ impl Solver {
                 let dw_over_r_coef = (-5.0 * alpha / (h * h)) as f32;
                 let pfloor_eff = if pfloor_on != 0 { pfloor } else { -1e30_f32 };
                 let pz = periodic_z != 0;
-                let f = if visc_form == 0 {
-                    match (inv_vcut2 > 0.0, pz) {
-                        (false, false) => &slim.f_rates_m_v0_t0_np,
-                        (false, true) => &slim.f_rates_m_v0_t0_pz,
-                        (true, false) => &slim.f_rates_m_v1_t0_np,
-                        (true, true) => &slim.f_rates_m_v1_t0_pz,
+                if use_balsara {
+                    if !ll.balsara_valid {
+                        let nxy = nx * ny;
+                        let cw_coef = (5.0 * alpha / (h * h)) as f32;
+                        let balsara = ll.balsara.as_mut().expect("balsara buffer");
+                        let balsara_s = ll.balsara_s.as_mut().expect("balsara_s buffer");
+                        let f_init = if pz { &slim.f_bal_init_pz } else { &slim.f_bal_init_np };
+                        // SAFETY: argument order/types match ps_listless_balsara_init_slim_f32_*.
+                        unsafe {
+                            let mut b = s.launch_builder(f_init);
+                            b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
+                                .arg(&self.search.cell_start).arg(&self.search.cell_end)
+                                .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
+                                .arg(&nx).arg(&ny).arg(&nz).arg(&nxy)
+                                .arg(&cell_f).arg(&cell_z_f)
+                                .arg(&r2_max).arg(&r2_cull).arg(&r2_min).arg(&half_inv_h)
+                                .arg(&cw_coef).arg(&eps_balsara)
+                                .arg(balsara).arg(balsara_s);
+                            b.launch(wcfg)?;
+                        }
+                        ll.balsara_valid = true;
+                    } else {
+                        let balsara = ll.balsara.as_ref().expect("balsara buffer");
+                        let balsara_s = ll.balsara_s.as_mut().expect("balsara_s buffer");
+                        // SAFETY: argument order/types match ps_listless_gather_balsara_f32.
+                        unsafe {
+                            let mut b = s.launch_builder(&slim.f_bal_gather);
+                            b.arg(balsara).arg(&self.search.sorted_vals).arg(&n).arg(balsara_s);
+                            b.launch(cfg(n))?;
+                        }
                     }
-                } else if pz {
-                    &slim.f_rates_gen_pz
+                    let balsara_s = ll.balsara_s.as_ref().expect("balsara_s buffer");
+                    let f = if visc_form == 0 {
+                        match (inv_vcut2 > 0.0, pz) {
+                            (false, false) => &slim.f_rates_m_v0_t0_np_bal,
+                            (false, true) => &slim.f_rates_m_v0_t0_pz_bal,
+                            (true, false) => &slim.f_rates_m_v1_t0_np_bal,
+                            (true, true) => &slim.f_rates_m_v1_t0_pz_bal,
+                        }
+                    } else if pz {
+                        &slim.f_rates_gen_pz_bal
+                    } else {
+                        &slim.f_rates_gen_np_bal
+                    };
+                    // SAFETY: argument order/types match ps_listless_rates_nodrho_slim_f32_*_balsara.
+                    unsafe {
+                        let mut b = s.launch_builder(f);
+                        b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
+                            .arg(&self.search.cell_start).arg(&self.search.cell_end)
+                            .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
+                            .arg(&nx).arg(&ny).arg(&nz)
+                            .arg(&cell_f).arg(&cell_z_f)
+                            .arg(&r2_max).arg(&r2_cull).arg(&r2_min).arg(&half_inv_h)
+                            .arg(&dw_over_r_coef).arg(&rho0_f).arg(&c0).arg(&inv_c0).arg(&c02)
+                            .arg(&mu).arg(&gx_d).arg(&gy_d).arg(&gz_d)
+                            .arg(&limiter).arg(&beta_min).arg(&inv_vcut2).arg(&visc_form).arg(&pfloor_eff)
+                            .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az)
+                            .arg(balsara_s);
+                        b.launch(wcfg)?;
+                    }
                 } else {
-                    &slim.f_rates_gen_np
-                };
-                // SAFETY: argument order/types match ps_listless_rates_nodrho_slim_f32_*.
-                unsafe {
-                    let mut b = s.launch_builder(f);
-                    b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
-                        .arg(&self.search.cell_start).arg(&self.search.cell_end)
-                        .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
-                        .arg(&nx).arg(&ny).arg(&nz)
-                        .arg(&cell_f).arg(&cell_z_f)
-                        .arg(&r2_max).arg(&r2_cull).arg(&r2_min).arg(&half_inv_h)
-                        .arg(&dw_over_r_coef).arg(&rho0_f).arg(&c0).arg(&inv_c0).arg(&c02)
-                        .arg(&mu).arg(&gx_d).arg(&gy_d).arg(&gz_d)
-                        .arg(&limiter).arg(&beta_min).arg(&inv_vcut2).arg(&visc_form).arg(&pfloor_eff)
-                        .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
-                    b.launch(wcfg)?;
+                    let f = if visc_form == 0 {
+                        match (inv_vcut2 > 0.0, pz) {
+                            (false, false) => &slim.f_rates_m_v0_t0_np,
+                            (false, true) => &slim.f_rates_m_v0_t0_pz,
+                            (true, false) => &slim.f_rates_m_v1_t0_np,
+                            (true, true) => &slim.f_rates_m_v1_t0_pz,
+                        }
+                    } else if pz {
+                        &slim.f_rates_gen_pz
+                    } else {
+                        &slim.f_rates_gen_np
+                    };
+                    // SAFETY: argument order/types match ps_listless_rates_nodrho_slim_f32_*.
+                    unsafe {
+                        let mut b = s.launch_builder(f);
+                        b.arg(&ll.pos_drho_s).arg(&ll.vel_vol_s).arg(&self.search.sorted_vals)
+                            .arg(&self.search.cell_start).arg(&self.search.cell_end)
+                            .arg(&ll.nonempty_cells).arg(&ll.n_nonempty)
+                            .arg(&nx).arg(&ny).arg(&nz)
+                            .arg(&cell_f).arg(&cell_z_f)
+                            .arg(&r2_max).arg(&r2_cull).arg(&r2_min).arg(&half_inv_h)
+                            .arg(&dw_over_r_coef).arg(&rho0_f).arg(&c0).arg(&inv_c0).arg(&c02)
+                            .arg(&mu).arg(&gx_d).arg(&gy_d).arg(&gz_d)
+                            .arg(&limiter).arg(&beta_min).arg(&inv_vcut2).arg(&visc_form).arg(&pfloor_eff)
+                            .arg(&mut self.ax).arg(&mut self.ay).arg(&mut self.az);
+                        b.launch(wcfg)?;
+                    }
                 }
             } else {
                 // When density_rate_from_new_velocity == false, cleanly retain ps_listless_rates_f32 from listless.cu.
@@ -594,7 +685,10 @@ impl Solver {
         let mut applied = false;
         if self.prm.shift_wall_tangent_exact_normal {
             if let Some(wm) = self.wall_maps.take() {
-                let reach_dp = 2.0 * h / dp;
+                let reach_dp = match self.prm.shift_wall_tangent_within_spacings {
+                    Some(cut) => cut.min(2.0 * h / dp),
+                    None => 2.0 * h / dp,
+                };
                 if let Some(fast) = &wm.fast {
                     let ll = self.listless.as_ref().expect("wall_map_fast_f32 requires listless_float4");
                     let s = &gpu.stream;

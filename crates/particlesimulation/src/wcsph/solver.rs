@@ -280,7 +280,7 @@ impl Solver {
             },
             guard_status: s.alloc_zeros(GUARD_STATUS_WORDS)?,
             wall_maps: if maps.is_empty() { None } else { Some(DeviceMaps::new(gpu, maps, nf, bodies.len() + 1, &prm)?) },
-            listless: if use_listless { Some(ListlessState::new(gpu, nf)?) } else { None },
+            listless: if use_listless { Some(ListlessState::new(gpu, nf, &prm)?) } else { None },
             listless_rehash_before_shift,
             body_split: if bodies.len() > 1 {
                 Some(BodySplit { owner: s.alloc_zeros(nf)?, count: s.alloc_zeros(1)?, key: s.alloc_zeros(2 * SHARED_CAP0)?,
@@ -550,7 +550,12 @@ impl Solver {
         self.search.sort_timed(gpu, &self.particles, Some(&mut self.timers))?;
         if look {
             let lost = self.cell_order.as_mut().map_or(Ok(false), |c| c.look(gpu, &self.search, n, &self.removed, self.steps_done))?;
-            if lost { self.launch_cell_order(gpu)?; }
+            if lost {
+                self.launch_cell_order(gpu)?;
+                if let Some(ll) = self.listless.as_mut() {
+                    ll.balsara_valid = false;
+                }
+            }
             self.timers.mark(&s, Stage::CellOrder)?;
         }
         self.search.list_timed(gpu, &self.particles, Some(&mut self.timers))?;
@@ -897,6 +902,7 @@ impl Solver {
     pub fn put_in_cell_order(&mut self, gpu: &Gpu) -> Result<(), DynErr> {
         self.search.sort_timed(gpu, &self.particles, None)?;
         self.launch_cell_order(gpu)?;
+        if let Some(ll) = self.listless.as_mut() { ll.balsara_valid = false; }
         self.search.list_timed(gpu, &self.particles, None)?;
         self.launch_listless_bounds_and_pack(gpu, false)
     }
@@ -950,6 +956,7 @@ impl Solver {
             let col: Vec<f64> = v.iter().map(|u| u[k]).collect();
             s.memcpy_htod(&col, buf)?;
         }
+        if let Some(ll) = self.listless.as_mut() { ll.balsara_valid = false; }
         Ok(())
     }
 
@@ -958,6 +965,7 @@ impl Solver {
     /// [`crate::saved_state::FORMAT`] raised. Production caller: `saved_state`.
     pub fn carried(&mut self) -> Result<Carried<'_>, DynErr> {
         if self.collector.is_some() { return Err("a run with a collector cannot be saved".into()); }
+        if let Some(ll) = self.listless.as_mut() { ll.balsara_valid = false; }
         let p = &mut self.particles;
         Ok(Carried { fluid: [&mut p.x, &mut p.y, &mut p.z, &mut self.vx, &mut self.vy, &mut self.vz, &mut self.rho], removed: &mut self.removed,
             max_u2: &mut self.max_u2, non_finite: &mut self.non_finite, first_over: &mut self.first_over, last_umax: &mut self.last_umax, pool: self.pool.as_mut() })
